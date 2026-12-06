@@ -7575,7 +7575,8 @@
           "reference": "Câu trả lời mong đợi",
           "consent": "Tôi đã xem lại các trường này và đồng ý thêm chúng vào dataset này.",
           "add": "Thêm trường hợp đã xem lại"
-        }
+        },
+        "typedValue": "Giá trị đã ghi"
       },
       "browser": {
         "memories": "Ký ức",
@@ -7618,7 +7619,124 @@
           "other": "Bộ nhớ"
         },
         "editNoteHint": "Sửa những gì agent nhớ về bạn. Các chỉnh sửa của bạn được ghi riêng với bản ghi gốc của agent.",
-        "noteDetails": "Chi tiết bộ nhớ"
+        "noteDetails": "Chi tiết bộ nhớ",
+        "noteAutoUpdate": "Tự động cập nhật",
+        "noteAutoUpdateHint": "Cho phép tác vụ bảo trì bộ nhớ cập nhật ghi chú này dựa trên các cuộc trò chuyện riêng tư sau này. Bạn vẫn có thể xem các phiên bản trước.",
+        "noteHistory": "Lịch sử phiên bản",
+        "noteHistoryEmpty": "Ghi chú này chưa có phiên bản trước.",
+        "noteHistoryError": "Không tải được các phiên bản.",
+        "noteNewerVersions": "Phiên bản mới hơn",
+        "noteOlderVersions": "Phiên bản cũ hơn",
+        "noteOpenObject": "Mở đối tượng được liên kết",
+        "noteRestoreVersion": "Khôi phục phiên bản này",
+        "noteRevisionAgent": "sửa bởi agent",
+        "noteRevisionIdentical": "Lần cập nhật này không thay đổi nội dung.",
+        "noteRevisionLabel": "Trước khi thay đổi ({origin}) · {when}",
+        "noteRevisionMaintenance": "cập nhật tự động",
+        "noteRevisionPerson": "bạn chỉnh sửa",
+        "noteRevisionRestore": "khôi phục",
+        "noteRevisionSource": "Mở cuộc trò chuyện nguồn",
+        "noteRevisionTooLong": "Phiên bản này quá dài để so sánh từng dòng."
+      },
+      "library": {
+        "audience": "Đối tượng được cấp quyền",
+        "back": "Quay lại danh sách đối tượng",
+        "claims": "Tất cả mục bộ nhớ",
+        "close": "Đóng",
+        "confirmShare": "Xác nhận chia sẻ",
+        "conflictChanged": "Dữ liệu trong xung đột này đã thay đổi. Hãy xem lại các giá trị đã cập nhật.",
+        "conflictConfirm": "Xác nhận giá trị",
+        "conflictPending": "Chờ xem xét",
+        "conflictPick": "Bộ nhớ của tổ chức nên dùng giá trị nào?",
+        "conflictResolved": "Đã giải quyết xung đột trong bộ nhớ",
+        "conflictsOnly": "Chỉ hiện xung đột",
+        "effectiveDate": "Ngày có hiệu lực",
+        "emptyClaims": "Chưa có mục bộ nhớ nào được chia sẻ",
+        "emptyNotes": "Chưa có ghi chú nào được chia sẻ",
+        "emptyObjects": "Không tìm thấy đối tượng nào",
+        "emptyTimeline": "Không có mục bộ nhớ nào khớp với ngày này",
+        "evidence": "Bằng chứng",
+        "evidenceUnavailable": "Không có bằng chứng để hiển thị",
+        "firstPage": "Trang đầu",
+        "gmailSource": "Gmail",
+        "historical": "Kết quả trong quá khứ",
+        "kind": {
+          "all": "Tất cả",
+          "commitment": "Cam kết",
+          "company": "Công ty và khách hàng",
+          "person": "Mọi người",
+          "project": "Dự án"
+        },
+        "knowledgeDate": "Thông tin tính đến ngày",
+        "loadingEvidence": "Đang tải bằng chứng…",
+        "memoriesView": "Chế độ xem bộ nhớ",
+        "nextPage": "Trang tiếp theo",
+        "objects": "Đối tượng",
+        "organization": "Tổ chức",
+        "personal": "Cá nhân",
+        "previous": "Mục trước đó: {statement}",
+        "published": "Đã chia sẻ",
+        "scopeLabel": "Phạm vi bộ nhớ",
+        "searchObjects": "Tìm đối tượng",
+        "searchShared": "Tìm mục bộ nhớ đã chia sẻ",
+        "share": "Chia sẻ",
+        "shareFailure": "Không thể chia sẻ mục này.",
+        "shareHint": "Kiểm tra những người được cấp quyền. Thao tác này sẽ chia sẻ một bản sao của mục.",
+        "sharedClaims": "Mục bộ nhớ đã chia sẻ",
+        "sharedNotes": "Ghi chú đã chia sẻ",
+        "timeline": "Dòng thời gian",
+        "unknown": "Không rõ",
+        "validity": "Từ {start} đến {end}",
+        "webhookSource": "Webhook đã ký",
+        "wholeOrganization": "Toàn bộ tổ chức",
+        "withheld": "Một số nguồn bị hạn chế quyền truy cập."
+      },
+      "operations": {
+        "aliases": "Bí danh của đối tượng",
+        "backfill": "Gắn đối tượng cho các mục cũ",
+        "backfillFailed": "Không thể bắt đầu hoặc kiểm tra tiến trình gắn đối tượng.",
+        "backfillHint": "Liên kết các mục bộ nhớ cũ bằng đúng định danh bên ngoài của nguồn đã ghi.",
+        "chooseAlias": "Chọn đối tượng",
+        "completed": "Hoàn tất",
+        "findAlias": "Tìm bí danh",
+        "firstPage": "Trang đầu",
+        "gmail": "Gmail",
+        "inbox": "Quy tắc hộp thư bộ nhớ",
+        "inboxHint": "Gửi thông tin thay đổi hạn chót của cam kết đã chia sẻ đến các thành viên được chọn có quyền truy cập.",
+        "includeReview": "Bao gồm các thay đổi cần xem xét",
+        "live": "Bật",
+        "loadFailed": "Không tải được dữ liệu.",
+        "loading": "Đang tải…",
+        "merge": "Hợp nhất đối tượng",
+        "mergeFailed": "Không thể đổi bí danh. Hãy tải lại đối tượng rồi thử lại.",
+        "mergeHint": "Cả hai lịch sử đều hiện ở đây. Khi hoàn tác, mỗi mục bộ nhớ sẽ trở về đối tượng ban đầu.",
+        "mergeWith": "Hợp nhất vào {name}",
+        "modeLabel": "Chế độ",
+        "modelComparison": "Quy tắc: {baseline, select, notify {thông báo} other {bỏ qua}} · mô hình: {recommendation, select, notify {thông báo} digest {bản tổng hợp} review {xem xét} other {bỏ qua}} · {count}",
+        "moreAliases": "Thêm bí danh",
+        "moreCandidates": "Thêm đối tượng",
+        "noOutcomes": "Chưa có quyết định nào cho phiên bản này.",
+        "off": "Tắt",
+        "outcome": "{change, select, changed {Đã thay đổi} cancelled {Đã huỷ} other {Cần xem xét}} · {outcome, select, shadow {Chạy thử} delivered {Đã gửi} other {Đã tắt thông báo}} · {count}",
+        "outcomes": "Kết quả của quy tắc",
+        "progress": "Đã quét {scanned} · đã liên kết {linked}",
+        "recipients": "Người nhận ({count}/50)",
+        "reload": "Làm mới",
+        "restart": "Bắt đầu lượt quét mới",
+        "resume": "Tiếp tục gắn đối tượng",
+        "reviewed": "Mục bộ nhớ đã duyệt",
+        "ruleRequired": "Chọn ít nhất một nguồn và một người nhận.",
+        "save": "Lưu quy tắc",
+        "saveFailed": "Không lưu được quy tắc. Hãy làm mới rồi thử lại.",
+        "shadow": "Chạy thử",
+        "shadowModel": "So sánh đề xuất của mô hình bằng ngân sách bảo trì bộ nhớ",
+        "sources": "Nguồn",
+        "start": "Bắt đầu gắn đối tượng",
+        "title": "Hộp thư và gắn đối tượng",
+        "undo": "Hoàn tác hợp nhất",
+        "undoNamed": "Hoàn tác hợp nhất với {name}",
+        "version": "Phiên bản quy tắc",
+        "webhook": "Webhook đã ký"
       }
     },
     "admin": {
@@ -8886,7 +9004,6 @@
       "revokesEveryActiveSession": "Thao tác này thu hồi mọi phiên đang hoạt động và cũng đăng xuất bạn khỏi thiết bị này.",
       "saveChanges": "Lưu thay đổi",
       "saving2": "Đang lưu…",
-
       "sentInvitation": "Lời mời vào tổ chức",
       "sentInvitationTrigger": "Khi một thành viên mời một địa chỉ email vào tổ chức.",
       "sentPasswordReset": "Đặt lại mật khẩu",
@@ -9010,7 +9127,9 @@
       "notificationEventCount": "{count, plural, =1 {1 sự kiện} other {# sự kiện}}",
       "mobileAccountHint": "Dùng AgenticOS trên điện thoại với cùng tài khoản.",
       "openMobileApp": "Thiết lập ứng dụng di động",
-      "help": "Các cài đặt chỉ thuộc về bạn: hồ sơ và đăng nhập, gói đăng ký, bộ nhớ, thông báo, khóa API và cách bảng điều khiển cùng ứng dụng hoạt động với bạn. Không ai khác trong tổ chức thấy chúng."
+      "help": "Các cài đặt chỉ thuộc về bạn: hồ sơ và đăng nhập, gói đăng ký, bộ nhớ, thông báo, khóa API và cách bảng điều khiển cùng ứng dụng hoạt động với bạn. Không ai khác trong tổ chức thấy chúng.",
+      "prefMemoryDeadlineChange": "Thay đổi hạn chót trong bộ nhớ",
+      "prefMemoryDeadlineChangeTrigger": "Một cam kết được chia sẻ mà bạn có quyền xem đã đổi hạn chót, bị huỷ hoặc cần xem xét."
     },
     "skills": {
       "allCategories": "Tất cả danh mục",
@@ -12228,7 +12347,8 @@
         "securityEvent": "Trong một phút có nhiều sự kiện bảo mật hơn mức hộp thư này liệt kê riêng lẻ. Tất cả đều có trong nhật ký kiểm toán.",
         "configurationChanged": "Cài đặt của hệ thống triển khai bị thay đổi nhiều lần trong một phút hơn mức hộp thư này liệt kê riêng lẻ. Mọi thay đổi đều có trong nhật ký kiểm toán.",
         "backgroundTaskPaused": "Trong một phút có nhiều loại tác vụ nền bị tạm dừng hơn mức hộp thư này liệt kê riêng lẻ. Tất cả đều có ở trang Tác vụ nền."
-      }
+      },
+      "memoryDeadlineChange": "{name} · {change, select, changed {Đã đổi hạn chót} cancelled {Đã huỷ hạn chót} other {Cần xem xét hạn chót}} · {before} → {after} · {source, select, gmail {Gmail} webhook {Webhook đã ký} other {Mục bộ nhớ đã duyệt}}"
     },
     "needsAttention": "Cần chú ý",
     "repeated": "Lặp lại {count} lần"
@@ -20422,6 +20542,10 @@
       "code_python_actions": {
         "name": "Python với hành động",
         "description": "Viết Python gọi hành động quy trình và công cụ MCP theo tên."
+      },
+      "memory_observe": {
+        "description": "Ghi nhận việc bàn giao đã xác minh vào bộ nhớ tổ chức, kèm ngày và bằng chứng.",
+        "name": "Ghi quan sát vào bộ nhớ"
       }
     },
     "port": {
@@ -22876,6 +23000,27 @@
           "source_id": {
             "title": "ID nguồn",
             "description": "Nguồn sự kiện dùng lại được để đăng ký khi phát hành quy trình"
+          }
+        }
+      },
+      "memory_observe": {
+        "config": {
+          "object_key": {
+            "title": "Khoá đối tượng nghiệp vụ"
+          },
+          "object_kind": {
+            "title": "Loại đối tượng"
+          },
+          "object_name": {
+            "title": "Tên đối tượng"
+          },
+          "subject": {
+            "description": "Dùng deadline cho Gmail.",
+            "title": "Thuộc tính"
+          },
+          "use_key_prefix": {
+            "description": "Dùng khoá đối tượng nghiệp vụ làm không gian tên kết thúc bằng '/', ví dụ crm:deals/.",
+            "title": "Cho phép không gian tên của webhook đã ký"
           }
         }
       }
