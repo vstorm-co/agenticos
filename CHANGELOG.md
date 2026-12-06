@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.111.0] - 2026-12-06
+
 ### Added
 
 - In a personal Teams chat, a thumbs-down opens a comment form. The comment is kept with that person's rating. In shared Teams conversations, the rating card stays available to every participant and appears after the answer's attachments.
@@ -24004,7 +24006,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.110.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.111.0...HEAD
+[1.111.0]: https://github.com/vstorm-co/agenticos/compare/v1.110.0...v1.111.0
 [1.110.0]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...v1.110.0
 [1.109.1]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...v1.109.1
 [1.109.0]: https://github.com/vstorm-co/agenticos/compare/v1.108.0...v1.109.0
