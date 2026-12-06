@@ -3606,10 +3606,15 @@ def _catalog_delegate_access(ctx: AuthContext, agent_id: UUID) -> Callable[[], A
             )
             if current is None:
                 raise AuthorizationError(message="The delegation's member is no longer active")
-            if current.role != ctx.role or current.is_app_admin != ctx.is_app_admin:
+            # Only a loss refuses. The chat socket builds its context from the
+            # membership row alone, so a deployment admin runs there without the
+            # flag; reading it back from the user must neither refuse them nor
+            # lend the delegate more than the run itself holds.
+            if current.role != ctx.role or (ctx.is_app_admin and not current.is_app_admin):
                 raise AuthorizationError(message="Delegation authority changed; start a new run")
             current = replace(
                 current,
+                is_app_admin=ctx.is_app_admin,
                 api_key_id=ctx.api_key_id,
                 key_scopes=ctx.key_scopes,
                 key_internal=ctx.key_internal,
