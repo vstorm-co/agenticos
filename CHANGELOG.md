@@ -28,6 +28,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - Microsoft Teams now shows thumbs-up and thumbs-down buttons after a completed reply when answer ratings are enabled (#3780).
+- **A refused workspace path no longer ends the run.** The model gets a `permission_denied` tool result and can explain why the operation was refused. The workspace still blocks the operation before execution, including in delegate runs.
 
 ### Upgrading
 

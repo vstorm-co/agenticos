@@ -83,6 +83,10 @@ the action failed. Check its execution status before retrying.
 | `transient_failure` | `retry` when the outcome is known and another attempt is safe; otherwise `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: establish the existing action's outcome first. |
 
+If workspace policy refuses a path before dispatch, the tool returns
+`permission_denied` with `execution: not_started`. The refused operation stops,
+and the agent can still explain the refusal to the user.
+
 Discovery does not make every returned tool name directly callable. A registration
 failure says the tool is unavailable in the current invocation context; it does
 not establish missing user permission. The runtime supplies a supported route only

@@ -1,5 +1,5 @@
 ---
-source_sha: "02dcadc7d297"
+source_sha: "b4a0c97a0554"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -82,6 +82,10 @@ działanie się nie powiodło. Sprawdź stan wykonania przed ponowną próbą.
 | `permission_denied` | `stop`: wyjaśnij odmowę. |
 | `transient_failure` | `retry`, gdy wynik jest znany, a kolejna próba bezpieczna; w innym przypadku `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: najpierw ustal wynik istniejącego działania. |
+
+Jeśli reguła obszaru roboczego odrzuci ścieżkę przed uruchomieniem narzędzia,
+narzędzie zwraca `permission_denied` z `execution: not_started`.
+Operacja zostaje zatrzymana, a agent może wyjaśnić użytkownikowi przyczynę odmowy.
 
 Wyszukanie narzędzia nie sprawia, że każdą zwróconą nazwę można wywołać bezpośrednio.
 Błąd rejestracji oznacza niedostępność narzędzia w bieżącym kontekście wywołania;
