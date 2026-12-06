@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ConnectedAccount } from "@/types/mirage";
 import { useTranslations } from "next-intl";
 import { Button, Checkbox, Input, Label } from "@/components/ui";
@@ -23,14 +23,22 @@ export function OdooSetupDialog({
   const [key, setKey] = useState("");
   const [label, setLabel] = useState(reconnectAccount?.label ?? "");
   const [write, setWrite] = useState(false);
+  const formId = useId();
+
   return (
     <ConnectedAccountDialog
       title={t("title", { provider: "Odoo" })}
       description={t("odoo")}
       onClose={onClose}
+      primaryAction={
+        <Button type="submit" form={formId} disabled={connectOdoo.isPending}>
+          {t("connectDirect")}
+        </Button>
+      }
     >
       <form
-        className="grid max-w-2xl gap-3"
+        id={formId}
+        className="grid gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           connectOdoo.mutate(
@@ -97,9 +105,6 @@ export function OdooSetupDialog({
           />
           <Label htmlFor="odoo-write">{t("write")}</Label>
         </div>
-        <Button type="submit" disabled={connectOdoo.isPending}>
-          {t("connectDirect")}
-        </Button>
       </form>
     </ConnectedAccountDialog>
   );

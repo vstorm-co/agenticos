@@ -98,17 +98,60 @@ export function IntegrationSetupDialog({
             ? [...p.read_scopes, ...p.write_scopes]
             : p.read_scopes,
       ) ?? [];
+  const primaryAction = info && (
+    <Button
+      disabled={
+        reconnectAccount?.auth_type === "bearer" ||
+        (method === "oauth" && !oauthReady) ||
+        !products.length ||
+        isConnecting ||
+        connectApplication.isPending ||
+        (method === "application" &&
+          (!credentialId ||
+            info.products.some((p) => products.includes(p.id) && !p.application_supported)))
+      }
+      onClick={() =>
+        method === "application"
+          ? connectApplication.mutate(
+              {
+                ...(reconnectAccount ? { connection_id: reconnectAccount.id } : {}),
+                provider,
+                secret_id: credentialId,
+                subject: subject || null,
+                products,
+                write,
+                label,
+              },
+              { onSuccess: onClose },
+            )
+          : connect(returnTo, {
+              ...(credentialsSource === "agenticos"
+                ? { credentials_source: "agenticos" as const }
+                : {}),
+              provider,
+              products,
+              write,
+              label,
+              ...(reconnectAccount ? { connection_id: reconnectAccount.id } : {}),
+            })
+      }
+    >
+      {t("connect")}
+    </Button>
+  );
+
   return (
     <>
       <ConnectedAccountDialog
         title={t("title", { provider: t(`provider.${provider}`) })}
         description={t("description")}
         onClose={onClose}
+        primaryAction={primaryAction}
       >
         {setup.isLoading && <LoadingState variant="skeleton-list" rows={2} />}
         {setup.error && <ErrorState description={getErrorMessage(setup.error, errors)} />}
         {info && (
-          <div className="max-w-3xl space-y-4">
+          <div className="space-y-4">
             {method === "oauth" && reconnectAccount?.auth_type !== "bearer" && (
               <AccountCredentialsSource
                 value={credentialsSource}
@@ -282,45 +325,6 @@ export function IntegrationSetupDialog({
                   </div>
                 </details>
               )}
-            <Button
-              disabled={
-                reconnectAccount?.auth_type === "bearer" ||
-                (method === "oauth" && !oauthReady) ||
-                !products.length ||
-                isConnecting ||
-                connectApplication.isPending ||
-                (method === "application" &&
-                  (!credentialId ||
-                    info.products.some((p) => products.includes(p.id) && !p.application_supported)))
-              }
-              onClick={() =>
-                method === "application"
-                  ? connectApplication.mutate(
-                      {
-                        ...(reconnectAccount ? { connection_id: reconnectAccount.id } : {}),
-                        provider,
-                        secret_id: credentialId,
-                        subject: subject || null,
-                        products,
-                        write,
-                        label,
-                      },
-                      { onSuccess: onClose },
-                    )
-                  : connect(returnTo, {
-                      ...(credentialsSource === "agenticos"
-                        ? { credentials_source: "agenticos" as const }
-                        : {}),
-                      provider,
-                      products,
-                      write,
-                      label,
-                      ...(reconnectAccount ? { connection_id: reconnectAccount.id } : {}),
-                    })
-              }
-            >
-              {t("connect")}
-            </Button>
           </div>
         )}
       </ConnectedAccountDialog>

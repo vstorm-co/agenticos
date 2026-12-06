@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ConnectedAccount } from "@/types/mirage";
 import { useTranslations } from "next-intl";
 import { Button, Input, Label } from "@/components/ui";
@@ -24,14 +24,26 @@ export function ImapSetupDialog({
   const [password, setPassword] = useState("");
   const [folder, setFolder] = useState("INBOX");
   const [label, setLabel] = useState(reconnectAccount?.label ?? "");
+  const formId = useId();
+
   return (
     <ConnectedAccountDialog
       title={t("title", { provider: "IMAP" })}
       description={t("imap")}
       onClose={onClose}
+      primaryAction={
+        <Button
+          type="submit"
+          form={formId}
+          disabled={connectImap.isPending || !host || !username || !password}
+        >
+          {t("connectDirect")}
+        </Button>
+      }
     >
       <form
-        className="grid max-w-2xl gap-3"
+        id={formId}
+        className="grid gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           connectImap.mutate(
@@ -103,9 +115,6 @@ export function ImapSetupDialog({
           <Label htmlFor="imap-label">{t("accountLabel")}</Label>
           <Input id="imap-label" value={label} onChange={(event) => setLabel(event.target.value)} />
         </div>
-        <Button type="submit" disabled={connectImap.isPending || !host || !username || !password}>
-          {t("connectDirect")}
-        </Button>
       </form>
     </ConnectedAccountDialog>
   );

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IntegrationSetupDialog } from "./integration-setup-dialog";
@@ -51,6 +51,22 @@ beforeEach(() => {
 });
 
 describe("IntegrationSetupDialog", () => {
+  it("uses the standard dialog presentation and cancels without starting OAuth", async () => {
+    const onClose = vi.fn();
+    render(<IntegrationSetupDialog provider="google" owner="personal" onClose={onClose} />);
+    const dialog = screen.getByRole("dialog", { name: "Connect Google" });
+
+    expect(dialog).toHaveAttribute("data-mobile-presentation", "sheet");
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel.parentElement).toContainElement(
+      within(dialog).getByRole("button", { name: "Continue to account consent" }),
+    );
+
+    await userEvent.click(cancel);
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(connect).not.toHaveBeenCalled();
+  });
+
   it("uses the server callback and requests only selected read products by default", async () => {
     render(<IntegrationSetupDialog provider="google" owner="personal" onClose={vi.fn()} />);
     expect(screen.queryByText(info.redirect_uri)).not.toBeInTheDocument();
