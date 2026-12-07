@@ -31,6 +31,7 @@ from app.repositories import agent_embed as agent_embed_repo
 from app.repositories import embed_visitor as embed_visitor_repo
 from app.repositories import agent_environment as agent_environment_repo
 from app.repositories import agent_exposure as agent_exposure_repo
+from app.repositories import agent_presence as agent_presence_repo
 from app.repositories import agent_run as agent_run_repo
 from app.repositories import agent_trigger as agent_trigger_repo
 from app.repositories import intercepted_tool_call as intercepted_tool_call_repo
@@ -155,6 +156,7 @@ __all__ = [
     "agent_exposure_repo",
     "agent_embed_repo",
     "embed_visitor_repo",
+    "agent_presence_repo",
     "agent_run_repo",
     "agent_trigger_repo",
     "intercepted_tool_call_repo",

@@ -29,6 +29,7 @@ from app.agents.capabilities.mirage import catalog
 from app.agents.prompt_variables import SYSTEM_VARIABLES
 from app.agents.spec import AgentSpec
 from app.api.deps import (
+    AgentPresenceSvc,
     AgentRegistrySvc,
     AgentRunnerSvc,
     ApiRunSvc,
@@ -98,6 +99,7 @@ from app.schemas.agent import (
     TemplateInstallRequest,
     TemplateInstallResult,
 )
+from app.schemas.agent_presence import AgentPinUpdate, AgentPresenceList
 from app.schemas.mention import MentionableList
 from app.schemas.mirage import MirageBackendList, MirageBackendRead
 from app.schemas.ml import DictationRead, DictationStatusRead
@@ -389,6 +391,36 @@ async def list_mcp_servers(
         total=found.total,
         registry_total=found.registry_total,
     )
+
+
+@router.get(
+    "/presence",
+    response_model=AgentPresenceList,
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(require(Perm.AGENTS_VIEW))],
+)
+async def list_agent_presence(service: AgentPresenceSvc, ctx: Auth) -> Any:
+    """The caller's agents and what each is doing for them now.
+
+    Busy, waiting, stopped and unopened-result agents first, then pinned, then
+    recently used. Only the caller's own runs count; an agent they can no longer
+    see is left out.
+    """
+    return await service.for_person(ctx)
+
+
+@router.put(
+    "/{agent_id}/pin",
+    status_code=status.HTTP_204_NO_CONTENT,
+    openapi_extra=INTERNAL,
+    response_model=None,
+    dependencies=[Depends(require(Perm.AGENTS_VIEW))],
+)
+async def pin_agent(
+    agent_id: UUID, body: AgentPinUpdate, service: AgentPresenceSvc, ctx: Auth
+) -> None:
+    """Pin or unpin an agent in the caller's own chat sidebar. Idempotent."""
+    await service.set_pin(ctx, agent_id, pinned=body.pinned)
 
 
 @router.get("", response_model=AgentList, dependencies=[Depends(require(Perm.AGENTS_VIEW))])

@@ -1,0 +1,83 @@
+"""A person's agents as the chat sidebar shows them: what each is doing for them now."""
+
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import Field
+
+from app.schemas.base import BaseSchema
+
+type PresenceState = Literal["idle", "thinking", "working", "waiting", "stopped", "done"]
+"""Ordered by how much it asks of the person, most first, in `PRESENCE_ORDER`."""
+
+PRESENCE_ORDER: tuple[PresenceState, ...] = (
+    "waiting",
+    "stopped",
+    "working",
+    "thinking",
+    "done",
+    "idle",
+)
+
+type PresencePlace = Literal["chat", "routine", "channel", "delegation", "api"]
+
+
+class PresenceRun(BaseSchema):
+    """One run of an agent, for the person it works for."""
+
+    run_id: UUID
+    state: PresenceState = Field(
+        description=(
+            "`thinking`: the model is working; `working`: a tool is running (`step`); "
+            "`waiting`: parked on the person's approval or answer; `stopped`: ended by a "
+            "failure or a limit; `done`: completed with an answer the person has not opened."
+        )
+    )
+    waiting_for: Literal["approval", "answer"] | None = None
+    step: str | None = Field(
+        default=None, description="The model-facing name of the tool running now, when one is."
+    )
+    step_started_at: datetime | None = None
+    started_at: datetime
+    ended_at: datetime | None = None
+    place: PresencePlace = Field(
+        description=(
+            "Where it happens: a console `chat`, a `routine` (trigger) run-log, a chat "
+            "`channel`, a `delegation` from another agent, or the `api`."
+        )
+    )
+    place_label: str | None = Field(
+        default=None, description="The conversation's title, or the routine's name."
+    )
+    conversation_id: UUID | None = None
+    trigger_id: UUID | None = None
+    for_agent_id: UUID | None = Field(
+        default=None, description="The agent that delegated this work, for a `delegation`."
+    )
+
+
+class AgentPresence(BaseSchema):
+    """One agent, with the runs that make up its state for this person."""
+
+    agent_id: UUID
+    name: str
+    slug: str
+    has_avatar: bool
+    avatar_color: int | None = None
+    pinned: bool
+    state: PresenceState = Field(
+        description="The most demanding state among `runs`; `idle` when none."
+    )
+    runs: list[PresenceRun] = Field(
+        description="Most demanding first, then newest; at most a handful."
+    )
+
+
+class AgentPresenceList(BaseSchema):
+    items: list[AgentPresence]
+    total: int
+
+
+class AgentPinUpdate(BaseSchema):
+    pinned: bool

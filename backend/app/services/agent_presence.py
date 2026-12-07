@@ -1,0 +1,223 @@
+"""A person's agents, and what each is doing for them now (the chat sidebar's Agents).
+
+Presence answers one person's question - "who is working for me, who is waiting
+on me, who stopped" - so it reads only that person's own runs: the chats they
+started, the routines they created, the work an agent delegated on their behalf.
+Somebody else's run of a shared agent does not light it up here; the agent's own
+page is where everybody's runs are.
+
+An ended run stays in the list while its conversation holds an answer this person
+has not opened, by the same rule the chat list marks a conversation unread
+(`conversation_repo.unread_ids`), so opening the result settles both at once.
+"""
+
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, Perm
+from app.db.models.agent import Agent
+from app.db.models.agent_run import RunStatus, RunSurface
+from app.repositories import agent_presence_repo, agent_repo, conversation_repo
+from app.repositories.agent_presence import PresenceRunRow
+from app.schemas.agent_presence import (
+    PRESENCE_ORDER,
+    AgentPresence,
+    AgentPresenceList,
+    PresencePlace,
+    PresenceRun,
+    PresenceState,
+)
+from app.services.access import AGENT, visible_resource_ids
+
+ACTIVE = (
+    RunStatus.RUNNING.value,
+    RunStatus.AWAITING_APPROVAL.value,
+    RunStatus.AWAITING_ANSWER.value,
+)
+STOPPED = (
+    RunStatus.FAILED.value,
+    RunStatus.BUDGET_EXCEEDED.value,
+    RunStatus.GUARDRAIL_BLOCKED.value,
+    RunStatus.LOOP_STOPPED.value,
+)
+"""Ended by something the person may need to look at. A cancelled run is not
+here: the person who cancelled it already knows."""
+
+ENDED_WINDOW = timedelta(days=7)
+"""How far back an unopened result still asks for attention."""
+RECENT_WINDOW = timedelta(days=14)
+RECENT_LIMIT = 5
+RUNS_SCANNED = 200
+RUNS_PER_AGENT = 5
+
+_CHANNELS = frozenset(
+    {
+        RunSurface.SLACK,
+        RunSurface.TELEGRAM,
+        RunSurface.MATTERMOST,
+        RunSurface.TEAMS,
+        RunSurface.SMS,
+        RunSurface.EMAIL,
+        RunSurface.IMESSAGE,
+        RunSurface.DISCORD,
+        RunSurface.MATRIX,
+        RunSurface.GOOGLE_CHAT,
+    }
+)
+_API = frozenset({RunSurface.API, RunSurface.A2A, RunSurface.WORKFLOW})
+_ROUTINE = frozenset({RunSurface.SCHEDULE, RunSurface.PROACTIVE})
+
+
+def _rank(state: PresenceState) -> int:
+    return PRESENCE_ORDER.index(state)
+
+
+def _run_state(status: str, step: str | None) -> PresenceState:
+    if status == RunStatus.RUNNING.value:
+        return "working" if step else "thinking"
+    if status in (RunStatus.AWAITING_APPROVAL.value, RunStatus.AWAITING_ANSWER.value):
+        return "waiting"
+    if status in STOPPED:
+        return "stopped"
+    return "done"
+
+
+def _waiting_for(status: str) -> Literal["approval", "answer"] | None:
+    if status == RunStatus.AWAITING_APPROVAL.value:
+        return "approval"
+    if status == RunStatus.AWAITING_ANSWER.value:
+        return "answer"
+    return None
+
+
+def _place(row: PresenceRunRow) -> PresencePlace:
+    run = row.run
+    if run.parent_run_id is not None:
+        return "delegation"
+    surface = RunSurface(run.surface)
+    if run.trigger_id is not None or surface in _ROUTINE:
+        return "routine"
+    if surface in _CHANNELS:
+        return "channel"
+    if surface in _API:
+        return "api"
+    return "chat"
+
+
+def _presence_run(row: PresenceRunRow) -> PresenceRun:
+    run = row.run
+    running = run.status == RunStatus.RUNNING.value
+    step = run.current_step if running else None
+    return PresenceRun(
+        run_id=run.id,
+        state=_run_state(run.status, step),
+        waiting_for=_waiting_for(run.status),
+        step=step,
+        step_started_at=run.current_step_at if step else None,
+        started_at=run.started_at or run.created_at,
+        ended_at=run.ended_at,
+        place=_place(row),
+        place_label=row.trigger_name or row.conversation_title,
+        conversation_id=run.conversation_id,
+        trigger_id=run.trigger_id,
+        for_agent_id=row.parent_agent_id if run.parent_run_id is not None else None,
+    )
+
+
+class AgentPresenceService:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def _visible(self, ctx: AuthContext, agent_ids: list[UUID]) -> dict[UUID, Agent]:
+        """Those of `agent_ids` this person may see now, by the agent listing's own rule."""
+        if not agent_ids:
+            return {}
+        shared = await visible_resource_ids(
+            self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
+        )
+        agents, _total = await agent_repo.list_visible(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            see_all=shared is None,
+            shared_ids=shared or [],
+            only_ids=agent_ids,
+            limit=len(agent_ids),
+        )
+        return {agent.id: agent for agent in agents}
+
+    async def for_person(self, ctx: AuthContext) -> AgentPresenceList:
+        """The caller's agents: busy or unopened ones first, then pinned, then recent."""
+        now = datetime.now(UTC)
+        rows = await agent_presence_repo.presence_runs(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            active=ACTIVE,
+            ended=(*STOPPED, RunStatus.COMPLETED.value),
+            ended_since=now - ENDED_WINDOW,
+            limit=RUNS_SCANNED,
+        )
+        ended_conversations = {
+            row.run.conversation_id
+            for row in rows
+            if row.run.status not in ACTIVE and row.run.conversation_id is not None
+        }
+        unread = await conversation_repo.unread_ids(
+            self.db, user_id=ctx.subject_id, conversation_ids=ended_conversations
+        )
+        runs: defaultdict[UUID, list[PresenceRun]] = defaultdict(list)
+        for row in rows:
+            if row.run.status in ACTIVE or row.run.conversation_id in unread:
+                runs[row.run.agent_id].append(_presence_run(row))
+
+        pinned = await agent_presence_repo.pinned_agent_ids(self.db, user_id=ctx.subject_id)
+        recent = await agent_presence_repo.recent_agent_ids(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            since=now - RECENT_WINDOW,
+            limit=RECENT_LIMIT,
+        )
+        candidates = list(dict.fromkeys([*runs, *pinned, *recent]))
+        visible = await self._visible(ctx, candidates)
+
+        items: list[AgentPresence] = []
+        for agent_id in candidates:
+            agent = visible.get(agent_id)
+            if agent is None:
+                continue
+            ordered = sorted(
+                runs.get(agent_id, []),
+                key=lambda run: (_rank(run.state), -run.started_at.timestamp()),
+            )[:RUNS_PER_AGENT]
+            items.append(
+                AgentPresence(
+                    agent_id=agent.id,
+                    name=agent.name,
+                    slug=agent.slug,
+                    has_avatar=agent.has_avatar,
+                    avatar_color=agent.avatar_color,
+                    pinned=agent_id in pinned,
+                    state=ordered[0].state if ordered else "idle",
+                    runs=ordered,
+                )
+            )
+        position = {agent_id: index for index, agent_id in enumerate(candidates)}
+        # The state decides first; among equals, the newest run (rows were newest
+        # first), then pin order, then recency - which `candidates` already is.
+        items.sort(key=lambda item: (_rank(item.state), position[item.agent_id]))
+        return AgentPresenceList(items=items, total=len(items))
+
+    async def set_pin(self, ctx: AuthContext, agent_id: UUID, *, pinned: bool) -> None:
+        """Pin or unpin an agent the caller may see; any other id is not found."""
+        if pinned and agent_id not in await self._visible(ctx, [agent_id]):
+            raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
+        await agent_presence_repo.set_pin(
+            self.db, user_id=ctx.subject_id, agent_id=agent_id, pinned=pinned
+        )

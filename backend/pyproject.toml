@@ -771,6 +771,11 @@ include = [
     "app/services/run_stream.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
+    # Agent presence: a person's agents and what each is doing for them now.
+    "app/core/run_progress.py",
+    "app/services/agent_presence.py",
+    "app/repositories/agent_presence.py",
+    "app/schemas/agent_presence.py",
     "app/repositories/agent_workspace.py",
     "app/repositories/service_connection.py",
     "app/repositories/sandbox_connection.py",
@@ -1809,6 +1814,11 @@ include = [
     "app/services/run_stream.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
+    # Agent presence: a person's agents and what each is doing for them now.
+    "app/core/run_progress.py",
+    "app/services/agent_presence.py",
+    "app/repositories/agent_presence.py",
+    "app/schemas/agent_presence.py",
     "app/repositories/agent_workspace.py",
     "app/repositories/service_connection.py",
     "app/repositories/sandbox_connection.py",

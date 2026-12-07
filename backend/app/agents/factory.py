@@ -105,6 +105,7 @@ from app.agents.observability import instrument_agent, suppress_content
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.run_counts import RUN_COUNTS_RESOURCE
 from app.agents.run_reviewer import RunReviewer
+from app.agents.run_step import RecordRunStep
 from app.agents.setup_briefing import SetupBriefing
 from app.agents.spec import AgentSpec
 from app.agents.steering import Steering
@@ -587,6 +588,7 @@ def build_agent(
         ToolErrors(),
         ToolRecovery(),
         CaptureToolIdentity.for_spec(spec),
+        RecordRunStep(),
         # Long conversations drift away from their instructions; re-stating the
         # system prompt is cheap insurance for an agent whose behaviour *is* its
         # instructions.
