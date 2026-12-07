@@ -216,6 +216,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
   {
+    id: "organization-member-setup",
+    page: ORG_MEMBERS,
+    target: "organization-member-setup",
+    activate: ["org-tab-assistant", "organization-member-setup-expand"],
+    permission: Perm.orgSettings,
+    optional: true,
+  },
+  {
     id: "personal-console-navigation",
     page: SETTINGS_DETAIL,
     target: "personal-console-navigation",

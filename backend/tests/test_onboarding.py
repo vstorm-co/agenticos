@@ -625,3 +625,111 @@ async def test_legacy_completion_hides_stale_steps_without_claiming_new_membersh
     member.joined_at = legacy + timedelta(hours=1)
     result = await service.state(ctx)
     assert result.completed_at is None and result.current_step == "member.profile"
+
+
+@pytest.mark.parametrize("can_run", [True, False])
+async def test_member_setup_handoff_still_checks_the_members_agent_access(
+    start: StartFixture, monkeypatch: pytest.MonkeyPatch, can_run: bool
+) -> None:
+    ctx, _, db, service = start
+    org = await organization_repo.get_by_id(db, ctx.organization_id)
+    assert org is not None
+    agent_id = uuid4()
+    org.member_setup = {
+        "hide_models": True,
+        "hide_first_task": True,
+        "start_agent_id": str(agent_id),
+    }
+    candidate = AgentRead(
+        id=agent_id,
+        name="Welcome agent",
+        slug="welcome",
+        status="published",
+        visibility="org",
+        can_run=can_run,
+        categories=[],
+        tags=[],
+        created_at=datetime.now(UTC),
+    )
+    monkeypatch.setattr(
+        AgentRegistryService, "list_agents", AsyncMock(return_value=([candidate], 1))
+    )
+
+    result = await service.state(ctx)
+
+    assert result.hide_member_models and result.hide_member_first_task
+    assert result.member_start_agent_id == (agent_id if can_run else None)
+
+
+@pytest.mark.parametrize(
+    ("role", "template", "hide_models", "provider", "expected"),
+    [
+        ("member", "general/agenticos", True, "openai", True),
+        ("member", "general/agenticos", True, "subscription_accounts", False),
+        ("member", "general/agenticos", False, "openai", False),
+        ("member", "example/other", True, "openai", False),
+        ("owner", "general/agenticos", True, "openai", False),
+    ],
+)
+async def test_member_starter_gets_only_an_available_organization_chat_model(
+    start: StartFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    role: str,
+    template: str,
+    hide_models: bool,
+    provider: str,
+    expected: bool,
+) -> None:
+    from app.db.models.credential import ModelProfile
+    from app.repositories import credential_repo
+
+    ctx, _, db, service = start
+    org = await organization_repo.get_by_id(db, ctx.organization_id)
+    assert org is not None
+    profile = ModelProfile(
+        id=uuid4(),
+        organization_id=org.id,
+        provider=provider,
+        model="gpt-4.1",
+        secret_id=uuid4(),
+        fallback_profile_ids=[],
+    )
+    org.member_setup = {"hide_models": hide_models, "default_model_profile_id": str(profile.id)}
+    monkeypatch.setattr(credential_repo, "list_profiles", AsyncMock(return_value=[profile]))
+    member = AuthContext(
+        organization_id=ctx.organization_id, user_id=ctx.user_id, role=OrgRoleName(role)
+    )
+    agent = Agent(shipped_template={"key": template})
+
+    assert await service.member_chat_model(member, agent) == (profile.id if expected else None)
+
+
+async def test_member_can_enter_the_model_independent_starter_with_an_approved_default(
+    start: StartFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.db.models.credential import ModelProfile
+    from app.repositories import credential_repo
+
+    ctx, _, db, service = start
+    org = await organization_repo.get_by_id(db, ctx.organization_id)
+    assert org is not None
+    profile = ModelProfile(
+        id=uuid4(),
+        organization_id=org.id,
+        provider="openai",
+        model="gpt-4.1",
+        secret_id=uuid4(),
+        fallback_profile_ids=[],
+    )
+    org.member_setup = {"hide_models": True, "default_model_profile_id": str(profile.id)}
+    starter = Agent(id=uuid4(), name="AgenticOS", shipped_template={"key": "general/agenticos"})
+    monkeypatch.setattr(ShippedAgentService, "setup_candidate", AsyncMock(return_value=starter))
+    monkeypatch.setattr(credential_repo, "list_profiles", AsyncMock(return_value=[profile]))
+    member = AuthContext(
+        organization_id=ctx.organization_id, user_id=ctx.user_id, role=OrgRoleName.MEMBER
+    )
+
+    state = await service.state(member)
+
+    assert state.member_starter_ready
+    assert state.setup_agent is not None and state.setup_agent.id == starter.id

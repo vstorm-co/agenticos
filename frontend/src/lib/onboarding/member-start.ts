@@ -8,7 +8,7 @@ import type { StartStep } from "@/lib/onboarding-api";
  * never chose one - both belong to the account, so a second organization does
  * not ask again. The role is asked when there is more than one to choose; the
  * AI turn appears only when no agent can answer this person, since a member
- * cannot connect a model. The first task always ends the conversation.
+ * cannot connect a model. The organization can hide the AI or first-task question.
  */
 export const MEMBER_STEPS = ["name", "language", "role", "ai", "task"] as const;
 export type MemberStep = (typeof MEMBER_STEPS)[number];
@@ -21,6 +21,8 @@ export interface MemberFacts {
   roles: number;
   /** At least one published agent this person can run. */
   answerable: boolean;
+  hideModels?: boolean;
+  hideFirstTask?: boolean;
 }
 
 export function memberPlan(facts: MemberFacts): MemberStep[] {
@@ -28,8 +30,8 @@ export function memberPlan(facts: MemberFacts): MemberStep[] {
     if (step === "name") return !facts.named;
     if (step === "language") return !facts.localeChosen;
     if (step === "role") return facts.roles > 1;
-    if (step === "ai") return !facts.answerable;
-    return true;
+    if (step === "ai") return !facts.answerable && !facts.hideModels;
+    return !facts.hideFirstTask;
   });
 }
 
@@ -43,14 +45,21 @@ export const planParam = (plan: readonly MemberStep[]) => plan.join(".");
 
 /**
  * A plan carried through a reload, if it is one `memberPlan` could have made:
- * known steps, each once, and the first task among them. It is read back in
- * the order the conversation asks them.
+ * known steps, each once, read back in the order the conversation asks them.
+ * The organization's current policy still decides which questions can appear.
  */
-export function memberPlanFrom(value: string | null): MemberStep[] | null {
+export function memberPlanFrom(
+  value: string | null,
+  policy: Pick<MemberFacts, "hideModels" | "hideFirstTask"> = {},
+): MemberStep[] | null {
   if (!value) return null;
   const names = value.split(".");
   const plan = MEMBER_STEPS.filter((step) => names.includes(step));
-  return plan.length === names.length && plan.at(-1) === "task" ? plan : null;
+  if (plan.length !== names.length || (!policy.hideFirstTask && plan.at(-1) !== "task"))
+    return null;
+  return plan.filter(
+    (step) => !(step === "ai" && policy.hideModels) && !(step === "task" && policy.hideFirstTask),
+  );
 }
 
 /**
