@@ -1,9 +1,10 @@
 "use client";
 
-import { ExternalLink, KeyRound } from "lucide-react";
+import { CheckCircle2, ExternalLink, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
-import { Label } from "@/components/ui";
+import { Button, Label } from "@/components/ui";
 import {
   Select,
   SelectContent,
@@ -12,8 +13,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { usePermissions, useSecrets } from "@/hooks";
+import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
-import type { ConnectorInfo, SyncSourceCreate } from "@/lib/rag-api";
+import type {
+  ConnectorInfo,
+  SyncSourceCheck,
+  SyncSourceCheckResult,
+  SyncSourceCreate,
+} from "@/lib/rag-api";
 import { Perm } from "@/types/permissions";
 
 /**
@@ -39,16 +46,22 @@ export function CredentialStep({
   form,
   setForm,
   error,
+  onCheck,
 }: {
   connector: ConnectorInfo;
   form: SyncSourceCreate;
   setForm: React.Dispatch<React.SetStateAction<SyncSourceCreate>>;
   /** What the server said about `secret_id`, if it refused one. */
   error?: string;
+  /** Tests the connection with the chosen credential; absent, no test is offered. */
+  onCheck?: (data: SyncSourceCheck) => Promise<SyncSourceCheckResult>;
 }) {
   const t = useTranslations("rag");
   const { secrets, isLoading, listError } = useSecrets();
   const { can } = usePermissions();
+
+  if (form.config.connection_id)
+    return <p className="text-muted-foreground text-sm">{t("usingConnectedAccount")}</p>;
 
   if (connector.secret_kind === "none") {
     return (
@@ -128,6 +141,19 @@ export function CredentialStep({
           is the state this whole step replaced - the credential was a textarea
           and every source got its own copy. Opened in a new tab so the
           half-filled wizard behind it survives. */}
+      {connector.can_check && onCheck && form.secret_id && (
+        <ConnectionTest
+          key={`${form.secret_id}:${JSON.stringify(form.config)}`}
+          onTest={() =>
+            onCheck({
+              connector_type: connector.type,
+              config: form.config,
+              secret_id: form.secret_id as string,
+            })
+          }
+        />
+      )}
+
       <p className="text-muted-foreground text-sm">
         {usable.length === 0
           ? t("credentialNoneStored", { name: connector.name })
@@ -142,6 +168,48 @@ export function CredentialStep({
           <ExternalLink className="h-3 w-3" />
         </a>
       </p>
+    </div>
+  );
+}
+
+/** The Test button and what it found. Remounted when the credential or config changes. */
+function ConnectionTest({ onTest }: { onTest: () => Promise<SyncSourceCheckResult> }) {
+  const t = useTranslations("rag");
+  const tErrors = useTranslations("errors");
+  const [testing, setTesting] = useState(false);
+  const [result, setResult] = useState<SyncSourceCheckResult | string | null>(null);
+
+  const run = async () => {
+    setTesting(true);
+    setResult(null);
+    try {
+      setResult(await onTest());
+    } catch (cause) {
+      setResult(getErrorMessage(cause, tErrors, t("credentialTestFailed")));
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <Button type="button" variant="outline" size="sm" onClick={run} disabled={testing}>
+        {testing ? t("credentialTesting") : t("credentialTest")}
+      </Button>
+      {typeof result === "string" && <p className="text-destructive text-xs">{result}</p>}
+      {result !== null && typeof result !== "string" && result.ok && (
+        <p className="text-foreground/70 flex items-center gap-1.5 text-xs">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          {t("credentialTestOk")}
+        </p>
+      )}
+      {result !== null && typeof result !== "string" && !result.ok && (
+        <ul className="text-destructive list-disc space-y-1 pl-4 text-xs">
+          {result.findings.map((finding, index) => (
+            <li key={index}>{finding}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

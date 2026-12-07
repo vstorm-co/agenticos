@@ -13,7 +13,8 @@ const members = vi.fn();
 
 vi.mock("@/hooks/use-account-activity", () => ({
   useSecurityActivity: () => mine(),
-  useMemberAccountActivity: (organizationId: string) => members(organizationId),
+  useMemberAccountActivity: (organizationId: string, memberId?: string) =>
+    members(organizationId, memberId),
 }));
 
 const SIGN_IN: AccountActivity = {
@@ -112,14 +113,23 @@ describe("SecurityActivitySection", () => {
 });
 
 describe("MemberAccountActivitySection", () => {
-  it("lists the members' activity with who it happened to", () => {
+  it("names the member on the organization-wide activity tab", () => {
     members.mockReturnValue({ isError: false, data: { items: [REVOKED], total: 1 } });
 
     render(<MemberAccountActivitySection organizationId="o1" />);
 
-    expect(members).toHaveBeenCalledWith("o1");
-    expect(screen.getByText("Members' account activity")).toBeInTheDocument();
-    expect(screen.getByText("ada@acme.com")).toBeInTheDocument();
+    expect(members).toHaveBeenCalledWith("o1", undefined);
+    expect(screen.getByText("ada@acme.com")).toBeVisible();
+  });
+
+  it("loads only the selected account inside the member's detail", () => {
+    members.mockReturnValue({ isError: false, data: { items: [REVOKED], total: 1 } });
+
+    render(<MemberAccountActivitySection organizationId="o1" memberId="u1" />);
+
+    expect(members).toHaveBeenCalledWith("o1", "u1");
+    expect(screen.getByRole("listitem")).toBeVisible();
+    expect(screen.queryByText("ada@acme.com")).not.toBeInTheDocument();
   });
 
   it("shows nothing while it loads", () => {

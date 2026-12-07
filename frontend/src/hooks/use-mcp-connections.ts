@@ -57,7 +57,9 @@ interface UseMcpConnectionsResult {
  * stays instant. A test refetches the list because it updates last_status
  * on the backend. Mutation errors propagate as throws for toast handling.
  */
-export function useMcpConnections(): UseMcpConnectionsResult {
+export function useMcpConnections({
+  enabled = true,
+}: { enabled?: boolean } = {}): UseMcpConnectionsResult {
   const t = useTranslations("mcp");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -71,6 +73,7 @@ export function useMcpConnections(): UseMcpConnectionsResult {
   } = useQuery({
     queryKey: qk.mcpConnections.list(),
     queryFn: listMcpConnections,
+    enabled,
     // Fresh on focus, like a dashboard card: the consent that creates one of
     // these happens in another tab, and the chat card waiting on it reads this
     // list when the person comes back.

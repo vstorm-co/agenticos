@@ -10,6 +10,8 @@ import { qk } from "@/lib/query-keys";
 import type {
   ConnectorInfo,
   ConnectorList,
+  SyncSourceCheck,
+  SyncSourceCheckResult,
   SyncSourceCreate,
   SyncSourceList,
   SyncSourceRead,
@@ -23,6 +25,7 @@ interface UseReusableIntegrationsResult {
   isLoading: boolean;
   error: string | null;
   create: (data: SyncSourceCreate) => Promise<SyncSourceRead>;
+  check: (data: SyncSourceCheck) => Promise<SyncSourceCheckResult>;
   remove: (sourceId: string) => Promise<void>;
   cloneInto: (sourceId: string, target: KnowledgeBase, name: string) => Promise<void>;
 }
@@ -107,6 +110,11 @@ export function useReusableIntegrations(orgId: string | null): UseReusableIntegr
     [orgId, writeCache, t],
   );
 
+  const check = useCallback<UseReusableIntegrationsResult["check"]>(
+    (data) => apiClient.post<SyncSourceCheckResult>(`/orgs/${orgId}/integrations/check`, data),
+    [orgId],
+  );
+
   const remove = useCallback<UseReusableIntegrationsResult["remove"]>(
     async (sourceId) => {
       try {
@@ -136,5 +144,5 @@ export function useReusableIntegrations(orgId: string | null): UseReusableIntegr
     [t, tErrors],
   );
 
-  return { integrations, connectors, isLoading, error, create, remove, cloneInto };
+  return { integrations, connectors, isLoading, error, create, check, remove, cloneInto };
 }

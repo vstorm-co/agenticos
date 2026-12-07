@@ -11,6 +11,7 @@ const push = vi.fn();
 const searchParams = { value: new URLSearchParams() };
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
+  usePathname: () => "/invitations/pending",
   useSearchParams: () => searchParams.value,
 }));
 

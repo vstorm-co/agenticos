@@ -79,3 +79,6 @@ const UNKNOWN: RAGStatusPresentation = { words: null, tone: "unknown" };
 export function ragStatus(status: string): RAGStatusPresentation {
   return KNOWN[status] ?? UNKNOWN;
 }
+
+/** How often a sync run under way is read again. */
+export const SYNC_POLL_MS = 3000;

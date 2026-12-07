@@ -1,6 +1,6 @@
 """RAG sync service."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,10 +12,24 @@ from app.repositories import sync_log_repo
 from app.repositories.sync_log import SyncLogScope
 from app.schemas.rag import RAGSyncLogItem, RAGSyncLogList
 from app.services.background_jobs import enqueue
-from app.worker.jobs import SYNC_COLLECTION, SyncCollection
+from app.worker.jobs import SYNC_COLLECTION, SYNC_SOURCE, SyncCollection
+
+# How long a sync log may stay `running` and still be a live run. A backstop for
+# a log nothing settled: `settle_lost_source_sync` closes the log of a job that
+# ends for good. `started_at` is when the run was queued, not when a worker
+# claimed it, so on top of every attempt at its timeout an hour is left for
+# the queue, the retry backoff and a lost lease.
+SYNC_RUN_CEILING = max(
+    task.timeout * task.max_attempts for task in (SYNC_SOURCE, SYNC_COLLECTION)
+) + timedelta(hours=1)
 
 
-def _as_item(log: SyncLog) -> RAGSyncLogItem:
+def sync_run_live(status: str, started_at: datetime) -> bool:
+    """Whether a sync log is a run still under way, so worth reading again."""
+    return status == "running" and started_at >= datetime.now(UTC) - SYNC_RUN_CEILING
+
+
+def as_log_item(log: SyncLog) -> RAGSyncLogItem:
     """One sync log as the API reports it.
 
     Built field by field rather than with `model_validate`, which raised on
@@ -38,6 +52,7 @@ def _as_item(log: SyncLog) -> RAGSyncLogItem:
         error_message=log.error_message,
         started_at=log.started_at.isoformat(),
         completed_at=log.completed_at.isoformat() if log.completed_at else None,
+        live=sync_run_live(log.status, log.started_at),
     )
 
 
@@ -62,7 +77,7 @@ class RAGSyncService:
         `limit` is applied.
         """
         logs = await sync_log_repo.get_all(self.db, scope=scope, limit=limit)
-        return RAGSyncLogList(items=[_as_item(log) for log in logs], total=len(logs))
+        return RAGSyncLogList(items=[as_log_item(log) for log in logs], total=len(logs))
 
     async def get_sync_log(self, sync_id: str) -> SyncLog:
         """Get a sync log by ID.
@@ -154,8 +169,14 @@ class RAGSyncService:
         failed: int = 0,
         removed: int = 0,
         error_message: str | None = None,
+        expected_status: str = "running",
     ) -> SyncLog | None:
         """Mark a sync operation as completed (done or error).
+
+        Only out of `expected_status`, `running` unless the caller says otherwise,
+        and `None` when the log has another status: a run cancelled meanwhile
+        keeps `cancelled`. A cancelled run records its counts with
+        `status="cancelled", expected_status="cancelled"`.
 
         Returns the updated row rather than `None`, so a caller in
         `rag_tasks.py` that needs `started_at` or `triggered_by_user_id` for
@@ -179,6 +200,7 @@ class RAGSyncService:
             removed=removed,
             error_message=error_message,
             completed_at=datetime.now(UTC),
+            expected_status=expected_status,
         )
 
     async def cancel_sync(self, sync_id: str) -> SyncLog:
@@ -199,7 +221,12 @@ class RAGSyncService:
             log.id,
             status="cancelled",
             completed_at=datetime.now(UTC),
+            # A run that finished between the check above and here keeps its outcome.
+            expected_status="running",
         )
         if cancelled is None:
-            raise NotFoundError(message="Sync log not found", details={"sync_id": sync_id})
+            raise BadRequestError(
+                message="Sync is not in running state",
+                details={"sync_id": sync_id},
+            )
         return cancelled

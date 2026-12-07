@@ -48,6 +48,8 @@ from app.schemas.rag import (
 )
 from app.schemas.sync_source import (
     ConnectorList,
+    SyncSourceCheck,
+    SyncSourceCheckResult,
     SyncSourceClone,
     SyncSourceCreate,
     SyncSourceList,
@@ -391,10 +393,14 @@ async def list_kb_sync_sources(
     """List the caller organization's sync sources feeding this KB.
 
     A source feeds the base its sync writes under, so a base sharing its
-    collection name with another lists only its own sources.
+    collection name with another lists only its own sources. Each carries
+    `last_run_status`, the status of its newest run in the history its logs
+    listing shows: `running` while a run is in progress, where
+    `last_sync_status` still holds the previous run's result.
     """
     kb = await service.get(kb_id, ctx=ctx)
-    return sync_source_svc.as_list(await access.kb_sync_sources(ctx, kb))
+    sources = await access.kb_sync_sources(ctx, kb)
+    return await sync_source_svc.as_kb_list(sources, scope=await access.kb_sync_log_scope(ctx, kb))
 
 
 @router.get(
@@ -459,6 +465,22 @@ async def create_kb_sync_source(
     kb = await service.get_for_write(kb_id, ctx=ctx)
     payload = data.model_copy(update={"collection_name": kb.collection_name})
     return await sync_source_svc.create_source(payload, ctx=ctx, knowledge_base=kb)
+
+
+@router.post("/{kb_id}/sync-sources/check", response_model=SyncSourceCheckResult)
+async def check_kb_sync_source(
+    kb_id: UUID,
+    data: SyncSourceCheck,
+    service: KnowledgeBaseSvc,
+    sync_source_svc: SyncSourceSvc,
+    ctx: Auth,
+) -> Any:
+    """Test a sync source's connection before saving it. Stores nothing.
+
+    Gated like creating the source: the caller must be able to write this base.
+    """
+    await service.get_for_write(kb_id, ctx=ctx)
+    return await sync_source_svc.check_connection(data, ctx=ctx)
 
 
 @router.post(

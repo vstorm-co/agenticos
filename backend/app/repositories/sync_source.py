@@ -206,11 +206,14 @@ async def update_sync_status(
     last_sync_status: str,
     last_error: str | None = None,
     sync_state: dict[str, str] | None = None,
+    credential_refused: bool | None = None,
 ) -> SyncSource | None:
     """Update status only while the source still records this attempt's target.
 
     `sync_state` is written when given and kept when not: only a clean run
     records one, and a failed run must leave the last clean one in place.
+    `credential_refused` True keeps the first time it was refused, False clears
+    it and None leaves it alone.
     """
     values: dict[str, object] = {
         "last_sync_at": last_sync_at,
@@ -219,6 +222,12 @@ async def update_sync_status(
     }
     if sync_state is not None:
         values["sync_state"] = sync_state
+    if credential_refused is True:
+        values["credential_refused_at"] = func.coalesce(
+            SyncSource.credential_refused_at, func.now()
+        )
+    elif credential_refused is False:
+        values["credential_refused_at"] = None
     result = await db.execute(
         sql_update(SyncSource)
         .where(

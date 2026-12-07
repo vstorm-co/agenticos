@@ -5,10 +5,16 @@ import { useTranslations } from "next-intl";
 import { version } from "../../../package.json";
 import { useReleaseUpdate } from "@/hooks/use-release-update";
 import { isNewerRelease } from "@/lib/releases";
-import { cn } from "@/lib/utils";
+import { cn, isAppAdmin } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export function ConsoleVersion({ collapsed = false }: { collapsed?: boolean }) {
+  const operator = useAuthStore((state) => isAppAdmin(state.user));
+  return operator ? <OperatorVersion collapsed={collapsed} /> : null;
+}
+
+function OperatorVersion({ collapsed }: { collapsed: boolean }) {
   const t = useTranslations("nav");
   const { data } = useReleaseUpdate();
   const release = data?.latest;
