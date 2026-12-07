@@ -256,21 +256,27 @@ class TestUnsearched:
     async def test_a_base_waits_behind_any_flagged_agent_that_binds_it(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
-        behind, shared, in_use, bound_to_archived = [await _base(tenant) for _ in range(4)]
-        for base in (behind, shared, in_use, bound_to_archived):
+        behind, shared, in_use, bound_to_archived, served_by_archived = [
+            await _base(tenant) for _ in range(5)
+        ]
+        for base in (behind, shared, in_use, bound_to_archived, served_by_archived):
             await _source(tenant, base)
         forgotten = await _bind(tenant, behind, created_days=200)
         await _bind(tenant, shared, created_days=200)
         await _bind(tenant, shared)
         await _bind(tenant, in_use)
         await _bind(tenant, bound_to_archived, archived=True)
+        retired = await _serve(tenant, _spec(served_by_archived))
+        retired.status = "archived"
+        retired.archived_at = _days_ago(10)
+        await tenant.db.flush()
 
         found = await _compute(db, tenant)
 
         assert ("agent", forgotten.id, "no_history") in found
         flagged = {rid for _, rid, rule in found if rule == "knowledge_unsearched"}
         assert flagged.isdisjoint({behind.id, shared.id})
-        assert {in_use.id, bound_to_archived.id} <= flagged
+        assert {in_use.id, bound_to_archived.id, served_by_archived.id} <= flagged
 
     async def test_a_binding_through_a_valid_draft_a_served_version_or_a_broken_spec_counts(
         self, db: AsyncSession, tenant: Tenant
