@@ -32,7 +32,7 @@ import { ArtifactViewerBar } from "@/components/artifacts/artifact-viewer-bar";
 import { VersionPicker } from "@/components/artifacts/version-picker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Button } from "@/components/ui";
+import { Button, IconButton } from "@/components/ui";
 import { useOpenAppTask, useRefreshAppTask } from "@/hooks/use-app-tasks";
 import { useArtifactRequestActions, useArtifactRequests } from "@/hooks/use-artifact-requests";
 import { useArtifact } from "@/hooks/use-artifacts";
@@ -275,6 +275,7 @@ export function ArtifactViewer({
   // one of a live page says so, and offers the current one back.
   const current = versionId === null || versionId === served.id;
   const live = artifact.live && current;
+  const showTaskBar = current && bridge !== null && bridge.actions.length > 0;
   const restore = artifact.can_edit && !current && (
     <Button
       size="sm"
@@ -296,6 +297,7 @@ export function ArtifactViewer({
           live ? (bridge === null ? "steady" : (liveHealth(bridge.status) ?? undefined)) : undefined
         }
         actions={bridge?.actions}
+        hasTaskBar={showTaskBar}
         onShare={() => setSharing(true)}
         onArchive={() => setArchiving(true)}
         onDelete={() => setConfirming(true)}
@@ -315,23 +317,15 @@ export function ArtifactViewer({
           onChange={setVersionId}
           live={artifact.live}
         />
-        <Button
-          size="sm"
-          variant="outline"
-          className="max-sm:size-9 max-sm:p-0"
+        <IconButton
+          aria-label={t(artifact.following ? "unfollow" : "follow")}
+          className="max-sm:size-9"
           aria-pressed={artifact.following}
           disabled={follow.isPending}
           onClick={() => follow.mutate(!artifact.following)}
         >
-          {artifact.following ? (
-            <BellOff className="h-3.5 w-3.5" />
-          ) : (
-            <Bell className="h-3.5 w-3.5" />
-          )}
-          <span className="sr-only sm:not-sr-only">
-            {artifact.following ? t("unfollow") : t("follow")}
-          </span>
-        </Button>
+          {artifact.following ? <BellOff aria-hidden /> : <Bell aria-hidden />}
+        </IconButton>
         {!artifact.live && restore}
       </ArtifactViewerBar>
       {artifact.consent !== null && (
@@ -398,7 +392,7 @@ export function ArtifactViewer({
       )}
       {live && bridge !== null && <LiveDataNotice artifact={artifact} status={bridge.status} />}
       {bridge !== null && <PausedRuns runs={bridge.paused} />}
-      {current && bridge !== null && bridge.actions.length > 0 && (
+      {showTaskBar && (
         <AppTaskBar
           artifactId={artifact.id}
           appTitle={artifact.title}

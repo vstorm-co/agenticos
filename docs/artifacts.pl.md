@@ -1,5 +1,5 @@
 ---
-source_sha: "75483d6a4de6"
+source_sha: "966fcc86da11"
 ---
 
 # Aplikacje { #artifacts }
@@ -638,8 +638,7 @@ i jeszcze raz, gdy startuje run.
 Gdy konsola otwiera stronę, wymienia akcje, które **podana wersja** deklaruje i które ten
 oglądający może teraz uruchomić: każdą z prawdziwą nazwą workflowu, labelem strony
 i polami, o które prosi jego trigger. Akcja, której oglądający uruchomić nie może, jest
-pominięta. Pasek oglądającego pokazuje **This page can run: ...** z nazwami workflowów,
-każda jest linkiem do runów tego workflowu. Bez akcji nic się nie pokazuje.
+pominięta. Menu **Workflow** na pasku zawiera linki do runów dostępnych workflowów.
 
 Strona nie dostaje akcji, a jej wywołanie `run` jest od razu odrzucane, gdy jest
 pokazywana:
@@ -746,6 +745,8 @@ trzymane pliki, i niczego nie zakłada:
   kontynuuje je, każdy jako on sam. Projekt pokazuje je w zakładce
   [Workflow runs](projects.md#workflow-runs).
 - **Osobiste.** Zadanie samo trzyma swoje pliki i widzi je tylko jego autor.
+
+**Wyniki** pokazują dostarczone pliki i miejsce ich przechowywania.
 
 Zadanie jest w adresie (`?task=`), więc przeładowanie albo link z projektu otwiera to samo.
 Udostępnienie aplikacji albo jej workflowu nie daje żadnych uprawnień do zadania.

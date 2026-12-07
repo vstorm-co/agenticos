@@ -616,8 +616,7 @@ time the page is opened and again when a run starts.
 When the console opens a page, it lists the actions the **served version** declares
 that this viewer may run now: each with the workflow's real name, the page's label and
 the fields its trigger asks for. One the viewer may not run is left out. The viewer's
-strip shows **This page can run: ...**, naming the workflows, each a link to that
-workflow's runs. Without any, nothing is shown.
+strip has a **Workflows** menu, with links to each workflow’s runs.
 
 A page gets no actions, and its `run` call is rejected at once, when it is shown:
 
@@ -724,6 +723,8 @@ where its files are kept, and nothing is assumed:
   whoever may use it continues it, each as themselves. The Project lists it on its
   [Workflow runs tab](projects.md#workflow-runs).
 - **Personal.** The task keeps its files itself, and only its creator sees it.
+
+**Results** shows the delivered files and where the task keeps them.
 
 The task is in the address (`?task=`), so a reload or a link from the Project opens the
 same one. Sharing the App or its workflow grants nothing over a task.

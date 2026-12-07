@@ -1,5 +1,5 @@
 ---
-source_sha: "75483d6a4de6"
+source_sha: "966fcc86da11"
 ---
 
 # Apps { #artifacts }
@@ -713,8 +713,7 @@ Wenn die Konsole eine Seite öffnet, listet sie die Aktionen, die die **ausgelie
 Version** deklariert und die dieser Betrachter jetzt ausführen darf: jede mit dem echten
 Namen des Workflows, dem Label der Seite und den Feldern, die sein Trigger verlangt. Eine,
 die der Betrachter nicht ausführen darf, bleibt weg. Die Leiste des Betrachters zeigt
-**This page can run: ...** und nennt die Workflows, jeweils ein Link auf die Runs dieses
-Workflows. Ohne welche wird nichts gezeigt.
+das Menü **Workflows**, in dem jeder Workflow auf seine eigenen Runs verweist.
 
 Eine Seite bekommt keine Aktionen, und ihr `run`-Aufruf wird sofort abgewiesen, wenn sie
 gezeigt wird:
@@ -828,6 +827,8 @@ ihrem Namen und danach, wo ihre Dateien liegen, und nimmt nichts an:
   liest die Aufgabe; wer es nutzen darf, setzt sie fort, jeweils als er selbst. Das
   Projekt führt sie im Tab [Workflow runs](projects.md#workflow-runs).
 - **Persönlich.** Die Aufgabe hält ihre Dateien selbst, und nur ihr Ersteller sieht sie.
+
+**Ergebnisse** zeigt die bereitgestellten Dateien und ihren Speicherort.
 
 Die Aufgabe steht in der Adresse (`?task=`), sodass ein Neuladen oder ein Link aus dem
 Projekt dieselbe öffnet. Die App oder ihren Workflow zu teilen gewährt nichts über eine

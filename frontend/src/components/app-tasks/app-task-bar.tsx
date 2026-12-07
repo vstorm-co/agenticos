@@ -47,28 +47,37 @@ export function AppTaskBar({ artifactId, appTitle, taskId, open, missing, onSele
   const task = open?.task ?? null;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-3 py-2 text-sm">
-      <ClipboardList className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
-      <TaskPicker
-        artifactId={artifactId}
-        taskId={taskId}
-        label={missing ? t("unavailable") : (task?.title ?? t("none"))}
-        onSelect={onSelect}
-      />
-      {missing ? (
-        <span className="text-muted-foreground">{t("unavailableWhy")}</span>
-      ) : task !== null ? (
-        <TaskFacts open={open} task={task} />
-      ) : (
-        <span className="text-muted-foreground hidden sm:inline">{t("noneWhy")}</span>
-      )}
-      <span className="ml-auto flex items-center gap-2">
-        {task !== null && <ResultsButton task={task} />}
+    <div className="bg-muted/25 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b px-3 py-1.5 text-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <TaskPicker
+          artifactId={artifactId}
+          taskId={taskId}
+          label={missing ? t("unavailable") : (task?.title ?? t("none"))}
+          onSelect={onSelect}
+        />
+        {missing ? (
+          <span className="text-muted-foreground text-xs">{t("unavailableWhy")}</span>
+        ) : task !== null ? (
+          <>
+            <AppTaskStatusBadge status={task.status} />
+            {!task.can_continue && (
+              <Badge variant="outline">
+                <Eye className="h-3 w-3" aria-hidden />
+                {t("readOnly")}
+              </Badge>
+            )}
+          </>
+        ) : (
+          <span className="text-muted-foreground hidden text-xs sm:inline">{t("noneWhy")}</span>
+        )}
+      </div>
+      <div className="ms-auto flex items-center gap-1.5">
+        {task !== null && <ResultsButton task={task} projectName={open?.projectName} />}
         <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-3.5 w-3.5" aria-hidden />
           {t("new")}
         </Button>
-      </span>
+      </div>
       <NewAppTaskDialog
         open={creating}
         onOpenChange={setCreating}
@@ -113,10 +122,11 @@ function TaskPicker({
       <PopoverTrigger asChild>
         <Button
           size="sm"
-          variant="outline"
-          className="h-8 max-w-72 min-w-44 justify-between font-normal"
+          variant="ghost"
+          className="max-w-72 min-w-0 justify-start"
           aria-label={t("choose")}
         >
+          <ClipboardList className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
           <span className="truncate">{label}</span>
           <ChevronsUpDown className="text-muted-foreground h-3.5 w-3.5 shrink-0" aria-hidden />
         </Button>
@@ -191,38 +201,7 @@ function TaskOption({
   );
 }
 
-function TaskFacts({ open, task }: { open: OpenTask | null; task: AppTask }) {
-  const t = useTranslations("artifacts.tasks");
-  return (
-    <>
-      <AppTaskStatusBadge status={task.status} />
-      {task.project_id !== null && task.folder !== null ? (
-        <Link
-          href={`${ROUTES.PROJECT_DETAIL(task.project_id)}?tab=runs`}
-          className="text-muted-foreground hover:text-foreground flex min-w-0 items-center gap-1.5"
-        >
-          <FolderOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          <span className="truncate">
-            {t("keptIn", { project: open?.projectName ?? t("aProject"), folder: task.folder })}
-          </span>
-        </Link>
-      ) : (
-        <span className="text-muted-foreground flex items-center gap-1.5">
-          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          {t("personalShort")}
-        </span>
-      )}
-      {!task.can_continue && (
-        <Badge variant="outline">
-          <Eye className="h-3 w-3" aria-hidden />
-          {t("readOnly")}
-        </Badge>
-      )}
-    </>
-  );
-}
-
-function ResultsButton({ task }: { task: AppTask }) {
+function ResultsButton({ task, projectName }: { task: AppTask; projectName?: string | null }) {
   const t = useTranslations("artifacts.tasks");
   const unsaved = task.runs.some((run) => run.delivery === "failed");
   return (
@@ -239,6 +218,22 @@ function ResultsButton({ task }: { task: AppTask }) {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(26rem,calc(100vw-2rem))] space-y-3">
         <p className="text-sm font-medium">{t("resultsTitle")}</p>
+        {task.project_id !== null && task.folder !== null ? (
+          <Link
+            href={`${ROUTES.PROJECT_DETAIL(task.project_id)}?tab=runs`}
+            className="text-muted-foreground hover:text-foreground flex min-w-0 items-start gap-1.5 text-xs hover:underline"
+          >
+            <FolderOpen className="size-3.5 shrink-0" aria-hidden />
+            <span className="wrap-anywhere">
+              {t("keptIn", { project: projectName ?? t("aProject"), folder: task.folder })}
+            </span>
+          </Link>
+        ) : (
+          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+            <Lock className="size-3.5 shrink-0" aria-hidden />
+            {t("personalShort")}
+          </p>
+        )}
         <AppTaskUnsaved task={task} />
         <AppTaskResults files={task.deliverables} />
       </PopoverContent>

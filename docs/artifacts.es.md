@@ -1,5 +1,5 @@
 ---
-source_sha: "75483d6a4de6"
+source_sha: "966fcc86da11"
 ---
 
 # Aplicaciones { #artifacts }
@@ -636,8 +636,7 @@ abre la página y de nuevo cuando se inicia un run.
 Cuando la consola abre una página, lista las acciones que declara la **versión servida** y que
 este lector puede ejecutar ahora: cada una con el nombre real del workflow, la label de la página
 y los campos que pide su trigger. Una que el lector no puede ejecutar se omite. La franja del
-visor muestra **This page can run: ...**, con los nombres de los workflows, cada uno un enlace a los
-runs de ese workflow. Sin ninguna, no se muestra nada.
+visor incluye un menú **Workflows** con enlaces a las ejecuciones de cada flujo.
 
 Una página no recibe acciones, y su llamada `run` se rechaza de inmediato, cuando se muestra:
 
@@ -741,6 +740,8 @@ pide su nombre y dónde se guardan sus archivos, y no supone nada:
   quien puede usarlo la continúa, cada uno como sí mismo. El proyecto la muestra en su
   pestaña [Workflow runs](projects.md#workflow-runs).
 - **Personal.** La tarea guarda sus archivos ella misma, y solo su creador la ve.
+
+**Resultados** muestra los archivos entregados y dónde se guardan.
 
 La tarea está en la dirección (`?task=`), así que una recarga o un enlace desde el proyecto
 abre la misma. Compartir la App o su workflow no concede nada sobre una tarea.

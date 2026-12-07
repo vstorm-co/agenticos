@@ -80,15 +80,17 @@ describe("the task bar", () => {
       />,
     );
     expect(screen.getByText("Completed")).toBeInTheDocument();
+    const folderLink = screen.queryByRole("link", { name: /Legal \/ Contract review\/Q3/ });
+    expect(folderLink).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "1 result" }));
     expect(screen.getByRole("link", { name: /Legal \/ Contract review\/Q3/ })).toHaveAttribute(
       "href",
       "/projects/p1?tab=runs",
     );
-    await userEvent.click(screen.getByRole("button", { name: "1 result" }));
     expect(await screen.findByText("summary.md")).toBeInTheDocument();
   });
 
-  it("marks a task the person may only read, and a personal one", () => {
+  it("marks a task the person may only read, and a personal one", async () => {
     serve({ "/apps/a1/tasks": { items: [], total: 0 } });
     const personal = { ...task, project_id: null, folder: null, can_continue: false };
     wrapped(
@@ -101,8 +103,10 @@ describe("the task bar", () => {
         onSelect={vi.fn()}
       />,
     );
-    expect(screen.getByText("Personal")).toBeInTheDocument();
     expect(screen.getByText("Read only")).toBeInTheDocument();
+    expect(screen.queryByText("Personal")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "1 result" }));
+    expect(screen.getByText("Personal")).toBeInTheDocument();
   });
 
   it("finds any of the App's tasks by name, and says how many it does not show", async () => {
