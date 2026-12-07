@@ -1,5 +1,5 @@
 ---
-source_sha: "f1ca6a7b98de"
+source_sha: "5ec604e663cc"
 ---
 
 # Governance { #governance }
@@ -1037,7 +1037,7 @@ Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 
 | Pregunta | Filas hijas |
 | --- | --- |
-| `by_agent` — la tarjeta de adopción | **incluidas.** Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila, y la tarjeta señala como olvidado a cada agent publicado sin una y ofrece archivarlo a quien puede editarlo, tras una confirmación que nombra lo que el archivado detiene. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
+| `by_agent` — la tarjeta de adopción | **incluidas.** Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila y parece sin uso. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
 | `?group_by=version` — la tarjeta de comparación de versiones | **incluidas.** Un especialista que solo se ejecuta como delegado no tendría si no nada que comparar entre sus versiones |
 
 El invariante que sobrevive en cualquier caso: los segmentos del donut de desenlaces
@@ -2684,7 +2684,16 @@ Hoy se generan estas sugerencias:
   sugiere si nunca se usó; un agent con historial sigue archivado. La base de
   conocimiento por defecto no se puede borrar y nunca se sugiere.
 - **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
-  antiguo que el umbral de los agents.
+  antiguo que el umbral de los agents. Solo quien creó el borrador recibe
+  **Borrar**; cualquier otra persona que pueda editarlo recibe **Archivar**.
+- **Archivar** un agent publicado que nadie ha ejecutado durante el umbral de
+  los agents, contado como muy pronto desde su primera publicación. Solo cuenta
+  un run real: una prueba en el Builder, un eval, un run de Improve, una
+  sugerencia de seguimiento o una comprobación proactiva no cuentan; un run
+  delegado y el de una rutina o una vigilancia sí. Los agents del sistema, el AI
+  Architect y un agent que pertenece a un paso de workflow nunca se sugieren. El importe es lo que costó
+  evaluar el agent en los últimos 30 días, que su archivado detiene. Sus rutinas
+  no se sugieren por separado mientras lo esté, porque archivarlo las archiva.
 - **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados
   nadie ha leído durante el umbral de rutinas.
 - **Archivar** una rutina o vigilancia que lleva en pausa más que su umbral.
@@ -2701,8 +2710,10 @@ Hoy se generan estas sugerencias:
   últimas 5 ejecuciones completadas de una rutina dieron la misma respuesta.
 - **Pausar sus sincronizaciones programadas, o archivarla,** cuando nadie ha
   consultado durante el umbral de bases de conocimiento una base con una fuente
-  de sincronización programada activa. Una base que usa un agent en marcha no se
-  sugiere, aunque ese agent esté inactivo: en ese caso, revisa el agent. La base
+  de sincronización programada activa. Mientras un agent que usa la base esté
+  sugerido para revisión, las sugerencias de la base esperan detrás: decide
+  primero sobre el agent. Una base que solo usan agents en uso se sugiere por sí
+  misma, y archivarla mantiene su vínculo mientras ellos omiten la base. La base
   de conocimiento por defecto nunca se sugiere para archivar.
 - **Sincronizar con menos frecuencia** cuando, en 30 días, una fuente que se
   sincroniza más de una vez al día hizo más sincronizaciones programadas que

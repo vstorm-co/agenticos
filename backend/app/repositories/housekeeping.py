@@ -11,8 +11,8 @@ from sqlalchemy import ColumnElement, and_, delete, exists, func, or_, select, t
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.agent import Agent, AgentKind, AgentStatus
-from app.db.models.agent_run import AgentRun, RunStatus
+from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerType
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
@@ -24,6 +24,7 @@ from app.db.models.housekeeping import (
 )
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.resource_last_use import ResourceLastUse, UsageAggregation
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
@@ -102,12 +103,63 @@ async def archived_before(
         statement = select(Agent.id, Agent.archived_at).where(
             Agent.organization_id == organization_id,
             Agent.kind == AgentKind.AGENT.value,
+            Agent.workflow_id.is_(None),
             Agent.status == AgentStatus.ARCHIVED.value,
             Agent.archived_at <= cutoff,
             _never_used_agent(),
         )
     rows = (await db.execute(statement)).all()
     return [(row[0], row[1], None) for row in rows if row[1] is not None]
+
+
+async def live_agents(db: AsyncSession, *, organization_id: UUID) -> dict[UUID, datetime]:
+    """Catalog agents people use that were published and are not archived, with when
+    each was first published.
+
+    A system agent only the platform runs, the AI Architect, which is switched off
+    rather than archived, and an agent a workflow step owns are never among them.
+    """
+    first_published = (
+        select(func.min(AgentVersion.created_at))
+        .where(AgentVersion.agent_id == Agent.id)
+        .scalar_subquery()
+    )
+    rows = await db.execute(
+        select(Agent.id, first_published).where(
+            Agent.organization_id == organization_id,
+            Agent.kind == AgentKind.AGENT.value,
+            Agent.workflow_id.is_(None),
+            Agent.status != AgentStatus.ARCHIVED.value,
+            Agent.current_version_id.is_not(None),
+            ~exists().where(OrganizationAssistant.agent_id == Agent.id),
+        )
+    )
+    return dict(rows.all())
+
+
+async def evaluation_spend_since(
+    db: AsyncSession, *, organization_id: UUID, agent_ids: Sequence[UUID], since: datetime
+) -> dict[UUID, Decimal]:
+    """What evaluating each agent has cost since `since`; an agent that cost nothing is left out.
+
+    Every eval run is a run with `surface=eval`; an Improve candidate is left out,
+    as somebody asked for it. A routine's or a watch's run is not counted here: it
+    is a use of the agent, so an agent with one is not unused.
+    """
+    if not agent_ids:
+        return {}
+    rows = await db.execute(
+        select(AgentRun.agent_id, func.sum(AgentRun.cost_usd))
+        .where(
+            AgentRun.organization_id == organization_id,
+            AgentRun.agent_id.in_(agent_ids),
+            AgentRun.started_at >= since,
+            AgentRun.surface == RunSurface.EVAL.value,
+            AgentRun.improvement_run_id.is_(None),
+        )
+        .group_by(AgentRun.agent_id)
+    )
+    return {agent_id: Decimal(amount) for agent_id, amount in rows.all() if amount}
 
 
 async def unpublished_agent_drafts(
@@ -119,6 +171,7 @@ async def unpublished_agent_drafts(
             select(Agent.id, Agent.created_at).where(
                 Agent.organization_id == organization_id,
                 Agent.kind == AgentKind.AGENT.value,
+                Agent.workflow_id.is_(None),
                 Agent.status == AgentStatus.DRAFT.value,
                 Agent.current_version_id.is_(None),
                 Agent.created_at <= cutoff,

@@ -1,5 +1,5 @@
 ---
-source_sha: "f1ca6a7b98de"
+source_sha: "5ec604e663cc"
 ---
 
 # Governance { #governance }
@@ -1083,7 +1083,7 @@ gefragt:
 
 | Frage | Child-Zeilen |
 | --- | --- |
-| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte bezeichnet jeden veröffentlichten Agent ohne Zeile als vergessen und bietet jedem, der ihn bearbeiten darf, an, ihn zu archivieren, hinter einer Bestätigung, die nennt, was das Archivieren abschaltet. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
+| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile und wirkt ungenutzt. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
 | `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe |
 
 Die Invariante, die so oder so überlebt: Die Segmente des Ausgangs-Donuts
@@ -2832,7 +2832,19 @@ Heute entstehen diese Vorschläge:
   ein Agent mit Verlauf bleibt archiviert. Die Standard-Wissensdatenbank lässt
   sich nicht löschen und wird nie vorgeschlagen.
 - **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
-  wurde, sobald er älter als die Schwelle für Agents ist.
+  wurde, sobald er älter als die Schwelle für Agents ist. **Löschen** bekommt
+  nur, wer den Entwurf angelegt hat; jeder andere, der ihn bearbeiten darf,
+  bekommt **Archivieren**.
+- **Archivieren** eines veröffentlichten Agents, den niemand während der
+  Schwelle für Agents ausgeführt hat, frühestens ab seiner ersten
+  Veröffentlichung gezählt. Nur ein echter Run zählt: ein Test im Builder, ein
+  Eval, ein Improve-Run, ein Folgevorschlag oder eine proaktive Prüfung nicht,
+  ein delegierter Run und der Run einer Routine oder Beobachtung schon.
+  System-Agents, der AI Architect und ein Agent, der zu einem Workflow-Schritt
+  gehört, werden nie vorgeschlagen. Der Betrag ist, was das Evaluieren des Agents in den letzten
+  30 Tagen gekostet hat; sein Archivieren stoppt das. Seine Routinen werden
+  nicht eigens vorgeschlagen, solange er es ist, denn sein Archivieren
+  archiviert sie.
 - **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
   deren Ergebnisse niemand innerhalb der Routinen-Schwelle gelesen hat.
 - **Archivieren** einer Routine oder Beobachtung, die länger als ihre Schwelle
@@ -2850,10 +2862,12 @@ Heute entstehen diese Vorschläge:
   abgeschlossenen Läufe einer Routine dieselbe Antwort gaben.
 - **Geplante Syncs pausieren oder archivieren** bei einer Wissensdatenbank mit
   einer aktiven, geplanten Sync-Quelle, die innerhalb der Schwelle für
-  Wissensdatenbanken niemand durchsucht hat. Eine Datenbank, die ein laufender
-  Agent nutzt, wird nicht vorgeschlagen, auch wenn dieser Agent untätig ist:
-  Prüfe dann den Agent. Die Standard-Wissensdatenbank wird nie zum Archivieren
-  vorgeschlagen.
+  Wissensdatenbanken niemand durchsucht hat. Solange ein Agent, der die
+  Datenbank nutzt, selbst zur Prüfung vorgeschlagen ist, warten ihre Vorschläge
+  hinter ihm: Entscheide zuerst über den Agent. Eine Datenbank, die nur genutzte
+  Agents verwenden, wird für sich vorgeschlagen, und ihr Archivieren lässt deren
+  Bindung bestehen, während sie die Datenbank überspringen. Die
+  Standard-Wissensdatenbank wird nie zum Archivieren vorgeschlagen.
 - **Seltener synchronisieren**, wenn eine Quelle, die öfter als täglich
   synchronisiert, in 30 Tagen mehr geplante Syncs lief, als es Tage gab, an
   denen die Datenbank durchsucht wurde. Vorgeschlagen wird täglich, oder

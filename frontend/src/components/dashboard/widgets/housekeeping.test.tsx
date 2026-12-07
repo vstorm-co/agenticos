@@ -154,11 +154,12 @@ describe("the housekeeping card", () => {
       item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" }),
       item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
       item({ resource_type: "knowledge_base", count: 2, estimated_monthly_usd: null }),
+      item({ resource_type: "workflow", count: 1, estimated_monthly_usd: null }),
     ]);
     const { container } = show();
 
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
-    expect(screen.getByText(/8 things to review/)).toBeVisible();
+    expect(screen.getByText(/9 things to review/)).toBeVisible();
     expect(screen.getByText(/about \$46\.00 a month/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Routines 3" })).toHaveAttribute(
       "href",
@@ -172,7 +173,11 @@ describe("the housekeeping card", () => {
       "href",
       "/rag?show=review",
     );
-    expect(screen.getByText("Agents 2")).not.toHaveAttribute("href");
+    expect(screen.getByRole("link", { name: "Agents 2" })).toHaveAttribute(
+      "href",
+      "/agents?show=review",
+    );
+    expect(screen.getByText("Workflows 1")).not.toHaveAttribute("href");
     expect(state.types).toEqual(["agent", "workflow", "routine", "watch", "knowledge_base"]);
   });
 

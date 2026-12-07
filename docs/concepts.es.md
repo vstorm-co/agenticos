@@ -1,5 +1,5 @@
 ---
-source_sha: "388d05c2f340"
+source_sha: "074855b0aedb"
 ---
 
 # Conceptos { #concepts }
@@ -233,6 +233,11 @@ archivar**: marca lo que aún se necesita y enciéndelo, o enciéndelo todo. Cad
 elemento pasa sus propias comprobaciones, así que una rutina que actúa como su
 creador espera a esa persona, y un vínculo o un embed requiere permiso para
 publicar el agent.
+
+La [limpieza](governance.md#housekeeping) sugiere archivar un agent publicado
+que nadie ha ejecutado en 60 días, y borrar un borrador que nunca se publicó o un
+agent archivado hace tiempo que nunca se usó. La página de Agents los muestra en
+**Por revisar**.
 
 ## Trigger { #trigger }
 

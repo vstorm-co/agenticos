@@ -1,5 +1,5 @@
 ---
-source_sha: "f1ca6a7b98de"
+source_sha: "5ec604e663cc"
 ---
 
 # Governance { #governance }
@@ -1023,7 +1023,7 @@ Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 
 | Pytanie | Wiersze dzieci |
 | --- | --- |
-| `by_agent` — karta adopcji | **włączone.** Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta nazywa każdego opublikowanego agenta bez wiersza zapomnianym i temu, kto może go edytować, proponuje jego zarchiwizowanie, za potwierdzeniem wymieniającym, co archiwizacja wyłączy. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
+| `by_agent` — karta adopcji | **włączone.** Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza i wygląda na nieużywanego. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
 | `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami |
 
 Niezmiennik, który przeżywa w obu wariantach: segmenty pierścienia wyników dalej
@@ -2664,7 +2664,16 @@ Dziś pojawiają się te podpowiedzi:
   wtedy, gdy nigdy nie był użyty; agent z historią zostaje w archiwum. Domyślnej
   bazy wiedzy nie da się usunąć, więc nigdy nie jest podpowiadana.
 - **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
-  jest starszy niż próg dla agentów.
+  jest starszy niż próg dla agentów. **Usuń** dostaje tylko twórca szkicu;
+  każdy inny, kto może go edytować, dostaje **Zarchiwizuj**.
+- **Zarchiwizuj** opublikowanego agenta, którego nikt nie uruchomił przez próg
+  dla agentów, liczony najwcześniej od jego pierwszej publikacji. Liczy się
+  tylko prawdziwy run: test w Builderze, ewaluacja, run Improve, sugestia
+  kontynuacji ani proaktywne sprawdzenie się nie liczą, a run delegowany oraz
+  run rutyny czy obserwacji tak. Agenty systemowe, AI Architect i agent
+  należący do kroku workflow nigdy nie są proponowane. Kwota to koszt ewaluacji agenta w ostatnich 30
+  dniach, który jego archiwizacja zatrzymuje. Rutyny takiego agenta nie są
+  proponowane osobno, bo archiwizacja agenta archiwizuje je.
 - **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której
   wyników nikt nie czytał przez próg dla rutyn.
 - **Zarchiwizuj** rutynę lub obserwację wstrzymaną dłużej niż jej próg.
@@ -2680,9 +2689,11 @@ Dziś pojawiają się te podpowiedzi:
   uruchomień rutyny dało tę samą odpowiedź.
 - **Wstrzymaj zaplanowane synchronizacje albo zarchiwizuj** bazę wiedzy z
   aktywnym źródłem synchronizowanym według harmonogramu, której nikt nie
-  przeszukał przez próg dla baz wiedzy. Baza, której używa działający agent, nie
-  jest podpowiadana, nawet gdy ten agent stoi bezczynnie: wtedy przejrzyj agenta.
-  Domyślna baza wiedzy nigdy nie jest podpowiadana do archiwizacji.
+  przeszukał przez próg dla baz wiedzy. Dopóki agent, który używa bazy, sam
+  czeka na przejrzenie, podpowiedzi bazy czekają za nim: najpierw zdecyduj o
+  agencie. Baza używana tylko przez używane agenty jest podpowiadana osobno, a
+  jej archiwizacja zostawia ich powiązanie, choć pomijają bazę. Domyślna baza
+  wiedzy nigdy nie jest podpowiadana do archiwizacji.
 - **Synchronizuj rzadziej**, gdy w 30 dni źródło synchronizowane częściej niż
   raz dziennie wykonało więcej zaplanowanych synchronizacji, niż było dni, w
   których bazę przeszukiwano. Propozycja to raz dziennie, albo raz w tygodniu,

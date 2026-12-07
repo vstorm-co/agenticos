@@ -76,6 +76,7 @@ class Tenant:
         archived_days: int | None = None,
         created_days: int = 0,
         published: bool = False,
+        published_days: int | None = None,
     ) -> Agent:
         person = owner or self.owner
         agent = Agent(
@@ -93,7 +94,11 @@ class Tenant:
         await self.db.flush()
         if published:
             version = AgentVersion(
-                agent_id=agent.id, organization_id=self.org.id, version=1, spec={}
+                agent_id=agent.id,
+                organization_id=self.org.id,
+                version=1,
+                spec={},
+                created_at=_days_ago(created_days if published_days is None else published_days),
             )
             self.db.add(version)
             await self.db.flush()
@@ -235,12 +240,19 @@ class TestRules:
     ) -> None:
         old = await tenant.agent(created_days=61)
         await tenant.agent(created_days=59)
-        await tenant.agent(created_days=90, status=AgentStatus.PUBLISHED, published=True)
+        published = await tenant.agent(
+            created_days=90, status=AgentStatus.PUBLISHED, published=True
+        )
 
         await HousekeepingService(db).compute(tenant.org.id, now=NOW)
 
-        finding = await db.scalar(select(HousekeepingFinding))
-        assert await _open(db, tenant.org) == {("agent", old.id, "no_history")}
+        finding = await db.scalar(
+            select(HousekeepingFinding).where(HousekeepingFinding.rule == "no_history")
+        )
+        assert await _open(db, tenant.org) == {
+            ("agent", old.id, "no_history"),
+            ("agent", published.id, "agent_unused"),
+        }
         assert finding is not None
         assert finding.reason_key == "never_published"
         assert finding.params["days"] == 61

@@ -118,6 +118,7 @@ describe("the finding badge", () => {
     [{ reason_key: "not_searched", params: { days: 75 } }, "Not searched in 75 days"],
     [{ reason_key: "synced_more_than_searched" }, "Synced more often than searched"],
     [{ reason_key: "syncs_change_nothing" }, "Syncs change nothing"],
+    [{ reason_key: "no_real_run", params: { days: 61 } }, "No real run in 61 days"],
     [{ reason_key: "something_new" }, "To review"],
   ])("names %o in a few words", (overrides, text) => {
     render(<FindingBadge finding={finding(overrides as Partial<HousekeepingFinding>)} />);
@@ -320,6 +321,25 @@ describe("the usage card", () => {
     expect(screen.queryByText(/read on/)).toBeNull();
   });
 
+  it("speaks of runs, not of reading, for an agent", async () => {
+    const agentPath = "/housekeeping/resources/agent/a1/usage";
+    routes[agentPath] = usage({ resource_type: "agent", resource_id: "a1", fires_30d: null });
+    const { unmount } = render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+    expect(await screen.findByText(/^Last run .* by Ana Nowak$/)).toBeVisible();
+    unmount();
+
+    routes[agentPath] = usage({ last_used_by_user_id: "gone" });
+    const { unmount: gone } = render(<UsageCard resourceType="agent" resourceId="a1" />, {
+      wrapper,
+    });
+    expect(await screen.findByText(/^Last run/)).not.toHaveTextContent(" by ");
+    gone();
+
+    routes[agentPath] = usage({ last_used_at: null, last_used_by_user_id: null });
+    render(<UsageCard resourceType="agent" resourceId="a1" />, { wrapper });
+    expect(await screen.findByText("Nobody has run it since Nov 30, 2026")).toBeVisible();
+  });
+
   it("says since when nobody has read it", async () => {
     routes[PATH] = usage({ last_used_at: null, last_used_by_user_id: null });
     const { unmount } = render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
@@ -504,6 +524,16 @@ describe("the review banner", () => {
 
     const text = await screen.findByText(/1 knowledge base to review since Nov 12, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "knowledge-review-banner");
+  });
+
+  it("counts agents on the agents list, anchored for its tour stop", async () => {
+    routes[SUMMARY] = summary();
+    render(<HousekeepingBanner list="agents" resourceTypes={["agent"]} onReview={vi.fn()} />, {
+      wrapper,
+    });
+
+    const text = await screen.findByText(/4 agents to review since Oct 1, 2026/);
+    expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "agents-review-banner");
   });
 
   it("leaves the amount out for somebody who may not see spending", async () => {

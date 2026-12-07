@@ -3301,6 +3301,84 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
         _alembic("upgrade", "head")
 
 
+def test_watch_run_migration_moves_last_uses_forward_and_only_forward() -> None:
+    from app.db.models.agent_run import AgentRun
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert _alembic("downgrade", "0423_housekeeping_knowledge").returncode == 0
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    now = datetime.now(UTC)
+    try:
+        with DatabaseSession(engine, expire_on_commit=False) as db:
+            user_id, org_id = uuid4(), uuid4()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org_id, "name": "Watch", "slug": f"watch-{org_id}", "owner": user_id},
+            )
+            watched, later, thinking = (
+                _historical_agent(
+                    db, org_id, owner_user_id=user_id, name=name, slug=f"{name}-{uuid4()}"
+                )
+                for name in ("watched", "later", "thinking")
+            )
+            for agent, last_used in ((watched, None), (later, now - timedelta(days=1))):
+                db.execute(
+                    text(
+                        "INSERT INTO resource_last_uses (organization_id, resource_type, "
+                        "resource_id, last_used_at, tracked_since) "
+                        "VALUES (:org, 'agent', :agent, :used, :now)"
+                    ),
+                    {"org": org_id, "agent": agent.id, "used": last_used, "now": now},
+                )
+            for agent, kind in ((watched, "watch"), (later, "watch"), (thinking, "trigger")):
+                db.execute(
+                    AgentRun.__table__.insert().values(
+                        organization_id=org_id,
+                        agent_id=agent.id,
+                        user_id=user_id,
+                        surface="proactive",
+                        is_test=False,
+                        status="completed",
+                        model_label="m",
+                        started_at=now - timedelta(days=5),
+                        routine_kind=kind,
+                        routine_origin_id=uuid4() if kind == "watch" else None,
+                        routine_policy={} if kind == "watch" else None,
+                    )
+                )
+            db.commit()
+            ids = {"watched": watched.id, "later": later.id, "thinking": thinking.id}
+
+        def last_used() -> dict[str, datetime | None]:
+            with engine.connect() as db:
+                rows = dict(
+                    db.execute(
+                        text(
+                            "SELECT resource_id, last_used_at FROM resource_last_uses "
+                            "WHERE organization_id = :org AND resource_type = 'agent'"
+                        ),
+                        {"org": org_id},
+                    ).all()
+                )
+            return {name: rows.get(agent_id) for name, agent_id in ids.items()}
+
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        assert last_used() == {
+            "watched": now - timedelta(days=5),
+            "later": now - timedelta(days=1),
+            "thinking": None,
+        }
+        assert _alembic("downgrade", "0423_housekeeping_knowledge").returncode == 0
+        assert _alembic("upgrade", "head").returncode == 0
+        assert last_used()["watched"] == now - timedelta(days=5)
+    finally:
+        engine.dispose()
+        # Back to head whatever happened: the next test on this worker expects it.
+        _alembic("upgrade", "head")
+
+
 def test_knowledge_base_archive_migration_adds_and_drops_the_column() -> None:
     def columns() -> set[str]:
         engine = create_engine(_url(MIGRATION_DATABASE))

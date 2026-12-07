@@ -3178,10 +3178,9 @@
           "description": "Rien n’a encore été publié dans cette organisation.",
           "title": "Aucun agent publié"
         },
-        "idle": "Publiés mais inactifs sur cette période :",
         "title": "Agents : adoptés et oubliés",
         "description": "Quels agents sont adoptés, et lesquels sont oubliés.",
-        "archiveIdle": "Archiver {name}"
+        "toReview": "{count, plural, one {# agent} other {# agents}} à examiner"
       },
       "approvals": {
         "empty": {
@@ -5979,6 +5978,10 @@
         "title": "Agents système",
         "body": "Les agents que la plateforme exécute elle-même, regroupés selon leur rôle : les juges qui notent les réponses d’éval, le générateur de cas, le rédacteur et classificateur de lacunes, et l’assistant de création. Ouvrez-en un pour modifier ses instructions, son modèle ou son budget ; un dataset choisit son juge dans son onglet Notation, et Nouvel agent ajoute un autre juge."
       },
+      "agents-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les agents que personne n’a exécutés depuis longtemps, les brouillons jamais publiés et les agents archivés depuis longtemps. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
+      },
       "dataset-judge": {
         "title": "Le juge",
         "body": "Choisissez un modèle enregistré avec la recherche, ou ajoutez un modèle si vous en avez la permission. Définissez les critères et la comparaison à la référence. Les anciens scores conservent la configuration de notation utilisée."
@@ -7830,7 +7833,11 @@
       "draftDiscarded": "Brouillon réinitialisé à la dernière version publiée.",
       "discardVersionChanged": "Une version plus récente a été publiée. Examinez-la avant d’abandonner le brouillon.",
       "speechUseOrganizationDefaults": "Utiliser les valeurs par défaut de l’organisation",
-      "speechOrganizationDefaultsHint": "Hérite ensemble du provider, du modèle, de la voix et de la clé de l’organisation. Désactivez pour configurer la voix propre à cet agent."
+      "speechOrganizationDefaultsHint": "Hérite ensemble du provider, du modèle, de la voix et de la clé de l’organisation. Désactivez pour configurer la voix propre à cet agent.",
+      "filterToReview": "À examiner",
+      "nothingToReview": "Rien à examiner",
+      "nothingToReviewDescription": "Le rangement ne suggère pour l’instant d’archiver ou de supprimer aucun agent.",
+      "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire."
     },
     "auth": {
       "backSign": "Retour à la connexion",
@@ -22842,7 +22849,8 @@
       "other": "À examiner",
       "not_searched": "Non consultée depuis {days, plural, one {# jour} other {# jours}}",
       "synced_more_than_searched": "Synchronisée plus souvent que consultée",
-      "syncs_change_nothing": "Les synchronisations ne changent rien"
+      "syncs_change_nothing": "Les synchronisations ne changent rien",
+      "no_real_run": "Aucun vrai run depuis {days, plural, one {# jour} other {# jours}}"
     },
     "details": {
       "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
@@ -22853,7 +22861,8 @@
       "never_published": "Créé et jamais publié.",
       "not_searched": "Personne ne l’a consultée depuis {days, plural, one {# jour} other {# jours}}, et ses synchronisations planifiées continuent.",
       "synced_more_than_searched": "Synchronisée {syncs, plural, one {# fois} other {# fois}} en 30 jours et consultée {searchDays, plural, one {# jour} other {# jours}}. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}.",
-      "syncs_change_nothing": "Sur {syncs, plural, one {# synchronisation} other {# synchronisations}} en 30 jours, {unchanged} n’ont rien changé. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}."
+      "syncs_change_nothing": "Sur {syncs, plural, one {# synchronisation} other {# synchronisations}} en 30 jours, {unchanged} n’ont rien changé. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}.",
+      "no_real_run": "Personne ne l’a exécuté depuis {days, plural, one {# jour} other {# jours}}. Les tests du Builder et les evals ne comptent pas."
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -22927,7 +22936,10 @@
       "syncs": "{count, plural, one {# synchronisation} other {# synchronisations}} en 30 jours",
       "searchDays": "consultée {count, plural, one {# jour} other {# jours}} sur 60",
       "noAgents": "Aucun agent ne l’utilise",
-      "agents": "{named, plural, =0 {{hidden, plural, one {Utilisée par # agent que vous ne voyez pas} other {Utilisée par # agents que vous ne voyez pas}}} other {Utilisée par {names}{hidden, plural, =0 {} one { et # agent que vous ne voyez pas} other { et # agents que vous ne voyez pas}}}}"
+      "agents": "{named, plural, =0 {{hidden, plural, one {Utilisée par # agent que vous ne voyez pas} other {Utilisée par # agents que vous ne voyez pas}}} other {Utilisée par {names}{hidden, plural, =0 {} one { et # agent que vous ne voyez pas} other { et # agents que vous ne voyez pas}}}}",
+      "neverRun": "Personne ne l’a exécuté depuis le {since}",
+      "lastRun": "Dernier run {when}",
+      "lastRunBy": "Dernier run {when} par {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
@@ -22936,7 +22948,8 @@
       "review": "Examiner",
       "dismiss": "Fermer",
       "hint": "Les suggestions viennent d’un passage nocturne sur ce qui est utilisé et lu. Rien ne change tant que vous n’agissez pas ; Conserver ou Me le rappeler plus tard en masque une.",
-      "hintDismiss": "Compris"
+      "hintDismiss": "Compris",
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} à examiner depuis le {since}"
     }
   },
   "accountActivity": {

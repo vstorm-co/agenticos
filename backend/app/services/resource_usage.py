@@ -210,10 +210,12 @@ async def live_agents_binding(
     )
 
 
-async def bound_by_live_agents(
+async def live_agents_binding_each(
     db: AsyncSession, *, organization_id: UUID, kind: DependencyKind, resource_ids: Collection[UUID]
-) -> set[UUID]:
-    """Which of these resources a live agent's draft or a served version binds.
+) -> dict[UUID, set[UUID]]:
+    """The live agents whose draft or a served version binds each of these resources.
+
+    A resource no live agent binds has no entry.
 
     One read of the drafts and one of the served versions for the whole set, where
     `live_agents_binding` asks per resource. A spec that no longer parses binds every
@@ -229,12 +231,12 @@ async def bound_by_live_agents(
     for agent in await agent_repo.drafts_mentioning(db, needles, organization_id=organization_id):
         bound.setdefault(agent.id, set()).update(_binds_any(agent.draft_spec, kind, wanted))
     agents = await agent_repo.get_many(db, sorted(bound), organization_id=organization_id)
-    return {
-        resource_id
-        for agent in agents.values()
-        if agent.status != AgentStatus.ARCHIVED.value
-        for resource_id in bound[agent.id]
-    }
+    binding: dict[UUID, set[UUID]] = {}
+    for agent in agents.values():
+        if agent.status != AgentStatus.ARCHIVED.value:
+            for resource_id in bound[agent.id]:
+                binding.setdefault(resource_id, set()).add(agent.id)
+    return binding
 
 
 def _binds_any(spec: dict[str, Any], kind: DependencyKind, wanted: set[UUID]) -> set[UUID]:

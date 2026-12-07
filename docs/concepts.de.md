@@ -1,5 +1,5 @@
 ---
-source_sha: "388d05c2f340"
+source_sha: "074855b0aedb"
 ---
 
 # Begriffe { #concepts }
@@ -241,6 +241,11 @@ was noch gebraucht wird, und schalten Sie es ein, oder schalten Sie alles ein.
 Jedes Element durchläuft seine eigenen Prüfungen, sodass eine Routine, die als
 ihr Ersteller handelt, auf ihn wartet und eine Bindung oder ein Embed die
 Berechtigung zum Veröffentlichen des Agents braucht.
+
+[Aufräumen](governance.md#housekeeping) schlägt vor, einen veröffentlichten
+Agent zu archivieren, den 60 Tage niemand ausgeführt hat, und einen nie
+veröffentlichten Entwurf oder einen lange archivierten, nie genutzten Agent zu
+löschen. Die Seite Agents zeigt sie unter **Zu prüfen**.
 
 ## Trigger { #trigger }
 

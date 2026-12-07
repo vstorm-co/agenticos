@@ -3031,7 +3031,11 @@
       "personalModelKey": "Każdy użytkownik podłącza własny klucz",
       "personalModelLimits": "Model i endpoint pozostają stałe. Tylko czat zalogowanego użytkownika. Przed publikacją wyłącz aktywne kanały, widgety, strony publiczne i rutyny. Uruchomienia przez HTTP API, tematy w tle, głos, recenzenci, osobne modele kroków i modele zapasowe nie są obsługiwane. W czacie zalogowanego użytkownika delegowanie korzysta z klucza osoby, która rozpoczęła run, dla każdego agenta w trybie osobistym.",
       "speechUseOrganizationDefaults": "Użyj ustawień organizacji",
-      "speechOrganizationDefaultsHint": "Dziedzicz wspólnie dostawcę, model, głos i klucz organizacji. Wyłącz, aby skonfigurować własny głos agenta."
+      "speechOrganizationDefaultsHint": "Dziedzicz wspólnie dostawcę, model, głos i klucz organizacji. Wyłącz, aby skonfigurować własny głos agenta.",
+      "filterToReview": "Do przejrzenia",
+      "nothingToReview": "Nic do przejrzenia",
+      "nothingToReviewDescription": "Porządki nie proponują teraz archiwizacji ani usunięcia żadnego agenta.",
+      "deleteDraftDescription": "To usuwa wersję roboczą, która nigdy nie została opublikowana, i każde udostępnienie, które na nią wskazuje. Jej testowe runy zostają w zapisie."
     },
     "auth": {
       "backSign": "Wróć do logowania",
@@ -5381,13 +5385,12 @@
       },
       "agents": {
         "title": "Agenci: używani i zapomniani",
-        "idle": "Opublikowane, ale bezczynne w tym okresie:",
         "empty": {
           "title": "Brak opublikowanych agentów",
           "description": "W tej organizacji nic jeszcze nie opublikowano."
         },
         "description": "Którzy agenci są używani, a o których zapomniano.",
-        "archiveIdle": "Archiwizuj {name}"
+        "toReview": "{count, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} do przejrzenia"
       },
       "approvals": {
         "title": "Czeka na decyzję",
@@ -7859,6 +7862,10 @@
       "agents-system": {
         "title": "Agenci systemowi",
         "body": "Agenci, których platforma uruchamia sama, pogrupowani według zadań: sędziowie oceniający odpowiedzi w ewaluacjach, generator przypadków, autor i klasyfikator luk oraz asystent autorski. Otwórz jednego, żeby zmienić instrukcje, model lub budżet; dataset wybiera sędziego na karcie Grading, a New agent dodaje kolejnego sędziego."
+      },
+      "agents-review-banner": {
+        "title": "Warto zerknąć",
+        "body": "Porządki liczą agenty, których nikt dawno nie uruchomił, nigdy nieopublikowane wersje robocze i agenty długo leżące w archiwum. Przejrzyj je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
       },
       "dataset-judge": {
         "title": "Sędzia",
@@ -23532,7 +23539,8 @@
       "other": "Do przejrzenia",
       "not_searched": "Nieprzeszukiwana od {days, plural, one {# dnia} other {# dni}}",
       "synced_more_than_searched": "Synchronizowana częściej, niż ktoś ją przeszukuje",
-      "syncs_change_nothing": "Synchronizacje nic nie zmieniają"
+      "syncs_change_nothing": "Synchronizacje nic nie zmieniają",
+      "no_real_run": "Bez prawdziwego runu od {days, plural, one {# dnia} other {# dni}}"
     },
     "details": {
       "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
@@ -23543,7 +23551,8 @@
       "never_published": "Utworzony i nigdy nieopublikowany.",
       "not_searched": "Nikt jej nie przeszukał od {days, plural, one {# dnia} other {# dni}}, a zaplanowane synchronizacje wciąż działają.",
       "synced_more_than_searched": "Zsynchronizowana {syncs, plural, one {# raz} other {# razy}} w 30 dni, przeszukiwana w {searchDays, plural, one {# dniu} other {# dniach}}. Synchronizacja {proposed, select, hourly {co godzinę} sixHours {co sześć godzin} daily {raz dziennie} weekly {raz w tygodniu} other {rzadziej}} oszczędzi około {avoided} synchronizacji.",
-      "syncs_change_nothing": "{unchanged} z {syncs} synchronizacji w 30 dni nic nie zmieniło. Synchronizacja {proposed, select, hourly {co godzinę} sixHours {co sześć godzin} daily {raz dziennie} weekly {raz w tygodniu} other {rzadziej}} oszczędzi około {avoided} synchronizacji."
+      "syncs_change_nothing": "{unchanged} z {syncs} synchronizacji w 30 dni nic nie zmieniło. Synchronizacja {proposed, select, hourly {co godzinę} sixHours {co sześć godzin} daily {raz dziennie} weekly {raz w tygodniu} other {rzadziej}} oszczędzi około {avoided} synchronizacji.",
+      "no_real_run": "Nikt go nie uruchomił od {days, plural, one {# dnia} other {# dni}}. Testy w Builderze i ewaluacje się nie liczą."
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -23617,7 +23626,10 @@
       "syncs": "{count, plural, one {# synchronizacja} few {# synchronizacje} many {# synchronizacji} other {# synchronizacji}} w 30 dni",
       "searchDays": "przeszukiwana w {count, plural, one {# dniu} other {# dniach}} z 60",
       "noAgents": "Nie używa jej żaden agent",
-      "agents": "{named, plural, =0 {{hidden, plural, one {Używa jej # agent, którego nie widzisz} few {Używają jej # agenty, których nie widzisz} other {Używa jej # agentów, których nie widzisz}}} other {Używają jej: {names}{hidden, plural, =0 {} one { i # agent, którego nie widzisz} few { i # agenty, których nie widzisz} other { i # agentów, których nie widzisz}}}}"
+      "agents": "{named, plural, =0 {{hidden, plural, one {Używa jej # agent, którego nie widzisz} few {Używają jej # agenty, których nie widzisz} other {Używa jej # agentów, których nie widzisz}}} other {Używają jej: {names}{hidden, plural, =0 {} one { i # agent, którego nie widzisz} few { i # agenty, których nie widzisz} other { i # agentów, których nie widzisz}}}}",
+      "neverRun": "Nikt go nie uruchomił od {since}",
+      "lastRun": "Ostatni run {when}",
+      "lastRunBy": "Ostatni run {when} przez: {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}} do przejrzenia od {since}",
@@ -23626,7 +23638,8 @@
       "review": "Przejrzyj",
       "dismiss": "Zamknij",
       "hint": "Sugestie pochodzą z nocnego przeglądu tego, co jest używane i czytane. Nic się nie zmienia, dopóki nie zdecydujesz; Zachowaj albo Przypomnij później ukrywa sugestię.",
-      "hintDismiss": "Rozumiem"
+      "hintDismiss": "Rozumiem",
+      "agentsToReview": "{count, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} do przejrzenia od {since}"
     }
   },
   "accountActivity": {

@@ -19,10 +19,10 @@ interface UsageCardProps {
 }
 
 /**
- * When a routine's output was last read, or a knowledge base last searched, and
- * by whom; what it ran or synced and cost in 30 days; and the keep that holds
- * back its suggestions. Nothing renders until the usage has loaded, and nothing
- * on a failed read: the sheet it sits in stands without it.
+ * When a routine's output was last read, a knowledge base last searched or an
+ * agent last run, and by whom; what it ran or synced and cost in 30 days; and
+ * the keep that holds back its suggestions. Nothing renders until the usage has
+ * loaded, and nothing on a failed read: what it sits in stands without it.
  */
 export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const t = useTranslations("housekeeping.usage");
@@ -40,6 +40,7 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const keep = usage.keep;
 
   const searched = resourceType === "knowledge_base";
+  const ran = resourceType === "agent";
   const reader =
     readerId === null
       ? null
@@ -65,14 +66,14 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
       <p className="text-sm font-medium">{t("title")}</p>
       <p>
         {usage.last_used_at === null
-          ? t(searched ? "neverSearched" : "neverRead", {
+          ? t(searched ? "neverSearched" : ran ? "neverRun" : "neverRead", {
               since: usage.unused_since ? dateFormat.format(new Date(usage.unused_since)) : "—",
             })
           : reader === null
-            ? t(searched ? "lastSearched" : "lastRead", {
+            ? t(searched ? "lastSearched" : ran ? "lastRun" : "lastRead", {
                 when: timeAgo(usage.last_used_at, tTime, locale),
               })
-            : t(searched ? "lastSearchedBy" : "lastReadBy", {
+            : t(searched ? "lastSearchedBy" : ran ? "lastRunBy" : "lastReadBy", {
                 when: timeAgo(usage.last_used_at, tTime, locale),
                 name: reader,
               })}
