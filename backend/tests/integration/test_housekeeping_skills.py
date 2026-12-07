@@ -132,8 +132,14 @@ async def _served(
 
 
 async def _fork(
-    db: AsyncSession, tenant: Tenant, skill: Skill, *, created_days: int = 31
+    db: AsyncSession,
+    tenant: Tenant,
+    skill: Skill,
+    *,
+    created_days: int = 31,
+    own_version: bool = True,
 ) -> SkillFork:
+    """A fork of `skill`, with a version of its own unless it should serve its base."""
     assert skill.latest_version_id is not None
     read = await SkillVersionService(db).create_fork(
         tenant.owner,
@@ -147,6 +153,19 @@ async def _fork(
     )
     assert fork is not None
     fork.created_at = _days_ago(created_days)
+    if own_version:
+        version = SkillVersion(
+            organization_id=tenant.org.id,
+            skill_id=skill.id,
+            fork_id=fork.id,
+            number=1,
+            description="How refunds work, formally",
+            content="Refunds reach the store credit.",
+            source=SkillVersionSource.EDIT.value,
+        )
+        db.add(version)
+        await db.flush()
+        fork.latest_version_id = version.id
     await db.flush()
     return fork
 
@@ -341,6 +360,21 @@ class TestForkUnused:
         assert await _finding(db, drafted.id, "fork_unused") is None
         assert await _finding(db, served.id, "fork_unused") is None
         assert await _finding(db, archived.id, "fork_unused") is None
+
+    async def test_a_fork_serving_its_base_is_never_suggested(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """A run served through such a fork records only the base, a main-line version."""
+        skill = await _skill(db, tenant)
+        await _loaded(db, tenant, skill, days_ago=1)
+        base_only = await _fork(db, tenant, skill, own_version=False)
+        edited = await _fork(db, tenant, skill)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert base_only.latest_version_id is None
+        assert await _finding(db, base_only.id, "fork_unused") is None
+        assert await _finding(db, edited.id, "fork_unused") is not None
 
     async def test_a_fork_only_an_archived_agent_serves_is_suggested(
         self, db: AsyncSession, tenant: Tenant

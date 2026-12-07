@@ -86,7 +86,10 @@ class ForkUnused:
     The same test the skill's fork list marks a fork with, with an agent's draft
     counted as reading it too, since archiving is refused while one does. It
     follows the skill threshold's switch and keeps its own fixed age. A fork is
-    never deleted, so it is never suggested for deletion.
+    never deleted, so it is never suggested for deletion. A fork with no version
+    of its own serves its base, a main-line version, and a run records only the
+    version it was served, so whether that fork was used is not known and it is
+    never suggested.
     """
 
     key = "fork_unused"
@@ -105,7 +108,9 @@ class ForkUnused:
             fork_ids=[fork.id for fork in forks],
             since=since,
         )
-        idle = [fork for fork in forks if fork.id not in served]
+        idle = [
+            fork for fork in forks if fork.latest_version_id is not None and fork.id not in served
+        ]
         skills = {
             skill.id: skill
             for skill in await housekeeping_repo.resources(
