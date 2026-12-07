@@ -97,6 +97,7 @@ export function WatchDialog({
   agentId,
   initialTask,
   initialIntervalMinutes,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -106,6 +107,8 @@ export function WatchDialog({
   initialTask?: { title: string; instructions: string };
   /** How often a new watch checks, before the person changes it; held to the organization's floor. */
   initialIntervalMinutes?: number;
+  /** Called once a new watch is saved; not when an existing one is changed. */
+  onCreated?: () => void;
 }) {
   const t = useTranslations("watches");
   const tt = useTranslations("triggers");
@@ -242,6 +245,7 @@ export function WatchDialog({
               ? undefined
               : { label: t("seeIt"), onClick: () => router.push(`${ROUTES.ROUTINES}?tab=watches`) },
           });
+          onCreated?.();
         }
         onOpenChange(false);
       } catch (failure) {

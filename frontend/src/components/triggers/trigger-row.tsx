@@ -25,6 +25,7 @@ import { TriggerSummary } from "@/components/triggers/trigger-summary";
 import { Badge, Button, ConfirmDialog, ActionTooltip, TooltipProvider } from "@/components/ui";
 import { ActionConsentsDialog } from "@/components/triggers/action-consents-dialog";
 import { RoutineBlockers } from "@/components/triggers/routine-blockers";
+import { useCanWatch } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { useAuthStore } from "@/stores";
 import { useTriggers } from "@/hooks/use-triggers";
@@ -107,6 +108,7 @@ export function TriggerRow({
   const [editing, setEditing] = useState(false);
   const [proposedCadence, setProposedCadence] = useState<number | null>(null);
   const [switchingToWatch, setSwitchingToWatch] = useState(false);
+  const canWatch = useCanWatch();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deletingByName, setDeletingByName] = useState(false);
   const [viewing, setViewing] = useState(false);
@@ -190,11 +192,15 @@ export function TriggerRow({
           : finding?.reason_key === "same_answer"
             ? [
                 ...changeFrequency,
-                {
-                  key: "watch",
-                  label: th("actions.switchToWatch"),
-                  onSelect: () => setSwitchingToWatch(true),
-                },
+                ...(canWatch
+                  ? [
+                      {
+                        key: "watch",
+                        label: th("actions.switchToWatch"),
+                        onSelect: () => setSwitchingToWatch(true),
+                      },
+                    ]
+                  : []),
               ]
             : [...(trigger.is_active ? [pause] : []), archiveAction];
   const watchMinutes = finding?.params.watch_interval_minutes;
@@ -464,6 +470,7 @@ export function TriggerRow({
           initialTask={{ title: trigger.name ?? "", instructions: trigger.prompt }}
           initialIntervalMinutes={typeof watchMinutes === "number" ? watchMinutes : undefined}
           onOpenChange={(next) => !next && setSwitchingToWatch(false)}
+          onCreated={() => setActive.mutate({ triggerId: trigger.id, isActive: false })}
         />
       )}
       <ConfirmDialog

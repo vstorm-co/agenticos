@@ -33,10 +33,21 @@ vi.mock("@/components/watches/watches-card", () => ({
   ),
 }));
 vi.mock("@/components/watches/watch-dialog", () => ({
-  WatchDialog: ({ open, agentId }: { open: boolean; agentId: string }) =>
+  WatchDialog: ({
+    open,
+    agentId,
+    onCreated,
+  }: {
+    open: boolean;
+    agentId: string;
+    onCreated?: () => void;
+  }) =>
     open ? (
       <div role="dialog" aria-label="Monitor and inform">
         {agentId}
+        <button type="button" onClick={onCreated}>
+          Create watch
+        </button>
       </div>
     ) : null,
 }));
@@ -1284,16 +1295,36 @@ describe("TriggersPanel housekeeping", () => {
     });
   });
 
-  it("offers a watch in place of a routine that keeps giving the same answer", async () => {
+  it("switches a routine that keeps giving the same answer to a watch, pausing it", async () => {
     const user = userEvent.setup();
+    watchState.allowed = true;
     serveFinding("same_answer", { runs: 5, watch_interval_minutes: 1440 }, trigger());
+    vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
     await mount();
 
     await user.click(await screen.findByRole("button", { name: "Review" }));
     expect(screen.queryByRole("menuitem", { name: "Change frequency" })).toBeNull();
     await user.click(await screen.findByRole("menuitem", { name: "Switch to a watch" }));
+    const dialog = screen.getByRole("dialog", { name: "Monitor and inform" });
+    expect(dialog).toHaveTextContent(AGENT_ID);
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Create watch" }));
 
-    expect(screen.getByRole("dialog", { name: "Monitor and inform" })).toHaveTextContent(AGENT_ID);
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
+        is_active: false,
+      }),
+    );
+  });
+
+  it("offers no watch to somebody who cannot set one up", async () => {
+    const user = userEvent.setup();
+    serveFinding("same_answer", { runs: 5, watch_interval_minutes: 1440 }, trigger());
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    expect(await screen.findByRole("menuitem", { name: "Keep it…" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Switch to a watch" })).toBeNull();
   });
 
   it("deletes a long-archived routine only once its name is typed", async () => {

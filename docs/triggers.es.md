@@ -1,5 +1,5 @@
 ---
-source_sha: "edb4cfafdc2d"
+source_sha: "e31876c57494"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -183,10 +183,13 @@ menudo de lo que se leen sus resultados o que da siempre la misma respuesta.
 Una sugerencia aparece en la fila de la rutina como una etiqueta con el motivo. Su menú **Revisar**
 reúne las acciones propias de la fila para ese motivo - **Cambiar frecuencia** abre el editor de
 horarios con la cadencia propuesta, **Ejecutar solo a mano** pausa la rutina, **Cambiar a una
-vigilancia** abre una vigilancia nueva con la tarea de la rutina y un intervalo equivalente, y
-**Borrar** pide escribir el nombre - y dos que tiene toda sugerencia: **Conservar** y **Recordar más
-tarde**. El menú solo lo ve quien puede actuar sobre la rutina, y el ahorro estimado solo quien puede
-ver el gasto.
+vigilancia** abre una vigilancia nueva con la tarea de la rutina y un intervalo equivalente y pausa
+la rutina en cuanto se crea la vigilancia, y **Borrar** pide escribir el nombre - y dos que tiene
+toda sugerencia: **Conservar** y **Recordar más tarde**.
+
+El menú solo lo ve quien puede actuar sobre la rutina, y el ahorro estimado solo quien puede ver el
+gasto. **Cambiar a una vigilancia** solo aparece cuando la organización tiene las vigilancias
+activadas y tienes una conexión propia que vigilar.
 
 Un aviso sobre la lista cuenta las rutinas pendientes de revisión y desde cuándo, y muestra a quien
 puede ver el gasto aproximadamente cuánto vale al mes ocuparse de ellas. **Revisar** abre el filtro

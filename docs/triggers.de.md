@@ -1,5 +1,5 @@
 ---
-source_sha: "edb4cfafdc2d"
+source_sha: "e31876c57494"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -182,13 +182,17 @@ offenbar niemand braucht: eine pausieren oder archivieren, deren Ergebnisse niem
 pausierte archivieren, eine lange archivierte löschen, und eine seltener ausführen, die viel öfter
 läuft, als ihre Ergebnisse gelesen werden, oder die immer dieselbe Antwort gibt.
 
-Ein Vorschlag erscheint in der Zeile der Routine als Badge mit dem Grund. Sein Menü **Prüfen** enthält
-die eigenen Aktionen der Zeile für diesen Grund - **Häufigkeit ändern** öffnet den Zeitplan-Editor mit
-dem vorgeschlagenen Takt, **Nur von Hand ausführen** pausiert die Routine, **In eine Beobachtung
-umwandeln** öffnet eine neue Beobachtung mit der Aufgabe der Routine und einem passenden Intervall,
-und **Löschen** verlangt, den Namen einzutippen - sowie zwei, die jeder Vorschlag hat: **Behalten** und
-**Später erinnern**. Das Menü sieht nur, wer auf die Routine einwirken darf, und die geschätzte
-Ersparnis nur, wer Ausgaben sehen darf.
+Ein Vorschlag erscheint in der Zeile der Routine als Badge mit dem Grund. Sein Menü **Prüfen**
+enthält die eigenen Aktionen der Zeile für diesen Grund - **Häufigkeit ändern** öffnet den
+Zeitplan-Editor mit dem vorgeschlagenen Takt, **Nur von Hand ausführen** pausiert die Routine, **In
+eine Beobachtung umwandeln** öffnet eine neue Beobachtung mit der Aufgabe der Routine und einem
+passenden Intervall und pausiert die Routine, sobald die Beobachtung angelegt ist, und **Löschen**
+verlangt, den Namen einzutippen - sowie zwei, die jeder Vorschlag hat: **Behalten** und **Später
+erinnern**.
+
+Das Menü sieht nur, wer auf die Routine einwirken darf, und die geschätzte Ersparnis nur, wer
+Ausgaben sehen darf. **In eine Beobachtung umwandeln** erscheint nur, wenn die Organisation
+Beobachtungen eingeschaltet hat und Sie eine eigene Verbindung zum Beobachten haben.
 
 Ein Banner über der Liste zählt die Routinen, die auf Prüfung warten, und seit wann, und zeigt jemandem,
 der Ausgaben sehen darf, ungefähr, was es im Monat wert ist, sich um sie zu kümmern. **Prüfen** öffnet

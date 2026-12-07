@@ -1,5 +1,5 @@
 ---
-source_sha: "edb4cfafdc2d"
+source_sha: "e31876c57494"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -176,11 +176,15 @@ wstrzymaną, usunąć długo zarchiwizowaną, a rzadziej uruchamiać taką, któ
 niż ktoś czyta jej wyniki, albo za każdym razem daje tę samą odpowiedź.
 
 Podpowiedź widać na wierszu rutyny jako plakietkę z powodem. Jej menu **Przejrzyj** zawiera akcje
-samego wiersza dla tego powodu - **Zmień częstotliwość** otwiera edytor harmonogramu na
-proponowanym rytmie, **Uruchamiaj tylko ręcznie** wstrzymuje rutynę, **Zamień na obserwację**
-otwiera nową obserwację z zadaniem rutyny i pasującym odstępem, a **Usuń** prosi o wpisanie nazwy -
-oraz dwie, które ma każda podpowiedź: **Zachowaj** i **Przypomnij później**. Menu widzi tylko ktoś,
-kto może działać na rutynie, a szacowaną oszczędność tylko ktoś, kto może widzieć wydatki.
+samego wiersza dla tego powodu - **Zmień częstotliwość** otwiera edytor harmonogramu na proponowanym
+rytmie, **Uruchamiaj tylko ręcznie** wstrzymuje rutynę, **Zamień na obserwację** otwiera nową
+obserwację z zadaniem rutyny i pasującym odstępem i wstrzymuje rutynę, gdy obserwacja powstanie, a
+**Usuń** prosi o wpisanie nazwy - oraz dwie, które ma każda podpowiedź: **Zachowaj** i **Przypomnij
+później**.
+
+Menu widzi tylko ktoś, kto może działać na rutynie, a szacowaną oszczędność tylko ktoś, kto może
+widzieć wydatki. **Zamień na obserwację** pojawia się tylko wtedy, gdy organizacja ma włączone
+obserwacje, a ty masz własne połączenie do obserwowania.
 
 Baner nad listą liczy rutyny czekające na przejrzenie i podaje, od kiedy czekają, a komuś, kto może
 widzieć wydatki, także mniej więcej, ile miesięcznie warte jest zajęcie się nimi. **Przejrzyj**
