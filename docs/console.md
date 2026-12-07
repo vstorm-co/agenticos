@@ -365,7 +365,7 @@ A dot on the corner of each face shows the state: green while the agent thinks o
 
 A run in a project chat names the project. A monitor mark beside the name means a run has its browser or desktop open.
 
-Clicking a row opens where the work is: the conversation of its most demanding run, the run itself when it has no conversation, or a new chat with an idle agent. Rest the pointer on a row, or use its arrow, to list each run behind it. From that list you can:
+Clicking a row opens where the work is: the conversation of its most demanding run, the run itself when it has no conversation, or a new chat with an idle agent. Rest the pointer on a row, or press the right arrow key on it, to list each run behind it. From that list you can:
 
 - **Approve** or **Reject** the call a run parked, under the same rules as the approval queue. Once its last call is decided, the run continues in its chat.
 - Answer a run's question: pick one of its choices, or type an answer and **Send**. A run that asks several questions, or for several picks, offers **Answer in chat** instead.

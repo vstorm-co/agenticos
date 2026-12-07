@@ -1,5 +1,5 @@
 ---
-source_sha: "39c173cc57b0"
+source_sha: "81f067f259b2"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -399,7 +399,7 @@ Un punto en la esquina de cada cara muestra el estado: verde mientras el agent p
 
 Una ejecución en un chat de proyecto nombra el proyecto. Una marca de monitor junto al nombre indica que una ejecución tiene abierto su navegador o su escritorio.
 
-Al hacer clic en una fila se abre donde está el trabajo: la conversación de su ejecución más urgente, la propia ejecución si no tiene conversación o un chat nuevo con un agent inactivo. Deja el puntero sobre una fila, o usa su flecha, para ver cada ejecución que hay detrás. Desde esa lista puedes:
+Al hacer clic en una fila se abre donde está el trabajo: la conversación de su ejecución más urgente, la propia ejecución si no tiene conversación o un chat nuevo con un agent inactivo. Deja el puntero sobre una fila, o pulsa en ella la tecla de flecha derecha, para ver cada ejecución que hay detrás. Desde esa lista puedes:
 
 - **Approve** o **Reject** la llamada en la que se detuvo una ejecución, con las mismas reglas que la cola de aprobaciones. Decidida su última llamada, la ejecución continúa en su chat.
 - Responder la pregunta de una ejecución: elige una de sus opciones, o escribe una respuesta y pulsa **Send**. Una ejecución que hace varias preguntas, o pide varias opciones, ofrece en su lugar **Answer in chat**.

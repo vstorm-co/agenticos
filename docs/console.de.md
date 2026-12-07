@@ -1,5 +1,5 @@
 ---
-source_sha: "39c173cc57b0"
+source_sha: "81f067f259b2"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -386,7 +386,7 @@ Ein Punkt an der Ecke jedes Gesichts zeigt den Zustand: grün, während der Agen
 
 Ein Run in einem Projekt-Chat nennt das Projekt. Ein Monitorsymbol neben dem Namen bedeutet, dass ein Run seinen Browser oder Desktop offen hat.
 
-Ein Klick auf eine Zeile öffnet, wo die Arbeit ist: die Unterhaltung des dringendsten Runs, den Run selbst, wenn er keine Unterhaltung hat, oder einen neuen Chat mit einem untätigen Agent. Lassen Sie den Zeiger auf einer Zeile ruhen oder nutzen Sie ihren Pfeil, um jeden Run dahinter zu sehen. In dieser Liste können Sie:
+Ein Klick auf eine Zeile öffnet, wo die Arbeit ist: die Unterhaltung des dringendsten Runs, den Run selbst, wenn er keine Unterhaltung hat, oder einen neuen Chat mit einem untätigen Agent. Lassen Sie den Zeiger auf einer Zeile ruhen oder drücken Sie darauf die Pfeiltaste nach rechts, um jeden Run dahinter zu sehen. In dieser Liste können Sie:
 
 - Den Aufruf, auf dem ein Run wartet, **Freigeben** oder **Ablehnen**, nach denselben Regeln wie in der Freigabe-Warteschlange. Ist sein letzter Aufruf entschieden, setzt der Run in seinem Chat fort.
 - Die Frage eines Runs beantworten: eine der Auswahlen wählen oder eine Antwort eintippen und **Senden**. Ein Run mit mehreren Fragen oder mehreren Auswahlen bietet stattdessen **Im Chat antworten**.

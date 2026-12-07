@@ -72,6 +72,12 @@ function renderSection() {
   return { onOpenConversation, onStartWith };
 }
 
+/** Lists an agent's runs from the keyboard, as a submenu opens. */
+async function openRuns(user: ReturnType<typeof userEvent.setup>, name: string) {
+  row(name).focus();
+  await user.keyboard("{ArrowRight}");
+}
+
 function row(name: string): HTMLElement {
   return screen.getByText(name).closest("button") as HTMLElement;
 }
@@ -173,10 +179,24 @@ describe("AgentPresenceSection", () => {
     ]);
     renderSection();
 
-    await user.click(screen.getByRole("button", { name: "What Legal is doing" }));
+    await openRuns(user, "Legal");
 
     const said = await screen.findAllByText("Needs your approval");
     expect(said.some((line) => line.closest("[data-presence-run]") !== null)).toBe(true);
+  });
+
+  it("opens a row's runs on the right arrow, with focus inside, and draws no arrow button", async () => {
+    const user = userEvent.setup();
+    listed.mockReturnValue([agent("a1", "Legal", [run()])]);
+    renderSection();
+
+    expect(screen.queryByRole("button", { name: /is doing/ })).toBeNull();
+    expect(row("Legal")).toHaveAttribute("aria-expanded", "false");
+    await openRuns(user, "Legal");
+
+    expect(row("Legal")).toHaveAttribute("aria-expanded", "true");
+    const runs = await screen.findByRole("dialog");
+    expect(runs).toContainElement(document.activeElement as HTMLElement);
   });
 
   it("offers a run's open screen to watch, from the row and from its runs", async () => {
@@ -194,7 +214,7 @@ describe("AgentPresenceSection", () => {
     await user.click(screen.getByRole("button", { name: "Watch Browser's screen" }));
     expect(push).toHaveBeenLastCalledWith("/browse/r%201/call%2F1");
 
-    await user.click(screen.getByRole("button", { name: "What Browser is doing" }));
+    await openRuns(user, "Browser");
     await user.click(await screen.findByRole("button", { name: "Watch the screen" }));
     expect(push).toHaveBeenCalledTimes(2);
   });
@@ -207,7 +227,7 @@ describe("AgentPresenceSection", () => {
     renderSection();
 
     expect(row("Analyst")).toHaveTextContent("Thinking · Q1 launch");
-    await user.click(screen.getByRole("button", { name: "What Analyst is doing" }));
+    await openRuns(user, "Analyst");
     expect(await screen.findByText("Q1 launch · Weekly report")).toBeInTheDocument();
   });
 
@@ -260,7 +280,7 @@ describe("AgentPresenceSection", () => {
     ]);
     const { onOpenConversation } = renderSection();
 
-    await user.click(screen.getByRole("button", { name: "What Briefing is doing" }));
+    await openRuns(user, "Briefing");
     await user.click(await screen.findByText("Weekly digest"));
 
     expect(onOpenConversation).toHaveBeenCalledWith("c-r2");
@@ -350,7 +370,7 @@ describe("AgentPresenceSection", () => {
     const { onOpenConversation } = renderSection();
 
     expect(row("AgenticOS")).toHaveTextContent("Has a question for you");
-    await user.click(screen.getByRole("button", { name: "What AgenticOS is doing" }));
+    await openRuns(user, "AgenticOS");
     const runs = await screen.findByText("AgenticOS's runs");
     const list = runs.parentElement as HTMLElement;
     expect(within(list).getByText("Pricing")).toBeInTheDocument();

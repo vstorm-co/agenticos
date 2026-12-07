@@ -3086,7 +3086,6 @@
       "more": "+{count}",
       "showAll": "{count, plural, one {# weiterer Agent} other {# weitere Agenten}}",
       "showFewer": "Weniger anzeigen",
-      "showRuns": "Was {name} gerade tut",
       "pin": "{name} anheften",
       "unpin": "{name} lösen",
       "runsOf": "Läufe von {name}",

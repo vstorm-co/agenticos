@@ -2027,7 +2027,6 @@
       "more": "+{count}",
       "showAll": "Więcej agentów: {count}",
       "showFewer": "Pokaż mniej",
-      "showRuns": "Co robi {name}",
       "pin": "Przypnij {name}",
       "unpin": "Odepnij {name}",
       "runsOf": "Uruchomienia: {name}",

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
+import { ChevronDown, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PresenceBadge } from "@/components/agents/presence-badge";
@@ -311,6 +311,7 @@ function AgentRow({
   const pin = useSetAgentPin();
   const [open, setOpen] = useState(false);
   const timer = useRef<number | null>(null);
+  const fromKeyboard = useRef(false);
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
@@ -356,6 +357,17 @@ function AgentRow({
             type="button"
             data-agent-row={agent.agent_id}
             onClick={() => (top ? goTo(top) : onStartWith(agent.agent_id))}
+            // The runs open on a resting pointer; from the keyboard, on the
+            // right arrow, as a submenu does, and focus moves into them.
+            aria-haspopup={agent.runs.length > 0 ? "dialog" : undefined}
+            aria-expanded={agent.runs.length > 0 ? open : undefined}
+            aria-keyshortcuts={agent.runs.length > 0 ? "ArrowRight" : undefined}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight" || agent.runs.length === 0) return;
+              event.preventDefault();
+              fromKeyboard.current = true;
+              setOpen(true);
+            }}
             className={cn(
               "hover:bg-muted/60 flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
               // Room for the actions that show over the row on hover.
@@ -432,16 +444,6 @@ function AgentRow({
           >
             <SquarePen />
           </IconButton>
-          {agent.runs.length > 0 && (
-            <IconButton
-              className="size-7"
-              aria-label={t("showRuns", { name: agent.name })}
-              aria-expanded={open}
-              onClick={() => setOpen((shown) => !shown)}
-            >
-              <ChevronRight />
-            </IconButton>
-          )}
           <IconButton
             className="size-7"
             aria-label={
@@ -458,7 +460,10 @@ function AgentRow({
           side="right"
           align="start"
           className="w-80 p-1.5"
-          onOpenAutoFocus={(event) => event.preventDefault()}
+          onOpenAutoFocus={(event) => {
+            if (fromKeyboard.current) fromKeyboard.current = false;
+            else event.preventDefault();
+          }}
           onPointerEnter={() => later(true, 0)}
           onPointerLeave={() => later(false, CLOSE_DELAY_MS)}
         >

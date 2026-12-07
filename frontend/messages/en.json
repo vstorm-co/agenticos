@@ -3100,7 +3100,6 @@
       "more": "+{count}",
       "showAll": "{count, plural, one {# more agent} other {# more agents}}",
       "showFewer": "Show fewer",
-      "showRuns": "What {name} is doing",
       "pin": "Pin {name}",
       "unpin": "Unpin {name}",
       "runsOf": "{name}'s runs",
