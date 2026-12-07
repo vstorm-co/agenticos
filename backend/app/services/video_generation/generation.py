@@ -7,7 +7,10 @@ the same refusal a provider's own error would be.
 
 import asyncio
 import logging
+import re
 from collections.abc import Callable
+from decimal import Decimal
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
 
@@ -24,6 +27,19 @@ shorter, deadline-bound timeouts of their own; Gemini, which answers in the
 submitting request itself, is given the rest of the job's deadline."""
 
 
+def _unheard(_news: object) -> None:
+    """What a caller that asked for no reports is told."""
+
+
+def prompt_sendable(prompt: str) -> bool:
+    """Whether a prompt can be sent: a lone surrogate, which JSON can escape, has no UTF-8 form."""
+    try:
+        prompt.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 async def generate_video(
     provider: VideoProvider,
     *,
@@ -36,7 +52,8 @@ async def generate_video(
     duration: int | None = None,
     audio: bool | None = None,
     first_frame: FirstFrame | None = None,
-    reached: Callable[[JobStage], None] | None = None,
+    reached: Callable[[JobStage], None] = _unheard,
+    billed: Callable[[Decimal], None] = _unheard,
     base_url: str | None = None,
 ) -> Clip:
     """Make one clip with one provider's model, and return its bytes.
@@ -53,8 +70,11 @@ async def generate_video(
             decides its own length.
         audio: Whether the clip carries sound. Ignored where the model decides.
         first_frame: An image the clip starts from, for a model that takes one.
-        reached: Told how far the job got - `sent`, `submitted`, then `made` - so a caller
-            can book what the provider bills although no clip comes back.
+        reached: Told how far the job got - `sent`, `submitted`, then `made`, or
+            `withdrawn` where the provider confirmed cancelling it - so a caller can
+            book what the provider bills although no clip comes back.
+        billed: Told the provider's settled bill for a finished job, where it states
+            one - before the clip is fetched.
         base_url: Where to call the provider instead of the catalog's address -
             an Alibaba workspace host.
 
@@ -75,6 +95,15 @@ async def generate_video(
         raise ValueError(f"{model} does not start from an image")
     if not prompt.strip():
         raise ValueError("There is no prompt")
+    if not prompt_sendable(prompt):
+        # It fails as the request body is encoded, which would read as a request
+        # that left and be booked as one.
+        raise ValueError("The prompt holds a character UTF-8 cannot carry")
+    if not re.fullmatch(r"[\x21-\x7e]+", api_key):
+        # No header can carry it - a character outside ASCII, a control or a
+        # space pasted at either end - and it fails as the request is built,
+        # which would read as a request that left and be booked as one.
+        raise VideoProviderError(VideoFailure.CREDENTIALS, provider=provider.provider)
     call = VideoCall(
         provider=provider.provider,
         base_url=base_url or provider.base_url,
@@ -86,11 +115,16 @@ async def generate_video(
         duration=duration if chosen.duration_choosable else None,
         audio=audio if chosen.audio == "optional" else None,
         first_frame=first_frame,
-        **({} if reached is None else {"reached": reached}),
+        reached=reached,
+        billed=billed,
     )
     deadline = asyncio.get_running_loop().time() + timeout_seconds
     try:
-        async with httpx.AsyncClient(timeout=REQUEST_SECONDS) as client:
+        # No provider here uses cookies, and one kept from an answer rides on every
+        # later request: a value no header can carry would fail the next one as it
+        # is built, after the job was submitted or before it was.
+        jar = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+        async with httpx.AsyncClient(timeout=REQUEST_SECONDS, cookies=jar) as client:
             return await CLIENTS[provider.api](client, call, deadline)
     except httpx.TimeoutException:
         # One slow request before the job's deadline is a provider having a bad
@@ -102,6 +136,9 @@ async def generate_video(
             else VideoFailure.UNAVAILABLE
         )
         raise VideoProviderError(failure, provider=provider.provider) from None
-    except httpx.HTTPError:
+    # httpx builds a redirect's address even when it does not follow it, so an
+    # answer redirecting to a host that cannot be decoded, or to an address past
+    # its length limit, fails outside its own errors.
+    except httpx.HTTPError, httpx.InvalidURL, UnicodeError:
         logger.warning("Video request to %s failed in transit", provider.provider, exc_info=True)
         raise VideoProviderError(VideoFailure.UNAVAILABLE, provider=provider.provider) from None

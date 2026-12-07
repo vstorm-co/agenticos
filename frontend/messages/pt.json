@@ -15830,7 +15830,7 @@
       },
       "timeout_seconds": {
         "title": "Limite de tempo",
-        "description": "Quanto tempo esperar por um clipe, em segundos. Um job que não terminar até lá é cancelado, quando o provedor permitir, e lançado pela sua estimativa."
+        "description": "Quanto tempo esperar por um clipe, em segundos. Um job que não terminar até lá é cancelado, quando o provedor permitir, e lançado pela sua estimativa, a menos que o provedor confirme o cancelamento."
       }
     },
     "follow_ups": {
