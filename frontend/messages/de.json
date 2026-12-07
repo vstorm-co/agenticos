@@ -4070,7 +4070,9 @@
           "skill": "Skills {count}",
           "skill_fork": "Skill-Forks {count}",
           "mcp_connection": "MCP-Server {count}",
-          "channel_bot": "Kanal-Bots {count}"
+          "channel_bot": "Kanal-Bots {count}",
+          "api_key": "API-Schlüssel {count}",
+          "secret": "Vault-Schlüssel {count}"
         },
         "open": "Öffnen",
         "unnamed": "Unbenannte Routine"
@@ -6921,6 +6923,14 @@
       "channels-review-banner": {
         "title": "Einen Blick wert",
         "body": "Die Aufräumhilfe zählt Bots, denen länger niemand geschrieben hat, und Bots, die lange ausgeschaltet sind. Prüfen zeigt sie; nichts ändert sich, bevor du handelst."
+      },
+      "api-keys-review-banner": {
+        "title": "Einen Blick wert",
+        "body": "Aufräumen zählt deine Schlüssel, die lange niemand verwendet hat. Prüfen zeigt sie; nichts ändert sich, bis du handelst – außer deine Organisation widerruft ungenutzte Schlüssel, dann wirst du eine Woche vorher gewarnt."
+      },
+      "secrets-review-banner": {
+        "title": "Einen Blick wert",
+        "body": "Aufräumen zählt die Schlüssel, auf die nichts verweist: kein Agent, keine Verbindung, kein Workflow und kein Run. Prüfen zeigt sie; gelöscht wird nichts, bevor du bestätigst."
       }
     },
     "chooseLanguage": "Sprache",
@@ -8618,7 +8628,9 @@
       "prefChannelBindingRequested": "Bindungsanfragen",
       "prefChannelBindingRequestedTrigger": "Jemand möchte einen Agent an eine öffentliche WhatsApp-Leitung binden, dessen Umgebung ändern oder die Pause aufheben. Geht an alle, die Kanäle verwalten.",
       "prefChannelBindingDecided": "Entscheidungen zu Bindungen",
-      "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt."
+      "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt.",
+      "prefApiKeyRevocation": "Ungenutzte API-Schlüssel",
+      "prefApiKeyRevocationTrigger": "Einer Ihrer API-Schlüssel wird bald widerrufen oder wurde widerrufen, weil ihn niemand verwendet hat."
     },
     "skills": {
       "allCategories": "Alle Kategorien",
@@ -8793,7 +8805,13 @@
       },
       "emptyTitle": "Noch keine Zugangsdaten",
       "emptyDetail": "Füge einen Schlüssel hinzu oder verbinde ein Konto, um es mit deinen Agenten zu nutzen.",
-      "connectAccount": "Konto verbinden"
+      "connectAccount": "Konto verbinden",
+      "filterLabel": "Anzeigen",
+      "filterAll": "Alle Schlüssel",
+      "filterToReview": "Zu prüfen",
+      "nothingToReview": "Nichts zu prüfen",
+      "nothingToReviewDetail": "Jeder Schlüssel, den Sie bearbeiten dürfen, wird verwendet oder ist jünger als 30 Tage.",
+      "deleteUnreferenced": "Nichts verweist auf diesen Schlüssel. Beim Löschen wird er endgültig aus dem Vault entfernt."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspaces konnten nicht geladen werden",
@@ -10992,7 +11010,8 @@
         "routine_cadence": "Routine, die öfter läuft, als sie gelesen wird",
         "routine_unchanged": "Routine, die immer dieselbe Antwort gibt",
         "kb_sync_cadence": "Wissensdatenbank, die öfter synchronisiert als durchsucht wird",
-        "kb_noop_sync": "Wissensdatenbank, deren geplante Syncs nichts ändern"
+        "kb_noop_sync": "Wissensdatenbank, deren geplante Syncs nichts ändern",
+        "api_key_auto_revoke": "API-Schlüssel widerrufen, die so lange ungenutzt sind; der Eigentümer wird eine Woche vorher gewarnt"
       }
     },
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
@@ -12457,7 +12476,9 @@
         "backgroundTaskPaused": "In einer Minute wurden mehr Arten von Hintergrundjobs pausiert, als dieser Posteingang einzeln auflistet. Jede steht auf der Seite Hintergrundjobs."
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} hat den Agent {agent} wiederhergestellt; {routine} ist zurück, pausiert.} other {{actor} hat den Agent {agent} archiviert; {routine} wurde mit archiviert.}}",
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Ihre Routine}} vertraut ihrem Agenten und erreicht jetzt auch: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Ihre Routine}} vertraut ihrem Agenten und erreicht jetzt auch: {sources}",
+      "apiKeyRevocationWarning": "Ihr API-Schlüssel „{key}“ wurde seit {days, plural, one {# Tag} other {# Tagen}} nicht verwendet und wird am {date} widerrufen. Behalten Sie ihn, wenn er noch gebraucht wird.",
+      "apiKeyRevoked": "Ihr API-Schlüssel „{key}“ wurde nach {days, plural, one {# Tag} other {# Tagen}} ohne Nutzung widerrufen."
     },
     "needsAttention": "Aufmerksamkeit erforderlich",
     "repeated": "{count} Mal wiederholt"
@@ -14482,7 +14503,14 @@
     "permissionPlaceholder": "Berechtigungen suchen…",
     "noPermissions": "Keine Berechtigungen passen zu dieser Suche.",
     "permissionDetails": "{count, plural, =1 {1 Berechtigung anzeigen} other {# Berechtigungen anzeigen}}",
-    "couldNotLoadScopes": "Verfügbare Berechtigungen konnten nicht geladen werden"
+    "couldNotLoadScopes": "Verfügbare Berechtigungen konnten nicht geladen werden",
+    "usageLastUsed": "Zuletzt verwendet {used} · erstellt {created} von {issuer}",
+    "usageNeverUsed": "Nie verwendet · erstellt {created} von {issuer}",
+    "filterLabel": "Anzeigen",
+    "filterAll": "Alle Schlüssel",
+    "filterToReview": "Zu prüfen",
+    "nothingToReview": "Nichts zu prüfen",
+    "nothingToReviewDescription": "Keiner Ihrer Schlüssel ist lange genug ungenutzt, um einen Widerruf vorzuschlagen."
   },
   "mcpOauth": {
     "title": "{client} möchte in Ihrem Namen handeln",
@@ -30087,7 +30115,10 @@
       "fork_unused": "Fork seit {days, plural, one {# Tag} other {# Tagen}} ungenutzt",
       "not_called": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht aufgerufen",
       "no_message": "Seit {days, plural, one {# Tag} other {# Tagen}} keine Nachricht",
-      "deactivated_long": "Seit {days, plural, one {# Tag} other {# Tagen}} deaktiviert"
+      "deactivated_long": "Seit {days, plural, one {# Tag} other {# Tagen}} deaktiviert",
+      "unused": "Seit {days, plural, one {# Tag} other {# Tagen}} ungenutzt",
+      "never_used": "Seit {days, plural, one {# Tag} other {# Tagen}} nie verwendet",
+      "unreferenced": "Nichts verwendet ihn"
     },
     "details": {
       "output_unread": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand die Ergebnisse geöffnet.",
@@ -30104,7 +30135,10 @@
       "fork_unused": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Run diesen Fork erhalten, und kein Agent liest ihn.",
       "not_called": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Agent seine Tools aufgerufen, und kein Agent, der ihn bindet, lief in dieser Zeit. {checks, plural, =0 {Er ist ausgeschaltet.} other {Archivieren beendet seine Prüfung, bis zu # Mal am Tag; in 30 Tagen gab es {alerts, plural, =0 {keinen Ausfallalarm} one {# Ausfallalarm} other {# Ausfallalarme}}.}}",
       "no_message": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihm niemand geschrieben. Deaktivieren beendet seine Antworten; Einstellungen und Agent bleiben.",
-      "deactivated_long": "Seit {days, plural, one {# Tag} other {# Tagen}} ausgeschaltet."
+      "deactivated_long": "Seit {days, plural, one {# Tag} other {# Tagen}} ausgeschaltet.",
+      "unused": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand diesen Schlüssel verwendet.",
+      "never_used": "Vor {days, plural, one {# Tag} other {# Tagen}} erstellt und nie verwendet.",
+      "unreferenced": "Kein Agent, keine Verbindung, kein Workflow und kein Run verweist auf diesen Schlüssel; gespeichert wurde er vor {days, plural, one {# Tag} other {# Tagen}}."
     },
     "saving": "Spart etwa {amount} im Monat",
     "spends": "Kostet etwa {amount} im Monat",
@@ -30211,7 +30245,9 @@
       "agentsToReview": "{count, plural, one {# Agent} other {# Agents}} zu prüfen seit {since}",
       "skillsToReview": "{count, plural, one {# Skill oder Fork} other {# Skills und Forks}} zu prüfen seit {since}",
       "serversToReview": "{count, plural, one {# MCP-Server} other {# MCP-Server}} zu prüfen seit {since}",
-      "botsToReview": "{count, plural, one {# Kanal-Bot} other {# Kanal-Bots}} zu prüfen seit {since}"
+      "botsToReview": "{count, plural, one {# Kanal-Bot} other {# Kanal-Bots}} zu prüfen seit {since}",
+      "keysToReview": "{count, plural, one {# API-Schlüssel} other {# API-Schlüssel}} zu prüfen seit {since}",
+      "secretsToReview": "{count, plural, one {# Schlüssel} other {# Schlüssel}} zu prüfen seit {since}"
     }
   },
   "accountActivity": {

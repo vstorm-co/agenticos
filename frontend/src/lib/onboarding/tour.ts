@@ -1627,6 +1627,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.connectionsView,
   },
   { id: "vault-keys", page: ROUTES.VAULT, target: "vault-keys", permission: Perm.secretsView },
+  // Only while housekeeping has keys nothing refers to and the banner was not dismissed.
+  {
+    id: "secrets-review-banner",
+    page: ROUTES.VAULT,
+    target: "secrets-review-banner",
+    optional: true,
+  },
 
   {
     id: "personal-integration-accounts",
@@ -1947,6 +1954,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // the stop is offered from whichever one help was opened on.
   { id: "settings-api-usage", page: SETTINGS_DETAIL, target: "api-usage", optional: true },
   { id: "settings-api-keys", page: SETTINGS_DETAIL, target: "api-keys", optional: true },
+  {
+    id: "api-keys-review-banner",
+    page: SETTINGS_DETAIL,
+    target: "api-keys-review-banner",
+    optional: true,
+  },
   { id: "settings-mcp-connect", page: SETTINGS_DETAIL, target: "mcp-connect", optional: true },
   {
     id: "settings-connected-apps",

@@ -170,6 +170,11 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     channels: ["in_app", "email", "push"],
   },
   {
+    eventType: "api_key_revocation",
+    words: "prefApiKeyRevocation",
+    channels: ["in_app", "email", "push"],
+  },
+  {
     eventType: "artifact_share_requested",
     words: "prefArtifactShareRequested",
     channels: ["in_app", "email", "push"],

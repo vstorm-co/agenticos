@@ -3981,7 +3981,9 @@
           "skill": "Skills {count}",
           "skill_fork": "Forks de skills {count}",
           "mcp_connection": "Serveurs MCP {count}",
-          "channel_bot": "Bots de canal {count}"
+          "channel_bot": "Bots de canal {count}",
+          "api_key": "Clés API {count}",
+          "secret": "Clés du vault {count}"
         },
         "open": "Ouvrir",
         "unnamed": "Routine sans nom"
@@ -6769,6 +6771,14 @@
       "channels-review-banner": {
         "title": "À regarder",
         "body": "Le rangement compte les bots auxquels personne n'a écrit depuis un moment, et ceux éteints depuis longtemps. Examiner les affiche ; rien ne change tant que vous n'agissez pas."
+      },
+      "api-keys-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte vos clés que personne n’a utilisées depuis longtemps. Examiner les affiche ; rien ne change tant que vous n’agissez pas, sauf si votre organisation révoque les clés inutilisées : vous êtes alors averti une semaine avant."
+      },
+      "secrets-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les clés auxquelles rien ne fait référence : aucun agent, connexion, workflow ou run. Examiner les affiche ; rien n’est supprimé sans votre confirmation."
       }
     },
     "chooseLanguage": "Langue",
@@ -8961,7 +8971,9 @@
       "notificationEventCount": "{count, plural, =1 {1 événement} other {# événements}}",
       "mobileAccountHint": "Utilisez AgenticOS sur votre téléphone avec le même compte.",
       "openMobileApp": "Configurer l’application mobile",
-      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit."
+      "help": "Les réglages qui n'appartiennent qu'à vous : votre profil et votre connexion, vos abonnements, la mémoire, les notifications, les clés API et le comportement de la console et des applications pour vous. Personne d'autre dans l'organisation ne les voit.",
+      "prefApiKeyRevocation": "Clés API inutilisées",
+      "prefApiKeyRevocationTrigger": "Une de vos clés API va être révoquée, ou l’a été, parce que personne ne l’utilisait."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -9037,7 +9049,13 @@
       },
       "emptyTitle": "Aucun identifiant pour l’instant",
       "emptyDetail": "Ajoutez une clé ou connectez un compte pour l’utiliser avec vos agents.",
-      "connectAccount": "Connecter un compte"
+      "connectAccount": "Connecter un compte",
+      "filterLabel": "Afficher",
+      "filterAll": "Toutes les clés",
+      "filterToReview": "À examiner",
+      "nothingToReview": "Rien à examiner",
+      "nothingToReviewDetail": "Chaque clé que vous pouvez modifier est utilisée ou a été enregistrée il y a moins de 30 jours.",
+      "deleteUnreferenced": "Rien ne fait référence à cette clé. La supprimer la retire définitivement du vault."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Échec du chargement des workspaces",
@@ -10614,7 +10632,8 @@
         "routine_cadence": "Routine qui s’exécute plus souvent qu’on ne la lit",
         "routine_unchanged": "Routine qui donne toujours la même réponse",
         "kb_sync_cadence": "Base de connaissances synchronisée plus souvent que consultée",
-        "kb_noop_sync": "Base de connaissances dont les synchronisations planifiées ne changent rien"
+        "kb_noop_sync": "Base de connaissances dont les synchronisations planifiées ne changent rien",
+        "api_key_auto_revoke": "Révoquer une clé API inutilisée aussi longtemps ; son propriétaire est averti une semaine avant"
       }
     },
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
@@ -12150,7 +12169,9 @@
         "backgroundTaskPaused": "Plus de types de tâches d’arrière-plan ont été mis en pause en une minute que cette boîte de réception n’en liste individuellement. Chacun figure sur la page Tâches d’arrière-plan."
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} a restauré l’agent {agent} ; {routine} est revenue en pause.} other {{actor} a archivé l’agent {agent} ; {routine} a été archivée avec lui.}}",
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Votre routine}} fait confiance à son agent et accède désormais aussi à : {sources}",
+      "apiKeyRevocationWarning": "Votre clé API « {key} » n’a pas été utilisée depuis {days, plural, one {# jour} other {# jours}} et sera révoquée le {date}. Conservez-la si vous en avez encore besoin.",
+      "apiKeyRevoked": "Votre clé API « {key} » a été révoquée après {days, plural, one {# jour} other {# jours}} sans utilisation."
     },
     "needsAttention": "Requiert votre attention",
     "repeated": "Répété {count} fois"
@@ -14164,7 +14185,14 @@
     "permissionPlaceholder": "Rechercher des permissions…",
     "noPermissions": "Aucune permission ne correspond à cette recherche.",
     "permissionDetails": "{count, plural, =1 {Voir 1 permission} other {Voir # permissions}}",
-    "couldNotLoadScopes": "Impossible de charger les permissions disponibles"
+    "couldNotLoadScopes": "Impossible de charger les permissions disponibles",
+    "usageLastUsed": "Dernière utilisation {used} · créée le {created} par {issuer}",
+    "usageNeverUsed": "Jamais utilisée · créée le {created} par {issuer}",
+    "filterLabel": "Afficher",
+    "filterAll": "Toutes les clés",
+    "filterToReview": "À examiner",
+    "nothingToReview": "Rien à examiner",
+    "nothingToReviewDescription": "Aucune de vos clés n’est restée inutilisée assez longtemps pour proposer de la révoquer."
   },
   "mcpOauth": {
     "title": "{client} souhaite agir en votre nom",
@@ -28808,7 +28836,10 @@
       "fork_unused": "Fork inutilisé depuis {days, plural, one {# jour} other {# jours}}",
       "not_called": "Non appelé depuis {days, plural, one {# jour} other {# jours}}",
       "no_message": "Aucun message depuis {days, plural, one {# jour} other {# jours}}",
-      "deactivated_long": "Désactivé depuis {days, plural, one {# jour} other {# jours}}"
+      "deactivated_long": "Désactivé depuis {days, plural, one {# jour} other {# jours}}",
+      "unused": "Inutilisée depuis {days, plural, one {# jour} other {# jours}}",
+      "never_used": "Jamais utilisée en {days, plural, one {# jour} other {# jours}}",
+      "unreferenced": "Rien ne l’utilise"
     },
     "details": {
       "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
@@ -28825,7 +28856,10 @@
       "fork_unused": "Aucun run n’a reçu ce fork depuis {days, plural, one {# jour} other {# jours}}, et aucun agent ne le lit.",
       "not_called": "Aucun agent n’a appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. {checks, plural, =0 {Il est désactivé.} other {L’archiver arrête sa vérification, jusqu’à # fois par jour ; il a déclenché {alerts, plural, =0 {aucune alerte de panne} one {# alerte de panne} other {# alertes de panne}} en 30 jours.}}",
       "no_message": "Personne ne lui a écrit depuis {days, plural, one {# jour} other {# jours}}. Le désactiver l'empêche de répondre ; ses réglages et son agent restent.",
-      "deactivated_long": "Éteint depuis {days, plural, one {# jour} other {# jours}}."
+      "deactivated_long": "Éteint depuis {days, plural, one {# jour} other {# jours}}.",
+      "unused": "Personne n’a utilisé cette clé depuis {days, plural, one {# jour} other {# jours}}.",
+      "never_used": "Créée il y a {days, plural, one {# jour} other {# jours}} et jamais utilisée.",
+      "unreferenced": "Aucun agent, connexion, workflow ou run ne fait référence à cette clé, enregistrée il y a {days, plural, one {# jour} other {# jours}}."
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -28932,7 +28966,9 @@
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} à examiner depuis le {since}",
       "skillsToReview": "{count, plural, one {# skill ou fork} other {# skills et forks}} à examiner depuis le {since}",
       "serversToReview": "{count, plural, one {# serveur MCP} other {# serveurs MCP}} à examiner depuis le {since}",
-      "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} à examiner depuis le {since}"
+      "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} à examiner depuis le {since}",
+      "keysToReview": "{count, plural, one {# clé API} other {# clés API}} à examiner depuis le {since}",
+      "secretsToReview": "{count, plural, one {# clé} other {# clés}} à examiner depuis le {since}"
     }
   },
   "accountActivity": {

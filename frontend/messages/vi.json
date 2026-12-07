@@ -4045,7 +4045,9 @@
           "skill": "Skill {count}",
           "skill_fork": "Fork của skill {count}",
           "mcp_connection": "Server MCP {count}",
-          "channel_bot": "Bot kênh {count}"
+          "channel_bot": "Bot kênh {count}",
+          "api_key": "Khóa API {count}",
+          "secret": "Khóa trong vault {count}"
         },
         "open": "Mở",
         "unnamed": "Tác vụ định kỳ chưa đặt tên"
@@ -7068,6 +7070,14 @@
       "channels-review-banner": {
         "title": "Đáng xem qua",
         "body": "Dọn dẹp đếm các bot lâu rồi không ai nhắn, và các bot đã tắt từ lâu. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn hành động."
+      },
+      "api-keys-review-banner": {
+        "title": "Đáng xem qua",
+        "body": "Dọn dẹp đếm các khóa của bạn lâu không ai dùng. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn quyết định, trừ khi tổ chức thu hồi khóa không dùng — khi đó bạn được cảnh báo trước một tuần."
+      },
+      "secrets-review-banner": {
+        "title": "Đáng xem qua",
+        "body": "Dọn dẹp đếm các khóa không có gì tham chiếu: không agent, kết nối, workflow hay run nào. Xem lại sẽ hiện chúng; không có gì bị xóa khi bạn chưa xác nhận."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -9382,7 +9392,9 @@
       "prefChannelBindingRequested": "Đóng kết yêu cầu",
       "prefChannelBindingRequestedTrigger": "Ai đó yêu cầu trói một đặc vụ vào một đường kẻ công khai, thay đổi môi trường hoặc nâng sự tạm dừng của nó, gửi cho những người quản lý kênh truyền thông.",
       "prefChannelBindingDecided": "Đóng kết quyết định",
-      "prefChannelBindingDecidedTrigger": "Một nhà quản trị chấp nhận hoặc từ chối yêu cầu của bạn về một đường dây công cộng."
+      "prefChannelBindingDecidedTrigger": "Một nhà quản trị chấp nhận hoặc từ chối yêu cầu của bạn về một đường dây công cộng.",
+      "prefApiKeyRevocation": "Khóa API không dùng",
+      "prefApiKeyRevocationTrigger": "Một khóa API của bạn sắp bị thu hồi, hoặc đã bị thu hồi, vì không ai dùng nó."
     },
     "skills": {
       "allCategories": "Tất cả danh mục",
@@ -9557,7 +9569,13 @@
       },
       "emptyTitle": "Chưa có thông tin xác thực nào",
       "emptyDetail": "Hãy thêm một key hoặc kết nối một tài khoản để dùng với các agent của bạn.",
-      "connectAccount": "Kết nối tài khoản"
+      "connectAccount": "Kết nối tài khoản",
+      "filterLabel": "Hiện",
+      "filterAll": "Tất cả khóa",
+      "filterToReview": "Cần xem lại",
+      "nothingToReview": "Không có gì cần xem lại",
+      "nothingToReviewDetail": "Mọi khóa bạn sửa được đều đang dùng hoặc được lưu chưa đến 30 ngày.",
+      "deleteUnreferenced": "Không có gì tham chiếu khóa này. Xóa sẽ gỡ nó khỏi vault vĩnh viễn."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Không thể tải các workspace",
@@ -11153,7 +11171,8 @@
         "routine_cadence": "Tác vụ định kỳ chạy nhiều hơn số lần được đọc",
         "routine_unchanged": "Tác vụ định kỳ luôn cho cùng một câu trả lời",
         "kb_sync_cadence": "Kho tri thức đồng bộ nhiều hơn được tìm kiếm",
-        "kb_noop_sync": "Kho tri thức có các lần đồng bộ theo lịch không thay đổi gì"
+        "kb_noop_sync": "Kho tri thức có các lần đồng bộ theo lịch không thay đổi gì",
+        "api_key_auto_revoke": "Thu hồi khóa API không dùng lâu như vậy; chủ sở hữu được cảnh báo trước một tuần"
       }
     },
     "routineTrust": "Routine có thể tin cậy agent của mình",
@@ -11455,7 +11474,6 @@
   "triggers": {
     "finishLater": "Hoàn tất sau",
     "stopWaitingRun": "Dừng run đang chờ",
-    "deliveryPending": "Đang gửi câu trả lời cuối vào cuộc trò chuyện",
     "deliveryUnavailable": "Câu trả lời gần nhất không khả dụng trong chat",
     "attemptsTitle": "Trước khi agent bắt đầu",
     "attemptsHint": "Những lần thử này không khởi động run của agent và không phát sinh phí mô hình.",
@@ -11674,7 +11692,6 @@
     "copy": "Sao chép",
     "copied": "Đã sao chép",
     "createdTitle": "Còn một bước nữa",
-    "createdDescriptionShared": "Routine này dùng URL và thông tin xác thực sẵn có của nguồn sự kiện. Bạn không cần đăng ký webhook khác với provider.",
     "createdDescription": "Hãy thêm URL webhook này vào provider của bạn, được ký bằng bí mật bạn đã đặt. Không có gì được kích hoạt cho đến khi nó gửi dữ liệu.",
     "createdDescriptionLinear": "Dùng URL này và cùng bí mật ký để tạo webhook trong Linear. API Linear nhận cả hai khi tạo webhook.",
     "createdSecretNote": "Hãy sao chép ngay - nó sẽ không hiện lại sau này. Provider ký mỗi lần gửi bằng nó.",
@@ -11793,6 +11810,8 @@
       "conclusion": "Kết quả của quy trình không khớp.",
       "not_branch": "Lần push đã xoá một nhánh hoặc không phải push lên nhánh."
     },
+    "deliveryPending": "Đang gửi câu trả lời cuối vào cuộc trò chuyện",
+    "createdDescriptionShared": "Routine này dùng URL và thông tin xác thực sẵn có của nguồn sự kiện. Bạn không cần đăng ký webhook khác với provider.",
     "chatModeLabel": "Cuộc trò chuyện",
     "chatMode": {
       "per_run": "Cuộc trò chuyện mới cho mỗi run",
@@ -12806,7 +12825,9 @@
         "backgroundTaskPaused": "Trong một phút có nhiều loại tác vụ nền bị tạm dừng hơn mức hộp thư này liệt kê riêng lẻ. Tất cả đều có ở trang Tác vụ nền."
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} đã khôi phục agent {agent}; {routine} đã trở lại, ở trạng thái tạm dừng.} other {{actor} đã lưu trữ agent {agent}; {routine} cũng được lưu trữ theo.}}",
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Routine của bạn}} tin cậy agent của nó và giờ còn truy cập: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Routine của bạn}} tin cậy agent của nó và giờ còn truy cập: {sources}",
+      "apiKeyRevocationWarning": "Khóa API “{key}” của bạn không được dùng trong {days, plural, other {# ngày}} và sẽ bị thu hồi vào {date}. Hãy giữ lại nếu vẫn cần.",
+      "apiKeyRevoked": "Khóa API “{key}” của bạn đã bị thu hồi sau {days, plural, other {# ngày}} không dùng."
     },
     "needsAttention": "Cần chú ý",
     "repeated": "Lặp lại {count} lần"
@@ -14831,7 +14852,14 @@
     "permissionPlaceholder": "Tìm quyền…",
     "noPermissions": "Không có quyền nào khớp với tìm kiếm này.",
     "permissionDetails": "{count, plural, =1 {Xem 1 quyền} other {Xem # quyền}}",
-    "couldNotLoadScopes": "Không thể tải các quyền khả dụng"
+    "couldNotLoadScopes": "Không thể tải các quyền khả dụng",
+    "usageLastUsed": "Dùng gần nhất {used} · {issuer} tạo ngày {created}",
+    "usageNeverUsed": "Chưa từng dùng · {issuer} tạo ngày {created}",
+    "filterLabel": "Hiện",
+    "filterAll": "Tất cả khóa",
+    "filterToReview": "Cần xem lại",
+    "nothingToReview": "Không có gì cần xem lại",
+    "nothingToReviewDescription": "Không khóa nào của bạn bị bỏ không đủ lâu để đề xuất thu hồi."
   },
   "mcpOauth": {
     "title": "{client} muốn hành động như bạn",
@@ -30701,7 +30729,10 @@
       "fork_unused": "Fork không dùng trong {days, plural, other {# ngày}}",
       "not_called": "Không được gọi trong {days, plural, other {# ngày}}",
       "no_message": "Không có tin nhắn trong {days, plural, other {# ngày}}",
-      "deactivated_long": "Đã vô hiệu hoá {days, plural, other {# ngày}}"
+      "deactivated_long": "Đã vô hiệu hoá {days, plural, other {# ngày}}",
+      "unused": "Không dùng trong {days, plural, other {# ngày}}",
+      "never_used": "Chưa từng dùng trong {days, plural, other {# ngày}}",
+      "unreferenced": "Không có gì dùng nó"
     },
     "details": {
       "output_unread": "Không ai mở kết quả trong {days, plural, other {# ngày}}.",
@@ -30718,7 +30749,10 @@
       "fork_unused": "Không run nào nhận fork này trong {days, plural, other {# ngày}}, và không agent nào đọc nó.",
       "not_called": "Không agent nào gọi công cụ của nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. {checks, plural, =0 {Nó đang tắt.} other {Lưu trữ sẽ dừng việc kiểm tra, tối đa # lần mỗi ngày; nó đã phát {alerts, plural, =0 {không cảnh báo sự cố nào} other {# cảnh báo sự cố}} trong 30 ngày.}}",
       "no_message": "Không ai nhắn cho bot trong {days, plural, other {# ngày}}. Vô hiệu hoá khiến bot ngừng trả lời; cài đặt và agent vẫn giữ nguyên.",
-      "deactivated_long": "Đã tắt {days, plural, other {# ngày}}."
+      "deactivated_long": "Đã tắt {days, plural, other {# ngày}}.",
+      "unused": "Không ai dùng khóa này trong {days, plural, other {# ngày}}.",
+      "never_used": "Được tạo {days, plural, other {# ngày}} trước và chưa từng dùng.",
+      "unreferenced": "Không agent, kết nối, workflow hay run nào tham chiếu khóa này, và nó được lưu {days, plural, other {# ngày}} trước."
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -30825,7 +30859,9 @@
       "agentsToReview": "{count, plural, other {# agent}} cần xem lại từ {since}",
       "skillsToReview": "{count, plural, other {# skill và fork}} cần xem lại từ {since}",
       "serversToReview": "{count, plural, other {# server MCP}} cần xem lại từ {since}",
-      "botsToReview": "{count, plural, other {# bot kênh}} cần xem lại từ {since}"
+      "botsToReview": "{count, plural, other {# bot kênh}} cần xem lại từ {since}",
+      "keysToReview": "{count, plural, other {# khóa API}} cần xem lại từ {since}",
+      "secretsToReview": "{count, plural, other {# khóa}} cần xem lại từ {since}"
     }
   },
   "accountActivity": {

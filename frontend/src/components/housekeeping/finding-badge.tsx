@@ -23,6 +23,9 @@ const REASONS = [
   "not_called",
   "no_message",
   "deactivated_long",
+  "unused",
+  "never_used",
+  "unreferenced",
 ] as const;
 
 type Reason = (typeof REASONS)[number];

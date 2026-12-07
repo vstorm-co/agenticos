@@ -46,6 +46,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     channel_bot: rule(60),
     api_access_unused: rule(90),
     api_access_never_used: rule(30),
+    api_key_auto_revoke: { enabled: false, days: 90 },
     delete_after_archived: rule(180),
     routine_cadence: { enabled: true },
     routine_unchanged: { enabled: true },
@@ -77,7 +78,7 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
       60,
     );
-    expect(screen.getAllByRole("switch")).toHaveLength(15);
+    expect(screen.getAllByRole("switch")).toHaveLength(16);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -158,6 +159,35 @@ describe("the housekeeping thresholds card", () => {
 
     await userEvent.type(days, "0");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("switches the unused-key revocation on within its own bounds", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const policy = row("Revoke an API key unused this long; its owner is warned a week before");
+    const days = within(policy).getByRole("spinbutton");
+
+    expect(within(policy).getByRole("switch")).not.toBeChecked();
+    expect(days).toBeDisabled();
+    await userEvent.click(within(policy).getByRole("switch"));
+    await userEvent.clear(days);
+    await userEvent.type(days, "29");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await within(policy).findByRole("alert")).toHaveTextContent(
+      "Enter a whole number of days from 30 to 365.",
+    );
+    expect(apiClient.patch).not.toHaveBeenCalled();
+
+    await userEvent.clear(days);
+    await userEvent.type(days, "60");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        api_key_auto_revoke: { enabled: true, days: 60 },
+      }),
+    );
   });
 
   it("puts the server's refusal under the field it names", async () => {
@@ -251,7 +281,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(15);
+    expect(await screen.findAllByRole("switch")).toHaveLength(16);
   });
 
   it("is not drawn on another organization's page", () => {

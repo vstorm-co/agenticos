@@ -4057,7 +4057,9 @@
           "skill": "Навички {count}",
           "skill_fork": "Відгалуження навичок {count}",
           "mcp_connection": "MCP-сервери {count}",
-          "channel_bot": "Боти каналів {count}"
+          "channel_bot": "Боти каналів {count}",
+          "api_key": "Ключі API {count}",
+          "secret": "Ключі у сховищі секретів {count}"
         },
         "open": "Відкрити",
         "unnamed": "Регулярне завдання без назви"
@@ -6849,6 +6851,14 @@
       "channels-review-banner": {
         "title": "Варто глянути",
         "body": "Прибирання рахує ботів, яким давно ніхто не писав, і ботів, вимкнених давно. Перегляд показує їх; нічого не зміниться, доки ви не дієте."
+      },
+      "api-keys-review-banner": {
+        "title": "Варто глянути",
+        "body": "Прибирання рахує ваші ключі, якими давно ніхто не користувався. Переглянути показує їх; нічого не змінюється, доки ви не вирішите, хіба що організація відкликає невикористані ключі — тоді вас попереджають за тиждень."
+      },
+      "secrets-review-banner": {
+        "title": "Варто глянути",
+        "body": "Прибирання рахує ключі, на які ніщо не посилається: жоден агент, підключення, workflow чи запуск. Переглянути показує їх; нічого не буде видалено без вашого підтвердження."
       }
     },
     "chooseLanguage": "Мова",
@@ -9163,7 +9173,9 @@
       "prefChannelBindingRequested": "Запити на прив’язку",
       "prefChannelBindingDecided": "Рішення щодо запитів на прив’язку",
       "prefChannelBindingDecidedTrigger": "Адміністратор схвалив або відхилив ваш запит щодо публічної лінії.",
-      "prefChannelBindingRequestedTrigger": "Хтось просить прив’язати агента до публічної лінії WhatsApp, змінити його середовище або відновити роботу. Сповіщення надходить тим, хто керує каналами."
+      "prefChannelBindingRequestedTrigger": "Хтось просить прив’язати агента до публічної лінії WhatsApp, змінити його середовище або відновити роботу. Сповіщення надходить тим, хто керує каналами.",
+      "prefApiKeyRevocation": "Невикористані ключі API",
+      "prefApiKeyRevocationTrigger": "Ваш ключ API скоро буде відкликано або вже відкликано, бо ним ніхто не користувався."
     },
     "skills": {
       "allCategories": "Всі категорії",
@@ -9338,7 +9350,13 @@
       },
       "emptyTitle": "Ще немає документів",
       "emptyDetail": "Додайте ключ або підключіть обліковий запис, щоб використовувати його з агентами.",
-      "connectAccount": "З’єднати рахунок"
+      "connectAccount": "З’єднати рахунок",
+      "filterLabel": "Показати",
+      "filterAll": "Усі ключі",
+      "filterToReview": "На перегляд",
+      "nothingToReview": "Нічого переглядати",
+      "nothingToReviewDetail": "Кожен ключ, який ви можете редагувати, використовується або збережений менше ніж 30 днів тому.",
+      "deleteUnreferenced": "Ніщо не посилається на цей ключ. Видалення назавжди прибирає його зі сховища секретів."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Не вдалося завантажити workspaces",
@@ -10934,7 +10952,8 @@
         "routine_cadence": "Регулярне завдання, яке запускається частіше, ніж його читають",
         "routine_unchanged": "Регулярне завдання, яке щоразу дає ту саму відповідь",
         "kb_sync_cadence": "База знань, яку синхронізують частіше, ніж у ній шукають",
-        "kb_noop_sync": "База знань, заплановані синхронізації якої нічого не змінюють"
+        "kb_noop_sync": "База знань, заплановані синхронізації якої нічого не змінюють",
+        "api_key_auto_revoke": "Відкликати ключ API, який стільки не використовується; власника попереджають за тиждень"
       }
     },
     "routineTrust": "Регулярні завдання можуть довіряти своєму агенту",
@@ -12587,7 +12606,9 @@
         "backgroundTaskPaused": "За одну хвилину було призупинено завдання з іншими видами тла, ніж за цей список вхідних даних. Кожне з завдань знаходиться на сторінці завдань тла."
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} відновив(ла) агента {agent}; {routine} повернулося на паузі.} other {{actor} архівував(ла) агента {agent}; {routine} заархівовано разом із ним.}}",
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Ваше регулярне завдання}} довіряє своєму агенту й тепер також має доступ до: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Ваше регулярне завдання}} довіряє своєму агенту й тепер також має доступ до: {sources}",
+      "apiKeyRevocationWarning": "Ваш ключ API «{key}» не використовувався {days, plural, one {# день} few {# дні} many {# днів} other {# дня}} і буде відкликаний {date}. Залиште його, якщо він ще потрібен.",
+      "apiKeyRevoked": "Ваш ключ API «{key}» відкликано після {days, plural, one {# дня} other {# днів}} без використання."
     },
     "needsAttention": "Потрібен увага",
     "repeated": "Повторів: {count}"
@@ -14612,7 +14633,14 @@
     "permissionPlaceholder": "Пошук прав доступу...",
     "noPermissions": "Немає прав доступу, що відповідають цьому пошуку.",
     "permissionDetails": "{count, plural, =1 {Переглянути 1 дозвіл} other {Перегляд # прав доступу} one {Перегляд # права доступу} few {Перегляд # прав доступу} many {Перегляд # прав доступу}}",
-    "couldNotLoadScopes": "Не вдалося завантажити наявні права доступу"
+    "couldNotLoadScopes": "Не вдалося завантажити наявні права доступу",
+    "usageLastUsed": "Востаннє використано {used} · створив {issuer} {created}",
+    "usageNeverUsed": "Жодного разу не використано · створив {issuer} {created}",
+    "filterLabel": "Показати",
+    "filterAll": "Усі ключі",
+    "filterToReview": "На перегляд",
+    "nothingToReview": "Нічого переглядати",
+    "nothingToReviewDescription": "Жоден ваш ключ не простоює достатньо довго, щоб пропонувати його відкликати."
   },
   "mcpOauth": {
     "title": "{client} хочуть діяти як ви",
@@ -30470,7 +30498,10 @@
       "fork_unused": "Відгалуження не використовується {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
       "not_called": "Не викликався {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
       "no_message": "Без повідомлень {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
-      "deactivated_long": "Деактивовано {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}"
+      "deactivated_long": "Деактивовано {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+      "unused": "Не використовується {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+      "never_used": "Жодного разу не використано за {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+      "unreferenced": "Ніщо його не використовує"
     },
     "details": {
       "output_unread": "Ніхто не відкривав результатів {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}.",
@@ -30487,7 +30518,10 @@
       "fork_unused": "Жоден запуск не отримував це відгалуження {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}, і жоден агент його не читає.",
       "not_called": "Жоден агент не викликав його інструменти {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}, і жоден агент, що його прив’язує, за цей час не запускався. {checks, plural, =0 {Його вимкнено.} other {Архівування зупинить перевірку стану, до # разів на день; за 30 днів він дав {alerts, plural, =0 {жодного сповіщення про збій} one {# сповіщення про збій} few {# сповіщення про збій} many {# сповіщень про збій} other {# сповіщення про збій}}.}}",
       "no_message": "Ніхто не писав йому {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}. Деактивація зупиняє його відповіді; налаштування й агент лишаються.",
-      "deactivated_long": "Вимкнено {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}."
+      "deactivated_long": "Вимкнено {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}.",
+      "unused": "Ніхто не використовував цей ключ {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}.",
+      "never_used": "Створено {days, plural, one {# день} few {# дні} many {# днів} other {# дня}} тому й жодного разу не використано.",
+      "unreferenced": "Жоден агент, підключення, workflow чи запуск не посилається на цей ключ, а збережено його {days, plural, one {# день} few {# дні} many {# днів} other {# дня}} тому."
     },
     "saving": "Заощаджує близько {amount} на місяць",
     "spends": "Коштує близько {amount} на місяць",
@@ -30594,7 +30628,9 @@
       "agentsToReview": "{count, plural, one {# агент} few {# агенти} many {# агентів} other {# агента}} на перегляд із {since}",
       "skillsToReview": "{count, plural, one {# навичка чи відгалуження} few {# навички й відгалуження} many {# навичок і відгалужень} other {# навички чи відгалуження}} на перегляд із {since}",
       "serversToReview": "{count, plural, one {# MCP-сервер} few {# MCP-сервери} many {# MCP-серверів} other {# MCP-сервера}} на перегляд з {since}",
-      "botsToReview": "{count, plural, one {# бот каналу} few {# боти каналів} many {# ботів каналів} other {# бота каналу}} на перегляд з {since}"
+      "botsToReview": "{count, plural, one {# бот каналу} few {# боти каналів} many {# ботів каналів} other {# бота каналу}} на перегляд з {since}",
+      "keysToReview": "{count, plural, one {# ключ API} few {# ключі API} many {# ключів API} other {# ключа API}} на перегляд із {since}",
+      "secretsToReview": "{count, plural, one {# ключ} few {# ключі} many {# ключів} other {# ключа}} на перегляд із {since}"
     }
   },
   "accountActivity": {

@@ -47,6 +47,7 @@ const KINDS: Record<string, { icon: LucideIcon; attention?: "error" | "warning" 
   usage_report: { icon: BarChart3 },
   agent_usage_report: { icon: BarChart3 },
   security_event: { icon: KeyRound },
+  api_key_revocation: { icon: KeyRound, attention: "warning" },
   configuration_changed: { icon: Settings2 },
   announcement: { icon: Megaphone },
   artifact_version_published: { icon: PanelsTopLeft },

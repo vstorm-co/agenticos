@@ -202,6 +202,14 @@ export function wordedSummary(
         agent: v("agent_name"),
         reason: v("reason"),
       });
+    case "api_key_revocation_warning":
+      return t("kind.apiKeyRevocationWarning", {
+        key: v("key_name"),
+        days: Number(v("days")),
+        date: v("revoke_on"),
+      });
+    case "api_key_revoked":
+      return t("kind.apiKeyRevoked", { key: v("key_name"), days: Number(v("days")) });
     case "suggestions_ready":
       return t("kind.suggestionsReady", { count: Number(v("count")) });
     case "briefing":

@@ -612,7 +612,9 @@
         "backgroundTaskPaused": "Bir dakika içinde bu gelen kutusunun tek tek listelediğinden daha fazla türde arka plan işi duraklatıldı. Hepsi Arka plan işleri sayfasında."
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor}, {agent} agent’ını geri yükledi; {routine} duraklatılmış olarak geri döndü.} other {{actor}, {agent} agent’ını arşivledi; {routine} de onunla birlikte arşivlendi.}}",
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Rutininiz}} agent'ına güveniyor ve artık şunlara da erişiyor: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Rutininiz}} agent'ına güveniyor ve artık şunlara da erişiyor: {sources}",
+      "apiKeyRevocationWarning": "“{key}” API anahtarınız {days, plural, other {# gündür}} kullanılmadı ve {date} tarihinde iptal edilecek. Hâlâ gerekiyorsa saklayın.",
+      "apiKeyRevoked": "“{key}” API anahtarınız {days, plural, other {# gün}} kullanılmadığı için iptal edildi."
     },
     "repeated": "{count} kez tekrarlandı"
   },
@@ -4172,7 +4174,9 @@
       "notificationEventCount": "{count, plural, =1 {1 olay} other {# olay}}",
       "mobileAccountHint": "AgenticOS’u aynı hesapla telefonunuzda kullanın.",
       "openMobileApp": "Mobil uygulamayı kur",
-      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez."
+      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez.",
+      "prefApiKeyRevocation": "Kullanılmayan API anahtarları",
+      "prefApiKeyRevocationTrigger": "API anahtarlarınızdan biri kimse kullanmadığı için iptal edilmek üzere ya da iptal edildi."
     },
     "rag": {
       "active": "Etkin",
@@ -4359,7 +4363,13 @@
           }
         }
       },
-      "connectAccount": "Hesap bağla"
+      "connectAccount": "Hesap bağla",
+      "filterLabel": "Göster",
+      "filterAll": "Tüm anahtarlar",
+      "filterToReview": "İncelenecek",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDetail": "Düzenleyebildiğiniz her anahtar kullanımda ya da 30 günden kısa süre önce kaydedildi.",
+      "deleteUnreferenced": "Bu anahtara hiçbir şey başvurmuyor. Silmek onu vault'tan kalıcı olarak kaldırır."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspace içerikleri yüklenemedi",
@@ -9489,7 +9499,9 @@
           "skill": "Skill'ler {count}",
           "skill_fork": "Skill fork'ları {count}",
           "mcp_connection": "MCP sunucuları {count}",
-          "channel_bot": "Kanal botları {count}"
+          "channel_bot": "Kanal botları {count}",
+          "api_key": "API anahtarları {count}",
+          "secret": "Vault anahtarları {count}"
         },
         "open": "Aç",
         "unnamed": "Adsız rutin"
@@ -10639,6 +10651,14 @@
       "channels-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Düzenleme, bir süredir kimsenin yazmadığı botları ve uzun süredir kapalı olanları sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "api-keys-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, uzun süredir kimsenin kullanmadığı anahtarlarınızı sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez — kuruluşunuz kullanılmayan anahtarları iptal ediyorsa bir hafta önceden uyarılırsınız."
+      },
+      "secrets-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, hiçbir şeyin başvurmadığı anahtarları sayar: hiçbir agent, bağlantı, workflow veya run. İncele bunları gösterir; siz onaylamadan hiçbir şey silinmez."
       }
     }
   },
@@ -12523,7 +12543,14 @@
     "permissionPlaceholder": "İzinlerde ara…",
     "noPermissions": "Bu aramayla eşleşen izin yok.",
     "permissionDetails": "{count, plural, =1 {1 izni görüntüle} other {# izni görüntüle}}",
-    "couldNotLoadScopes": "Kullanılabilir izinler yüklenemedi"
+    "couldNotLoadScopes": "Kullanılabilir izinler yüklenemedi",
+    "usageLastUsed": "Son kullanım {used} · {created} tarihinde {issuer} oluşturdu",
+    "usageNeverUsed": "Hiç kullanılmadı · {created} tarihinde {issuer} oluşturdu",
+    "filterLabel": "Göster",
+    "filterAll": "Tüm anahtarlar",
+    "filterToReview": "İncelenecek",
+    "nothingToReview": "İncelenecek bir şey yok",
+    "nothingToReviewDescription": "İptal önerilecek kadar uzun süredir kullanılmayan bir anahtarınız yok."
   },
   "kb": {
     "addIntegration": "Entegrasyon ekle",
@@ -13489,7 +13516,8 @@
         "routine_cadence": "Okunduğundan daha sık çalışan rutin",
         "routine_unchanged": "Hep aynı yanıtı veren rutin",
         "kb_sync_cadence": "Arandığından sık eşitlenen bilgi tabanı",
-        "kb_noop_sync": "Zamanlanmış eşitlemeleri hiçbir şey değiştirmeyen bilgi tabanı"
+        "kb_noop_sync": "Zamanlanmış eşitlemeleri hiçbir şey değiştirmeyen bilgi tabanı",
+        "api_key_auto_revoke": "Bu kadar süredir kullanılmayan API anahtarını iptal et; sahibi bir hafta önce uyarılır"
       }
     },
     "routineTrust": "Rutinler agent'larına güvenebilir",
@@ -27540,7 +27568,10 @@
       "fork_unused": "Fork {days, plural, other {# gündür}} kullanılmıyor",
       "not_called": "{days, plural, other {# gündür}} çağrılmadı",
       "no_message": "{days, plural, other {# gündür}} mesaj yok",
-      "deactivated_long": "{days, plural, other {# gündür}} devre dışı"
+      "deactivated_long": "{days, plural, other {# gündür}} devre dışı",
+      "unused": "{days, plural, other {# gündür}} kullanılmıyor",
+      "never_used": "{days, plural, other {# gündür}} hiç kullanılmadı",
+      "unreferenced": "Hiçbir şey kullanmıyor"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -27557,7 +27588,10 @@
       "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor.",
       "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde en fazla # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}",
       "no_message": "{days, plural, other {# gündür}} kimse ona yazmadı. Devre dışı bırakmak yanıt vermesini durdurur; ayarları ve agent'ı kalır.",
-      "deactivated_long": "{days, plural, other {# gündür}} kapalı."
+      "deactivated_long": "{days, plural, other {# gündür}} kapalı.",
+      "unused": "Bu anahtarı {days, plural, other {# gündür}} kimse kullanmadı.",
+      "never_used": "{days, plural, other {# gün}} önce oluşturuldu ve hiç kullanılmadı.",
+      "unreferenced": "Hiçbir agent, bağlantı, workflow veya run bu anahtara başvurmuyor; anahtar {days, plural, other {# gün}} önce kaydedildi."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -27664,7 +27698,9 @@
       "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}",
       "skillsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# skill ve fork}}",
       "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# MCP sunucusu}}",
-      "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}"
+      "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}",
+      "keysToReview": "{since} tarihinden beri incelenecek {count, plural, other {# API anahtarı}}",
+      "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}"
     }
   },
   "accountActivity": {

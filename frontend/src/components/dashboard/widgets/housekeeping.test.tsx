@@ -159,11 +159,13 @@ describe("the housekeeping card", () => {
       item({ resource_type: "skill_fork", count: 1, estimated_monthly_usd: null }),
       item({ resource_type: "mcp_connection", count: 2, estimated_monthly_usd: null }),
       item({ resource_type: "channel_bot", count: 1, estimated_monthly_usd: null }),
+      item({ resource_type: "api_key", count: 1, estimated_monthly_usd: null }),
+      item({ resource_type: "secret", count: 2, estimated_monthly_usd: null }),
     ]);
     const { container } = show();
 
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
-    expect(screen.getByText(/14 things to review/)).toBeVisible();
+    expect(screen.getByText(/17 things to review/)).toBeVisible();
     expect(screen.getByText(/about \$46\.00 a month/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Routines 3" })).toHaveAttribute(
       "href",
@@ -192,6 +194,14 @@ describe("the housekeeping card", () => {
       "href",
       "/channels?show=review",
     );
+    expect(screen.getByRole("link", { name: "API keys 1" })).toHaveAttribute(
+      "href",
+      "/settings/api-keys?show=review",
+    );
+    expect(screen.getByRole("link", { name: "Vault keys 2" })).toHaveAttribute(
+      "href",
+      "/vault?show=review",
+    );
     expect(screen.getByText("Workflows 1")).not.toHaveAttribute("href");
     expect(state.types).toEqual([
       "agent",
@@ -203,6 +213,8 @@ describe("the housekeeping card", () => {
       "skill_fork",
       "mcp_connection",
       "channel_bot",
+      "api_key",
+      "secret",
     ]);
   });
 
@@ -279,6 +291,8 @@ describe("the housekeeping card", () => {
       finding({ resource_type: "skill_fork", resource_id: "f9", params: { skill_id: "s9" } }),
       "/skills?skill=s9",
     ],
+    [finding({ resource_type: "api_key", resource_id: "k9" }), "/settings/api-keys?show=review"],
+    [finding({ resource_type: "secret", resource_id: "s9" }), "/vault?show=review"],
     [
       finding({
         resource_type: "mcp_connection",

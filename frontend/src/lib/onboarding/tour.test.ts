@@ -424,6 +424,7 @@ describe("stepsForPage", () => {
       "my-sign-ins",
       "settings-api-usage",
       "settings-api-keys",
+      "api-keys-review-banner",
       "settings-mcp-connect",
       "settings-connected-apps",
     ]);

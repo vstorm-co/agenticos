@@ -10,7 +10,10 @@
 
 import { apiClient } from "./api-client";
 
-/** Every suggestion type, in the order the settings card shows them. */
+/**
+ * Every type with a number of days, in the order the settings card shows them:
+ * the suggestion types, and the policy that revokes API keys nobody uses.
+ */
 export const HOUSEKEEPING_RULES = [
   "agent",
   "workflow",
@@ -22,6 +25,7 @@ export const HOUSEKEEPING_RULES = [
   "channel_bot",
   "api_access_unused",
   "api_access_never_used",
+  "api_key_auto_revoke",
   "delete_after_archived",
 ] as const;
 
@@ -63,7 +67,9 @@ export type HousekeepingSettingsUpdate = Partial<
 
 /** The smallest and largest threshold a type accepts, as the server checks it. */
 export function dayBounds(key: HousekeepingRuleKey): { min: number; max: number } {
-  return key === "delete_after_archived" ? { min: 90, max: 1095 } : { min: 7, max: 730 };
+  if (key === "delete_after_archived") return { min: 90, max: 1095 };
+  if (key === "api_key_auto_revoke") return { min: 30, max: 365 };
+  return { min: 7, max: 730 };
 }
 
 const PATH = "/housekeeping/settings";
@@ -87,7 +93,9 @@ export type HousekeepingResourceType =
   | "skill"
   | "skill_fork"
   | "mcp_connection"
-  | "channel_bot";
+  | "channel_bot"
+  | "api_key"
+  | "secret";
 export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";
