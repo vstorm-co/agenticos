@@ -913,13 +913,15 @@ class TestATurnThatFinished:
             budget_usd=Decimal("20.00"),
         )
 
-        with _chat(AsyncMock(return_value=_finished_turn(usage=report))):
+        turn = _finished_turn(usage=report)
+        with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
 
         assert _sent_events(session)[-1] == (
             "complete",
             {
                 "conversation_id": _CONVERSATION,
+                "run_id": str(turn.run_id),
                 "usage": {
                     "input_tokens": 1200,
                     "output_tokens": 340,
@@ -946,12 +948,13 @@ class TestATurnThatFinished:
         draw, and the strip leaves the previous turn's number alone for `None`."""
         session = _session()
 
-        with _chat(AsyncMock(return_value=_finished_turn(usage=None))):
+        turn = _finished_turn(usage=None)
+        with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
 
         assert _sent_events(session)[-1] == (
             "complete",
-            {"conversation_id": _CONVERSATION, "usage": None},
+            {"conversation_id": _CONVERSATION, "run_id": str(turn.run_id), "usage": None},
         )
 
     async def test_a_turn_whose_conversation_was_never_persisted_still_ends(self):
@@ -965,11 +968,15 @@ class TestATurnThatFinished:
         up here as a `message_saved` pointing at `null`."""
         session = _session()
 
-        with _chat(AsyncMock(return_value=_finished_turn()), conversation=None):
+        turn = _finished_turn()
+        with _chat(AsyncMock(return_value=turn), conversation=None):
             await session.process_message(_message())
 
         assert _frame_types(session) == ["user_prompt", "complete"]
-        assert _sent_events(session)[-1] == ("complete", {"conversation_id": None, "usage": None})
+        assert _sent_events(session)[-1] == (
+            "complete",
+            {"conversation_id": None, "run_id": str(turn.run_id), "usage": None},
+        )
 
     @pytest.mark.parametrize("parked", [False, True])
     async def test_an_unsaved_answer_warns_the_reader_before_the_turn_completes(
@@ -1154,6 +1161,7 @@ class TestATurnThatFinished:
             "tool_approval_required",
             "complete",
         ]
+        assert _sent_events(session)[-1][1]["run_id"] is None
         assert _sent_events(session)[2] == (
             "tool_approval_required",
             {
@@ -1456,7 +1464,8 @@ class TestATurnThatDidNotFinish:
         session = _session()
         order: list[str] = []
 
-        async def ended(_turn: Any) -> None:
+        async def ended(_turn: Any, *, run_id: str | None) -> None:
+            assert run_id is None
             order.append("end")
 
         async def kept(*_args: Any, **_kwargs: Any) -> None:

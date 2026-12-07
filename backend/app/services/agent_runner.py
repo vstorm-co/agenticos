@@ -9013,6 +9013,7 @@ class AgentRunnerService:
 
             prepared.built.deps.subagent_events = narrate
 
+        interrupted = False
         try:
             await emit(
                 "background_task_turn",
@@ -9028,9 +9029,35 @@ class AgentRunnerService:
             # now so their results do not disappear before `model_request_start`.
             await emit("model_request_start", {})
             yield RunFrames(emit=emit)
+        except asyncio.CancelledError:
+            interrupted = True
+            raise
         finally:
             if turn is not None:
-                await live_turn.end(turn)
+                status = run.status
+                if interrupted:
+                    status = None
+                    try:
+                        async with get_db_context() as db:
+                            saved = await agent_run_repo.get_run(
+                                db, run.id, organization_id=run.organization_id
+                            )
+                            if saved is not None:
+                                status = saved.status
+                    except Exception:
+                        logger.exception("Could not confirm cancellation of chat run %s", run.id)
+                if status == RunStatus.CANCELLED.value:
+                    await live_turn.end(turn, run_id=str(run.id), stopped=True)
+                elif status in (
+                    RunStatus.COMPLETED.value,
+                    RunStatus.FAILED.value,
+                    RunStatus.BUDGET_EXCEEDED.value,
+                    RunStatus.GUARDRAIL_BLOCKED.value,
+                    RunStatus.LOOP_STOPPED.value,
+                ):
+                    await live_turn.end(turn, run_id=str(run.id))
+                else:
+                    await live_turn.end(turn)
 
     async def resume(
         self,

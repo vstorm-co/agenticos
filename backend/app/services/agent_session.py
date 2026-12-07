@@ -350,6 +350,7 @@ class AgentSession:
         # `shutdown` to tell a person who left before the answer came (#2108).
         self._turn_agent_id: UUID | None = None
         self._turn_runs: list[OpenedRun] = []
+        self._cancelled_turn: tuple[bool, str | None] | None = None
         self._outcome: _Outcome | None = None
         # The conversation whose running turn this socket is writing, and that
         # turn's handle, which every frame is also kept under for a person who
@@ -651,6 +652,8 @@ class AgentSession:
 
     async def _run_turn(self, data: dict[str, Any]) -> None:
         """Run one turn, emitting a terminal `complete` even when stopped."""
+        self._turn_runs = []
+        self._cancelled_turn = None
         try:
             async with AsyncExitStack() as admission:
                 self._admission_stack = admission
@@ -677,11 +680,13 @@ class AgentSession:
                         )
                 await self.process_message(data)
         except asyncio.CancelledError:
+            stopped, run_id = self._cancelled_turn or (not self._turn_runs, None)
             await self._emit(
                 "complete",
                 {
                     "conversation_id": self.current_conversation_id,
-                    "stopped": True,
+                    "stopped": stopped,
+                    **({"run_id": run_id} if run_id is not None else {}),
                 },
             )
             raise
@@ -693,6 +698,8 @@ class AgentSession:
             # inviting another prompt, so receiving this frame is an admission guarantee.
             self._turn_task = None
             await self._emit("session_ready", {"conversation_id": self.current_conversation_id})
+            if self._room is not None and self._room == self.current_conversation_id:
+                await self._follow_if_running(self._room)
 
     async def _cancel_turn(self) -> None:
         """Cancel the in-flight turn task and wait for it to unwind."""
@@ -700,6 +707,23 @@ class AgentSession:
 
     def _turn_owner(self) -> live_turn.TurnOwner:
         return live_turn.TurnOwner(self.organization_id, self.user.id)
+
+    async def _cancelled_turn_outcome(self, opened: list[OpenedRun]) -> tuple[bool, str | None]:
+        """Confirm cancellation from the run row after the runner's terminal commit."""
+        if not opened:
+            return True, None
+        run_id = opened[0].run_id
+        try:
+            async with get_db_context() as db:
+                run = await agent_run_repo.get_run(db, run_id, organization_id=self.organization_id)
+        except Exception:
+            logger.exception("Could not confirm cancellation of chat run %s", run_id)
+            return False, None
+        if run is not None and run.status == RunStatus.CANCELLED.value:
+            return True, str(run_id)
+        if run is not None and run.status == RunStatus.COMPLETED.value:
+            return False, str(run_id)
+        return False, None
 
     async def _stop_attached_turn(self, data: dict[str, Any]) -> None:
         """Stop exactly the requested turn under the room's current access and owner."""
@@ -1260,6 +1284,7 @@ class AgentSession:
         # which exists for the paths where `turn` was never assigned and so
         # cannot be consulted.
         answered = False
+        finished_run_id: str | None = None
 
         # Declared above the `try` because the `finally` reads all five, and a
         # failure inside it - the history, the attachment lookup - must not turn
@@ -1534,16 +1559,23 @@ class AgentSession:
                     "error", {"message": _UNSAVED_REPLY_NOTICE, "code": "message_save_failed"}
                 )
 
+            if turn.run_id is not None and not (turn.parked or turn.questions):
+                finished_run_id = str(turn.run_id)
             await self._emit(
                 "complete",
                 {
                     "conversation_id": self.current_conversation_id,
+                    "run_id": finished_run_id,
                     # What the turn cost, on the frame that says it is over.
                     # Its own event would be one the client could receive after
                     # `complete` and draw against the next turn.
                     "usage": usage_frame(turn.usage),
                 },
             )
+        except asyncio.CancelledError:
+            self._cancelled_turn = await self._cancelled_turn_outcome(opened)
+            _stopped, finished_run_id = self._cancelled_turn
+            raise
         except WebSocketDisconnect:
             raise
         except (AppException, BudgetExceeded, GuardrailBlocked, ToolLoopStopped) as exc:
@@ -1574,13 +1606,19 @@ class AgentSession:
                         parts=timeline.stored(),
                     )
             finally:
-                await self._end_live_turn(steering)
+                stopped = self._cancelled_turn is not None and self._cancelled_turn[0]
+                await self._end_live_turn(steering, finished_run_id, stopped=stopped)
 
-    async def _end_live_turn(self, steering: SteeringInbox) -> None:
+    async def _end_live_turn(
+        self, steering: SteeringInbox, finished_run_id: str | None, *, stopped: bool
+    ) -> None:
         """Close the turn this socket was writing: its trace, and what it held for it."""
         if self._live_turn is not None:
-            await live_turn.end(self._live_turn)
-        finished, self._live = self._live, None
+            if stopped:
+                await live_turn.end(self._live_turn, run_id=finished_run_id, stopped=True)
+            else:
+                await live_turn.end(self._live_turn, run_id=finished_run_id)
+        self._live = None
         self._live_turn = None
         self._current_timeline = None
         self._steering = None
@@ -1592,10 +1630,6 @@ class AgentSession:
             # next message.
             with contextlib.suppress(Exception):
                 await self._emit("steer_unapplied", {"texts": late})
-        if finished is not None and finished == self._room:
-            # A teammate's turn begun while this socket wrote its own was
-            # not followed then; it is now, from its start.
-            await self._follow_if_running(finished)
 
     async def _tell_the_absent(self, outcome: _Outcome | None) -> None:
         """Notify the person a turn ended without, in the inbox and by email (#2108).
@@ -2110,13 +2144,24 @@ class AgentSession:
         One follower at a time: a turn somebody begins while another is followed
         is taken up when that one ends, by `_follow` itself.
         """
-        if self._closed or conversation_id == self._live or self._following():
+        if (
+            self._closed
+            or conversation_id == self._live
+            or (conversation_id == self.current_conversation_id and self._turn_task is not None)
+            or self._following()
+        ):
             return
         token = await live_turn.live_token(conversation_id)
         # Asked again past the await: the socket may have closed, this socket
         # begun its own turn there, or another path started a follower meanwhile -
         # two followers would draw the same turn twice.
-        if token is None or self._closed or conversation_id == self._live or self._following():
+        if (
+            token is None
+            or self._closed
+            or conversation_id == self._live
+            or (conversation_id == self.current_conversation_id and self._turn_task is not None)
+            or self._following()
+        ):
             return
         if conversation_id != self._room:
             # Left for another conversation, or for none, while asking.
@@ -2335,7 +2380,8 @@ class AgentSession:
         or the person may no longer read it.
         """
         attached = {"conversation_id": conversation_id}
-        if await live_turn.may_stop(conversation_id, token, self._turn_owner()):
+        owns_turn = await live_turn.may_stop(conversation_id, token, self._turn_owner())
+        if owns_turn:
             attached["turn_id"] = token
         await send_event(self.websocket, "turn_attached", attached)
         ended = False
@@ -2351,7 +2397,10 @@ class AgentSession:
                     )
                     return False
                 recheck = time.monotonic() + RECHECK_SECONDS
-            if not await self._send_chat_frame(frame["type"], frame["data"]):
+            data = frame["data"]
+            if ended and owns_turn and data.get("stopped") is True:
+                data = {**data, "turn_id": token}
+            if not await self._send_chat_frame(frame["type"], data):
                 return False
         if not ended:
             # The turn ended between the check and the subscription: the

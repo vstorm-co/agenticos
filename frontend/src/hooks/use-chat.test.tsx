@@ -1784,6 +1784,12 @@ describe("useChat - the summary of its own history", () => {
 });
 
 describe("useChat - approvals and questions", () => {
+  it("settles the originating run by ID even when there is no assistant bubble", () => {
+    renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    receive("complete", { conversation_id: "c-1", run_id: "completed-run" });
+    expect(useWorkingStore.getState().finishedRuns["c-1"]).toEqual({ "completed-run": true });
+  });
+
   it("records a completed turn for the sidebar but leaves a parked approval unfinished", () => {
     renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
     receive("model_request_start", {});
@@ -6279,6 +6285,19 @@ describe("useChat - coming back to a turn still being written", () => {
     expect(onTurnInterrupted).not.toHaveBeenCalled();
   });
 
+  it("uses the run ID from a completed reattachment with no frames to replay", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+
+    receive("turn_attached", { conversation_id: "c-1" });
+    receive("turn_followed_to_end", { conversation_id: "c-other", run_id: "wrong-run" });
+    expect(result.current.isProcessing).toBe(true);
+    expect(useWorkingStore.getState().finishedRuns).toEqual({});
+
+    receive("turn_followed_to_end", { conversation_id: "c-1", run_id: "replayed-run" });
+    expect(result.current.isProcessing).toBe(false);
+    expect(useWorkingStore.getState().finishedRuns).toEqual({ "c-1": { "replayed-run": true } });
+  });
+
   it("draws the followed answer as the agent's that answers it, from its first word", () => {
     renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
     storedQuestion();
@@ -6474,11 +6493,13 @@ describe("useChat - coming back to a turn still being written", () => {
     expect(result.current.isProcessing).toBe(true);
     expect(useChatStore.getState().messages.at(-1)?.wasStopped).toBeFalsy();
 
-    receive("turn_followed_to_end", { conversation_id: "c-1" });
+    receive("turn_followed_to_end", { ...turn, run_id: "cancelled-run", stopped: true });
 
     expect(result.current.isStopping).toBe(false);
     expect(result.current.isProcessing).toBe(false);
+    expect(useChatStore.getState().messages.at(-1)?.wasStopped).toBe(true);
     expect(onTurnInterrupted).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("keeps an owned followed turn visible and allows retry if stopping it fails", () => {

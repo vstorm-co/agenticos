@@ -250,11 +250,12 @@ async def publish(turn: Turn, kind: str, data: Any) -> None:
     await _append(turn, kind, data, ttl=TTL_SECONDS)
 
 
-async def end(turn: Turn) -> None:
+async def end(turn: Turn, *, run_id: str | None = None, stopped: bool = False) -> None:
     """Close the turn's trace: its followers stop, and it expires soon after. Never raises.
 
     Only this turn leaves the conversation's running ones: another somebody
     started, before or after it, is still being written and still followed.
+    `run_id` identifies a terminal run for followers with an older conversation list.
     """
     if _redis is None:
         return
@@ -264,7 +265,12 @@ async def end(turn: Turn) -> None:
         with contextlib.suppress(asyncio.CancelledError):
             await beat
     await _forget(turn)
-    await _append(turn, END, {"conversation_id": turn.conversation_id}, ttl=ENDED_TTL_SECONDS)
+    data: dict[str, str | bool] = {"conversation_id": turn.conversation_id}
+    if run_id is not None:
+        data["run_id"] = run_id
+    if stopped:
+        data["stopped"] = True
+    await _append(turn, END, data, ttl=ENDED_TTL_SECONDS)
     with contextlib.suppress(Exception):
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
             await _redis.raw.delete(turn.key("alive"), turn.key("stop"))
@@ -371,10 +377,17 @@ async def follow(conversation_id: str, token: str) -> AsyncGenerator[dict[str, A
             # The transcript already holds this answer. Replaying it as live
             # frames would create an empty bubble and type it out again.
             await _forget(turn)
+            data: dict[str, str | bool] = {"conversation_id": conversation_id}
+            payload = finished.get("data")
+            if isinstance(payload, dict):
+                if isinstance(run_id := payload.get("run_id"), str):
+                    data["run_id"] = run_id
+                if payload.get("stopped") is True:
+                    data["stopped"] = True
             yield {
                 "seq": finished["seq"],
                 "type": END,
-                "data": {"conversation_id": conversation_id},
+                "data": data,
             }
             return
         last = 0
