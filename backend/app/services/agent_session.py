@@ -100,6 +100,7 @@ from app.services.chat_timeline import TurnTimeline
 from app.services.conversation import ConversationService
 from app.services.conversation_mentions import ConversationMentionService
 from app.services.notifications import NotificationService
+from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
@@ -1119,6 +1120,9 @@ class AgentSession:
                 async with get_db_context() as db:
                     ctx = await self._chat_context(db)
                     setup_agent = await ShippedAgentService(db).setup_candidate(ctx, agent_id)
+                    if setup_agent is not None:
+                        default = await OnboardingService(db).member_chat_model(ctx, setup_agent)
+                        model_profile_id = default or model_profile_id
                     if setup_agent is not None and model_profile_id is not None:
                         agent_id = setup_agent.id
                         if await AgentRegistryService(db).publish_starter_for_model(

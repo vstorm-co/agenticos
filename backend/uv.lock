@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.15"
 
 [manifest]
@@ -137,9 +137,9 @@ requires-dist = [
     { name = "croniter", specifier = ">=7.0.0,<8" },
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "daytona", specifier = ">=0.226.1,<2" },
-    { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "fastapi", specifier = ">=0.165.1" },
     { name = "fastmcp", specifier = ">=4.2.6" },
-    { name = "genai-prices", specifier = ">=0.2.5" },
+    { name = "genai-prices", specifier = ">=0.3.0" },
     { name = "google-auth", extras = ["requests"], specifier = ">=2.63.1" },
     { name = "greenlet", specifier = ">=3.5.5" },
     { name = "gssapi", marker = "extra == 'kerberos'", specifier = ">=1.9.0" },
@@ -151,7 +151,7 @@ requires-dist = [
     { name = "ldap3", specifier = ">=2.9.1" },
     { name = "liteparse", specifier = ">=2.21.5" },
     { name = "llama-cloud", specifier = ">=2.18.0" },
-    { name = "logfire", extras = ["fastapi", "asyncpg", "redis", "httpx"], specifier = ">=6.0.1" },
+    { name = "logfire", extras = ["fastapi", "asyncpg", "redis", "httpx"], specifier = ">=6.1.0" },
     { name = "markdown-it-py", specifier = ">=4.3.0" },
     { name = "mcp", specifier = ">=2.3.0" },
     { name = "mirage-ai", extras = ["email"], specifier = "==0.1.0" },
@@ -1381,7 +1381,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.165.0"
+version = "0.165.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -1392,9 +1392,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/27/f9/e7820ef181026fea100bde02d811445bf8e883362d7092b6928767147056/fastapi-0.165.0.tar.gz", hash = "sha256:dd94d4128319c1e1d50535ab023ab698f850a4d2822f0e181747b46f4ff3c0ab", size = 557984, upload-time = "2026-11-18T19:15:37.076Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/24/06/01d4248ce9aa478969328411e9028c04b07df549239f720457e0a3e8c7a7/fastapi-0.165.1.tar.gz", hash = "sha256:d8c10e536963d61a40379cc9e7e3dc677b4be27061aa4c8b5332dea7ec30c4a8", size = 558685, upload-time = "2026-12-03T13:11:39.62Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/c1/3b74c030262a1b38b1fee180f80b4007bbc11c9ac12028cb18c7bcecaec9/fastapi-0.165.0-py3-none-any.whl", hash = "sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b", size = 159475, upload-time = "2026-11-18T19:15:35.345Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/f7/7b5ee0a6b83e48196f2b7c7f407c917dbaa5996f37e91aa29e4c0f258fe7/fastapi-0.165.1-py3-none-any.whl", hash = "sha256:67064692e45839910709f7d39e1ebaafcc7af022e3b2e1d3a80eea6baceb3c8b", size = 159878, upload-time = "2026-12-03T13:11:38.202Z" },
 ]
 
 [[package]]
@@ -1507,15 +1507,15 @@ wheels = [
 
 [[package]]
 name = "genai-prices"
-version = "0.2.5"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx2" },
     { name = "pydantic", extra = ["email"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c9/57/d35f58ac166442f4dd63cf6ace63445fd5bd46eb170241cebd5437b719e6/genai_prices-0.2.5.tar.gz", hash = "sha256:7e3ee897a16a39a1ac1cff328a3f9d839412f6f619028821dcb45b84338f5d3a", size = 166210, upload-time = "2026-11-19T17:55:07.367Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7f/ff/cb9d1191d6e24e854cc61e752f53f30613895c6d5a312712808694331fce/genai_prices-0.3.0.tar.gz", hash = "sha256:3ddd90d9bbccc0afd190eccc95056a872005d3b3544ecd2f4f278ee0859867f6", size = 178475, upload-time = "2026-12-04T11:34:09.822Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ef/b7/b72d69ed599146e2a7ca1f484cda17878810205b9ce28fbf5c7a30138fee/genai_prices-0.2.5-py3-none-any.whl", hash = "sha256:864883e3b52031840b8240283c0a3b4ba22315b588e7fe2876025e38194179fc", size = 175874, upload-time = "2026-11-19T17:55:06.117Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/54/a879a39549ff9a835110bd5ee8d8b4efa89f62be22ecde652c63ee2019ff/genai_prices-0.3.0-py3-none-any.whl", hash = "sha256:f0a70d1116f6ec0df62986daa6f0323ba72e0f7cd6fb6877d9f08855df39475e", size = 188420, upload-time = "2026-12-04T11:34:08.404Z" },
 ]
 
 [[package]]
@@ -2230,15 +2230,15 @@ wheels = [
 
 [[package]]
 name = "logfire"
-version = "6.0.1"
+version = "6.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "logfire-cli" },
     { name = "logfire-sdk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b6/07/9a79b578ea163cf271f2d292948023c488467a2501df33d6dcc728999c96/logfire-6.0.1.tar.gz", hash = "sha256:8818fa2f9afb9b48d5dd036d325220b4a456907c48a20e0a79e5b9f691131bc9", size = 3288, upload-time = "2026-11-23T15:31:18.216Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cd/f4/2faad8981da401afc82a06c965525d79f4940ef8987814896582a083c70a/logfire-6.1.0.tar.gz", hash = "sha256:cab7a33445ed4cd702249acf97df16c61e3b27fa22ec75de4dee3b901fd2b771", size = 3283, upload-time = "2026-11-30T12:21:07.358Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4e/56/002c9e4dfc5db8d5927fb6ad2e69de6d9af9142a11f22db26d54c46ab921/logfire-6.0.1-py3-none-any.whl", hash = "sha256:ee3ce325c2ef1a05d24a60d8bc3ff9083d92f4899e1920174ed963fcbef25c20", size = 3105, upload-time = "2026-11-23T15:31:13.536Z" },
+    { url = "https://files.pythonhosted.org/packages/40/d9/dff399cb811682a88397cd6914606e7d1c3a7974851cdfab0d33aa08593d/logfire-6.1.0-py3-none-any.whl", hash = "sha256:883165b13160a5fe7c32c57074439bed87d66b8f7bfcf44c15c467d9ba363011", size = 3102, upload-time = "2026-11-30T12:21:03.007Z" },
 ]
 
 [package.optional-dependencies]
@@ -2290,7 +2290,7 @@ wheels = [
 
 [[package]]
 name = "logfire-sdk"
-version = "6.0.1"
+version = "6.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -2305,9 +2305,9 @@ dependencies = [
     { name = "rich" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/19/50/4e37c8d1328ce0358faa3b03ff49ef4e185231c17f2f7d6ede188dc3020a/logfire_sdk-6.0.1.tar.gz", hash = "sha256:1316453d2ec2229ebee7c7167ced47b32643f068d1d6cd515978bb414cb4d70f", size = 1523372, upload-time = "2026-11-23T15:31:20.332Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f0/09/46d90aae349f3412b8027f3be1092d07de752d45dc0b9ea63f8e05c21842/logfire_sdk-6.1.0.tar.gz", hash = "sha256:11dd5c3e562e4d490976a5fe0b42b46c00bac2a791cbb061ccbd69b39b7ada3b", size = 1464084, upload-time = "2026-11-30T12:21:09.219Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/ef/79f2c420df2057b8db6bcfadc3253cb1c2678073a919ca47887bc7f1d372/logfire_sdk-6.0.1-py3-none-any.whl", hash = "sha256:30c658a0efb338d1c6cb5b7a9f65744fd1422ace88f9ddb9ee6e2729176e2d56", size = 1044680, upload-time = "2026-11-23T15:31:16.897Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/e8/39f0795388ecfb7e1a56d5d3bc320fe0b67cbc4ee121952fb605c2a733bb/logfire_sdk-6.1.0-py3-none-any.whl", hash = "sha256:2ee9e4627a57ccb270139823e427d0376f60017ec9f14c94b95148c8a7baa2ca", size = 967418, upload-time = "2026-11-30T12:21:05.73Z" },
 ]
 
 [package.optional-dependencies]
@@ -3486,7 +3486,7 @@ name = "protobuf-py"
 version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "protobuf-py-ext", marker = "platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin' or (platform_machine == 'aarch64' or platform_machine == 'x86_64') and platform_python_implementation == 'CPython' and sys_platform == 'linux' or (platform_machine == 'AMD64' or platform_machine == 'ARM64') and platform_python_implementation == 'CPython' and sys_platform == 'win32'" },
+    { name = "protobuf-py-ext", marker = "(platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'AMD64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'ARM64' and platform_python_implementation == 'CPython' and sys_platform == 'win32')" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/71/2a/6a08d3a3ddbfd745f987c5ff22129a979ea74319fbfe5b9d59c7a6730d25/protobuf_py-0.6.0.tar.gz", hash = "sha256:be6b8d84ba54380ca5e5e50f20e4dd42df81c845cf9dc8c021f147d8c516b341", size = 161533, upload-time = "2026-09-30T06:45:41.388Z" }

@@ -4544,6 +4544,14 @@ class AgentRunnerService:
             spec = _answer_only(spec)
         if organization_mcp_only:
             spec = _organization_mcp_only(spec)
+        # Old web clients can keep sending a model saved in personal setup.
+        # A model-independent starter still needs a profile for this turn.
+        if (
+            surface is RunSurface.WEB
+            and spec.model_profile_id is not None
+            and not ctx.has(Perm.CONNECTIONS_MANAGE)
+        ):
+            model_profile_id = None
         prepared = await self._assemble(
             ctx,
             agent=agent,

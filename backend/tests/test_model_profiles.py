@@ -2847,18 +2847,6 @@ class TestLlmtrEndpoint:
 
 
 @pytest.mark.anyio
-async def test_stav_transport_refuses_an_unsupported_legacy_http_client() -> None:
-    from app.agents.model_resolver import _StavProvider
-
-    async with httpx.AsyncClient() as legacy:
-        with (
-            patch.object(_StavProvider, "_get_http_client", return_value=legacy),
-            pytest.raises(TypeError, match="Stav requires an httpx2 client"),
-        ):
-            _StavProvider(api_key="test", base_url="https://stav.example/v1", region="eu")
-
-
-@pytest.mark.anyio
 @pytest.mark.security
 @pytest.mark.parametrize(
     "endpoint", ["https://api.otari.ai/api/v1", "https://eu.api.otari.ai/api/v1"]

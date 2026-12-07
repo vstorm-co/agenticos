@@ -13884,13 +13884,14 @@ async def test_mount_cleanup_failure_still_settles_run_and_spend(failure, caplog
 @pytest.mark.parametrize(
     "named_parent,named_specialist", [(False, False), (False, True), (True, False)]
 )
-async def test_model_free_starter_inline_specialists_inherit_explicit_chat_model(
-    named_parent, named_specialist
-):
+@pytest.mark.parametrize("role", [OrgRoleName.OWNER, OrgRoleName.MEMBER])
+async def test_chat_model_selection_preserves_the_published_model_for_members(
+    named_parent: bool, named_specialist: bool, role: OrgRoleName
+) -> None:
     from app.services.agent_defaults import STARTER
     from app.services.shipped_agents import ShippedAgentService
 
-    ctx = _ctx()
+    ctx = replace(_ctx(), role=role)
     service = AgentRunnerService(_db())
     agent = MagicMock(
         id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -13938,8 +13939,9 @@ async def test_model_free_starter_inline_specialists_inherit_explicit_chat_model
             ctx, agent.id, surface=RunSurface.WEB, model_profile_id=selected
         )
     inherited = parent_profile if named_parent else selected
+    effective = inherited if role is OrgRoleName.MEMBER else selected
     assert calls == [
-        selected,
+        effective,
         specialist_profile if named_specialist else inherited,
         inherited,
         inherited,

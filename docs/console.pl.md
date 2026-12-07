@@ -1,5 +1,5 @@
 ---
-source_sha: "6aedde939280"
+source_sha: "114627b6eea7"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1493,7 +1493,9 @@ Selektor stosuje wybór modelu bez powiadomienia o sukcesie. Przycisk **Powrót 
 
 Etapy wdrożenia i organizacji mają trzy układy, które można porównać pod adresami `/onboarding?variant=conversation`, `?variant=studio` i `?variant=launchpad`: kolumna rozmowy, studio z boczną ścieżką oraz szeroki launchpad. Korzystają z tych samych formularzy, uprawnień i zapisów. Pierwsze uruchomienie administratora i start członka są rozmowami niezależnie od parametru. Przełącznik układu zachowuje bieżący krok i szkice w zamontowanych formularzach. Wiadomości przewodnika pojawiają się stopniowo; czytnik ekranu otrzymuje pełny komunikat, a ograniczenie animacji wyświetla tekst statycznie.
 
-Rozmowa konfiguracyjna i te układy podłączają model ze zwykłego katalogu dostawców, istniejących kluczy Vault i formularzy podłączeń, a następnie pokazują katalog MCP z kontami prywatnymi i wspólnymi. Model jest zapamiętywany dla nowych czatów danej osoby, bez zmiany opublikowanego modelu wspólnego agenta. Podłączenie MCP nie udostępnia narzędzi wszystkim agentom.
+Rozmowa konfiguracyjna i te układy podłączają model ze zwykłego katalogu dostawców, istniejących kluczy Vault i formularzy podłączeń, a następnie pokazują katalog MCP z kontami prywatnymi i wspólnymi. Członkowie bez uprawnienia do zarządzania połączeniami korzystają z modelu opublikowanego wraz z agentem. Agent startowy bez własnego modelu może użyć modelu zapisanego przez daną osobę. Podłączenie MCP nie udostępnia narzędzi wszystkim agentom.
+
+W **AI & services → Konfiguracja dla członków** administrator organizacji może ukryć kroki **Modele** i **Pierwsze zadanie** oraz wybrać opublikowanego, udostępnionego agenta, który otworzy się po zakończeniu konfiguracji u członków mających do niego dostęp. Ścieżka członka już pomija konfigurację narzędzi. Gdy krok **Modele** jest ukryty, startowy AgenticOS używa wskazanego domyślnego modelu czatu, jeśli nie ma opublikowanego modelu.
 
 Administrator może przejrzeć ustawienia zespołu i wdrożenia albo przejść od razu do zainstalowanych AgenticOS i Architect. Otwarcie agenta nie wysyła zapytania do modelu; niedostępny agent zachowuje wskazówki konfiguracji.
 

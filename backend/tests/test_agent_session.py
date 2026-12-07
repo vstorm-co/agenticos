@@ -4825,6 +4825,10 @@ class TestStarterSetupReply:
             patch("app.services.agent_session.get_db_context", db_context),
             patch.object(session, "_chat_context", AsyncMock(return_value=ctx)),
             patch(
+                "app.services.onboarding.organization_repo.get_by_id",
+                AsyncMock(return_value=None),
+            ),
+            patch(
                 "app.services.agent_session.ShippedAgentService.setup_candidate",
                 AsyncMock(return_value=agent),
             ),
@@ -4912,10 +4916,14 @@ async def test_a_live_prompt_rechecks_write_access_before_applying_the_answer():
 
 
 @pytest.mark.parametrize("accepted", [True, False])
-async def test_explicit_model_bypasses_setup_only_for_trusted_starter(accepted: bool) -> None:
+@pytest.mark.parametrize("has_default", [True, False])
+async def test_explicit_model_bypasses_setup_only_for_trusted_starter(
+    accepted: bool, has_default: bool
+) -> None:
     session = _session()
     session.organization_id = uuid4()
     agent_id, profile_id = uuid4(), uuid4()
+    default_profile_id = uuid4() if has_default else None
     ctx = AuthContext(
         user_id=session.user.id, organization_id=session.organization_id, role=OrgRoleName.MEMBER
     )
@@ -4928,6 +4936,10 @@ async def test_explicit_model_bypasses_setup_only_for_trusted_starter(accepted: 
             AsyncMock(return_value=SimpleNamespace(id=agent_id, name="AgenticOS")),
         ),
         patch(
+            "app.services.agent_session.OnboardingService.member_chat_model",
+            AsyncMock(return_value=default_profile_id),
+        ),
+        patch(
             "app.services.agent_session.AgentRegistryService.publish_starter_for_model",
             AsyncMock(return_value=accepted),
         ) as bootstrap,
@@ -4937,10 +4949,10 @@ async def test_explicit_model_bypasses_setup_only_for_trusted_starter(accepted: 
                 agent_id=str(agent_id), model_profile_id=str(profile_id), allow_setup_reply=True
             )
         )
-    bootstrap.assert_awaited_once_with(ctx, agent_id, profile_id)
+    bootstrap.assert_awaited_once_with(ctx, agent_id, default_profile_id or profile_id)
     if accepted:
         run.assert_awaited_once()
-        assert run.call_args.kwargs["model_profile_id"] == profile_id
+        assert run.call_args.kwargs["model_profile_id"] == (default_profile_id or profile_id)
         assert "model_setup_required" not in _frame_types(session)
         assert "complete" in _frame_types(session)
     else:

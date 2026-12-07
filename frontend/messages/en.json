@@ -6898,6 +6898,10 @@
         "title": "Console for each role",
         "body": "Choose visible navigation for each built-in role. This changes presentation, never access permissions."
       },
+      "organization-member-setup": {
+        "title": "Member setup",
+        "body": "Choose which steps to show new members, and pick a shared agent to open when they finish."
+      },
       "organization-console-notices": {
         "title": "Product prompts",
         "body": "Choose optional prompts for this organization. Availability and security notices are unaffected."
@@ -30038,6 +30042,19 @@
         "label": "Feature hints",
         "hint": "Product-discovery copy and the / and @ composer hint. Essential labels and tooltips stay visible."
       }
+    },
+    "memberSetup": {
+      "title": "Member setup",
+      "hint": "Choose what members see when they join this organization.",
+      "hideModels": "Hide Models",
+      "hideFirstTask": "Hide First task",
+      "defaultModel": "Default chat model",
+      "defaultModelHint": "Used for the AgenticOS starter when it has no published model.",
+      "useAgentModel": "Use the starter's model",
+      "startAgent": "Open chat with",
+      "startAgentHint": "Members open this agent if they have access to it.",
+      "chooseInChat": "Choose in chat",
+      "unavailable": "Unavailable"
     },
     "remindersTitle": "Setup reminders",
     "remindersPersonalHint": "Reminders about unfinished setup in this workspace. Turning them off keeps the manual setup link in Settings.",

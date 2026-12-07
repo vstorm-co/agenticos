@@ -6,6 +6,7 @@ import { useMediaSurface } from "@/lib/generated-media";
 import { toolLookupName } from "@/lib/tool-identity";
 import { failedWorkspaceWrite } from "@/lib/produced-workspace-files";
 import { pathArg } from "@/lib/tool-steps";
+import { useOrgStore } from "@/stores/org-store";
 import { CodingAgentResult, parseCodingReport } from "./tool-results/coding-agent";
 import { GeneratedImageResult, parseGeneratedImage } from "./tool-results/generated-image";
 import { GeneratedSpeechResult, parseGeneratedSpeech } from "./tool-results/generated-speech";
@@ -93,22 +94,25 @@ const ProducedOutput = memo(function ProducedOutput({
   fileSource?: TurnFileSource;
 }) {
   const surface = useMediaSurface();
+  // The player cannot send the organization header. Subscribing here rebuilds
+  // its address when the selection changes (#3823).
+  const organizationId = useOrgStore((state) => state.activeOrgId);
   const name = toolLookupName(call);
   const result = useMemo(() => resultText(call), [call]);
   if (name === "generate_image") {
-    const data = parseGeneratedImage(result, surface);
+    const data = parseGeneratedImage(result, surface, organizationId);
     return data && <GeneratedImageResult key={call.id} data={data} />;
   }
   if (name === "generate_speech") {
-    const data = parseGeneratedSpeech(result, surface);
+    const data = parseGeneratedSpeech(result, surface, organizationId);
     return data && <GeneratedSpeechResult key={call.id} data={data} />;
   }
   if (name === "generate_video") {
-    const data = parseGeneratedVideo(result, surface);
+    const data = parseGeneratedVideo(result, surface, organizationId);
     return data && <GeneratedVideoResult key={call.id} data={data} />;
   }
   if (name === "computer_save_screenshot") {
-    const data = parseDesktopScreenshot(result, surface);
+    const data = parseDesktopScreenshot(result, surface, organizationId);
     return data && <DesktopScreenshotResult key={call.id} data={data} />;
   }
   return parseCodingReport(result) === null ? null : (

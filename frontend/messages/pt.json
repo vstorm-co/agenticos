@@ -6746,6 +6746,10 @@
         "title": "Consola por função",
         "body": "Escolha a navegação visível para cada função integrada. Isto altera a apresentação, nunca as permissões de acesso."
       },
+      "organization-member-setup": {
+        "title": "Configuração de membros",
+        "body": "Escolha as etapas que os novos membros veem e o agente compartilhado que abre ao final."
+      },
       "organization-console-notices": {
         "title": "Sugestões do produto",
         "body": "Escolha sugestões opcionais para esta organização. Os avisos de disponibilidade e segurança não são afetados."
@@ -29784,6 +29788,19 @@
         "label": "Dicas de recursos",
         "hint": "Textos de descoberta do produto e a dica de / e @ no campo de mensagem. Rótulos e dicas essenciais continuam visíveis."
       }
+    },
+    "memberSetup": {
+      "title": "Configuração de membros",
+      "hint": "Escolha o que os membros veem ao entrar nesta organização.",
+      "hideModels": "Ocultar Modelos",
+      "hideFirstTask": "Ocultar Primeira tarefa",
+      "defaultModel": "Modelo padrão do chat",
+      "defaultModelHint": "Usado pelo agente inicial do AgenticOS quando ele não tem um modelo publicado.",
+      "useAgentModel": "Usar o modelo do agente inicial",
+      "startAgent": "Abrir chat com",
+      "startAgentHint": "Os membros abrem este agente se tiverem acesso a ele.",
+      "chooseInChat": "Escolher no chat",
+      "unavailable": "Indisponível"
     },
     "remindersTitle": "Lembretes de configuração",
     "remindersPersonalHint": "Lembretes sobre configurações pendentes neste workspace. Desativá-los mantém o link manual de configuração em Configurações.",
