@@ -233,12 +233,12 @@ def _dict(call: VideoCall, value: object) -> dict[str, Any]:
 
 
 _NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+"""Transport failures that happen before a request leaves, so no job can exist."""
 
 _PATH_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9._~-]*"
 """What an id a provider hands back may hold, since it becomes part of a later
 URL that carries the key: a `/`, `?`, `#` or dot-segment would point that request
 elsewhere on the host, and a lone surrogate cannot be encoded at all."""
-"""Transport failures that happen before a request leaves, so no job can exist."""
 
 
 async def _create(
@@ -842,12 +842,17 @@ def _billed_usd(value: object) -> Decimal | None:
     return Decimal(value)
 
 
-def _giky_task_id(call: VideoCall, value: object) -> str:
-    """The task's id, which must be a UUID: it becomes part of the next URL."""
+def _giky_task_id(call: VideoCall, value: object) -> object:
+    """The task's id, which must be a UUID: it becomes part of the next URL.
+
+    Kept as Giky wrote it rather than rewritten in canonical form, which a path
+    matched case-sensitively would not find.
+    """
     try:
-        return str(uuid.UUID(str(value)))
+        uuid.UUID(str(value))
     except ValueError:
         raise _unusable(call) from None
+    return value
 
 
 async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float) -> Clip:

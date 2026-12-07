@@ -857,7 +857,21 @@ class TestGiky:
 
         assert caught.value.failure is failure
 
-    @pytest.mark.parametrize("task_id", [None, "../balance", "t-1"])
+    async def test_a_task_id_is_read_back_as_giky_wrote_it(self):
+        upper = self.ID.upper()
+        routes = {
+            ("POST", self.TASKS): _json({**self._task("queued"), "id": upper}, status=202),
+            ("GET", f"{self.TASKS}/{upper}"): _json(self._done()),
+            ("GET", "/out/v.mp4"): _bytes(),
+        }
+        with _answering(routes) as seen:
+            await _make("giky", self.MODEL, duration=5)
+
+        assert seen[1].url.path == f"{self.TASKS}/{upper}"
+
+    @pytest.mark.parametrize(
+        "task_id", [None, "../balance", "t-1", "{" + "0" * 32 + "}", "urn:uuid:" + "0" * 32]
+    )
     async def test_an_id_that_is_no_uuid_is_never_put_in_a_url(self, task_id):
         seen: list[str] = []
         routes = {("POST", self.TASKS): _json({"id": task_id, "status": "queued"}, status=202)}
