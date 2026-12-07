@@ -193,7 +193,7 @@ class HousekeepingSummaryItem(BaseModel):
 
 
 class HousekeepingSummary(BaseModel):
-    """Open findings the caller sees, per resource type, snoozed ones left out."""
+    """Resources with open findings the caller sees, per resource type, snoozed ones left out."""
 
     items: list[HousekeepingSummaryItem]
     as_of: datetime | None

@@ -355,6 +355,30 @@ class TestCadence:
 
         assert ("routine", routine.id, "routine_cadence") not in await _open(db, tenant.org)
 
+    async def test_a_routine_with_several_suggestions_counts_once_in_the_summary(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await self._setup(db, tenant, fires=30, unread=29, reads=(52,))
+        await db.execute(
+            update(AgentRun)
+            .where(AgentRun.trigger_id == routine.id)
+            .values(answer_fingerprint=answer_fingerprint("Nothing new"))
+        )
+        await db.flush()
+        service = HousekeepingService(db)
+
+        await service.compute(tenant.org.id, now=NOW)
+
+        cadence = await _finding(db, routine.id, "routine_cadence")
+        unchanged = await _finding(db, routine.id, "routine_unchanged")
+        assert unchanged.estimated_monthly_usd is not None
+        assert cadence.estimated_monthly_usd is not None
+        assert unchanged.estimated_monthly_usd < cadence.estimated_monthly_usd
+        [item] = (await service.summary(tenant.owner)).items
+        assert item.resource_type == "routine"
+        assert item.count == 1
+        assert item.estimated_monthly_usd == cadence.estimated_monthly_usd
+
     async def test_an_event_routine_has_no_cadence_to_lower(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

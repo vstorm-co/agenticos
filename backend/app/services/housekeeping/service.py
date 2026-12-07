@@ -75,6 +75,14 @@ def _not_found(resource_type: str, resource_id: UUID) -> NotFoundError:
     )
 
 
+def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal:
+    largest: dict[UUID, Decimal] = {}
+    for finding in findings:
+        saving = finding.estimated_monthly_usd or Decimal(0)
+        largest[finding.resource_id] = max(largest.get(finding.resource_id, saving), saving)
+    return sum(largest.values(), Decimal(0))
+
+
 class HousekeepingService:
     """Suggestions about what an organization no longer uses, and the answers to them.
 
@@ -246,7 +254,11 @@ class HousekeepingService:
         )
 
     async def summary(self, ctx: AuthContext) -> HousekeepingSummary:
-        """Per resource type, how many findings the caller has to review and since when."""
+        """Per resource type, how many resources the caller has to review and since when.
+
+        One resource with several findings counts once, and its saving is the largest
+        of theirs: the suggestions are alternatives, so their savings do not add up.
+        """
         visible = await self._visible(
             ctx, await housekeeping_repo.open_findings(self.db, organization_id=ctx.organization_id)
         )
@@ -259,16 +271,9 @@ class HousekeepingService:
         items = [
             HousekeepingSummaryItem(
                 resource_type=resource_type,
-                count=len(findings),
+                count=len({finding.resource_id for finding in findings}),
                 oldest_since=min(finding.first_seen_at for finding in findings),
-                estimated_monthly_usd=(
-                    sum(
-                        (finding.estimated_monthly_usd or Decimal(0) for finding in findings),
-                        Decimal(0),
-                    )
-                    if money
-                    else None
-                ),
+                estimated_monthly_usd=_largest_saving_each(findings) if money else None,
             )
             for resource_type, findings in sorted(grouped.items())
         ]
