@@ -19,6 +19,7 @@ import {
   OrgSpendingLimit,
   OrgVoiceSettings,
 } from "@/components/teams";
+import { useTenantId } from "@/hooks/use-organizations";
 import { useOrganizationSettings } from "@/components/orgs/organization-settings-layout";
 import { MemberDetails, MemberRole, MemberRoleBadge } from "@/components/orgs/member-details";
 import {
@@ -104,6 +105,8 @@ export default function OrgMembersPage({ params }: PageProps) {
   // so adding a role that may manage members needs no change here.
   const canManage = can(Perm.membersManage);
   const canSettings = can(Perm.orgSettings);
+  const tenantId = useTenantId();
+  const canSeeMemberActivity = tenantId === id && can(Perm.auditRead);
   const { org, tab, tabParam, canConfigureAssistant, canSystemServices } =
     useOrganizationSettings();
   const visibleMembers = members.filter((member) => {
@@ -420,12 +423,8 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgPublicLiveData org={org} />}
         </SettingsDrafts>
       </section>
-      {tab === "security" && org && canSettings && (
-        <section className="space-y-4">
-          <OrgMfaPolicy org={org} />
-          {can(Perm.orgDelete) && <MemberAccountActivitySection organizationId={id} />}
-        </section>
-      )}
+      {tab === "security" && org && canSettings && <OrgMfaPolicy org={org} />}
+      {tab === "account-activity" && <MemberAccountActivitySection key={id} organizationId={id} />}
       <section
         hidden={tab !== "assistant"}
         aria-label={t("tabAssistant")}
@@ -460,6 +459,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           self={memberDetails.user_id === user?.id}
           canManage={canManage}
           showMfa={showMfaStatus}
+          activityOrganizationId={canSeeMemberActivity ? id : undefined}
           roles={assignable}
           onClose={() => setSelectedId(null)}
           onRoleChange={(role) => changeRole(memberDetails.user_id, role)}

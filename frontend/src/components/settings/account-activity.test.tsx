@@ -1,5 +1,4 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,7 +13,8 @@ const members = vi.fn();
 
 vi.mock("@/hooks/use-account-activity", () => ({
   useSecurityActivity: () => mine(),
-  useMemberAccountActivity: (organizationId: string) => members(organizationId),
+  useMemberAccountActivity: (organizationId: string, memberId?: string) =>
+    members(organizationId, memberId),
 }));
 
 const SIGN_IN: AccountActivity = {
@@ -113,40 +113,37 @@ describe("SecurityActivitySection", () => {
 });
 
 describe("MemberAccountActivitySection", () => {
-  async function openActivity() {
-    await userEvent.click(screen.getByRole("button", { name: "Members' account activity" }));
-  }
-
-  it("only reads the activity after expanding, and names who it happened to", async () => {
+  it("names the member on the organization-wide activity tab", () => {
     members.mockReturnValue({ isError: false, data: { items: [REVOKED], total: 1 } });
 
     render(<MemberAccountActivitySection organizationId="o1" />);
 
-    expect(members).not.toHaveBeenCalled();
-    expect(screen.queryByRole("list")).toBeNull();
-    await openActivity();
-
-    expect(members).toHaveBeenCalledWith("o1");
+    expect(members).toHaveBeenCalledWith("o1", undefined);
     expect(screen.getByText("ada@acme.com")).toBeVisible();
-
-    await openActivity();
-    expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("shows nothing while it loads", async () => {
+  it("loads only the selected account inside the member's detail", () => {
+    members.mockReturnValue({ isError: false, data: { items: [REVOKED], total: 1 } });
+
+    render(<MemberAccountActivitySection organizationId="o1" memberId="u1" />);
+
+    expect(members).toHaveBeenCalledWith("o1", "u1");
+    expect(screen.getByRole("listitem")).toBeVisible();
+    expect(screen.queryByText("ada@acme.com")).not.toBeInTheDocument();
+  });
+
+  it("shows nothing while it loads", () => {
     members.mockReturnValue({ isError: false, data: undefined });
 
     render(<MemberAccountActivitySection organizationId="o1" />);
-    await openActivity();
 
     expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("says so when it cannot load", async () => {
+  it("says so when it cannot load", () => {
     members.mockReturnValue({ isError: true, data: undefined });
 
     render(<MemberAccountActivitySection organizationId="o1" />);
-    await openActivity();
 
     expect(screen.getByRole("alert")).toHaveTextContent("Could not load the activity.");
   });

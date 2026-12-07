@@ -5328,6 +5328,7 @@
     "you": "(you)"
   },
   "nav": {
+    "accountActivity": "Account activity",
     "members": "Members",
     "roles": "Roles",
     "directory": "Directory",

@@ -208,7 +208,12 @@ class AuditService:
         return self._activity(rows, total, with_addresses=True)
 
     async def member_account_activity(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
+        self,
+        ctx: AuthContext,
+        *,
+        user_id: UUID | None = None,
+        skip: int = 0,
+        limit: int = 50,
     ) -> AccountActivityList:
         """What happened to the accounts of this organization's current members.
 
@@ -219,6 +224,7 @@ class AuditService:
         rows, total = await audit_log_repo.list_account_activity(
             self.db,
             actions=ACCOUNT_ACTIONS,
+            user_id=user_id,
             organization_id=ctx.organization_id,
             skip=skip,
             limit=limit,

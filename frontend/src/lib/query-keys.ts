@@ -1063,7 +1063,8 @@ export const qk = {
   },
   accountActivity: {
     mine: () => ["account-activity", "mine"] as const,
-    members: (organizationId: string) => ["account-activity", "members", organizationId] as const,
+    members: (organizationId: string, memberId?: string) =>
+      ["account-activity", "members", organizationId, memberId ?? null] as const,
   },
   sessions: {
     // The namespace, for invalidating every page at once: a revocation shifts

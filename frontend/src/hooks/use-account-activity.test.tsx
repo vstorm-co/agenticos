@@ -45,4 +45,17 @@ describe("account activity", () => {
       headers: { "X-Organization-Id": "o1" },
     });
   });
+
+  it("reads just the selected account with the same organization scope", async () => {
+    get.mockResolvedValue({ items: [], total: 0 });
+
+    const { result } = renderHook(() => useMemberAccountActivity("o1", "u2"), {
+      wrapper: wrapper(new QueryClient()),
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual({ items: [], total: 0 }));
+    expect(get).toHaveBeenCalledWith("/audit/member-accounts/u2?limit=20", {
+      headers: { "X-Organization-Id": "o1" },
+    });
+  });
 });

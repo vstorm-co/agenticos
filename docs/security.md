@@ -324,6 +324,8 @@ true. Framed against HIPAA §164.312 technical safeguards and SOC 2 CC6–CC8.
 | OAuth 2.1 for MCP clients | Public clients only, PKCE (S256) required, redirect URI matched exactly; consent in the console refuses an impersonated session and permissions the member does not hold; codes are single-use and refresh tokens rotate, and a reused one revokes the grant with every token it issued; a token is spent in one conditional update, so two concurrent exchanges cannot both issue; open registration is limited per address and unclaimed clients are swept after a day (`app/services/oauth_server.py`, `app/services/platform_mcp/_oauth.py`) | `tests/integration/test_mcp_oauth.py` |
 | Live change events | Published only after a public write succeeded and committed; each subscriber's access is re-read for every event, so a row it may not read, another organization's change, or a deletion of a kind its role does not see in full never reaches it, and a socket whose session, key or membership has ended is closed (`app/services/change_feed.py`) | `tests/integration/test_change_feed.py` |
 
+Owners open the organization trail in **Account activity**. Owners and administrators can also read one current member’s redacted trail in that member’s details (`GET /audit/member-accounts/{user_id}`), starting at the time the member joined.
+
 ### Audit controls · HIPAA §164.312(b) · SOC 2 CC7
 
 | Control | Mechanism | Held by |

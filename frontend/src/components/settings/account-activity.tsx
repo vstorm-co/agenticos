@@ -1,11 +1,10 @@
 "use client";
 
 import { History } from "lucide-react";
-import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui";
-import { SectionCard, SettingsSection } from "@/components/settings/settings-section";
+import { SectionCard } from "@/components/settings/settings-section";
 import { useMemberAccountActivity, useSecurityActivity } from "@/hooks/use-account-activity";
 import { timeAgo } from "@/lib/utils";
 import type { AccountActivity } from "@/types/account-activity";
@@ -65,32 +64,29 @@ export function SecurityActivitySection() {
   );
 }
 
-/** What happened to the accounts of an organization's members. The caller gates it on Owners. */
-export function MemberAccountActivitySection({ organizationId }: { organizationId: string }) {
+/** Recent activity for the organization, or for the member whose details are open. */
+export function MemberAccountActivitySection({
+  organizationId,
+  memberId,
+}: {
+  organizationId: string;
+  memberId?: string;
+}) {
   const t = useTranslations("accountActivity");
-  const [open, setOpen] = useState(false);
+  const activity = useMemberAccountActivity(organizationId, memberId);
   return (
-    <SettingsSection
-      title={t("membersTitle")}
-      description={t("membersDescription")}
-      collapsible
-      open={open}
-      onOpenChange={setOpen}
+    <SectionCard
+      icon={History}
+      title={t(memberId ? "title" : "membersTitle")}
+      description={memberId ? undefined : t("membersDescription")}
     >
-      {open && <MemberAccountActivity organizationId={organizationId} />}
-    </SettingsSection>
+      {activity.isError ? (
+        <p role="alert" className="text-destructive text-sm">
+          {t("failedLoad")}
+        </p>
+      ) : activity.data ? (
+        <AccountActivityRows items={activity.data.items} showPerson={!memberId} />
+      ) : null}
+    </SectionCard>
   );
-}
-
-function MemberAccountActivity({ organizationId }: { organizationId: string }) {
-  const t = useTranslations("accountActivity");
-  const activity = useMemberAccountActivity(organizationId);
-  if (activity.isError) {
-    return (
-      <p role="alert" className="text-destructive text-sm">
-        {t("failedLoad")}
-      </p>
-    );
-  }
-  return activity.data ? <AccountActivityRows items={activity.data.items} showPerson /> : null;
 }

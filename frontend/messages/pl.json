@@ -72,6 +72,7 @@
     "logout": "Wyloguj"
   },
   "nav": {
+    "accountActivity": "Aktywność kont",
     "members": "Członkowie",
     "roles": "Role",
     "directory": "Katalog",

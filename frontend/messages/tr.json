@@ -288,6 +288,7 @@
     "emailConfirmationRequired": "Devam etmek için e-posta adresinizi doğrulayın. Adresinize gönderilen oturum açma bağlantısını açın."
   },
   "nav": {
+    "accountActivity": "Hesap etkinliği",
     "members": "Üyeler",
     "roles": "Roller",
     "directory": "Dizin",
