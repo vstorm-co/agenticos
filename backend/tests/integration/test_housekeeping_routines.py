@@ -378,6 +378,7 @@ class TestCadence:
         assert item.resource_type == "routine"
         assert item.count == 1
         assert item.estimated_monthly_usd == cadence.estimated_monthly_usd
+        assert item.newest_since == max(cadence.first_seen_at, unchanged.first_seen_at)
 
     async def test_an_event_routine_has_no_cadence_to_lower(
         self, db: AsyncSession, tenant: Tenant

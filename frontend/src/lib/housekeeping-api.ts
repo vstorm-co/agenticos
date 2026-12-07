@@ -98,6 +98,7 @@ export interface HousekeepingSummaryItem {
   resource_type: HousekeepingResourceType;
   count: number;
   oldest_since: string;
+  newest_since: string;
   estimated_monthly_usd: string | null;
 }
 

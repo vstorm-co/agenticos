@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, renderHook, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -307,7 +307,11 @@ describe("the usage card", () => {
 describe("the review banner", () => {
   const SUMMARY = "/housekeeping/summary";
 
-  function summary(asOf: string | null = "2026-12-01T00:00:00Z", moneyVisible = true) {
+  function summary(
+    asOf: string | null = "2026-12-01T00:00:00Z",
+    moneyVisible = true,
+    newest = "2026-11-30T00:00:00Z",
+  ) {
     return {
       as_of: asOf,
       money_visible: moneyVisible,
@@ -316,18 +320,21 @@ describe("the review banner", () => {
           resource_type: "routine",
           count: 2,
           oldest_since: "2026-11-12T00:00:00Z",
+          newest_since: newest,
           estimated_monthly_usd: "10" as string | null,
         },
         {
           resource_type: "watch",
           count: 1,
           oldest_since: "2026-11-20T00:00:00Z",
+          newest_since: "2026-11-25T00:00:00Z",
           estimated_monthly_usd: null,
         },
         {
           resource_type: "agent",
           count: 4,
           oldest_since: "2026-10-01T00:00:00Z",
+          newest_since: "2026-12-01T00:00:00Z",
           estimated_monthly_usd: "99",
         },
       ],
@@ -364,7 +371,7 @@ describe("the review banner", () => {
     expect(screen.queryByText(/a month/)).toBeNull();
   });
 
-  it("stays dismissed until a new nightly pass, and shows its hint once", async () => {
+  it("stays dismissed until a new suggestion, and shows its hint once", async () => {
     routes[SUMMARY] = summary();
     banner();
     await userEvent.click(await screen.findByRole("button", { name: "Got it" }));
@@ -372,10 +379,17 @@ describe("the review banner", () => {
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByText(/to review/)).toBeNull();
     expect(window.localStorage.getItem("housekeeping.banner.org-1.routines")).toBe(
-      "2026-12-01T00:00:00Z",
+      "2026-11-30T00:00:00Z",
     );
+    cleanup();
 
     routes[SUMMARY] = summary("2026-12-02T00:00:00Z");
+    banner();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("status")).toBeNull();
+    cleanup();
+
+    routes[SUMMARY] = summary("2026-12-03T00:00:00Z", true, "2026-12-03T00:00:00Z");
     banner();
     expect(await screen.findByText(/3 routines to review/)).toBeVisible();
     expect(screen.queryByText(/nightly look/)).toBeNull();

@@ -273,6 +273,7 @@ class HousekeepingService:
                 resource_type=resource_type,
                 count=len({finding.resource_id for finding in findings}),
                 oldest_since=min(finding.first_seen_at for finding in findings),
+                newest_since=max(finding.first_seen_at for finding in findings),
                 estimated_monthly_usd=_largest_saving_each(findings) if money else None,
             )
             for resource_type, findings in sorted(grouped.items())

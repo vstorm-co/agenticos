@@ -189,6 +189,8 @@ class HousekeepingSummaryItem(BaseModel):
     resource_type: str
     count: int
     oldest_since: datetime
+    newest_since: datetime
+    """When the most recent of these findings was first raised; moves only with a new one."""
     estimated_monthly_usd: Decimal | None
 
 

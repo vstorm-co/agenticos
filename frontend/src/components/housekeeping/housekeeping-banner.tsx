@@ -11,9 +11,9 @@ import { useTenantId } from "@/hooks/use-organizations";
 import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
 
 /**
- * Dismissals live in this browser, keyed by organization and list, and hold the
- * `as_of` of the summary that was dismissed: a nightly pass that raises a new
- * suggestion moves `as_of`, which brings the banner back. Storage that throws
+ * Dismissals live in this browser, keyed by organization and list, and hold when
+ * the newest suggestion on the list was first raised: only a new suggestion moves
+ * it, which brings the banner back. Storage that throws
  * (blocked site data, a private window) reads as nothing stored, and a dismissal
  * there lasts until the page is left.
  */
@@ -71,16 +71,15 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
 
   const items = (summary?.items ?? []).filter((item) => resourceTypes.includes(item.resource_type));
   const count = items.reduce((total, item) => total + item.count, 0);
-  if (
-    !summary ||
-    count === 0 ||
-    summary.as_of === null ||
-    dismissed === summary.as_of ||
-    closed === summary.as_of
-  ) {
+  if (!summary || count === 0 || summary.as_of === null) {
     return null;
   }
-  const asOf = summary.as_of;
+  const newest = items
+    .map((item) => item.newest_since)
+    .reduce((latest, value) => (value > latest ? value : latest));
+  if (dismissed === newest || closed === newest) {
+    return null;
+  }
   const since = items
     .map((item) => item.oldest_since)
     .reduce((earliest, value) => (value < earliest ? value : earliest));
@@ -130,8 +129,8 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
         className="h-8 w-8"
         aria-label={t("dismiss")}
         onClick={() => {
-          setClosed(asOf);
-          write(dismissKey, asOf);
+          setClosed(newest);
+          write(dismissKey, newest);
           write(hintKey, "seen");
         }}
       >
