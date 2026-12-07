@@ -250,7 +250,9 @@ async def publish(turn: Turn, kind: str, data: Any) -> None:
     await _append(turn, kind, data, ttl=TTL_SECONDS)
 
 
-async def end(turn: Turn, *, run_id: str | None = None, stopped: bool = False) -> None:
+async def end(
+    turn: Turn, *, run_id: str | None = None, stopped: bool = False, parked: bool = False
+) -> None:
     """Close the turn's trace: its followers stop, and it expires soon after. Never raises.
 
     Only this turn leaves the conversation's running ones: another somebody
@@ -270,6 +272,8 @@ async def end(turn: Turn, *, run_id: str | None = None, stopped: bool = False) -
         data["run_id"] = run_id
     if stopped:
         data["stopped"] = True
+    if parked:
+        data["parked"] = True
     await _append(turn, END, data, ttl=ENDED_TTL_SECONDS)
     with contextlib.suppress(Exception):
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
@@ -384,6 +388,8 @@ async def follow(conversation_id: str, token: str) -> AsyncGenerator[dict[str, A
                     data["run_id"] = run_id
                 if payload.get("stopped") is True:
                     data["stopped"] = True
+                if payload.get("parked") is True:
+                    data["parked"] = True
             yield {
                 "seq": finished["seq"],
                 "type": END,

@@ -8990,10 +8990,13 @@ class AgentRunnerService:
             yield None
             return
         conversation_id = str(run.conversation_id)
-        if live_surface is not None and run.user_id is not None:
-            turn = await live_turn.begin(
-                conversation_id, owner=live_turn.TurnOwner(run.organization_id, run.user_id)
-            )
+        owner = (
+            live_turn.TurnOwner(run.organization_id, run.user_id)
+            if live_surface is not None and run.user_id is not None
+            else None
+        )
+        if owner is not None:
+            turn = await live_turn.begin(conversation_id, owner=owner)
         else:
             turn = await live_turn.begin(conversation_id)
         if turn is None and live_surface is None:
@@ -9034,9 +9037,8 @@ class AgentRunnerService:
             raise
         finally:
             if turn is not None:
-                status = run.status
-                if interrupted:
-                    status = None
+                status = None if interrupted else run.status
+                if interrupted and owner is not None:
                     try:
                         async with get_db_context() as db:
                             saved = await agent_run_repo.get_run(
@@ -9056,6 +9058,11 @@ class AgentRunnerService:
                     RunStatus.LOOP_STOPPED.value,
                 ):
                     await live_turn.end(turn, run_id=str(run.id))
+                elif not interrupted and status in (
+                    RunStatus.AWAITING_ANSWER.value,
+                    RunStatus.AWAITING_APPROVAL.value,
+                ):
+                    await live_turn.end(turn, parked=True)
                 else:
                     await live_turn.end(turn)
 

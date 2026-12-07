@@ -952,7 +952,7 @@ describe("a run waiting for its person", () => {
         idleSlot={<button>Call</button>}
       />,
     );
-    const button = screen.getByRole("button", { name: "Stop generating" });
+    const button = screen.getByRole("button", { name: "Stopping…" });
     expect(button).toBeDisabled();
     await userEvent.click(button);
     expect(stop).not.toHaveBeenCalled();

@@ -1020,15 +1020,21 @@ export function useChat(options: UseChatOptions = {}) {
         // stored answer - its id, its cost, its rating - replaces the one drawn
         // from the frames.
         case "turn_followed_to_end": {
-          const { conversation_id, run_id, stopped, turn_id } = wsEvent.data as {
+          const { conversation_id, parked, run_id, stopped, turn_id } = wsEvent.data as {
             conversation_id: string;
+            parked?: boolean;
             run_id?: string;
             stopped?: boolean;
             turn_id?: string;
           };
           declinedRef.current = null;
-          if (followingRef.current !== conversation_id) break;
+          if (
+            followingRef.current !== conversation_id ||
+            (turn_id !== undefined && turn_id !== followedTurnIdRef.current)
+          )
+            break;
           if (run_id) useWorkingStore.getState().finish(conversation_id, run_id);
+          else if (parked) useWorkingStore.getState().settle(conversation_id);
           const pending = stoppingRef.current;
           const confirmed =
             stopped === true && turn_id !== undefined && turn_id === followedTurnIdRef.current;
@@ -1044,7 +1050,9 @@ export function useChat(options: UseChatOptions = {}) {
               isStreaming: false,
               ...(confirmed ? { wasStopped: true } : {}),
             }));
+            abandonOpenCalls(currentMessageIdRef.current);
           }
+          if (confirmed) setDelegations(closeOpenDelegations);
           setCurrentMessageId(null);
           setIsProcessing(false);
           onTurnInterrupted?.();
@@ -1955,7 +1963,12 @@ export function useChat(options: UseChatOptions = {}) {
             const parked = completedMessage?.toolCalls?.some(
               (call) => call.status === "awaiting_approval" || call.status === "awaiting_answer",
             );
-            if (finished && (run_id || stopConfirmedRef.current || (completedMessage && !parked)))
+            if (
+              finished &&
+              (run_id ||
+                stopConfirmedRef.current ||
+                (run_id === undefined && completedMessage && !parked))
+            )
               useWorkingStore.getState().finish(finished, run_id ?? completedMessage?.runId);
             processingRef.current = false;
             setIsProcessing(false);

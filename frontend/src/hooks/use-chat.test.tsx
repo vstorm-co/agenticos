@@ -999,6 +999,21 @@ describe("useChat - failures and interruptions", () => {
     expect(replies[0]?.wasStopped).toBeUndefined();
   });
 
+  it("ends the pending direct stop as unconfirmed when a replay takes over", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+    receive("model_request_start", {});
+    act(() => result.current.stopGeneration());
+
+    receive("turn_attached", { conversation_id: "c-1", turn_id: "owned-turn" });
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.isProcessing).toBe(true);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The stop request is unconfirmed. Check the chat for the run's status.",
+    );
+  });
+
   it.each(["session_ready", "error"] as const)(
     "clears a pending stop on %s without claiming it succeeded",
     (terminal) => {
@@ -6531,6 +6546,10 @@ describe("useChat - coming back to a turn still being written", () => {
     expect(result.current.isProcessing).toBe(true);
     expect(useChatStore.getState().messages.at(-1)?.wasStopped).toBeFalsy();
 
+    receive("turn_followed_to_end", { ...turn, turn_id: "older-turn", stopped: true });
+    expect(result.current.isStopping).toBe(true);
+    expect(result.current.isProcessing).toBe(true);
+
     receive("turn_followed_to_end", { ...turn, run_id: "cancelled-run", stopped: true });
 
     expect(result.current.isStopping).toBe(false);
@@ -6539,6 +6558,25 @@ describe("useChat - coming back to a turn still being written", () => {
     expect(onTurnInterrupted).toHaveBeenCalledTimes(1);
     expect(toast.error).not.toHaveBeenCalled();
   });
+
+  it.each([undefined, "completed-run"])(
+    "reports an attached stop without a cancellation confirmation (%s)",
+    (runId) => {
+      const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+      storedQuestion();
+      receive("turn_attached", { conversation_id: "c-1", turn_id: "owned-turn" });
+      receive("model_request_start", {});
+      act(() => result.current.stopGeneration());
+
+      receive("turn_followed_to_end", { conversation_id: "c-1", run_id: runId });
+
+      expect(result.current.isStopping).toBe(false);
+      expect(useChatStore.getState().messages.at(-1)?.wasStopped).toBeFalsy();
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        "The stop request is unconfirmed. Check the chat for the run's status.",
+      );
+    },
+  );
 
   it("keeps an owned followed turn visible and allows retry if stopping it fails", () => {
     const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
@@ -6559,6 +6597,41 @@ describe("useChat - coming back to a turn still being written", () => {
     sent.mockClear();
     act(() => result.current.stopGeneration());
     expect(sent).toHaveBeenCalledExactlyOnceWith({ type: "stop", ...turn });
+  });
+
+  it("reports that a stop of the attached turn could not be sent", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    storedQuestion();
+    receive("turn_attached", { conversation_id: "c-1", turn_id: "owned-turn" });
+    sent.mockReturnValueOnce(false);
+
+    act(() => result.current.stopGeneration());
+
+    expect(result.current.isProcessing).toBe(true);
+    expect(result.current.isStopping).toBe(false);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "Could not send the stop request. The connection is closed.",
+    );
+  });
+
+  it("reports loss of confirmation when an attached stop's socket disconnects", async () => {
+    const { result, rerender } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    storedQuestion();
+    receive("turn_attached", { conversation_id: "c-1", turn_id: "owned-turn" });
+    act(() => result.current.stopGeneration());
+    expect(result.current.isStopping).toBe(true);
+
+    socket.isConnected = false;
+    await act(async () => {
+      socket.onClose?.();
+      rerender();
+    });
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.interrupted).toBe(true);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The stop request is unconfirmed. Check the chat for the run's status.",
+    );
   });
 });
 
@@ -7818,7 +7891,7 @@ it.each(["completed", "awaiting_approval"] as const)(
       ],
       review_configs: [],
     });
-    receive("complete", {});
+    receive("complete", { run_id: null });
     let submitting!: Promise<void>;
     await act(async () => {
       submitting = result.current.sendResumeDecisions([{ type: "approve" }]);
@@ -7843,7 +7916,10 @@ it.each(["completed", "awaiting_approval"] as const)(
       conversation_id: "c-resume",
       run_id: "resume-run",
     });
-    receive("turn_followed_to_end", { conversation_id: "c-resume" });
+    receive("turn_followed_to_end", {
+      conversation_id: "c-resume",
+      ...(status === "completed" ? { run_id: "resume-run" } : { parked: true }),
+    });
     await act(async () => {
       finish({
         status,
@@ -7878,6 +7954,9 @@ it.each(["completed", "awaiting_approval"] as const)(
     ).toHaveLength(1);
     expect(useWorkingStore.getState().since["c-resume"]).toBeUndefined();
     expect(useWorkingStore.getState().handedOff["c-resume"]).toBeUndefined();
+    expect(useWorkingStore.getState().finishedRuns["c-resume"]?.["resume-run"]).toBe(
+      status === "completed" ? true : undefined,
+    );
     expect(reread).toHaveBeenCalled();
     expect(result.current.pendingApproval?.actionRequests[0]?.id ?? null).toBe(
       status === "awaiting_approval" ? "next-approval" : null,
