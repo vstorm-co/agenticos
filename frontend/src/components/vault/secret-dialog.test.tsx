@@ -2,10 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { render as baseRender, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import type { ReactElement } from "react";
 
 import { AddSecretDialog, RotateSecretDialog } from "./secret-dialog";
 import { ApiError, parseErrorMessage } from "@/lib/api-error";
+import type { DropboxHoldControl } from "@/hooks/use-dropbox-hold";
 import type { Secret, SecretKindInfo } from "@/types/secrets";
 
 /** What a deployment offers, as three families with something in each. */
@@ -36,6 +38,14 @@ const PURPOSES = {
       description: "A key for a service this deployment does not know about yet.",
     },
     {
+      id: "dropbox",
+      label: "Dropbox",
+      category: "other",
+      kind: "dropbox_app",
+      help_url: null,
+      description: "A Dropbox app.",
+    },
+    {
       id: "github_oauth_app",
       label: "GitHub OAuth App",
       category: "other",
@@ -44,7 +54,7 @@ const PURPOSES = {
       description: "A GitHub OAuth App's client id and secret.",
     },
   ],
-  total: 4,
+  total: 5,
 };
 
 vi.mock("@/lib/api-client", async () => {
@@ -69,6 +79,13 @@ function render(ui: ReactElement) {
 }
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+
+// The Dropbox authorization has its own tests; here it is only a probe of what the dialog hands it.
+vi.mock("./dropbox-authorize", () => ({
+  DropboxAuthorize: ({ fields }: { fields: Record<string, unknown> }) => (
+    <output data-testid="dropbox-authorize">{JSON.stringify(fields)}</output>
+  ),
+}));
 
 const API_KEY: SecretKindInfo = {
   kind: "api_key",
@@ -127,6 +144,331 @@ const STORED: Secret = {
   kind: "api_key",
   hint: "4Q2X",
 };
+
+const DROPBOX_APP: SecretKindInfo = {
+  kind: "dropbox_app",
+  name: "Dropbox app",
+  description: "A Dropbox app and the refresh token an account granted it.",
+  json_schema: {
+    type: "object",
+    properties: {
+      kind: { const: "dropbox_app", type: "string" },
+      app_key: { type: "string", title: "App key" },
+      app_secret: { type: "string", format: "password", title: "App secret" },
+      refresh_token: { type: "string", format: "password", title: "Refresh token" },
+      account_id: { anyOf: [{ type: "string" }, { type: "null" }], title: "Dropbox account" },
+    },
+    required: ["app_key", "app_secret", "refresh_token"],
+  },
+};
+
+const HELD = {
+  name: "Team Dropbox",
+  description: "Shared folders",
+  visibility: "private" as const,
+  app_key: "abcdefghij12345",
+  hold_id: "i".repeat(22),
+  expires_at: "2026-11-30T12:15:00Z",
+};
+
+function holdControl(overrides: Partial<DropboxHoldControl> = {}): DropboxHoldControl {
+  return {
+    held: null,
+    save: { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false },
+    discard: vi.fn(),
+    drop: vi.fn(),
+    ...overrides,
+  };
+}
+
+function openHeld(control: DropboxHoldControl, onSubmit = vi.fn(), purposeId?: string) {
+  const onOpenChange = vi.fn();
+  render(
+    <AddSecretDialog
+      open
+      onOpenChange={onOpenChange}
+      kinds={[DROPBOX_APP]}
+      kind="dropbox_app"
+      purposeId={purposeId}
+      initial={{ name: HELD.name, description: HELD.description, visibility: HELD.visibility }}
+      dropboxHold={control}
+      onSubmit={onSubmit}
+      isPending={false}
+    />,
+  );
+  return { onOpenChange, onSubmit };
+}
+
+describe("AddSecretDialog with a Dropbox grant on hold", () => {
+  const held = () => holdControl({ held: HELD });
+
+  it("shows the authorization, the app key, and no app secret value", () => {
+    openHeld(held());
+
+    expect(screen.getByText("Authorized with Dropbox")).toBeVisible();
+    expect(screen.getByLabelText("App key")).toHaveValue("abcdefghij12345");
+    expect(screen.getByLabelText("App secret")).toHaveValue("");
+    expect(screen.getByLabelText("App secret")).toBeDisabled();
+    expect(screen.queryByTestId("dropbox-authorize")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Paste a refresh token instead" })).toBeNull();
+  });
+
+  it("starts from what was typed before leaving", () => {
+    openHeld(held());
+
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Team Dropbox");
+  });
+
+  it("saves with only a name, through the hold and not the plain create", async () => {
+    const control = held();
+    const { onSubmit } = openHeld(control);
+    await userEvent.clear(screen.getByRole("textbox", { name: "Name" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Renamed");
+
+    await userEvent.click(screen.getByRole("button", { name: "Store key" }));
+
+    expect(control.save.mutateAsync).toHaveBeenCalledWith({
+      name: "Renamed",
+      description: "Shared folders",
+      visibility: "private",
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(control.discard).not.toHaveBeenCalled();
+  });
+
+  it("cannot save without a name", async () => {
+    openHeld(held());
+    await userEvent.clear(screen.getByRole("textbox", { name: "Name" }));
+
+    expect(screen.getByRole("button", { name: "Store key" })).toBeDisabled();
+  });
+
+  it("marks the name and keeps the grant when the name is taken", async () => {
+    const control = held();
+    vi.mocked(control.save.mutateAsync).mockRejectedValue(
+      new ApiError(409, "A secret named Team Dropbox already exists", {
+        error: {
+          code: "ALREADY_EXISTS",
+          message: "A secret named Team Dropbox already exists",
+          details: { name: "Team Dropbox" },
+        },
+      }),
+    );
+    openHeld(control);
+
+    await userEvent.click(screen.getByRole("button", { name: "Store key" }));
+
+    expect(await screen.findByText(/already exists/)).toBeVisible();
+    expect(control.discard).not.toHaveBeenCalled();
+    expect(control.drop).not.toHaveBeenCalled();
+  });
+
+  it("drops the grant and says it expired when the server no longer has it", async () => {
+    const control = held();
+    vi.mocked(control.save.mutateAsync).mockRejectedValue(
+      new ApiError(400, "expired", {
+        error: { code: "BAD_REQUEST", message: "expired", details: { code: "expired" } },
+      }),
+    );
+    openHeld(control);
+
+    await userEvent.click(screen.getByRole("button", { name: "Store key" }));
+
+    await waitFor(() => expect(control.drop).toHaveBeenCalled());
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/expired or was already used/));
+    expect(control.discard).not.toHaveBeenCalled();
+  });
+
+  it("discards the grant when the dialog is cancelled", async () => {
+    const control = held();
+    const { onOpenChange } = openHeld(control);
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(control.discard).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  function openOnDropbox(control: DropboxHoldControl) {
+    render(
+      <AddSecretDialog
+        open
+        onOpenChange={vi.fn()}
+        kinds={[DROPBOX_APP]}
+        purposeId="dropbox"
+        initial={{ name: HELD.name }}
+        dropboxHold={control}
+        onSubmit={vi.fn()}
+        isPending={false}
+      />,
+    );
+  }
+
+  it("keeps the grant when the family that is chosen is chosen again", async () => {
+    const control = held();
+    openOnDropbox(control);
+    await screen.findByText("Authorized with Dropbox");
+
+    await userEvent.click(screen.getByRole("button", { name: /Something else/ }));
+
+    expect(control.discard).not.toHaveBeenCalled();
+    expect(screen.getByText("Authorized with Dropbox")).toBeVisible();
+  });
+
+  it("discards the grant when another family is chosen", async () => {
+    const control = held();
+    openOnDropbox(control);
+    await screen.findByText("Authorized with Dropbox");
+
+    await userEvent.click(screen.getByRole("button", { name: /Web search/ }));
+
+    expect(control.discard).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not discard a dialog with nothing on hold", async () => {
+    const control = holdControl();
+    openHeld(control);
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(control.discard).not.toHaveBeenCalled();
+  });
+});
+
+describe("AddSecretDialog for a Dropbox app", () => {
+  it("offers the authorization beside the paste form, with what was typed so far", async () => {
+    render(
+      <AddSecretDialog
+        open
+        onOpenChange={vi.fn()}
+        kinds={[DROPBOX_APP]}
+        kind="dropbox_app"
+        dropboxHold={holdControl()}
+        onSubmit={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "  Team Dropbox ");
+    await userEvent.type(screen.getByLabelText(/App key/, { selector: "input" }), "abc123");
+
+    const handed = JSON.parse(screen.getByTestId("dropbox-authorize").textContent ?? "{}");
+    expect(handed).toMatchObject({
+      app_key: "abc123",
+      app_secret: "",
+      name: "Team Dropbox",
+      description: null,
+      visibility: "org",
+    });
+  });
+
+  function openDropbox(onSubmit = vi.fn().mockResolvedValue({})) {
+    render(
+      <AddSecretDialog
+        open
+        onOpenChange={vi.fn()}
+        kinds={[DROPBOX_APP]}
+        kind="dropbox_app"
+        dropboxHold={holdControl()}
+        onSubmit={onSubmit}
+        isPending={false}
+      />,
+    );
+    return onSubmit;
+  }
+
+  async function fillKeyAndName() {
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Team Dropbox");
+    await userEvent.type(screen.getByLabelText(/App key/, { selector: "input" }), "abc123");
+    await userEvent.type(
+      screen.getByLabelText(/App secret/, { selector: "input" }),
+      "secret-value",
+    );
+  }
+
+  it("hides the refresh token behind a fold and does not wait for it to save", async () => {
+    openDropbox();
+    await fillKeyAndName();
+
+    expect(screen.queryByLabelText(/Refresh token/, { selector: "input" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Store key" })).toBeDisabled();
+  });
+
+  it("restores the paste path when the fold is opened, and saves with the token", async () => {
+    const onSubmit = openDropbox();
+    await fillKeyAndName();
+    await userEvent.click(screen.getByRole("button", { name: "Paste a refresh token instead" }));
+    await userEvent.type(
+      screen.getByLabelText(/Refresh token/, { selector: "input" }),
+      "r".repeat(64),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Store key" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        value: expect.objectContaining({ kind: "dropbox_app", refresh_token: "r".repeat(64) }),
+      }),
+    );
+  });
+
+  it("forgets a pasted token when the fold is closed", async () => {
+    const onSubmit = openDropbox();
+    await fillKeyAndName();
+    const toggle = screen.getByRole("button", { name: "Paste a refresh token instead" });
+    await userEvent.click(toggle);
+    await userEvent.type(
+      screen.getByLabelText(/Refresh token/, { selector: "input" }),
+      "r".repeat(64),
+    );
+    await userEvent.click(toggle);
+
+    expect(screen.getByRole("button", { name: "Store key" })).toBeDisabled();
+    await userEvent.click(toggle);
+    expect(screen.getByLabelText(/Refresh token/, { selector: "input" })).toHaveValue("");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("shows only the refresh token in the fold, and never the account", async () => {
+    openDropbox();
+    await userEvent.click(screen.getByRole("button", { name: "Paste a refresh token instead" }));
+
+    expect(screen.getByLabelText(/Refresh token/, { selector: "input" })).toBeVisible();
+    expect(screen.queryByLabelText(/Dropbox account/)).toBeNull();
+  });
+
+  it("offers pasting alone where the return from Dropbox cannot be received", async () => {
+    render(
+      <AddSecretDialog
+        open
+        onOpenChange={vi.fn()}
+        kinds={[DROPBOX_APP]}
+        kind="dropbox_app"
+        onSubmit={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    expect(screen.queryByTestId("dropbox-authorize")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Paste a refresh token instead" })).toBeNull();
+    expect(screen.getByLabelText(/Refresh token/, { selector: "input" })).toBeVisible();
+  });
+
+  it("offers it for no other kind", () => {
+    render(
+      <AddSecretDialog
+        open
+        onOpenChange={vi.fn()}
+        kinds={KINDS}
+        kind="api_key"
+        onSubmit={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    expect(screen.queryByTestId("dropbox-authorize")).toBeNull();
+  });
+});
 
 describe("AddSecretDialog with the kind fixed", () => {
   it("starts from what the caller hands it", () => {
@@ -376,6 +718,34 @@ describe("RotateSecretDialog", () => {
     );
     return onSubmit;
   }
+
+  it("rotates a Dropbox credential by paste with no account field and no account in the payload", async () => {
+    const onSubmit = vi.fn().mockResolvedValue({});
+    render(
+      <RotateSecretDialog
+        secret={{ ...STORED, kind: "dropbox_app" }}
+        onOpenChange={vi.fn()}
+        kinds={[DROPBOX_APP]}
+        onSubmit={onSubmit}
+        isPending={false}
+      />,
+    );
+    expect(screen.queryByLabelText(/Dropbox account/)).toBeNull();
+    await userEvent.type(screen.getByLabelText(/App key/, { selector: "input" }), "abc123");
+    await userEvent.type(
+      screen.getByLabelText(/App secret/, { selector: "input" }),
+      "secret-value",
+    );
+    await userEvent.type(
+      screen.getByLabelText(/Refresh token/, { selector: "input" }),
+      "r".repeat(64),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Rotate" }));
+
+    const sent = onSubmit.mock.calls[0]?.[0].value;
+    expect(sent).toMatchObject({ kind: "dropbox_app", refresh_token: "r".repeat(64) });
+    expect(sent).not.toHaveProperty("account_id");
+  });
 
   it("stays shut when nothing is being rotated", () => {
     open(vi.fn(), null);

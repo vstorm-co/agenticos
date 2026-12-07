@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ListCardFootRow } from "@/components/ui";
-import { PageNavigation } from "@/components/ui/pagination-bar";
+import { PageNavigation, PaginationFooter } from "@/components/ui/pagination-bar";
 
 export function MemoryRow({
   title,
@@ -63,16 +63,17 @@ export function MemoryPager({
 }) {
   const t = useTranslations("pages.memory");
   return (
-    <ListCardFootRow className="mt-auto flex shrink-0 items-center justify-between gap-3">
-      <span className="text-muted-foreground text-xs">
-        {t("showing", { from: count ? skip + 1 : 0, to: skip + count, total })}
-      </span>
-      <PageNavigation
-        page={Math.floor(skip / size)}
-        pageCount={Math.max(1, Math.ceil(total / size))}
-        hasNext={skip + count < total}
-        onPage={(page) => onPage(page * size)}
-      />
+    <ListCardFootRow>
+      <PaginationFooter
+        count={t("showing", { from: count ? skip + 1 : 0, to: skip + count, total })}
+      >
+        <PageNavigation
+          page={Math.floor(skip / size)}
+          pageCount={Math.max(1, Math.ceil(total / size))}
+          hasNext={skip + count < total}
+          onPage={(page) => onPage(page * size)}
+        />
+      </PaginationFooter>
     </ListCardFootRow>
   );
 }

@@ -87,10 +87,10 @@ today.
 
 An `always_requires_approval` tool is required before these settings are read.
 An unattended routine tightens this floor: capability actions, local file writes,
-delegation and external MCP writes require approval. Its creator may grant a
-version/intent-bound exception for a declared capability action through
-`RoutineActionService`. `RoutineAuthority.action_policy` rechecks current rights,
-organization policy and the run's admitted consent identities. It never releases
+delegation and external MCP writes require approval. Its creator may set such a
+tool to run freely in the routine's access review (`RoutineAccessService`).
+`RoutineAuthority.action_policy` rechecks current rights, organization policy
+and the run's admitted review on every call. It never releases
 a spec-required or connection-required gate. Every waived call still reaches
 `ApprovalChannel` and records who consented and which arguments ran. Code mode
 is unavailable to routine runs so bundled calls cannot skip these boundaries.
@@ -180,7 +180,7 @@ late asks too. The released call runs under `released_call`
 
 | Decision | What the gate does |
 |---|---|
-| `ApprovalGranted(tool_args)` | Executes **the approved arguments**, not the ones the model just produced |
+| `ApprovalGranted(tool_args, decided_by)` | Executes **the approved arguments**, not the ones the model just produced. In a run that is its agent, `decided_by` is the member who approved; a table write acts as them for that one call |
 | `ApprovalRejected(note)` | Returns a refusal as the tool's result - the model responds, the run lives |
 | `ApprovalPending()` | Raises `ApprovalRequired`, ending the run with the call parked |
 

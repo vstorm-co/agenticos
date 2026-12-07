@@ -149,12 +149,17 @@ class BaseDocumentSource(ABC):
             )
             document_id = row.id
         try:
+            existing = await ingestion.existing_document(collection, source_path)
             result = await ingestion.ingest_file(
                 filepath=local,
                 collection_name=collection,
                 source_path=source_path,
                 source=self.SOURCE.value,
                 rag_document_id=document_id,
+                # Another file with the same bytes is not this one's earlier copy.
+                may_replace=ingestion.replaces_only_its_own(
+                    collection, source_path, existing.document_id
+                ),
             )
         except Exception as exc:
             async with get_db_context() as db:

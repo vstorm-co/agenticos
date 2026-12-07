@@ -93,6 +93,11 @@ class SyncSource(TimestampMixin, Base):
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_sync_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Since when the connector has reported the source's credential refused;
+    # `None` while it works. A sync that authenticated clears it.
+    credential_refused_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # What the source's content was at when its last clean run finished, as
     # `SyncState` - a repository branch's head commit and a fingerprint of the
     # configuration it was read under. Written only by a run that finished with
