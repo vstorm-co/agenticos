@@ -292,6 +292,7 @@ export function TurnParts({
               : [],
           )}
           fileSource={fileSource}
+          live={live && isStreaming}
         />
         <TurnVisuals calls={visualCalls(group.runs)} />
         <TurnDrafts calls={draftCalls(group.runs)} />

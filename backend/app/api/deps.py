@@ -322,6 +322,17 @@ def get_sms_media_service(redis: Redis) -> SmsMediaService:
 SmsMediaSvc = Annotated[SmsMediaService, Depends(get_sms_media_service)]
 
 
+from app.services.channels.whatsapp_inbound import WhatsAppInbound
+
+
+def get_whatsapp_inbound_service(db: DBSession) -> WhatsAppInbound:
+    """Record a verified WhatsApp batch's customers in the webhook request's transaction."""
+    return WhatsAppInbound(db)
+
+
+WhatsAppInboundSvc = Annotated[WhatsAppInbound, Depends(get_whatsapp_inbound_service)]
+
+
 from app.services.channels.feedback import ChannelFeedback
 
 
@@ -569,6 +580,15 @@ def get_project_service(db: DBSession) -> ProjectService:
 
 
 ProjectSvc = Annotated[ProjectService, Depends(get_project_service)]
+
+from app.services.app_task import AppTaskService
+
+
+def get_app_task_service(db: DBSession) -> AppTaskService:
+    return AppTaskService(db)
+
+
+AppTaskSvc = Annotated[AppTaskService, Depends(get_app_task_service)]
 
 from app.services.project_execution_readiness import ProjectExecutionReadinessService
 
@@ -1020,6 +1040,18 @@ def get_agent_exposure_service(db: DBSession) -> AgentExposureService:
 
 
 AgentExposureSvc = Annotated[AgentExposureService, Depends(get_agent_exposure_service)]
+
+from app.services.channel_binding_requests import ChannelBindingRequestService
+
+
+def get_channel_binding_request_service(db: DBSession) -> ChannelBindingRequestService:
+    """Create ChannelBindingRequestService instance with database session."""
+    return ChannelBindingRequestService(db)
+
+
+ChannelBindingRequestSvc = Annotated[
+    ChannelBindingRequestService, Depends(get_channel_binding_request_service)
+]
 
 from app.services.agent_trigger import AgentTriggerService
 
@@ -2626,6 +2658,17 @@ def get_openai_codex_service(db: DBSession, redis: Redis) -> OpenAICodexService:
 
 
 OpenAICodexSvc = Annotated[OpenAICodexService, Depends(get_openai_codex_service)]
+from app.services.dropbox_authorization import DropboxAuthorizationService
+
+
+def get_dropbox_authorization_service(db: DBSession, redis: Redis) -> DropboxAuthorizationService:
+    """Create DropboxAuthorizationService with the session and the Redis its state waits in."""
+    return DropboxAuthorizationService(db, redis)
+
+
+DropboxAuthorizationSvc = Annotated[
+    DropboxAuthorizationService, Depends(get_dropbox_authorization_service)
+]
 from app.services.audit import AuditService
 
 

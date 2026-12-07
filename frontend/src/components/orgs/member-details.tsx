@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ForgetMemberMemory } from "@/components/memory/forget-member-memory";
 import { DiscordBadge } from "@/components/orgs/discord-badge";
 import { DirectoryBadge } from "@/components/orgs/directory-badge";
+import { MemberAccountActivitySection } from "@/components/settings/account-activity";
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
 import {
   Badge,
@@ -59,6 +60,7 @@ export function MemberDetails({
   self,
   canManage,
   showMfa,
+  activityOrganizationId,
   roles,
   onClose,
   onRoleChange,
@@ -68,6 +70,7 @@ export function MemberDetails({
   self: boolean;
   canManage: boolean;
   showMfa: boolean;
+  activityOrganizationId?: string;
   roles: readonly OrgRole[];
   onClose: () => void;
   onRoleChange: (role: OrgRole) => Promise<void>;
@@ -182,6 +185,12 @@ export function MemberDetails({
               </div>
             )}
           </section>
+          {activityOrganizationId && (
+            <MemberAccountActivitySection
+              organizationId={activityOrganizationId}
+              memberId={member.user_id}
+            />
+          )}
           {canManage && (
             <div className="flex flex-wrap gap-2">
               <ForgetMemberMemory userId={member.user_id} name={name} />

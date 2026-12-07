@@ -73,7 +73,8 @@ class RequiredReply:
                         awaiting_approval_run_id=segment.run.id
                         if segment.run.status == RunStatus.AWAITING_APPROVAL.value
                         else None,
-                    )
+                    ),
+                    self.incoming.locale,
                 )
             )
         attachments: list[ChannelHandbackFile] = []

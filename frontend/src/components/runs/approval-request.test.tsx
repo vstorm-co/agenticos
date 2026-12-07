@@ -38,6 +38,46 @@ describe("ToolMark - what is asking", () => {
 });
 
 describe("ApprovalDetails - the evidence, folded", () => {
+  it("formats the text of a decided channel message under Details", async () => {
+    inIntl(
+      <ApprovalDetails
+        toolName="send_chat_message"
+        args={{ text: "**Update** for the team" }}
+        channelMessage
+        folded
+      />,
+    );
+
+    expect(screen.queryByText("Update")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.getByText("Update", { selector: "strong" })).toBeVisible();
+  });
+
+  it("shows HTML-looking channel text literally in the formatted details", async () => {
+    const { container } = inIntl(
+      <ApprovalDetails
+        toolName="send_chat_message"
+        args={{ text: "**Update**\n\n<div data-message>\nDeployment is cancelled\n</div>" }}
+        channelMessage
+        folded
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    await screen.findByText("Update", { selector: "strong" });
+    expect(container).toHaveTextContent(/<div data-message>\s*Deployment is cancelled\s*<\/div>/);
+    expect(container.querySelector("[data-message]")).toBeNull();
+  });
+
+  it("retains non-text values in saved channel-message arguments", async () => {
+    inIntl(
+      <ApprovalDetails toolName="send_chat_message" args={{ text: 42 }} channelMessage folded />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.getByText("42")).toBeVisible();
+  });
+
   it("opens on asking, with every value read as text and the empty ones left out", async () => {
     inIntl(
       <ApprovalDetails

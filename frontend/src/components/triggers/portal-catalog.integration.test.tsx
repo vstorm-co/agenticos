@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PortalCatalog } from "./portal-catalog";
 import { apiClient } from "@/lib/api-client";
 import { startGithubOrgOAuth, startMcpOAuth } from "@/lib/mcp-connections-api";
+import { brandMarkIn } from "@/test-utils/brand-marks";
 import { Perm, type MyPermissions } from "@/types/permissions";
 import type { OrgMcpConnectionRecord } from "@/lib/org-mcp-connections-api";
 
@@ -714,4 +715,79 @@ describe("GitHub App installation", () => {
       }
     },
   );
+});
+
+it("uses the source product marks for native portals with legacy catalog icons", async () => {
+  const sources = [
+    { name: "Outlook", native_provider: "microsoft", event_source: "outlook", icon: "microsoft" },
+    {
+      name: "Outlook Calendar",
+      native_provider: "microsoft",
+      event_source: "outlook_calendar",
+      icon: "microsoft",
+    },
+    { name: "Teams", native_provider: "microsoft", event_source: "teams", icon: "microsoft" },
+    {
+      name: "Google Sheets",
+      native_provider: "google",
+      event_source: "google_sheets",
+      icon: "google",
+    },
+    { name: "Odoo Sales", native_provider: "odoo", event_source: "odoo", icon: "database" },
+    { name: "IMAP", native_provider: "imap", event_source: "imap_mail", icon: "mail" },
+  ];
+  const entries = sources.map((source) => ({
+    ...polledPortal(null),
+    ...source,
+    key: source.event_source,
+    oauth_app_kind: null,
+  }));
+  vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+    if (path === "/me/permissions") return PERMISSIONS;
+    return path === "/trigger-portals"
+      ? { items: entries, total: entries.length }
+      : { items: [], total: 0 };
+  });
+  render(<PortalCatalog compact canRun canManageConnections={false} />, { wrapper });
+
+  for (const [label, brand] of [
+    ["Outlook", "outlook"],
+    ["Outlook Calendar", "outlookcalendar"],
+    ["Teams", "microsoftteams"],
+    ["Google Sheets", "googlesheets"],
+    ["Odoo Sales", "odoo"],
+  ] as const) {
+    expect(brandMarkIn(await screen.findByRole("group", { name: label }))).toBe(brand);
+  }
+  expect(
+    (await screen.findByRole("group", { name: "IMAP" })).querySelector("svg.lucide-mail"),
+  ).not.toBeNull();
+});
+
+describe("Odoo native account setup", () => {
+  it("opens the API key wizard from an Odoo trigger portal", async () => {
+    vi.clearAllMocks();
+    const entry = {
+      ...polledPortal(null),
+      key: "odoo_projects",
+      name: "Odoo Projects",
+      native_provider: "odoo",
+      event_source: "odoo",
+      oauth_app_kind: null,
+    };
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path === "/me/permissions") return PERMISSIONS;
+      return path === "/trigger-portals" ? { items: [entry], total: 1 } : { items: [], total: 0 };
+    });
+    render(<PortalCatalog canRun canManageConnections={false} />, { wrapper });
+    const card = within(await screen.findByRole("group", { name: "Odoo Projects" }));
+    await userEvent.click(card.getByRole("button", { name: "Connect account" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByLabelText("Odoo HTTPS origin")).toBeInTheDocument();
+    expect(dialog.getByLabelText("Database name")).toBeInTheDocument();
+    expect(dialog.getByLabelText("Odoo API key")).toHaveAttribute("type", "password");
+    expect(apiClient.get).not.toHaveBeenCalledWith(expect.stringContaining("setup/odoo"));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 });

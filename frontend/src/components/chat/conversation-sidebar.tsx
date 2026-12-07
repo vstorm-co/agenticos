@@ -18,7 +18,7 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useAgents, useConversations } from "@/hooks";
+import { useConversations } from "@/hooks";
 import { ConversationSearchDialog } from "@/components/chat/conversation-search-dialog";
 import { AgentPresenceSection } from "@/components/chat/agent-presence-section";
 import {
@@ -217,28 +217,9 @@ function ConversationItem({
 
   const displayTitle = conversation.title || t("newConversation");
   const unread = conversation.unread === true && !isActive;
-  // Who the thread is with. The listing names the agents its runs went to; the
-  // open thread whose first run has not been listed yet is with the agent the
-  // composer addressed, which the console already knows - so no row falls back
-  // to a generic mark.
-  const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-  const { agents: catalog } = useAgents({ includeArchived: true });
-  const addressed =
-    isActive && !conversation.agents?.length
-      ? catalog.find((agent) => agent.id === selectedAgentId)
-      : undefined;
-  const agents =
-    conversation.agents?.length || !addressed
-      ? (conversation.agents ?? [])
-      : [
-          {
-            id: addressed.id,
-            slug: addressed.slug,
-            name: addressed.name,
-            has_avatar: addressed.has_avatar ?? false,
-            avatar_color: addressed.avatar_color,
-          },
-        ];
+  // The composer selection addresses the next message and does not identify
+  // agents who already took part in this conversation.
+  const agents = conversation.agents ?? [];
   // The server's word, or this tab's own when it is the one waiting: a short turn
   // can begin and end between two listings, and the thread asked in must not
   // look idle for it.
@@ -335,24 +316,17 @@ function ConversationItem({
       <span className="relative shrink-0">
         {layout === "compact" && !inSheet ? (
           <MessageSquare className="text-muted-foreground size-4" aria-hidden />
+        ) : agents.length > 0 || conversation.coding_agents?.length ? (
+          <ConversationAgents
+            agents={agents}
+            codingAgents={conversation.coding_agents}
+            showName={false}
+            size="md"
+            compact={inSheet}
+            unframed
+          />
         ) : (
-          <>
-            {agents.length > 0 || conversation.coding_agents?.length ? (
-              <ConversationAgents
-                agents={agents}
-                codingAgents={conversation.coding_agents}
-                showName={false}
-                size="md"
-                compact={inSheet}
-                unframed
-              />
-            ) : inSheet ? (
-              <BrandMark size={36} />
-            ) : (
-              // A box the size of a face, so every title starts at the same x.
-              <span className="block size-9" aria-hidden />
-            )}
-          </>
+          <BrandMark size={36} />
         )}
         {/* An answer arrived while the reader was elsewhere: a badge on the face,
             as a count sits on an app icon - part of the row's own mark rather

@@ -55,12 +55,7 @@ export function VersionPicker({ versions, value, onChange, live = false }: Versi
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          size="sm"
-          variant="outline"
-          aria-label={t("version")}
-          className="gap-1.5 font-normal"
-        >
+        <Button size="sm" variant="ghost" aria-label={t("version")} className="gap-1.5 font-normal">
           <History className="text-muted-foreground h-3.5 w-3.5" aria-hidden />
           {shown !== undefined && (
             <span className="font-medium tabular-nums">

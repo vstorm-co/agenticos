@@ -293,7 +293,12 @@ function SchemaField({
   // A list is edited as text and stored as an array, so the text is state of its
   // own. Deriving it from the array instead would re-render the separator away
   // the moment it is typed, leaving a field nobody can put a second entry in.
-  const [listText, setListText] = useState(() => (Array.isArray(value) ? value.join(", ") : ""));
+  // An omitted list shows its schema default: the backend applies it, and a blank
+  // box would read as no filter at all.
+  const [listText, setListText] = useState(() => {
+    const shown = Array.isArray(value) ? value : Array.isArray(fallback) ? fallback : [];
+    return shown.join(kind === "lineList" ? "\n" : ", ");
+  });
   const errorId = `${id}-error`;
   const invalid =
     error === undefined ? undefined : { "aria-invalid": true, "aria-describedby": errorId };
@@ -505,7 +510,24 @@ function SchemaField({
           // absent list is "no restriction", where `[]` is a list of nothing.
           onChange={(event) => {
             setListText(event.target.value);
-            onChange(parseList(event.target.value));
+            onChange(parseList(event.target.value) ?? clearedList(fallback));
+          }}
+          {...invalid}
+        />
+      )}
+
+      {kind === "lineList" && (
+        <Textarea
+          id={id}
+          rows={4}
+          value={listText}
+          placeholder={t("onePerLine")}
+          disabled={disabled}
+          spellCheck={false}
+          className="font-mono text-base md:text-xs"
+          onChange={(event) => {
+            setListText(event.target.value);
+            onChange(parseLines(event.target.value) ?? clearedList(fallback));
           }}
           {...invalid}
         />
@@ -687,6 +709,7 @@ type FieldKind =
   | "enum"
   | "suggested"
   | "stringList"
+  | "lineList"
   | "choiceList"
   | "modelProfile"
   | "toolBudgets";
@@ -723,7 +746,9 @@ function resolveKind(property: JsonSchemaProperty): FieldKind {
   // for a closed set of values is a way to type one the backend will refuse.
   if (enumChoices(property) !== null) return "enum";
   if (listChoices(property) !== null) return "choiceList";
-  if (isStringList(property)) return "stringList";
+  // A path or a pattern can hold a space or a comma, so a field that says it is
+  // edited a line at a time must not be split on either.
+  if (isStringList(property)) return property["x-textarea"] === true ? "lineList" : "stringList";
 
   const candidates = property.anyOf
     ? property.anyOf.map((entry) => entry.type)
@@ -792,6 +817,24 @@ function isBudgetMap(value: unknown): value is Record<string, number> {
 /** The entries typed into a list field, or `undefined` when it is blank. */
 function parseList(text: string): string[] | undefined {
   const entries = text.split(/[\s,]+/).filter((entry) => entry !== "");
+  return entries.length === 0 ? undefined : entries;
+}
+
+/**
+ * What a cleared list field stores. Nothing, unless the schema gives it a default:
+ * the backend would apply that default again to an omitted list while the box
+ * showed none, so the member's choice is sent as the empty list the server answers.
+ */
+function clearedList(fallback: unknown): string[] | undefined {
+  return Array.isArray(fallback) && fallback.length > 0 ? [] : undefined;
+}
+
+/** The entries typed one per line, or `undefined` when it is blank. */
+function parseLines(text: string): string[] | undefined {
+  const entries = text
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
   return entries.length === 0 ? undefined : entries;
 }
 

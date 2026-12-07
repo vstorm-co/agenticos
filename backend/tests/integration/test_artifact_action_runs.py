@@ -558,6 +558,11 @@ class TestReadingARun:
             "output_text": "Refunded",
             "output_structured": {"total": 5, "lines": [{"n": 1}]},
             "error_message": None,
+            # A run started without an App task delivers no files of its own.
+            "task_id": None,
+            "files": [],
+            "delivering": False,
+            "delivery_error": None,
         }
 
     async def test_a_structured_output_that_is_itself_a_file_is_not_shown(

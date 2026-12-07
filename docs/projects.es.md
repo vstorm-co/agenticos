@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "53435982aaa5"
+source_sha: "abc23bedee41"
 ---
 
 # Proyectos { #projects }
@@ -253,11 +253,11 @@ nada.
 Un proyecto se abre en **Archivos**. Los archivos también se pueden soltar en
 cualquier parte de la pestaña, y cada uno muestra su progreso mientras sube; un
 proyecto vacío es un solo lugar donde soltar los primeros. **Chats** es una tabla
-de los chats del proyecto, y **Apps** las apps que publicó un run en uno de ellos
-
-- las que el lector puede abrir. Las **Instrucciones** se editan en Markdown, con
-  Fuente y Vista previa, como las de un agent en el Agent Builder, encima del
-  nombre, la descripción y el agent por defecto del proyecto.
+de los chats del proyecto, **Apps** las apps que publicó un run en uno de ellos -
+las que el lector puede abrir - y [**Workflow runs**](#workflow-runs) el trabajo
+hecho a través de una App para este proyecto. Las **Instrucciones** se editan en
+Markdown, con Fuente y Vista previa, como las de un agent en el Agent Builder,
+encima del nombre, la descripción y el agent por defecto del proyecto.
 
 Suelta archivos externos sobre una carpeta para cargarlos allí, o en otro lugar de la pestaña Archivos para añadirlos a la raíz del proyecto. Una pausa sobre una carpeta cerrada la abre. La indicación permanece en el área de archivos, las acciones mantienen su espacio y las carpetas no muestran contadores. Las colas largas muestran las tres primeras entradas y el número pendiente. Los iconos distinguen código, JSON, marcado, documentos, hojas de cálculo y multimedia en proyectos, adjuntos del chat, RAG y archivos de skills.
 
@@ -265,6 +265,28 @@ La consola de escritorio envía los archivos arrastrados a los mismos destinos q
 aplicación web. Al soltarlos sobre un archivo se usa su carpeta; el espacio vacío de
 cualquiera de los dos paneles usa la raíz del proyecto. Blobby y el Dock conservan su
 función de adjuntar al chat.
+
+## Workflow runs { #workflow-runs }
+
+El trabajo hecho a través de una App en una tarea guardada en el proyecto - una
+[tarea de App](artifacts.md#app-tasks) - aparece en **Workflow runs**, con la
+actividad más reciente primero, la App, quién empezó la tarea y su estado. Se puede
+acotar por estado, por workflow y por los días en que la tarea estuvo activa.
+
+Abra una tarea para ver cada uno de sus runs con su workflow, su estado, quién lo
+inició y cuándo, un reintento marcado como tal y la primera línea de un error.
+
+Un run
+cuyos resultados no se pudieron guardar dice por qué, y **Save again** los guarda como
+quien lo pulsa, si puede usar el proyecto. Debajo
+están los archivos que recibió, cuántas respuestas guardó la página y lo que entregaron
+los runs, cada uno abierto como archivo propio del proyecto. **Open in** vuelve a la App
+con la tarea abierta. Su creador, o quien puede editar el proyecto, puede borrarla: se
+van su historial y sus respuestas, y los archivos de la carpeta del proyecto se quedan.
+
+Solo se muestran las tareas guardadas en este proyecto: nunca la tarea personal de un
+miembro, ni el trabajo para otro proyecto que usó la misma App o el mismo workflow.
+Quien puede ver el proyecto lee la pestaña.
 
 ## Vista de grafo { #graph-view }
 
@@ -409,7 +431,7 @@ borró su cuenta: solo el proyecto llegaba a él, así que se va con el proyecto
 
 En la página del proyecto, elige **Mantener el proyecto al día**. Selecciona un agente publicado que puedas editar, revisa sus recursos y cuentas conectadas, nombra el nuevo agente y la tabla de tareas, elige la frecuencia y confirma expresamente la publicación y el inicio. Se crean una copia privada del agente, una tabla de tareas (privada salvo que elijas la organización), vistas guardadas de todas las tareas, tablero, tareas abiertas y bloqueos, y una rutina fijada a la nueva versión. El agente original no cambia.
 
-La rutina actúa como tú dentro del proyecto y publica informes en su conversación. Lee las tareas, verifica avances con las fuentes aprobadas, actualiza próximos pasos y señala bloqueos y plazos. Enviar mensajes externos sigue requiriendo la autorización habitual. Las fuentes nuevas, un nuevo consentimiento de cuenta o la sustitución del espacio de trabajo requieren otra revisión de fuentes. Perder acceso al proyecto detiene las herramientas siguientes; las notificaciones pendientes vuelven a comprobar el acceso actual del destinatario. Un intento idéntico reutiliza los recursos existentes. Gestiona la frecuencia y las fuentes en Rutinas y abre la tabla desde el proyecto.
+La rutina actúa como tú dentro del proyecto y publica informes en su conversación. Lee las tareas, verifica avances con las fuentes aprobadas, actualiza próximos pasos y señala bloqueos y plazos. Enviar mensajes externos sigue requiriendo la autorización habitual. Las fuentes nuevas, un nuevo consentimiento de cuenta o la sustitución del espacio de trabajo requieren otra revisión de acceso. Perder acceso al proyecto detiene las herramientas siguientes; las notificaciones pendientes vuelven a comprobar el acceso actual del destinatario. Un intento idéntico reutiliza los recursos existentes. Gestiona la frecuencia y la revisión de acceso en Rutinas y abre la tabla desde el proyecto.
 
 Una conversación programada sin propietario dentro de un proyecto puede ser renombrada, archivada o eliminada por quien tenga permiso para editar ese proyecto. Los chats iniciados por otra persona siguen bajo la gestión de esa persona.
 

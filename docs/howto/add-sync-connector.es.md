@@ -1,5 +1,5 @@
 ---
-source_sha: "10b9dc4e266d"
+source_sha: "1accf3382ed5"
 ---
 
 # Añade un sync connector { #add-a-sync-connector }
@@ -116,6 +116,30 @@ sobrescribe los dos, y también `SharePointConnector`, en
 |------|---------|------------------|
 | `remote_version(config, credential, previous)` | `None`: cada ejecución lista | La source puede decir de forma barata en qué punto está todo su contenido, como un commit o un token de cambios. Tras una ejecución sin ningún fallo, el sync guarda el valor junto con una huella de la configuración. La siguiente ejecución que encuentra el mismo par se detiene antes de `list_files()`. El valor tiene que cambiar siempre que haya podido cambiar cualquier archivo listado, o el propio listado. `previous` es el valor que guardó la última ejecución limpia con la misma configuración, o `None`. Una source que solo puede informar de lo que ha cambiado *desde* un punto, como un delta link de Graph, devuelve `previous` tal cual cuando no ha cambiado nada. |
 | `aclose()` | nada | El connector conserva algo entre `list_files()` y las descargas, como un clon o una sesión. Se llama una vez terminado el sync, tanto si ha salido bien como si no. |
+
+### Qué más puede indicar un connector { #what-else-a-connector-can-report }
+
+`DropboxConnector` en `app/services/rag/connectors/dropbox.py` usa cada uno de
+estos:
+
+- **`RemoteFile.revision`**: un valor que cambia cuando cambia el contenido del
+  archivo, y no cuando se renombra o se mueve. Un archivo cuya revisión es igual a
+  la guardada se omite antes de la descarga. `None` significa desconocida, y el
+  archivo se descarga y se le calcula el hash.
+- **`check(config, credential)`**: llega a la fuente como lo haría un sync y
+  devuelve un `ConnectionCheck` cuyos `findings` son frases tuyas. El asistente
+  solo ofrece **Test connection** para un connector que lo sobrescribe.
+- **`SourceCredentialRefused`**: lánzala cuando el servicio rechaza la credencial.
+  El sync se detiene, no elimina nada y marca la fuente hasta que un sync vuelve a
+  iniciar sesión.
+- **`SourceChangedDuringSync`**: lánzala cuando la propia fuente cambió durante el
+  run, de modo que todos los archivos siguientes fallarían igual.
+
+Un `remote_version` tiene que nombrar todo aquello de lo que depende un cursor
+guardado. Dropbox emite un cursor por carpeta, y un cursor emitido bajo una raíz
+de ruta (`Dropbox-API-Path-Root`, que envía el team space) no es válido bajo otra.
+Por eso la versión nombra el espacio y la raíz junto con los cursores, y una
+versión de otro espacio o de otra raíz cuenta como si no hubiera run anterior.
 
 ## Paso a paso: un connector de Notion { #step-by-step-a-notion-connector }
 

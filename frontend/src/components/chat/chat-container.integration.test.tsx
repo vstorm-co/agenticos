@@ -2316,7 +2316,7 @@ describe("starting a new chat", () => {
     expect(openers).toHaveLength(2);
     const opener = openers[1]!;
     const editor = screen.getByRole("textbox");
-    const briefing = await screen.findByRole("region", { name: "Daily briefing" });
+    const briefing = await screen.findByRole("region", { name: "Inbox" });
     expect(await screen.findByText("Review the weekly summary")).toBeVisible();
     expect(
       briefing.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -2368,7 +2368,7 @@ describe("starting a new chat", () => {
     await screen.findByText("Quiet agent", { selector: ".chat-empty-state p span" });
     expect(screen.queryByRole("button", { name: "Hidden suggested prompt" })).toBeNull();
     expect(document.querySelector("[data-chat-welcome-hints]")).toBeNull();
-    expect(await screen.findByRole("region", { name: "Daily briefing" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Inbox" })).toBeVisible();
     expect(await screen.findByText("Review the weekly summary")).toBeVisible();
   });
 });

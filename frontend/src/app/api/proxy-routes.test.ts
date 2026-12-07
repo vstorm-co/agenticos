@@ -24,6 +24,7 @@ import * as apiKeys from "./api-keys/[[...path]]/route";
 import * as assistant from "./assistant/[[...path]]/route";
 import * as approvals from "./approvals/[[...path]]/route";
 import * as apps from "./apps/[[...path]]/route";
+import * as appTasks from "./app-tasks/[[...path]]/route";
 import * as audit from "./audit/[[...path]]/route";
 import * as catalog from "./catalog/[[...path]]/route";
 import * as phone from "./phone/[[...path]]/route";
@@ -44,6 +45,8 @@ import * as improvements from "./improvements/[[...path]]/route";
 import * as kb from "./kb/[[...path]]/route";
 import * as knowledgeGaps from "./knowledge-gaps/[[...path]]/route";
 import * as serviceConnections from "./service-connections/[[...path]]/route";
+import * as connectedAccounts from "./connected-accounts/[[...path]]/route";
+import * as myConnectedAccounts from "./me/connected-accounts/[[...path]]/route";
 import * as mcpConnections from "./mcp-connections/[[...path]]/route";
 import * as mcpOauth from "./mcp-oauth/[[...path]]/route";
 import * as memory from "./memory/[[...path]]/route";
@@ -151,6 +154,7 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["assistant", assistant],
   ["approvals", approvals],
   ["apps", apps],
+  ["app-tasks", appTasks],
   ["audit", audit],
   ["browser-sign-ins", browserSignIns],
   ["catalog", catalog],
@@ -348,6 +352,18 @@ it("coding accounts forwards only credential operations and requires a session",
   expect(Object.keys(codingAccounts).sort()).toEqual(["DELETE", "GET", "PATCH", "POST"]);
   const response = await codingAccounts.GET(
     new NextRequest("http://localhost:3000/api/coding-accounts"),
+  );
+  expect(response.status).toBe(401);
+});
+
+it.each([
+  ["connected-accounts", connectedAccounts],
+  ["me/connected-accounts", myConnectedAccounts],
+] as const)("mounts the account wizard and lifecycle proxy at %s", async (name, route) => {
+  const { NextRequest } = await import("next/server");
+  expect(Object.keys(route).sort()).toEqual(["DELETE", "GET", "POST"]);
+  const response = await route.GET(
+    new NextRequest(`http://localhost:3000/api/${name}/setup/google`),
   );
   expect(response.status).toBe(401);
 });

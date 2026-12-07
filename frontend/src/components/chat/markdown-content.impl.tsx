@@ -165,11 +165,27 @@ function textOf(node: React.ReactNode): string {
   return "";
 }
 
+function InertReference({ label, address }: { label: React.ReactNode; address?: string }) {
+  return (
+    <span>
+      {label}
+      {address && textOf(label) !== address && (
+        <>
+          {" ("}
+          <bdi>{address}</bdi>
+          {")"}
+        </>
+      )}
+    </span>
+  );
+}
+
 export const MarkdownContent = memo(function MarkdownContent({
   content,
   onCiteClick,
   bareCode,
   inertImages,
+  inertLinks,
   documentMedia,
   streaming,
   highlightVariables,
@@ -273,6 +289,9 @@ export const MarkdownContent = memo(function MarkdownContent({
         // fact that this run was read. Drawn as a link instead: the reader
         // decides, and nothing loads until they do.
         const address = typeof src === "string" ? src : "";
+        if (inertLinks) {
+          return <InertReference label={alt || t("imageNotLoaded")} address={address} />;
+        }
         if (!inertImages) {
           // eslint-disable-next-line @next/next/no-img-element
           return <img src={address} alt={alt ?? ""} className="my-2 max-w-full rounded-lg" />;
@@ -290,6 +309,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         );
       },
       a({ href, children, node: _node, ...props }) {
+        if (inertLinks) return <InertReference label={children} address={href} />;
         if (
           documentMedia &&
           href &&
@@ -499,7 +519,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, documentMedia, citable, variant],
+    [t, bareCode, inertImages, inertLinks, documentMedia, citable, variant],
   );
 
   return (

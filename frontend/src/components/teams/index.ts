@@ -7,6 +7,7 @@ export { OrgProactivity } from "./org-proactivity";
 export { OrgSystemAgents } from "./org-system-agents";
 export { OrgApprovalWaiver } from "./org-approval-waiver";
 export { OrgAgentsPerChat } from "./org-agents-per-chat";
+export { OrgRoutineTrust } from "./org-routine-trust";
 export { OrgPublicAttribution } from "./org-public-attribution";
 export { OrgPublicLiveData } from "./org-public-live-data";
 export { OrgVoiceSettings } from "./org-voice-settings";

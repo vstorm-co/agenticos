@@ -51,7 +51,7 @@ from app.db.models.user import User
 from app.db.models.workflow_exposure import WorkflowExposure
 from app.db.session import get_db_context
 from app.services.mcp_connection import connection_scope
-from app.worker.jobs import ChannelMessage
+from app.worker.jobs import RETIRE_DROPBOX_GRANT, ChannelMessage, RetireDropboxGrant
 
 
 def _org_scope(
@@ -149,6 +149,7 @@ SEALED_TABLES: tuple[SealedTable, ...] = (
             "slack_signing_secret_encrypted",
             "slack_app_token_encrypted",
             "command_token_encrypted",
+            "whatsapp_verify_token_encrypted",
         ),
         version_attr="secret_key_version",
         scope=_org_scope,
@@ -397,6 +398,47 @@ async def _rotate_channel_files(
             )
 
 
+async def _rotate_dropbox_grants(
+    db: AsyncSession, *, target: int, dry_run: bool, report: Report
+) -> None:
+    """Re-wrap the grants of Dropbox retirements still waiting to run; a finished one is blank."""
+    statement = select(BackgroundJob).where(
+        BackgroundJob.kind == RETIRE_DROPBOX_GRANT.kind,
+        BackgroundJob.status.in_(("queued", "running")),
+    )
+    if not dry_run:
+        statement = statement.with_for_update()
+    for row in (await db.execute(statement)).scalars().all():
+        try:
+            job = RetireDropboxGrant.model_validate(row.payload)
+            if not job.sealed:
+                continue
+            if row.organization_id != job.organization_id:
+                report.failures.append(f"background_jobs {row.id}: invalid Dropbox grant owner")
+                continue
+            scope = VaultScope.organization(job.organization_id)
+            if dry_run:
+                unseal(job.sealed, scope=scope, key_version=job.key_version)
+            if needs_rotation(job.sealed, key_version=job.key_version):
+                if not dry_run:
+                    row.payload = job.model_copy(
+                        update={
+                            "sealed": rewrap(
+                                job.sealed,
+                                scope=scope,
+                                from_version=job.key_version,
+                                to_version=target,
+                            ),
+                            "key_version": target,
+                        }
+                    ).model_dump(mode="json")
+                report.rotated += 1
+            else:
+                report.current += 1
+        except AppException, ValidationError:
+            report.failures.append(f"background_jobs {row.id}: Dropbox grant could not be rotated")
+
+
 async def _run(*, dry_run: bool) -> Report:
     target = current_key_version()
     report = Report()
@@ -404,6 +446,7 @@ async def _run(*, dry_run: bool) -> Report:
         for spec in SEALED_TABLES:
             await _rotate_table(db, spec, target=target, dry_run=dry_run, report=report)
         await _rotate_channel_files(db, target=target, dry_run=dry_run, report=report)
+        await _rotate_dropbox_grants(db, target=target, dry_run=dry_run, report=report)
     return report
 
 
