@@ -111,7 +111,7 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
         </Link>
       )}
       {items.length > 0 && (
-        <ol className="ms-6 grid gap-1.5 border-s ps-2.5 @max-sm:ms-3">
+        <ol className="ms-6 grid grid-cols-1 gap-1.5 border-s ps-2.5 @max-sm:ms-3">
           {items.map((item) => (
             <li key={item.id}>
               <button
