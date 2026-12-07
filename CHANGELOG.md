@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Stav's billed cost is read from `usage.cost` and `usage.cost_currency` in its answers and streams through Pydantic AI's own model hooks, without a patched OpenAI client. The `x-stav-cost` header, which Stav documents as a copy of the same amount on non-streamed answers, is no longer read on its own.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added

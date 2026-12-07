@@ -1,5 +1,5 @@
 ---
-source_sha: "4d46c4acf5c2"
+source_sha: "0ed20361c4ee"
 ---
 
 # Governance { #governance }
@@ -267,8 +267,11 @@ kolejnym żądaniu.
 Stav przyjmuje też kursy wdrożenia dla waluty rachunku, w tym EUR. Ustawiony kurs NOK ma pierwszeństwo przed opisanym poniżej starszym `STAV_NOK_PER_USD`. USD pozostaje walutą zapisu kosztu, a zużycie zachowuje faktyczną walutę rachunku i zastosowany kurs.
 
 Koszt naliczony przez Stav ma pierwszeństwo przed katalogiem: `usage.cost` z
-`cost_currency` lub nagłówki `x-stav-cost` i `x-stav-cost-currency`. Dotyczy to
-Chat Completions i Responses, także ze streamingiem. USD używane jest wprost;
+`cost_currency`, w odpowiedzi lub w końcowym usage streamu, zarówno dla Chat
+Completions, jak i Responses. Nagłówek `x-stav-cost` tylko go powtarza i nie
+jest odczytywany.
+
+USD używane jest wprost;
 NOK wymaga `STAV_NOK_PER_USD` ([konfiguracja](configuration.md)), utrzymywanego
 przez operatora. To NOK za dolara: wartość `10` dzieliłaby NOK przez 10;
 nie jest to rekomendacja bieżącego kursu. Kurs nie jest pobierany automatycznie.

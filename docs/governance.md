@@ -251,8 +251,9 @@ cap stops the run on the request after it.
 Stav also accepts deployment currency rates for its billed currency, including EUR. A configured NOK rate takes precedence over the legacy `STAV_NOK_PER_USD` fallback described below. USD remains the stored accounting currency; usage retains the actual billed currency and applied rate.
 
 Stav's billed cost takes precedence over the snapshot: `usage.cost` with
-`cost_currency`, or the `x-stav-cost` and `x-stav-cost-currency` headers. Both
-Chat Completions and Responses include streamed requests. USD is used directly;
+`cost_currency`, on an answer or a stream's final usage, for both Chat
+Completions and Responses. Stav's `x-stav-cost` header only repeats it and is
+not read. USD is used directly;
 NOK requires `STAV_NOK_PER_USD` ([configuration](configuration.md)), maintained
 by the operator. It is NOK per dollar: a value of `10` would divide NOK by 10,
 not a current exchange-rate recommendation. No rate is fetched automatically.
