@@ -18,7 +18,7 @@ from app.services.rag._blocks import BlockKind, read_blocks
 from app.services.rag._splitters import Chunk
 from app.services.rag._structured import StructuredSplitter
 from app.services.rag.config import RAGSettings
-from app.services.rag.documents import DocumentProcessor, LiteParseParser
+from app.services.rag.documents import DocumentProcessor, LiteParseParser, PyMuPDFParser
 
 pytestmark = pytest.mark.anyio
 
@@ -537,7 +537,12 @@ class TestWiring:
         assert document.chunked_pages[0].chunk_content.startswith("# T\n\n")
         assert all(len(c.chunk_content) <= 400 for c in document.chunked_pages)
 
-    async def test_every_pymupdf_page_is_text(self, tmp_path: Path):
+    @pytest.mark.parametrize(
+        ("output_format", "dialect"), [("markdown", "markdown"), ("text", "text")]
+    )
+    async def test_a_pymupdf_page_has_the_dialect_of_its_output_format(
+        self, tmp_path: Path, output_format: str, dialect: str
+    ):
         import pymupdf
 
         path = tmp_path / "a.pdf"
@@ -545,9 +550,9 @@ class TestWiring:
             pdf.new_page().insert_text((72, 100), "Quarterly report text " * 5)
             pdf.save(path)
 
-        document = await self.process(path, "structured")
+        document = await PyMuPDFParser(output_format=output_format).parse(path)
 
-        assert [page.dialect for page in document.pages] == ["text"]
+        assert [page.dialect for page in document.pages] == [dialect]
 
     @pytest.mark.parametrize(
         ("output_format", "markdown", "expected", "content"),

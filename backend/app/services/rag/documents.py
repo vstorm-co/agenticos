@@ -4,6 +4,7 @@ import logging
 import re
 import tempfile
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -14,7 +15,7 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
-from app.services.rag._blocks import PageDialect, strip_control_characters
+from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
 from app.services.rag._splitters import (
     MarkdownHeaderSplitter,
     RecursiveCharacterSplitter,
@@ -43,6 +44,7 @@ from app.services.rag.models import (
 if TYPE_CHECKING:
     from pymupdf import Document as PDFDocument
     from pymupdf import Page as PDFPage
+    from pymupdf.table import Table as PDFTable
 
     from app.services.rag.docling import ParserTaskStore
 
@@ -225,12 +227,114 @@ class DocxDocumentParser(BaseDocumentParser):
         )
 
 
+_SAME_BASELINE = 1.0
+"""How far apart, in points, two lines' baselines may be and still be one line of a cell."""
+
+_CellLine = tuple[float, float, float, str]
+"""A cell's share of one text line: the line's top and left, its baseline and the text."""
+
+_Box = tuple[float, float, float, float]
+
+
+def _box(bbox: Sequence[float]) -> _Box:
+    return (bbox[0], bbox[1], bbox[2], bbox[3])
+
+
+def _holds_centre(outer: _Box, inner: _Box) -> bool:
+    """Whether the centre of `inner` is inside `outer`."""
+    x, y = (inner[0] + inner[2]) / 2, (inner[1] + inner[3]) / 2
+    return outer[0] <= x <= outer[2] and outer[1] <= y <= outer[3]
+
+
+def _sits_above(table: _Box, block: _Box) -> bool:
+    """Whether a block overlaps a table's box while its centre is above the table's."""
+    overlaps = (
+        block[0] < table[2] and block[2] > table[0] and block[1] < table[3] and block[3] > table[1]
+    )
+    return overlaps and block[1] + block[3] < table[1] + table[3]
+
+
+def _cell_line_text(text: str) -> str:
+    """One line of a cell, safe inside a markdown row.
+
+    A backslash right before a `|` would otherwise escape the escape and leave the
+    pipe a delimiter, so those backslashes are doubled first.
+    """
+    collapsed = " ".join(strip_control_characters(text).split())
+    return re.sub(r"(\\*)\|", lambda found: found.group(1) * 2 + "\\|", collapsed)
+
+
+def _cell_text(lines: list[_CellLine]) -> str:
+    """A cell's text: a space between lines on one baseline, `<br>` between baselines."""
+    groups: list[list[_CellLine]] = []
+    for line in sorted(lines, key=lambda item: (item[0], item[1])):
+        if groups and abs(line[2] - groups[-1][0][2]) <= _SAME_BASELINE:
+            groups[-1].append(line)
+        else:
+            groups.append([line])
+    return "<br>".join(
+        " ".join(_cell_line_text(line[3]) for line in sorted(group, key=lambda item: item[1]))
+        for group in groups
+    )
+
+
+def _cell_at(cells: list[list[_Box | None]], x: float, y: float) -> tuple[int, int] | None:
+    """The (row, column) of the cell holding a point, if any."""
+    for row_index, row in enumerate(cells):
+        for column_index, cell in enumerate(row):
+            if cell is not None and cell[0] <= x <= cell[2] and cell[1] <= y <= cell[3]:
+                return row_index, column_index
+    return None
+
+
+def _table_rows(page: PDFPage, table: PDFTable) -> list[list[str]]:
+    """A table's cell text, row by row, every row as wide as the table.
+
+    The page's characters are read once for the whole table and each goes to the
+    cell its centre is in. Cutting the page at a cell's edge instead would split a
+    character that overhangs it and misread a value too wide for its cell. A
+    merged cell's covered positions come back empty.
+    """
+    cells: list[list[_Box | None]] = [list(row.cells) for row in table.rows]
+    width = max((len(row) for row in cells), default=0)
+    found: dict[tuple[int, int], list[_CellLine]] = {}
+    for block in page.get_text("rawdict", clip=table.bbox)["blocks"]:
+        if block["type"] != 0:
+            continue
+        for line in block["lines"]:
+            chars_by_cell: dict[tuple[int, int], tuple[float, list[str]]] = {}
+            for span in line["spans"]:
+                for char in span["chars"]:
+                    x0, y0, x1, y1 = char["bbox"]
+                    cell = _cell_at(cells, (x0 + x1) / 2, (y0 + y1) / 2)
+                    if cell is not None:
+                        baseline, chars = chars_by_cell.setdefault(cell, (char["origin"][1], []))
+                        chars.append(char["c"])
+            for cell, (baseline, chars) in chars_by_cell.items():
+                text = "".join(chars)
+                if text.strip():
+                    found.setdefault(cell, []).append(
+                        (line["bbox"][1], line["bbox"][0], baseline, text)
+                    )
+    return [[_cell_text(found.get((r, c), [])) for c in range(width)] for r in range(len(cells))]
+
+
+def _render_table(page: PDFPage, table: PDFTable) -> str:
+    """A table as markdown, its first row as the header; `""` when no cell holds text."""
+    rows = _table_rows(page, table)
+    if not any(cell for row in rows for cell in row):
+        return ""
+    lines = ["| " + " | ".join(rows[0]) + " |", "| " + " | ".join(["---"] * len(rows[0])) + " |"]
+    lines += ["| " + " | ".join(row) + " |" for row in rows[1:]]
+    return "\n".join(lines)
+
+
 class PyMuPDFParser(BaseDocumentParser):
     """Smart PDF parser using PyMuPDF.
 
     Features:
     - Text extraction with layout preservation (blocks)
-    - Table detection -> markdown tables
+    - Table detection -> markdown tables where they sit on the page (`markdown` output)
     - Header/footer detection and removal
     - OCR fallback for scanned pages (optional, requires tesseract)
     - Image extraction for LLM-based description
@@ -244,7 +348,13 @@ class PyMuPDFParser(BaseDocumentParser):
     # routed them, and saying so here keeps `is_extension_allowed` honest.
     allowed = sorted(PYMUPDF_PDF_FORMATS)
 
-    def __init__(self, enable_ocr: bool = False, image_describer: BaseImageDescriber | None = None):
+    def __init__(
+        self,
+        enable_ocr: bool = False,
+        image_describer: BaseImageDescriber | None = None,
+        output_format: str = "markdown",
+    ):
+        self.output_format = output_format
         self.enable_ocr = enable_ocr
         self._image_describer = image_describer
 
@@ -265,8 +375,14 @@ class PyMuPDFParser(BaseDocumentParser):
         threshold = len(doc) * 0.7
         return {t for t, c in text_counts.items() if c >= threshold}
 
-    def _extract_text(self, page: Any, repeated: set[str]) -> str:
-        """Extract text blocks, filtering headers/footers."""
+    def _extract_text(self, page: PDFPage, repeated: set[str]) -> str:
+        """The page's text in the configured output format."""
+        if self.output_format == "text":
+            return self._extract_plain(page, repeated)
+        return self._extract_markdown(page, repeated)
+
+    def _extract_plain(self, page: PDFPage, repeated: set[str]) -> str:
+        """Text blocks joined, headers and footers filtered; no tables, no escaping."""
         texts = []
         for b in page.get_text("blocks"):
             if b[6] != 0:  # skip image blocks
@@ -276,20 +392,73 @@ class PyMuPDFParser(BaseDocumentParser):
                 texts.append(text)
         return str("\n\n".join(texts))
 
-    def _extract_tables(self, page: Any) -> str:
-        """Extract tables as markdown."""
+    def _detect_tables(self, page: PDFPage) -> list[tuple[PDFTable, str]]:
+        """The page's tables with their markdown; one that fails is left as plain text.
+
+        Only the page number is logged: a table's text is the document's.
+        """
+        assert page.number is not None  # Pages are attached to the open PDF throughout extraction.
+        number = page.number + 1
         try:
-            tables = page.find_tables()
-            if not tables or not tables.tables:
-                return ""
-            parts = []
-            for table in tables.tables:
-                df = table.to_pandas()
-                if not df.empty:
-                    parts.append(df.to_markdown(index=False))
-            return "\n\n".join(parts)
-        except Exception:
-            return ""
+            found = page.find_tables().tables
+        except Exception as exc:
+            logger.warning(
+                "Reading tables on page %d failed (%s); the page is read without them",
+                number,
+                type(exc).__name__,
+            )
+            return []
+        tables: list[tuple[PDFTable, str]] = []
+        for table in found:
+            try:
+                rendered = _render_table(page, table)
+            except Exception as exc:
+                logger.warning(
+                    "Rendering a table on page %d failed (%s); its text stays plain",
+                    number,
+                    type(exc).__name__,
+                )
+                continue
+            if rendered:
+                tables.append((table, rendered))
+        return tables
+
+    def _extract_markdown(self, page: PDFPage, repeated: set[str]) -> str:
+        """The page as markdown: each table where its text sat, plain text escaped.
+
+        Text blocks whose centre lies inside a table belong to it and are dropped;
+        the table takes the place of the first of them. A block that overlaps the
+        table's box with its centre above the table's is a caption and goes
+        before it. A table covering no block goes after the text.
+        """
+        tables = self._detect_tables(page)
+        boxes = [_box(table.bbox) for table, _ in tables]
+        flow: list[str | int] = []  # text, or the index of the table that sits there
+        captions: dict[int, list[tuple[float, str]]] = {}
+        for b in page.get_text("blocks"):
+            text = b[4].strip()
+            if b[6] != 0 or not text or text in repeated:
+                continue
+            box = _box(b[:4])
+            inside = next((i for i, other in enumerate(boxes) if _holds_centre(other, box)), None)
+            if inside is not None:
+                if inside not in flow:
+                    flow.append(inside)
+                continue
+            above = next((i for i, other in enumerate(boxes) if _sits_above(other, box)), None)
+            if above is None:
+                flow.append(escape_block_markup(text))
+            else:
+                captions.setdefault(above, []).append((box[1], escape_block_markup(text)))
+        flow += [index for index in range(len(tables)) if index not in flow]
+        parts: list[str] = []
+        for item in flow:
+            if isinstance(item, str):
+                parts.append(item)
+            else:
+                parts += [text for _, text in sorted(captions.get(item, []))]
+                parts.append(tables[item][1])
+        return "\n\n".join(parts)
 
     async def _ocr_page(self, page: Any, image_describer: BaseImageDescriber | None = None) -> str:
         """OCR a scanned page by rendering it as an image and sending it to LLM vision.
@@ -355,6 +524,9 @@ class PyMuPDFParser(BaseDocumentParser):
         # `.docx` is applied by `DocumentProcessor.process_file` before this runs.
         import pymupdf
 
+        # `find_tables` otherwise prints a nudge to install a package we do not use.
+        pymupdf.no_recommend_layout()
+        dialect: PageDialect = "text" if self.output_format == "text" else "markdown"
         with pymupdf.open(filepath) as doc:
             meta = doc.metadata or {}
             toc = doc.get_toc()
@@ -365,10 +537,6 @@ class PyMuPDFParser(BaseDocumentParser):
             pages: list[DocumentPage] = []
             for page in doc:
                 text = self._extract_text(page, repeated)
-
-                tables_md = self._extract_tables(page)
-                if tables_md:
-                    text = text + "\n\n" + tables_md if text.strip() else tables_md
 
                 if self.enable_ocr and len(text.strip()) < self.MIN_TEXT_LENGTH:
                     ocr_text = await self._ocr_page(page, self._image_describer)
@@ -386,8 +554,9 @@ class PyMuPDFParser(BaseDocumentParser):
                         page_num=page.number + 1,
                         content=text,
                         images=images,
-                        # The extractor returns plain text, and the OCR fallback too.
-                        dialect="text",
+                        # Markdown mode writes markdown, and so does the describer
+                        # model behind the OCR fallback; plain text mode writes none.
+                        dialect=dialect,
                     )
                 )
 
@@ -757,6 +926,9 @@ class PdfParserFactory:
             return PyMuPDFParser(
                 enable_ocr=settings.enable_ocr if settings else False,
                 image_describer=image_describer,
+                output_format=(
+                    settings.pdf_parser if settings else PdfParser()
+                ).pymupdf_output_format,
             )
         raise ValueError(f"Unknown parser {parser_name!r}")
 

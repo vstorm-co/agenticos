@@ -284,26 +284,28 @@ def _split_on_headers(text: str) -> list[str]:
     depth = 0
     fence = ""
 
-    for raw_line in text.split("\n"):
-        line = "".join(filter(str.isprintable, raw_line.strip()))
+    for line in text.split("\n"):
+        # Detection reads a stripped copy; what is kept is the line as it came, so
+        # a fenced line keeps its indentation and no character is filtered out.
+        probe = line.strip()
 
         if fence:
-            if line.startswith(fence):
+            if probe.startswith(fence):
                 fence = ""
             block.append(line)
             continue
-        if line.startswith("```") and line.count("```") == 1:
+        if probe.startswith("```") and probe.count("```") == 1:
             fence = "```"
             block.append(line)
             continue
-        if line.startswith("~~~"):
+        if probe.startswith("~~~"):
             fence = "~~~"
             block.append(line)
             continue
 
-        level = _header_level(line)
+        level = _header_level(probe)
         if level is None:
-            if line:
+            if probe:
                 block.append(line)
             elif block:
                 blocks.append("\n".join(block))
@@ -318,7 +320,9 @@ def _split_on_headers(text: str) -> list[str]:
         stack.append(level)
 
         continues = (
-            bool(blocks) and len(stack) > depth and blocks[-1].rsplit("\n", 1)[-1].startswith("#")
+            bool(blocks)
+            and len(stack) > depth
+            and blocks[-1].rsplit("\n", 1)[-1].strip().startswith("#")
         )
         depth = len(stack)
         if not continues and blocks:
@@ -355,8 +359,7 @@ class MarkdownHeaderSplitter:
     def split_page(self, text: str, dialect: PageDialect) -> list[Chunk]:
         """Chunk a page without positions: a section's chunks are not slices of the page.
 
-        Sections are rejoined with two spaces and a newline and every line is
-        stripped, so the chunk text is not found in the page and `segments` stays
-        empty. The dialect is not read.
+        Sections are rejoined with two spaces and a newline, so the chunk text is
+        not found in the page and `segments` stays empty. The dialect is not read.
         """
         return [Chunk(chunk, ()) for chunk in self.split_text(text)]

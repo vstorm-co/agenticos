@@ -28,6 +28,7 @@ from app.services.ingestion_config import (
     LiteParseOutputFormat,
     LlamaParseTier,
     PdfParserName,
+    PyMuPDFOutputFormat,
     chosen_embedding,
     deployment_defaults,
     parse_override,
@@ -301,6 +302,49 @@ class TestWhatTheDeploymentSeedsANewCollectionWith:
         assert seeded.liteparse_output_format is LiteParseOutputFormat.MARKDOWN
         assert seeded.auto_ocr is True
         assert seeded.max_pages == 1000
+
+    def test_pymupdf_defaults_to_markdown_so_its_tables_come_out_as_tables(self) -> None:
+        assert deployment_defaults().pymupdf_output_format is PyMuPDFOutputFormat.MARKDOWN
+        assert IngestionConfig().pymupdf_output_format is PyMuPDFOutputFormat.MARKDOWN
+
+    def test_a_stored_configuration_with_no_such_key_reads_markdown(self) -> None:
+        """Collections saved before the setting existed hold JSONB without it."""
+        stored = IngestionConfig().model_dump(mode="json", exclude={"pymupdf_output_format"})
+
+        assert IngestionConfig.model_validate(stored).pymupdf_output_format == "markdown"
+
+    def test_the_format_survives_a_dump_and_a_load(self) -> None:
+        config = IngestionConfig(pymupdf_output_format=PyMuPDFOutputFormat.TEXT)
+
+        restored = IngestionConfig.model_validate(config.model_dump(mode="json"))
+
+        assert restored.pymupdf_output_format is PyMuPDFOutputFormat.TEXT
+
+    def test_an_override_can_choose_plain_text_and_inherits_otherwise(self) -> None:
+        base = IngestionConfig()
+
+        assert (
+            IngestionOverride(pymupdf_output_format=PyMuPDFOutputFormat.TEXT)
+            .applied_to(base)
+            .pymupdf_output_format
+            == "text"
+        )
+        assert IngestionOverride(chunk_size=300).applied_to(base).pymupdf_output_format == (
+            "markdown"
+        )
+        assert not IngestionOverride(pymupdf_output_format=PyMuPDFOutputFormat.TEXT).is_empty
+
+    def test_an_override_off_the_form_names_the_format(self) -> None:
+        override = parse_override('{"pymupdf_output_format": "text"}')
+
+        assert override is not None
+        assert override.pymupdf_output_format is PyMuPDFOutputFormat.TEXT
+
+    def test_the_format_reaches_the_parser_settings(self) -> None:
+        settings = rag_settings_for(IngestionConfig(pymupdf_output_format="text"))
+
+        assert settings.pdf_parser.pymupdf_output_format == "text"
+        assert rag_settings_for(IngestionConfig()).pdf_parser.pymupdf_output_format == "markdown"
 
     def test_image_description_starts_off_whatever_the_environment_said(self) -> None:
         """It now costs a model profile the organization pays for; that is a choice."""

@@ -43,6 +43,12 @@ _SPANS_KEY = "_atomic_spans"
 _DELIMITER_ROW = re.compile(r"^ {0,3}\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
 _PIPE_ROW = re.compile(r"^ {0,3}\|")
 
+_BLOCK_OPENERS = (">", "<", "|", "[", "```", "~~~")
+_ATX_HEADING = re.compile(r"#{1,6}(\s|$)")
+_BULLET_ITEM = re.compile(r"[-*+](\s|$)")
+_ORDERED_ITEM = re.compile(r"(\d{1,9})[.)](\s|$)")
+_RULE_LINE = re.compile(r"[-=_*][-=_* \t]*$")
+
 
 class BlockKind(StrEnum):
     """The structural elements a page is read into."""
@@ -103,6 +109,43 @@ def strip_control_characters(text: str) -> str:
     """
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     return "".join(char for char in text if char in "\t\n" or unicodedata.category(char) != "Cc")
+
+
+def escape_block_markup(text: str) -> str:
+    """Make plain text read as paragraphs: escape each line that would open other structure.
+
+    A PDF's text is prose that happens to look like markdown now and then: a line
+    that starts `# 3`, `1. `, `> `, `- ` or `|`, a `---` rule, a `[1]: ...` line.
+    Written into a markdown page as is, those become headings, lists, quotes, tables
+    and reference definitions the document never had. A backslash before the first
+    character makes the line text again.
+
+    Control characters and line endings are normalised first
+    (:func:`strip_control_characters`), and each line loses its leading spaces and
+    tabs: PyMuPDF and OCR text can carry indented lines after whitespace-only ones,
+    and four columns of indent would open a code block. The characters escaped are
+    all ASCII punctuation, so the backslash is always an escape and never a literal.
+    Inline markup (`*`, `_`, links) is left alone.
+    """
+    return "\n".join(
+        _escape_line(line.lstrip(" \t")) for line in strip_control_characters(text).split("\n")
+    )
+
+
+def _escape_line(line: str) -> str:
+    """One indentation-free line with a backslash where it would open a block."""
+    ordered = _ORDERED_ITEM.match(line)
+    if ordered:
+        end = ordered.end(1)
+        return f"{line[:end]}\\{line[end:]}"
+    opens_block = (
+        line.startswith(_BLOCK_OPENERS)
+        or _ATX_HEADING.match(line)
+        or _BULLET_ITEM.match(line)
+        or _RULE_LINE.match(line)
+        or (line[:1] in ("|", ":", "-") and _DELIMITER_ROW.match(line))
+    )
+    return f"\\{line}" if opens_block else line
 
 
 def _recording(rule: Callable[[StateInline, bool], bool]) -> Callable[[StateInline, bool], bool]:

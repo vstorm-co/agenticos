@@ -108,7 +108,7 @@ MARKDOWN_CHUNKS = [
         "## Chunking  \nThree strategies ship. Each one is a different answer to the same "
         "question:\nwhere may a chunk end?  \n```python\n# not a heading - a comment inside a fence"
     ),
-    "def chunk(text: str) -> list[str]:\nreturn []\n```",
+    "def chunk(text: str) -> list[str]:\n    return []\n```",
     (
         "### Overlap  \nOverlap is a ceiling. A chunk repeats as much of the one before it as "
         "fits,\nwhich is frequently less than asked for and sometimes nothing at all."
@@ -129,13 +129,12 @@ class TestGoldenChunks:
         assert splitter.split_text(DOC) == FIXED_CHUNKS
 
     def test_the_markdown_strategy_chunks_a_document_this_way(self):
-        """Note the lost indentation on `return []`.
+        """The fenced `return []` keeps its indentation.
 
-        The header splitter strips every line before deciding whether it opens a
-        fence, so whitespace inside a fenced block does not survive it. That is
-        what the library did, it is what every markdown collection was ingested
-        with, and it is the argument for pinning the output rather than the
-        intent.
+        The header splitter used to strip every line and filter it to printable
+        characters before keeping it, so code lost its indentation and a PDF's
+        no-break spaces and private-use glyphs vanished. It now strips a copy to
+        decide what a line is and keeps the line as it came.
         """
         splitter = MarkdownHeaderSplitter(chunk_size=200, chunk_overlap=40)
 
@@ -498,3 +497,47 @@ class TestSplitSpans:
 
     def test_an_empty_text_has_no_spans(self):
         assert RecursiveCharacterSplitter(chunk_size=10, chunk_overlap=0).split_spans("") == []
+
+
+# Written as code points: the formatter would turn escapes into the invisible characters.
+NBSP = chr(0x00A0)
+MICRO = chr(0x00B5)
+GLYPH = chr(0xF06D)  # a private-use code some PDFs carry for a micro sign
+
+
+class TestHeaderSectionsKeepTheTextAsWritten:
+    """Detection reads a stripped copy; the line that is kept is the line that came in."""
+
+    def test_a_private_use_glyph_survives(self):
+        text = f"# Dosing\n\nAdd 5 {GLYPH}L of buffer.\n"
+
+        assert _split_on_headers(text) == [f"# Dosing  \nAdd 5 {GLYPH}L of buffer."]
+
+    def test_a_micro_sign_and_a_no_break_space_survive(self):
+        text = f"# Dosing\n\nAdd 5{NBSP}{MICRO}L of buffer.\n"
+
+        assert _split_on_headers(text) == [f"# Dosing  \nAdd 5{NBSP}{MICRO}L of buffer."]
+
+    def test_a_tab_inside_a_line_survives(self):
+        assert _split_on_headers("# A\n\ncol1\tcol2\n") == ["# A  \ncol1\tcol2"]
+
+    def test_the_indentation_of_a_fenced_line_is_kept(self):
+        text = "# Query\n\n```sql\nSELECT *\n  FROM members\n```\n"
+
+        assert _split_on_headers(text) == ["# Query  \n```sql\nSELECT *\n  FROM members\n```"]
+
+    def test_an_indented_heading_is_still_a_heading_and_keeps_its_indent(self):
+        assert _split_on_headers("intro\n\n  # A\nbody\n") == ["intro", "  # A\nbody"]
+
+    def test_a_whitespace_only_line_still_ends_a_block(self):
+        assert _split_on_headers(f"one\n\t{NBSP}\ntwo\n") == ["one  \ntwo"]
+
+    def test_a_title_still_continues_into_an_indented_subheading(self):
+        assert _split_on_headers("# A\n  ## B\nbody\n") == ["# A  \n  ## B\nbody"]
+
+    def test_the_markdown_splitter_keeps_a_glyph_a_filter_used_to_drop(self):
+        chunks = MarkdownHeaderSplitter(chunk_size=500, chunk_overlap=0).split_text(
+            f"# Dosing\n\nAdd 5 {GLYPH}L of buffer.\n"
+        )
+
+        assert GLYPH in "".join(chunks)

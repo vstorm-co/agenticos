@@ -98,6 +98,7 @@ __all__ = [
     "LiteParseOutputFormat",
     "LlamaParseTier",
     "PdfParserName",
+    "PyMuPDFOutputFormat",
     "deployment_defaults",
     "parse_override",
 ]
@@ -134,6 +135,18 @@ class LlamaParseTier(StrEnum):
     COST_EFFECTIVE = "cost_effective"
     AGENTIC = "agentic"
     AGENTIC_PLUS = "agentic_plus"
+
+
+class PyMuPDFOutputFormat(StrEnum):
+    """What PyMuPDF renders a page as.
+
+    `markdown` reads tables as tables, in place, and escapes plain text where it
+    would otherwise read as markup. `text` is the earlier output: the page's text
+    blocks joined, nothing detected, nothing escaped.
+    """
+
+    MARKDOWN = "markdown"
+    TEXT = "text"
 
 
 class LiteParseOutputFormat(StrEnum):
@@ -268,6 +281,14 @@ class IngestionConfig(BaseModel):
         description=(
             "Tesseract language code for LiteParse's OCR - three letters, "
             "'eng' not 'en', and '+'-joined for several ('eng+pol')."
+        ),
+    )
+    pymupdf_output_format: PyMuPDFOutputFormat = Field(
+        default=PyMuPDFOutputFormat.MARKDOWN,
+        description=(
+            "What PyMuPDF returns. Markdown puts tables back as tables where they "
+            "sit on the page and escapes text that would read as markup; text keeps "
+            "the page's text blocks as they are, with no table detection."
         ),
     )
     liteparse_output_format: LiteParseOutputFormat = Field(
@@ -405,6 +426,7 @@ class IngestionOverride(BaseModel):
     llamaparse_tier: LlamaParseTier | None = None
     auto_ocr: bool | None = None
     ocr_language: str | None = Field(default=None, pattern=r"^[a-z]{3}(\+[a-z]{3})*$")
+    pymupdf_output_format: PyMuPDFOutputFormat | None = None
     liteparse_output_format: LiteParseOutputFormat | None = None
     liteparse_dpi: float | None = Field(default=None, ge=72.0, le=600.0)
     max_pages: int | None = Field(default=None, ge=1, le=10000)
@@ -575,6 +597,7 @@ def rag_settings_for(
             liteparse_ocr_language=config.ocr_language,
             liteparse_timeout_seconds=config.parse_timeout_seconds,
             liteparse_auto_ocr=config.auto_ocr,
+            pymupdf_output_format=config.pymupdf_output_format.value,
             liteparse_output_format=config.liteparse_output_format.value,
             liteparse_dpi=config.liteparse_dpi,
             liteparse_max_pages=config.max_pages,

@@ -6,7 +6,16 @@ Offsets are into the page text; a block's `end` excludes its final newline, so
 
 import itertools
 
-from app.services.rag._blocks import Block, BlockKind, read_blocks, strip_control_characters
+import pytest
+
+from app.services.rag._blocks import (
+    _MARKDOWN,
+    Block,
+    BlockKind,
+    escape_block_markup,
+    read_blocks,
+    strip_control_characters,
+)
 
 
 def cut(text: str, span: tuple[int, int] | None) -> str:
@@ -367,3 +376,157 @@ class TestTextDialect:
             "Total\n---",
             "    indented",
         ]
+
+
+_AWKWARD_TEXT = [
+    "plain sentence",
+    "a | b\n--- | ---",
+    "a | b\n--- | ---\n1 | 2",
+    "para\n[^1]: note",
+    "[foo]: http://x",
+    "[foo]: http://x\n\n[foo]",
+    "x\n-",
+    "x\n--",
+    "x\n===",
+    "x\n***",
+    "x\n_ _ _",
+    "x\n* * *",
+    "a\n   \n    indented after a blank line",
+    "a\n\t\n\tTabbed after a blank line",
+    "    indented first line",
+    "1. item",
+    "1) item",
+    "1.",
+    "2024. Revenue grew",
+    "123456789) nine digits",
+    "# 3",
+    "#",
+    "###### six",
+    "> q",
+    ">",
+    "<div>",
+    "<span>inline</span> start",
+    "<!-- comment",
+    "```",
+    "```python\ncode",
+    "~~~\ncode",
+    "- bullet",
+    "* bullet",
+    "+ bullet",
+    "-",
+    "|a|b|",
+    "| a",
+    "[x] checkbox",
+    "  # indented heading",
+    "line one\n  # line two",
+    "one\n- two\n- three",
+    "Table 1:\n| a | b |\n|---|---|",
+    "---",
+    "- - -",
+    ":--- | ---:",
+]
+
+_UNCHANGED_TEXT = [
+    "plain sentence",
+    "#hashtag",
+    "3.14 is pi",
+    "1234567890. ten digits",
+    "a - b",
+    "price > 5",
+    "end of line #",
+    "tilde ~~~ mid",
+    "x1.",
+]
+
+
+def _normalised(text: str) -> str:
+    """What escaping starts from: control characters gone, indentation stripped per line."""
+    return "\n".join(line.lstrip(" \t") for line in strip_control_characters(text).split("\n"))
+
+
+def _only_backslashes_added(escaped: str, original: str) -> bool:
+    """Every escaped line is its original with at most one backslash inserted."""
+    pairs = list(zip(escaped.split("\n"), original.split("\n"), strict=True))
+    return all(
+        got == want
+        or any(got[:i] + got[i + 1 :] == want for i, char in enumerate(got) if char == "\\")
+        for got, want in pairs
+    )
+
+
+class TestEscapingBlockMarkup:
+    @pytest.mark.parametrize("text", _AWKWARD_TEXT)
+    def test_escaped_text_is_read_as_paragraphs_and_nothing_else(self, text):
+        escaped = escape_block_markup(text)
+
+        assert {block.kind for block in read_blocks(escaped, "markdown")} <= {BlockKind.PARAGRAPH}
+
+    @pytest.mark.parametrize("text", _AWKWARD_TEXT)
+    def test_the_parser_opens_no_other_structure(self, text):
+        escaped = escape_block_markup(text)
+        env: dict = {}
+
+        tokens = _MARKDOWN.parse(escaped, env)
+
+        assert {token.type for token in tokens if token.level == 0} <= {
+            "paragraph_open",
+            "inline",
+            "paragraph_close",
+        }
+        assert not env.get("references")
+        assert not env.get("footnotes", {}).get("refs")
+        assert not env.get("footnotes", {}).get("list")
+
+    @pytest.mark.parametrize("text", _AWKWARD_TEXT)
+    def test_removing_the_added_backslashes_gives_the_text_back(self, text):
+        escaped = escape_block_markup(text)
+
+        assert _only_backslashes_added(escaped, _normalised(text))
+
+    @pytest.mark.parametrize("text", [t for t in _AWKWARD_TEXT if "<span>" not in t])
+    def test_the_escaped_text_renders_as_the_same_characters(self, text):
+        """Those lines carry no inline markup, so the rendered text is the input."""
+        escaped = escape_block_markup(text)
+        paragraphs = [
+            "".join(
+                child.content if child.type == "text" else "\n" for child in token.children or []
+            )
+            for token in _MARKDOWN.parse(escaped, {})
+            if token.type == "inline"
+        ]
+
+        assert "\n".join(paragraphs) == "\n".join(
+            line for line in _normalised(text).split("\n") if line
+        )
+
+    @pytest.mark.parametrize("text", _UNCHANGED_TEXT)
+    def test_text_that_needs_nothing_is_left_alone(self, text):
+        assert escape_block_markup(text) == text
+
+    @pytest.mark.parametrize(
+        ("text", "escaped"),
+        [
+            ("# 3", "\\# 3"),
+            ("> q", "\\> q"),
+            ("<div>", "\\<div>"),
+            ("1. item", "1\\. item"),
+            ("1) item", "1\\) item"),
+            ("- item", "\\- item"),
+            ("[foo]: http://x", "\\[foo]: http://x"),
+            ("```", "\\```"),
+            ("~~~", "\\~~~"),
+            ("x\n-", "x\n\\-"),
+            ("a | b\n--- | ---", "a | b\n\\--- | ---"),
+            ("a\n  \n    b", "a\n\nb"),
+        ],
+    )
+    def test_where_the_backslash_goes(self, text, escaped):
+        assert escape_block_markup(text) == escaped
+
+    def test_control_characters_and_line_endings_are_normalised_first(self):
+        assert escape_block_markup("a\x00b\r\n# c\r") == "ab\n\\# c\n"
+
+    def test_no_break_spaces_and_private_use_characters_are_kept(self):
+        text = "5\u00a0\uf06dL"
+
+        assert escape_block_markup(text) == text
