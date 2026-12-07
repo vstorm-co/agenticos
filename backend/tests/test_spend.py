@@ -11,6 +11,8 @@ from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from genai_prices import data_snapshot
+from genai_prices.types import ClauseEquals, ModelInfo, ModelPrice, Provider, Tier, TieredPrices
 from pydantic_ai.usage import RequestUsage, RunUsage, UsageLimits
 
 from app.agents.capabilities.budget import (
@@ -66,19 +68,34 @@ class TestPricing:
     def test_a_flat_rate_model_costs_what_the_provider_charges(self):
         assert price_request(_usage(input_tokens=MILLION), "gpt-4.1", "openai") == Decimal("2.0")
 
-    def test_the_context_tier_is_applied(self):
-        """The bug that motivated this: Gemini 2.5 Pro doubles past 200k tokens.
+    def test_the_context_tier_is_applied(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Exercise the real tier calculator with a rate card that stays fixed."""
+        provider = Provider(
+            id="test-provider",
+            name="Test provider",
+            api_pattern="test-provider",
+            models=[
+                ModelInfo(
+                    id="long-context",
+                    match=ClauseEquals("long-context"),
+                    prices=ModelPrice(
+                        input_mtok=TieredPrices(
+                            base=Decimal("1.25"),
+                            tiers=[Tier(start=200_000, price=Decimal("2.50"))],
+                        )
+                    ),
+                )
+            ],
+        )
+        snapshot = data_snapshot.DataSnapshot(providers=[provider], from_auto_update=False)
+        monkeypatch.setattr(data_snapshot, "get_snapshot", lambda: snapshot)
 
-        A dollars-per-million table can hold one of these two numbers. It held
-        the cheaper one, so every long-context run was reported at half its
-        cost - and the budget meant to stop a runaway loop let it run twice as
-        far.
-        """
-        below = price_request(_usage(input_tokens=100_000), "gemini-2.5-pro", "google")
-        above = price_request(_usage(input_tokens=MILLION), "gemini-2.5-pro", "google")
-
-        assert below is not None and above is not None
-        assert above / Decimal(10) > below
+        assert price_request(_usage(input_tokens=100_000), "long-context", provider.id) == Decimal(
+            "0.125"
+        )
+        assert price_request(_usage(input_tokens=MILLION), "long-context", provider.id) == Decimal(
+            "2.50"
+        )
 
     def test_cached_input_is_cheaper_than_fresh_input(self):
         """Cache reads were being billed at the full input rate."""
