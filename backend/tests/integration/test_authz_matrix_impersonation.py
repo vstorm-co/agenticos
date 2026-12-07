@@ -26,13 +26,10 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from app.core.config import settings
 from app.core.permissions import AuthContext, Perm
 from app.core.security import verify_token
-from app.db.models.agent_run import ApprovalStatus, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.resource_grant import Visibility
-from app.repositories import agent_run_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
 from app.services.impersonation import ImpersonationService
@@ -51,29 +48,11 @@ MATRIX = authz_matrix.load("impersonation")
 SETUPS, case = authz_matrix.registry()
 
 
-async def _impersonate(w: World) -> str:
-    """Open an impersonation of P-MEMBER by the app admin; its access token.
-
-    The admin is not recorded as an actor: starting is the setup, acting under it
-    is the case.
-    """
-    started = await ImpersonationService(w.db).start(
-        admin=w.users[ADMIN], target_id=w.users[TARGET].id, ip_address=None, user_agent=None
-    )
-    return started.access_token
-
-
 async def _as_impersonated(
     w: World, method: str, path: str, *, json: object | None = None, token: str | None = None
 ) -> httpx.Response:
     """One request through the real app on an impersonation token, in org A."""
-    token = token or await _impersonate(w)
-    w.acted_as.add(IMPERSONATED)
-    headers = {"Authorization": f"Bearer {token}", "X-Organization-Id": str(w.org_a.id)}
-    async with w._http() as http:
-        return await http.request(
-            method, f"{settings.API_V1_STR}{path}", headers=headers, json=json
-        )
+    return await w.present(IMPERSONATED, token or await w.impersonate(), method, path, json=json)
 
 
 async def _impersonated_ctx(w: World) -> AuthContext:
@@ -84,47 +63,13 @@ async def _impersonated_ctx(w: World) -> AuthContext:
     then comes from `get_active_organization` and `get_auth_context` over the
     target's rows, as for any session.
     """
-    token = await _impersonate(w)
+    token = await w.impersonate()
     payload = verify_token(token)
     assert payload is not None
     member = w.users[TARGET]
     await ImpersonationService(w.db).verify(payload=payload, token=token, subject=str(member.id))
     w.acted_as.add(IMPERSONATED)
     return await session_context(w.db, member, w.org_a)
-
-
-async def _member_ctx_for_setup(w: World) -> AuthContext:
-    """P-MEMBER's context for building rows, not recorded as an actor."""
-    return await session_context(w.db, w.users[TARGET], w.org_a)
-
-
-async def _own_pending_platform_call(w: World) -> uuid.UUID:
-    """A pending platform call that always asks, parked by a run P-MEMBER started."""
-    agent = await w.agent(TARGET, ORG)
-    run = await agent_run_repo.create_run(
-        w.db,
-        organization_id=w.org_a.id,
-        agent_id=agent.id,
-        agent_version_id=agent.current_version_id,
-        user_id=w.users[TARGET].id,
-        conversation_id=None,
-        surface="web",
-        model_label=None,
-        started_at=datetime.now(UTC),
-    )
-    approval = ToolApproval(
-        organization_id=w.org_a.id,
-        run_id=run.id,
-        agent_id=agent.id,
-        tool_id="agenticos_create_agent",
-        tool_args={},
-        status=ApprovalStatus.PENDING.value,
-        always_asks=True,
-        platform_call=True,
-    )
-    w.db.add(approval)
-    await w.db.flush()
-    return approval.id
 
 
 def _approvals_listing(approval_id: uuid.UUID, response: httpx.Response) -> object:
@@ -187,7 +132,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-006")
 async def _(w: World) -> Outcome:
-    token = await _impersonate(w)
+    token = await w.impersonate()
     ended = await _as_impersonated(w, "DELETE", "/auth/impersonation", token=token)
     assert ended.status_code == 204
     return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=token))
@@ -195,7 +140,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-007")
 async def _(w: World) -> Outcome:
-    token = await _impersonate(w)
+    token = await w.impersonate()
     w.users[ADMIN].is_app_admin = False
     await w.db.flush()
     return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=token))
@@ -203,7 +148,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-008")
 async def _(w: World) -> Outcome:
-    token = await _impersonate(w)
+    token = await w.impersonate()
     w.users[ADMIN].is_active = False
     await w.db.flush()
     return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=token))
@@ -211,7 +156,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-009")
 async def _(w: World) -> Outcome:
-    token = await _impersonate(w)
+    token = await w.impersonate()
     # The member signing out everywhere, as `DELETE /sessions` does it.
     await SessionService(w.db).logout_all_sessions(w.users[TARGET].id)
     return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=token))
@@ -267,7 +212,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-017")
 async def _(w: World) -> Outcome:
-    issuer = await _member_ctx_for_setup(w)
+    issuer = await w.setup_ctx(TARGET)
     created = await ApiKeyService(w.db).create(
         issuer, ApiKeyCreate(name="kept", scopes=[Perm.AGENTS_VIEW])
     )
@@ -353,7 +298,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-032")
 async def _(w: World) -> Outcome:
-    approval_id = await _own_pending_platform_call(w)
+    approval_id = (await w.parked(TARGET, "platform")).id
 
     async def listing() -> object:
         return _approvals_listing(approval_id, await w.call(TARGET, "GET", "/approvals"))
@@ -363,7 +308,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-033")
 async def _(w: World) -> Outcome:
-    approval_id = await _own_pending_platform_call(w)
+    approval_id = (await w.parked(TARGET, "platform")).id
 
     async def listing() -> object:
         return _approvals_listing(approval_id, await _as_impersonated(w, "GET", "/approvals"))

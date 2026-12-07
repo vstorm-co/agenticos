@@ -17,10 +17,12 @@ so every area's test file asserts the same words its YAML uses. Each area adds t
 resources it needs through the small builders below; principals are shared.
 """
 
+import asyncio
 import uuid
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Literal
 from unittest.mock import MagicMock
 
@@ -31,10 +33,18 @@ from starlette.requests import Request
 
 from app.api import deps
 from app.core.config import settings
-from app.core.exceptions import AuthenticationError, AuthorizationError, NotFoundError
+from app.core.exceptions import (
+    AlreadyExistsError,
+    AppException,
+    AuthenticationError,
+    AuthorizationError,
+    BadRequestError,
+    NotFoundError,
+)
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.security import create_access_token
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface, ToolApproval
 from app.db.models.credential import ModelProfile
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
@@ -44,6 +54,9 @@ from app.main import app
 from app.repositories import organization_assistant_repo, resource_grant_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
+from app.services.approvals import ApprovalService
+from app.services.impersonation import ImpersonationService
+from app.services.member import MemberService
 from app.services.session import SessionService
 from tests.integration._keys import provider_key
 
@@ -54,6 +67,8 @@ Outcome = Literal[
     "principal_revoked",
     "tool_error",
     "filtered_out",
+    "invalid_input",
+    "conflict",
 ]
 
 
@@ -65,12 +80,28 @@ FILTERED_OUT = _FilteredOut()
 """Return this from a listing action when the target row is not in the answer."""
 
 
-async def outcome(call: Callable[[], Awaitable[object]]) -> Outcome:
+def _names(refusal: str, refused_by: str | None) -> bool:
+    return refused_by is not None and refused_by in refusal
+
+
+def _refusal_text(exc: AppException) -> str:
+    return f"{exc.message} {exc.details}"
+
+
+async def outcome(
+    call: Callable[[], Awaitable[object]], *, refused_by: str | None = None
+) -> Outcome:
     """What `call` did, in the matrices' words.
 
-    Only authorization answers are translated. Anything else - a validation
-    refusal, a conflict, an unexpected status - propagates or fails, because a
-    case that ends there did not reach the decision it claims to pin.
+    Authorization answers are translated as they are. A validation refusal
+    (`invalid_input`) or a conflict (`conflict`) is translated only when the case
+    names the rule it expects to hit through `refused_by`, and that text appears in
+    the error's message or details (or, over HTTP, in the response body). The guard
+    exists because either answer can come from an unrelated cause - a malformed
+    fixture, a name already taken by the setup - and a case ending there did not
+    reach the decision it claims to pin; without a match the error propagates or
+    the assertion fails. `refused_by` is ignored when the call refused nothing or
+    refused with an authorization error. Any other error propagates.
     """
     try:
         result = await call()
@@ -80,10 +111,18 @@ async def outcome(call: Callable[[], Awaitable[object]]) -> Outcome:
         return "authorization_error"
     except AuthenticationError:
         return "principal_revoked"
+    except BadRequestError as exc:
+        if not _names(_refusal_text(exc), refused_by):
+            raise
+        return "invalid_input"
+    except AlreadyExistsError as exc:
+        if not _names(_refusal_text(exc), refused_by):
+            raise
+        return "conflict"
     if result is FILTERED_OUT:
         return "filtered_out"
     if isinstance(result, httpx.Response):
-        return _from_status(result)
+        return _from_status(result, refused_by)
     return "allowed"
 
 
@@ -96,15 +135,29 @@ _ANSWERS: dict[tuple[int, str], Outcome] = {
     (404, "NOT_FOUND"): "not_found",
 }
 
+# Answers that are an outcome only when the case names the rule behind them; see `outcome`.
+_GUARDED_ANSWERS: dict[tuple[int, str], Outcome] = {
+    (400, "BAD_REQUEST"): "invalid_input",
+    (409, "ALREADY_EXISTS"): "conflict",
+}
 
-def _from_status(response: httpx.Response) -> Outcome:
+
+def _from_status(response: httpx.Response, refused_by: str | None = None) -> Outcome:
     if response.is_success:
         return "allowed"
     try:
         code = response.json()["error"]["code"]
     except ValueError, KeyError, TypeError:
         code = None
-    answer = _ANSWERS.get((response.status_code, code)) if isinstance(code, str) else None
+    key = (response.status_code, code) if isinstance(code, str) else None
+    answer = _ANSWERS.get(key) if key else None
+    if (
+        answer is None
+        and key is not None
+        and key in _GUARDED_ANSWERS
+        and _names(response.text, refused_by)
+    ):
+        answer = _GUARDED_ANSWERS[key]
     if answer is None:
         raise AssertionError(
             f"{response.request.method} {response.request.url.path} answered "
@@ -177,7 +230,7 @@ class World:
     users: dict[str, User]
     keys: dict[str, str] = field(default_factory=dict)
     model_profile_a: ModelProfile | None = None
-    # Every principal a case acted as, through `ctx`, `call` or `as_user`; the
+    # Every principal a case acted as, through `ctx`, `call`, `present` or `as_user`; the
     # matrix check compares it with the case's principal. Owners of rows and
     # grantees are not actors and are not recorded.
     acted_as: set[str] = field(default_factory=set)
@@ -205,6 +258,15 @@ class World:
             raise ValueError(f"{principal} has no session context; reach it through call()")
         self.acted_as.add(principal)
         return await session_context(self.db, self.users[principal], self.org(seat.org))
+
+    async def setup_ctx(self, principal: str) -> AuthContext:
+        """`principal`'s session context for building a case's rows; not recorded in `acted_as`.
+
+        A person added to `users` by a case (a mid-run principal) sits in org A.
+        """
+        seat = SEATS.get(principal)
+        organization = self.org(seat.org) if seat and seat.org else self.org_a
+        return await session_context(self.db, self.user(principal), organization)
 
     async def call(
         self,
@@ -235,10 +297,128 @@ class World:
             headers["Authorization"] = f"Bearer {token}"
             if org is not None:
                 headers["X-Organization-Id"] = str(self.org(org).id)
+        return await self._request(method, path, headers, json)
+
+    async def present(
+        self,
+        principal: str,
+        token: str,
+        method: str,
+        path: str,
+        *,
+        json: object | None = None,
+        org: Literal["A", "B"] | None = "A",
+    ) -> httpx.Response:
+        """One request through the real app with a credential the world does not hold.
+
+        An internal key, an impersonation token or a key minted for one case;
+        `principal` is who the case says presents it. It runs in a task of its own,
+        so the impersonation and key context the auth dependency sets stays with
+        that request instead of leaking into the test.
+        """
+        self.acted_as.add(principal)
+        headers = {"Authorization": f"Bearer {token}"}
+        if org is not None:
+            headers["X-Organization-Id"] = str(self.org(org).id)
+        return await asyncio.create_task(self._request(method, path, headers, json))
+
+    async def _request(
+        self, method: str, path: str, headers: dict[str, str], json: object | None
+    ) -> httpx.Response:
         async with self._http() as http:
             return await http.request(
                 method, f"{settings.API_V1_STR}{path}", headers=headers, json=json
             )
+
+    async def impersonate(
+        self, *, admin: str = "P-APP-ADMIN-NON-MEMBER", target: str = "P-MEMBER"
+    ) -> str:
+        """Open `admin`'s impersonation of `target`, as the admin console does; its access token.
+
+        Starting is setup, acting under the token is the case, so no actor is recorded.
+        """
+        started = await ImpersonationService(self.db).start(
+            admin=self.users[admin],
+            target_id=self.users[target].id,
+            ip_address=None,
+            user_agent=None,
+        )
+        return started.access_token
+
+    async def run_key(
+        self,
+        principal: str = "P-MEMBER",
+        *,
+        agent_id: uuid.UUID | None = None,
+        run_id: uuid.UUID | None = None,
+        reporting_only: bool = False,
+    ) -> str:
+        """The credential a run of `principal`'s is lent for its platform tools (P-KEY-INTERNAL).
+
+        Minted by `ApiKeyService.issue_for_run` over their session context, as the
+        runner mints it. `run_id` defaults to a fresh one.
+        """
+        raw = await ApiKeyService(self.db).issue_for_run(
+            await self.setup_ctx(principal),
+            agent_id=agent_id,
+            run_id=run_id or uuid.uuid4(),
+            reporting_only=reporting_only,
+        )
+        assert raw is not None
+        return raw
+
+    async def set_role(self, principal: str, role: OrgRoleName) -> None:
+        """P-OWNER changes `principal`'s role in org A through `MemberService.change_role`."""
+        await MemberService(self.db).change_role(
+            self.org_a.id, self.users[principal].id, role.value, self.users["P-OWNER"].id
+        )
+
+    async def remove(self, principal: str) -> None:
+        """P-OWNER removes `principal` from org A through `MemberService.remove`."""
+        await MemberService(self.db).remove(
+            self.org_a.id, self.users[principal].id, self.users["P-OWNER"].id
+        )
+
+    async def parked(
+        self, person: str, kind: Literal["platform", "deployment", "ordinary"]
+    ) -> ToolApproval:
+        """A pending call on a web run `person` started in org A, as the runner parks it.
+
+        Written by `ApprovalService.request` for a run in `awaiting_approval`.
+        `platform` and `deployment` are platform calls that always ask, as the
+        platform binding marks them; `ordinary` is a gated tool of no special kind.
+        """
+        agent = await self.agent(person, Visibility.PRIVATE)
+        approval_id = uuid.uuid4()
+        run = AgentRun(
+            id=uuid.uuid4(),
+            organization_id=self.org_a.id,
+            agent_id=agent.id,
+            agent_version_id=agent.current_version_id,
+            user_id=self.users[person].id,
+            status=RunStatus.AWAITING_APPROVAL.value,
+            surface=RunSurface.WEB.value,
+            started_at=datetime.now(UTC),
+            paused_state={"tool_call_ids": {str(approval_id): f"call-{approval_id.hex[:8]}"}},
+        )
+        self.db.add(run)
+        await self.db.flush()
+        tool_id = {
+            "platform": "agenticos_publish_agent",
+            "deployment": "agenticos_change_deployment",
+            "ordinary": "send_email",
+        }[kind]
+        tool_args = {"to": "customer@example.com"} if kind == "ordinary" else {"agent_id": "x"}
+        return await ApprovalService(self.db).request(
+            approval_id=approval_id,
+            organization_id=self.org_a.id,
+            run_id=run.id,
+            agent_id=agent.id,
+            tool_id=tool_id,
+            tool_args=tool_args,
+            always_asks=kind != "ordinary",
+            platform_call=kind != "ordinary",
+        )
 
     @asynccontextmanager
     async def _http(self) -> AsyncGenerator[AsyncClient]:

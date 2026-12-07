@@ -59,12 +59,11 @@ from app.schemas.agent_trigger import TriggerCreate, TriggerUpdate
 from app.services import memory as memory_store
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
-from app.services.member import MemberService
 from app.services.routine_authority import RoutineAuthority
 from app.services.routine_sources import read_policy
 from app.worker.jobs import FireTrigger
 from tests.integration import authz_matrix
-from tests.integration.authz_world import Outcome, World, outcome, session_context
+from tests.integration.authz_world import Outcome, World, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -73,11 +72,6 @@ PRIVATE, ORG = Visibility.PRIVATE, Visibility.ORG
 
 MATRIX = authz_matrix.load("routines")
 SETUPS, case = authz_matrix.registry()
-
-
-async def _creator_ctx(w: World, creator: str) -> AuthContext:
-    """`creator`'s console session in org A, for making a row; not recorded as an actor."""
-    return await session_context(w.db, w.users[creator], w.org_a)
 
 
 async def _routine(
@@ -101,7 +95,7 @@ async def _routine(
         data = TriggerCreate(
             prompt="Summarise the week", interval_seconds=3600, runs_as_creator=runs_as_creator
         )
-    ctx = await _creator_ctx(w, creator)
+    ctx = await w.setup_ctx(creator)
     return await AgentTriggerService(w.db).create(ctx, agent.id, data)
 
 
@@ -574,9 +568,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", ORG)
     trigger = await _routine(w, "P-BUILDER", agent)
     payload = _queued(trigger)
-    await MemberService(w.db).change_role(
-        w.org_a.id, w.users["P-BUILDER"].id, OrgRoleName.VIEWER.value, w.users["P-OWNER"].id
-    )
+    await w.set_role("P-BUILDER", OrgRoleName.VIEWER)
     answer, _ = await _fire(w, "P-DEMOTED-MIDRUN", payload)
     return answer
 
@@ -587,9 +579,7 @@ async def _(w: World) -> Outcome:
     trigger = await _routine(w, "P-BUILDER", agent)
     authority = await _captured(w, await _fired_run(w, "P-DEMOTED-MIDRUN", trigger))
     # Demoted to a role that still runs the agent: the role changed all the same.
-    await MemberService(w.db).change_role(
-        w.org_a.id, w.users["P-BUILDER"].id, OrgRoleName.MEMBER.value, w.users["P-OWNER"].id
-    )
+    await w.set_role("P-BUILDER", OrgRoleName.MEMBER)
     return await outcome(lambda: authority.check_in(w.db, agent.id))
 
 
@@ -598,7 +588,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", ORG)
     trigger = await _routine(w, "P-MEMBER", agent)
     payload = _queued(trigger)
-    await MemberService(w.db).remove(w.org_a.id, w.users["P-MEMBER"].id, w.users["P-OWNER"].id)
+    await w.remove("P-MEMBER")
     answer, _ = await _fire(w, "P-REMOVED-MIDRUN", payload)
     return answer
 
@@ -608,7 +598,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", ORG)
     trigger = await _routine(w, "P-MEMBER", agent)
     authority = await _captured(w, await _fired_run(w, "P-REMOVED-MIDRUN", trigger))
-    await MemberService(w.db).remove(w.org_a.id, w.users["P-MEMBER"].id, w.users["P-OWNER"].id)
+    await w.remove("P-MEMBER")
     return await outcome(lambda: authority.check_in(w.db, agent.id))
 
 

@@ -53,11 +53,11 @@ entries:
   - id: P-DEMOTED-MIDRUN
     description: "A builder who starts long-running work and is then demoted"
     setup: "Starts as builder; role lowered after the run, routine or workflow starts: to viewer, unless the case's resource names another role (e.g. member, which keeps agents:run)"
-    fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a builder in org A, run started via WorkflowExecutionService.start, then MemberService.change_role to viewer by P-OWNER); tests/integration/test_authz_matrix_routines.py (routine created by P-BUILDER, then MemberService.change_role by P-OWNER before the fire or after RoutineAuthority.capture)"
+    fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a builder in org A, run started via WorkflowExecutionService.start, then authz_world.World.set_role to viewer, through MemberService.change_role by P-OWNER); tests/integration/test_authz_matrix_routines.py (routine created by P-BUILDER, then World.set_role before the fire or after RoutineAuthority.capture)"
   - id: P-REMOVED-MIDRUN
     description: "A member who starts long-running work and is then removed from the org"
     setup: "Starts as member; membership removed after the run, routine or workflow starts"
-    fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a member in org A, run started via WorkflowExecutionService.start, then MemberService.remove by P-OWNER); tests/integration/test_authz_matrix_routines.py (routine created by P-MEMBER, then MemberService.remove by P-OWNER after the fire is queued or after RoutineAuthority.capture)"
+    fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a member in org A, run started via WorkflowExecutionService.start, then authz_world.World.remove, through MemberService.remove by P-OWNER); tests/integration/test_authz_matrix_routines.py (routine created by P-MEMBER, then World.remove after the fire is queued or after RoutineAuthority.capture)"
   - id: P-KEY-FULL
     description: "P-MEMBER acting through their own API key with every scope their role allows"
     setup: "API key issued by P-MEMBER with the console's full_access preset: every grantable permission the role holds, except personal:consent and mcp:personal_use"
@@ -69,15 +69,15 @@ entries:
   - id: P-KEY-APP-ADMIN
     description: "P-APP-ADMIN-MEMBER acting through their own API key"
     setup: "Key issued by the app admin member (Viewer role) through ApiKeyService.create; not an OAuth grant, so no deployment:admin"
-    fixture: "test_authz_matrix_api_keys._issue + _present: ApiKeyService.create over P-APP-ADMIN-MEMBER's session context, presented over HTTP"
+    fixture: "authz_world.World.setup_ctx (P-APP-ADMIN-MEMBER's session context) + test_authz_matrix_api_keys._issue (ApiKeyService.create), presented over HTTP with authz_world.World.present"
   - id: P-KEY-INTERNAL
     description: "The internal key an agent run uses for platform calls on P-MEMBER's behalf"
     setup: "key_internal = true, source_run_id set, issued for P-MEMBER"
-    fixture: "ApiKeyService.issue_for_run over P-MEMBER's session context (authz_world.session_context), presented as a Bearer key: tests/integration/test_authz_matrix_api_keys.py _run_key, tests/integration/test_authz_matrix_approvals.py _internal_key"
+    fixture: "authz_world.World.run_key (ApiKeyService.issue_for_run over P-MEMBER's session context), presented as a Bearer key with authz_world.World.present: tests/integration/test_authz_matrix_api_keys.py, tests/integration/test_authz_matrix_approvals.py"
   - id: P-IMPERSONATED
     description: "P-APP-ADMIN-NON-MEMBER impersonating P-MEMBER"
     setup: "Impersonation session; current_impersonator() returns the app admin"
-    fixture: "ImpersonationService.start (admin P-APP-ADMIN-NON-MEMBER, target P-MEMBER), its token through the real app with X-Organization-Id org A: tests/integration/test_authz_matrix_impersonation.py _impersonate/_as_impersonated/_impersonated_ctx, also test_authz_matrix_api_keys.py _impersonated and test_authz_matrix_approvals.py _impersonation_token"
+    fixture: "authz_world.World.impersonate (ImpersonationService.start, admin P-APP-ADMIN-NON-MEMBER, target P-MEMBER) + World.present (the token through the real app with X-Organization-Id org A): tests/integration/test_authz_matrix_impersonation.py _as_impersonated/_impersonated_ctx, test_authz_matrix_api_keys.py and test_authz_matrix_approvals.py"
   - id: P-ROUTINE-CREATOR
     description: "A routine or trigger that fires with its creator's authority"
     setup: "Routine created through AgentTriggerService.create, by P-MEMBER unless the case's resource names another creator (e.g. P-APP-ADMIN-MEMBER); fired_as_creator = schedule or event"
@@ -89,7 +89,7 @@ entries:
   - id: P-PUBLISHER-DEPARTED
     description: "A public widget whose publisher has left the organization"
     setup: "As P-PUBLISHER, then the publisher's membership is removed"
-    fixture: "tests/integration/test_authz_matrix_channels_widgets.py: as P-PUBLISHER, after MemberService.remove of the publisher by P-OWNER (_depart)"
+    fixture: "tests/integration/test_authz_matrix_channels_widgets.py: as P-PUBLISHER, after authz_world.World.remove of the publisher (MemberService.remove by P-OWNER)"
   - id: P-CHANNEL-IDENTITY
     description: "A chat-channel account (Slack, Telegram ...) linked to P-MEMBER"
     setup: "channel_identity_id set; linked to P-MEMBER"

@@ -47,9 +47,8 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.channel_link import ChannelLinkService
 from app.services.channels.base import IncomingMessage
 from app.services.channels.mentions import ChannelAgentRouter
-from app.services.member import MemberService
 from tests.integration import authz_matrix
-from tests.integration.authz_world import SEATS, Outcome, World, outcome, session_context
+from tests.integration.authz_world import Outcome, World, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -59,13 +58,6 @@ PLATFORM = "slack"
 
 MATRIX = authz_matrix.load("channels_widgets")
 SETUPS, case = authz_matrix.registry()
-
-
-async def _setup_ctx(w: World, principal: str) -> AuthContext:
-    """`principal`'s session context for building a case's rows, not recorded as its actor."""
-    seat = SEATS[principal]
-    assert seat.org is not None
-    return await session_context(w.db, w.users[principal], w.org(seat.org))
 
 
 async def _publish_embed(
@@ -87,17 +79,10 @@ async def _widget(
     w: World, publisher: str, agent: Agent, kind: Literal["widget", "page"] = "widget"
 ) -> AgentEmbed:
     """The row of a widget or hosted page `publisher` published, as a setup step."""
-    created = await _publish_embed(w, await _setup_ctx(w, publisher), agent, kind)
+    created = await _publish_embed(w, await w.setup_ctx(publisher), agent, kind)
     row = await agent_embed_repo.get(w.db, created.id, organization_id=agent.organization_id)
     assert row is not None
     return row
-
-
-async def _depart(w: World, principal: str) -> None:
-    """Remove `principal` from org A as its owner does in the console."""
-    await MemberService(w.db).remove(
-        w.org_a.id, w.users[principal].id, requester_id=w.users["P-OWNER"].id
-    )
 
 
 async def _publisher_ctx(w: World, principal: str, embed: AgentEmbed) -> AuthContext:
@@ -126,7 +111,7 @@ async def _bot(w: World) -> ChannelBot:
 async def _bind(w: World, binder: str, agent: Agent, bot: ChannelBot) -> None:
     """Bind `agent` to `bot` through the Builder's own service, as `binder`."""
     await AgentExposureService(w.db).create(
-        await _setup_ctx(w, binder), agent.id, ExposureCreate(channel_bot_id=bot.id)
+        await w.setup_ctx(binder), agent.id, ExposureCreate(channel_bot_id=bot.id)
     )
 
 
@@ -330,7 +315,7 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     agent = await w.agent("P-BUILDER", PRIVATE)
     embed = await _widget(w, "P-BUILDER", agent)
-    await _depart(w, "P-BUILDER")
+    await w.remove("P-BUILDER")
     return await _widget_turn(w, "P-PUBLISHER-DEPARTED", embed)
 
 
@@ -338,7 +323,7 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", ORG)
     page = await _widget(w, "P-BUILDER", agent, kind="page")
-    await _depart(w, "P-BUILDER")
+    await w.remove("P-BUILDER")
     return await _widget_turn(w, "P-PUBLISHER-DEPARTED", page)
 
 
@@ -347,7 +332,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", PRIVATE)
     await w.grant(AGENT, agent.id, "P-BUILDER", GrantLevel.EDIT)
     embed = await _widget(w, "P-BUILDER", agent)
-    await _depart(w, "P-BUILDER")
+    await w.remove("P-BUILDER")
     return await _widget_turn(w, "P-PUBLISHER-DEPARTED", embed)
 
 
@@ -356,7 +341,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", PRIVATE)
     await w.group_grant(AGENT, agent.id, ["P-BUILDER"], GrantLevel.EDIT)
     embed = await _widget(w, "P-BUILDER", agent)
-    await _depart(w, "P-BUILDER")
+    await w.remove("P-BUILDER")
     return await _widget_turn(w, "P-PUBLISHER-DEPARTED", embed)
 
 
@@ -408,7 +393,7 @@ async def _(w: World) -> Outcome:
     theirs = await w.agent("P-OWNER", PRIVATE)
     bot = await _bot(w)
     exposure = await AgentExposureService(w.db).create(
-        await _setup_ctx(w, "P-OWNER"), theirs.id, ExposureCreate(channel_bot_id=bot.id)
+        await w.setup_ctx("P-OWNER"), theirs.id, ExposureCreate(channel_bot_id=bot.id)
     )
     mine = await w.agent("P-BUILDER", PRIVATE)
     ctx = await w.ctx("P-BUILDER")
@@ -507,7 +492,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-BUILDER", PRIVATE)
     bot = await _bot(w)
     await _bind(w, "P-BUILDER", agent, bot)
-    await _depart(w, "P-BUILDER")
+    await w.remove("P-BUILDER")
     return await _channel_turn(w, "P-CHANNEL-UNLINKED", bot, await _unlinked(w), room=True)
 
 
@@ -517,7 +502,7 @@ async def _(w: World) -> Outcome:
     bot = await _bot(w)
     await _bind(w, "P-BUILDER", agent, bot)
     identity = await _linked(w, bot, "P-MEMBER")
-    await _depart(w, "P-MEMBER")
+    await w.remove("P-MEMBER")
     seen: list[AuthContext] = []
     got = await _channel_turn(w, "P-CHANNEL-IDENTITY", bot, identity, room=True, seen=seen)
     assert identity.user_id == w.users["P-MEMBER"].id, "removal leaves the link in place"
@@ -533,7 +518,7 @@ async def _(w: World) -> Outcome:
     bot = await _bot(w)
     await _bind(w, "P-OWNER", agent, bot)
     identity = await _linked(w, bot, "P-MEMBER")
-    await _depart(w, "P-MEMBER")
+    await w.remove("P-MEMBER")
     return await _channel_turn(w, "P-CHANNEL-IDENTITY", bot, identity, room=False)
 
 

@@ -38,7 +38,6 @@ from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import NodeRun, WorkflowRun, WorkflowRunMode
 from app.schemas.workflow import WorkflowPublish, WorkflowUpdate
-from app.services.member import MemberService
 from app.services.workflow_execution import WorkflowExecutionService, dispatcher
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 from app.services.workflow_registry import WorkflowRegistryService
@@ -46,11 +45,9 @@ from app.workflows.graph.model import Edge, NodeInstance, NodePosition, Workflow
 from tests.integration import authz_matrix
 from tests.integration.authz_world import (
     FILTERED_OUT,
-    SEATS,
     Outcome,
     World,
     outcome,
-    session_context,
 )
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -126,21 +123,14 @@ async def _workflow(
     return row
 
 
-async def _setup_context(w: World, principal: str) -> AuthContext:
-    """A context for building rows as someone who is not the case's actor; not recorded."""
-    seat = SEATS[principal]
-    assert seat.org is not None
-    return await session_context(w.db, w.users[principal], w.org(seat.org))
-
-
 async def _run_started_by(w: World, principal: str, workflow: Workflow) -> UUID:
     """A real run of `workflow`, admitted for `principal`, who is not the case's actor."""
-    ctx = await _setup_context(w, principal)
+    ctx = await w.setup_ctx(principal)
     run = await WorkflowExecutionService(w.db).start(ctx, workflow.id)
     return run.id
 
 
-async def _midrun_principal(w: World, principal: str, role: OrgRoleName) -> User:
+async def _midrun_principal(w: World, principal: str, role: OrgRoleName) -> None:
     """The person behind P-DEMOTED-MIDRUN or P-REMOVED-MIDRUN: a fresh org A account."""
     user = User(
         id=uuid.uuid4(),
@@ -153,25 +143,12 @@ async def _midrun_principal(w: World, principal: str, role: OrgRoleName) -> User
     w.db.add(OrganizationMember(organization_id=w.org_a.id, user_id=user.id, role=role.value))
     await w.db.flush()
     w.users[principal] = user
-    return user
 
 
 async def _midrun_context(w: World, principal: str) -> AuthContext:
     """The mid-run principal's session context, from the console's own dependencies."""
     w.acted_as.add(principal)
-    return await session_context(w.db, w.users[principal], w.org_a)
-
-
-async def _demote(w: World, user: User, role: OrgRoleName) -> None:
-    """The org A owner changes `user`'s role, through the members service."""
-    await MemberService(w.db).change_role(
-        w.org_a.id, user.id, role.value, requester_id=w.users["P-OWNER"].id
-    )
-
-
-async def _remove(w: World, user: User) -> None:
-    """The org A owner removes `user` from the organization, through the members service."""
-    await MemberService(w.db).remove(w.org_a.id, user.id, requester_id=w.users["P-OWNER"].id)
+    return await w.setup_ctx(principal)
 
 
 async def _ask(call: Callable[[], Awaitable[object]]) -> Outcome:
@@ -488,33 +465,33 @@ async def _(w: World) -> Outcome:
 
 @case("M-WF-028")
 async def _(w: World) -> Outcome:
-    user = await _midrun_principal(w, "P-DEMOTED-MIDRUN", OrgRoleName.BUILDER)
+    await _midrun_principal(w, "P-DEMOTED-MIDRUN", OrgRoleName.BUILDER)
     workflow = await _workflow(w, "P-OWNER", ORG, steps=2)
     ctx = await _midrun_context(w, "P-DEMOTED-MIDRUN")
     run = await WorkflowExecutionService(w.db).start(ctx, workflow.id)
     second = await _run_one_step(w, run.id, await _entry_node_run(w, run.id))
-    await _demote(w, user, OrgRoleName.VIEWER)
+    await w.set_role("P-DEMOTED-MIDRUN", OrgRoleName.VIEWER)
     return await _dispatched(w, run.id, second)
 
 
 @case("M-WF-029")
 async def _(w: World) -> Outcome:
-    user = await _midrun_principal(w, "P-REMOVED-MIDRUN", OrgRoleName.MEMBER)
+    await _midrun_principal(w, "P-REMOVED-MIDRUN", OrgRoleName.MEMBER)
     workflow = await _workflow(w, "P-OWNER", ORG, steps=2)
     ctx = await _midrun_context(w, "P-REMOVED-MIDRUN")
     run = await WorkflowExecutionService(w.db).start(ctx, workflow.id)
     second = await _run_one_step(w, run.id, await _entry_node_run(w, run.id))
-    await _remove(w, user)
+    await w.remove("P-REMOVED-MIDRUN")
     return await _dispatched(w, run.id, second)
 
 
 @case("M-WF-030")
 async def _(w: World) -> Outcome:
-    user = await _midrun_principal(w, "P-DEMOTED-MIDRUN", OrgRoleName.BUILDER)
+    await _midrun_principal(w, "P-DEMOTED-MIDRUN", OrgRoleName.BUILDER)
     workflow = await _workflow(w, "P-OWNER", ORG)
     service = WorkflowExecutionService(w.db)
     run = await service.start(await _midrun_context(w, "P-DEMOTED-MIDRUN"), workflow.id)
-    await _demote(w, user, OrgRoleName.VIEWER)
+    await w.set_role("P-DEMOTED-MIDRUN", OrgRoleName.VIEWER)
     # The console's next request is a new one: its context is built again, as a viewer.
     ctx = await _midrun_context(w, "P-DEMOTED-MIDRUN")
     return await _ask(lambda: service.cancel(ctx, run.id))
