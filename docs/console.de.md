@@ -1,5 +1,5 @@
 ---
-source_sha: "ca7f9e5dc0e1"
+source_sha: "b6b6cfba0979"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -981,6 +981,46 @@ ausstehende Aufrufe, ohne das Modell fortzusetzen, und erhält die bereits erfas
 Kosten. Sie können eigene Läufe stoppen; Genehmigungsberechtigte können außerdem Läufe
 stoppen, die auf eine Genehmigung warten. Verhindert ein vorübergehender Fehler das
 Stoppen, bleibt die Karte für einen erneuten Versuch verfügbar.
+
+### Was eine Antwort zeigen kann { #answer-rendering }
+
+Eine Antwort ist Markdown, und einige seiner Elemente werden gezeichnet statt
+ausgegeben:
+
+- **Diagramme.** Ein Codeblock `mermaid` wird zum Diagramm. Auf einem schmalen
+  Bildschirm behält er eine lesbare Größe und scrollt seitlich.
+- **Formeln.** `$$ ... $$` wird als abgesetzte Formel gesetzt. Ein einzelnes `$` bleibt
+  Text, damit Preise Preise bleiben.
+- **Änderungen.** Ein Block `diff` zeigt entfernte Zeilen rot und hinzugefügte grün,
+  wie ein Änderungsentwurf.
+- **Tabellen** sortieren nach der angeklickten Spaltenüberschrift: aufsteigend,
+  absteigend, dann wieder in der Reihenfolge, in der der Agent sie geschrieben hat.
+- **Quellenangaben.** Beim Überfahren einer Quellennummer erscheint eine Vorschau der
+  Quelle; ein Klick öffnet **Quellen** an dieser Stelle. Auf dem Telefon öffnet ein
+  Tippen **Quellen** direkt.
+
+Ein Agent kann auch einen **Block** schreiben: einen mit `block` beschrifteten Codeblock,
+dessen Inhalt JSON mit einem `type` ist. Die Typen sind `callout` (Hinweis, Tipp oder
+Warnung), `metrics` (einige Kennzahlen mit ihrer Veränderung), `comparison` (Optionen
+nebeneinander, auf dem Telefon untereinander), `steps`, `timeline`, `choice` (Optionen
+zur Auswahl, gesendet als nächste Nachricht) und `link` (eine Ressource mit einigen
+Fakten). Quellennummern funktionieren auch in Blöcken. Ein Block, der sich nicht lesen
+lässt, wird als Code angezeigt, sodass ein fehlerhafter Block nie verloren geht.
+
+```block
+{"type": "metrics", "items": [{"label": "Renewal", "value": "$53,760", "delta": "+12%"}]}
+```
+
+Agenten kennen Blöcke standardmäßig nicht: Erwähnen Sie sie in den Anweisungen eines
+Agenten, wenn seine Antworten sie verwenden sollen. Kanäle wie Slack erhalten den Block
+so, wie er geschrieben wurde.
+
+**Antwortlayouts (Vorschau).** Mit `?variant=` in der Chat-Adresse erscheinen dieselben
+Antworten in einem anderen Layout, das für den Rest der Browsersitzung gilt: `inline`
+(Standard), `cards` (Blöcke in eigenen Rahmen), `brief` (zuerst das Ergebnis, Details und
+Quellen in Tabs) und `document` (eine lange Antwort öffnet sich auf breiten Bildschirmen
+als Dokument neben dem Chat). Sie dienen dem Vergleich der Layouts, bevor eines zum
+Standard wird.
 
 ### Diktieren { #dictation }
 

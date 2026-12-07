@@ -1,5 +1,5 @@
 ---
-source_sha: "ca7f9e5dc0e1"
+source_sha: "b6b6cfba0979"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -926,6 +926,45 @@ oczekujące wywołania bez wznawiania modelu i zachowuje zapisany koszt. Możesz
 własne uruchomienie; osoby uprawnione do zatwierdzania mogą też zatrzymać uruchomienie
 oczekujące na zatwierdzenie. Jeśli tymczasowy błąd uniemożliwi zatrzymanie, karta
 pozostaje dostępna do ponownej próby.
+
+### Co może pokazać odpowiedź { #answer-rendering }
+
+Odpowiedź to Markdown, a kilka jego elementów jest rysowanych, a nie wypisywanych:
+
+- **Diagramy.** Blok kodu `mermaid` staje się diagramem. Na wąskim ekranie zachowuje
+  czytelny rozmiar i przewija się w bok.
+- **Wzory.** `$$ ... $$` jest składane jako wzór. Pojedynczy `$` zostaje tekstem, więc
+  ceny pozostają cenami.
+- **Zmiany.** Blok `diff` pokazuje usunięte wiersze na czerwono, a dodane na zielono,
+  jak w poprawkach do umowy.
+- **Tabele** sortują się po klikniętym nagłówku kolumny: rosnąco, malejąco, a potem w
+  kolejności, w jakiej napisał je agent.
+- **Cytowania.** Najechanie na numer cytowania pokazuje podgląd źródła, a kliknięcie
+  otwiera **Źródła** na tym fragmencie. Na telefonie dotknięcie od razu otwiera
+  **Źródła**.
+
+Agent może też napisać **blok**: blok kodu oznaczony `block`, którego treścią jest JSON
+z polem `type`. Typy to `callout` (uwaga, wskazówka lub ostrzeżenie), `metrics` (kilka
+kluczowych liczb ze zmianą), `comparison` (opcje obok siebie, na telefonie jedna pod
+drugą), `steps`, `timeline`, `choice` (opcje do wyboru, wysyłane jako następna
+wiadomość) i `link` (zasób z kilkoma faktami). Numery cytowań działają także w blokach.
+Blok, którego nie da się odczytać, jest pokazywany jako kod, więc błędny blok nigdy nie
+znika.
+
+```block
+{"type": "metrics", "items": [{"label": "Renewal", "value": "$53,760", "delta": "+12%"}]}
+```
+
+Agenci domyślnie nie wiedzą o blokach: napisz o nich w instrukcjach agenta, jeśli jego
+odpowiedzi mają z nich korzystać. Kanały takie jak Slack dostają blok w postaci, w jakiej
+został napisany.
+
+**Układy odpowiedzi (podgląd).** Dopisanie `?variant=` do adresu czatu pokazuje te same
+odpowiedzi w innym układzie, zapamiętanym do końca sesji przeglądarki: `inline`
+(domyślny), `cards` (bloki we własnych ramkach), `brief` (najpierw werdykt, szczegóły i
+źródła w zakładkach) i `document` (długa odpowiedź otwiera się obok czatu jako dokument,
+na szerokich ekranach). Służą do porównania układów, zanim jeden z nich stanie się
+domyślny.
 
 ### Dyktowanie { #dictation }
 

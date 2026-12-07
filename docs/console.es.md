@@ -1,5 +1,5 @@
 ---
-source_sha: "ca7f9e5dc0e1"
+source_sha: "b6b6cfba0979"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -968,6 +968,46 @@ pendientes sin reanudar el modelo y conserva el coste registrado. Puedes detener
 propias ejecuciones; quienes pueden aprobar también pueden detener una ejecución
 pendiente de aprobación. Si un error temporal impide detenerla, la tarjeta sigue
 disponible para volver a intentarlo.
+
+### Lo que puede mostrar una respuesta { #answer-rendering }
+
+Una respuesta es Markdown, y algunos de sus elementos se dibujan en lugar de
+imprimirse:
+
+- **Diagramas.** Un bloque de código `mermaid` se convierte en un diagrama. En una
+  pantalla estrecha conserva un tamaño legible y se desplaza en horizontal.
+- **Fórmulas.** `$$ ... $$` se compone como fórmula destacada. Un `$` suelto sigue
+  siendo texto, de modo que los precios se leen como precios.
+- **Cambios.** Un bloque `diff` muestra las líneas eliminadas en rojo y las añadidas en
+  verde, como un control de cambios.
+- **Las tablas** se ordenan por el encabezado de columna que pulses: ascendente,
+  descendente y de nuevo en el orden en que las escribió el agente.
+- **Citas.** Al pasar el puntero sobre un número de cita se ve una vista previa de la
+  fuente; al hacer clic se abre **Fuentes** en ese fragmento. En un teléfono, tocarlo
+  abre **Fuentes** directamente.
+
+Un agente también puede escribir un **bloque**: un bloque de código etiquetado `block`
+cuyo contenido es JSON con un `type`. Los tipos son `callout` (nota, consejo o
+advertencia), `metrics` (unas pocas cifras clave con su variación), `comparison`
+(opciones lado a lado, apiladas en un teléfono), `steps`, `timeline`, `choice` (opciones
+entre las que elegir, enviadas como el siguiente mensaje) y `link` (un recurso con
+algunos datos). Los números de cita funcionan dentro de los bloques. Un bloque que no se
+puede leer se muestra como el código que es, así que uno mal formado nunca se pierde.
+
+```block
+{"type": "metrics", "items": [{"label": "Renewal", "value": "$53,760", "delta": "+12%"}]}
+```
+
+Los agentes no conocen los bloques por defecto: menciónalos en las instrucciones de un
+agente cuando sus respuestas deban usarlos. Canales como Slack reciben el bloque tal como
+se escribió.
+
+**Diseños de respuesta (vista previa).** Añadir `?variant=` a la dirección de un chat
+muestra las mismas respuestas en otro diseño, que se mantiene durante el resto de la
+sesión del navegador: `inline` (el predeterminado), `cards` (bloques en sus propios
+marcos), `brief` (primero la conclusión, con los detalles y las fuentes en pestañas) y
+`document` (una respuesta larga se abre junto al chat como documento, en pantallas
+anchas). Sirven para comparar diseños antes de que uno pase a ser el predeterminado.
 
 ### Dictado { #dictation }
 

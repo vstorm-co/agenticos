@@ -910,6 +910,43 @@ asking the model to continue and preserves the cost already recorded. You can st
 own run; approval deciders can also stop a run awaiting approval. If a temporary error
 prevents stopping, the card stays available for retry.
 
+### What an answer can show { #answer-rendering }
+
+An answer is Markdown, and a few kinds of it are drawn rather than printed:
+
+- **Diagrams.** A fenced `mermaid` block becomes a diagram. On a narrow screen it
+  keeps a readable size and scrolls sideways.
+- **Math.** `$$ ... $$` is set as display math. A single `$` stays text, so prices
+  read as prices.
+- **Changes.** A fenced `diff` block shows removed lines in red and added lines in
+  green, like a redline.
+- **Tables** sort by the column header you click: ascending, descending, then back to
+  the order the agent wrote.
+- **Citations.** Hovering a citation number previews its source; clicking it opens
+  **Sources** at that passage. On a phone a tap opens **Sources** directly.
+
+An agent can also write a **block**: a fenced code block labelled `block` whose body is
+JSON with a `type`. The types are `callout` (a note, tip or warning), `metrics` (a few
+headline numbers with their change), `comparison` (options side by side, stacked on a
+phone), `steps`, `timeline`, `choice` (options the reader picks from, sent as their
+next message) and `link` (a resource with a few facts). Citation numbers work inside
+blocks. A block that does not parse is shown as the code it is, so a malformed one is
+never lost.
+
+```block
+{"type": "metrics", "items": [{"label": "Renewal", "value": "$53,760", "delta": "+12%"}]}
+```
+
+Agents are not told about blocks by default: say so in an agent's instructions when
+its answers should use them. Channels such as Slack receive the block as written.
+
+**Answer layouts (preview).** Adding `?variant=` to a chat address shows the same
+answers in another layout, kept for the rest of the browser session: `inline`
+(the default), `cards` (blocks in their own frames), `brief` (the verdict first, with
+the details and sources in tabs) and `document` (a long answer opens beside the chat
+as a document, on wide screens). These are for comparing layouts before one becomes
+the default.
+
 ### Dictation
 
 The microphone sits beside Send for every agent, and in the `+` menu. It turns
