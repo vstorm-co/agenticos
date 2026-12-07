@@ -6,6 +6,7 @@ import { ProjectFilter } from "@/components/projects/project-filter";
 import { CatalogLoading } from "@/components/states/catalog-loading";
 
 import { useMemo, useState } from "react";
+import { useMutationState } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Bot, Library, Plus } from "lucide-react";
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui";
 import { useAgentAttention, useAgentCeiling, useAgents, usePermissions } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
+import { qk } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { resolvePreset } from "@/lib/dashboard/period";
 import { Perm } from "@/types/permissions";
@@ -172,10 +174,15 @@ export default function AgentsPage() {
       );
   }, [agents, filter, query]);
 
+  // The archive runs in its confirmation dialog, so the card reads it from the mutation cache.
+  const archiving = useMutationState({
+    filters: { mutationKey: qk.agents.archive(), status: "pending" },
+    select: (mutation) => mutation.state.variables,
+  });
   const busyId =
     clone.isPending || unarchive.isPending || remove.isPending
       ? (clone.variables ?? unarchive.variables ?? remove.variables)
-      : undefined;
+      : archiving.find((id): id is string => typeof id === "string");
 
   const inlineFilters = (
     <>

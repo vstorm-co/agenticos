@@ -297,6 +297,7 @@ export function useAgents({
     );
 
   const archive = useMutation({
+    mutationKey: qk.agents.archive(),
     mutationFn: (id: string) => apiClient.post<Agent>(`/agents/${id}/archive`, {}),
     onSuccess: async () => {
       await Promise.all([invalidate(), refreshDependants()]);
