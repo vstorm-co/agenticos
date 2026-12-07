@@ -26,6 +26,9 @@ import {
   WizardNav,
 } from "@/components/ui";
 import { FormField } from "@/components/ui/form-field";
+import { ProviderRow } from "@/components/vault/provider-row";
+import { PROVIDER_PRODUCTS } from "@/components/vault/provider-products";
+import { INTEGRATION_PROVIDERS } from "@/hooks/use-connected-accounts";
 import { endInput, endInstant, EndsAtField } from "@/components/triggers/ends-at-field";
 import { useAgents, useAgentEnvironments, useOrganizations } from "@/hooks";
 import { useWatchPresets, useWatches, useWatchConnections } from "@/hooks/use-watches";
@@ -148,6 +151,7 @@ export function WatchDialog({
   );
 
   const connection = connections.find((each) => each.id === draft.connectionId);
+  const nativeProvider = INTEGRATION_PROVIDERS.find((id) => id === connection?.catalog_key);
   const offered = presets.filter((preset) => preset.server === connection?.catalog_key);
   const floor = activeOrg?.proactive_watch_min_minutes ?? 15;
   const intervals = [...new Set([...allowedIntervals(floor), draft.interval])]
@@ -367,6 +371,7 @@ export function WatchDialog({
                     <WatchAccount
                       server={each.catalog_key}
                       connectionName={each.label ?? each.name}
+                      nativeProvider={each.products?.length ? each.catalog_key : undefined}
                     />
                   </SelectItem>
                 ))}
@@ -383,11 +388,26 @@ export function WatchDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {connection?.products?.map((id) => (
-                    <SelectItem key={id} value={id}>
-                      {tCapabilities(`${id}.name`)}
-                    </SelectItem>
-                  ))}
+                  {connection?.products?.map((id) => {
+                    const name = tCapabilities(`${id}.name`);
+                    return (
+                      <SelectItem key={id} value={id} textValue={name}>
+                        {nativeProvider ? (
+                          <ProviderRow
+                            name={name}
+                            provider={nativeProvider}
+                            brand={
+                              PROVIDER_PRODUCTS[nativeProvider]?.find(
+                                (product) => product.id === id,
+                              )?.brand ?? nativeProvider
+                            }
+                          />
+                        ) : (
+                          name
+                        )}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </FormField>

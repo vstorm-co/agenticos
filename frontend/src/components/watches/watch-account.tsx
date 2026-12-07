@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { ProviderIcon } from "@/components/vault/provider-icon";
 import { McpServerIcon } from "@/components/mcp/mcp-server-icon";
 import { useMcpCatalog } from "@/hooks";
 import { cn } from "@/lib/utils";
@@ -27,21 +28,27 @@ export function useAccountName() {
 export function WatchAccount({
   server,
   connectionName,
+  nativeProvider,
   className,
 }: {
   server: string | null;
   connectionName: string;
+  nativeProvider?: string | null;
   className?: string;
 }) {
   const { entry, name } = useAccountName()(server, connectionName);
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
-      <McpServerIcon
-        icon={entry?.icon}
-        name={entry?.name ?? connectionName}
-        url={entry?.url}
-        className="h-4 w-4 shrink-0"
-      />
+      {nativeProvider ? (
+        <ProviderIcon provider={nativeProvider} brand={nativeProvider} className="size-4" />
+      ) : (
+        <McpServerIcon
+          icon={entry?.icon}
+          name={entry?.name ?? connectionName}
+          url={entry?.url}
+          className="size-4"
+        />
+      )}
       <span className="truncate">{name}</span>
     </span>
   );

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { brandMarkIn } from "@/test-utils/brand-marks";
 import type { WatchConnection } from "@/hooks/use-watches";
 import { WatchDialog } from "./watch-dialog";
 import type { Watch, WatchPreset } from "@/lib/watches-api";
@@ -19,7 +20,7 @@ const state = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   path: "/mcp-servers",
-  native: false,
+  native: null as WatchConnection | null,
   push: vi.fn(),
 }));
 const toastSuccess = vi.hoisted(() => vi.fn());
@@ -59,17 +60,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/hooks/use-watches", () => ({
   useWatchConnections: () => ({
     connections: [
-      ...(state.native
-        ? [
-            {
-              id: "c-native",
-              name: "Business",
-              label: "Business",
-              catalog_key: "odoo",
-              products: ["odoo_sales", "odoo_inventory"],
-            } satisfies WatchConnection,
-          ]
-        : []),
+      ...(state.native ? [state.native] : []),
       { id: "c-gh", name: "github", label: null, catalog_key: "github" },
       { id: "c-mine", name: "intranet", label: "Our wiki", catalog_key: null },
     ],
@@ -132,7 +123,7 @@ const watch = (overrides: Partial<Watch> = {}): Watch => ({
 
 beforeEach(() => {
   state.floor = 15;
-  state.native = false;
+  state.native = null;
   state.environmentsAsked = [];
   state.presets = [REVIEWS, FAILING, { ...REVIEWS, key: "linear-assigned", server: "linear" }];
   state.create.mockReset().mockResolvedValue(undefined);
@@ -492,8 +483,42 @@ it.each(["instructions", "interval_minutes"])(
   },
 );
 
+it("uses the provider mark for the account and each product's mark for its option", async () => {
+  state.native = {
+    id: "c-native",
+    name: "Work account",
+    label: "Work account",
+    catalog_key: "microsoft",
+    products: ["outlook_mail", "outlook_calendar"],
+  };
+  render(<WatchDialog open onOpenChange={vi.fn()} agentId="a-monitor" connectionId="c-native" />);
+  const account = screen.getByRole("combobox", { name: "Account" });
+  const product = screen.getByRole("combobox", { name: "Product" });
+
+  expect(brandMarkIn(account)).toBe("microsoft");
+  expect(brandMarkIn(product)).toBe("outlook");
+
+  await userEvent.click(account);
+  expect(brandMarkIn(await screen.findByRole("option", { name: "Work account" }))).toBe(
+    "microsoft",
+  );
+  await userEvent.keyboard("{Escape}");
+
+  await userEvent.click(product);
+  const calendar = await screen.findByRole("option", { name: "Outlook Calendar" });
+  expect(brandMarkIn(calendar)).toBe("outlookcalendar");
+  await userEvent.click(calendar);
+  expect(brandMarkIn(product)).toBe("outlookcalendar");
+});
+
 it("saves the chosen native business area for a new watch", async () => {
-  state.native = true;
+  state.native = {
+    id: "c-native",
+    name: "Business",
+    label: "Business",
+    catalog_key: "odoo",
+    products: ["odoo_sales", "odoo_inventory"],
+  };
   render(
     <WatchDialog
       open

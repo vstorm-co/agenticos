@@ -13,6 +13,7 @@ import { IntegrationSetupDialog } from "@/components/vault/integration-setup-dia
 import { OdooSetupDialog } from "@/components/vault/odoo-setup-dialog";
 import { ImapSetupDialog } from "@/components/vault/imap-setup-dialog";
 import { AddSecretDialog } from "@/components/vault/secret-dialog";
+import { EventSourceMark } from "@/components/triggers/event-source-mark";
 import { MailboxInterval } from "@/components/triggers/mailbox-interval";
 import { PortalTriggerDialog } from "@/components/triggers/portal-trigger-dialog";
 import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
@@ -356,12 +357,12 @@ export function PortalCatalog({
                           "hover:bg-accent/50 w-full cursor-pointer rounded-xl p-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
                       )}
                     >
-                      {item.portal.icon && isBrandName(item.portal.icon) ? (
-                        // Ink, like every other mark in the product. Brand colours were
-                        // tried here and cannot make this grid consistent: GitHub's own
-                        // colour is `#181717`, so colouring every mark leaves GitHub
-                        // black beside a red Gmail - the same odd-one-out, reached by a
-                        // longer route. Monochrome is what makes a set read as a set.
+                      {item.portal.native_provider ? (
+                        <EventSourceMark
+                          source={item.portal.event_source}
+                          className="mt-0.5 size-6 shrink-0"
+                        />
+                      ) : item.portal.icon && isBrandName(item.portal.icon) ? (
                         <BrandIcon
                           name={item.portal.icon}
                           aria-hidden
