@@ -266,7 +266,7 @@ async def _create(
         response = await request
     except _NOT_SENT:
         raise
-    except httpx.HTTPError, asyncio.CancelledError:
+    except httpx.HTTPError, UnicodeError, asyncio.CancelledError:
         call.reached("sent")
         raise
     if response.status_code in uncertain:
@@ -505,7 +505,7 @@ async def _read_until_settled(
         except _TRANSIENT_ERRORS as failed:
             cause = type(failed).__name__
             logger.warning("Status read at %s failed (%s); reading again", call.provider, cause)
-        except httpx.HTTPError:
+        except httpx.HTTPError, UnicodeError:
             _lost(call)
             raise
         else:
@@ -534,6 +534,10 @@ async def _read_until_settled(
         if remaining <= 0:
             await give_up(cause)
         await _pause(min(every, remaining))
+        if cancel is not None and remaining <= every:
+            # The pause ran to the deadline. Another read would hold the cancel
+            # back for as long as it takes, time in which the task can be claimed.
+            await give_up(cause)
 
 
 def _lost(call: VideoCall) -> None:
@@ -711,7 +715,7 @@ async def byteplus_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: f
         # and either way the timeout is what the caller hears about.
         try:
             await client.delete(task_url, headers=headers, timeout=CANCEL_SECONDS)
-        except httpx.HTTPError:
+        except httpx.HTTPError, UnicodeError:
             logger.info("Cancelling video task at %s failed", call.provider, exc_info=True)
 
     task = await _poll(
@@ -781,12 +785,11 @@ async def xai_videos(client: httpx.AsyncClient, call: VideoCall, deadline: float
         error = job.get("error")
         raise _job_failure(call, error.get("code") if isinstance(error, dict) else "")
     video = job.get("video")
-    if not isinstance(video, dict | None):
+    if not isinstance(video, dict):
         # Done, so possibly billed: an answer about it that cannot be read loses
         # track of the job rather than reading as one that made nothing.
         _lost(call)
         raise _unusable(call)
-    video = video or {}
     if video.get("respect_moderation") is False or ("url" in video and not video["url"]):
         # Withheld by xAI's own moderation, which its documentation says to check
         # before using the address - and which an empty address also means. An
@@ -950,7 +953,7 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
             response = await client.post(
                 f"{task_url}/cancel", headers=headers, json={}, timeout=CANCEL_SECONDS
             )
-        except httpx.HTTPError:
+        except httpx.HTTPError, UnicodeError:
             logger.info("Cancelling video task at %s failed", call.provider, exc_info=True)
         else:
             if response.status_code == 200:

@@ -112,6 +112,8 @@ async def generate_video(
             else VideoFailure.UNAVAILABLE
         )
         raise VideoProviderError(failure, provider=provider.provider) from None
-    except httpx.HTTPError:
+    # httpx decodes a redirect's address even when it does not follow it, so an
+    # answer redirecting to a host that cannot be decoded fails as a UnicodeError.
+    except httpx.HTTPError, UnicodeError:
         logger.warning("Video request to %s failed in transit", provider.provider, exc_info=True)
         raise VideoProviderError(VideoFailure.UNAVAILABLE, provider=provider.provider) from None

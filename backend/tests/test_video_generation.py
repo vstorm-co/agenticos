@@ -355,14 +355,19 @@ class TestBytePlus:
 
         assert seen[-1].method == "DELETE"
 
-    async def test_a_cancel_that_fails_still_times_out(self):
+    @pytest.mark.parametrize(
+        "redirected", [False, True], ids=["unreachable", "undecodable redirect"]
+    )
+    async def test_a_cancel_that_fails_still_times_out(self, redirected):
         def unreachable(request: httpx.Request) -> httpx.Response:
             raise httpx.ConnectError("down", request=request)
 
         routes = {
             ("POST", self.TASKS): _json({"id": "cgt-6"}),
             ("GET", f"{self.TASKS}/cgt-6"): _json({"status": "running"}),
-            ("DELETE", f"{self.TASKS}/cgt-6"): unreachable,
+            ("DELETE", f"{self.TASKS}/cgt-6"): (
+                _redirect("https://xn--/elsewhere") if redirected else unreachable
+            ),
         }
         with _answering(routes), pytest.raises(VideoProviderError) as caught:
             await _make("byteplus", "dreamina-seedance-2-0-260128", timeout_seconds=1.0)
@@ -418,12 +423,23 @@ class TestXai:
         assert "aspect_ratio" not in body and "duration" not in body
         assert clip.seconds is None
 
-    @pytest.mark.parametrize("video", [[], "v.mp4", 1], ids=["list", "string", "number"])
-    async def test_a_done_job_whose_video_cannot_be_read_leaves_the_job_unknown(self, video):
-        """Done, the job may be billed: it is booked as lost, not as one that made nothing."""
+    @pytest.mark.parametrize(
+        "job",
+        [
+            {"status": "done", "video": []},
+            {"status": "done", "video": "v.mp4"},
+            {"status": "done", "video": 1},
+            {"status": "done", "video": None},
+            {"status": "done"},
+        ],
+        ids=["list", "string", "number", "null", "missing"],
+    )
+    async def test_a_done_job_whose_video_cannot_be_read_leaves_the_job_unknown(self, job):
+        """Done, the job may be billed: it is booked as lost, not as one that made
+        nothing, nor as one made and then not fetched."""
         routes = {
             ("POST", "/v1/videos/generations"): _json({"request_id": "r4"}),
-            ("GET", "/v1/videos/r4"): _json({"status": "done", "video": video}),
+            ("GET", "/v1/videos/r4"): _json(job),
         }
         stages: list[str] = []
         with _answering(routes), pytest.raises(VideoProviderError) as caught:
@@ -886,6 +902,60 @@ class TestGiky:
 
         assert seen[-1].url.path == f"{self.TASKS}/{self.ID}/cancel"
         assert stages == ["submitted", "withdrawn"]
+
+    async def test_the_cancel_is_sent_when_the_last_pause_reaches_the_deadline(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """Another status read at the deadline would hold the cancel back for as
+        long as it takes, time in which Giky can claim the task."""
+        monkeypatch.setattr(clients_module, "_pause", REAL_PAUSE)
+        routes = {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): _json(self._task("queued")),
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): _json(
+                {"id": self.ID, "status": "failed", "error_code": "cancelled_before_submit"}
+            ),
+        }
+        stages: list[str] = []
+        with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, timeout_seconds=0.2, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert stages == ["submitted", "withdrawn"]
+        assert [request.method for request in seen] == ["POST", "GET", "POST"]
+
+    @pytest.mark.parametrize(
+        ("redirected", "stages"),
+        [
+            (("POST", "/v1/tasks"), ["sent"]),
+            (("GET", "/v1/tasks/6f1c2a1e-8d3b-4c55-9a77-0b4e2d9c1f00"), ["submitted", "sent"]),
+        ],
+        ids=["submission", "status read"],
+    )
+    async def test_a_redirect_to_a_host_that_cannot_be_decoded_loses_the_task(
+        self, redirected, stages
+    ):
+        """httpx decodes a redirect's address even when it does not follow it."""
+        routes = {**self._routes(self._done()), redirected: _redirect("https://xn--/elsewhere")}
+        seen: list[str] = []
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, reached=seen.append)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert seen == stages
+
+    async def test_a_cancel_redirected_to_a_host_that_cannot_be_decoded_still_times_out(self):
+        routes = {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): _json(self._task("queued")),
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): _redirect("https://xn--/elsewhere"),
+        }
+        stages: list[str] = []
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, timeout_seconds=1.0, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert stages == ["submitted"]
 
     async def test_a_cancel_that_fails_still_times_out(self):
         def unreachable(request: httpx.Request) -> httpx.Response:
