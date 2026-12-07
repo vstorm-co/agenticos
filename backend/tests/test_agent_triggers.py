@@ -1246,6 +1246,25 @@ class TestRunningNow:
                 await service.run_now(_ctx(), agent.id, trigger.id)
         assert [fire.manual for fire in queued_fires] == ([] if held else [True])
 
+    async def test_a_routine_whose_creator_is_gone_is_held_for_no_review(
+        self, queued_fires: list[FireTrigger]
+    ):
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(agent_id=agent.id, is_active=False, created_by_user_id=None)
+        users = _creator(confirmed=datetime(2026, 12, 1, tzinfo=UTC))
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.user_repo", new=users),
+            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+        ):
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            await service.run_now(_ctx(), agent.id, trigger.id)
+        users.get_by_id.assert_not_awaited()
+        assert [fire.manual for fire in queued_fires] == [True]
+
     @pytest.mark.parametrize("through", ["editor", "impersonation"])
     async def test_a_paused_routine_acting_as_its_creator_runs_by_hand_for_them_alone(
         self, queued_fires: list[FireTrigger], through: str

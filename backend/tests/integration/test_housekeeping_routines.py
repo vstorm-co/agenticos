@@ -147,6 +147,19 @@ class TestUnread:
 
         assert (("routine", routine.id, "routine_unread") in await _open(db, tenant.org)) is flagged
 
+    async def test_the_unread_type_switches_off(self, db: AsyncSession, tenant: Tenant) -> None:
+        agent = await tenant.agent(published=True)
+        routine = await _live(tenant, agent)
+        service = HousekeepingService(db)
+        await service.update_settings(
+            tenant.owner,
+            HousekeepingSettingsUpdate.model_validate({"routine_unread": {"enabled": False}}),
+        )
+
+        await service.compute(tenant.org.id, now=NOW)
+
+        assert ("routine", routine.id, "routine_unread") not in await _open(db, tenant.org)
+
     async def test_a_routine_never_read_counts_from_its_creation(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -425,6 +438,43 @@ class TestUnchanged:
         assert finding.params["watch_interval_minutes"] == 1440
         assert finding.estimated_monthly_usd is not None
 
+    async def test_same_answers_older_than_the_fire_window_propose_no_cadence(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(published=True)
+        routine = await _live(tenant, agent, interval_seconds=86400)
+        for days_ago in (45, 44, 43, 42, 41):
+            await _fire(db, tenant, routine, days_ago=days_ago, answer="Nothing new")
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        finding = await _finding(db, routine.id, "routine_unchanged")
+        assert "watch_interval_minutes" not in finding.params
+        assert "proposed_interval_seconds" not in finding.params
+        assert finding.estimated_monthly_usd is None
+
+    async def test_an_event_routine_with_the_same_answer_is_offered_only_a_watch(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(published=True)
+        routine = await _live(
+            tenant,
+            agent,
+            trigger_type="event",
+            event_source="gmail",
+            interval_seconds=None,
+            next_fire_at=None,
+        )
+        for days_ago in (5, 4, 3, 2, 1):
+            await _fire(db, tenant, routine, days_ago=days_ago, answer="Nothing new")
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        finding = await _finding(db, routine.id, "routine_unchanged")
+        assert finding.params["watch_interval_minutes"] == 1440
+        assert "proposed_interval_seconds" not in finding.params
+        assert finding.estimated_monthly_usd is None
+
     @pytest.mark.parametrize(
         "answers",
         [
@@ -478,9 +528,10 @@ class TestReadDaysAndScope:
         await service.compute(tenant.org.id, now=NOW)
         await service.compute(tenant.org.id, now=NOW)
 
-        days = (await db.scalars(select(HousekeepingReadDay.day))).all()
-        assert days == [_days_ago(2).date()]
-        assert isinstance(days[0], date)
+        rows = (await db.scalars(select(HousekeepingReadDay))).all()
+        assert [row.day for row in rows] == [_days_ago(2).date()]
+        assert isinstance(rows[0].day, date)
+        assert f"day={rows[0].day}" in repr(rows[0])
 
     async def test_a_routine_of_a_flagged_agent_is_left_to_the_agent(
         self, db: AsyncSession, tenant: Tenant

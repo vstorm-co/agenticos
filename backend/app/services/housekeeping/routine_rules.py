@@ -36,9 +36,7 @@ def _belongs_to(routine: LiveRoutine) -> tuple[str, UUID] | None:
     return None if routine.agent_id is None else ("agent", routine.agent_id)
 
 
-def _fires_every_days(fires: RoutineFires | None) -> Decimal | None:
-    if fires is None or fires.fires == 0:
-        return None
+def _fires_every_days(fires: RoutineFires) -> Decimal:
     return Decimal(WINDOW_DAYS) / fires.fires
 
 
@@ -178,7 +176,6 @@ class RoutineCadence:
                 continue
             spent = fires.get(routine.resource_id)
             reads = read_days.get(routine.resource_id, 0)
-            current = _fires_every_days(spent)
             observed = min(
                 READ_WINDOW_DAYS,
                 (rule_input.now - max(reads_started, routine.created_at)).days,
@@ -186,12 +183,12 @@ class RoutineCadence:
             if (
                 observed < MIN_OBSERVED_DAYS
                 or spent is None
-                or current is None
                 or reads == 0
                 or spent.fires < MIN_FIRES
                 or Decimal(spent.unread) < MIN_UNREAD_SHARE * spent.fires
             ):
                 continue
+            current = _fires_every_days(spent)
             read_every = max(1, round(observed / reads))
             proposed = max(
                 (days for days in CADENCE_DAYS if current < days <= read_every), default=None
@@ -235,13 +232,13 @@ class RoutineUnchanged:
             if len(latest) < SAME_ANSWERS or len(fingerprints) != 1 or None in fingerprints:
                 continue
             spent = fires.get(routine.resource_id)
-            current = _fires_every_days(spent)
             params: dict[str, JsonValue] = {
                 "runs": SAME_ANSWERS,
                 "since": latest[-1][0].isoformat(),
             }
             saving: Decimal | None = None
-            if spent is not None and current is not None:
+            if spent is not None:
+                current = _fires_every_days(spent)
                 params["watch_interval_minutes"] = _watch_minutes(current)
                 proposed = min((days for days in CADENCE_DAYS if days > current), default=None)
                 if routine.scheduled and proposed is not None:
