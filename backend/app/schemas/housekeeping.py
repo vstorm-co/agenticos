@@ -90,9 +90,9 @@ class HousekeepingSettingsRead(BaseModel):
     kb_sync_cadence: HousekeepingSwitch
     """A knowledge base synced on a schedule more often than it is searched."""
     kb_noop_sync: HousekeepingSwitch
+    """A knowledge base whose scheduled syncs nearly all change nothing."""
     api_key_auto_revoke: HousekeepingRule
     """A security policy, off unless switched on: revoke keys unused this long, after a warning."""
-    """A knowledge base whose scheduled syncs nearly all change nothing."""
 
 
 DEFAULT_DAYS: dict[str, int] = {

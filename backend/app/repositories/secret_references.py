@@ -6,9 +6,10 @@ it. Three kinds count:
 - a binding: a column of a live resource naming the secret, such as a bot's
   speech-to-text key or a model profile's key;
 - history: a record that a run, a voice call or an ML call was paid with it;
-- a document: an agent spec, a workflow graph or an organization setting naming
-  its id anywhere, matched as text, so a field added to the spec later is
-  covered without a change here.
+- a document: an agent spec, a workflow graph, a routine, a watch, a
+  conversation task or an organization setting naming its id anywhere, matched
+  as text, so a field added later - a native runtime's Gemini key in a
+  routine's local target, say - is covered without a change here.
 
 Some secrets are found by something other than their id - an OAuth app by its
 kind, an MCP OAuth client by its server URL, the local sandbox token by its name,
@@ -34,7 +35,9 @@ from app.db.models.agent_environment import (
     ConnectionKind,
 )
 from app.db.models.agent_run import AgentRun
+from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.channel_bot import ChannelBot
+from app.db.models.conversation_task import ConversationTask
 from app.db.models.credential import ModelProfile
 from app.db.models.event_source import EventSource
 from app.db.models.external_agent import ExternalAgent
@@ -46,6 +49,7 @@ from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.service_connection import ServiceConnection
 from app.db.models.sync_source import SyncSource
 from app.db.models.voice_call import VoiceCall
+from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowVersion
 
 BINDINGS: tuple[InstrumentedAttribute[UUID | None], ...] = (
@@ -69,11 +73,18 @@ HISTORY: tuple[InstrumentedAttribute[UUID | None], ...] = (
 )
 """Every column recording that something was paid with a secret."""
 
-DOCUMENT_MODELS: tuple[type[Agent | AgentVersion | Workflow | WorkflowVersion], ...] = (
+type _Scanned = (
+    Agent | AgentVersion | Workflow | WorkflowVersion | AgentTrigger | Watch | ConversationTask
+)
+
+DOCUMENT_MODELS: tuple[type[_Scanned], ...] = (
     Agent,
     AgentVersion,
     Workflow,
     WorkflowVersion,
+    AgentTrigger,
+    Watch,
+    ConversationTask,
 )
 """Rows of the organization whose JSON may name a secret by id, in any field."""
 
@@ -97,7 +108,7 @@ EVENT_SOURCE_KINDS: frozenset[str] = frozenset(
 """The kinds an event source may verify with, through an id sealed with its credential."""
 
 
-type _Document = Agent | AgentVersion | Workflow | WorkflowVersion | Organization
+type _Document = _Scanned | Organization
 
 
 def _names_secret(model: type[_Document]) -> ColumnElement[bool]:

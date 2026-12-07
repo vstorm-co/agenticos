@@ -34,6 +34,7 @@ from app.schemas.housekeeping import (
     HousekeepingKeepCreate,
     HousekeepingSettingsUpdate,
 )
+from app.schemas.local_target import LocalTarget, NativeConversationTarget
 from app.services.api_key import ApiKeyService
 from app.services.housekeeping import ApiKeyRevocationPolicy, HousekeepingService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago, _open
@@ -431,6 +432,16 @@ class TestUnreferencedSecrets:
 
         assert _secret_columns() == counted
 
+    def test_every_stored_local_target_is_read_for_references(self) -> None:
+        """A native runtime's vault Gemini key lives in a local target, by id."""
+        holding = {
+            table.name for table in Base.metadata.tables.values() if "local_target" in table.c
+        }
+        scanned = {model.__tablename__ for model in secret_references_repo.DOCUMENT_MODELS}
+
+        assert holding
+        assert holding <= scanned
+
     async def test_a_secret_nothing_refers_to_is_offered_after_30_days(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -449,7 +460,15 @@ class TestUnreferencedSecrets:
 
     @pytest.mark.parametrize(
         "where",
-        ["draft_spec", "version_spec", "workflow_graph", "embedding", "run", "organization"],
+        [
+            "draft_spec",
+            "version_spec",
+            "workflow_graph",
+            "embedding",
+            "run",
+            "organization",
+            "routine_native_runtime",
+        ],
     )
     async def test_any_one_reference_keeps_a_secret_off_the_list(
         self, db: AsyncSession, tenant: Tenant, where: str
@@ -485,6 +504,20 @@ class TestUnreferencedSecrets:
         elif where == "run":
             run = await _paid_run(db, tenant)
             run.secret_id = secret.id
+        elif where == "routine_native_runtime":
+            runtime = NativeConversationTarget(
+                harness="external",
+                session_epoch=uuid.uuid4(),
+                access="edit",
+                registration_id="antigravity",
+                secret_id=secret.id,
+            )
+            await tenant.routine(
+                await tenant.agent(),
+                local_target=LocalTarget(
+                    folder="/work", mode="full_access", conversation_runtime=runtime
+                ).model_dump(mode="json"),
+            )
         else:
             tenant.org.speech_to_text_provider = "openai"
             tenant.org.speech_to_text_model = "whisper-1"
