@@ -1,5 +1,5 @@
 ---
-source_sha: "aba436b34fec"
+source_sha: "35c95661f927"
 ---
 
 # Skills { #skills }
@@ -515,7 +515,8 @@ versión propia, un fork sirve la versión de main de la que partió.
   editan solo en main y llegan a un fork cuando se pone al día.
 - **Archive** hace que un fork no acepte versiones nuevas. Conserva sus versiones y
   nunca se borra. Un fork que ningún run ha leído en 30 días se propone para
-  archivar; nada se archiva automáticamente. Una versión anterior de un agent que
+  archivar, en la lista de forks y bajo el filtro **To review** de la
+  biblioteca; nada se archiva automáticamente. Una versión anterior de un agent que
   aún lee un fork archivado no se promueve a ningún entorno: mueve el agent a otra
   versión y promueve la versión que se publica.
 
@@ -665,6 +666,14 @@ registra lo que se canceló. `POST /skills/{id}/unarchive` restaura el skill tal
 como estaba: los agents lo cargan en su siguiente run. Un skill archivado sigue
 ocupando su nombre, así que instalar un skill de la galería con ese nombre lo
 indica como ya presente.
+
+Housekeeping sugiere archivar un skill que ningún run ha cargado durante el
+umbral de skills, 60 días por defecto, salvo que un agent que lo vincula se haya
+ejecutado en ese tiempo. Sugiere borrar un skill archivado hace mucho una vez que
+ningún agent activo lo vincula, y el borrado pide el nombre del skill. El filtro
+**To review** de la biblioteca lista estos skills con los forks que nadie lee, y
+la página de un skill dice cuándo lo cargó un run por última vez. Consulta
+[Housekeeping](governance.md#housekeeping).
 
 ### Borrar un skill { #deleting-a-skill }
 

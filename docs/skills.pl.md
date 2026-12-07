@@ -1,5 +1,5 @@
 ---
-source_sha: "aba436b34fec"
+source_sha: "35c95661f927"
 ---
 
 # Skille { #skills }
@@ -501,7 +501,8 @@ wystartował.
   a do forka trafiają, gdy dogania main.
 - **Archive** sprawia, że fork nie przyjmuje nowych wersji. Zachowuje swoje wersje
   i nigdy nie jest usuwany. Fork, którego żaden run nie czytał od 30 dni, jest
-  proponowany do archiwizacji; nic nie archiwizuje się samo. Starsza wersja agenta,
+  proponowany do archiwizacji, na liście forków i w filtrze **Do przejrzenia**
+  biblioteki; nic nie archiwizuje się samo. Starsza wersja agenta,
   która wciąż czyta zarchiwizowany fork, nie zostanie promowana do środowiska:
   przesuń agenta na inną wersję i promuj wersję, która się opublikuje.
 
@@ -649,6 +650,14 @@ podejrzeć, a resztę liczy. Wpis audytu `skill.archived` zapisuje, co anulowano
 `POST /skills/{id}/unarchive` przywraca skill w niezmienionym stanie: agenty
 wczytują go przy następnym runie. Zarchiwizowany skill nadal trzyma swoją nazwę,
 więc instalacja skilla z galerii o tej nazwie zgłasza go jako już obecny.
+
+Porządki podpowiadają archiwizację skilla, którego żaden run nie wczytał przez
+próg dla skilli, domyślnie 60 dni, chyba że w tym czasie miał run agent, który
+go wiąże. Podpowiadają usunięcie skilla długo leżącego w archiwum, gdy nie wiąże
+go już żaden żywy agent, a usunięcie prosi o wpisanie nazwy skilla. Filtr **Do
+przejrzenia** biblioteki pokazuje te skille razem z forkami, których nikt nie
+czyta, a strona skilla mówi, kiedy run ostatnio go wczytał. Zobacz
+[Porządki](governance.md#housekeeping).
 
 ### Usuwanie skilla { #deleting-a-skill }
 
