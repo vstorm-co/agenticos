@@ -176,6 +176,7 @@ export function ArtifactViewerBar({
                   editing={renaming}
                   onEditingChange={setRenaming}
                   fieldRef={titleField}
+                  className="mx-0 px-0"
                 />
               ) : (
                 artifact.title
