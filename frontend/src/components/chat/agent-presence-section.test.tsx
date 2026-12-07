@@ -1,9 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AgentPresenceRail, AgentPresenceSection } from "./agent-presence-section";
 import type { AgentPresence, PresenceRun } from "@/lib/agent-presence-api";
+import { useChatBandsStore } from "@/stores";
 
 const listed = vi.fn<() => AgentPresence[]>(() => []);
 const refetch = vi.fn();
@@ -77,6 +78,7 @@ function row(name: string): HTMLElement {
 
 describe("AgentPresenceSection", () => {
   beforeEach(() => {
+    useChatBandsStore.setState({ folded: [], opened: [] });
     listed.mockReset().mockReturnValue([]);
     mutate.mockReset();
     push.mockReset();
@@ -262,6 +264,30 @@ describe("AgentPresenceSection", () => {
     await user.click(await screen.findByText("Weekly digest"));
 
     expect(onOpenConversation).toHaveBeenCalledWith("c-r2");
+  });
+
+  it("folds away like a chat band, counting what it holds, and stays folded", async () => {
+    listed.mockReturnValue([agent("a1", "Legal", []), agent("a2", "Writer", [])]);
+    renderSection();
+
+    const heading = screen.getByRole("button", { name: "Agents" });
+    expect(heading).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(heading);
+
+    expect(screen.getByRole("button", { name: /^Agents\s*2$/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.queryByText("Legal")).not.toBeVisible();
+    cleanup();
+
+    renderSection();
+    expect(screen.getByRole("button", { name: /^Agents\s*2$/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Agents\s*2$/ }));
+    expect(screen.getByText("Legal")).toBeVisible();
   });
 
   it("pins and unpins", async () => {

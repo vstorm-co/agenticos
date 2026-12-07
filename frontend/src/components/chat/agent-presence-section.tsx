@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
+import { ChevronDown, ChevronRight, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PresenceBadge } from "@/components/agents/presence-badge";
@@ -18,8 +18,12 @@ import { formatElapsed } from "@/lib/elapsed";
 import { toolCaption } from "@/lib/agent-step-captions";
 import { toolEntry, toolLabel } from "@/lib/tool-catalog";
 import { cn } from "@/lib/utils";
+import { useChatBandsStore } from "@/stores";
 
 import { PresenceNeeds } from "./presence-needs";
+
+/** The section's key among the chat list's folded bands. */
+const AGENTS_BAND = "presence:agents";
 
 /** How long the pointer rests on a row before its runs open, and leaves before they close. */
 const OPEN_DELAY_MS = 350;
@@ -211,19 +215,35 @@ export function AgentPresenceSection({
   const items = usePresenceItems(currentConversationId);
   const now = useNow(items.some((agent) => inFlight(agent.state)));
 
+  const folded = useChatBandsStore((state) => state.folded.includes(AGENTS_BAND));
+  const toggle = useChatBandsStore((state) => state.toggle);
+
   if (items.length === 0) return null;
   const names = new Map(items.map((agent) => [agent.agent_id, agent.name]));
   const nameOf = (id: string) => names.get(id) ?? null;
 
   return (
     <section aria-labelledby="agent-presence-heading" className="pb-2" data-agent-presence>
-      <h3
-        id="agent-presence-heading"
-        className="text-muted-foreground flex min-h-8 items-center px-2 py-1.5 text-xs font-medium"
-      >
-        {t("heading")}
+      {/* Folds like the chat bands below it, and is remembered with them. */}
+      <h3 id="agent-presence-heading">
+        <button
+          type="button"
+          aria-expanded={!folded}
+          onClick={() => toggle(AGENTS_BAND, folded)}
+          className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+        >
+          <span>{t("heading")}</span>
+          {folded && <span className="text-muted-foreground/70 tabular-nums">{items.length}</span>}
+          <ChevronDown
+            className={cn(
+              "ml-auto h-3.5 w-3.5 opacity-0 transition-[transform,opacity] group-hover/band:opacity-100 group-focus-visible/band:opacity-100",
+              folded && "-rotate-90 opacity-100",
+            )}
+            aria-hidden
+          />
+        </button>
       </h3>
-      <ul className="space-y-0.5">
+      <ul className="space-y-0.5" hidden={folded}>
         {items.map((agent) => (
           <AgentRow
             key={agent.agent_id}
