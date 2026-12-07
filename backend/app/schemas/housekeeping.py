@@ -19,7 +19,7 @@ THRESHOLD_DAYS_MAX = 730
 DELETE_AFTER_DAYS_MIN = 90
 DELETE_AFTER_DAYS_MAX = 1095
 
-HousekeepingResourceType = Literal["agent", "workflow", "routine", "watch"]
+HousekeepingResourceType = Literal["agent", "workflow", "routine", "watch", "knowledge_base"]
 """The resources the engine can show a finding about and record a Keep on."""
 
 KeepReason = Literal["seasonal", "used_outside_platform", "other"]
@@ -59,6 +59,10 @@ class HousekeepingSettingsRead(BaseModel):
     """A routine that fires much more often than its output is read."""
     routine_unchanged: HousekeepingSwitch
     """A routine whose last runs all answered the same."""
+    kb_sync_cadence: HousekeepingSwitch
+    """A knowledge base synced on a schedule more often than it is searched."""
+    kb_noop_sync: HousekeepingSwitch
+    """A knowledge base whose scheduled syncs nearly all change nothing."""
 
 
 DEFAULT_DAYS: dict[str, int] = {
@@ -76,7 +80,12 @@ DEFAULT_DAYS: dict[str, int] = {
 }
 
 
-SWITCH_KEYS: tuple[str, ...] = ("routine_cadence", "routine_unchanged")
+SWITCH_KEYS: tuple[str, ...] = (
+    "routine_cadence",
+    "routine_unchanged",
+    "kb_sync_cadence",
+    "kb_noop_sync",
+)
 """Suggestion types fixed by their own pattern, which an organization only switches on or off."""
 
 
@@ -153,6 +162,8 @@ class HousekeepingSettingsUpdate(BaseModel):
     delete_after_archived: _DeleteAfterUpdate | None = None
     routine_cadence: _SwitchUpdate | None = None
     routine_unchanged: _SwitchUpdate | None = None
+    kb_sync_cadence: _SwitchUpdate | None = None
+    kb_noop_sync: _SwitchUpdate | None = None
 
 
 class HousekeepingFindingRead(BaseModel):
@@ -256,5 +267,9 @@ class ResourceUsageRead(BaseModel):
     fires_30d: int | None = None
     """Runs a routine or watch started in the last 30 days; null for other resources."""
     read_days_60d: int | None = None
-    """Days its output was read in the last 60; null for other resources."""
+    """Days its output was read, or a knowledge base searched, in the last 60; null for others."""
+    syncs_30d: int | None = None
+    """Syncs a knowledge base started in the last 30 days; null for other resources."""
     dependants: list[HousekeepingDependant]
+    hidden_dependants: int = 0
+    """Dependants the caller may not see, counted but not named."""

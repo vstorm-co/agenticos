@@ -57,12 +57,13 @@ class ArchivedLong:
     """Archived past the delete threshold → suggest deleting.
 
     An agent qualifies only if it never had a recorded use: one with history is
-    kept archived, never offered for deletion.
+    kept archived, never offered for deletion. A default knowledge base cannot be
+    deleted, so it is never offered.
     """
 
     key = "archived_long"
     money_params: tuple[str, ...] = ()
-    resource_types = ("routine", "watch", "workflow", "agent")
+    resource_types = ("routine", "watch", "workflow", "agent", "knowledge_base")
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
         threshold = rule_input.settings.delete_after_archived

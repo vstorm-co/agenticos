@@ -1,7 +1,7 @@
 """Housekeeping findings, keeps and snoozes, and the reads the rules are built on."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
@@ -22,18 +22,23 @@ from app.db.models.housekeeping import (
     HousekeepingReadDay,
     HousekeepingSnooze,
 )
+from app.db.models.ingestion_spend import IngestionSpend
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_last_use import ResourceLastUse, UsageAggregation
+from app.db.models.sync_log import SyncLog
+from app.db.models.sync_source import SyncSource
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
 
-type HousekeepingResource = Agent | Workflow | AgentTrigger | Watch
+type HousekeepingResource = Agent | Workflow | AgentTrigger | Watch | KnowledgeBase
 
 RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "agent": Agent,
     "workflow": Workflow,
     "routine": AgentTrigger,
     "watch": Watch,
+    "knowledge_base": KnowledgeBase,
 }
 
 
@@ -53,8 +58,27 @@ async def archived_before(
 
     The owner is set for a personal resource only. An agent with any recorded use
     is left out, so its history is never offered for deletion. A one-off routine
-    ends by itself and is not a routine somebody keeps.
+    ends by itself and is not a routine somebody keeps. A default knowledge base
+    cannot be deleted, so it is never offered.
     """
+    if resource_type == "knowledge_base":
+        bases = await db.execute(
+            select(
+                KnowledgeBase.id,
+                KnowledgeBase.archived_at,
+                KnowledgeBase.scope,
+                KnowledgeBase.owner_user_id,
+            ).where(
+                KnowledgeBase.organization_id == organization_id,
+                KnowledgeBase.archived_at <= cutoff,
+                KnowledgeBase.is_default.is_(False),
+            )
+        )
+        return [
+            (row[0], row[1], row[3] if row[2] == KBScope.PERSONAL.value else None)
+            for row in bases.all()
+            if row[1] is not None
+        ]
     if resource_type == "watch":
         watches = await db.execute(
             select(Watch.id, Watch.archived_at, Watch.user_id).where(
@@ -413,7 +437,7 @@ async def delete_snooze(db: AsyncSession, *, user_id: UUID, finding_id: UUID) ->
 
 
 async def record_read_days(db: AsyncSession, *, organization_id: UUID) -> None:
-    """Add the day of each routine's and watch's latest read, once per day."""
+    """Add the day of each routine's, watch's and knowledge base's latest use, once per day."""
     day = func.date(func.timezone("UTC", ResourceLastUse.last_used_at))
     await db.execute(
         insert(HousekeepingReadDay)
@@ -435,7 +459,7 @@ async def record_read_days(db: AsyncSession, *, organization_id: UUID) -> None:
 
 
 async def prune_read_days(db: AsyncSession, *, organization_id: UUID, before: date) -> None:
-    """Drop read days older than `before`, and those of a routine or watch that is gone."""
+    """Drop read days older than `before`, and those of a resource that is gone."""
     await db.execute(
         delete(HousekeepingReadDay).where(
             HousekeepingReadDay.organization_id == organization_id,
@@ -448,6 +472,10 @@ async def prune_read_days(db: AsyncSession, *, organization_id: UUID, before: da
                 and_(
                     HousekeepingReadDay.resource_type == "watch",
                     ~exists().where(Watch.id == HousekeepingReadDay.resource_id),
+                ),
+                and_(
+                    HousekeepingReadDay.resource_type == "knowledge_base",
+                    ~exists().where(KnowledgeBase.id == HousekeepingReadDay.resource_id),
                 ),
             ),
         )
@@ -466,7 +494,7 @@ async def read_days_started(db: AsyncSession) -> datetime | None:
 async def read_day_counts(
     db: AsyncSession, *, organization_id: UUID, resource_type: str, since: date
 ) -> dict[UUID, int]:
-    """How many days since `since` somebody read each routine's or watch's output."""
+    """How many days since `since` each routine's or watch's output was read, or each base searched."""
     rows = await db.execute(
         select(HousekeepingReadDay.resource_id, func.count())
         .where(
@@ -642,3 +670,153 @@ async def latest_answers(
     for trigger_id, started_at, fingerprint in rows:
         answers.setdefault(trigger_id, []).append((started_at, fingerprint))
     return answers
+
+
+@dataclass(frozen=True)
+class ScheduledSource:
+    """An active connector source that syncs a knowledge base on a schedule."""
+
+    source_id: UUID
+    name: str
+    schedule_minutes: int
+
+
+@dataclass(frozen=True)
+class SyncedBase:
+    """A knowledge base that is not archived and has at least one scheduled source."""
+
+    knowledge_base_id: UUID
+    owner_user_id: UUID | None
+    """Set for a personal base only."""
+    is_default: bool
+    created_at: datetime
+    sources: tuple[ScheduledSource, ...]
+
+
+async def synced_knowledge_bases(db: AsyncSession, *, organization_id: UUID) -> list[SyncedBase]:
+    """The organization's live knowledge bases with their active scheduled sources."""
+    rows = await db.execute(
+        select(
+            KnowledgeBase.id,
+            KnowledgeBase.scope,
+            KnowledgeBase.owner_user_id,
+            KnowledgeBase.is_default,
+            KnowledgeBase.created_at,
+            SyncSource.id,
+            SyncSource.name,
+            SyncSource.schedule_minutes,
+        )
+        .join(SyncSource, SyncSource.knowledge_base_id == KnowledgeBase.id)
+        .where(
+            KnowledgeBase.organization_id == organization_id,
+            KnowledgeBase.archived_at.is_(None),
+            SyncSource.organization_id == organization_id,
+            SyncSource.is_active.is_(True),
+            SyncSource.schedule_minutes.is_not(None),
+        )
+        .order_by(KnowledgeBase.id, SyncSource.created_at, SyncSource.id)
+    )
+    scheduled = [
+        (row[0], row[1], row[2], row[3], row[4], ScheduledSource(row[5], row[6], row[7]))
+        for row in rows.all()
+        if row[7] is not None
+    ]
+    bases: dict[UUID, SyncedBase] = {}
+    for kb_id, scope, owner, is_default, created_at, source in scheduled:
+        base = bases.get(kb_id) or SyncedBase(
+            knowledge_base_id=kb_id,
+            owner_user_id=owner if scope == KBScope.PERSONAL.value else None,
+            is_default=is_default,
+            created_at=created_at,
+            sources=(),
+        )
+        bases[kb_id] = replace(base, sources=(*base.sources, source))
+    return list(bases.values())
+
+
+@dataclass(frozen=True)
+class SyncRun:
+    """One finished scheduled sync of a source."""
+
+    started_at: datetime
+    done: bool
+    """Ended without an error."""
+    changed: bool
+    """Ingested, updated, removed or failed at least one file."""
+
+
+async def scheduled_syncs_since(
+    db: AsyncSession, *, organization_id: UUID, source_ids: Sequence[UUID], since: datetime
+) -> dict[UUID, list[SyncRun]]:
+    """The finished syncs nobody started by hand since `since`, per source, oldest first."""
+    if not source_ids:
+        return {}
+    rows = await db.execute(
+        select(
+            SyncLog.sync_source_id,
+            SyncLog.started_at,
+            SyncLog.status,
+            SyncLog.ingested + SyncLog.updated + SyncLog.removed + SyncLog.failed,
+        )
+        .where(
+            SyncLog.organization_id == organization_id,
+            SyncLog.sync_source_id.in_(list(source_ids)),
+            SyncLog.triggered_by_user_id.is_(None),
+            SyncLog.status.in_(("done", "error")),
+            SyncLog.completed_at.is_not(None),
+            SyncLog.started_at >= since,
+        )
+        .order_by(SyncLog.started_at)
+    )
+    runs: dict[UUID, list[SyncRun]] = {}
+    for source_id, run in (
+        (row[0], SyncRun(started_at=row[1], done=row[2] == "done", changed=row[3] > 0))
+        for row in rows
+        if row[0] is not None
+    ):
+        runs.setdefault(source_id, []).append(run)
+    return runs
+
+
+async def sync_spend_since(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    since: datetime,
+    knowledge_base_id: UUID | None = None,
+) -> dict[tuple[UUID, UUID | None], Decimal]:
+    """Embedding spend linked to a sync since `since`, per knowledge base and source."""
+    statement = (
+        select(
+            SyncLog.knowledge_base_id,
+            SyncLog.sync_source_id,
+            func.coalesce(func.sum(IngestionSpend.cost_usd), 0),
+        )
+        .join(SyncLog, SyncLog.id == IngestionSpend.sync_log_id)
+        .where(
+            IngestionSpend.organization_id == organization_id,
+            IngestionSpend.created_at >= since,
+            SyncLog.knowledge_base_id.is_not(None),
+        )
+        .group_by(SyncLog.knowledge_base_id, SyncLog.sync_source_id)
+    )
+    if knowledge_base_id is not None:
+        statement = statement.where(SyncLog.knowledge_base_id == knowledge_base_id)
+    rows = await db.execute(statement)
+    return {
+        (kb_id, source_id): Decimal(cost) for kb_id, source_id, cost in rows if kb_id is not None
+    }
+
+
+async def syncs_since(
+    db: AsyncSession, *, organization_id: UUID, knowledge_base_id: UUID, since: datetime
+) -> int:
+    """How many syncs, by hand or on schedule, a knowledge base started since `since`."""
+    count = await db.scalar(
+        select(func.count()).where(
+            SyncLog.organization_id == organization_id,
+            SyncLog.knowledge_base_id == knowledge_base_id,
+            SyncLog.started_at >= since,
+        )
+    )
+    return count or 0

@@ -2,6 +2,11 @@
 
 from collections.abc import Sequence
 
+from app.services.housekeeping.knowledge_rules import (
+    KnowledgeNoopSync,
+    KnowledgeSyncCadence,
+    KnowledgeUnsearched,
+)
 from app.services.housekeeping.routine_rules import (
     RoutineCadence,
     RoutinePaused,
@@ -17,5 +22,8 @@ RULES: Sequence[Rule] = (
     RoutinePaused(),
     RoutineCadence(),
     RoutineUnchanged(),
+    KnowledgeUnsearched(),
+    KnowledgeSyncCadence(),
+    KnowledgeNoopSync(),
 )
 RULES_BY_KEY: dict[str, Rule] = {rule.key: rule for rule in RULES}
