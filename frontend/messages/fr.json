@@ -4385,6 +4385,8 @@
     "chunkingMarkdownHint": "Découpe selon les titres, de sorte qu’un chunk reste dans une seule section.",
     "chunkingRecursive": "Récursif",
     "chunkingRecursiveHint": "Découpe par paragraphes, puis phrases, puis mots : selon ce qui tient.",
+    "chunkingStructured": "Selon la structure du document",
+    "chunkingStructuredHint": "Garde entiers les titres, tableaux, listes et blocs de code, et découpe un bloc trop long selon ses lignes, ses éléments ou ses lignes de code.",
     "chunkingSummary": "{size, plural, =1 {1 caractère} other {# caractères}}, {overlap, number} de chevauchement · {strategy}",
     "chunks": "Chunks",
     "create": "Créer",

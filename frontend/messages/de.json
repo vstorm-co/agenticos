@@ -4478,6 +4478,8 @@
     "chunkingMarkdownHint": "Teilt an Überschriften, sodass ein Chunk innerhalb eines Abschnitts bleibt.",
     "chunkingRecursive": "Rekursiv",
     "chunkingRecursiveHint": "Teilt an Absätzen, dann Sätzen, dann Wörtern – was eben passt.",
+    "chunkingStructured": "Nach Dokumentstruktur",
+    "chunkingStructuredHint": "Hält Überschriften, Tabellen, Listen und Code zusammen und teilt einen langen Block an seinen Zeilen, Einträgen oder Codezeilen.",
     "chunkingSummary": "{size, plural, =1 {1 Zeichen} other {# Zeichen}}, {overlap, number} Überlappung · {strategy}",
     "chunks": "Chunks",
     "create": "Erstellen",

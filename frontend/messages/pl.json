@@ -2281,6 +2281,8 @@
     "chunkingMarkdownHint": "Dzieli na nagłówkach, więc chunk zostaje w jednej sekcji.",
     "chunkingRecursive": "Rekurencyjny",
     "chunkingRecursiveHint": "Dzieli na akapitach, potem zdaniach, potem słowach - co się zmieści.",
+    "chunkingStructured": "Według struktury dokumentu",
+    "chunkingStructuredHint": "Zachowuje w całości nagłówki, tabele, listy i kod, a długi fragment dzieli według jego wierszy, punktów lub linii.",
     "chunkingSummary": "{size, plural, one {1 znak} few {# znaki} many {# znaków} other {# znaku}}, {overlap, number} wspólnych · {strategy}",
     "chunks": "Chunki",
     "create": "Utwórz",

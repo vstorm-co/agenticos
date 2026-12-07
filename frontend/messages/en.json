@@ -4543,6 +4543,8 @@
     "chunkingMarkdownHint": "Split on headings, so a chunk stays inside one section.",
     "chunkingRecursive": "Recursive",
     "chunkingRecursiveHint": "Split on paragraphs, then sentences, then words - whatever fits.",
+    "chunkingStructured": "By document structure",
+    "chunkingStructuredHint": "Keeps headings, tables, lists and code whole, and splits a long one along its rows, items or lines.",
     "chunkingSummary": "{size, plural, =1 {1 character} other {# characters}}, {overlap, number} overlapping · {strategy}",
     "chunks": "Chunks",
     "create": "Create",

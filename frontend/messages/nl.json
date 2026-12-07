@@ -4543,6 +4543,8 @@
     "chunkingMarkdownHint": "Splitsen op koppen, zodat een chunk binnen één sectie blijft.",
     "chunkingRecursive": "Recursief",
     "chunkingRecursiveHint": "Splitsen op alinea's, dan zinnen, dan woorden - wat er past.",
+    "chunkingStructured": "Op documentstructuur",
+    "chunkingStructuredHint": "Houdt koppen, tabellen, lijsten en code heel, en splitst een lang blok op zijn rijen, items of regels.",
     "chunkingSummary": "{size, plural, =1 {1 teken} other {# tekens}}, {overlap, number} overlappend · {strategy}",
     "chunks": "Chunks",
     "create": "Aanmaken",

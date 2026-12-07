@@ -11440,6 +11440,8 @@
     "chunkingMarkdownHint": "Başlıklara göre böler; böylece parça tek bir bölümün içinde kalır.",
     "chunkingRecursive": "Özyinelemeli",
     "chunkingRecursiveHint": "Önce paragraflara, sonra cümlelere, ardından sözcüklere göre böler; sığanı kullanır.",
+    "chunkingStructured": "Belge yapısına göre",
+    "chunkingStructuredHint": "Başlıkları, tabloları, listeleri ve kodu bütün tutar; uzun bir bloğu satırlarına, öğelerine veya kod satırlarına göre böler.",
     "chunkingSummary": "{size, plural, =1 {1 karakter} other {# karakter}}, {overlap, number} örtüşme · {strategy}",
     "chunks": "Parçalar",
     "create": "Oluştur",

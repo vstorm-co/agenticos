@@ -4504,6 +4504,8 @@
     "chunkingMarkdownHint": "Tách theo tiêu đề, để một đoạn nằm gọn trong một mục.",
     "chunkingRecursive": "Đệ quy",
     "chunkingRecursiveHint": "Tách theo đoạn văn, rồi câu, rồi từ - tuỳ cái nào vừa.",
+    "chunkingStructured": "Theo cấu trúc tài liệu",
+    "chunkingStructuredHint": "Giữ nguyên tiêu đề, bảng, danh sách và mã; một khối dài được tách theo hàng, mục hoặc dòng của nó.",
     "chunkingSummary": "{size, plural, =1 {1 ký tự} other {# ký tự}}, chồng lấp {overlap, number} · {strategy}",
     "chunks": "Đoạn",
     "create": "Tạo",

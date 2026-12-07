@@ -181,6 +181,11 @@ export const CHUNKING_STRATEGIES: readonly Choice<ChunkingStrategy>[] = [
     labelKey: "chunkingMarkdown",
     hintKey: "chunkingMarkdownHint",
   },
+  {
+    value: "structured",
+    labelKey: "chunkingStructured",
+    hintKey: "chunkingStructuredHint",
+  },
   { value: "fixed", labelKey: "chunkingFixed", hintKey: "chunkingFixedHint" },
 ];
 

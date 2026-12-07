@@ -27,7 +27,7 @@ export type LlamaParseTier = "fast" | "cost_effective" | "agentic" | "agentic_pl
 export type LiteParseOutputFormat = "markdown" | "text";
 
 /** How a parsed document is cut into the pieces that get embedded. */
-export type ChunkingStrategy = "recursive" | "markdown" | "fixed";
+export type ChunkingStrategy = "recursive" | "markdown" | "structured" | "fixed";
 
 /** Pydantic AI's reasoning ladder. A level a provider lacks maps to its closest. */
 export type ThinkingEffort = "minimal" | "low" | "medium" | "high" | "xhigh";

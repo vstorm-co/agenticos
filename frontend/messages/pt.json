@@ -4543,6 +4543,8 @@
     "chunkingMarkdownHint": "Divide pelos títulos, para que um trecho fique dentro de uma seção.",
     "chunkingRecursive": "Recursivo",
     "chunkingRecursiveHint": "Divide por parágrafos, depois por frases, depois por palavras - o que couber.",
+    "chunkingStructured": "Pela estrutura do documento",
+    "chunkingStructuredHint": "Mantém títulos, tabelas, listas e código inteiros, e divide um bloco longo pelas suas linhas, itens ou linhas de código.",
     "chunkingSummary": "{size, plural, =1 {1 caractere} other {# caracteres}}, {overlap, number} de sobreposição · {strategy}",
     "chunks": "Trechos",
     "create": "Criar",
