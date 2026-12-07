@@ -1273,6 +1273,20 @@ class TestGiky:
         assert stages == []
         assert [request.url.path for request in seen] == ["/v1/uploads"]
 
+    @pytest.mark.parametrize("status", [201, 503], ids=["accepted", "refused"])
+    async def test_an_upload_answer_nested_too_deep_to_read_submits_no_task(self, status):
+        routes = {
+            **self._routes(self._done()),
+            ("POST", "/v1/uploads"): lambda _r: httpx.Response(status, content=DEEP.encode()),
+        }
+        stages: list[str] = []
+        with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, first_frame=PNG, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert stages == []
+        assert [request.url.path for request in seen] == ["/v1/uploads"]
+
     async def test_an_upload_lost_in_transit_reports_no_stage(self):
         def lost(request: httpx.Request) -> httpx.Response:
             raise httpx.ReadTimeout("lost", request=request)
