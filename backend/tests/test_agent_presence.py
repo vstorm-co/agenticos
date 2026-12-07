@@ -81,6 +81,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     fakes = SimpleNamespace(
         rows=[],
         unread=set(),
+        read={},
         pinned=[],
         recent=[],
         agents={},
@@ -117,6 +118,11 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     async def unread_ids(*_a: object, conversation_ids: set[UUID], **_k: object) -> set[UUID]:
         return fakes.unread & set(conversation_ids)
 
+    async def read_times(
+        *_a: object, conversation_ids: set[UUID], **_k: object
+    ) -> dict[UUID, datetime]:
+        return {key: at for key, at in fakes.read.items() if key in conversation_ids}
+
     async def pinned_agent_ids(*_a: object, **_k: object) -> list[UUID]:
         return fakes.pinned
 
@@ -137,6 +143,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module.agent_presence_repo, "recent_agent_ids", recent_agent_ids)
     monkeypatch.setattr(module.agent_presence_repo, "set_pin", fakes.set_pin)
     monkeypatch.setattr(module.conversation_repo, "unread_ids", unread_ids)
+    monkeypatch.setattr(module.conversation_repo, "read_times", read_times)
     monkeypatch.setattr(module.agent_repo, "list_visible", list_visible)
     monkeypatch.setattr(module, "visible_resource_ids", visible_ids)
     monkeypatch.setattr(module.agent_presence_repo, "answer_heads", answer_heads)
@@ -282,6 +289,26 @@ async def test_an_ended_run_counts_only_while_its_answer_is_unopened(
     result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
 
     assert [(i.name, i.state) for i in result.items] == [("Legal", "stopped"), ("Finance", "done")]
+
+
+async def test_a_stopped_run_with_no_answer_stays_until_opened_after_it_stopped(
+    repos: SimpleNamespace,
+) -> None:
+    # A provider that failed before its first token writes no answer to be unread.
+    never, before, after = _agent("Never"), _agent("Before"), _agent("After")
+    _known(repos, never, before, after)
+    repos.rows = [_row(agent, RunStatus.FAILED) for agent in (never, before, after)]
+    repos.read = {
+        repos.rows[1].run.conversation_id: NOW - timedelta(minutes=5),
+        repos.rows[2].run.conversation_id: NOW + timedelta(minutes=1),
+    }
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    assert sorted((i.name, i.state) for i in result.items) == [
+        ("Before", "stopped"),
+        ("Never", "stopped"),
+    ]
 
 
 async def test_the_place_names_where_the_work_happens(repos: SimpleNamespace) -> None:

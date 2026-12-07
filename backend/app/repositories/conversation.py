@@ -920,6 +920,21 @@ async def unread_ids(
     return set(result.scalars().all())
 
 
+async def read_times(
+    db: AsyncSession, *, user_id: UUID, conversation_ids: Collection[UUID]
+) -> dict[UUID, datetime]:
+    """When this reader last opened each of these conversations; unopened ones are absent."""
+    if not conversation_ids:
+        return {}
+    result = await db.execute(
+        select(ConversationLastRead.conversation_id, ConversationLastRead.read_at).where(
+            ConversationLastRead.user_id == user_id,
+            ConversationLastRead.conversation_id.in_(list(conversation_ids)),
+        )
+    )
+    return dict(result.tuples().all())
+
+
 async def set_favourite(
     db: AsyncSession, *, user_id: UUID, conversation_id: UUID, favourite: bool
 ) -> None:

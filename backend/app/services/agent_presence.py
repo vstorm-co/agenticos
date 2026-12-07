@@ -8,7 +8,9 @@ page is where everybody's runs are.
 
 An ended run stays in the list while its conversation holds an answer this person
 has not opened, by the same rule the chat list marks a conversation unread
-(`conversation_repo.unread_ids`), so opening the result settles both at once.
+(`conversation_repo.unread_ids`), so opening the result settles both at once. A
+stopped run may have written no answer at all - a provider that failed before
+its first token - so it stays until its conversation is opened after it stopped.
 
 Each shown run carries what it asks of the person or what came of it, so the
 sidebar can say it in the row and settle it from there: the calls a waiting run
@@ -154,6 +156,20 @@ def _headline(text: str | None) -> str | None:
     return None
 
 
+def _unsettled(run: AgentRun, unread: set[UUID], read_at: dict[UUID, datetime]) -> bool:
+    """Whether a run still asks for the person's eye: under way, unread, or stopped unseen."""
+    if run.status in ACTIVE:
+        return True
+    if run.conversation_id is None:
+        return False
+    if run.conversation_id in unread:
+        return True
+    if run.status not in STOPPED:
+        return False
+    seen = read_at.get(run.conversation_id)
+    return seen is None or (run.ended_at is not None and seen < run.ended_at)
+
+
 class AgentPresenceService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -196,10 +212,13 @@ class AgentPresenceService:
         unread = await conversation_repo.unread_ids(
             self.db, user_id=ctx.subject_id, conversation_ids=ended_conversations
         )
+        read_at = await conversation_repo.read_times(
+            self.db, user_id=ctx.subject_id, conversation_ids=ended_conversations
+        )
         runs: defaultdict[UUID, list[PresenceRun]] = defaultdict(list)
         shown: dict[UUID, AgentRun] = {}
         for row in rows:
-            if row.run.status in ACTIVE or row.run.conversation_id in unread:
+            if _unsettled(row.run, unread, read_at):
                 runs[row.run.agent_id].append(_presence_run(row))
                 shown[row.run.id] = row.run
 
