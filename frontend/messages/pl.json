@@ -29809,7 +29809,7 @@
       "defaultModelHint": "Używany przez startowego agenta AgenticOS, jeśli nie ma opublikowanego modelu.",
       "useAgentModel": "Użyj modelu agenta startowego",
       "startAgent": "Otwórz czat z",
-      "startAgentHint": "Wybierz opublikowanego agenta udostępnionego organizacji.",
+      "startAgentHint": "Członkowie otworzą tego agenta, jeśli mają do niego dostęp.",
       "chooseInChat": "Wybierz w czacie",
       "unavailable": "Niedostępny"
     },

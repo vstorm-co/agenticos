@@ -29824,7 +29824,7 @@
       "defaultModelHint": "Tác tử khởi đầu AgenticOS dùng mô hình này khi chưa có mô hình được phát hành.",
       "useAgentModel": "Dùng mô hình của tác tử khởi đầu",
       "startAgent": "Mở cuộc trò chuyện với",
-      "startAgentHint": "Chọn một tác tử đã phát hành và được chia sẻ với tổ chức.",
+      "startAgentHint": "Thành viên mở tác tử này nếu họ có quyền truy cập.",
       "chooseInChat": "Chọn trong cuộc trò chuyện",
       "unavailable": "Không khả dụng"
     },

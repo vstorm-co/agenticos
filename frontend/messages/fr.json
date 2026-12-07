@@ -28057,7 +28057,7 @@
       "defaultModelHint": "Utilisé par l’agent de démarrage AgenticOS lorsqu’il n’a pas de modèle publié.",
       "useAgentModel": "Utiliser le modèle de l’agent de démarrage",
       "startAgent": "Ouvrir un chat avec",
-      "startAgentHint": "Choisissez un agent publié et partagé avec l’organisation.",
+      "startAgentHint": "Les membres ouvrent cet agent s’ils y ont accès.",
       "chooseInChat": "Choisir dans le chat",
       "unavailable": "Indisponible"
     },

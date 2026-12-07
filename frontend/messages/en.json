@@ -30042,7 +30042,7 @@
       "defaultModelHint": "Used for the AgenticOS starter when it has no published model.",
       "useAgentModel": "Use the starter's model",
       "startAgent": "Open chat with",
-      "startAgentHint": "Choose a published agent shared with the organization.",
+      "startAgentHint": "Members open this agent if they have access to it.",
       "chooseInChat": "Choose in chat",
       "unavailable": "Unavailable"
     },

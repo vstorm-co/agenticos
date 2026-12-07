@@ -29788,7 +29788,7 @@
       "defaultModelHint": "Usado pelo agente inicial do AgenticOS quando ele não tem um modelo publicado.",
       "useAgentModel": "Usar o modelo do agente inicial",
       "startAgent": "Abrir chat com",
-      "startAgentHint": "Escolha um agente publicado e compartilhado com a organização.",
+      "startAgentHint": "Os membros abrem este agente se tiverem acesso a ele.",
       "chooseInChat": "Escolher no chat",
       "unavailable": "Indisponível"
     },

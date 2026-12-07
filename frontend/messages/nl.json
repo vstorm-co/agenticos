@@ -29788,7 +29788,7 @@
       "defaultModelHint": "Wordt gebruikt door de AgenticOS-startagent wanneer die geen gepubliceerd model heeft.",
       "useAgentModel": "Model van de startagent gebruiken",
       "startAgent": "Chat openen met",
-      "startAgentHint": "Kies een gepubliceerde agent die met de organisatie is gedeeld.",
+      "startAgentHint": "Leden openen deze agent als ze er toegang toe hebben.",
       "chooseInChat": "Kiezen in de chat",
       "unavailable": "Niet beschikbaar"
     },

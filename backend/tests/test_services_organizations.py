@@ -2042,8 +2042,8 @@ async def test_a_new_unsupported_currency_is_refused_without_replacing_the_froze
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("visibility", ["org", "private", None])
-async def test_member_setup_can_only_target_a_published_organization_agent(
+@pytest.mark.parametrize("visibility", ["org", "team", "private", None])
+async def test_member_setup_can_only_target_a_published_shared_agent(
     mock_db_session, visibility: str | None
 ) -> None:
     from app.db.models.agent import Agent
@@ -2066,8 +2066,8 @@ async def test_member_setup_can_only_target_a_published_organization_agent(
             "app.services.organization.agent_repo.get", AsyncMock(return_value=candidate)
         ) as lookup,
     ):
-        if visibility != "org":
-            with pytest.raises(BadRequestError, match="Choose a published organization agent"):
+        if visibility not in ("org", "team"):
+            with pytest.raises(BadRequestError, match="Choose a published shared agent"):
                 await service.update(
                     org.id, OrganizationUpdate(member_setup=policy), requester_id=requester
                 )

@@ -852,12 +852,12 @@ class OrganizationService:
             if (
                 agent is None
                 or agent.status != AgentStatus.PUBLISHED
-                or agent.visibility != Visibility.ORG
+                or agent.visibility not in (Visibility.ORG, Visibility.TEAM)
                 or agent.kind != AgentKind.AGENT
                 or agent.system_key is not None
             ):
                 raise refused_field(
-                    "member_setup.start_agent_id", "Choose a published organization agent"
+                    "member_setup.start_agent_id", "Choose a published shared agent"
                 )
         if policy is not None and policy.default_model_profile_id is not None:
             profiles = {

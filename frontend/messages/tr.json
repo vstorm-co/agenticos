@@ -25900,7 +25900,7 @@
       "defaultModelHint": "Yayımlanmış bir modeli yoksa AgenticOS başlangıç aracısı kullanır.",
       "useAgentModel": "Başlangıç aracısının modelini kullan",
       "startAgent": "Şununla sohbet aç",
-      "startAgentHint": "Kuruluşla paylaşılmış, yayımlanmış bir aracı seçin.",
+      "startAgentHint": "Üyeler, erişimleri varsa bu aracıyı açar.",
       "chooseInChat": "Sohbette seç",
       "unavailable": "Kullanılamıyor"
     },

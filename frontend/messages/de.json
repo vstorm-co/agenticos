@@ -29432,7 +29432,7 @@
       "defaultModelHint": "Wird für den AgenticOS-Startagenten ohne veröffentlichtes Modell verwendet.",
       "useAgentModel": "Modell des Startagenten verwenden",
       "startAgent": "Chat öffnen mit",
-      "startAgentHint": "Wählen Sie einen veröffentlichten Agenten, der für die Organisation freigegeben ist.",
+      "startAgentHint": "Mitglieder öffnen diesen Agenten, wenn sie Zugriff darauf haben.",
       "chooseInChat": "Im Chat auswählen",
       "unavailable": "Nicht verfügbar"
     },

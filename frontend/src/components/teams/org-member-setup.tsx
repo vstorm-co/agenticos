@@ -44,7 +44,7 @@ export function OrgMemberSetup({
   const { profiles, loaded } = useModelProfiles({ enabled: draft.hide_models });
   const shared = agents.filter(
     (agent) =>
-      agent.visibility === "org" &&
+      (agent.visibility === "org" || agent.visibility === "team") &&
       agent.status === "published" &&
       !agent.setup_required &&
       !agent.system_key,
