@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Video generation can bill to a Giky API account. It is opt-in: choose the `giky` provider and its Wan 3.0 text-to-video model (`wan-3-0`) in the capability, and store the key under the new **Giky API** vault purpose. Each clip is one task submitted once with its own idempotency key. A task under review is held, not retried. The budget is asked with the catalog's per-second price, and Giky's settled `billed_usd` is booked in its place when the task reports one. A queued task Giky confirms cancelling books nothing.
+
 ## [1.112.0] - 2026-12-07
 
 ### Added
@@ -180,6 +184,8 @@ Two things are versioned separately from this file and worth knowing about:
 - A synced file is indexed and searched under its own name, not its id, and follows a rename at the source; files indexed earlier take their name the next time a sync skips them as unchanged.
 
 - An organization invitation opened by a signed-in user shows the organization, role and accept action in a table styled like the Members page.
+- A video job the call lost track of after the provider accepted it - a status read refused (a rotated key, a task the key can no longer see) or failed in a way not worth retrying (a proxy refusing) - is booked at its estimate and answered, instead of being steered into a second, billed attempt.
+- A video provider's answer holding an address or a job id no URL can carry - a lone surrogate, which JSON can escape, a host that cannot be decoded, a `/`, `?` or `#` in an id, or an id too long for any address - is refused as unusable instead of failing the tool with an unhandled error or sending the key to another path. A job named that way, or one whose answer redirects to such an address or to one that grows past httpx's length limit once resolved, is booked as one whose answer was lost. An answer nested too deep to parse, or a refusal in a charset that cannot decode it, is read like any other, rather than failing the tool, and a key no HTTP header can carry - spaces included - is refused as a credentials problem before anything is sent, rather than booked as a request that left. So is a prompt holding a lone surrogate, which the tool asks the model to write again. A clip length past a float's range is read as no length, rather than failing a call whose clip was made and paid for. A proxy that refuses the tunnel is a request that never left, and a provider's cookie is no longer sent back, where one no header can carry failed the next request as it was built. A job status that is missing or not a string, or a finished xAI job whose video is missing or not an object, leaves the job unknown, booked at its estimate and answered, instead of failing the tool or being taken for a failure.
 
 ### Upgrading
 
