@@ -167,9 +167,12 @@ function SourceList({
   );
 }
 
-/** The answer's own heading, or its first sentence, as a document's title. */
+/**
+ * The heading an answer opens with, or its first sentence, as a document's
+ * title. A heading further down names one section, not the whole answer.
+ */
 export function documentTitle(markdown: string): string {
-  const heading = /^#{1,3}\s+(.+)$/m.exec(markdown)?.[1];
+  const heading = /^\s*#{1,3}\s+(.+)/.exec(markdown)?.[1];
   if (heading) return heading.replace(/[*_`]/g, "").trim();
   const first = leadParagraph(markdown)
     .lead.replace(/\[\[\d+\]\]\(#cite-\d+\)|\[\d+\]/g, "")

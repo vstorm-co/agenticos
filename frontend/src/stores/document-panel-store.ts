@@ -25,18 +25,21 @@ interface DocumentPanelState {
   /** The documents of the conversation, as tabs; the open one is `doc`. */
   tabs: PanelDocument[];
   open: (doc: PanelDocument) => void;
+  /** Add a tab without taking the reader away from the one they are reading. */
+  keep: (doc: PanelDocument) => void;
   close: () => void;
+}
+
+function withTab(tabs: PanelDocument[], doc: PanelDocument): PanelDocument[] {
+  return tabs.some((tab) => documentKey(tab) === documentKey(doc))
+    ? tabs.map((tab) => (documentKey(tab) === documentKey(doc) ? doc : tab))
+    : [...tabs, doc];
 }
 
 export const useDocumentPanelStore = create<DocumentPanelState>()((set) => ({
   doc: null,
   tabs: [],
-  open: (doc) =>
-    set((state) => ({
-      doc,
-      tabs: state.tabs.some((tab) => documentKey(tab) === documentKey(doc))
-        ? state.tabs.map((tab) => (documentKey(tab) === documentKey(doc) ? doc : tab))
-        : [...state.tabs, doc],
-    })),
+  open: (doc) => set((state) => ({ doc, tabs: withTab(state.tabs, doc) })),
+  keep: (doc) => set((state) => ({ doc: state.doc ?? doc, tabs: withTab(state.tabs, doc) })),
   close: () => set({ doc: null, tabs: [] }),
 }));

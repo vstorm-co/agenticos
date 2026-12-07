@@ -176,12 +176,14 @@ function DraftPeek({ card, onOpen }: { card: DraftCard; onOpen: () => void }) {
 function DraftChip({ card }: { card: DraftCard }) {
   const t = useTranslations("chat.drafts");
   const open = useDocumentPanelStore((state) => state.open);
+  const keep = useDocumentPanelStore((state) => state.keep);
   const showing = useDocumentPanelStore(
     (state) => state.doc?.kind === "draft" && state.doc.card.id === card.id,
   );
   useEffect(() => {
-    open({ kind: "draft", card });
-    // Once, as the turn draws: the panel gathers the conversation's documents as tabs.
+    keep({ kind: "draft", card });
+    // Once, as the turn draws: the panel gathers the conversation's documents as
+    // tabs, and the answer the reader is on stays in front.
   }, []);
   return (
     <button

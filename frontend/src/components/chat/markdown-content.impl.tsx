@@ -84,15 +84,39 @@ function orderedIndent(children: React.ReactNode, start: unknown): string {
  * The label check is `(?!\d{1,3}\])` so that consecutive citations - `[1][2]`,
  * which an agent writes when two sources agree - are still both marked.
  *
- * Code spans and blocks are left as-is because the regex does not enter them; in
- * practice agent responses never cite inside code.
+ * Fenced blocks are left as they were written: a `[3]` in code is code, and in
+ * a `block` fence it sits inside JSON the block draws itself, citations included.
  */
 const CITATION = /(\[(?!\d{1,3}\])[^\]]*\]\[\d{1,3}\])|\[(\d{1,3})\](?![\(:])/g;
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})/;
 
 function preprocessCitations(content: string): string {
-  return content.replace(CITATION, (_, referenceLink: string | undefined, n: string) =>
-    referenceLink === undefined ? `[[${n}]](#cite-${n})` : referenceLink,
-  );
+  let fence: string | null = null;
+  return content
+    .split("\n")
+    .map((line) => {
+      const marker = FENCE_LINE.exec(line)?.[1];
+      if (fence === null) {
+        if (marker !== undefined) {
+          fence = marker;
+          return line;
+        }
+        return line.replace(CITATION, (_, referenceLink: string | undefined, n: string) =>
+          referenceLink === undefined ? `[[${n}]](#cite-${n})` : referenceLink,
+        );
+      }
+      // A fence closes on a bare run of its own character, at least as long.
+      if (
+        marker !== undefined &&
+        marker[0] === fence[0] &&
+        marker.length >= fence.length &&
+        line.trim() === marker
+      ) {
+        fence = null;
+      }
+      return line;
+    })
+    .join("\n");
 }
 
 /**

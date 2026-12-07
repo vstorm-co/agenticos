@@ -409,7 +409,9 @@ export const MessageItem = memo(function MessageItem({
         {message.replyTo && !isUser && (
           <ReplyQuote reply={message.replyTo} agents={agents} align={isUser ? "end" : "start"} />
         )}
-        <AnswerContext value={isUser ? null : { messageId: message.id, sources }}>
+        <AnswerContext
+          value={isUser ? null : { messageId: message.id, sources, cite: onCiteClick }}
+        >
           <MessageBody
             message={message}
             isUser={isUser}

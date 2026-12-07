@@ -43,6 +43,13 @@ export function DocumentPanel({
   useEffect(() => close, [conversationId, close]);
 
   if (doc === null) return null;
+  const cite =
+    doc.kind === "answer" && doc.sources.length > 0
+      ? (index: number) => {
+          closeSources();
+          openSources([...doc.sources], index, doc.messageId);
+        }
+      : undefined;
   const text = doc.kind === "answer" ? doc.markdown : draftsAsText([doc.card]);
   const title = doc.kind === "answer" ? doc.title : doc.card.title;
 
@@ -85,22 +92,12 @@ export function DocumentPanel({
       )}
       <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain">
         {doc.kind === "answer" ? (
-          <AnswerContext value={{ messageId: doc.messageId, sources: doc.sources }}>
+          <AnswerContext value={{ messageId: doc.messageId, sources: doc.sources, cite }}>
             <article className="mx-auto max-w-[44rem] px-8 py-8 text-[15px] leading-relaxed">
               <h1 className="font-display mb-5 text-3xl leading-tight font-bold tracking-tight">
                 {doc.title}
               </h1>
-              <MarkdownContent
-                content={doc.markdown}
-                onCiteClick={
-                  doc.sources.length > 0
-                    ? (index) => {
-                        closeSources();
-                        openSources([...doc.sources], index, doc.messageId);
-                      }
-                    : undefined
-                }
-              />
+              <MarkdownContent content={doc.markdown} onCiteClick={cite} />
             </article>
           </AnswerContext>
         ) : (
@@ -113,7 +110,7 @@ export function DocumentPanel({
 
 function DraftDocument({ doc }: { doc: Extract<PanelDocument, { kind: "draft" }> }) {
   const t = useTranslations("chat.document");
-  const [selected, setSelected] = useState(doc.card.versions.length - 1);
+  const [selected, setSelected] = useState(0);
   const id = useId();
   const version = doc.card.versions[Math.min(selected, doc.card.versions.length - 1)]!;
   return (

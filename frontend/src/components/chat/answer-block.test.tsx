@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { AnswerSendContext } from "./answer-context";
+import { AnswerContext, AnswerSendContext } from "./answer-context";
 import { MarkdownContent } from "./markdown-content.impl";
 
 const fence = (language: string, body: string) => `\`\`\`${language}\n${body}\n\`\`\``;
@@ -93,5 +93,31 @@ describe("blocks in an answer", () => {
     await userEvent.click(header);
     expect(column()).toEqual(["48", "9", "120"]);
     expect(header).not.toHaveAttribute("aria-sort");
+  });
+
+  it("marks a citation inside a block, and leaves one in code as written", async () => {
+    const cite = vi.fn();
+    const { container } = render(
+      <AnswerContext
+        value={{
+          messageId: "m-1",
+          cite,
+          sources: [{ index: 4, type: "web", title: "SaaSBench", content: "Usage is cheaper." }],
+        }}
+      >
+        <MarkdownContent
+          onCiteClick={cite}
+          content={`${fence(
+            "block",
+            '{"type":"callout","tone":"info","text":"Cheaper below 40 users [4]."}',
+          )}\n\n${fence("py", "xs[4] = 1")}`}
+        />
+      </AnswerContext>,
+    );
+    expect(screen.queryByText(/#cite-4/)).not.toBeInTheDocument();
+    await userEvent.click(container.querySelector('[data-cite="4"]')!);
+    expect(cite).toHaveBeenCalledWith(4);
+    expect(container.querySelector("pre code")?.textContent).toContain("xs[4] = 1");
+    expect(container.querySelectorAll("[data-cite]")).toHaveLength(1);
   });
 });

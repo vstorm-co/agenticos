@@ -21,8 +21,40 @@ import { useTranslations } from "next-intl";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { blockText, type AnswerBlock, type BlockTone } from "@/lib/answer-blocks";
 import { cn } from "@/lib/utils";
-import { useAnswerSend } from "./answer-context";
+import { useAnswerInfo, useAnswerSend } from "./answer-context";
+import { CitationMark } from "./markdown-extras";
 import { LinkFavicon } from "./link-favicon";
+
+/**
+ * A block's own text, with its `[n]` citation markers drawn as they are in the
+ * prose around it: a block is written inside the answer and cites the same sources.
+ */
+function Cited({ text }: { text: string }) {
+  const t = useTranslations("chat");
+  const info = useAnswerInfo();
+  const cite = info?.cite;
+  if (!cite || !/\[\d{1,3}\]/.test(text)) return <>{text}</>;
+  return (
+    <>
+      {text.split(/(\[\d{1,3}\])/).map((piece, index) => {
+        const n = /^\[(\d{1,3})\]$/.exec(piece)?.[1];
+        if (n === undefined) return piece;
+        const number = Number(n);
+        return (
+          <CitationMark
+            key={index}
+            n={number}
+            source={info.sources.find((source) => source.index === number)}
+            onOpen={() => cite(number)}
+            title={t("sourceNumber", { marker: piece })}
+          >
+            {number}
+          </CitationMark>
+        );
+      })}
+    </>
+  );
+}
 
 /** Framed as a card with a name and actions, or drawn straight into the text. */
 export type BlockFrame = "card" | "bare";
@@ -151,7 +183,7 @@ function Callout({ block }: { block: Of<"callout"> }) {
       <Icon className={cn("mt-[3px] size-4 shrink-0", look.ink)} aria-hidden />
       <p className="text-[15px] leading-relaxed">
         {block.title && <strong className={cn("font-semibold", look.ink)}>{block.title} </strong>}
-        {block.text}
+        <Cited text={block.text} />
       </p>
     </div>
   );
@@ -186,7 +218,7 @@ function Metrics({ block, frame }: { block: Of<"metrics">; frame: BlockFrame }) 
           </dd>
           {(item.delta || item.note) && (
             <dd className="text-muted-foreground mt-0.5 truncate text-xs tabular-nums">
-              {[item.delta, item.note].filter(Boolean).join(" · ")}
+              <Cited text={[item.delta, item.note].filter(Boolean).join(" · ")} />
             </dd>
           )}
         </div>
@@ -240,7 +272,7 @@ function Comparison({ block, frame }: { block: Of<"comparison">; frame: BlockFra
                     option.recommended && "bg-foreground/[0.04]",
                   )}
                 >
-                  {row.values[index] ?? ""}
+                  <Cited text={row.values[index] ?? ""} />
                 </td>
               ))}
             </tr>
@@ -272,7 +304,9 @@ function Steps({ block }: { block: Of<"steps"> }) {
             <span className="min-w-0">
               <span className="block text-[15px] leading-6 font-medium">{item.title}</span>
               {item.detail && (
-                <span className="text-muted-foreground block text-sm leading-5">{item.detail}</span>
+                <span className="text-muted-foreground block text-sm leading-5">
+                  <Cited text={item.detail} />
+                </span>
               )}
             </span>
           </li>
@@ -451,7 +485,9 @@ function LinkCard({ block }: { block: Of<"link"> }) {
           {new URL(block.url).host}
         </span>
         {block.description && (
-          <span className="mt-1.5 block text-sm leading-5">{block.description}</span>
+          <span className="mt-1.5 block text-sm leading-5">
+            <Cited text={block.description} />
+          </span>
         )}
         {block.facts && block.facts.length > 0 && (
           <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
