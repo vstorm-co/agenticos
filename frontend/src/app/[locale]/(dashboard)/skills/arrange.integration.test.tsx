@@ -193,3 +193,33 @@ describe("arranging the skills page", () => {
     expect(await screen.findByText("No skills yet")).toBeInTheDocument();
   });
 });
+
+describe("the To review view", () => {
+  it("drops the group and category filters, which suggestions do not carry", async () => {
+    window.history.replaceState({}, "", "/skills?group=g1");
+    get.mockImplementation((url: string) =>
+      new URL(url, "http://test").pathname === "/skills"
+        ? Promise.resolve({
+            items: [REFUNDS],
+            total: 1,
+            categories: ["devops"],
+            suggested_categories: [],
+          })
+        : answer(url),
+    );
+    render(<SkillsPage />, { wrapper });
+    await screen.findByText("refunds");
+    await userEvent.click(screen.getByRole("button", { name: "Filters 1" }));
+    expect(await screen.findByRole("button", { name: /All categories/ })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Filter by group" })).toBeVisible();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
+    await userEvent.click(screen.getByRole("option", { name: "To review" }));
+
+    await waitFor(() => expect(window.location.search).toBe("?view=review"));
+    expect(screen.getByRole("combobox", { name: "Show" })).toHaveTextContent("To review");
+    expect(screen.queryByRole("button", { name: /All categories/ })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Filter by group" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Name" })).toBeNull();
+  });
+});

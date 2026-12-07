@@ -110,6 +110,15 @@ export default function SkillsPage() {
   const reviewing = viewParam === "review";
   const arrange = parseArrangement(arrangeParam);
   const arranged = arrange !== "none" && !showArchived && !reviewing;
+  // Suggestions carry no group or category, so the review takes neither filter.
+  const showView = (next: string | null) => {
+    if (next === "review") {
+      setGroupId(null);
+      setSelectedCategories([]);
+    }
+    setViewParam(next);
+    setPage(0);
+  };
   const flat = useSkills({
     search,
     categories: selectedCategories,
@@ -217,10 +226,12 @@ export default function SkillsPage() {
         compact
         mobilePopover
         active={
-          selectedCategories.length +
-          Number(groupId !== null) +
-          Number(sort !== "name") +
-          Number(showArchived || reviewing)
+          reviewing
+            ? 1
+            : selectedCategories.length +
+              Number(groupId !== null) +
+              Number(sort !== "name") +
+              Number(showArchived)
         }
         desktopInline={{
           active: Number(arrange !== "none"),
@@ -248,7 +259,7 @@ export default function SkillsPage() {
                   It appears only once somebody has categorized something -
                   a filter over one shelf filters nothing. */}
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center max-sm:[&>button]:w-full max-sm:[&>button]:justify-between">
-            {categories.length > 0 && (
+            {!reviewing && categories.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   {/* Drawn like every other filter in the console - the
@@ -296,19 +307,18 @@ export default function SkillsPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <GroupFilter
-              value={groupId}
-              onChange={(next) => {
-                setGroupId(next);
-                setPage(0);
-              }}
-            />
+            {!reviewing && (
+              <GroupFilter
+                value={groupId}
+                onChange={(next) => {
+                  setGroupId(next);
+                  setPage(0);
+                }}
+              />
+            )}
             <Select
               value={reviewing ? "review" : showArchived ? "archived" : "all"}
-              onValueChange={(next) => {
-                setViewParam(next === "all" ? null : next);
-                setPage(0);
-              }}
+              onValueChange={(next) => showView(next === "all" ? null : next)}
             >
               <SelectTrigger
                 className={FILTER_CONTROL}
@@ -324,27 +334,29 @@ export default function SkillsPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-muted-foreground text-xs">{t("sort")}</span>
-            <Chip
-              active={sort === "name"}
-              onClick={() => {
-                setSort("name");
-                setPage(0);
-              }}
-            >
-              {t("name")}
-            </Chip>
-            <Chip
-              active={sort === "updated"}
-              onClick={() => {
-                setSort("updated");
-                setPage(0);
-              }}
-            >
-              {t("recentlyUpdated")}
-            </Chip>
-          </div>
+          {!reviewing && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted-foreground text-xs">{t("sort")}</span>
+              <Chip
+                active={sort === "name"}
+                onClick={() => {
+                  setSort("name");
+                  setPage(0);
+                }}
+              >
+                {t("name")}
+              </Chip>
+              <Chip
+                active={sort === "updated"}
+                onClick={() => {
+                  setSort("updated");
+                  setPage(0);
+                }}
+              >
+                {t("recentlyUpdated")}
+              </Chip>
+            </div>
+          )}
         </div>
       </ListFilters>
     </div>
@@ -361,10 +373,7 @@ export default function SkillsPage() {
       <HousekeepingBanner
         list="skills"
         resourceTypes={SKILL_REVIEW_TYPES}
-        onReview={() => {
-          setViewParam("review");
-          setPage(0);
-        }}
+        onReview={() => showView("review")}
       />
 
       <ListCard
