@@ -177,12 +177,21 @@ class World:
     users: dict[str, User]
     keys: dict[str, str] = field(default_factory=dict)
     model_profile_a: ModelProfile | None = None
+    # Every principal a case acted as, through `ctx`, `call` or `as_user`; the
+    # matrix check compares it with the case's principal. Owners of rows and
+    # grantees are not actors and are not recorded.
+    acted_as: set[str] = field(default_factory=set)
 
     def org(self, name: Literal["A", "B"]) -> Organization:
         return self.org_a if name == "A" else self.org_b
 
     def user(self, principal: str) -> User:
         return self.users[KEY_ISSUER if principal in KEYS else principal]
+
+    def as_user(self, principal: str) -> User:
+        """`principal`'s bare account, for an entry point that takes a user rather than a context."""
+        self.acted_as.add(principal)
+        return self.users[principal]
 
     async def ctx(self, principal: str) -> AuthContext:
         """The principal's session context in their own organization.
@@ -194,6 +203,7 @@ class World:
         seat = SEATS[principal]
         if seat.org is None or not seat.is_active:
             raise ValueError(f"{principal} has no session context; reach it through call()")
+        self.acted_as.add(principal)
         return await session_context(self.db, self.users[principal], self.org(seat.org))
 
     async def call(
@@ -211,6 +221,7 @@ class World:
         `X-Organization-Id`; a key presents itself and names nothing, since it acts
         in its own organization. `path` is below the API prefix.
         """
+        self.acted_as.add(principal)
         headers: dict[str, str] = {}
         if principal in KEYS:
             headers["Authorization"] = f"Bearer {self.keys[principal]}"
@@ -395,4 +406,5 @@ async def build_world(db: AsyncSession) -> World:
     for principal, preset in KEYS.items():
         created = await keys.create(issuer, ApiKeyCreate(name=principal, scopes=presets[preset]))
         world.keys[principal] = created.key
+    world.acted_as.clear()
     return world

@@ -346,6 +346,43 @@ async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
         await session.rollback()
 
 
+class _MatrixSummary:
+    """Collects the authorization matrix rows and prints them as one table after the run.
+
+    Rows travel in each report's `user_properties`, so a run across xdist
+    workers still gathers every row in the controller.
+    """
+
+    # `authz_matrix.PROPERTY`, spelled out so this module does not import the app.
+    PROPERTY = "authz_matrix_row"
+    COLUMNS = ("case", "principal", "action", "expected", "got", "pinned")
+
+    def __init__(self) -> None:
+        self.rows: list[dict[str, str]] = []
+
+    def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
+        if report.when != "call":
+            return
+        for name, value in report.user_properties:
+            if name == self.PROPERTY and isinstance(value, dict):
+                self.rows.append({column: str(value[column]) for column in self.COLUMNS})
+
+    def pytest_terminal_summary(self, terminalreporter: pytest.TerminalReporter) -> None:
+        if not self.rows:
+            return
+        rows = sorted(self.rows, key=lambda row: row["case"])
+        widths = {c: max(len(c), *(len(row[c]) for row in rows)) for c in self.COLUMNS}
+        terminalreporter.section("authorization matrix")
+        terminalreporter.write_line("  ".join(c.ljust(widths[c]) for c in self.COLUMNS))
+        for row in rows:
+            line = "  ".join(row[c].ljust(widths[c]) for c in self.COLUMNS)
+            terminalreporter.write_line(line, red=row["got"] != row["expected"])
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.pluginmanager.register(_MatrixSummary(), "authz-matrix-summary")
+
+
 @pytest.fixture
 async def authz_world(db: AsyncSession) -> World:
     """The two organizations and every principal the authorization matrices name.

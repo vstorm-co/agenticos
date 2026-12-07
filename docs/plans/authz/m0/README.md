@@ -161,6 +161,15 @@ A matrix case:
 | `pinned_as` | `current`, `suspicious` | `suspicious` needs `finding_ids`. The case still asserts today's behaviour. |
 | `test` | node ID or `null` | `backend/tests/integration/test_authz_matrix_<area>.py::...`. The test file must contain the case ID: use it as the pytest ID. |
 
+The test reads `principal` and `expected` from this file; it never repeats them.
+A test module loads its matrix with `authz_matrix.load("<area>")` and registers
+one setup per case with `@case("M-AGT-005")`. The setup builds the case's rows on
+the `authz_world` fixture and asks the entry point. `authz_matrix.check` fails a
+case whose setup acted as a different principal or got a different answer. A fix
+that changes behaviour therefore changes `expected` here, and only here. Each run
+ends with an "authorization matrix" table: every case, its expected answer, what
+the code answered and how it is pinned.
+
 ## Validation
 
 Run from `backend/`, with the pinned interpreter:
