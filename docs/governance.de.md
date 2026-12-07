@@ -1,5 +1,5 @@
 ---
-source_sha: "f1ca6a7b98de"
+source_sha: "f0a404ecfbd0"
 ---
 
 # Governance { #governance }
@@ -1083,7 +1083,7 @@ gefragt:
 
 | Frage | Child-Zeilen |
 | --- | --- |
-| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte bezeichnet jeden veröffentlichten Agent ohne Zeile als vergessen und bietet jedem, der ihn bearbeiten darf, an, ihn zu archivieren, hinter einer Bestätigung, die nennt, was das Archivieren abschaltet. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
+| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile und wirkt ungenutzt. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
 | `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe |
 
 Die Invariante, die so oder so überlebt: Die Segmente des Ausgangs-Donuts
@@ -2832,7 +2832,18 @@ Heute entstehen diese Vorschläge:
   ein Agent mit Verlauf bleibt archiviert. Die Standard-Wissensdatenbank lässt
   sich nicht löschen und wird nie vorgeschlagen.
 - **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
-  wurde, sobald er älter als die Schwelle für Agents ist.
+  wurde, sobald er älter als die Schwelle für Agents ist. **Löschen** bekommt
+  nur, wer den Entwurf angelegt hat; jeder andere, der ihn bearbeiten darf,
+  bekommt **Archivieren**.
+- **Archivieren** eines veröffentlichten Agents, den niemand während der
+  Schwelle für Agents ausgeführt hat. Nur ein echter Run zählt: ein Test im
+  Builder, ein Eval, ein Improve-Run, ein Folgevorschlag oder eine proaktive
+  Prüfung nicht, ein delegierter Run und der Run einer Routine oder
+  Beobachtung schon. System-Agents und der AI Architect werden nie
+  vorgeschlagen. Der Betrag ist, was das Evaluieren des Agents in den letzten
+  30 Tagen gekostet hat; sein Archivieren stoppt das. Seine Routinen werden
+  nicht eigens vorgeschlagen, solange er es ist, denn sein Archivieren
+  archiviert sie.
 - **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
   deren Ergebnisse niemand innerhalb der Routinen-Schwelle gelesen hat.
 - **Archivieren** einer Routine oder Beobachtung, die länger als ihre Schwelle

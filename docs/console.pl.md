@@ -1,5 +1,5 @@
 ---
-source_sha: "f6eec99d1ee0"
+source_sha: "55354aeba7e7"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -377,6 +377,11 @@ workspace pozostaje tania.
 Lista Rutyn pokazuje podpowiedzi [porządków](triggers.md#housekeeping): plakietkę i menu
 **Przejrzyj** przy każdej rutynie, której dotyczą, baner, który je liczy, oraz filtr **Do
 przejrzenia** obok **Wszystkie** i **Zarchiwizowane** (`/routines?show=review`).
+
+Galeria Agentów pokazuje podpowiedzi [porządków](governance.md#housekeeping) tak samo: plakietkę i
+menu **Przejrzyj** przy każdym agencie, którego dotyczą, baner, który je liczy, oraz **Do
+przejrzenia** w filtrze statusu (`/agents?show=review`). Zakładka **Dostępność** agenta pokazuje, kiedy
+ostatnio działał. Karta adopcji liczy agenty do przejrzenia i prowadzi do nich.
 
 Organizacja → AI i usługi pokazuje osobne karty funkcji z przełącznikami i rozwijanymi ustawieniami. Codzienny briefing i sugestie mają jeden model, budżet i harmonogram; monitoring oraz wiadomość powitalna mają własne karty. Zmiany w każdej z nich czekają na pasek zapisu strony, który zapisuje lub odrzuca je razem.
 

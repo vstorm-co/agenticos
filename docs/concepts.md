@@ -218,6 +218,11 @@ archived** card: tick what is still needed and turn it on, or turn all on. Each
 item goes through its own checks, so a routine acting as its creator waits for
 them, and a binding or an embed needs permission to publish the agent.
 
+[Housekeeping](governance.md#housekeeping) suggests archiving a published agent
+nobody has run for 60 days, and deleting a draft that was never published or an
+agent archived long ago that was never used. The Agents page lists them under
+**To review**.
+
 ## Trigger
 
 **When an agent runs with nobody at the keyboard.**

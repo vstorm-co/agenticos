@@ -1,5 +1,5 @@
 ---
-source_sha: "f6eec99d1ee0"
+source_sha: "55354aeba7e7"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -400,6 +400,11 @@ workspace grande sigue siendo barato.
 La lista de Rutinas muestra las sugerencias de [limpieza](triggers.md#housekeeping): una etiqueta y
 un menú **Revisar** en cada rutina afectada, un aviso que las cuenta y un filtro **Por revisar** junto
 a **Todas** y **Archivadas** (`/routines?show=review`).
+
+La galería de Agents muestra las sugerencias de [limpieza](governance.md#housekeeping) igual: una
+etiqueta y un menú **Revisar** en cada agent afectado, un aviso que las cuenta y **Por revisar** en el
+filtro de estado (`/agents?show=review`). La pestaña **Availability** de un agent muestra cuándo se
+ejecutó por última vez. La tarjeta de adopción cuenta los agents por revisar y enlaza allí.
 
 Organización → IA y servicios muestra tarjetas individuales con interruptores y ajustes desplegables. El informe diario y las sugerencias comparten modelo, presupuesto y horario; la monitorización y los mensajes de bienvenida tienen sus propias tarjetas. Los cambios en cualquiera de ellas esperan a la barra de guardado de la página, que los guarda o descarta juntos.
 
