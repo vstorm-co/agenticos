@@ -1,5 +1,5 @@
 ---
-source_sha: "752f7bfbb26e"
+source_sha: "73cbf8012ad5"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1926,18 +1926,19 @@ Giky nimmt ein Bild nur per Adresse an, also wird ein Startbild zuerst in Gikys
 temporären Speicher hochgeladen, und der Task nennt die signierte Adresse, die
 zurückkommt. Ein fehlgeschlagener Upload, oder einer, nach dem weniger als 30
 Sekunden des Zeitlimits bleiben - zu wenig für jeden Clip -, beendet den Aufruf,
-bevor ein Task existiert, also wird nichts gebucht. Ein Aufruf reicht höchstens einen Task mit eigenem `Idempotency-Key` ein und reicht ihn
-nie erneut ein. Ein Task in `needs_review` wird abgeglichen und ist nicht
-fehlgeschlagen: Der Aufruf fragt ihn weiter ab und wird beim Zeitlimit wie jeder
-andere Job über dem Limit beantwortet und gebucht. Ein wartender Task, dessen
-Abbruch Giky bestätigt, wurde nie abgerechnet und bucht nichts. Eine 5xx-Antwort auf die Einreichung
+bevor ein Task existiert, also wird nichts gebucht. Ein Aufruf reicht höchstens
+einen Task mit eigenem `Idempotency-Key` ein und reicht ihn nie erneut ein. Ein
+Task in `needs_review` wird abgeglichen und ist nicht fehlgeschlagen: Der Aufruf
+fragt ihn weiter ab und wird beim Zeitlimit wie jeder andere Job über dem Limit
+beantwortet und gebucht. Ein wartender Task, dessen Abbruch Giky bestätigt,
+wurde nie abgerechnet und bucht nichts. Eine 5xx-Antwort auf die Einreichung
 kann den Task trotzdem angelegt haben, also wird er wie eine Anfrage gebucht und
 beantwortet, deren Antwort verloren ging. Ausgaben werden nur aus einem Task mit
 `succeeded` gelesen und ohne den Schlüssel abgerufen. Der Katalogpreis für
-Auflösung und Länge ist die Schätzung, mit der das Budget gefragt wird. Nennt der
-Task ein abgerechnetes `billed_usd`, wird dieser Betrag statt der Schätzung
-gebucht, auch wenn der Clip danach nicht abgerufen werden kann. Solange es null ist, ist die Rechnung unbekannt und die Schätzung bleibt
-gebucht.
+Auflösung und Länge ist die Schätzung, mit der das Budget gefragt wird. Nennt
+der Task ein abgerechnetes `billed_usd`, wird dieser Betrag statt der Schätzung
+gebucht, auch wenn der Clip danach nicht abgerufen werden kann. Solange es null
+ist, ist die Rechnung unbekannt und die Schätzung bleibt gebucht.
 
 ## Coding Agent { #coding-agent }
 
