@@ -952,6 +952,7 @@
       "workedFor": "Pracował {duration} · {count, plural, one {1 krok} few {# kroki} many {# kroków} other {# kroku}}",
       "elapsedSeconds": "{seconds} s",
       "elapsedMinutes": "{minutes} min{seconds, plural, =0 {} other { # s}}",
+      "elapsedHours": "{hours} godz.{minutes, plural, =0 {} other { # min}}",
       "stopped": "Zatrzymano{count, plural, =0 {} one { · 1 krok} few { · # kroki} many { · # kroków} other { · # kroku}}",
       "stoppedAfter": "Zatrzymano po {duration}{count, plural, =0 {} one { · 1 krok} few { · # kroki} many { · # kroków} other { · # kroku}}",
       "activityCount": "{count, plural, one {# działanie} few {# działania} many {# działań} other {# działania}}",

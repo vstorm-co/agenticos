@@ -1976,6 +1976,7 @@
       "workedFor": "Робота для {duration} · {count, plural, =1 {1 крок} other {# steps} one {# крок} few {# кроки} many {# кроків}}",
       "elapsedSeconds": "{seconds}s",
       "elapsedMinutes": "{minutes}m{seconds, plural, =0 {} other { #s} one { #s} few { #s} many { #s}}",
+      "elapsedHours": "{hours} год{minutes, plural, =0 {} other { # хв} one { # хв} few { # хв} many { # хв}}",
       "stopped": "Зупинено{count, plural, =0 {} =1 { · 1 крок} other { · # кроків} one { · # сходинок} few { · # кроки} many { · # кроків}}",
       "stoppedAfter": "Зупинено після {duration}{count, plural, =0 {} =1 { · 1 крок} other { · # кроків} one { · # сходинок} few { · # кроки} many { · # кроків}}",
       "activityCount": "{count, plural, one {# дія} other {# дій} few {# дії} many {# дій}}",

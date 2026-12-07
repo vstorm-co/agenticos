@@ -1976,6 +1976,7 @@
       "workedFor": "Đã làm việc {duration} · {count, plural, =1 {1 bước} other {# bước}}",
       "elapsedSeconds": "{seconds} giây",
       "elapsedMinutes": "{minutes} phút{seconds, plural, =0 {} other { # giây}}",
+      "elapsedHours": "{hours} giờ{minutes, plural, =0 {} other { # phút}}",
       "stopped": "Đã dừng{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}",
       "stoppedAfter": "Đã dừng sau {duration}{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}",
       "activityCount": "{count, plural, other {# hành động}}",

@@ -10123,6 +10123,7 @@
       "workedFor": "{duration} çalıştı · {count, plural, =1 {1 adım} other {# adım}}",
       "elapsedSeconds": "{seconds} sn.",
       "elapsedMinutes": "{minutes} dk.{seconds, plural, =0 {} other { # sn.}}",
+      "elapsedHours": "{hours} sa.{minutes, plural, =0 {} other { # dk.}}",
       "stopped": "Durduruldu{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "stoppedAfter": "{duration} sonra durduruldu{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "activityCount": "{count, plural, one {# işlem} other {# işlem}}",

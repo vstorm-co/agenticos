@@ -1970,6 +1970,7 @@
       "workedFor": "A travaillé pendant {duration} · {count, plural, =1 {1 étape} other {# étapes}}",
       "elapsedSeconds": "{seconds} s",
       "elapsedMinutes": "{minutes} min{seconds, plural, =0 {} other { # s}}",
+      "elapsedHours": "{hours} h{minutes, plural, =0 {} other { # min}}",
       "stopped": "Arrêté{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
       "stoppedAfter": "Arrêté après {duration}{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
       "activityCount": "{count, plural, one {# action} other {# actions}}",
