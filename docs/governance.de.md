@@ -1,5 +1,5 @@
 ---
-source_sha: "15344b6e4ade"
+source_sha: "0e9300577b6b"
 ---
 
 # Governance { #governance }
@@ -2826,11 +2826,13 @@ Zwei Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten
 
 Heute entstehen diese Vorschläge:
 
-- **Löschen** einer archivierten Routine, Beobachtung, eines Workflows, Agents
-  oder einer Wissensdatenbank, sobald sie länger als die letzte Schwelle
-  archiviert sind. Ein Agent wird nur vorgeschlagen, wenn er nie genutzt wurde;
-  ein Agent mit Verlauf bleibt archiviert. Die Standard-Wissensdatenbank lässt
-  sich nicht löschen und wird nie vorgeschlagen.
+- **Löschen** einer archivierten Routine, Beobachtung, eines Workflows, Agents,
+  einer Wissensdatenbank oder eines Skills, sobald sie länger als die letzte
+  Schwelle archiviert sind. Ein Agent wird nur vorgeschlagen, wenn er nie
+  genutzt wurde; ein Agent mit Verlauf bleibt archiviert. Die
+  Standard-Wissensdatenbank lässt sich nicht löschen und wird nie vorgeschlagen,
+  ebenso wenig ein Skill, den ein aktiver Agent noch bindet, da das Löschen
+  diesen Agent verändern würde.
 - **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
   wurde, sobald er älter als die Schwelle für Agents ist. **Löschen** bekommt
   nur, wer den Entwurf angelegt hat; jeder andere, der ihn bearbeiten darf,
@@ -2877,6 +2879,19 @@ Heute entstehen diese Vorschläge:
   wöchentlich, wenn die Datenbank an 4 Tagen oder weniger durchsucht wurde. Eine
   Datenbank, die vor weniger als 30 Tagen angelegt wurde oder seit Beginn der
   Aufzeichnung von Suchen beobachtet wird, wird nicht bewertet.
+- **Archivieren** eines Skills, den während der Skill-Schwelle kein Run geladen
+  hat. Ein Run lädt einen Skill, wenn er seinen Inhalt oder eine seiner Dateien
+  liest, und es zählen dieselben Runs wie bei einem Agent. Ein Skill, der an
+  einen Agent gebunden ist, der innerhalb der Schwelle lief, wird nie
+  vorgeschlagen, da der Agent ihn beim nächsten Run laden kann; anders als bei
+  einer Wissensdatenbank, deren geplante Syncs Geld kosten, egal wer sie nutzt.
+  Solange ein Agent, der den Skill bindet, selbst vorgeschlagen ist, wartet der
+  Skill hinter ihm.
+- **Archivieren** eines Skill-Forks, der älter als 30 Tage ist, in dem in den
+  letzten 30 Tagen kein Run bedient wurde und den kein Agent liest, weder in
+  einer bedienten Version noch in seinem Entwurf. Er folgt dem Schalter der
+  Skill-Schwelle und behält seine eigenen festen 30 Tage. Ein Fork wartet,
+  solange sein Skill vorgeschlagen ist, und wird nie zum Löschen vorgeschlagen.
 - **Seltener synchronisieren**, wenn eine Quelle in 30 Tagen mindestens 10
   geplante Syncs lief und mindestens 90 % davon ohne Fehler endeten, ohne eine
   Datei aufzunehmen, zu aktualisieren, zu entfernen oder daran zu scheitern.
@@ -2890,7 +2905,9 @@ Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
 ein Vorschlag auf der Seite Routinen erscheint, beschreibt
 [Aufräumen bei Routinen](triggers.md#housekeeping). Auf der Seite **Wissen**
 zeigt **Zu prüfen** die Datenbanken mit einem Vorschlag, und die Seite jeder
-Datenbank zeigt ihre Nutzung und die vorgeschlagene Aktion.
+Datenbank zeigt ihre Nutzung und die vorgeschlagene Aktion. Auf der Seite
+**Skills** zeigt **Zu prüfen** die Skills und Forks mit einem Vorschlag, und die
+Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
 öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
@@ -2917,7 +2934,9 @@ Bearbeitungsfreigabe für einen Workflow, der Eigentümer für eine Beobachtung,
 und für eine Routine ihr Ersteller mit `agents:run` oder jeder mit
 `agents:edit` für ihren Agent. Für eine Wissensdatenbank ist es, wer in sie
 schreiben darf: `collections:edit` oder eine Bearbeitungsfreigabe für eine
-Datenbank der Organisation, und der Eigentümer für eine persönliche.
+Datenbank der Organisation, und der Eigentümer für eine persönliche. Für einen
+Skill oder einen seiner Forks ist es, wer den Skill bearbeiten darf:
+`skills:edit` oder eine Bearbeitungsfreigabe.
 
 Geschätzte Beträge sehen nur Mitglieder mit `runs:view` oder
 `budgets:manage`; die anderen sehen den Vorschlag ohne sie.
@@ -2947,7 +2966,7 @@ der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
 Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
-Beobachtungen und Wissensdatenbanken, die Sie sehen dürfen, nach Art, mit dem
+Beobachtungen, Wissensdatenbanken, Skills und Forks, die Sie sehen dürfen, nach Art, mit dem
 monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
 Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
 Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.

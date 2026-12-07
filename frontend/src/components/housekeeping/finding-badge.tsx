@@ -18,6 +18,8 @@ const REASONS = [
   "synced_more_than_searched",
   "syncs_change_nothing",
   "no_real_run",
+  "not_loaded",
+  "fork_unused",
 ] as const;
 
 type Reason = (typeof REASONS)[number];

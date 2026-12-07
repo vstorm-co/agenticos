@@ -19,8 +19,13 @@ THRESHOLD_DAYS_MAX = 730
 DELETE_AFTER_DAYS_MIN = 90
 DELETE_AFTER_DAYS_MAX = 1095
 
-HousekeepingResourceType = Literal["agent", "workflow", "routine", "watch", "knowledge_base"]
+HousekeepingResourceType = Literal[
+    "agent", "workflow", "routine", "watch", "knowledge_base", "skill", "skill_fork"
+]
 """The resources the engine can show a finding about and record a Keep on."""
+
+UsageResourceType = Literal["agent", "workflow", "routine", "watch", "knowledge_base", "skill"]
+"""The resources with a Usage card; a fork's use is shown on its skill's page."""
 
 KeepReason = Literal["seasonal", "used_outside_platform", "other"]
 KeepDuration = Literal["3m", "6m", "never"]

@@ -462,7 +462,7 @@ class HousekeepingService:
                 workflow_id=resource_id,
                 since=now - COST_WINDOW,
             )
-        elif may_see_money(ctx):
+        elif may_see_money(ctx) and resource_type in ("agent", "routine", "watch"):
             cost = await housekeeping_repo.spend_since(
                 self.db,
                 organization_id=ctx.organization_id,
@@ -541,11 +541,14 @@ class HousekeepingService:
 
         An agent's are its routines, whatever else its archive stops and the workflows with a
         step on it; other members' watches and workflows the caller may not view are only
-        counted.
+        counted. A knowledge base's and a skill's are the live agents binding it.
         """
-        if resource_type == "knowledge_base":
+        if resource_type in ("knowledge_base", "skill"):
             agents, hidden = await agents_binding(
-                self.db, ctx, kind="knowledge_base", resource_id=resource_id
+                self.db,
+                ctx,
+                kind="skill" if resource_type == "skill" else "knowledge_base",
+                resource_id=resource_id,
             )
             return [
                 HousekeepingDependant(resource_type="agent", resource_id=agent.id, name=agent.name)
@@ -611,15 +614,15 @@ class HousekeepingService:
     async def _still_applying(
         self, ctx: AuthContext, findings: list[HousekeepingFinding]
     ) -> list[HousekeepingFinding]:
-        """Leave out suggestions about a live resource that somebody has since archived.
+        """Leave out suggestions whose resource has changed state since the pass.
 
-        Only the delete suggestion is about an archived resource. Any other stops
-        applying once its resource is archived, and the next pass closes it.
+        Only the delete suggestion is about an archived resource, so it stops
+        applying once the resource is restored; any other stops applying once its
+        resource is archived. The next pass closes both.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
-            if finding.rule != ArchivedLong.key:
-                by_type[finding.resource_type].append(finding.resource_id)
+            by_type[finding.resource_type].append(finding.resource_id)
         archived: set[tuple[str, UUID]] = set()
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
@@ -630,7 +633,8 @@ class HousekeepingService:
         return [
             finding
             for finding in findings
-            if (finding.resource_type, finding.resource_id) not in archived
+            if ((finding.resource_type, finding.resource_id) in archived)
+            == (finding.rule == ArchivedLong.key)
         ]
 
     async def _visible_finding(self, ctx: AuthContext, finding_id: UUID) -> HousekeepingFinding:

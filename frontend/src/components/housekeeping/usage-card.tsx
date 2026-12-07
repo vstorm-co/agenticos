@@ -13,14 +13,24 @@ import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { timeAgo } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 
+/** How the card words a use, by what using the resource means. */
+const READ_COPY = { never: "neverRead", last: "lastRead", lastBy: "lastReadBy" } as const;
+const USE_COPY: Partial<
+  Record<HousekeepingResourceType, { never: string; last: string; lastBy: string }>
+> = {
+  knowledge_base: { never: "neverSearched", last: "lastSearched", lastBy: "lastSearchedBy" },
+  agent: { never: "neverRun", last: "lastRun", lastBy: "lastRunBy" },
+  skill: { never: "neverLoaded", last: "lastLoaded", lastBy: "lastLoadedBy" },
+};
+
 interface UsageCardProps {
   resourceType: HousekeepingResourceType;
   resourceId: string;
 }
 
 /**
- * When a routine's output was last read, a knowledge base last searched or an
- * agent last run, and by whom; what it ran or synced and cost in 30 days; and
+ * When a routine's output was last read, a knowledge base last searched, an
+ * agent last run or a skill last loaded, and by whom; what it ran or synced and cost in 30 days; and
  * the keep that holds back its suggestions. Nothing renders until the usage has
  * loaded, and nothing on a failed read: what it sits in stands without it.
  */
@@ -40,7 +50,8 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const keep = usage.keep;
 
   const searched = resourceType === "knowledge_base";
-  const ran = resourceType === "agent";
+  const loaded = resourceType === "skill";
+  const copy = USE_COPY[resourceType] ?? READ_COPY;
   const reader =
     readerId === null
       ? null
@@ -66,17 +77,13 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
       <p className="text-sm font-medium">{t("title")}</p>
       <p>
         {usage.last_used_at === null
-          ? t(searched ? "neverSearched" : ran ? "neverRun" : "neverRead", {
+          ? t(copy.never, {
               since: usage.unused_since ? dateFormat.format(new Date(usage.unused_since)) : "—",
             })
-          : reader === null
-            ? t(searched ? "lastSearched" : ran ? "lastRun" : "lastRead", {
-                when: timeAgo(usage.last_used_at, tTime, locale),
-              })
-            : t(searched ? "lastSearchedBy" : ran ? "lastRunBy" : "lastReadBy", {
-                when: timeAgo(usage.last_used_at, tTime, locale),
-                name: reader,
-              })}
+          : t(reader === null ? copy.last : copy.lastBy, {
+              when: timeAgo(usage.last_used_at, tTime, locale),
+              name: reader ?? "",
+            })}
       </p>
       {usage.syncs_30d !== null && (
         <p className="text-muted-foreground">
@@ -84,7 +91,7 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
           {t("searchDays", { count: usage.read_days_60d ?? 0 })}
         </p>
       )}
-      {searched && (
+      {(searched || loaded) && (
         <p className="text-muted-foreground">
           {usage.dependants.length + usage.hidden_dependants === 0
             ? t("noAgents")

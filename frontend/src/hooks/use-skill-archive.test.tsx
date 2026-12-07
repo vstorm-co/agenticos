@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
-import { useSkillArchive, useSkillArchiveImpact } from "./use-skill-archive";
+import { useSkillArchive, useSkillArchiveImpact, useSkillForkArchive } from "./use-skill-archive";
 
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -59,4 +59,20 @@ it("archives and restores a skill, and says when either is refused", async () =>
   expect(toast.success).toHaveBeenCalledWith("Skill archived");
   expect(toast.success).toHaveBeenCalledWith("Skill restored");
   expect(toast.error).toHaveBeenCalledWith("Skill not found");
+});
+
+it("archives a fork, and says when it is refused", async () => {
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({ id: "f1" })
+    .mockRejectedValueOnce(new Error("Fork not found"));
+  const { result } = renderHook(() => useSkillForkArchive(), { wrapper });
+
+  await act(() => result.current.mutateAsync({ skillId: "s1", forkId: "f1" }));
+  await act(() =>
+    result.current.mutateAsync({ skillId: "s1", forkId: "f1" }).catch(() => undefined),
+  );
+
+  expect(apiClient.post).toHaveBeenCalledWith("/skills/s1/forks/f1/archive");
+  expect(toast.success).toHaveBeenCalledWith("Fork archived");
+  expect(toast.error).toHaveBeenCalledWith("Fork not found");
 });

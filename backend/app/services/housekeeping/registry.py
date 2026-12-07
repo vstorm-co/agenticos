@@ -15,6 +15,7 @@ from app.services.housekeeping.routine_rules import (
     RoutineUnread,
 )
 from app.services.housekeeping.rules import ArchivedLong, Rule, UnpublishedAgentDraft
+from app.services.housekeeping.skill_rules import ForkUnused, SkillUnused
 
 RULES: Sequence[Rule] = (
     ArchivedLong(),
@@ -27,5 +28,7 @@ RULES: Sequence[Rule] = (
     KnowledgeUnsearched(),
     KnowledgeSyncCadence(),
     KnowledgeNoopSync(),
+    SkillUnused(),
+    ForkUnused(),
 )
 RULES_BY_KEY: dict[str, Rule] = {rule.key: rule for rule in RULES}

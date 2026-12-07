@@ -1,5 +1,5 @@
 ---
-source_sha: "15344b6e4ade"
+source_sha: "0e9300577b6b"
 ---
 
 # Governance { #governance }
@@ -2679,10 +2679,12 @@ Dos tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
 
 Hoy se generan estas sugerencias:
 
-- **Borrar** una rutina, vigilancia, workflow, agent o base de conocimiento
-  archivados cuando llevan archivados más que el último umbral. Un agent solo se
-  sugiere si nunca se usó; un agent con historial sigue archivado. La base de
-  conocimiento por defecto no se puede borrar y nunca se sugiere.
+- **Borrar** una rutina, vigilancia, workflow, agent, base de conocimiento o
+  skill archivados cuando llevan archivados más que el último umbral. Un agent
+  solo se sugiere si nunca se usó; un agent con historial sigue archivado. La
+  base de conocimiento por defecto no se puede borrar y nunca se sugiere, ni
+  tampoco un skill que un agent activo aún vincula, ya que borrarlo cambiaría
+  ese agent.
 - **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
   antiguo que el umbral de los agents. Solo quien creó el borrador recibe
   **Borrar**; cualquier otra persona que pueda editarlo recibe **Archivar**.
@@ -2722,6 +2724,18 @@ Hoy se generan estas sugerencias:
   días en que se consultó la base. La propuesta es diaria, o semanal si la base
   se consultó 4 días o menos. Una base creada, u observada desde que se
   empezaron a registrar las búsquedas, hace menos de 30 días no se evalúa.
+- **Archivar** un skill que ningún run ha cargado durante el umbral de skills.
+  Un run carga un skill cuando lee su contenido o uno de sus archivos, y cuentan
+  los mismos runs que para un agent. Un skill vinculado a un agent que se ejecutó
+  dentro del umbral nunca se sugiere, porque el agent puede cargarlo en su
+  próximo run; en esto difiere de una base de conocimiento, cuyas
+  sincronizaciones programadas cuestan dinero la use quien la use. Mientras un
+  agent que vincula el skill esté sugerido, el skill espera detrás de él.
+- **Archivar** un fork de skill de más de 30 días con el que no se sirvió ningún
+  run en los últimos 30 días y que ningún agent lee, ni en una versión servida
+  ni en su borrador. Sigue el interruptor del umbral de skills y mantiene sus
+  propios 30 días fijos. Un fork espera mientras su skill está sugerido, y nunca
+  se sugiere para borrar.
 - **Sincronizar con menos frecuencia** cuando una fuente hizo al menos 10
   sincronizaciones programadas en 30 días y al menos el 90 % terminó sin error y
   sin ingerir, actualizar, eliminar ni fallar ningún archivo. La propuesta es el
@@ -2734,7 +2748,9 @@ Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
 una sugerencia en la página Rutinas se describe en
 [Limpieza de rutinas](triggers.md#housekeeping). En la página **Knowledge**,
 **To review** muestra las bases con una sugerencia, y la página de cada base
-muestra su uso y la acción sugerida.
+muestra su uso y la acción sugerida. En la página **Skills**, **To review**
+muestra los skills y forks con una sugerencia, y la página de un skill dice
+cuándo lo cargó un run por última vez.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la
@@ -2761,6 +2777,8 @@ un workflow, el propietario para una vigilancia, y para una rutina su creador co
 `agents:run` o cualquiera con `agents:edit` sobre su agent. Para una base de
 conocimiento es quien puede escribir en ella: `collections:edit` o un permiso de
 edición para una base de la organización, y el propietario para una personal.
+Para un skill o uno de sus forks es quien puede editar el skill: `skills:edit`
+o un permiso de edición.
 
 Los importes estimados solo los ven los miembros con `runs:view` o
 `budgets:manage`; los demás ven la sugerencia sin ellos.
@@ -2788,7 +2806,8 @@ tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
 
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
 disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
-workflows, rutinas, vigilancias y bases de conocimiento que puede ver, con el
+workflows, rutinas, vigilancias, bases de conocimiento, skills y forks que
+puede ver, con el
 importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
 que conviene atender primero: una por recurso, el mayor ahorro primero y la más
 antigua donde los importes están ocultos o empatan.

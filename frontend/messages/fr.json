@@ -3961,7 +3961,9 @@
           "workflow": "Workflows {count}",
           "routine": "Routines {count}",
           "watch": "Surveillances {count}",
-          "knowledge_base": "Bases de connaissances {count}"
+          "knowledge_base": "Bases de connaissances {count}",
+          "skill": "Skills {count}",
+          "skill_fork": "Forks de skills {count}"
         },
         "open": "Ouvrir",
         "unnamed": "Routine sans nom"
@@ -6722,6 +6724,10 @@
       "skills-archived": {
         "title": "Rangé, pas supprimé",
         "body": "Un skill que personne n’utilise peut être archivé : il garde tout, les agents ne le chargent plus et ses sessions et vérifications ouvertes sont annulées. Archivés les affiche à nouveau, et Restaurer en ramène un."
+      },
+      "skills-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les skills qu’aucun run n’a chargés depuis longtemps, les forks que personne ne lit et les skills archivés depuis longtemps. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
       }
     },
     "chooseLanguage": "Langue",
@@ -8947,7 +8953,11 @@
       "viewFilterLabel": "Afficher",
       "viewFilterAll": "Tous",
       "viewFilterArchived": "Archivés",
-      "noArchivedSkills": "Aucun skill archivé"
+      "noArchivedSkills": "Aucun skill archivé",
+      "viewFilterReview": "À examiner",
+      "nothingToReview": "Rien à examiner",
+      "nothingToReviewDescription": "Le rangement suggère les skills qu’aucun run ne charge et les forks que personne ne lit. Rien n’attend pour l’instant.",
+      "forkOf": "{fork} (fork de {skill})"
     },
     "vault": {
       "accessTo": "Accès à {name}",
@@ -10317,7 +10327,8 @@
       "usedBy": "{count, plural, =1 {1 agent actif le lie. Il garde la liaison et ignore ce skill :} other {# agents actifs le lient. Ils gardent la liaison et ignorent ce skill :}}",
       "hiddenAgents": "{count, plural, =1 {et 1 agent que vous ne voyez pas} other {et # agents que vous ne voyez pas}}",
       "cancels": "L’archivage annule {sessions, plural, =0 {aucune session d’amélioration} =1 {1 session d’amélioration} other {# sessions d’amélioration}} et {checks, plural, =0 {aucune vérification} =1 {1 vérification} other {# vérifications}} en cours.",
-      "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez."
+      "impactFailed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez.",
+      "forkArchived": "Fork archivé"
     }
   },
   "states": {
@@ -22851,7 +22862,9 @@
       "not_searched": "Non consultée depuis {days, plural, one {# jour} other {# jours}}",
       "synced_more_than_searched": "Synchronisée plus souvent que consultée",
       "syncs_change_nothing": "Les synchronisations ne changent rien",
-      "no_real_run": "Aucun vrai run depuis {days, plural, one {# jour} other {# jours}}"
+      "no_real_run": "Aucun vrai run depuis {days, plural, one {# jour} other {# jours}}",
+      "not_loaded": "Non chargé depuis {days, plural, one {# jour} other {# jours}}",
+      "fork_unused": "Fork inutilisé depuis {days, plural, one {# jour} other {# jours}}"
     },
     "details": {
       "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
@@ -22863,7 +22876,9 @@
       "not_searched": "Personne ne l’a consultée depuis {days, plural, one {# jour} other {# jours}}, et ses synchronisations planifiées continuent.",
       "synced_more_than_searched": "Synchronisée {syncs, plural, one {# fois} other {# fois}} en 30 jours et consultée {searchDays, plural, one {# jour} other {# jours}}. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}.",
       "syncs_change_nothing": "Sur {syncs, plural, one {# synchronisation} other {# synchronisations}} en 30 jours, {unchanged} n’ont rien changé. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}.",
-      "no_real_run": "Personne ne l’a exécuté depuis {days, plural, one {# jour} other {# jours}}. Les tests du Builder et les evals ne comptent pas."
+      "no_real_run": "Personne ne l’a exécuté depuis {days, plural, one {# jour} other {# jours}}. Les tests du Builder et les evals ne comptent pas.",
+      "not_loaded": "Aucun run ne l’a chargé depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. Les tests du Builder et les evals ne comptent pas.",
+      "fork_unused": "Aucun run n’a reçu ce fork depuis {days, plural, one {# jour} other {# jours}}, et aucun agent ne le lit."
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -22882,7 +22897,8 @@
       "remindMonth": "Dans un mois",
       "pauseSync": "Mettre en pause les synchronisations planifiées",
       "changeSchedule": "Changer la planification",
-      "openToReview": "Ouvrir pour examiner"
+      "openToReview": "Ouvrir pour examiner",
+      "archiveFork": "Archiver le fork"
     },
     "keep": {
       "title": "Conserver",
@@ -22908,7 +22924,8 @@
       "title": "Supprimer {name} ?",
       "routineDescription": "La routine et sa planification sont supprimées. Ses exécutions passées et leurs résultats restent dans l’historique. Saisissez son nom pour confirmer.",
       "watchDescription": "La veille s’arrête définitivement et est supprimée. Ce qu’elle a déjà trouvé reste dans les constats. Saisissez son nom pour confirmer.",
-      "confirm": "Supprimer"
+      "confirm": "Supprimer",
+      "skillDescription": "Le skill est supprimé avec ses versions et ses forks. Aucun agent ne l’utilise. Ses questions de test, s’il en a, restent dans Datasets comme un dataset ordinaire. Saisissez son nom pour confirmer."
     },
     "kb": {
       "scheduleTitle": "Changer la fréquence de synchronisation de {source} ?",
@@ -22940,7 +22957,10 @@
       "agents": "{named, plural, =0 {{hidden, plural, one {Utilisée par # agent que vous ne voyez pas} other {Utilisée par # agents que vous ne voyez pas}}} other {Utilisée par {names}{hidden, plural, =0 {} one { et # agent que vous ne voyez pas} other { et # agents que vous ne voyez pas}}}}",
       "neverRun": "Personne ne l’a exécuté depuis le {since}",
       "lastRun": "Dernier run {when}",
-      "lastRunBy": "Dernier run {when} par {name}"
+      "lastRunBy": "Dernier run {when} par {name}",
+      "neverLoaded": "Aucun run ne l’a chargé depuis le {since}",
+      "lastLoaded": "Dernier chargement {when}",
+      "lastLoadedBy": "Dernier chargement {when} par {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
@@ -22950,7 +22970,8 @@
       "dismiss": "Fermer",
       "hint": "Les suggestions viennent d’un passage nocturne sur ce qui est utilisé et lu. Rien ne change tant que vous n’agissez pas ; Conserver ou Me le rappeler plus tard en masque une.",
       "hintDismiss": "Compris",
-      "agentsToReview": "{count, plural, one {# agent} other {# agents}} à examiner depuis le {since}"
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} à examiner depuis le {since}",
+      "skillsToReview": "{count, plural, one {# skill ou fork} other {# skills et forks}} à examiner depuis le {since}"
     }
   },
   "accountActivity": {

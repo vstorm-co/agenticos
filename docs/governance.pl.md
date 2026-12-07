@@ -1,5 +1,5 @@
 ---
-source_sha: "15344b6e4ade"
+source_sha: "0e9300577b6b"
 ---
 
 # Governance { #governance }
@@ -2659,10 +2659,12 @@ Dwa typy wzorców mają stałe parametry i można je tylko włączyć albo wył�
 
 Dziś pojawiają się te podpowiedzi:
 
-- **Usuń** zarchiwizowaną rutynę, obserwację, workflow, agenta albo bazę wiedzy,
-  gdy leży w archiwum dłużej niż ostatni próg. Agent jest podpowiadany tylko
-  wtedy, gdy nigdy nie był użyty; agent z historią zostaje w archiwum. Domyślnej
-  bazy wiedzy nie da się usunąć, więc nigdy nie jest podpowiadana.
+- **Usuń** zarchiwizowaną rutynę, obserwację, workflow, agenta, bazę wiedzy albo
+  skill, gdy leży w archiwum dłużej niż ostatni próg. Agent jest podpowiadany
+  tylko wtedy, gdy nigdy nie był użyty; agent z historią zostaje w archiwum.
+  Domyślnej bazy wiedzy nie da się usunąć, więc nigdy nie jest podpowiadana, tak
+  samo jak skill, który wciąż wiąże żywy agent, bo jego usunięcie zmieniłoby tego
+  agenta.
 - **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
   jest starszy niż próg dla agentów. **Usuń** dostaje tylko twórca szkicu;
   każdy inny, kto może go edytować, dostaje **Zarchiwizuj**.
@@ -2702,6 +2704,18 @@ Dziś pojawiają się te podpowiedzi:
   których bazę przeszukiwano. Propozycja to raz dziennie, albo raz w tygodniu,
   gdy bazę przeszukano w 4 dniach lub mniej. Bazy utworzonej, albo obserwowanej
   od początku zapisywania wyszukiwań, mniej niż 30 dni temu nie ocenia się.
+- **Zarchiwizuj** skill, którego żaden run nie wczytał przez próg dla skilli.
+  Run wczytuje skill, gdy czyta jego treść albo jeden z jego plików, a liczą się
+  te same runy co dla agenta. Skill związany z agentem, który miał run w ramach
+  progu, nigdy nie jest podpowiadany, bo agent może go wczytać przy następnym
+  runie; inaczej niż baza wiedzy, której zaplanowane synchronizacje kosztują bez
+  względu na to, kto jej używa. Dopóki agent wiążący skill sam czeka na
+  przejrzenie, skill czeka za nim.
+- **Zarchiwizuj** fork skilla starszy niż 30 dni, w którym żaden run nie był
+  serwowany w ostatnich 30 dniach i którego nie czyta żaden agent, ani w
+  serwowanej wersji, ani w wersji roboczej. Podlega przełącznikowi progu dla
+  skilli i ma własne, stałe 30 dni. Fork czeka, dopóki jego skill jest
+  podpowiadany, i nigdy nie jest podpowiadany do usunięcia.
 - **Synchronizuj rzadziej**, gdy źródło wykonało w 30 dni co najmniej 10
   zaplanowanych synchronizacji, a co najmniej 90 % z nich skończyło się bez błędu
   i bez pobrania, aktualizacji, usunięcia ani nieudanego pliku. Propozycja to
@@ -2714,7 +2728,9 @@ Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowi
 wygląda na stronie Rutyny, opisuje
 [Porządki w rutynach](triggers.md#housekeeping). Na stronie **Wiedza** filtr
 **Do przejrzenia** pokazuje bazy z podpowiedzią, a strona każdej bazy pokazuje
-jej użycie i podpowiadane działanie.
+jej użycie i podpowiadane działanie. Na stronie **Skille** filtr **Do
+przejrzenia** pokazuje skille i forki z podpowiedzią, a strona skilla mówi,
+kiedy run ostatnio go wczytał.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
 zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
@@ -2739,7 +2755,9 @@ uprawnienie do edycji dla agenta, `workflows:edit` albo uprawnienie do edycji
 dla workflow, właściciel dla obserwacji, a dla rutyny jej twórca z `agents:run`
 albo każdy z `agents:edit` dla jej agenta. Dla bazy wiedzy jest to ten, kto może
 do niej zapisywać: `collections:edit` albo uprawnienie do edycji dla bazy
-organizacji, a właściciel dla bazy osobistej.
+organizacji, a właściciel dla bazy osobistej. Dla skilla albo jednego z jego
+forków jest to ten, kto może edytować skill: `skills:edit` albo uprawnienie do
+edycji.
 
 Szacowane kwoty widzą tylko członkowie z `runs:view` albo `budgets:manage`;
 pozostali widzą podpowiedź bez nich.
@@ -2767,7 +2785,7 @@ rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów, obserwacji i baz wiedzy, które możesz zobaczyć, z miesięczną kwotą,
+routine'ów, obserwacji, baz wiedzy, skilli i forków, które możesz zobaczyć, z miesięczną kwotą,
 jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
 warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
 najstarszą, gdy kwoty są ukryte lub równe.

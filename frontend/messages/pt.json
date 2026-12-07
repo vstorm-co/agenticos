@@ -4043,7 +4043,9 @@
           "workflow": "Workflows {count}",
           "routine": "Rotinas {count}",
           "watch": "Monitoramentos {count}",
-          "knowledge_base": "Bases de conhecimento {count}"
+          "knowledge_base": "Bases de conhecimento {count}",
+          "skill": "Skills {count}",
+          "skill_fork": "Forks de skills {count}"
         },
         "open": "Abrir",
         "unnamed": "Rotina sem nome"
@@ -6903,6 +6905,10 @@
       "skills-archived": {
         "title": "Guardado, não excluído",
         "body": "Um skill que ninguém usa pode ser arquivado: mantém tudo, os agents deixam de carregá-lo e suas sessões e verificações abertas são canceladas. Arquivados os mostra de novo, e Restaurar traz um de volta."
+      },
+      "skills-review-banner": {
+        "title": "Vale uma olhada",
+        "body": "A arrumação conta os skills que nenhuma execução carrega há tempo, forks que ninguém lê e skills arquivados há muito tempo. Revisar mostra quais são; nada muda até você agir."
       }
     },
     "chooseLanguage": "Idioma",
@@ -9129,7 +9135,11 @@
       "viewFilterLabel": "Mostrar",
       "viewFilterAll": "Todos",
       "viewFilterArchived": "Arquivados",
-      "noArchivedSkills": "Nenhum skill arquivado"
+      "noArchivedSkills": "Nenhum skill arquivado",
+      "viewFilterReview": "Para revisar",
+      "nothingToReview": "Nada para revisar",
+      "nothingToReviewDescription": "A arrumação sugere skills que nenhuma execução carrega e forks que ninguém lê. Nada espera agora.",
+      "forkOf": "{fork} (fork de {skill})"
     },
     "vault": {
       "accessTo": "Acesso a {name}",
@@ -10509,7 +10519,8 @@
       "usedBy": "{count, plural, =1 {1 agent ativo o vincula. Ele mantém o vínculo e ignora este skill:} other {# agents ativos o vinculam. Eles mantêm o vínculo e ignoram este skill:}}",
       "hiddenAgents": "{count, plural, =1 {e 1 agent que você não vê} other {e # agents que você não vê}}",
       "cancels": "Arquivar cancela {sessions, plural, =0 {nenhuma sessão de melhoria} =1 {1 sessão de melhoria} other {# sessões de melhoria}} e {checks, plural, =0 {nenhuma verificação} =1 {1 verificação} other {# verificações}} em andamento.",
-      "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente."
+      "impactFailed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente.",
+      "forkArchived": "Fork arquivado"
     }
   },
   "states": {
@@ -23651,7 +23662,9 @@
       "not_searched": "Sem pesquisas há {days, plural, one {# dia} other {# dias}}",
       "synced_more_than_searched": "Sincronizada mais do que pesquisada",
       "syncs_change_nothing": "As sincronizações não mudam nada",
-      "no_real_run": "Sem execução real há {days, plural, one {# dia} other {# dias}}"
+      "no_real_run": "Sem execução real há {days, plural, one {# dia} other {# dias}}",
+      "not_loaded": "Não carregado há {days, plural, one {# dia} other {# dias}}",
+      "fork_unused": "Fork sem uso há {days, plural, one {# dia} other {# dias}}"
     },
     "details": {
       "output_unread": "Ninguém abriu os resultados há {days, plural, one {# dia} other {# dias}}.",
@@ -23663,7 +23676,9 @@
       "not_searched": "Ninguém a pesquisou há {days, plural, one {# dia} other {# dias}}, e as sincronizações agendadas continuam rodando.",
       "synced_more_than_searched": "Sincronizada {syncs, plural, one {# vez} other {# vezes}} em 30 dias e pesquisada em {searchDays, plural, one {# dia} other {# dias}}. Sincronizar {proposed, select, hourly {a cada hora} sixHours {a cada seis horas} daily {diariamente} weekly {semanalmente} other {com menos frequência}} evita cerca de {avoided, plural, one {# sincronização} other {# sincronizações}}.",
       "syncs_change_nothing": "{unchanged} de {syncs, plural, one {# sincronização} other {# sincronizações}} em 30 dias não mudaram nada. Sincronizar {proposed, select, hourly {a cada hora} sixHours {a cada seis horas} daily {diariamente} weekly {semanalmente} other {com menos frequência}} evita cerca de {avoided, plural, one {# sincronização} other {# sincronizações}}.",
-      "no_real_run": "Ninguém o executa há {days, plural, one {# dia} other {# dias}}. Testes no Builder e evals não contam."
+      "no_real_run": "Ninguém o executa há {days, plural, one {# dia} other {# dias}}. Testes no Builder e evals não contam.",
+      "not_loaded": "Nenhuma execução o carregou há {days, plural, one {# dia} other {# dias}}, e nenhum agente que o vincula rodou nesse período. Testes no Builder e evals não contam.",
+      "fork_unused": "Nenhuma execução recebeu este fork há {days, plural, one {# dia} other {# dias}}, e nenhum agente o lê."
     },
     "saving": "Economiza cerca de {amount} por mês",
     "spends": "Custa cerca de {amount} por mês",
@@ -23682,7 +23697,8 @@
       "remindMonth": "Em um mês",
       "pauseSync": "Pausar sincronizações agendadas",
       "changeSchedule": "Mudar o agendamento",
-      "openToReview": "Abrir para revisar"
+      "openToReview": "Abrir para revisar",
+      "archiveFork": "Arquivar fork"
     },
     "keep": {
       "title": "Manter",
@@ -23708,7 +23724,8 @@
       "title": "Excluir {name}?",
       "routineDescription": "A rotina e o agendamento são excluídos. As execuções anteriores e seus resultados ficam no histórico. Digite o nome para confirmar.",
       "watchDescription": "O monitoramento para de vez e é excluído. O que ele já encontrou fica nas descobertas. Digite o nome para confirmar.",
-      "confirm": "Excluir"
+      "confirm": "Excluir",
+      "skillDescription": "O skill é excluído com suas versões e forks. Nenhum agente o usa. Suas perguntas de teste, se houver, ficam em Datasets como um dataset comum. Digite o nome para confirmar."
     },
     "kb": {
       "scheduleTitle": "Mudar a frequência de sincronização de {source}?",
@@ -23740,7 +23757,10 @@
       "agents": "{named, plural, =0 {{hidden, plural, one {Usada por # agente que você não vê} other {Usada por # agentes que você não vê}}} other {Usada por {names}{hidden, plural, =0 {} one { e # agente que você não vê} other { e # agentes que você não vê}}}}",
       "neverRun": "Ninguém o executou desde {since}",
       "lastRun": "Última execução {when}",
-      "lastRunBy": "Última execução {when} por {name}"
+      "lastRunBy": "Última execução {when} por {name}",
+      "neverLoaded": "Nenhuma execução o carregou desde {since}",
+      "lastLoaded": "Carregado pela última vez {when}",
+      "lastLoadedBy": "Carregado pela última vez {when} por {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",
@@ -23750,7 +23770,8 @@
       "dismiss": "Fechar",
       "hint": "As sugestões vêm de uma análise noturna do que é usado e lido. Nada muda até você agir; Manter ou Lembrar mais tarde oculta uma.",
       "hintDismiss": "Entendi",
-      "agentsToReview": "{count, plural, one {# agente} other {# agentes}} para revisar desde {since}"
+      "agentsToReview": "{count, plural, one {# agente} other {# agentes}} para revisar desde {since}",
+      "skillsToReview": "{count, plural, one {# skill ou fork} other {# skills e forks}} para revisar desde {since}"
     }
   },
   "accountActivity": {

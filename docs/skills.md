@@ -482,8 +482,9 @@ version it started from.
 - A fork's files are the files of the version it was made from. Files are edited
   on main only, and reach a fork when it catches up.
 - **Archive** stops a fork from taking new versions. It keeps its versions and is
-  never deleted. A fork that no run has read for 30 days is offered for archiving;
-  nothing is archived automatically. An older version of an agent that still reads
+  never deleted. A fork that no run has read for 30 days is offered for archiving,
+  in the fork list and under the library's **To review** filter; nothing is
+  archived automatically. An older version of an agent that still reads
   an archived fork is not promoted to an environment: move the agent to another
   version, and promote the version that publishes.
 
@@ -626,6 +627,13 @@ the rest. The audit entry `skill.archived` records what was cancelled.
 `POST /skills/{id}/unarchive` restores the skill as it was: agents load it on
 their next run. An archived skill still holds its name, so installing a gallery
 skill of that name reports it as already there.
+
+Housekeeping suggests archiving a skill no run has loaded for the skill
+threshold, 60 days by default, unless an agent that binds it ran in that time.
+It suggests deleting a skill archived for long once no live agent binds it, and
+the delete asks for the skill's name. The library's **To review** filter lists
+these skills with the forks nobody reads, and a skill's page says when a run
+last loaded it. See [Housekeeping](governance.md#housekeeping).
 
 ### Deleting a skill
 

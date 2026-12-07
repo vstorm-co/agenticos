@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories import housekeeping_repo
 from app.schemas.housekeeping import HousekeepingSettingsRead
+from app.services.resource_usage import live_agents_binding_each
 
 
 @dataclass(frozen=True)
@@ -58,12 +59,13 @@ class ArchivedLong:
 
     An agent qualifies only if it never had a recorded use: one with history is
     kept archived, never offered for deletion. A default knowledge base cannot be
-    deleted, so it is never offered.
+    deleted, so it is never offered, nor is a skill a live agent still binds, as
+    deleting it would change that agent.
     """
 
     key = "archived_long"
     money_params: tuple[str, ...] = ()
-    resource_types = ("routine", "watch", "workflow", "agent", "knowledge_base")
+    resource_types = ("routine", "watch", "workflow", "agent", "knowledge_base", "skill")
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
         threshold = rule_input.settings.delete_after_archived
@@ -78,6 +80,14 @@ class ArchivedLong:
                 resource_type=resource_type,
                 cutoff=cutoff,
             )
+            if resource_type == "skill":
+                bound = await live_agents_binding_each(
+                    rule_input.db,
+                    organization_id=rule_input.organization_id,
+                    kind="skill",
+                    resource_ids=[resource_id for resource_id, _, _ in rows],
+                )
+                rows = [row for row in rows if row[0] not in bound]
             found.extend(
                 Candidate(
                     resource_type=resource_type,

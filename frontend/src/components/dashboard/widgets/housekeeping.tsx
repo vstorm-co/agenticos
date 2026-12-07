@@ -21,6 +21,8 @@ const TYPES: readonly HousekeepingResourceType[] = [
   "routine",
   "watch",
   "knowledge_base",
+  "skill",
+  "skill_fork",
 ];
 
 /** How many suggestions the card lists; the rest wait on their tabs. */
@@ -33,6 +35,8 @@ const TYPE_HREF: Record<HousekeepingResourceType, string | null> = {
   routine: `${ROUTES.ROUTINES}?show=review`,
   watch: `${ROUTES.ROUTINES}?show=review`,
   knowledge_base: `${ROUTES.RAG}?show=review`,
+  skill: `${ROUTES.SKILLS}?view=review`,
+  skill_fork: `${ROUTES.SKILLS}?view=review`,
 };
 
 function resourceHref(finding: HousekeepingFinding): string {
@@ -47,6 +51,10 @@ function resourceHref(finding: HousekeepingFinding): string {
       return `${ROUTES.ROUTINES}?show=review`;
     case "knowledge_base":
       return ROUTES.RAG_DETAIL(finding.resource_id);
+    case "skill":
+      return `${ROUTES.SKILLS}?skill=${finding.resource_id}`;
+    case "skill_fork":
+      return `${ROUTES.SKILLS}?skill=${String(finding.params.skill_id)}`;
   }
 }
 

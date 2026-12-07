@@ -1,5 +1,5 @@
 ---
-source_sha: "aba436b34fec"
+source_sha: "35c95661f927"
 ---
 
 # Skills { #skills }
@@ -541,8 +541,8 @@ eigene Version hat, liefert er die Main-Version aus, von der er ausging.
   nur auf main bearbeitet und erreichen einen Fork, wenn er aufholt.
 - **Archive** sorgt dafür, dass ein Fork keine neuen Versionen mehr annimmt. Er
   behält seine Versionen und wird nie gelöscht. Ein Fork, den 30 Tage lang kein Run
-  gelesen hat, wird zum Archivieren vorgeschlagen; nichts wird automatisch
-  archiviert. Eine ältere Version eines Agents, die noch einen archivierten Fork
+  gelesen hat, wird zum Archivieren vorgeschlagen, in der Fork-Liste und unter
+  dem Filter **Zu prüfen** der Bibliothek; nichts wird automatisch archiviert. Eine ältere Version eines Agents, die noch einen archivierten Fork
   liest, wird in keine Umgebung befördert: Verschieben Sie den Agent auf eine
   andere Version und befördern Sie die Version, die dabei veröffentlicht wird.
 
@@ -706,6 +706,15 @@ Audit-Eintrag `skill.archived` hält fest, was abgebrochen wurde.
 laden ihn beim nächsten Run. Ein archivierter Skill hält seinen Namen weiter,
 daher meldet die Installation eines Galerie-Skills gleichen Namens ihn als
 bereits vorhanden.
+
+Das Aufräumen schlägt vor, einen Skill zu archivieren, den während der
+Skill-Schwelle, standardmäßig 60 Tage, kein Run geladen hat, es sei denn, ein
+Agent, der ihn bindet, lief in dieser Zeit. Es schlägt vor, einen lange
+archivierten Skill zu löschen, sobald kein aktiver Agent ihn mehr bindet, und
+das Löschen fragt nach dem Namen des Skills. Der Filter **Zu prüfen** der
+Bibliothek listet diese Skills mit den Forks, die niemand liest, und die Seite
+eines Skills sagt, wann ein Run ihn zuletzt geladen hat. Siehe
+[Aufräumen](governance.md#housekeeping).
 
 ### Einen Skill löschen { #deleting-a-skill }
 

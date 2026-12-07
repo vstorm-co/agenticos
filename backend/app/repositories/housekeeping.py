@@ -26,13 +26,17 @@ from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.resource_last_use import TRACKING_STARTED, ResourceLastUse, UsageAggregation
+from app.db.models.skill import Skill
+from app.db.models.skill_version import SkillFork
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
 
-type HousekeepingResource = Agent | Workflow | AgentTrigger | Watch | KnowledgeBase
+type HousekeepingResource = (
+    Agent | Workflow | AgentTrigger | Watch | KnowledgeBase | Skill | SkillFork
+)
 
 RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "agent": Agent,
@@ -40,6 +44,8 @@ RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "routine": AgentTrigger,
     "watch": Watch,
     "knowledge_base": KnowledgeBase,
+    "skill": Skill,
+    "skill_fork": SkillFork,
 }
 
 
@@ -99,7 +105,11 @@ async def archived_before(
             )
         )
         return [(row[0], row[1], row[2]) for row in watches.all() if row[1] is not None]
-    if resource_type == "routine":
+    if resource_type == "skill":
+        statement = select(Skill.id, Skill.archived_at).where(
+            Skill.organization_id == organization_id, Skill.archived_at <= cutoff
+        )
+    elif resource_type == "routine":
         statement = select(AgentTrigger.id, AgentTrigger.archived_at).where(
             AgentTrigger.organization_id == organization_id,
             AgentTrigger.archived_at <= cutoff,
@@ -195,6 +205,38 @@ async def unpublished_agent_drafts(
         )
     ).all()
     return [(row[0], row[1]) for row in rows]
+
+
+async def live_skills(db: AsyncSession, *, organization_id: UUID) -> list[UUID]:
+    """The organization's skills that are not archived."""
+    rows = await db.execute(
+        select(Skill.id).where(
+            Skill.organization_id == organization_id, Skill.archived_at.is_(None)
+        )
+    )
+    return list(rows.scalars().all())
+
+
+async def forks_created_before(
+    db: AsyncSession, *, organization_id: UUID, cutoff: datetime
+) -> list[SkillFork]:
+    """Forks not archived, of skills not archived, created at or before `cutoff`."""
+    rows = await db.execute(
+        select(SkillFork)
+        .join(
+            Skill,
+            and_(
+                Skill.id == SkillFork.skill_id, Skill.organization_id == SkillFork.organization_id
+            ),
+        )
+        .where(
+            SkillFork.organization_id == organization_id,
+            SkillFork.archived_at.is_(None),
+            SkillFork.created_at <= cutoff,
+            Skill.archived_at.is_(None),
+        )
+    )
+    return list(rows.scalars().all())
 
 
 async def resources(

@@ -4043,7 +4043,9 @@
           "workflow": "Workflows {count}",
           "routine": "Routines {count}",
           "watch": "Watches {count}",
-          "knowledge_base": "Knowledge bases {count}"
+          "knowledge_base": "Knowledge bases {count}",
+          "skill": "Skills {count}",
+          "skill_fork": "Skill forks {count}"
         },
         "open": "Open",
         "unnamed": "Unnamed routine"
@@ -7019,6 +7021,10 @@
       "skills-archived": {
         "title": "Put away, not deleted",
         "body": "A skill nobody uses can be archived: it keeps everything, agents stop loading it, and its open sessions and checks are cancelled. Archived shows them again, and Restore brings one back."
+      },
+      "skills-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the skills no run has loaded for a while, forks nobody reads and skills archived long ago. Review shows them; nothing changes until you act."
       }
     },
     "chooseLanguage": "Language",
@@ -9245,7 +9251,11 @@
       "viewFilterLabel": "Show",
       "viewFilterAll": "All",
       "viewFilterArchived": "Archived",
-      "noArchivedSkills": "No archived skills"
+      "noArchivedSkills": "No archived skills",
+      "viewFilterReview": "To review",
+      "nothingToReview": "Nothing to review",
+      "nothingToReviewDescription": "Housekeeping suggests skills no run loads and forks nobody reads. None wait for review now.",
+      "forkOf": "{fork} (fork of {skill})"
     },
     "vault": {
       "accessTo": "Access to {name}",
@@ -10625,7 +10635,8 @@
       "usedBy": "{count, plural, =1 {1 live agent binds it. It keeps the binding and skips this skill:} other {# live agents bind it. They keep the binding and skip this skill:}}",
       "hiddenAgents": "{count, plural, =1 {and 1 agent you cannot see} other {and # agents you cannot see}}",
       "cancels": "Archiving cancels {sessions, plural, =0 {no improvement session} =1 {1 improvement session} other {# improvement sessions}} and {checks, plural, =0 {no check} =1 {1 check} other {# checks}} that are running.",
-      "impactFailed": "Could not read what archiving would stop. Close this and try again."
+      "impactFailed": "Could not read what archiving would stop. Close this and try again.",
+      "forkArchived": "Fork archived"
     }
   },
   "states": {
@@ -23767,7 +23778,9 @@
       "not_searched": "Not searched in {days, plural, one {# day} other {# days}}",
       "synced_more_than_searched": "Synced more often than searched",
       "syncs_change_nothing": "Syncs change nothing",
-      "no_real_run": "No real run in {days, plural, one {# day} other {# days}}"
+      "no_real_run": "No real run in {days, plural, one {# day} other {# days}}",
+      "not_loaded": "Not loaded in {days, plural, one {# day} other {# days}}",
+      "fork_unused": "Fork unused for {days, plural, one {# day} other {# days}}"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -23779,7 +23792,9 @@
       "not_searched": "Nobody has searched it for {days, plural, one {# day} other {# days}}, and its scheduled syncs keep running.",
       "synced_more_than_searched": "Synced {syncs, plural, one {# time} other {# times}} in 30 days and searched on {searchDays, plural, one {# day} other {# days}}. Syncing {proposed, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {less often}} avoids about {avoided, plural, one {# sync} other {# syncs}}.",
       "syncs_change_nothing": "{unchanged} of {syncs, plural, one {# sync} other {# syncs}} in 30 days changed nothing. Syncing {proposed, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {less often}} avoids about {avoided, plural, one {# sync} other {# syncs}}.",
-      "no_real_run": "Nobody has run it for {days, plural, one {# day} other {# days}}. Builder tests and evals do not count."
+      "no_real_run": "Nobody has run it for {days, plural, one {# day} other {# days}}. Builder tests and evals do not count.",
+      "not_loaded": "No run has loaded it for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. Builder tests and evals do not count.",
+      "fork_unused": "No run was served this fork for {days, plural, one {# day} other {# days}}, and no agent reads it."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -23798,7 +23813,8 @@
       "remindMonth": "In a month",
       "pauseSync": "Pause scheduled syncs",
       "changeSchedule": "Change schedule",
-      "openToReview": "Open to review"
+      "openToReview": "Open to review",
+      "archiveFork": "Archive fork"
     },
     "keep": {
       "title": "Keep it",
@@ -23824,7 +23840,8 @@
       "title": "Delete {name}?",
       "routineDescription": "The routine and its schedule are deleted. Its past runs and their results stay in the run history. Type its name to confirm.",
       "watchDescription": "The watch stops for good and is deleted. What it already found stays in the findings. Type its name to confirm.",
-      "confirm": "Delete"
+      "confirm": "Delete",
+      "skillDescription": "The skill is deleted with its versions and forks. No agent uses it. Its test questions, if it has them, stay in Datasets as an ordinary dataset. Type its name to confirm."
     },
     "kb": {
       "scheduleTitle": "Change how often {source} syncs?",
@@ -23856,7 +23873,10 @@
       "agents": "{named, plural, =0 {{hidden, plural, one {Used by # agent you cannot see} other {Used by # agents you cannot see}}} other {Used by {names}{hidden, plural, =0 {} one { and # agent you cannot see} other { and # agents you cannot see}}}}",
       "neverRun": "Nobody has run it since {since}",
       "lastRun": "Last run {when}",
-      "lastRunBy": "Last run {when} by {name}"
+      "lastRunBy": "Last run {when} by {name}",
+      "neverLoaded": "No run has loaded it since {since}",
+      "lastLoaded": "Last loaded {when}",
+      "lastLoadedBy": "Last loaded {when} by {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
@@ -23866,7 +23886,8 @@
       "dismiss": "Dismiss",
       "hint": "Suggestions come from a nightly look at what is used and read. Nothing changes until you act; Keep it or Remind me later hides one.",
       "hintDismiss": "Got it",
-      "agentsToReview": "{count, plural, one {# agent} other {# agents}} to review since {since}"
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} to review since {since}",
+      "skillsToReview": "{count, plural, one {# skill or fork} other {# skills and forks}} to review since {since}"
     }
   },
   "accountActivity": {

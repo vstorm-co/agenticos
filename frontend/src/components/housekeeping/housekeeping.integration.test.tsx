@@ -351,6 +351,27 @@ describe("the usage card", () => {
     expect(await screen.findByText("Nobody has read its results since —")).toBeVisible();
   });
 
+  it("speaks of loads, with the agents binding it, for a skill", async () => {
+    const skillPath = "/housekeeping/resources/skill/s1/usage";
+    routes[skillPath] = usage({
+      resource_type: "skill",
+      resource_id: "s1",
+      fires_30d: null,
+      read_days_60d: null,
+      cost_30d_usd: null,
+      dependants: [{ resource_type: "agent", resource_id: "a1", name: "Support" }],
+    });
+    const { unmount } = render(<UsageCard resourceType="skill" resourceId="s1" />, { wrapper });
+    expect(await screen.findByText(/^Last loaded .* by Ana Nowak$/)).toBeVisible();
+    expect(screen.getByText("Used by Support")).toBeVisible();
+    expect(screen.queryByText(/spent/)).toBeNull();
+    unmount();
+
+    routes[skillPath] = usage({ last_used_at: null, last_used_by_user_id: null });
+    render(<UsageCard resourceType="skill" resourceId="s1" />, { wrapper });
+    expect(await screen.findByText("No run has loaded it since Nov 30, 2026")).toBeVisible();
+  });
+
   describe("of a knowledge base", () => {
     const KB_PATH = "/housekeeping/resources/knowledge_base/kb1/usage";
     const kbUsage = (overrides: Partial<ResourceUsage> = {}) =>
@@ -534,6 +555,31 @@ describe("the review banner", () => {
 
     const text = await screen.findByText(/4 agents to review since Oct 1, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "agents-review-banner");
+  });
+
+  it("counts skills and forks together on the skills list, anchored for its tour stop", async () => {
+    routes[SUMMARY] = {
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: true,
+      items: ["skill", "skill_fork"].map((resource_type) => ({
+        resource_type,
+        count: 1,
+        oldest_since: "2026-11-12T00:00:00Z",
+        newest_since: "2026-11-12T00:00:00Z",
+        estimated_monthly_usd: null,
+      })),
+    };
+    render(
+      <HousekeepingBanner
+        list="skills"
+        resourceTypes={["skill", "skill_fork"]}
+        onReview={vi.fn()}
+      />,
+      { wrapper },
+    );
+
+    const text = await screen.findByText(/2 skills and forks to review since Nov 12, 2026/);
+    expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "skills-review-banner");
   });
 
   it("leaves the amount out for somebody who may not see spending", async () => {

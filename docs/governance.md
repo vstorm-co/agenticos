@@ -2528,10 +2528,12 @@ Two pattern types have fixed parameters and are only switched on or off:
 
 These suggestions are raised today:
 
-- **Delete** an archived routine, watch, workflow, agent or knowledge base once
-  it has been archived longer than the last threshold. An agent is suggested
-  only when it was never used; an agent with a history stays archived. The
-  default knowledge base cannot be deleted and is never suggested.
+- **Delete** an archived routine, watch, workflow, agent, knowledge base or
+  skill once it has been archived longer than the last threshold. An agent is
+  suggested only when it was never used; an agent with a history stays
+  archived. The default knowledge base cannot be deleted and is never
+  suggested, nor is a skill a live agent still binds, since deleting it would
+  change that agent.
 - **Delete** an agent draft that was never published and never used, once it
   is older than the agent threshold. Only whoever created the draft is offered
   **Delete**; anybody else who may edit it is offered **Archive**.
@@ -2570,6 +2572,16 @@ These suggestions are raised today:
   The proposal is daily, or weekly when the base was searched on 4 days or
   fewer. A base created, or observed since searches began to be recorded, less
   than 30 days ago is not judged.
+- **Archive** a skill no run has loaded for the skill threshold. A run loads a
+  skill when it reads its body or one of its files, and the same runs count as
+  for an agent. A skill bound to an agent that ran within the threshold is never
+  suggested, as the agent may load it on its next run; this differs from a
+  knowledge base, whose scheduled syncs cost money whoever uses it. While an
+  agent that binds the skill is itself suggested, the skill waits behind it.
+- **Archive** a skill fork older than 30 days that no run was served in the
+  last 30 days and that no agent reads, in a served version or its draft. It
+  follows the skill threshold's switch and keeps its own fixed 30 days. A fork
+  waits while its skill is suggested, and is never suggested for deletion.
 - **Sync less often** when a source ran at least 10 scheduled syncs in 30 days
   and at least 90 % of them finished without an error and without ingesting,
   updating, removing or failing a file. The proposal is the schedule the sync
@@ -2581,7 +2593,8 @@ The other thresholds are kept for the suggestions that read them. See
 [Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
 appears on the Routines page. On the **Knowledge** page, **To review** lists the
 bases with a suggestion, and each base's page shows its usage and the suggested
-action.
+action. On the **Skills** page, **To review** lists the skills and forks with a
+suggestion, and a skill's page says when a run last loaded it.
 
 A routine's results count as read when somebody opens a conversation that
 holds them. Each nightly pass records the day of the latest read, at most one
@@ -2604,7 +2617,8 @@ edit grant for an agent, `workflows:edit` or an edit grant for a workflow, the
 owner for a watch, and for a routine its creator with `agents:run` or anybody
 with `agents:edit` on its agent. For a knowledge base it is whoever may write to
 it: `collections:edit` or an edit grant for an organization base, and the owner
-for a personal one.
+for a personal one. For a skill or one of its forks it is whoever may edit the
+skill: `skills:edit` or an edit grant.
 
 Estimated amounts are shown only to members with `runs:view` or
 `budgets:manage`; others see the suggestion without them.
@@ -2631,11 +2645,11 @@ the types that changed. The routes are under `/api/v1/housekeeping`.
 ### On the dashboard { #housekeeping-dashboard }
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
-every member, counts the agent, workflow, routine, watch and knowledge base
-suggestions you may see, by type, with the monthly amount they would save when
-amounts are shown to you. It lists the three worth acting on first: one per
-resource, the largest saving first and the oldest where amounts are hidden or
-equal.
+every member, counts the agent, workflow, routine, watch, knowledge base, skill
+and fork suggestions you may see, by type, with the monthly amount they would
+save when amounts are shown to you. It lists the three worth acting on first:
+one per resource, the largest saving first and the oldest where amounts are
+hidden or equal.
 
 Each row offers **Keep it** and **Remind me later**, **Archive** on an agent
 nobody uses - the same confirmation as the Agents page - and **Open** on the
