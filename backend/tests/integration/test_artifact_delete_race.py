@@ -30,6 +30,7 @@ from app.core.config import settings
 from app.core.exceptions import ConcurrentChangeError
 from app.core.permissions import AuthContext
 from app.db.locks import LOCK_NOT_AVAILABLE
+from app.db.models.app_task import AppTask
 from app.db.models.artifact import Artifact
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_run import WorkflowEvent, WorkflowRun
@@ -256,7 +257,7 @@ async def test_app_bytes_follow_the_commit_and_survive_rollback(
             assert run.source_artifact_id == (None if commit else app_id)
 
 
-@pytest.mark.parametrize("target", ["app", "run"])
+@pytest.mark.parametrize("target", ["app", "run", "task"])
 async def test_busy_deletion_returns_a_retryable_conflict_without_writing(
     schema_engine: AsyncEngine,
     tmp_path: Path,
@@ -266,14 +267,28 @@ async def test_busy_deletion_returns_a_retryable_conflict_without_writing(
     factory = async_sessionmaker(schema_engine, expire_on_commit=False)
     async with factory() as db:
         ctx, app_id, low, _high = await seed(db)
+        task_id = uuid4()
+        if target == "task":
+            db.add(
+                AppTask(
+                    id=task_id,
+                    organization_id=ctx.organization_id,
+                    artifact_id=app_id,
+                    title="Task",
+                )
+            )
+            await db.commit()
     storage = LocalFileStorage(tmp_path)
     monkeypatch.setattr("app.services.artifact.get_file_storage", lambda: storage)
     monkeypatch.setattr("app.services.artifact._DELETE_LOCK_SECONDS", 0)
     path = f"artifacts/{ctx.organization_id}/{app_id}/index.html"
     await storage.save_at(path, b"keep")
     async with factory() as writer, factory() as deleter:
-        table = Artifact if target == "app" else WorkflowRun
-        row_id = app_id if target == "app" else low
+        table, row_id = {
+            "app": (Artifact, app_id),
+            "run": (WorkflowRun, low),
+            "task": (AppTask, task_id),
+        }[target]
         await writer.execute(select(table.id).where(table.id == row_id).with_for_update())
         try:
             with pytest.raises(ConcurrentChangeError) as refused:

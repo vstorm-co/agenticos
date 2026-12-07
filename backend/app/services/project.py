@@ -11,10 +11,12 @@ import logging
 import posixpath
 from uuid import UUID
 
+from pydantic_ai.workspaces import Workspace
 from pydantic_ai_backends import StateBackend
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
+from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -39,6 +41,7 @@ from app.repositories import (
     resource_grant_repo,
     sandbox_connection_repo,
 )
+from app.repositories import app_task as app_task_repo
 from app.repositories import background_job as job_repo
 from app.schemas.project import (
     ProjectCreate,
@@ -55,6 +58,7 @@ from app.services.access import (
     visible_resource_ids,
 )
 from app.services.conversation import ConversationService
+from app.services.file_storage import delete_files_best_effort
 from app.services.project_workspace_guard import require_available, workspace_move_read
 from app.services.resource_usage import groups_sharing, shared_with_group
 from app.services.sandbox_connection import SandboxConnectionService
@@ -107,6 +111,14 @@ def _in_platform_folder(path: str) -> bool:
     normal = posixpath.normpath(f"/{path.strip()}").lstrip("/")
     reserved = tuple(prefix.strip("/") for prefix in NOT_BROWSABLE)
     return any(normal == prefix or normal.startswith(f"{prefix}/") for prefix in reserved)
+
+
+async def _holds(workspace: Workspace, path: str, data: bytes) -> bool:
+    """Whether `path` is a file holding exactly `data`; its size is checked first."""
+    entry = await workspace.stat(path)
+    if entry.is_dir or (entry.size is not None and entry.size != len(data)):
+        return False
+    return await workspace.read_bytes(path) == data
 
 
 class ProjectService:
@@ -392,7 +404,12 @@ class ProjectService:
         await claim_repo.delete_for_scope(
             self.db, organization_id=ctx.organization_id, scope_key=project_owner_key(project.id)
         )
+        # An App task of the project keeps its own copies of its inputs; they go with it.
+        task_files = await app_task_repo.storage_paths(
+            self.db, await app_task_repo.task_ids_of(self.db, project_id=project.id)
+        )
         await project_repo.delete(self.db, project)
+        spawn_after_commit(self.db, delete_files_best_effort(task_files), name="app-task-files")
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -613,6 +630,65 @@ class ProjectService:
             if completed and isinstance(result, WorkspaceFlushFailure):
                 raise result.error
         await self._touched(ctx, project, "project.file_added", target)
+        return target
+
+    async def add_file_beside(
+        self,
+        ctx: AuthContext,
+        project_id: UUID,
+        *,
+        folder: str,
+        name: str,
+        data: bytes,
+        reuse_identical: bool = False,
+    ) -> str:
+        """Put a file in `folder` under `name`, or the first free `name (2)`, `name (3)`...
+
+        Never replaces a file: an App task writes its originals and deliverables here
+        (#3712), and a second result of the same name must not silently overwrite the
+        first one somebody may already have opened. With `reuse_identical`, a file of
+        that name or one of its numbered copies holding exactly `data` is answered
+        instead of a new copy - so a delivery repeated after a crash, or a run that
+        produced the same file again, adds nothing.
+
+        Raises:
+            BadRequestError: For a folder outside the project, or a file over the
+                upload limit.
+        """
+        project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
+        parent = project_path(folder)
+        limit = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+        if len(data) > limit:
+            raise BadRequestError(
+                message=f"A file in a project may be up to {settings.MAX_UPLOAD_SIZE_MB} MB",
+                details={"path": parent, "size": len(data)},
+            )
+        stem, dot, suffix = name.rpartition(".")
+        if not dot or not stem:
+            stem, suffix = name, ""
+        opened = await self.workspaces.open_project(ctx, project)
+        completed = False
+        try:
+            await opened.workspace.make_dir(parent)
+            target = posixpath.join(parent, name)
+            copy = 1
+            reused = False
+            while await opened.workspace.exists(target):
+                if reuse_identical and await _holds(opened.workspace, target, data):
+                    reused = True
+                    break
+                copy += 1
+                numbered = f"{stem} ({copy})" + (f".{suffix}" if suffix else "")
+                target = posixpath.join(parent, numbered)
+            if not reused:
+                await opened.workspace.write_bytes(target, data)
+            completed = True
+        finally:
+            result = await self.workspaces.close(opened)
+            if completed and isinstance(result, WorkspaceFlushFailure):
+                raise result.error
+        if not reused:
+            await self._touched(ctx, project, "project.file_added", target)
         return target
 
     async def add_folder(self, ctx: AuthContext, project_id: UUID, *, path: str) -> str:

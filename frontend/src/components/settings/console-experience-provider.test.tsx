@@ -147,6 +147,7 @@ it("adopts role presentation without exposing stale choices after a failed read"
       navigation_available: ["chat", "inbox"],
       organization_navigation: ["chat"],
       navigation: ["chat"],
+      settings_in_search: false,
       preferences: {},
       notices_available: {},
       organization_notices: {},
@@ -156,6 +157,7 @@ it("adopts role presentation without exposing stale choices after a failed read"
   };
   const view = render(content);
   expect(screen.getByTestId("presentation").textContent).toContain('"navigation":["chat"]');
+  expect(screen.getByTestId("presentation")).toHaveTextContent('"settingsInSearch":false');
   expect(env.client.invalidateQueries).not.toHaveBeenCalled();
   env.data = {
     ...env.data,

@@ -30,6 +30,7 @@ from app.repositories import message_rating_repo as rating_repo
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import ChannelAdapter, FeedbackComment, IncomingPress, read_feedback
+from app.services.channels.i18n import sender_locale
 from app.services.channels.prompts import linked_member
 
 logger = logging.getLogger(__name__)
@@ -76,8 +77,12 @@ class ChannelFeedback:
             return FeedbackOutcome.UNAVAILABLE
         adapter = get_adapter(press.platform)
         token = unseal_bot_token(bot)
-        # Telegram spins the pressed button until it is told; whatever follows.
+        # Telegram spins the pressed button until it is told; whatever follows,
+        # the presser's language included.
         await adapter.acknowledge(token, press)
+        press.locale = await sender_locale(
+            self.db, bot, press.platform, press.platform_user_id, press.locale
+        )
         outcome = await self._record(
             bot, press.platform, press.platform_user_id, run_hex, rating=1 if helpful else -1
         )

@@ -16,7 +16,7 @@ import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from decimal import Decimal
-from typing import Any
+from typing import Any, Never
 from unittest.mock import patch
 
 import anyio
@@ -1085,9 +1085,14 @@ class TestGiky:
         assert stages == []
 
     async def test_a_status_nested_too_deep_to_read_is_read_again(self):
+        # Python builds differ in whether they can decode deeply nested arrays.
+        class UnreadableResponse(httpx.Response):
+            def json(self, **kwargs: object) -> Never:
+                raise RecursionError("nested beyond the decoder limit")
+
         routes = self._routes(self._done())
         routes[("GET", f"{self.TASKS}/{self.ID}")] = [
-            lambda _r: httpx.Response(200, content=DEEP.encode()),
+            lambda _r: UnreadableResponse(200),
             _json(self._done()),
         ]
         with _answering(routes):

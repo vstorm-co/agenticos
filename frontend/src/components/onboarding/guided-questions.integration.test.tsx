@@ -62,6 +62,7 @@ vi.mock("@/hooks/use-permissions", () => ({
 vi.mock("@/components/teams", () => ({
   OrgApprovalWaiver: () => <p>Approval policy</p>,
   OrgPublicLiveData: () => <p>Data policy</p>,
+  OrgRoutineTrust: () => null,
   OrgVoiceSettings: () => <p>Voice controls</p>,
   OrgProactivity: () => <p>Automation</p>,
   OrgAssistant: () => <p>Assistant</p>,

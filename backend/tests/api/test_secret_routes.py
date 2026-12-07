@@ -20,6 +20,8 @@ from app.core.config import settings
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import SecretKind
 from app.main import app
+from app.services.dropbox_oauth import PreviousAuthorization
+from app.services.organization_secret import SecretUpdateOutcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -59,7 +61,7 @@ def service() -> MagicMock:
     stub = MagicMock()
     stub.list_secrets = AsyncMock(return_value=[_row()])
     stub.create = AsyncMock(return_value=_row())
-    stub.update = AsyncMock(return_value=_row(name="Weather"))
+    stub.update_reporting = AsyncMock(return_value=SecretUpdateOutcome(_row(name="Weather")))
     stub.delete = AsyncMock(return_value=None)
     return stub
 
@@ -124,8 +126,10 @@ class TestListing:
             "google_oauth_app",
             "git_token",
             "entra_app",
+            "dropbox_app",
             "http_credential",
             "microsoft_oauth_app",
+            "slack_oauth_app",
             "mcp_oauth_client",
             "openai_codex",
             "openai_chatgpt",
@@ -175,7 +179,7 @@ class TestWriting:
         assert rotated.status_code == 200
         assert "tok-abcdef-123456" not in created.text
         assert service.create.call_args.kwargs["value"].kind is SecretKind.HTTP_CREDENTIAL
-        assert service.update.call_args.kwargs["value"].kind is SecretKind.HTTP_CREDENTIAL
+        assert service.update_reporting.call_args.kwargs["value"].kind is SecretKind.HTTP_CREDENTIAL
 
     async def test_a_microsoft_oauth_app_can_be_stored_and_rotated(self, client, service) -> None:
         """The Outlook trigger signs in through this kind, so the vault must take it."""
@@ -193,7 +197,10 @@ class TestWriting:
         assert rotated.status_code == 200
         assert "ms-secret-abcdef-123456" not in created.text
         assert service.create.call_args.kwargs["value"].kind is SecretKind.MICROSOFT_OAUTH_APP
-        assert service.update.call_args.kwargs["value"].kind is SecretKind.MICROSOFT_OAUTH_APP
+        assert (
+            service.update_reporting.call_args.kwargs["value"].kind
+            is SecretKind.MICROSOFT_OAUTH_APP
+        )
 
     async def test_a_value_that_does_not_match_its_kind_is_refused_by_the_schema(
         self, client, service
@@ -223,12 +230,29 @@ class TestWriting:
 
         assert response.status_code == 200
         assert response.json()["name"] == "Weather"
-        assert service.update.call_args.kwargs == {
+        assert service.update_reporting.call_args.kwargs == {
             "name": "Weather",
             "description": None,
             "value": None,
             "endpoints": None,
         }
+
+    async def test_a_rotation_reports_what_became_of_the_earlier_authorization(
+        self, client, service
+    ) -> None:
+        service.update_reporting.return_value = SecretUpdateOutcome(
+            _row(), PreviousAuthorization.REVOKING
+        )
+        async with client() as opened:
+            response = await opened.patch(_url(f"/{_SECRET_ID}"), json={"name": "Weather"})
+
+        assert response.json()["previous_authorization"] == "revoking"
+
+    async def test_a_patch_with_no_authorization_to_report_says_null(self, client) -> None:
+        async with client() as opened:
+            response = await opened.patch(_url(f"/{_SECRET_ID}"), json={"name": "Weather"})
+
+        assert response.json()["previous_authorization"] is None
 
     async def test_deleting_answers_with_no_content(self, client, service) -> None:
         async with client() as opened:

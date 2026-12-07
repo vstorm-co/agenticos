@@ -35,6 +35,7 @@ class BundleResourceKind(StrEnum):
     CONTEXT = "context"
     KNOWLEDGE_BASE = "knowledge_base"
     MCP_CONNECTION = "mcp_connection"
+    CONNECTED_ACCOUNT = "connected_account"
     MODEL_PROFILE = "model_profile"
     EMBEDDING_ENDPOINT = "embedding_endpoint"
     LOCAL_SERVICE = "local_service"

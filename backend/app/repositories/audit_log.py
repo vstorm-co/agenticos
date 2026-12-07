@@ -367,18 +367,23 @@ async def list_account_activity(
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[tuple[AppAdminAuditLog, UUID, str | None]], int]:
-    """Account entries for one person, or for an organization's current members, newest first.
+    """Read account entries, optionally narrowed to a member of one organization.
 
-    Exactly one of `user_id` and `organization_id` is given. Each entry comes with
-    the account it is about and that account's address. An organization sees a
-    member's entries only from when they joined it.
+    Each entry includes its subject and that account's address. Organizational
+    reads only include activity since the subject joined the organization.
     """
+    if user_id is None and organization_id is None:
+        raise ValueError("An account or organization is required for account activity")
+
     subject = _account_of_entry()
-    about: ColumnElement[bool]
+    where: list[ColumnElement[bool]] = [
+        AppAdminAuditLog.organization_id.is_(None),
+        AppAdminAuditLog.action.in_(actions),
+    ]
     if user_id is not None:
-        about = subject == user_id
-    else:
-        about = (
+        where.append(subject == user_id)
+    if organization_id is not None:
+        where.append(
             select(OrganizationMember.id)
             .where(
                 OrganizationMember.organization_id == organization_id,
@@ -387,11 +392,6 @@ async def list_account_activity(
             )
             .exists()
         )
-    where = [
-        AppAdminAuditLog.organization_id.is_(None),
-        AppAdminAuditLog.action.in_(actions),
-        about,
-    ]
     rows = await db.execute(
         select(AppAdminAuditLog, subject, User.email)
         .outerjoin(User, User.id == subject)

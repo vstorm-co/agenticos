@@ -161,6 +161,7 @@ async def test_workflow_runs_and_authoring_are_public_for_platform_mcp(
     prefix = f"{settings.API_V1_STR}/workflow-runs"
     paths = document["paths"]
     assert "post" in paths[prefix]
+    assert "post" in paths[f"{prefix}/with-files"]
     assert "get" in paths[f"{prefix}/{{run_id}}"]
     assert "get" in paths[f"{prefix}/{{run_id}}/events"]
     assert "patch" in paths[f"{settings.API_V1_STR}/workflows/{{workflow_id}}/draft"]

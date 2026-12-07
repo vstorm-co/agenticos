@@ -24,23 +24,22 @@ import type { ArtifactActionView } from "@/types/artifact";
  */
 export function ArtifactActionsMenu({ actions }: { actions: readonly ArtifactActionView[] }) {
   const t = useTranslations("artifacts");
+  const nav = useTranslations("nav");
   if (actions.length === 0) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           size="sm"
-          variant="outline"
-          className="max-w-[16rem]"
+          variant="ghost"
+          className="max-sm:size-9 max-sm:p-0"
           data-tour="artifact-actions"
-          aria-label={t("actions.canRun", {
+          title={t("actions.canRun", {
             names: actions.map((action) => action.name).join(", "),
           })}
         >
-          <Play className="h-3.5 w-3.5 shrink-0" />
-          <span className="sr-only truncate sm:not-sr-only" aria-hidden>
-            {t("actions.canRun", { names: actions.map((action) => action.name).join(", ") })}
-          </span>
+          <Play className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="sr-only sm:not-sr-only">{nav("workflows")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

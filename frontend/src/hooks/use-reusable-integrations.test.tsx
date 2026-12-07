@@ -129,6 +129,16 @@ describe("useReusableIntegrations", () => {
     );
   });
 
+  it("tests a connection through the organization without saving it", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ ok: true });
+    const { result } = await loaded([]);
+    const data = { connector_type: "dropbox", config: { folders: ["/Handbook"] } };
+
+    await expect(result.current.check(data as never)).resolves.toEqual({ ok: true });
+
+    expect(apiClient.post).toHaveBeenCalledWith(`/orgs/${ORG_ID}/integrations/check`, data);
+  });
+
   it("hands a rejected configuration back to the caller without announcing it", async () => {
     // The connector validates the config server-side, and its refusal names the
     // field. Swallowing it here would close the wizard on the step holding the

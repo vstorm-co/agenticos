@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Hourglass } from "lucide-react";
+import { FolderOpen, Hourglass, Lock, Paperclip } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ViewerNotice } from "@/components/artifacts/live-data-controls";
@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui";
-import type { PausedRun, PendingAction } from "@/hooks/use-artifact-actions";
+import type { PausedRun, PendingAction, PendingTask } from "@/hooks/use-artifact-actions";
 import { showValue } from "@/lib/artifact-actions";
 import { DIALOG_COLUMN, DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 
@@ -50,12 +50,14 @@ function RunDialogContent({ pending, pageTitle, onCancel, onConfirm }: ContentPr
     return () => clearTimeout(timer);
   }, []);
 
-  const { action, request } = pending;
+  const { action, request, task } = pending;
   // The request is whole by now: it fits the declared fields exactly, no stray key
   // among them, so these are the fields and nothing else.
   const rows = action.fields.map((field) => ({
     key: field.name,
     label: field.label ?? field.name,
+    // A file field names the task's inputs by id: the person reads their names.
+    files: task?.files[field.name] ?? null,
   }));
 
   return (
@@ -86,7 +88,7 @@ function RunDialogContent({ pending, pageTitle, onCancel, onConfirm }: ContentPr
             <p className="text-muted-foreground">{t("actions.sendsNothing")}</p>
           ) : (
             <dl className="space-y-2">
-              {rows.map(({ key, label }) => (
+              {rows.map(({ key, label, files }) => (
                 <div key={key}>
                   <dt
                     dir="auto"
@@ -94,19 +96,42 @@ function RunDialogContent({ pending, pageTitle, onCancel, onConfirm }: ContentPr
                   >
                     {showValue(label)}
                   </dt>
-                  <dd
-                    dir="auto"
-                    className="bg-muted rounded-md px-2 py-1 font-mono text-xs break-words whitespace-pre-wrap [unicode-bidi:plaintext]"
-                  >
-                    {Object.hasOwn(request.input, key) && request.input[key] !== null
-                      ? showValue(request.input[key])
-                      : t("actions.notGiven")}
-                  </dd>
+                  {files !== null ? (
+                    <dd className="space-y-1">
+                      {files.length === 0 ? (
+                        <span className="text-muted-foreground text-xs">
+                          {t("actions.notGiven")}
+                        </span>
+                      ) : (
+                        files.map((name, index) => (
+                          <span
+                            // Two inputs may share a name; their order is theirs.
+                            key={`${index}-${name}`}
+                            dir="auto"
+                            className="bg-muted flex items-center gap-1.5 rounded-md px-2 py-1 text-xs break-all [unicode-bidi:plaintext]"
+                          >
+                            <Paperclip className="h-3 w-3 shrink-0" aria-hidden />
+                            {showValue(name)}
+                          </span>
+                        ))
+                      )}
+                    </dd>
+                  ) : (
+                    <dd
+                      dir="auto"
+                      className="bg-muted rounded-md px-2 py-1 font-mono text-xs break-words whitespace-pre-wrap [unicode-bidi:plaintext]"
+                    >
+                      {Object.hasOwn(request.input, key) && request.input[key] !== null
+                        ? showValue(request.input[key])
+                        : t("actions.notGiven")}
+                    </dd>
+                  )}
                 </div>
               ))}
             </dl>
           )}
         </div>
+        {task !== null && <TaskDestination task={task} />}
       </div>
       <DialogFooter>
         <Button ref={cancel} variant="outline" onClick={onCancel}>
@@ -117,6 +142,38 @@ function RunDialogContent({ pending, pageTitle, onCancel, onConfirm }: ContentPr
         </Button>
       </DialogFooter>
     </DialogContent>
+  );
+}
+
+/** The task the run is for, and where its files will be kept - read before Run, not after. */
+function TaskDestination({ task }: { task: PendingTask }) {
+  const t = useTranslations("artifacts");
+  const where = task.destination;
+  return (
+    <div className="space-y-1">
+      <p className="text-muted-foreground text-xs">{t("actions.task")}</p>
+      <p dir="auto" className="font-medium break-words [unicode-bidi:plaintext]">
+        {showValue(task.title)}
+      </p>
+      <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
+        {where.kind === "project" ? (
+          <>
+            <FolderOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="break-words">
+              {t("actions.savedInProject", {
+                project: isolated(where.project ?? t("tasks.aProject")),
+                folder: isolated(where.folder),
+              })}
+            </span>
+          </>
+        ) : (
+          <>
+            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>{t("actions.savedPersonal")}</span>
+          </>
+        )}
+      </p>
+    </div>
   );
 }
 

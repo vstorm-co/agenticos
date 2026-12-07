@@ -123,7 +123,7 @@ across the sandbox boundary.
 | `knowledge` | Knowledge search | knowledge | `search_documents` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memory | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | as-is |
 | `conversation_search` | Past conversations | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | as-is |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | as-is |
@@ -224,18 +224,37 @@ and records:
 | `coding_agent` | `run_coding_agent` |
 | `computer_use` | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` |
 | `drafts` | `write_draft` |
+| `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
 | `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
+| `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
+| `google_docs` | `google_docs_batch_update`, `google_docs_create` |
+| `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
+| `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
 | `memory_files` | `write_memory`, `edit_memory`, `delete_memory`, `remember`, `correct_memory`, `share_memory` |
+| `microsoft_files` | `microsoft_files_upload_file` |
 | `mirage` | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` |
 | `monitor` | `start_monitor`, `list_monitors`, `stop_monitor` |
+| `odoo_accounting` | `odoo_accounting_create_invoice_lines`, `odoo_accounting_create_invoices`, `odoo_accounting_post_invoices`, `odoo_accounting_update_invoice_lines`, `odoo_accounting_update_invoices` |
+| `odoo_contacts` | `odoo_contacts_create_contacts`, `odoo_contacts_update_contacts` |
+| `odoo_crm` | `odoo_crm_create_leads`, `odoo_crm_update_leads` |
+| `odoo_inventory` | `odoo_inventory_confirm_transfers`, `odoo_inventory_create_moves`, `odoo_inventory_create_products`, `odoo_inventory_create_transfers`, `odoo_inventory_reserve_transfers`, `odoo_inventory_update_moves`, `odoo_inventory_update_products`, `odoo_inventory_update_transfers`, `odoo_inventory_validate_transfers` |
+| `odoo_projects` | `odoo_projects_create_projects`, `odoo_projects_create_tasks`, `odoo_projects_update_projects`, `odoo_projects_update_tasks` |
+| `odoo_sales` | `odoo_sales_confirm_orders`, `odoo_sales_create_order_lines`, `odoo_sales_create_orders`, `odoo_sales_update_order_lines`, `odoo_sales_update_orders` |
+| `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
+| `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
 | `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
+| `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
+| `teams` | `teams_post_channel`, `teams_post_message` |
 | `text_to_speech` | `generate_speech` |
 | `video_generation` | `generate_video` |
 | `visuals` | `draw`, `revise_visual`, `read_visual` |
+| `word` | `word_write_document` |
 | `workflows` | `run_workflow` |
 
 Every other tool above only reads, but reading is not enough to run in an eval.
@@ -250,8 +269,29 @@ these, recorded with the reason `external`:
 | `artifacts` | `preview_artifact` |
 | `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
 | `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
+| `excel` | `excel_list_sheets` |
+| `gmail` | `gmail_list_labels`, `gmail_read_message`, `gmail_read_thread`, `gmail_search_threads` |
+| `google_calendar` | `google_calendar_free_busy`, `google_calendar_list_events` |
+| `google_docs` | `google_docs_read` |
+| `google_drive` | `google_drive_file_metadata`, `google_drive_read_file`, `google_drive_search_files` |
+| `google_sheets` | `google_sheets_read`, `google_sheets_read_range` |
+| `google_slides` | `google_slides_read` |
+| `imap_mail` | `imap_mail_read_message`, `imap_mail_search_messages` |
+| `microsoft_files` | `microsoft_files_list_children`, `microsoft_files_read_file`, `microsoft_files_read_metadata`, `microsoft_files_search_files` |
+| `odoo_accounting` | `odoo_accounting_fields_invoice_lines`, `odoo_accounting_fields_invoices`, `odoo_accounting_read_invoice_lines`, `odoo_accounting_read_invoices`, `odoo_accounting_search_invoice_lines`, `odoo_accounting_search_invoices` |
+| `odoo_contacts` | `odoo_contacts_fields_contacts`, `odoo_contacts_read_contacts`, `odoo_contacts_search_contacts` |
+| `odoo_crm` | `odoo_crm_fields_leads`, `odoo_crm_read_leads`, `odoo_crm_search_leads` |
+| `odoo_inventory` | `odoo_inventory_fields_moves`, `odoo_inventory_fields_products`, `odoo_inventory_fields_stock_levels`, `odoo_inventory_fields_transfers`, `odoo_inventory_read_moves`, `odoo_inventory_read_products`, `odoo_inventory_read_stock_levels`, `odoo_inventory_read_transfers`, `odoo_inventory_search_moves`, `odoo_inventory_search_products`, `odoo_inventory_search_stock_levels`, `odoo_inventory_search_transfers` |
+| `odoo_projects` | `odoo_projects_fields_projects`, `odoo_projects_fields_tasks`, `odoo_projects_read_projects`, `odoo_projects_read_tasks`, `odoo_projects_search_projects`, `odoo_projects_search_tasks` |
+| `odoo_sales` | `odoo_sales_fields_order_lines`, `odoo_sales_fields_orders`, `odoo_sales_read_order_lines`, `odoo_sales_read_orders`, `odoo_sales_search_order_lines`, `odoo_sales_search_orders` |
+| `outlook_calendar` | `outlook_calendar_free_busy`, `outlook_calendar_list_events` |
+| `outlook_mail` | `outlook_mail_read_message`, `outlook_mail_search_messages` |
+| `slack` | `slack_list_channels`, `slack_list_users`, `slack_lookup_user`, `slack_my_mentions`, `slack_read_history`, `slack_read_thread`, `slack_search_messages` |
+| `teams` | `teams_list_chats`, `teams_read_channel`, `teams_read_messages` |
+| `visuals` | `preview_visual` |
 | `web_fetch` | `web_fetch`, whatever its `allowed_domains` |
 | `web_research` | `web_search` |
+| `word` | `word_read_document` |
 
 A binding of `web_fetch` or `web_research` that hands the call to the model
 provider (`native`, or `auto` for a fetch) is built with this deployment's own
@@ -1240,9 +1280,16 @@ memory are the only limits worth setting.
 ## Projects
 
 `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
-`write_project_file` work with projects the current member may use. The capability
-declares `projects:read` and `projects:write`; the run rechecks the write scope. Only
-`write_project_file` changes content. It does not grant shell execution.
+`write_project_file` and `present_project_file` work with projects the current member
+may use. The capability declares `projects:read` and `projects:write`; the run rechecks
+the write scope. Only `write_project_file` changes content. It does not grant shell
+execution.
+
+`present_project_file` shows an existing file of the selected project under the answer
+as a card with **Open** and **Download**: a workbook or PDF a script saved, without
+copying or rewriting it. The card refers to the stored project file, so each reader
+opens it with their own project access, and it says when the file was deleted or can no
+longer be opened.
 
 Selection opens no runtime, lasts one run and reports the separate command target.
 Linked private channel senders can use it; an unverified room audience cannot.
@@ -1261,6 +1308,8 @@ retain the selection; a later ordinary chat turn starts without it.
 
 `ls`, `read_file`, `glob`, `grep` — *reading.*
 `write_file`, `edit_file`, `execute` — *writing and running.*
+`present_file` — *showing a file a script saved under the answer as a card with
+**Open** and **Download**, where it already is: nothing is copied or rewritten.*
 
 A workspace that survives between turns. `code_execution` computes and forgets;
 this remembers, and on a container-backed backend it has a real shell. An agent
@@ -3328,6 +3377,11 @@ the conversation on another device restores the unanswered card. The console
 answers through its live chat connection, so a delegate can ask follow-up
 questions during the continuation. A disconnected card waits for reconnection.
 
+Answers are saved the moment they are accepted, and later turns of the
+conversation carry them - in a project, a shared or a channel conversation too -
+so the agent reads what was already answered instead of asking again, even when
+the continuation failed or reached its step limit.
+
 Only the person asked can answer. API clients can use
 `POST /runs/{run_id}/answers`; `GET /runs/{run_id}/questions` reads the card back.
 After a day
@@ -3621,6 +3675,12 @@ While local coding sessions run, `[session:api] Use the EU numbers` redirects th
 
  Sandbox coding tasks in the same toolset queue so their workspace snapshots do not overlap; independent local sessions still run in parallel.
 
+
+Built-in Google, Microsoft, Slack and IMAP connections also work here. See [built-in integrations](../integrations.md) for setup, account selection, capabilities, workflow operations, knowledge sync and durable change feeds.
+
+### Odoo business areas
+
+`odoo_contacts`, `odoo_crm`, `odoo_sales`, `odoo_accounting`, `odoo_inventory` and `odoo_projects` use the same account settings as the other built-in integrations. Search/read and field-inspection tools are read-only; create/update tools always require approval. Stock levels are read-only. The JSON-2 transport, installed-module requirements, change-feed limits and selected-field knowledge sync are described under [Odoo](../integrations.md#odoo). Binding an organization account requires access to that connection; execution rechecks the published version author's current authority.
 
 ## Connected chat apps (`channel_actions`)
 

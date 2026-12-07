@@ -18,7 +18,13 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ExternalServiceError
 from app.core.secret_kinds import ApiKeySecret, EntraAppSecret
-from app.services.rag.connectors import CONNECTOR_REGISTRY, RemoteFile, WithdrawnFile
+from app.services.rag.connectors import (
+    CONNECTOR_REGISTRY,
+    ConnectionCheck,
+    RemoteFile,
+    SourceCredentialRefused,
+    WithdrawnFile,
+)
 from app.services.rag.connectors.sharepoint import GRAPH, SharePointConfig, SharePointConnector
 
 pytestmark = pytest.mark.anyio
@@ -428,9 +434,10 @@ class TestTheCredential:
             ),
         )
 
-        with pytest.raises(BadRequestError) as refused:
+        with pytest.raises(SourceCredentialRefused) as refused:
             await _connector(tenant).list_files({"site_url": SITE}, CREDENTIAL)
 
+        assert refused.value.details == {"code": "credential_refused"}
         assert code in refused.value.message
         assert "expired" in refused.value.message
         assert SECRET not in refused.value.message
@@ -623,6 +630,49 @@ class TestTheListing:
             await _connector(tenant).list_files({"site_url": SITE}, CREDENTIAL)
 
 
+class TestTheConnectionCheck:
+    async def test_a_reachable_folder_is_ok(self) -> None:
+        result = await _connector(_handbook()).check(
+            {"site_url": SITE, "folder_path": "HR"}, CREDENTIAL
+        )
+
+        assert result == ConnectionCheck(ok=True)
+
+    @pytest.mark.parametrize(
+        ("config", "says"),
+        [
+            ({"site_url": SITE, "folder_path": "Missing"}, "has no folder 'Missing'"),
+            ({"site_url": SITE, "library": "Wiki"}, "Its libraries are: Documents, Policies"),
+            ({"site_url": "https://contoso.sharepoint.com/sites/Other"}, "Sites.Selected"),
+        ],
+    )
+    async def test_each_refusal_is_a_finding(self, config: dict[str, object], says: str) -> None:
+        result = await _connector(_handbook()).check(config, CREDENTIAL)
+
+        assert result.ok is False
+        assert says in result.findings[0]
+
+    async def test_a_missing_credential_is_a_finding(self) -> None:
+        result = await _connector(_handbook()).check({"site_url": SITE}, None)
+
+        assert result.ok is False
+        assert "has no credential" in result.findings[0]
+
+    @pytest.mark.security
+    async def test_a_refused_sign_in_is_a_finding_without_the_secret(self) -> None:
+        tenant = _handbook()
+        tenant.queue(
+            "/contoso.onmicrosoft.com/oauth2/v2.0/token",
+            httpx.Response(401, json={"error": "invalid_client"}),
+        )
+
+        result = await _connector(tenant).check({"site_url": SITE}, CREDENTIAL)
+
+        assert result.ok is False
+        assert "invalid_client" in result.findings[0]
+        assert SECRET not in result.model_dump_json()
+
+
 class TestRetries:
     async def test_throttling_is_waited_out_as_graph_asks(
         self, monkeypatch: pytest.MonkeyPatch
@@ -632,7 +682,7 @@ class TestRetries:
         async def sleep(seconds: float) -> None:
             slept.append(seconds)
 
-        monkeypatch.setattr("app.services.rag.connectors.sharepoint.asyncio.sleep", sleep)
+        monkeypatch.setattr("app.services.rag.connectors._http.asyncio.sleep", sleep)
         tenant = _handbook()
         tenant.queue(
             f"/v1.0/drives/{DRIVE}/items/root/children",

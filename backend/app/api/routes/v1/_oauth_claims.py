@@ -18,6 +18,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.core.exceptions import AuthenticationError
+from app.services.sign_in_identity import github_claims
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +53,7 @@ async def claims_for(client: Any, token: dict[str, Any], *, provider: str) -> di
     Args:
         client: The authlib client the round trip was made with.
         token: What `authorize_access_token` returned.
-        provider: `google` or `oidc`. Groups and the username are read only
+        provider: `google`, `github` or `oidc`. Groups and the username are read only
             from the deployment's own provider, so only its sign-in fetches
             UserInfo for them.
 
@@ -61,6 +62,8 @@ async def claims_for(client: Any, token: dict[str, Any], *, provider: str) -> di
         merged *over* the ID token: where both carry a claim, the endpoint the
         provider directs profile reads at is the one that is current.
     """
+    if provider == "github":
+        return await github_claims(token.get("access_token"))
     parsed: dict[str, Any] = dict(token.get("userinfo") or {})
     if (
         all(parsed.get(name) for name in _SUFFICIENT)

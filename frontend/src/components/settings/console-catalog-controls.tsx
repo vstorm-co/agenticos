@@ -183,7 +183,7 @@ export function ConsoleCatalogControls({
             </div>
           )}
           {kind === "mcp_gallery" && (
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-center gap-2">
               <Button
                 type="button"
                 variant="outline"
