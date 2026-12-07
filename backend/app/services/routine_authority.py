@@ -51,6 +51,7 @@ from app.repositories import (
     member_repo,
     organization_repo,
     session_repo,
+    user_repo,
     watch_repo,
 )
 from app.schemas.local_target import LocalTarget, target_fingerprint
@@ -123,6 +124,22 @@ def _intent(watch: Watch, *, version: Literal[1, 2] = 2) -> str:
     return hashlib.sha256(json.dumps(material, ensure_ascii=True).encode()).hexdigest()
 
 
+async def _manual_credential_version(
+    db: AsyncSession, person: UUID, run: AgentRun | None
+) -> int | None:
+    """The version a run started by hand on a paused routine stays bound to.
+
+    The routine's own pause does not stop such a run, so ending what acted as its
+    creator - a password change, a revocation, an address confirmed by somebody
+    else - must, and each of those raises `credential_version`.
+    """
+    if run is not None:
+        recorded = (run.routine_policy or {}).get("credential_version")
+        return recorded if isinstance(recorded, int) else None
+    creator = await user_repo.get_by_id(db, person)
+    return None if creator is None else creator.credential_version
+
+
 @dataclass(frozen=True)
 class RoutineAuthority:
     routine_id: UUID
@@ -145,6 +162,8 @@ class RoutineAuthority:
     """The owner's narrowing as the run started; the current one is read per call too."""
     manual: bool = False
     """Started with Run now on a paused trigger, so it may finish while the trigger stays paused."""
+    manual_credential_version: int | None = None
+    """The creator's `credential_version` when a manual run started; a later one ends it."""
 
     def tool_key(self, spec: AgentSpec, tool: ToolDefinition) -> RoutineToolKey | None:
         """The tool a routine's narrowing names, as the run's model sees it."""
@@ -283,6 +302,7 @@ class RoutineAuthority:
         action_mode: Literal["agent", "manual", "per_tool"] | None = None
         tool_settings: dict[RoutineToolKey, RoutineToolSettingValue] | None = None
         manual = False
+        manual_credential_version: int | None = None
         acts_as_creator = (
             ctx.fired_as_creator is not None
             if run is None
@@ -340,6 +360,8 @@ class RoutineAuthority:
                 if run is None
                 else (run.routine_policy or {}).get("manual") is True
             )
+            if manual:
+                manual_credential_version = await _manual_credential_version(db, person, run)
             reviewed_sources = read_policy(
                 trigger.approved_sources
                 if run is None
@@ -405,6 +427,7 @@ class RoutineAuthority:
             root_version_id=version_id if run is None else run.agent_version_id,
             tool_settings=tool_settings,
             manual=manual,
+            manual_credential_version=manual_credential_version,
         )
         await authority.check_in(db, agent_id)
         return authority
@@ -436,6 +459,10 @@ class RoutineAuthority:
             db, self.routine_id, organization_id=self.organization_id
         )
         trigger = self._require_trigger(trigger)
+        if self.manual:
+            creator = await user_repo.get_by_id(db, self.user_id)
+            if creator is None or creator.credential_version != self.manual_credential_version:
+                raise _refused()
         if trigger.one_shot is True:
             from app.services.access import member_context
             from app.services.task_access import execution_allows
