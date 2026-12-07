@@ -13005,6 +13005,7 @@ class TestLiveQuestionContinuation:
 
         end.assert_awaited_once_with(turn)
 
+    @pytest.mark.parametrize("via_socket", [True, False], ids=["socket", "http"])
     @pytest.mark.parametrize(
         "saved_status,interrupted,expected",
         [
@@ -13017,13 +13018,14 @@ class TestLiveQuestionContinuation:
         ],
     )
     async def test_resume_trace_end_reports_saved_cancellation_or_park(
-        self, saved_status, interrupted, expected
+        self, saved_status, interrupted, expected, via_socket
     ):
         from app.services import live_turn
 
         prepared = _prepared(conversation_id=uuid.uuid4())
         run = prepared.run
         run.surface = RunSurface.WEB.value
+        run.organization_id = uuid.uuid4()
         run.user_id = uuid.uuid4()
         run.status = RunStatus.RUNNING.value
         owner = live_turn.TurnOwner(run.organization_id, run.user_id)
@@ -13045,7 +13047,7 @@ class TestLiveQuestionContinuation:
             pytest.raises(asyncio.CancelledError) if interrupted else nullcontext(),
         ):
             async with AgentRunnerService(_db())._resume_stream(
-                prepared, live_surface=self._surface()
+                prepared, live_surface=self._surface() if via_socket else None
             ):
                 if interrupted:
                     raise asyncio.CancelledError

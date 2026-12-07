@@ -8990,9 +8990,10 @@ class AgentRunnerService:
             yield None
             return
         conversation_id = str(run.conversation_id)
+        # HTTP continuations have no socket sink, but still belong to the run's starter.
         owner = (
             live_turn.TurnOwner(run.organization_id, run.user_id)
-            if live_surface is not None and run.user_id is not None
+            if run.user_id is not None
             else None
         )
         if owner is not None:
