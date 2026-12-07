@@ -158,6 +158,25 @@ describe("AgentPresenceSection", () => {
     expect(row("Writer")).toHaveTextContent("Answer ready");
   });
 
+  it("says only that a run waits in its runs list, where the ask is spelt out below", async () => {
+    const user = userEvent.setup();
+    listed.mockReturnValue([
+      agent("a1", "Legal", [
+        run({
+          state: "waiting",
+          waiting_for: "approval",
+          approvals: [{ id: "ap1", tool_name: "send_email", may_decide: true }],
+        }),
+      ]),
+    ]);
+    renderSection();
+
+    await user.click(screen.getByRole("button", { name: "What Legal is doing" }));
+
+    const said = await screen.findAllByText("Needs your approval");
+    expect(said.some((line) => line.closest("[data-presence-run]") !== null)).toBe(true);
+  });
+
   it("offers a run's open screen to watch, from the row and from its runs", async () => {
     const user = userEvent.setup();
     listed.mockReturnValue([

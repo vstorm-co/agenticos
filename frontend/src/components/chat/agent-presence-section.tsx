@@ -57,12 +57,14 @@ function stepText(step: string, tTools: Translate): string {
 }
 
 /** What one run is doing, in the words a row shows under the agent's name: what it
- * asks of the person, or one line of what came of it, where the server says. */
+ * asks of the person, or one line of what came of it, where the server says. The runs
+ * list says only that a run waits (`brief`): the ask itself is spelt out below it. */
 function doing(
   run: PresenceRun,
   t: Translate,
   tTools: Translate,
   action: (toolName: string) => string,
+  brief = false,
 ): string {
   switch (run.state) {
     case "working":
@@ -70,6 +72,7 @@ function doing(
     case "thinking":
       return t("thinking");
     case "waiting": {
+      if (brief) return run.waiting_for === "answer" ? t("waitingAnswer") : t("waitingApproval");
       if (run.waiting_for === "answer")
         return run.questions[0]?.questions[0]?.question ?? t("waitingAnswer");
       const call = run.approvals[0];
@@ -259,7 +262,7 @@ function AgentRow({
                 <span className="truncate">{agent.name}</span>
                 {screen && (
                   <Monitor
-                    className="text-muted-foreground size-3.5 shrink-0"
+                    className="text-muted-foreground size-3.5 shrink-0 group-focus-within/agent:hidden group-hover/agent:hidden"
                     aria-label={t("screenOpen")}
                     role="img"
                   />
@@ -355,7 +358,7 @@ function AgentRow({
                           status: doing(run, t, tTools, action),
                           elapsed: elapsed(run),
                         })
-                      : doing(run, t, tTools, action)}
+                      : doing(run, t, tTools, action, true)}
                   </span>
                 </button>
                 {run.live_view && (
