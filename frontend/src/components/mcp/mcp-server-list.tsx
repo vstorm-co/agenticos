@@ -26,6 +26,8 @@ import { StatusDot } from "@/components/agents/status-badge";
 import type { RingTone } from "@/components/ui/status-ring";
 import { McpConnectionDialog } from "@/components/mcp/mcp-connection-dialog";
 import { ArchivedMcpConnections } from "@/components/mcp/archived-mcp-connections";
+import { McpReview } from "@/components/mcp/mcp-review";
+import { HousekeepingBanner } from "@/components/housekeeping";
 import { ServerConnectionsDialog } from "@/components/mcp/server-connections-dialog";
 import { McpToolPickerDialog } from "@/components/mcp/mcp-tool-picker-dialog";
 import {
@@ -99,6 +101,27 @@ const CONNECT_PARAM = "connect";
  * accounts rather than on the list (#2301).
  */
 const SERVER_PARAM = "server";
+
+/** Which servers the list shows, in the URL like the other pages' To review filters. */
+const SHOW_PARAM = "show";
+type ListState = McpServerStateFilter | "archived" | "review";
+const SERVER_REVIEW_TYPES = ["mcp_connection"] as const;
+const LIST_STATES: readonly ListState[] = [
+  "all",
+  "connected",
+  "not-connected",
+  "archived",
+  "review",
+];
+
+function bookmarkedState(persisted: boolean, canReview: boolean): ListState {
+  /* v8 ignore next -- an SSR guard, and the test environment is jsdom */
+  if (typeof window === "undefined") return "all";
+  if (!persisted) return "all";
+  const shown = new URL(window.location.href).searchParams.get(SHOW_PARAM);
+  const state = LIST_STATES.find((each) => each === shown) ?? "all";
+  return state === "review" && !canReview ? "all" : state;
+}
 
 /** Where a consent started here comes back to: this page, with the server open. */
 function serverReturn(key: string): string {
@@ -198,9 +221,17 @@ export function McpServerList({
   const [category, setCategory] = useState<string>("all");
   // "archived" lists the archived connections instead of the catalog: they hold
   // no server row of their own, since every listing behind the catalog leaves
-  // them out.
-  const [state, setState] = useState<McpServerStateFilter | "archived">("all");
+  // them out. "review" lists the organization's servers housekeeping suggests
+  // reviewing, for whoever manages them.
+  const [state, setShownState] = useState<ListState>(() =>
+    bookmarkedState(persistSelection, canManageOrganization),
+  );
+  const setState = (next: ListState) => {
+    setShownState(next);
+    if (persistSelection) setUrlParam(SHOW_PARAM, next === "all" ? null : next);
+  };
   const archivedView = state === "archived";
+  const reviewView = state === "review";
   // What a server asks for, asked of the server like the category: the mirror's
   // rows say it only where the catalog check found it out (#2103).
   const [auth, setAuth] = useState<McpAuthKind | "all">("all");
@@ -216,8 +247,8 @@ export function McpServerList({
     category === "all" ? "" : category,
     auth === "all" ? "" : auth,
     page,
-    !featured && !archivedView,
-    archivedView ? "all" : state,
+    !featured && !archivedView && !reviewView,
+    archivedView || reviewView ? "all" : state,
   );
 
   // The API groups accessible accounts and applies every filter before paging,
@@ -705,6 +736,16 @@ export function McpServerList({
           </Button>
         </div>
       )}
+      {canManageOrganization && !onboarding && (
+        <HousekeepingBanner
+          list="mcp"
+          resourceTypes={SERVER_REVIEW_TYPES}
+          onReview={() => {
+            setState("review");
+            setPage(0);
+          }}
+        />
+      )}
       <ListCard
         fill
         namedByPage
@@ -712,7 +753,7 @@ export function McpServerList({
         headerTour="mcp-catalog"
         title={t("servers")}
         counted={
-          featured || archivedView
+          featured || archivedView || reviewView
             ? undefined
             : listing.isLoading || listing.error
               ? null
@@ -771,7 +812,7 @@ export function McpServerList({
                     <Select
                       value={state}
                       onValueChange={(value) => {
-                        setState(value as McpServerStateFilter | "archived");
+                        setState(value as ListState);
                         setPage(0);
                       }}
                     >
@@ -793,6 +834,9 @@ export function McpServerList({
                         </SelectItem>
                         <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
                         <SelectItem value="archived">{t("archive.filter")}</SelectItem>
+                        {canManageOrganization && (
+                          <SelectItem value="review">{t("reviewFilter")}</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
@@ -820,6 +864,8 @@ export function McpServerList({
       >
         {archivedView ? (
           <ArchivedMcpConnections canManageOrganization={canManageOrganization} />
+        ) : reviewView ? (
+          <McpReview search={query} onOpen={manage} />
         ) : loadError ? (
           <ErrorState
             title={t("catalogLoadFailed")}

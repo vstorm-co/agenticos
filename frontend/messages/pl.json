@@ -6194,7 +6194,8 @@
           "watch": "Obserwacje {count}",
           "knowledge_base": "Bazy wiedzy {count}",
           "skill": "Skille {count}",
-          "skill_fork": "Forki skilli {count}"
+          "skill_fork": "Forki skilli {count}",
+          "mcp_connection": "Serwery MCP {count}"
         },
         "open": "Otwórz",
         "unnamed": "Rutyna bez nazwy"
@@ -8632,6 +8633,10 @@
       "skills-review-banner": {
         "title": "Warto zerknąć",
         "body": "Porządki liczą skille, których żaden run dawno nie załadował, forki, których nikt nie czyta, i skille długo leżące w archiwum. Przejrzyj je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
+      },
+      "mcp-review-banner": {
+        "title": "Warto zerknąć",
+        "body": "Porządki liczą serwery MCP organizacji, których narzędzi żaden agent dawno nie wywołał, i serwery długo leżące w archiwum. Przejrzyj je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
       }
     },
     "chooseLanguage": "Język",
@@ -8956,7 +8961,10 @@
       "deleteTitle": "Usunąć {name}?",
       "deleteDescription": "Połączenie i jego poświadczenie zostaną trwale usunięte. Agenci, którzy je wiążą, stracą ten serwer.",
       "impactFailed": "Nie udało się odczytać, co zatrzyma archiwizacja. Zamknij to okno i spróbuj ponownie."
-    }
+    },
+    "reviewFilter": "Do przejrzenia",
+    "nothingToReview": "Nic do przejrzenia",
+    "nothingToReviewDescription": "Porządki podpowiadają serwery organizacji, których narzędzi żaden agent dawno nie wywołał. Teraz nic nie czeka."
   },
   "skills": {
     "addFile": "Dodaj plik",
@@ -23554,7 +23562,8 @@
       "syncs_change_nothing": "Synchronizacje nic nie zmieniają",
       "no_real_run": "Bez prawdziwego runu od {days, plural, one {# dnia} other {# dni}}",
       "not_loaded": "Nieładowany od {days, plural, one {# dnia} other {# dni}}",
-      "fork_unused": "Fork nieużywany od {days, plural, one {# dnia} other {# dni}}"
+      "fork_unused": "Fork nieużywany od {days, plural, one {# dnia} other {# dni}}",
+      "not_called": "Bez wywołania od {days, plural, one {# dnia} other {# dni}}"
     },
     "details": {
       "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
@@ -23568,7 +23577,8 @@
       "syncs_change_nothing": "{unchanged} z {syncs} synchronizacji w 30 dni nic nie zmieniło. Synchronizacja {proposed, select, hourly {co godzinę} sixHours {co sześć godzin} daily {raz dziennie} weekly {raz w tygodniu} other {rzadziej}} oszczędzi około {avoided} synchronizacji.",
       "no_real_run": "Nikt go nie uruchomił od {days, plural, one {# dnia} other {# dni}}. Testy w Builderze i ewaluacje się nie liczą.",
       "not_loaded": "Żaden run go nie załadował od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. Testy w Builderze i ewaluacje się nie liczą.",
-      "fork_unused": "Żaden run nie dostał tego forka od {days, plural, one {# dnia} other {# dni}} i żaden agent go nie czyta."
+      "fork_unused": "Żaden run nie dostał tego forka od {days, plural, one {# dnia} other {# dni}} i żaden agent go nie czyta.",
+      "not_called": "Żaden agent nie wywołał jego narzędzi od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. {checks, plural, =0 {Jest wyłączony.} other {Archiwizacja zatrzyma sprawdzanie stanu, # razy dziennie; w 30 dni zgłosił {alerts, plural, =0 {zero alertów o awarii} one {# alert o awarii} few {# alerty o awarii} many {# alertów o awarii} other {# alertu o awarii}}.}}"
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -23615,7 +23625,8 @@
       "routineDescription": "Rutyna i jej harmonogram zostaną usunięte. Dotychczasowe uruchomienia i ich wyniki zostają w historii. Wpisz jej nazwę, aby potwierdzić.",
       "watchDescription": "Obserwacja zatrzyma się na stałe i zostanie usunięta. To, co już znalazła, zostaje w znaleziskach. Wpisz jej nazwę, aby potwierdzić.",
       "confirm": "Usuń",
-      "skillDescription": "Skill zostanie usunięty razem z wersjami i forkami. Żaden agent go nie używa. Jego pytania testowe, jeśli je ma, zostają w Datasets jako zwykły dataset. Wpisz jego nazwę, aby potwierdzić."
+      "skillDescription": "Skill zostanie usunięty razem z wersjami i forkami. Żaden agent go nie używa. Jego pytania testowe, jeśli je ma, zostają w Datasets jako zwykły dataset. Wpisz jego nazwę, aby potwierdzić.",
+      "serverDescription": "Połączenie zostanie usunięte razem z poświadczeniem i wyborem narzędzi. Nie wiąże go żaden agent i nie używa go żadna rutyna, obserwacja ani opublikowany workflow. Wpisy audytu i historia runów zostają. Wpisz jego nazwę, aby potwierdzić."
     },
     "kb": {
       "scheduleTitle": "Zmienić, jak często synchronizuje się {source}?",
@@ -23650,7 +23661,13 @@
       "lastRunBy": "Ostatni run {when} przez: {name}",
       "neverLoaded": "Żaden run go nie załadował od {since}",
       "lastLoaded": "Ostatnio załadowany {when}",
-      "lastLoadedBy": "Ostatnio załadowany {when} przez: {name}"
+      "lastLoadedBy": "Ostatnio załadowany {when} przez: {name}",
+      "neverCalled": "Żaden agent nie wywołał jego narzędzi od {since}",
+      "lastCalled": "Ostatnio wywołany {when}",
+      "lastCalledBy": "Ostatnio wywołany {when} przez: {name}",
+      "checks": "{count, plural, =0 {Nie jest sprawdzany, dopóki jest wyłączony} one {Sprawdzany # raz dziennie} other {Sprawdzany # razy dziennie}}",
+      "outageAlerts": "{count, plural, =0 {zero alertów o awarii w 30 dni} one {# alert o awarii w 30 dni} few {# alerty o awarii w 30 dni} many {# alertów o awarii w 30 dni} other {# alertu o awarii w 30 dni}}",
+      "heldBy": "Używają go też: {routines, plural, =0 {żadna rutyna} one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}}, {watches, plural, =0 {żadna obserwacja} one {# obserwacja} few {# obserwacje} many {# obserwacji} other {# obserwacji}} i {workflows, plural, =0 {żaden opublikowany workflow} one {# opublikowany workflow} few {# opublikowane workflowy} many {# opublikowanych workflowów} other {# opublikowanego workflowu}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}} do przejrzenia od {since}",
@@ -23661,7 +23678,8 @@
       "hint": "Sugestie pochodzą z nocnego przeglądu tego, co jest używane i czytane. Nic się nie zmienia, dopóki nie zdecydujesz; Zachowaj albo Przypomnij później ukrywa sugestię.",
       "hintDismiss": "Rozumiem",
       "agentsToReview": "{count, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} do przejrzenia od {since}",
-      "skillsToReview": "{count, plural, one {# skill lub fork} few {# skille i forki} many {# skilli i forków} other {# skilla lub forka}} do przejrzenia od {since}"
+      "skillsToReview": "{count, plural, one {# skill lub fork} few {# skille i forki} many {# skilli i forków} other {# skilla lub forka}} do przejrzenia od {since}",
+      "serversToReview": "{count, plural, one {# serwer MCP} few {# serwery MCP} many {# serwerów MCP} other {# serwera MCP}} do przejrzenia od {since}"
     }
   },
   "accountActivity": {

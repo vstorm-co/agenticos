@@ -62,6 +62,7 @@ export function useMcpConnectionArchive(scope: McpArchiveScope) {
       queryClient.invalidateQueries({ queryKey: qk.mcpConnections.all() }),
       queryClient.invalidateQueries({ queryKey: qk.mcpServers.lists() }),
       queryClient.invalidateQueries({ queryKey: qk.mcpServers.entries() }),
+      queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
     ]);
   const onError = (error: unknown) => toast.error(getErrorMessage(error, tErrors));
   const archive = useMutation({

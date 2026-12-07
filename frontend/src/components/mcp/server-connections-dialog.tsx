@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { UsedBy } from "@/components/agents/used-by";
+import { UsageCard } from "@/components/housekeeping";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { ArchiveMcpConnectionDialog } from "./archive-mcp-connection-dialog";
 import { McpCallLog } from "./mcp-call-log";
@@ -160,6 +161,14 @@ export function ServerConnectionsDialog({
                   onCalls={setCallsOf}
                   offerToAgents
                 />
+                {canManageOrganization &&
+                  row.organizations.map((connection) => (
+                    <UsageCard
+                      key={connection.id}
+                      resourceType="mcp_connection"
+                      resourceId={connection.id}
+                    />
+                  ))}
                 <Owners
                   row={row}
                   scope="personal"

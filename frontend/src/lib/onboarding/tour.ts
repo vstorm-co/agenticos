@@ -1633,6 +1633,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.agentsView,
     optional: true,
   },
+  // Only for a manager while housekeeping has servers to review and the banner was not dismissed.
+  {
+    id: "mcp-review-banner",
+    page: ROUTES.MCP_SERVERS,
+    target: "mcp-review-banner",
+    permission: Perm.mcpManage,
+    optional: true,
+  },
   // Inside the filters panel, so it shows only once the panel is open.
   {
     id: "mcp-archived",

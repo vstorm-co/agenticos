@@ -119,6 +119,7 @@ describe("the finding badge", () => {
     [{ reason_key: "synced_more_than_searched" }, "Synced more often than searched"],
     [{ reason_key: "syncs_change_nothing" }, "Syncs change nothing"],
     [{ reason_key: "no_real_run", params: { days: 61 } }, "No real run in 61 days"],
+    [{ reason_key: "not_called", params: { days: 60 } }, "Not called in 60 days"],
     [{ reason_key: "something_new" }, "To review"],
   ])("names %o in a few words", (overrides, text) => {
     render(<FindingBadge finding={finding(overrides as Partial<HousekeepingFinding>)} />);
@@ -372,6 +373,45 @@ describe("the usage card", () => {
     expect(await screen.findByText("No run has loaded it since Nov 30, 2026")).toBeVisible();
   });
 
+  it("speaks of calls, health checks and outage alerts for an MCP server", async () => {
+    const serverPath = "/housekeeping/resources/mcp_connection/c1/usage";
+    routes[serverPath] = usage({
+      resource_type: "mcp_connection",
+      resource_id: "c1",
+      fires_30d: null,
+      read_days_60d: null,
+      cost_30d_usd: null,
+      dependants: [{ resource_type: "agent", resource_id: "a1", name: "Support" }],
+      mcp: { checks_per_day: 96, outage_alerts_30d: 2, routines: 1, watches: 0, workflows: 2 },
+    });
+    const { unmount } = render(<UsageCard resourceType="mcp_connection" resourceId="c1" />, {
+      wrapper,
+    });
+    expect(await screen.findByText(/^Last called .* by Ana Nowak$/)).toBeVisible();
+    expect(screen.getByText("Used by Support")).toBeVisible();
+    expect(screen.getByText("Checked 96 times a day · 2 outage alerts in 30 days")).toBeVisible();
+    expect(
+      screen.getByText("Also used by 1 routine, no watch and 2 published workflows"),
+    ).toBeVisible();
+    unmount();
+
+    routes[serverPath] = usage({
+      resource_type: "mcp_connection",
+      resource_id: "c1",
+      last_used_at: null,
+      last_used_by_user_id: null,
+      mcp: { checks_per_day: 0, outage_alerts_30d: 0, routines: 0, watches: 0, workflows: 0 },
+    });
+    render(<UsageCard resourceType="mcp_connection" resourceId="c1" />, { wrapper });
+    expect(
+      await screen.findByText("No agent has called its tools since Nov 30, 2026"),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Not checked while switched off · no outage alert in 30 days"),
+    ).toBeVisible();
+    expect(screen.queryByText(/Also used by/)).toBeNull();
+  });
+
   describe("of a knowledge base", () => {
     const KB_PATH = "/housekeeping/resources/knowledge_base/kb1/usage";
     const kbUsage = (overrides: Partial<ResourceUsage> = {}) =>
@@ -545,6 +585,29 @@ describe("the review banner", () => {
 
     const text = await screen.findByText(/1 knowledge base to review since Nov 12, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "knowledge-review-banner");
+  });
+
+  it("counts MCP servers on the MCP list, anchored for its tour stop", async () => {
+    routes[SUMMARY] = {
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: true,
+      items: [
+        {
+          resource_type: "mcp_connection",
+          count: 3,
+          oldest_since: "2026-11-12T00:00:00Z",
+          newest_since: "2026-11-20T00:00:00Z",
+          estimated_monthly_usd: null,
+        },
+      ],
+    };
+    render(
+      <HousekeepingBanner list="mcp" resourceTypes={["mcp_connection"]} onReview={vi.fn()} />,
+      { wrapper },
+    );
+
+    const text = await screen.findByText(/3 MCP servers to review since Nov 12, 2026/);
+    expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "mcp-review-banner");
   });
 
   it("counts agents on the agents list, anchored for its tour stop", async () => {

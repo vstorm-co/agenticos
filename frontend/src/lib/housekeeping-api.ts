@@ -79,7 +79,14 @@ export async function updateHousekeepingSettings(
 }
 
 export type HousekeepingResourceType =
-  "agent" | "workflow" | "routine" | "watch" | "knowledge_base" | "skill" | "skill_fork";
+  | "agent"
+  | "workflow"
+  | "routine"
+  | "watch"
+  | "knowledge_base"
+  | "skill"
+  | "skill_fork"
+  | "mcp_connection";
 export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";
@@ -155,6 +162,14 @@ export interface ResourceUsage {
   read_days_60d: number | null;
   /** Syncs a knowledge base started in 30 days; null for other resources. */
   syncs_30d: number | null;
+  /** What archiving an organization MCP server stops, and what holds it; null for others. */
+  mcp?: {
+    checks_per_day: number;
+    outage_alerts_30d: number;
+    routines: number;
+    watches: number;
+    workflows: number;
+  } | null;
   dependants: { resource_type: string; resource_id: string; name: string }[];
   /** Dependants the caller may not see, counted but not named. */
   hidden_dependants: number;

@@ -6,6 +6,11 @@ import { ServerConnectionsDialog } from "./server-connections-dialog";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import type { McpServerRow } from "@/lib/mcp-servers";
 
+vi.mock("@/components/housekeeping", () => ({
+  UsageCard: ({ resourceId }: { resourceId: string }) => (
+    <div data-testid={`usage-${resourceId}`} />
+  ),
+}));
 vi.mock("./mcp-call-log", () => ({
   McpCallLog: ({ connection, onClose }: { connection: { id: string }; onClose: () => void }) => (
     <button type="button" onClick={onClose}>{`calls of ${connection.id}`}</button>
@@ -172,6 +177,18 @@ describe("what an organization server is used for (#2072)", () => {
     open([connection({ id: "c1", used_by: [{ id: "a1", name: "Writer" }] })]);
 
     expect(screen.getByText(/Writer/)).toBeInTheDocument();
+  });
+
+  it("shows how the organization's server is used to those who manage it", () => {
+    open([connection({ id: "c1" })]);
+
+    expect(screen.getByTestId("usage-c1")).toBeInTheDocument();
+  });
+
+  it("keeps the usage away from somebody who cannot manage the server", () => {
+    open([connection({ id: "c1" })], false);
+
+    expect(screen.queryByTestId("usage-c1")).not.toBeInTheDocument();
   });
 
   it("opens and closes the server's call log", async () => {

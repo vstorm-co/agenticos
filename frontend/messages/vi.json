@@ -4006,7 +4006,8 @@
           "watch": "Theo dõi {count}",
           "knowledge_base": "Kho tri thức {count}",
           "skill": "Skill {count}",
-          "skill_fork": "Fork của skill {count}"
+          "skill_fork": "Fork của skill {count}",
+          "mcp_connection": "Server MCP {count}"
         },
         "open": "Mở",
         "unnamed": "Tác vụ định kỳ chưa đặt tên"
@@ -5371,7 +5372,10 @@
       "deleteTitle": "Xoá {name}?",
       "deleteDescription": "Kết nối và thông tin xác thực của nó sẽ bị xoá vĩnh viễn. Các agent liên kết với nó sẽ mất máy chủ này.",
       "impactFailed": "Không đọc được những gì việc lưu trữ sẽ dừng. Hãy đóng cửa sổ này và thử lại."
-    }
+    },
+    "reviewFilter": "Cần xem lại",
+    "nothingToReview": "Không có gì cần xem lại",
+    "nothingToReviewDescription": "Dọn dẹp gợi ý các server của tổ chức mà lâu rồi không agent nào gọi công cụ. Hiện không có gì đang chờ."
   },
   "members": {
     "emailPlaceholder": "colleague@example.com",
@@ -6986,6 +6990,10 @@
       "skills-review-banner": {
         "title": "Đáng xem qua",
         "body": "Dọn dẹp đếm các skill lâu không run nào tải, các fork không ai đọc và skill đã lưu trữ từ lâu. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn quyết định."
+      },
+      "mcp-review-banner": {
+        "title": "Đáng xem qua",
+        "body": "Dọn dẹp đếm các server MCP của tổ chức mà lâu rồi không agent nào gọi công cụ, và server đã lưu trữ từ lâu. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn quyết định."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -23780,7 +23788,8 @@
       "syncs_change_nothing": "Các lần đồng bộ không thay đổi gì",
       "no_real_run": "Không có run thật trong {days, plural, other {# ngày}}",
       "not_loaded": "Không được tải trong {days, plural, other {# ngày}}",
-      "fork_unused": "Fork không dùng trong {days, plural, other {# ngày}}"
+      "fork_unused": "Fork không dùng trong {days, plural, other {# ngày}}",
+      "not_called": "Không được gọi trong {days, plural, other {# ngày}}"
     },
     "details": {
       "output_unread": "Không ai mở kết quả trong {days, plural, other {# ngày}}.",
@@ -23794,7 +23803,8 @@
       "syncs_change_nothing": "{unchanged} trong {syncs, plural, other {# lần đồng bộ}} trong 30 ngày không thay đổi gì. Đồng bộ {proposed, select, hourly {mỗi giờ} sixHours {sáu giờ một lần} daily {mỗi ngày} weekly {mỗi tuần} other {thưa hơn}} giúp tránh khoảng {avoided, plural, other {# lần đồng bộ}}.",
       "no_real_run": "Không ai chạy nó trong {days, plural, other {# ngày}}. Kiểm thử trong Builder và evals không được tính.",
       "not_loaded": "Không run nào tải nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. Kiểm thử trong Builder và evals không được tính.",
-      "fork_unused": "Không run nào nhận fork này trong {days, plural, other {# ngày}}, và không agent nào đọc nó."
+      "fork_unused": "Không run nào nhận fork này trong {days, plural, other {# ngày}}, và không agent nào đọc nó.",
+      "not_called": "Không agent nào gọi công cụ của nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. {checks, plural, =0 {Nó đang tắt.} other {Lưu trữ sẽ dừng việc kiểm tra, # lần mỗi ngày; nó đã phát {alerts, plural, =0 {không cảnh báo sự cố nào} other {# cảnh báo sự cố}} trong 30 ngày.}}"
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -23841,7 +23851,8 @@
       "routineDescription": "Tác vụ định kỳ và lịch của nó sẽ bị xóa. Các lần chạy trước và kết quả vẫn nằm trong lịch sử. Nhập tên để xác nhận.",
       "watchDescription": "Mục theo dõi dừng hẳn và bị xóa. Những gì nó đã tìm thấy vẫn nằm trong phát hiện. Nhập tên để xác nhận.",
       "confirm": "Xóa",
-      "skillDescription": "Skill bị xóa cùng các phiên bản và fork của nó. Không agent nào dùng nó. Câu hỏi kiểm thử của nó, nếu có, vẫn nằm trong Datasets như một dataset thường. Nhập tên để xác nhận."
+      "skillDescription": "Skill bị xóa cùng các phiên bản và fork của nó. Không agent nào dùng nó. Câu hỏi kiểm thử của nó, nếu có, vẫn nằm trong Datasets như một dataset thường. Nhập tên để xác nhận.",
+      "serverDescription": "Kết nối bị xóa cùng thông tin xác thực và lựa chọn công cụ. Không agent nào gắn nó, và không tác vụ định kỳ, theo dõi hay workflow đã xuất bản nào dùng nó. Mục kiểm toán và lịch sử run vẫn còn. Nhập tên để xác nhận."
     },
     "kb": {
       "scheduleTitle": "Đổi tần suất đồng bộ của {source}?",
@@ -23876,7 +23887,13 @@
       "lastRunBy": "Lần chạy cuối {when} bởi {name}",
       "neverLoaded": "Không run nào tải nó kể từ {since}",
       "lastLoaded": "Tải lần cuối {when}",
-      "lastLoadedBy": "Tải lần cuối {when} bởi {name}"
+      "lastLoadedBy": "Tải lần cuối {when} bởi {name}",
+      "neverCalled": "Không agent nào gọi công cụ của nó kể từ {since}",
+      "lastCalled": "Gọi lần cuối {when}",
+      "lastCalledBy": "Gọi lần cuối {when} bởi {name}",
+      "checks": "{count, plural, =0 {Không kiểm tra khi đang tắt} other {Kiểm tra # lần mỗi ngày}}",
+      "outageAlerts": "{count, plural, =0 {không có cảnh báo sự cố trong 30 ngày} other {# cảnh báo sự cố trong 30 ngày}}",
+      "heldBy": "Cũng được dùng bởi {routines, plural, =0 {không tác vụ định kỳ nào} other {# tác vụ định kỳ}}, {watches, plural, =0 {không theo dõi nào} other {# theo dõi}} và {workflows, plural, =0 {không workflow đã xuất bản nào} other {# workflow đã xuất bản}}"
     },
     "banner": {
       "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",
@@ -23887,7 +23904,8 @@
       "hint": "Gợi ý đến từ một lượt xem hằng đêm về những gì được dùng và được đọc. Không có gì thay đổi cho đến khi bạn quyết định; Giữ lại hoặc Nhắc tôi sau sẽ ẩn một gợi ý.",
       "hintDismiss": "Đã hiểu",
       "agentsToReview": "{count, plural, other {# agent}} cần xem lại từ {since}",
-      "skillsToReview": "{count, plural, other {# skill và fork}} cần xem lại từ {since}"
+      "skillsToReview": "{count, plural, other {# skill và fork}} cần xem lại từ {since}",
+      "serversToReview": "{count, plural, other {# server MCP}} cần xem lại từ {since}"
     }
   },
   "accountActivity": {
