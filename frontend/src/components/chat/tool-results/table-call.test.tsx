@@ -296,7 +296,7 @@ describe("table tool results", () => {
     vi.mocked(apiClient.get).mockRejectedValue(new Error("Forbidden"));
     shown(call("agenticos_query_virtual_table", queued, { items: [], has_more: false }));
     await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
-    expect(screen.getByText("Arguments")).toBeVisible();
+    expect(screen.getByText("Input")).toBeVisible();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
@@ -395,7 +395,7 @@ describe("table tool results", () => {
   it("reads no table on a hosted page, whose visitor has no session", () => {
     shown(call("agenticos_query_virtual_table", queued, { items: [] }), "hosted");
     expect(apiClient.get).not.toHaveBeenCalled();
-    expect(screen.getByText("Arguments")).toBeVisible();
+    expect(screen.getByText("Input")).toBeVisible();
   });
 
   it("keeps a refusal in the generic view, which shows it whole", async () => {

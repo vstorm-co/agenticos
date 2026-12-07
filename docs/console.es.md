@@ -1,5 +1,5 @@
 ---
-source_sha: "393703baaaa4"
+source_sha: "8b2b319bd114"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -784,7 +784,7 @@ Los snapshots para revertir tienen un límite de 2 MiB por archivo y 16 MiB entr
 
 El chat utiliza la misma cronología en directo y al abrir el historial. Las herramientas habituales y el razonamiento permanecen detrás de controles contraídos. Los mensajes de progreso, respuestas, resúmenes de preguntas y resultados visuales conservan su posición cuando termina una ejecución. Al desplegar el trabajo se muestran las llamadas sin abrir automáticamente sus argumentos. Las preguntas y aprobaciones mantienen su estado de espera hasta resolverse.
 
-Los pasos de herramientas desplegados muestran los argumentos y resultados sin procesar. Los gráficos, medios generados, archivos producidos e informes de cambios de código aparecen una sola vez en la conversación, fuera de los detalles del trabajo. Las vistas previas utilizan el mismo acceso autenticado o integrado que la conversación.
+Un paso de herramienta desplegado muestra su resultado de forma legible: una búsqueda web o en el conocimiento muestra sus fuentes y fragmentos, y cualquier otra herramienta, incluidas las de un servidor MCP, muestra su entrada y su salida como campos, tablas, enlaces y texto, con el Markdown renderizado. **Show raw** junto al paso muestra los argumentos y la salida exactos. Los gráficos, medios generados, archivos producidos e informes de cambios de código aparecen una sola vez en la conversación, fuera de los detalles del trabajo. Las vistas previas utilizan el mismo acceso autenticado o integrado que la conversación.
 
 Las preguntas aparecen dentro de la conversación, fuera del editor fijo. Al enviar respuestas, las opciones siguen visibles y deshabilitadas hasta que el servidor las confirma. Después, la tarjeta muestra un resumen compacto; basta desplegarlo una vez para leer todas las preguntas y respuestas. Un botón sobre el editor permite volver a la pregunta pendiente. Leer mensajes anteriores conserva la posición y las nuevas preguntas no roban el foco.
 

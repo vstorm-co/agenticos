@@ -739,7 +739,7 @@ Revert snapshots are limited to 2 MiB per file and 16 MiB across their before/af
 
 Chat uses the same chronological timeline live and from history. Routine tool calls and reasoning stay behind collapsed work controls. Progress messages, answers, question receipts and visual outputs keep their place when a run finishes. Expanding work reveals the individual calls without automatically opening their arguments. Questions and approvals retain their waiting status until resolved.
 
-Expanded tool steps show raw arguments and results. Charts, generated media, produced files and coding change reports appear once in the conversation, outside work details. Previews use the same authenticated or hosted access boundary as the conversation.
+An expanded tool step reads its result: a web or knowledge search shows its sources and passages, and any other tool, an MCP server's included, shows its input and output as fields, tables, links and text, with Markdown drawn. **Show raw** beside the step shows the exact arguments and output. Charts, generated media, produced files and coding change reports appear once in the conversation, outside work details. Previews use the same authenticated or hosted access boundary as the conversation.
 
 Questions appear inside the conversation, outside the composer dock. Choices stay visible and disabled while answers are submitted, until the server acknowledges them. An acknowledged question becomes a compact answer receipt; expand it once to read all questions and answers. A button above the composer returns to a pending question. Reading earlier messages preserves your position and incoming questions do not steal focus.
 
