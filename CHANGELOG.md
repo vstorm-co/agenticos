@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- CSV import picks comma or semicolon from the first record, counting only separators outside quotes. A quoted header cell with semicolons and a line break no longer makes a comma-separated file split on semicolons.
+- CSV import picks comma or semicolon from the first record, counting only separators outside quotes. A quote opens a field only at the start of a cell. A quoted header cell with semicolons and a line break no longer makes a comma-separated file split on semicolons, and a quote inside an unquoted header cell no longer hides the separators after it.
 
 ## [1.111.0] - 2026-12-06
 
