@@ -1,5 +1,5 @@
 ---
-source_sha: "126e0172296b"
+source_sha: "235e356f26ec"
 ---
 
 # Governance { #governance }
@@ -2772,6 +2772,12 @@ Hoy se generan estas sugerencias:
   vincula, ya que borrarlo cambiaría ese agent. Lo mismo vale para un servidor
   MCP que un agent activo vincula o con el que prueba, o que usa una rutina
   activa, una vigilancia activa o un workflow publicado.
+- **Borrar** un bot de canal apagado durante más que ese mismo último umbral.
+  Un bot no tiene estado archivado, así que la sugerencia dice «Desactivado
+  hace N días» y cuenta desde la última vez que se apagó. Borrarlo elimina el
+  bot, sus chats y su vínculo con el agent; sus conversaciones se quedan
+  mientras la retención las conserve, y el registro de auditoría guarda sus
+  entradas.
 - **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
   antiguo que el umbral de los agents. Solo quien creó el borrador recibe
   **Borrar**; cualquier otra persona que pueda editarlo recibe **Archivar**.
@@ -2835,6 +2841,12 @@ Hoy se generan estas sugerencias:
   estado llega al servidor y cuántas alertas de caída generó en 30 días, lo que archivarlo
   detiene. Las conexiones propias de los miembros y las cuentas de buzón que
   leen las rutinas y vigilancias no se sugieren.
+- **Desactivar** un bot de canal encendido al que nadie ha escrito durante el
+  umbral de los bots de canal. Cuenta un mensaje en cualquiera de sus chats, y
+  un bot al que nunca se escribió cuenta desde su creación. Mientras el agent
+  con el que responde el bot está sugerido, el bot espera detrás de él;
+  archivar ese agent lo desvincula, y después el bot se juzga por sí solo. No
+  hay importe.
 - **Sincronizar con menos frecuencia** cuando una fuente hizo al menos 10
   sincronizaciones programadas en 30 días y al menos el 90 % terminó sin error y
   sin ingerir, actualizar, eliminar ni fallar ningún archivo. La propuesta es el
@@ -2849,10 +2861,14 @@ una sugerencia en la página Rutinas se describe en
 **To review** muestra las bases con una sugerencia, y la página de cada base
 muestra su uso y la acción sugerida. En la página **Skills**, **To review**
 muestra los skills y forks con una sugerencia, y la página de un skill dice
-cuándo lo cargó un run por última vez. En la página **MCP servers**, **To
+cuándo lo cargó un run por última vez.
+
+En la página **MCP servers**, **To
 review** muestra los servidores de la organización con una sugerencia, y el
 diálogo de conexiones de un servidor dice cuándo lo llamó un agent por última
-vez.
+vez. En la página **Channels**, **To review** reduce la lista de bots a los que
+tienen una sugerencia, y los ajustes de un bot dicen cuándo recibió el último
+mensaje y en cuántos chats en 30 días.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la
@@ -2883,7 +2899,8 @@ Para un skill o uno de sus forks es quien puede editar el skill: `skills:edit`
 o un permiso de edición.
 
 Para un servidor MCP de la organización es quien tiene `mcp:manage` y puede
-gestionar ese servidor, como permite la página MCP servers.
+gestionar ese servidor, como permite la página MCP servers. Para un bot de
+canal es quien tiene `channels:manage`.
 
 Los importes estimados solo los ven los miembros con `runs:view` o
 `budgets:manage`; los demás ven la sugerencia sin ellos.
@@ -2911,8 +2928,8 @@ tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
 
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
 disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
-workflows, rutinas, vigilancias, bases de conocimiento, skills, forks y
-servidores MCP que puede ver, con el
+workflows, rutinas, vigilancias, bases de conocimiento, skills, forks,
+servidores MCP y bots de canal que puede ver, con el
 importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
 que conviene atender primero: una por recurso, el mayor ahorro primero y la más
 antigua donde los importes están ocultos o empatan.

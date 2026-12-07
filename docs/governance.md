@@ -2608,6 +2608,11 @@ These suggestions are raised today:
   deleting it would change that agent. The same holds for an MCP server a live
   agent binds or tests against, or that an active routine, an active watch or a
   published workflow uses.
+- **Delete** a channel bot switched off longer than the same last threshold.
+  A bot has no archived state, so the suggestion reads "Deactivated N days"
+  and counts from when the bot was last switched off. Deleting it removes the
+  bot, its chats and its agent binding; its conversations stay for as long as
+  retention keeps them, and the audit log keeps its entries.
 - **Delete** an agent draft that was never published and never used, once it
   is older than the agent threshold. Only whoever created the draft is offered
   **Delete**; anybody else who may edit it is offered **Archive**.
@@ -2667,6 +2672,11 @@ These suggestions are raised today:
   server and how many outage alerts it raised in 30 days, which archiving stops. A
   member's own connections and the mailbox accounts routines and watches read
   are not suggested.
+- **Deactivate** a switched-on channel bot nobody has messaged for the channel
+  bot threshold. A message in any of its chats counts, and a bot never
+  messaged counts from when it was created. While the agent the bot answers as
+  is itself suggested, the bot waits behind it; archiving that agent unbinds it,
+  and the bot is then judged on its own. There is no amount.
 - **Sync less often** when a source ran at least 10 scheduled syncs in 30 days
   and at least 90 % of them finished without an error and without ingesting,
   updating, removing or failing a file. The proposal is the schedule the sync
@@ -2679,10 +2689,14 @@ The other thresholds are kept for the suggestions that read them. See
 appears on the Routines page. On the **Knowledge** page, **To review** lists the
 bases with a suggestion, and each base's page shows its usage and the suggested
 action. On the **Skills** page, **To review** lists the skills and forks with a
-suggestion, and a skill's page says when a run last loaded it. On the **MCP
+suggestion, and a skill's page says when a run last loaded it.
+
+On the **MCP
 servers** page, **To review** lists the organization's servers with a
 suggestion, and a server's connections dialog says when an agent last called
-it.
+it. On the **Channels** page, **To review** narrows the bot list to the bots
+with a suggestion, and a bot's settings say when it last had a message and in
+how many chats in 30 days.
 
 A routine's results count as read when somebody opens a conversation that
 holds them. Each nightly pass records the day of the latest read, at most one
@@ -2706,9 +2720,11 @@ owner for a watch, and for a routine its creator with `agents:run` or anybody
 with `agents:edit` on its agent. For a knowledge base it is whoever may write to
 it: `collections:edit` or an edit grant for an organization base, and the owner
 for a personal one. For a skill or one of its forks it is whoever may edit the
-skill: `skills:edit` or an edit grant. For an organization MCP server it is
+skill: `skills:edit` or an edit grant.
+
+For an organization MCP server it is
 whoever holds `mcp:manage` and may manage that server, as the MCP servers page
-allows.
+allows. For a channel bot it is whoever holds `channels:manage`.
 
 Estimated amounts are shown only to members with `runs:view` or
 `budgets:manage`; others see the suggestion without them.
@@ -2736,7 +2752,7 @@ the types that changed. The routes are under `/api/v1/housekeeping`.
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
 every member, counts the agent, workflow, routine, watch, knowledge base, skill,
-fork and MCP server suggestions you may see, by type, with the monthly amount they would
+fork, MCP server and channel bot suggestions you may see, by type, with the monthly amount they would
 save when amounts are shown to you. It lists the three worth acting on first:
 one per resource, the largest saving first and the oldest where amounts are
 hidden or equal.

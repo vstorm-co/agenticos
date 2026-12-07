@@ -2363,6 +2363,20 @@ every bot on it. A session that ended cleanly starts the ladder over. The line
 logged before each wait names the delay it is about to wait, and the same loop
 serves every one of these platforms, so the policy cannot drift between them.
 
+## A bot nobody messages { #idle-bot }
+
+Each bot records when it was last switched off, on every path that pauses or
+resumes it, and clears that time when it is switched on again.
+[Housekeeping](governance.md#housekeeping) reads it: a switched-on bot with no
+message in any chat for the channel bot threshold, 60 days by default, is
+suggested for deactivating, and one switched off longer than the delete
+threshold is suggested for deletion. Bots already off when this was added count
+from the upgrade, so none is offered for deletion straight away.
+
+On **Channels**, members with `channels:manage` see the suggestions in a banner
+and under **Show → To review**. A bot's settings show when it last had a
+message, how many chats had one in 30 days, and the agent it answers as.
+
 ---
 
 ## Approvals and questions as buttons
