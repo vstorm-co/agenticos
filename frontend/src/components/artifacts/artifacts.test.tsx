@@ -165,7 +165,7 @@ describe("the frame", () => {
       isLoading: false,
       data: { url: "https://x/c/t", nonce: "n", live: false, version: version(2) },
     });
-    render(<ArtifactFrame artifactId="a1" versionId="v2" title="Report" />);
+    renderLive(<ArtifactFrame artifactId="a1" versionId="v2" title="Report" />);
     expect(useArtifactViewMock).toHaveBeenCalledWith("a1", "v2", true, false);
     // A page with no bindings asks for nothing.
     expect(useArtifactDataMock).toHaveBeenCalledWith("a1", "v2", false);
@@ -174,7 +174,7 @@ describe("the frame", () => {
 
   it("says a pruned or withdrawn version is not available", () => {
     useArtifactViewMock.mockReturnValue({ isLoading: false, data: undefined });
-    render(<ArtifactFrame artifactId="a1" versionId="gone" title="Report" />);
+    renderLive(<ArtifactFrame artifactId="a1" versionId="gone" title="Report" />);
     expect(screen.getByText("This version is not available")).toBeInTheDocument();
     expect(screen.queryByTitle("Report")).toBeNull();
   });
@@ -199,14 +199,14 @@ describe("the frame", () => {
         />
       );
     }
-    render(<Host />);
+    renderLive(<Host />);
     expect(lent).not.toBeNull();
     expect(renders).toBeLessThan(5);
   });
 
   it("shows a skeleton while the address is minted", () => {
     useArtifactViewMock.mockReturnValue({ isLoading: true, data: undefined });
-    const { container } = render(<ArtifactFrame artifactId="a1" versionId={null} title="R" />);
+    const { container } = renderLive(<ArtifactFrame artifactId="a1" versionId={null} title="R" />);
     expect(container.querySelector("iframe")).toBeNull();
   });
 });
@@ -355,7 +355,7 @@ function renderLive(ui: ReactElement) {
     <QueryClientProvider client={client}>{node}</QueryClientProvider>
   );
   const result = render(wrap(ui));
-  return { client, rerender: (next: ReactElement) => result.rerender(wrap(next)) };
+  return { ...result, client, rerender: (next: ReactElement) => result.rerender(wrap(next)) };
 }
 
 /** The frame once its address is in, loaded, with its window's inbox watched. */

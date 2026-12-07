@@ -1,4 +1,13 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render as renderView,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type { PropsWithChildren, ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +34,14 @@ import type {
  * whether a control that changes the artifact is drawn - a reader sees the page
  * and, behind Share, who else can, and has nothing to press.
  */
+
+function render(view: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  function Wrapper({ children }: PropsWithChildren) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  return renderView(view, { wrapper: Wrapper });
+}
 
 const useArtifactMock = vi.fn();
 const useArtifactViewMock = vi.fn();

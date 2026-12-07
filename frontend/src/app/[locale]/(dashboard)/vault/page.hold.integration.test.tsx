@@ -410,7 +410,11 @@ describe("a Dropbox grant coming back to the Vault", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Web search/ }));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/secrets/dropbox/held/discard", {}));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith("/secrets/dropbox/held/discard", {
+        hold_id: HELD.hold_id,
+      }),
+    );
     expect(screen.getByRole("dialog")).toBeVisible();
     expect(screen.queryByText("Authorized with Dropbox")).toBeNull();
   });
@@ -420,7 +424,11 @@ describe("a Dropbox grant coming back to the Vault", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/secrets/dropbox/held/discard", {}));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith("/secrets/dropbox/held/discard", {
+        hold_id: HELD.hold_id,
+      }),
+    );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await userEvent.click(screen.getByRole("button", { name: "Add key" }));
     expect(screen.getByRole("dialog")).toBeVisible();
