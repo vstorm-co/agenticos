@@ -202,7 +202,7 @@ describe("the callers a publish can move", () => {
     hidden: 2,
   };
 
-  it("offers every caller the person may republish, ticked, and moves what stays ticked", async () => {
+  it("moves only the callers the publisher selects", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     render(
@@ -221,8 +221,8 @@ describe("the callers a publish can move", () => {
     const qa = screen.getByRole("checkbox", {
       name: "Move QA to v3 - the version it pins no longer exists",
     });
-    expect(lead).toBeChecked();
-    expect(qa).toBeChecked();
+    expect(lead).not.toBeChecked();
+    expect(qa).not.toBeChecked();
     expect(screen.getByText("You may not republish Ops, so it keeps its pin.")).toBeVisible();
     expect(
       screen.getByText(
@@ -230,8 +230,10 @@ describe("the callers a publish can move", () => {
       ),
     ).toBeVisible();
 
-    await user.click(qa);
-    expect(qa).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    expect(onConfirm).toHaveBeenLastCalledWith([]);
+
+    await user.click(lead);
     await user.click(screen.getByRole("button", { name: "Publish" }));
     expect(onConfirm).toHaveBeenCalledWith(["lead"]);
 
@@ -283,7 +285,7 @@ describe("the callers a publish can move", () => {
     ).toBeVisible();
   });
 
-  it("starts every reopened dialog with every movable caller ticked again", async () => {
+  it("clears the selection when the dialog reopens", async () => {
     const user = userEvent.setup();
     const props = {
       onOpenChange: vi.fn(),
@@ -298,7 +300,7 @@ describe("the callers a publish can move", () => {
     rerender(<PublishDialog open={false} {...props} />);
     rerender(<PublishDialog open {...props} />);
 
-    expect(screen.getByRole("checkbox", { name: "Move Lead from v2 to v3" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Move Lead from v2 to v3" })).not.toBeChecked();
   });
 
   it("holds the publish until the callers are known, and says when they could not be", () => {
@@ -332,7 +334,7 @@ describe("the callers a publish can move", () => {
     ).toBeVisible();
   });
 
-  it("ticks no more callers than one publish may move", async () => {
+  it("limits the selection to the number of callers one publish may move", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     const many = Array.from({ length: MAX_UPDATE_CALLERS + 1 }, (_, index) => ({
@@ -356,6 +358,10 @@ describe("the callers a publish can move", () => {
       name: `Move Agent ${MAX_UPDATE_CALLERS} from v1 to v3`,
     });
     expect(last).not.toBeChecked();
+    expect(last).toBeEnabled();
+    for (let index = 0; index < MAX_UPDATE_CALLERS; index++) {
+      await user.click(screen.getByRole("checkbox", { name: `Move Agent ${index} from v1 to v3` }));
+    }
     expect(last).toBeDisabled();
     expect(
       screen.getByText(

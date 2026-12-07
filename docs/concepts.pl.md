@@ -1,5 +1,5 @@
 ---
-source_sha: "13893d7665bd"
+source_sha: "369e4ff82c40"
 ---
 
 # Koncepcje { #concepts }
@@ -664,13 +664,11 @@ o niej nie dowiaduje.
 Koszt tego jest płacony w Builderze, który porównuje każde przypięcie z tym, co
 delegat publikuje teraz, i proponuje jego przesunięcie.
 
-Płaci się go też przy publikacji. Gdy publikujesz agenta, którego przypinają
-inni, okno publikacji wymienia tych wywołujących. Każdy, którego możesz
-ponownie opublikować, jest zaznaczony, a zaznaczeni zostają ponownie
-opublikowani w tej samej transakcji z przypięciem przesuniętym na nową wersję.
-Ich drafty dostają tę samą zmianę. Wywołujący, których nie możesz ponownie
-opublikować, zachowują przypięcie, a tych, których nie widzisz, okno tylko
-liczy i nigdy nie nazywa.
+Okno publikacji pokazuje agentów, którzy przypinają publikowanego agenta.
+Zaznacz tych, których chcesz przenieść na nową wersję. System publikuje ich
+ponownie w tej samej transakcji, przypinając nową wersję także w ich draftach.
+Agenci, których nie możesz ponownie opublikować, zachowują przypięcie.
+W przypadku agentów, których nie widzisz, okno pokazuje tylko ich liczbę.
 
 Przez API listę zwraca
 `GET /api/v1/agents/{agent_id}/callers`, a `update_callers` w

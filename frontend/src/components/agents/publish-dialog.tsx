@@ -39,8 +39,8 @@ interface PublishDialogProps {
   guardNames?: Record<string, string>;
   /**
    * The agents whose published version pins this one, or where asking for them
-   * stands. Those the person may republish are offered, ticked, to move onto the
-   * new version in the same publish; the rest are named as keeping their pin.
+   * stands. The person selects which eligible callers move onto the new version
+   * in the same publish; the rest keep their pin.
    * Left out where no agent can pin this one.
    */
   callers?: PublishCallers;
@@ -88,17 +88,12 @@ function PublishDialogBody({
   const defaultEnvironment = environments?.find((environment) => environment.is_default);
   const list = callers?.status === "ready" ? callers.list : null;
   const movable = (list?.items ?? []).filter((caller) => caller.can_publish);
-  const position = new Map(movable.map((caller, index) => [caller.agent_id, index]));
-  // The ones the person flipped from where they started: the first
-  // `MAX_UPDATE_CALLERS` start ticked, the rest unticked. A list that arrives
-  // after the dialog opens therefore needs no effect to seed it.
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
-  const isTicked = (agentId: string) =>
-    (position.get(agentId) ?? MAX_UPDATE_CALLERS) < MAX_UPDATE_CALLERS !== toggled.has(agentId);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const isTicked = (agentId: string) => selected.has(agentId);
   const ticked = movable.map((caller) => caller.agent_id).filter(isTicked);
   const full = ticked.length >= MAX_UPDATE_CALLERS;
   const toggle = (agentId: string) =>
-    setToggled((current) => {
+    setSelected((current) => {
       const next = new Set(current);
       if (next.has(agentId)) next.delete(agentId);
       else next.add(agentId);

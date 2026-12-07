@@ -14,11 +14,12 @@ from uuid import UUID, uuid4
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.db.models.agent import AgentStatus
+from app.db.models.agent import Agent, AgentStatus
 from app.schemas.agent import AgentPublish
 from app.services import agent_registry
 from app.services.agent_registry import AgentRegistryService
@@ -64,6 +65,9 @@ class _World:
         self.get_agent = AsyncMock(side_effect=self._get)
         monkeypatch.setattr(agent_registry.agent_repo, "get", self.get_agent)
         monkeypatch.setattr(
+            agent_registry.agent_repo, "get_many", AsyncMock(side_effect=self._many)
+        )
+        monkeypatch.setattr(
             agent_registry.agent_repo, "get_version", AsyncMock(side_effect=self._version)
         )
         monkeypatch.setattr(
@@ -99,6 +103,16 @@ class _World:
             return self.delegate
         pair = self.callers.get(agent_id)
         return pair[0] if pair else None
+
+    async def _many(
+        self, _db: Any, agent_ids: list[UUID], *, organization_id: UUID
+    ) -> dict[UUID, Agent]:
+        assert organization_id == self.ctx.organization_id
+        return {
+            agent_id: self.callers[agent_id][0]
+            for agent_id in agent_ids
+            if agent_id in self.callers
+        }
 
     async def _version(self, _db: Any, version_id: UUID, *, organization_id: UUID):
         for _row, version in self.callers.values():
@@ -343,16 +357,27 @@ class TestPublishingWithCallers:
                 world.ctx, world.delegate.id, note=None, update_callers=[lead.id]
             )
         assert world.published == []
+        assert not any(call.kwargs.get("for_update") for call in world.get_agent.await_args_list)
 
     async def test_a_caller_republished_without_the_pin_is_refused(self, world):
         lead = world.caller("Lead")
         row, version = world.callers[lead.id]
-        version.spec = AgentSpec(name="Lead").model_dump(mode="json")
+        service = world.service()
+
+        async def republished_while_locking(
+            db: AsyncSession, agent_id: UUID, *, organization_id: UUID, for_update: bool = False
+        ) -> Agent | None:
+            if for_update and agent_id == lead.id:
+                version.spec = AgentSpec(name="Lead").model_dump(mode="json")
+            return await world._get(db, agent_id, organization_id=organization_id)
+
+        world.get_agent.side_effect = republished_while_locking
 
         with pytest.raises(BadRequestError):
-            await world.service().publish_with_callers(
+            await service.publish_with_callers(
                 world.ctx, world.delegate.id, note=None, update_callers=[row.id]
             )
+        service.publish.assert_not_awaited()
 
     @pytest.mark.security
     async def test_a_caller_the_publisher_may_not_republish_refuses_the_whole_publish(self, world):
@@ -368,6 +393,7 @@ class TestPublishingWithCallers:
         assert "'Lead'" in refused.value.message
         assert refused.value.details == {"agent_ids": [lead.id]}
         assert world.published == []
+        assert not any(call.kwargs.get("for_update") for call in world.get_agent.await_args_list)
 
     @pytest.mark.security
     async def test_a_workflow_step_s_agent_refuses_the_publish_before_anything_moves(self, world):

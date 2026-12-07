@@ -1,5 +1,5 @@
 ---
-source_sha: "13893d7665bd"
+source_sha: "369e4ff82c40"
 ---
 
 # Begriffe { #concepts }
@@ -704,12 +704,12 @@ ist schlimmer als eine Ablehnung, weil niemand es erfährt.
 Bezahlt wird das im Builder, der jeden Pin mit dem vergleicht, was der Delegate
 jetzt veröffentlicht, und anbietet, ihn weiterzusetzen.
 
-Bezahlt wird es auch beim Veröffentlichen. Wer einen Agent veröffentlicht, den
-andere pinnen, sieht diese Aufrufer im Veröffentlichen-Dialog, jeden angehakt,
-den er neu veröffentlichen darf. Die angehakten werden in derselben Transaktion
-mit dem Pin auf der neuen Version neu veröffentlicht, und ihre Drafts erhalten
-dieselbe Änderung. Aufrufer, die Sie nicht neu veröffentlichen dürfen, behalten
-ihren Pin, und Aufrufer, die Sie nicht sehen, werden gezählt, aber nie genannt.
+Der Veröffentlichungsdialog zeigt die Agenten, die den zu veröffentlichenden
+Agenten gepinnt haben. Wählen Sie die Aufrufer aus, die zur neuen Version
+wechseln sollen. Das System veröffentlicht sie in derselben Transaktion erneut
+und setzt den Pin auch in ihren Entwürfen auf die neue Version. Aufrufer,
+die Sie nicht neu veröffentlichen dürfen, behalten ihren Pin. Aufrufer,
+die Sie nicht sehen dürfen, erscheinen nur als Anzahl.
 
 Über die API listet `GET /api/v1/agents/{agent_id}/callers` sie auf, und
 `update_callers` in `POST /api/v1/agents/{agent_id}/publish` nennt die, die

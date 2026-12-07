@@ -4344,39 +4344,45 @@ class AgentRegistryService:
         caller that moves - but it is one decision instead of one per caller.
         """
         wanted = sorted(set(update_callers))
+        if not wanted:
+            version = await self.publish(ctx, agent_id, note=note)
+            return AgentPublished.model_validate(version)
+
+        delegate = await self.get(ctx, agent_id, perm=Perm.AGENTS_PUBLISH)
+        candidates = await agent_repo.get_many(self.db, wanted, organization_id=ctx.organization_id)
+        # Refuse unknown or unauthorized callers before locking any agent.
+        await self._check_caller_pins(
+            ctx, delegate, wanted, [candidates[row_id] for row_id in wanted if row_id in candidates]
+        )
+
+        # Include the target in the order: two published agents can pin
+        # each other's older versions, and both can be published at once.
         locked: list[Agent] = []
-        if wanted:
-            await self.get(ctx, agent_id, perm=Perm.AGENTS_PUBLISH)
-            # Include the target in the order: two published agents can pin
-            # each other's older versions, and both can be published at once.
-            for row_id in sorted({agent_id, *wanted}):
-                row = await agent_repo.get(
-                    self.db, row_id, organization_id=ctx.organization_id, for_update=True
-                )
-                if row is not None and row_id != agent_id:
-                    locked.append(row)
+        for row_id in sorted({agent_id, *wanted}):
+            row = await agent_repo.get(
+                self.db, row_id, organization_id=ctx.organization_id, for_update=True
+            )
+            if row is not None and row_id != agent_id:
+                locked.append(row)
+        # The locked reads refresh rows that a concurrent publish may have changed.
+        published = await self._check_caller_pins(ctx, delegate, wanted, locked)
         version = await self.publish(ctx, agent_id, note=note)
-        updated = await self._move_callers(ctx, agent_id, version, wanted, locked)
+        updated = await self._move_callers(ctx, delegate, version, locked, published)
         return AgentPublished.model_validate(version).model_copy(
             update={"callers_updated": updated}
         )
 
-    async def _move_callers(
+    async def _check_caller_pins(
         self,
         ctx: AuthContext,
-        agent_id: UUID,
-        version: AgentVersion,
+        delegate: Agent,
         wanted: Sequence[UUID],
-        locked: Sequence[Agent],
-    ) -> list[CallerUpdated]:
-        """Republish each caller with its pin on `agent_id` moved to `version`."""
-        if not wanted:
-            return []
-        delegate = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        assert delegate is not None, "the agent was published in this transaction"
-        visible = await self._visible_callers(ctx, locked)
+        candidates: Sequence[Agent],
+    ) -> dict[UUID, AgentSpec]:
+        """Return the requested pins, refusing anything the publisher cannot move."""
+        visible = await self._visible_callers(ctx, candidates)
         published: dict[UUID, AgentSpec] = {}
-        for row in locked:
+        for row in candidates:
             if row.id not in visible or row.status == AgentStatus.ARCHIVED.value:
                 continue
             if row.current_version_id is None:
@@ -4387,7 +4393,7 @@ class AgentRegistryService:
             if current is None:
                 continue
             spec = AgentSpec.model_validate(current.spec)
-            if _pin_of(spec, agent_id) is not None:
+            if _pin_of(spec, delegate.id) is not None:
                 published[row.id] = spec
         unknown = [caller_id for caller_id in wanted if caller_id not in published]
         if unknown:
@@ -4397,16 +4403,27 @@ class AgentRegistryService:
                 + ", ".join(str(caller_id) for caller_id in unknown),
                 agent_ids=unknown,
             )
-        callers = [row for row in locked if row.id in published]
+        callers = [row for row in candidates if row.id in published]
         publishable = await self._publishable_callers(ctx, callers)
         blocked = [row for row in callers if row.id not in publishable]
         if blocked:
             raise AuthorizationError(
                 message="You may not republish "
                 + ", ".join(f"'{row.name}'" for row in blocked)
-                + f", so they cannot move onto '{delegate.name}' version {version.version}",
+                + f", so they cannot move onto the next version of '{delegate.name}'",
                 details={"agent_ids": [row.id for row in blocked]},
             )
+        return published
+
+    async def _move_callers(
+        self,
+        ctx: AuthContext,
+        delegate: Agent,
+        version: AgentVersion,
+        callers: Sequence[Agent],
+        published: Mapping[UUID, AgentSpec],
+    ) -> list[CallerUpdated]:
+        """Republish each caller with its pin on the delegate moved to `version`."""
         updated: list[CallerUpdated] = []
         for row in callers:
             draft = AgentSpec.model_validate(row.draft_spec)
@@ -4414,8 +4431,8 @@ class AgentRegistryService:
                 frozen = await self.publish_spec(
                     ctx,
                     row.id,
-                    _repinned(published[row.id], agent_id, version.id),
-                    draft=_repinned(draft, agent_id, version.id),
+                    _repinned(published[row.id], delegate.id, version.id),
+                    draft=_repinned(draft, delegate.id, version.id),
                     note=f"Moved {delegate.name} to version {version.version}",
                 )
             except BadRequestError as exc:
