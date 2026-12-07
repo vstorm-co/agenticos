@@ -54,7 +54,9 @@ it("asks before archiving a skill in use", async () => {
   render(<SkillDetails id="s1" />);
 
   expect(screen.queryByText("This skill is archived")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Archive" }));
+  expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
 
   expect(screen.getByText("archive-dialog-open")).toBeVisible();
 });
@@ -64,8 +66,10 @@ it("says an archived skill is read-only and restores it", async () => {
   render(<SkillDetails id="s1" />);
 
   expect(screen.getByText("This skill is archived")).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
   expect(screen.queryByRole("button", { name: "New fork" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+  await userEvent.keyboard("{Escape}");
   await userEvent.click(screen.getByRole("button", { name: "Restore" }));
 
   expect(state.restore).toHaveBeenCalledWith("s1");
