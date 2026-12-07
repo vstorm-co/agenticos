@@ -1200,9 +1200,112 @@ class TestGiky:
         assert seen == ["sent"]
         assert len(requests) == 1
 
-    async def test_it_is_never_sent_an_image(self):
-        with pytest.raises(ValueError, match="does not start from an image"):
-            await _make("giky", self.MODEL, duration=5, first_frame=PNG)
+    UPLOADED = "https://media.giky.example/up/frame.png?sig=abc"
+
+    async def test_a_first_frame_is_uploaded_then_named_in_an_image_to_video_task(self):
+        routes = {
+            **self._routes(self._done()),
+            ("POST", "/v1/uploads"): _json(
+                {
+                    "url": self.UPLOADED,
+                    "expires_at": "2026-12-08T10:00:00Z",
+                    "content_type": "image/png",
+                    "size_bytes": len(PNG.data),
+                },
+                status=201,
+            ),
+        }
+        stages: list[str] = []
+        with _answering(routes) as seen:
+            clip = await _make(
+                "giky", self.MODEL, duration=5, first_frame=PNG, reached=stages.append
+            )
+
+        upload, submit = seen[0], seen[1]
+        assert upload.url == httpx.URL("https://gikyapi.com/v1/uploads")
+        assert upload.headers["authorization"] == f"Bearer {KEY}"
+        assert "idempotency-key" not in upload.headers
+        assert upload.headers["content-type"].startswith("multipart/form-data")
+        assert b'name="file"; filename="first-frame.png"' in upload.content
+        assert b"Content-Type: image/png" in upload.content
+        assert PNG.data in upload.content
+        assert _body(submit) == {
+            "model": self.MODEL,
+            "operation": "image-to-video",
+            "input": {
+                "prompt": "A red bicycle in the rain.",
+                "resolution": "720p",
+                "aspect_ratio": "16:9",
+                "duration_seconds": 5,
+                "image_urls": [self.UPLOADED],
+            },
+        }
+        assert stages == ["submitted", "made"]
+        assert clip.data == MP4
+
+    @pytest.mark.parametrize(
+        ("answer", "failure"),
+        [
+            (_json({"error": {"code": "payload_too_large"}}, status=413), VideoFailure.REJECTED),
+            (_json({"error": {"code": "unsupported_media"}}, status=415), VideoFailure.REJECTED),
+            (
+                _json({"error": {"code": "upload_storage_unconfigured"}}, status=503),
+                VideoFailure.UNAVAILABLE,
+            ),
+            (_json({"error": {"code": "unauthorized"}}, status=401), VideoFailure.CREDENTIALS),
+            (
+                _json({"url": "http://media.giky.example/f.png"}, status=201),
+                VideoFailure.UNAVAILABLE,
+            ),
+            (_json({"expires_at": "2026-12-08T10:00:00Z"}, status=201), VideoFailure.UNAVAILABLE),
+            (_bytes(b"not json", status=201), VideoFailure.UNAVAILABLE),
+        ],
+        ids=["too large", "media type", "no storage", "key", "plain http", "no url", "not json"],
+    )
+    async def test_an_upload_that_fails_ends_the_call_before_any_task(self, answer, failure):
+        """An upload is not billed, so a failed one leaves nothing to book."""
+        stages: list[str] = []
+        routes = {**self._routes(self._done()), ("POST", "/v1/uploads"): answer}
+        with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, first_frame=PNG, reached=stages.append)
+
+        assert caught.value.failure is failure
+        assert stages == []
+        assert [request.url.path for request in seen] == ["/v1/uploads"]
+
+    async def test_an_upload_lost_in_transit_reports_no_stage(self):
+        def lost(request: httpx.Request) -> httpx.Response:
+            raise httpx.ReadTimeout("lost", request=request)
+
+        stages: list[str] = []
+        routes = {**self._routes(self._done()), ("POST", "/v1/uploads"): lost}
+        with _answering(routes), pytest.raises(VideoProviderError):
+            await _make("giky", self.MODEL, duration=5, first_frame=PNG, reached=stages.append)
+
+        assert stages == []
+
+    async def test_an_upload_that_ends_past_the_time_limit_submits_no_task(self):
+        """A task submitted after the call gave up would be billed for nothing."""
+
+        def slow(_request: httpx.Request) -> httpx.Response:
+            time.sleep(0.1)
+            return httpx.Response(201, json={"url": "https://cdn.giky.example/in/f.png"})
+
+        stages: list[str] = []
+        routes = {**self._routes(self._done()), ("POST", "/v1/uploads"): slow}
+        with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
+            await _make(
+                "giky",
+                self.MODEL,
+                duration=5,
+                first_frame=PNG,
+                timeout_seconds=0.05,
+                reached=stages.append,
+            )
+
+        assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert stages == []
+        assert [request.url.path for request in seen] == ["/v1/uploads"]
 
 
 class TestARefusedOrBrokenAnswer:

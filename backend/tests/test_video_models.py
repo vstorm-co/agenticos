@@ -58,14 +58,13 @@ class TestWhatTheCatalogOffers:
         assert omni.duration_choosable is False
         assert omni.audio == "always"
 
-    def test_giky_offers_wan_text_to_video_only_and_not_by_default(self):
-        """Opt-in: an author picks it, and it is never handed an image - Giky takes
-        one only by an uploaded address, which this binding does not make."""
+    def test_giky_offers_wan_from_text_or_an_image_and_not_by_default(self):
+        """Opt-in: an author picks it. Text and image-to-video share one price."""
         wan = _provider("giky").model("wan-3-0")
         assert wan is not None
 
         assert video_models.default_choice()[0] != "giky"
-        assert (wan.min_seconds, wan.max_seconds, wan.first_frame) == (2, 30, False)
+        assert (wan.min_seconds, wan.max_seconds, wan.first_frame) == (2, 30, True)
         assert "adaptive" not in wan.aspect_ratios
         assert price_per_second(wan, "720p", on=date(2026, 12, 6)) == Decimal("0.142858")
         assert price_per_second(wan, "720p", on=date(2026, 12, 5)) is None

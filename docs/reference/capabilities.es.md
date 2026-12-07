@@ -1852,8 +1852,13 @@ que no puede leer, o un identificador de trabajo que ninguna dirección puede ll
 hacerse y cobrarse.
 
 **Giky es opcional, para un equipo que ya factura vídeo a una cuenta de Giky
-API.** Ofrece Wan 3.0 de texto a vídeo (`wan-3-0`), de 2 a 30 segundos en 480p,
-720p o 1080p, con sonido opcional, y nunca empieza desde una imagen. Cada llamada
+API.** Ofrece Wan 3.0 (`wan-3-0`), de 2 a 30 segundos en 480p, 720p o 1080p,
+con sonido opcional, desde texto o desde una imagen inicial al mismo precio. Giky
+solo acepta una imagen por dirección, así que la imagen inicial se sube primero al
+almacenamiento temporal de Giky, y la tarea indica la dirección firmada que
+devuelve. Una subida fallida, o una que termina después del límite de tiempo,
+termina la llamada antes de que exista ninguna tarea, así que no se contabiliza
+nada. Cada llamada
 envía una tarea con su propia `Idempotency-Key` y nunca la vuelve a enviar. Una
 tarea en `needs_review` está en conciliación, no ha fallado: la llamada la sigue
 consultando y, al llegar al límite de tiempo, se responde y se contabiliza como

@@ -1808,9 +1808,12 @@ się odczytać albo identyfikatora zadania nie da się zmieścić w żadnym adre
 zostać zrobione i rozliczone.
 
 **Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na koncie
-Giky API.** Oferuje Wan 3.0 z tekstu do wideo (`wan-3-0`), od 2 do 30 sekund w
-480p, 720p albo 1080p, z opcjonalnym dźwiękiem, i nigdy nie zaczyna od obrazu.
-Każde wywołanie wysyła jedno zadanie z własnym `Idempotency-Key` i nigdy nie
+Giky API.** Oferuje Wan 3.0 (`wan-3-0`), od 2 do 30 sekund w 480p, 720p albo 1080p,
+z opcjonalnym dźwiękiem, z tekstu albo z obrazu początkowego, w tej samej cenie.
+Giky przyjmuje obraz tylko pod adresem, więc obraz początkowy jest najpierw
+wysyłany do tymczasowego magazynu Giky, a zadanie podaje zwrócony podpisany adres.
+Nieudane wysłanie albo takie, które kończy się po limicie czasu, kończy
+wywołanie, zanim powstanie jakiekolwiek zadanie, więc nic nie jest księgowane. Każde wywołanie wysyła jedno zadanie z własnym `Idempotency-Key` i nigdy nie
 wysyła go ponownie. Zadanie w stanie `needs_review` jest w trakcie uzgadniania, a
 nie nieudane: wywołanie dalej je odpytuje, a po limicie czasu dostaje odpowiedź i
 jest księgowane jak każde inne zadanie po limicie. Zadanie w kolejce, którego

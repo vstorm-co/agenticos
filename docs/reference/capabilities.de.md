@@ -1920,9 +1920,13 @@ scheitert so, dass sich eine Wiederholung nicht lohnt, ein Status ist nicht
 lesbar, oder eine Job-ID passt in keine Adresse -, weil er noch erstellt und abgerechnet werden kann.
 
 **Giky ist Opt-in, für ein Team, das Video bereits über ein Giky-API-Konto
-abrechnet.** Es bietet Wan 3.0 von Text zu Video (`wan-3-0`), 2 bis 30 Sekunden
-in 480p, 720p oder 1080p, mit optionalem Ton, und beginnt nie mit einem Bild.
-Jeder Aufruf reicht einen Task mit eigenem `Idempotency-Key` ein und reicht ihn
+abrechnet.** Es bietet Wan 3.0 (`wan-3-0`), 2 bis 30 Sekunden in 480p, 720p oder
+1080p, mit optionalem Ton, aus Text oder aus einem Startbild zum selben Preis.
+Giky nimmt ein Bild nur per Adresse an, also wird ein Startbild zuerst in Gikys
+temporären Speicher hochgeladen, und der Task nennt die signierte Adresse, die
+zurückkommt. Ein fehlgeschlagener Upload, oder einer, der erst nach dem
+Zeitlimit fertig wird, beendet den Aufruf, bevor ein Task existiert, also wird
+nichts gebucht. Jeder Aufruf reicht einen Task mit eigenem `Idempotency-Key` ein und reicht ihn
 nie erneut ein. Ein Task in `needs_review` wird abgeglichen und ist nicht
 fehlgeschlagen: Der Aufruf fragt ihn weiter ab und wird beim Zeitlimit wie jeder
 andere Job über dem Limit beantwortet und gebucht. Ein wartender Task, dessen

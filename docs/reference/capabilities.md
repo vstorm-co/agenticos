@@ -1742,8 +1742,12 @@ not worth retrying, a status it cannot read, or a job id no address can carry -
 since it may still be made and billed.
 
 **Giky is opt-in, for a team that already bills video to a Giky API account.**
-It offers Wan 3.0 text to video (`wan-3-0`), 2 to 30 seconds at 480p, 720p or
-1080p, with optional sound, and never starts from an image. Each call submits
+It offers Wan 3.0 (`wan-3-0`), 2 to 30 seconds at 480p, 720p or 1080p, with
+optional sound, from text or from a starting image at the same price. Giky takes
+an image only by address, so a starting image is first uploaded to Giky's
+temporary storage, and the task names the signed address it returns. A failed
+upload, or one that finishes past the time limit, ends the call before any task
+exists, so nothing is booked. Each call submits
 one task with its own `Idempotency-Key` and never submits it again. A task in
 `needs_review` is under reconciliation, not failed: the call keeps polling it,
 and at the time limit it is answered and booked as any other job past its
