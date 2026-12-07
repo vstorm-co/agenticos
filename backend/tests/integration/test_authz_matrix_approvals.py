@@ -18,13 +18,22 @@ as its token; P-KEY-INTERNAL is the credential `ApiKeyService.issue_for_run` min
 for the run's person, presented as a bearer key.
 """
 
-from collections.abc import Callable
+import uuid
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
 
 import httpx
 import pytest
 
-from app.db.models.agent_run import ToolApproval
+from app.agents.approval import ApprovalRequest
+from app.agents.runtime_questions import RuntimeAnswer, RuntimeQuestionResponse
+from app.core.permissions import OrgRoleName
+from app.db.models.agent_run import AgentRun, ToolApproval
+from app.db.models.conversation import Conversation
+from app.services import runtime_tool_approvals
+from app.services.agent_runner import ApprovalChannel
 from app.services.approvals import ApprovalService
+from app.services.outcome import OutcomeService
 from tests.integration import authz_matrix
 from tests.integration.authz_world import (
     FILTERED_OUT,
@@ -69,6 +78,81 @@ def _listed_in(response: httpx.Response, approval: ToolApproval) -> object:
         return response
     ids = {item["id"] for item in response.json()["items"]}
     return response if str(approval.id) in ids else FILTERED_OUT
+
+
+async def _live(w: World, principal: str, approval: ToolApproval, *, platform: bool) -> Outcome:
+    """`principal` answers a call a desktop run forwards while its RPC stays open.
+
+    `decide_live` opens its own sessions; here they are the world's, so the rows the
+    case wrote are the ones it reads. The member answers "No", so nothing runs.
+    """
+    user = w.as_user(principal)
+    channel = ApprovalChannel(
+        organization_id=w.org_a.id, agent_id=approval.agent_id, run_id=approval.run_id
+    )
+    request = ApprovalRequest(
+        capability_id="platform" if platform else "email",
+        tool_name="agenticos_publish_agent" if platform else "send_email",
+        tool_call_id=f"native-{uuid.uuid4().hex[:8]}",
+        tool_args={"agent_id": "x"} if platform else {"to": "customer@example.com"},
+        always_asks=platform,
+        platform_call=platform,
+    )
+
+    @asynccontextmanager
+    async def sessions() -> AsyncGenerator[object]:
+        yield w.db
+
+    async def answer_no(_card: object) -> RuntimeQuestionResponse:
+        return RuntimeQuestionResponse(answers=[RuntimeAnswer(selected=["No"])])
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(runtime_tool_approvals, "get_db_context", sessions)
+        return await outcome(lambda: channel.live(request, user_id=user.id, questions=answer_no))
+
+
+async def _remembering_run(w: World, person: str) -> ToolApproval:
+    """A pending ordinary call on `person`'s web chat run, which has a conversation."""
+    approval = await w.parked(person, "ordinary")
+    run = await w.db.get(AgentRun, approval.run_id)
+    assert run is not None
+    conversation = Conversation(
+        id=uuid.uuid4(), organization_id=w.org_a.id, user_id=w.user(person).id
+    )
+    w.db.add(conversation)
+    await w.db.flush()
+    run.conversation_id = conversation.id
+    await w.db.flush()
+    return approval
+
+
+async def _parked_share_memory(w: World, person: str) -> ToolApproval:
+    """A pending `share_memory` call that always asks, on `person`'s private agent's run.
+
+    Its `claim` key quotes the run's memory: the key `private_approval_fields` withholds
+    from readers who may not see the run.
+    """
+    base = await w.parked(person, "ordinary")
+    return await ApprovalService(w.db).request(
+        approval_id=uuid.uuid4(),
+        organization_id=w.org_a.id,
+        run_id=base.run_id,
+        agent_id=base.agent_id,
+        tool_id="share_memory",
+        tool_args={"claim": "the customer prefers invoices by post"},
+        capability_tool_id="share_memory",
+        context={"claim": "the customer prefers invoices by post"},
+        always_asks=True,
+    )
+
+
+async def _claim_shown(w: World, principal: str, approval: ToolApproval) -> Outcome:
+    """Whether `principal`'s queue shows the call with its private `claim` key."""
+    ctx = await w.ctx(principal)
+    rows, _ = await ApprovalService(w.db).list_approvals(ctx)
+    row = next((row for row in rows if row.id == approval.id), None)
+    assert row is not None, "the queue left out the call itself"
+    return "filtered_out" if row.content_hidden else "allowed"
 
 
 @case("M-APPR-001")
@@ -322,6 +406,121 @@ async def _(w: World) -> Outcome:
         return _listed_in(response, approval)
 
     return await outcome(listing)
+
+
+@case("M-APPR-037")
+async def _(w: World) -> Outcome:
+    approval = await w.parked("P-MEMBER", "platform")
+    return await _live(w, "P-MEMBER", approval, platform=True)
+
+
+@case("M-APPR-038")
+async def _(w: World) -> Outcome:
+    approval = await w.parked("P-MEMBER", "ordinary")
+    return await _live(w, "P-MEMBER", approval, platform=False)
+
+
+@case("M-APPR-039")
+async def _(w: World) -> Outcome:
+    approval = await w.parked("P-MEMBER", "ordinary")
+    return await _live(w, "P-OPERATOR", approval, platform=False)
+
+
+@case("M-APPR-040")
+async def _(w: World) -> Outcome:
+    approval = await w.parked("P-MEMBER", "ordinary")
+    return await _live(w, "P-APP-ADMIN-NON-MEMBER", approval, platform=False)
+
+
+@case("M-APPR-041")
+async def _(w: World) -> Outcome:
+    approval = await _remembering_run(w, "P-OPERATOR")
+    ctx = await w.ctx("P-OPERATOR")
+    return await outcome(
+        lambda: ApprovalService(w.db).decide(
+            ctx, approval.id, approved=True, remember_scope="conversation"
+        )
+    )
+
+
+@case("M-APPR-042")
+async def _(w: World) -> Outcome:
+    approval = await _remembering_run(w, "P-OPERATOR")
+    w.org_a.chat_may_waive_approvals = False
+    await w.db.flush()
+    ctx = await w.ctx("P-OPERATOR")
+    return await outcome(
+        lambda: ApprovalService(w.db).decide(
+            ctx, approval.id, approved=True, remember_scope="conversation"
+        )
+    )
+
+
+@case("M-APPR-043")
+async def _(w: World) -> Outcome:
+    approval = await _remembering_run(w, "P-OPERATOR")
+    # The session context was built while they were a member; the service re-reads.
+    ctx = await w.ctx("P-OPERATOR")
+    await w.remove("P-OPERATOR")
+    return await outcome(
+        lambda: ApprovalService(w.db).decide(
+            ctx, approval.id, approved=True, remember_scope="conversation"
+        )
+    )
+
+
+@case("M-APPR-044")
+async def _(w: World) -> Outcome:
+    approval = await _remembering_run(w, "P-OPERATOR")
+    ctx = await w.ctx("P-OPERATOR")
+    await w.set_role("P-OPERATOR", OrgRoleName.VIEWER)
+    return await outcome(
+        lambda: ApprovalService(w.db).decide(
+            ctx, approval.id, approved=True, remember_scope="conversation"
+        )
+    )
+
+
+async def _inbox_count(w: World, principal: str) -> int | None:
+    ctx = await w.ctx(principal)
+    return (await OutcomeService(w.db).inbox_items(ctx)).pending_approvals
+
+
+@case("M-APPR-045")
+async def _(w: World) -> Outcome:
+    approval = await w.parked("P-MEMBER", "ordinary")
+    count = await _inbox_count(w, "P-OPERATOR")
+    assert approval.id is not None
+    return "filtered_out" if not count else "allowed"
+
+
+@case("M-APPR-046")
+async def _(w: World) -> Outcome:
+    approval = await w.parked("P-MEMBER", "platform")
+    count = await _inbox_count(w, "P-MEMBER")
+    # The queue lists this same call to the same person, and only they may approve it.
+    ctx = await w.ctx("P-MEMBER")
+    rows, _ = await ApprovalService(w.db).list_approvals(ctx)
+    assert approval.id in {row.id for row in rows}, "the queue left out its own call"
+    return "filtered_out" if count is None else "allowed"
+
+
+@case("M-APPR-047")
+async def _(w: World) -> Outcome:
+    approval = await _parked_share_memory(w, "P-MEMBER")
+    return await _claim_shown(w, "P-OPERATOR", approval)
+
+
+@case("M-APPR-048")
+async def _(w: World) -> Outcome:
+    approval = await _parked_share_memory(w, "P-OPERATOR")
+    return await _claim_shown(w, "P-OPERATOR", approval)
+
+
+@case("M-APPR-049")
+async def _(w: World) -> Outcome:
+    approval = await _parked_share_memory(w, "P-MEMBER")
+    return await _decide(w, "P-OPERATOR", approval, approved=True)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

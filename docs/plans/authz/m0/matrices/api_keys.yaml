@@ -13,13 +13,12 @@ entries:
     entry_point: POST /api/v1/api-keys
     expected: allowed
     source:
-      - R-068
       - plan §M0 characterization tests (API keys)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-001]
     filled_by: agent:api_keys-matrix-filler
-    status: verified
-    verified_by: agent:api_keys-matrix-verifier
+    note: Changed in review - R-068 dropped from source, since an ordinary issue never reaches its impersonation check. Verdict unchanged.
+    status: draft
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
@@ -126,13 +125,12 @@ entries:
     entry_point: POST /api/v1/api-keys
     expected: authorization_error
     source:
-      - R-068
+      - plan §M0 characterization tests (API keys)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-007]
-    note: The step-up dependency refuses before ApiKeyService.create, so R-068's own impersonation check (api_key.py:184) is not what answers here. Also pinned by backend/tests/integration/test_account_sessions.py::TestPairingADevice::test_an_impersonation_cannot_pair_issue_a_key_or_move_the_address.
+    note: The step-up dependency refuses before ApiKeyService.create, so R-068's own impersonation check (api_key.py:184) is not what answers here; no rule in rules.yaml covers the recent-sign-in dependency itself, which is why R-068 is not in source (changed in review). Also pinned by backend/tests/integration/test_account_sessions.py::TestPairingADevice::test_an_impersonation_cannot_pair_issue_a_key_or_move_the_address.
     filled_by: agent:api_keys-matrix-filler
-    status: verified
-    verified_by: agent:api_keys-matrix-verifier
+    status: draft
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
@@ -715,3 +713,425 @@ entries:
         shows: context_for_key rebuilds the context through _caller with started_earlier true.
       - ref: backend/app/services/api_key.py:455
         shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
+  - id: M-KEY-036
+    principal: P-MEMBER
+    resource: published private agent owned by P-MEMBER, a delegate found in the interactive catalog; the run's role unchanged
+    action: call the discovered delegate
+    entry_point: agent_runner._catalog_delegate_access check
+    expected: allowed
+    source:
+      - R-083
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-036]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3469
+        shows: Role and app-admin flag equal the run's, so the check goes on.
+      - ref: backend/app/services/agent_runner.py:3477
+        shows: agents:run on the delegate resolves for its owner and it is published.
+  - id: M-KEY-037
+    principal: P-MEMBER
+    resource: as M-KEY-036; P-MEMBER promoted to Admin after the run started
+    action: call the discovered delegate
+    entry_point: agent_runner._catalog_delegate_access check
+    expected: authorization_error
+    source:
+      - R-083
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-037]
+    note: 'The case asserts the refusal''s text, so only this rule can pass it. Promotion rather than demotion keeps the later gates from refusing: an unchanged check would let the Admin through.'
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3469
+        shows: A role different from the run's refuses, in either direction; Admin would pass the later agents:run check.
+      - ref: backend/app/services/agent_runner.py:3470
+        shows: The refusal is 'Delegation authority changed'.
+  - id: M-KEY-038
+    principal: P-MEMBER
+    resource: as M-KEY-036; P-MEMBER removed from org A after the run started
+    action: call the discovered delegate
+    entry_point: agent_runner._catalog_delegate_access check
+    expected: authorization_error
+    source:
+      - R-083
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-038]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3467
+        shows: member_context is None for a departed member and the delegate is refused.
+      - ref: backend/app/services/agent_runner.py:3468
+        shows: The refusal is 'no longer active'.
+  - id: M-KEY-039
+    principal: P-MEMBER
+    resource: a draft (never published) private agent owned by P-MEMBER, as a discovered delegate
+    action: call the discovered delegate
+    entry_point: agent_runner._catalog_delegate_access check
+    expected: authorization_error
+    source:
+      - R-083
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-039]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3478
+        shows: A delegate that is not published is refused after access resolves.
+      - ref: backend/app/services/agent_runner.py:3479
+        shows: The refusal is 'no longer published'.
+  - id: M-KEY-040
+    principal: P-KEY-FULL
+    resource: published private agent owned by P-MEMBER; run started with P-MEMBER's full-access key, nothing changed since
+    action: call the discovered delegate
+    entry_point: agent_runner._catalog_delegate_access check
+    expected: allowed
+    source:
+      - R-083
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-040]
+    note: 'Control for M-KEY-041: the same check, same agent, for a key whose issuer is not an app admin.'
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3469
+        shows: A non-app-admin key run has the same role and is_app_admin false as member_context.
+      - ref: backend/app/services/agent_runner.py:3473
+        shows: The key's scopes and id are carried onto the re-read context.
+      - ref: backend/app/services/api_key.py:481
+        shows: The key context's is_app_admin is false without an OAuth deployment:admin grant, equal to the member's flag.
+  - id: M-KEY-041
+    principal: P-KEY-APP-ADMIN
+    resource: published private agent owned by P-MEMBER; run started with an app admin's agents:run key (no deployment:admin)
+    action: call the discovered delegate
+    entry_point: agent_runner._catalog_delegate_access check
+    expected: authorization_error
+    source:
+      - R-083
+      - F-210
+    pinned_as: suspicious
+    finding_ids:
+      - F-210
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-041]
+    note: Nothing changed since the run started; the refusal is 'Delegation authority changed'. Without the flag comparison the check would pass (app admin reaches the agent).
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3469
+        shows: The run's is_app_admin (false, from the key) differs from member_context's (true, the user row), so it refuses.
+      - ref: backend/app/services/access.py:351
+        shows: member_context reads is_app_admin from the user row.
+      - ref: backend/app/services/api_key.py:481
+        shows: The key context is app admin only with an OAuth deployment:admin grant.
+  - id: M-KEY-042
+    principal: P-KEY-READONLY
+    resource: published private agent owned by P-MEMBER; run started with P-MEMBER's read-only key
+    action: call the discovered delegate
+    entry_point: agent_runner._catalog_delegate_access check
+    expected: not_found
+    source:
+      - R-083
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-042]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:3472
+        shows: The re-read context takes the run's key_scopes.
+      - ref: backend/app/services/agent_runner.py:3477
+        shows: agents:run is resolved on the delegate, narrowed to those scopes, so a read-only key cannot reach it.
+  - id: M-KEY-043
+    principal: P-MEMBER
+    resource: private project owned by P-MEMBER; session run with projects:read granted
+    action: reach the project from a run's project tool
+    entry_point: ProjectRunAuthority.project
+    expected: allowed
+    source:
+      - R-112
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-043]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/run_project_workspace.py:70
+        shows: projects:read is among the run's granted scopes.
+      - ref: backend/app/services/run_project_workspace.py:101
+        shows: The context takes the member's current role and flag.
+      - ref: backend/app/services/project_workspace_guard.py:37
+        shows: projects:use on an owned project resolves.
+  - id: M-KEY-044
+    principal: P-KEY-FULL
+    resource: private project owned by P-BUILDER; run started with P-MEMBER's full-access key
+    action: reach the project from a run's project tool
+    entry_point: ProjectRunAuthority.project
+    expected: not_found
+    source:
+      - R-112
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-044]
+    note: 'Control for M-KEY-045: the same project reach, for a key whose issuer is not an app admin.'
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/run_project_workspace.py:77
+        shows: A key run re-reads the key's context for the same issuer.
+      - ref: backend/app/services/run_project_workspace.py:101
+        shows: The member's own role and a false app-admin flag are kept.
+      - ref: backend/app/services/project_workspace_guard.py:37
+        shows: 'A private project of someone else does not resolve for a non-app-admin: not found.'
+  - id: M-KEY-045
+    principal: P-KEY-APP-ADMIN
+    resource: private project owned by P-MEMBER; run started with an app admin's projects:use key (the app admin is a Viewer; no deployment:admin)
+    action: reach the project from a run's project tool
+    entry_point: ProjectRunAuthority.project
+    expected: allowed
+    source:
+      - R-112
+      - F-209
+    pinned_as: suspicious
+    finding_ids:
+      - F-209
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-045]
+    note: A Viewer holds no projects:use, so without the overwrite this would be not_found (compare M-KEY-044).
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/run_project_workspace.py:88
+        shows: The re-read key context has is_app_admin false.
+      - ref: backend/app/services/run_project_workspace.py:101
+        shows: member.is_app_admin (true, the user row) replaces it, so the run acts as an app admin within the key's scopes.
+      - ref: backend/app/services/project_workspace_guard.py:37
+        shows: An app admin resolves projects:use at Scope.ALL on someone else's private project.
+  - id: M-KEY-046
+    principal: P-MEMBER
+    resource: private project owned by P-MEMBER; P-MEMBER removed from org A after the run started
+    action: reach the project from a run's project tool
+    entry_point: ProjectRunAuthority.project
+    expected: authorization_error
+    source:
+      - R-112
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-046]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/run_project_workspace.py:98
+        shows: member_context is None for a departed member.
+      - ref: backend/app/services/run_project_workspace.py:100
+        shows: The refusal is 'no longer active'.
+  - id: M-KEY-047
+    principal: P-KEY-FULL
+    resource: private project owned by P-MEMBER; the run's key revoked after the run started
+    action: reach the project from a run's project tool
+    entry_point: ProjectRunAuthority.project
+    expected: principal_revoked
+    source:
+      - R-112
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-047]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/run_project_workspace.py:77
+        shows: The key is re-read at every call; a revoked key refuses with an authentication error.
+  - id: M-KEY-048
+    principal: P-PUBLISHER
+    resource: private project owned by P-BUILDER; a widget run with its publisher's authority
+    action: reach the project from a run's project tool
+    entry_point: ProjectRunAuthority.project
+    expected: authorization_error
+    source:
+      - R-112
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-048]
+    note: The refusal text is 'connected organization member'.
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/run_project_workspace.py:74
+        shows: A publisher-fallback subject is refused whatever its role.
+      - ref: backend/app/services/access.py:372
+        shows: publisher_context marks the subject as the publisher fallback.
+  - id: M-KEY-049
+    principal: P-MEMBER
+    resource: private project owned by P-MEMBER; the run was not granted projects:read
+    action: reach the project from a run's project tool
+    entry_point: ProjectRunAuthority.project
+    expected: authorization_error
+    source:
+      - R-112
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-049]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/run_project_workspace.py:70
+        shows: Without projects:read among the granted scopes project access is refused, even for the owner.
+  - id: M-KEY-050
+    principal: P-MEMBER
+    resource: 'a connected application P-BUILDER granted (control: P-MEMBER''s own grant)'
+    action: list connected applications
+    entry_point: OAuthServerService.list_grants
+    expected: filtered_out
+    source:
+      - R-326
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-050]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/oauth_server.py:408
+        shows: Without api_keys:manage the listing is narrowed to the caller's own grants.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member holds no api_keys:manage.
+  - id: M-KEY-051
+    principal: P-ADMIN
+    resource: 'a connected application P-MEMBER granted (control: P-ADMIN''s own grant)'
+    action: list connected applications
+    entry_point: OAuthServerService.list_grants
+    expected: allowed
+    source:
+      - R-326
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-051]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/oauth_server.py:408
+        shows: With api_keys:manage the listing covers the whole organization.
+      - ref: backend/app/core/permissions.py:302
+        shows: Admin holds every global permission but org:delete, api_keys:manage included.
+  - id: M-KEY-052
+    principal: P-MEMBER
+    resource: a connected application P-BUILDER granted
+    action: disconnect an application
+    entry_point: OAuthServerService.disconnect
+    expected: not_found
+    source:
+      - R-327
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-052]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/oauth_server.py:439
+        shows: Somebody else's grant without api_keys:manage is treated as missing.
+  - id: M-KEY-053
+    principal: P-ADMIN
+    resource: a connected application P-MEMBER granted
+    action: disconnect an application
+    entry_point: OAuthServerService.disconnect
+    expected: allowed
+    source:
+      - R-327
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-053]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/oauth_server.py:439
+        shows: api_keys:manage lets a holder revoke anybody's grant in the organization.
+  - id: M-KEY-054
+    principal: P-MEMBER
+    resource: a connected application P-MEMBER granted
+    action: disconnect an application
+    entry_point: OAuthServerService.disconnect
+    expected: allowed
+    source:
+      - R-327
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-054]
+    note: Control for M-KEY-052.
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/oauth_server.py:439
+        shows: The grant's own person may revoke it without api_keys:manage.
+  - id: M-KEY-055
+    principal: P-MEMBER
+    resource: a pending consent request, deployment:admin asked for
+    action: approve a consent with deployment:admin
+    entry_point: OAuthServerService.approve
+    expected: authorization_error
+    source:
+      - R-416
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-055]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/oauth_server.py:197
+        shows: A caller who is not an app admin asking for deployment_admin gets AuthorizationError, before any scope is checked.
+  - id: M-KEY-056
+    principal: P-APP-ADMIN-MEMBER
+    resource: a pending consent request, deployment:admin asked for
+    action: approve a consent with deployment:admin
+    entry_point: OAuthServerService.approve
+    expected: allowed
+    source:
+      - R-416
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-056]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/oauth_server.py:197
+        shows: An app admin passes the check and the grant is created with deployment:admin.
+  - id: M-KEY-057
+    principal: P-MEMBER
+    resource: the scope catalog for issuing keys
+    action: read the catalog
+    entry_point: GET /api/v1/api-keys/scopes
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (API keys)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-057]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:22
+        shows: The route requires api_keys:create.
+      - ref: backend/app/core/permissions.py:450
+        shows: Member holds api_keys:create.
+  - id: M-KEY-058
+    principal: P-VIEWER
+    resource: the scope catalog for issuing keys
+    action: read the catalog
+    entry_point: GET /api/v1/api-keys/scopes
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (API keys)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-058]
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:22
+        shows: The route requires api_keys:create.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer holds no api_keys:create.
+  - id: M-KEY-059
+    principal: P-APP-ADMIN-MEMBER
+    resource: the scope catalog for issuing keys (the app admin is a Viewer)
+    action: read the catalog
+    entry_point: GET /api/v1/api-keys/scopes
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (API keys)
+    pinned_as: suspicious
+    finding_ids:
+      - F-901
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-059]
+    note: The test asserts the catalog lists runs:view, a permission the Viewer role lacks (the scope-catalog side of F-901; M-KEY-008 and M-KEY-009 show the issue and use sides).
+    filled_by: agent:api_keys-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:22
+        shows: require(api_keys:create) lets the app admin through although the Viewer role lacks it.
+      - ref: backend/app/services/api_key.py:143
+        shows: The catalog is built from ctx.permissions, which for an app admin is every permission.
+      - ref: backend/app/core/permissions.py:747
+        shows: An app admin's session context holds every permission.

@@ -22,31 +22,62 @@ decision on the context the router handed it.
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Literal
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
 import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import derive_audience
+from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.agents.memory_scope import memory_owner_key
-from app.core.permissions import AuthContext
+from app.core.exceptions import AuthorizationError
+from app.core.permissions import AuthContext, OrgRoleName
+from app.core.security import create_access_token
 from app.db.models.agent import Agent
 from app.db.models.agent_embed import AgentEmbed
+from app.db.models.agent_exposure import AgentExposure
+from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
+from app.db.models.channel_observation import ChannelObservation
+from app.db.models.channel_prompt import APPROVAL, ChannelPrompt
+from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.db.models.resource_grant import GrantLevel, Visibility
-from app.repositories import agent_embed_repo, channel_identity_repo
+from app.repositories import (
+    agent_embed_repo,
+    agent_exposure_repo,
+    channel_identity_repo,
+    channel_prompt_repo,
+    channel_session_repo,
+    discord_role_mapping_repo,
+    group_repo,
+)
 from app.schemas.agent_embed import EmbedCreate, EmbedRead, EmbedUpdate
 from app.schemas.agent_exposure import ExposureCreate
+from app.schemas.channel_observer import ChannelObservationConfig
 from app.services.access import publisher_context
 from app.services.agent_embed import AgentEmbedService
 from app.services.agent_exposure import AgentExposureService
 from app.services.agent_registry import AgentRegistryService
+from app.services.agent_runner import AgentRunnerService
+from app.services.approvals import ApprovalService
 from app.services.channel_link import ChannelLinkService
-from app.services.channels.base import IncomingMessage
+from app.services.channels import continuation, observation
+from app.services.channels.base import IncomingMessage, IncomingPress, press_value
 from app.services.channels.mentions import ChannelAgentRouter
+from app.services.channels.prompts import NOT_YOURS, ChannelPrompts
+from app.services.discord_role_mapping import DiscordRoleMappingService
+from app.services.session import SessionService
+from app.services.voice.session import still_allowed
+from app.services.voice.starter import VoiceCaller
+from app.worker.jobs import AnalyzeChannel
 from tests.integration import authz_matrix
 from tests.integration.authz_world import Outcome, World, outcome
 
@@ -193,6 +224,238 @@ async def _channel_turn(
         raise AssertionError("the router answered without asking for a run")
 
     return await outcome(turn)
+
+
+async def _refused_with(call: Callable[[], Awaitable[object]], text: str) -> Outcome:
+    """`outcome`, where an authorization refusal must be the one saying `text`.
+
+    A case that pins one rule must not pass because an earlier gate refused first.
+    """
+
+    async def checked() -> object:
+        try:
+            return await call()
+        except AuthorizationError as exc:
+            assert text in exc.message, f"refused by another rule: {exc.message}"
+            raise
+
+    return await outcome(checked)
+
+
+async def _discord_mapping(w: World, role: str | None) -> tuple[ChannelBot, DiscordRoleMapping]:
+    """A Discord bot of org A with one role mapping that places people in a group (and `role`)."""
+    bot = ChannelBot(
+        organization_id=w.org_a.id, platform="discord", name="Guild", token_encrypted="sealed"
+    )
+    w.db.add(bot)
+    await w.db.flush()
+    group = await group_repo.create(
+        w.db,
+        organization_id=w.org_a.id,
+        name=f"Guild {uuid.uuid4().hex[:6]}",
+        description=None,
+        created_by_user_id=w.users["P-OWNER"].id,
+    )
+    mapping = await discord_role_mapping_repo.create(
+        w.db,
+        organization_id=w.org_a.id,
+        channel_bot_id=bot.id,
+        guild_id="G1",
+        discord_role_id=f"R{uuid.uuid4().hex[:8]}",
+        guild_name="Guild",
+        discord_role_name="Staff",
+        group_id=group.id,
+        role=role,
+        created_by_user_id=w.users["P-OWNER"].id,
+    )
+    return bot, mapping
+
+
+def _phone_caller(ctx: AuthContext, agent: Agent, *, auth_token: str | None) -> VoiceCaller:
+    """The caller of a call to `agent`, as the telephone runtime (no token) or a console socket builds it."""
+    return VoiceCaller(
+        ctx=ctx,
+        user_id=ctx.user_id,
+        user_name=None,
+        surface="web",
+        anonymous=False,
+        auth_token=auth_token,
+        embed_id=None,
+        agent_id=agent.id,
+        conversation_id=None,
+    )
+
+
+async def _still_allowed(w: World, caller: VoiceCaller, agent: Agent) -> Outcome:
+    """A heartbeat's answer: the call goes on (`allowed`) or is cut (`principal_revoked`)."""
+    ctx = await still_allowed(w.db, caller, agent_id=agent.id)
+    return "principal_revoked" if ctx is None else "allowed"
+
+
+async def _exposure(w: World, binder: str, agent: Agent) -> AgentExposure:
+    """`binder` binds `agent` to a new Slack bot; the binding's row."""
+    return await AgentExposureService(w.db).create(
+        await w.setup_ctx(binder), agent.id, ExposureCreate(channel_bot_id=(await _bot(w)).id)
+    )
+
+
+def _participation(w: World) -> ChannelObservationConfig:
+    """Automatic channel participation switched on, deciding with org A's chat model."""
+    assert w.model_profile_a is not None
+    return ChannelObservationConfig(enabled=True, model_profile_id=w.model_profile_a.id)
+
+
+@dataclass
+class _Parked:
+    """A run `person` started in a chat of `bot`, parked on one call, and its prompt."""
+
+    bot: ChannelBot
+    run: AgentRun
+    approval: ToolApproval
+    prompt: ChannelPrompt
+    identity: ChannelIdentity
+    destination: ChannelDestination
+
+
+async def _parked_in_chat(w: World, person: str, kind: Literal["platform", "ordinary"]) -> _Parked:
+    """`person`'s chat run on P-OWNER's org-visible agent, parked on one pending call.
+
+    Built the way a channel turn leaves it: a run on the platform's surface with its
+    chat destination in `paused_state`, the chat's session and the sender's linked
+    account, and the approval prompt the chat was shown. `platform` is a platform
+    call that always asks, `ordinary` a gated tool of no special kind.
+    """
+    agent = await w.agent("P-OWNER", ORG)
+    bot = await _bot(w)
+    await _bind(w, "P-OWNER", agent, bot)
+    identity = await _linked(w, bot, person)
+    chat_id = "D1"
+    await channel_session_repo.create(
+        w.db, bot_id=bot.id, identity_id=identity.id, platform_chat_id=chat_id
+    )
+    destination = ChannelDestination(bot_id=bot.id, platform_chat_id=chat_id, private_chat=True)
+    approval_id = uuid.uuid4()
+    run = AgentRun(
+        id=uuid.uuid4(),
+        organization_id=w.org_a.id,
+        agent_id=agent.id,
+        agent_version_id=agent.current_version_id,
+        user_id=w.users[person].id,
+        channel_identity_id=identity.id,
+        status=RunStatus.AWAITING_APPROVAL.value,
+        surface=PLATFORM,
+        started_at=datetime.now(UTC),
+        paused_state={
+            "messages": [],
+            "tool_call_ids": {str(approval_id): f"call-{approval_id.hex[:8]}"},
+            "channel_destination": destination.model_dump(mode="json"),
+        },
+    )
+    w.db.add(run)
+    await w.db.flush()
+    platform = kind == "platform"
+    approval = await ApprovalService(w.db).request(
+        approval_id=approval_id,
+        organization_id=w.org_a.id,
+        run_id=run.id,
+        agent_id=agent.id,
+        tool_id="agenticos_publish_agent" if platform else "send_email",
+        tool_args={"agent_id": "x"} if platform else {"to": "customer@example.com"},
+        always_asks=platform,
+        platform_call=platform,
+    )
+    prompt = await channel_prompt_repo.create(
+        w.db,
+        organization_id=w.org_a.id,
+        bot_id=bot.id,
+        run_id=run.id,
+        platform_chat_id=chat_id,
+        kind=APPROVAL,
+        approval_id=approval.id,
+        choices=["Approve", "Reject"],
+    )
+    return _Parked(bot, run, approval, prompt, identity, destination)
+
+
+async def _press_approve(w: World, principal: str, parked: _Parked, *, presser: str) -> Outcome:
+    """`presser`'s linked chat account presses Approve on the call's prompt.
+
+    The platform adapter is replaced and the run's resume is stopped, so no model
+    and no network is reached; what the chat was told is read from the adapter.
+    Refused with the rule's own words is `authorization_error`.
+    """
+    w.acted_as.add(principal)
+    identity = parked.identity if presser == "run" else await _linked(w, parked.bot, presser)
+    adapter = MagicMock()
+    adapter.acknowledge = AsyncMock()
+    adapter.settle_prompt = AsyncMock()
+    adapter.send_message = AsyncMock()
+    resume = AsyncMock(return_value=None)
+    press = IncomingPress(
+        platform=PLATFORM,
+        bot_id=str(parked.bot.id),
+        platform_user_id=identity.platform_user_id,
+        platform_chat_id=parked.prompt.platform_chat_id,
+        value=press_value(parked.prompt.id.hex, 0),
+    )
+    with (
+        patch("app.services.channels.prompts.get_adapter", return_value=adapter),
+        patch("app.services.channels.prompts.unseal_bot_token", return_value="token"),
+        patch.object(AgentRunnerService, "resume", resume),
+    ):
+        await ChannelPrompts(w.db).press(press)
+    said = [call.args[1].text for call in adapter.send_message.await_args_list]
+    if said == [NOT_YOURS]:
+        return "authorization_error"
+    assert not said, f"the chat was told something else: {said}"
+    assert parked.approval.status == ApprovalStatus.APPROVED.value
+    resume.assert_awaited_once()
+    return "allowed"
+
+
+async def _decide(w: World, parked: _Parked, decider: str) -> None:
+    """`decider` approves the call in the console, as a setup step (not the case's action)."""
+    await ApprovalService(w.db).decide(
+        await w.setup_ctx(decider), parked.approval.id, approved=True
+    )
+
+
+async def _continue_in_chat(w: World, principal: str, parked: _Parked, *, decider: str) -> Outcome:
+    """`decider` settles the run's last call elsewhere; the server continues it in the chat.
+
+    The continuation opens a session of its own, so it is handed the world's. The
+    run's resume is stopped. A refusal posts the chat a notice rather than raising:
+    it is read from the reason `_refuse` was given, and reported as
+    `authorization_error`.
+    """
+    w.acted_as.add(principal)
+
+    @asynccontextmanager
+    async def world_session() -> AsyncGenerator[AsyncSession]:
+        yield w.db
+
+    resume = AsyncMock(return_value=None)
+    refuse = AsyncMock(wraps=continuation._refuse)
+    with (
+        patch.object(continuation, "get_db_context", world_session),
+        patch.object(continuation, "_refuse", refuse),
+        patch.object(AgentRunnerService, "resume", resume),
+    ):
+        await continuation.continue_in_chat(
+            organization_id=w.org_a.id,
+            run_id=parked.run.id,
+            decider_user_id=w.users[decider].id,
+            impersonator_id=None,
+            destination=parked.destination,
+            approval_id=parked.approval.id,
+        )
+    if refuse.await_count:
+        assert refuse.await_args is not None
+        assert refuse.await_args.args[-1] == "decider_cannot_decide", refuse.await_args.args
+        resume.assert_not_awaited()
+        return "authorization_error"
+    resume.assert_awaited_once()
+    return "allowed"
 
 
 @case("M-CHN-001")
@@ -535,6 +798,214 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     identity = await _linked(w, await _bot(w), "P-OWNER")
     return await outcome(lambda: w.call("P-MEMBER", "DELETE", f"/me/channel-link/{identity.id}"))
+
+
+@case("M-CHN-037")
+async def _(w: World) -> Outcome:
+    bot, _mapping = await _discord_mapping(w, None)
+    ctx = await w.ctx("P-BUILDER")
+    return await _refused_with(
+        lambda: DiscordRoleMappingService(w.db).list_mappings(ctx, bot.id),
+        "cannot manage Discord role mappings",
+    )
+
+
+@case("M-CHN-038")
+async def _(w: World) -> Outcome:
+    bot, _mapping = await _discord_mapping(w, None)
+    ctx = await w.ctx("P-ADMIN")
+    return await outcome(lambda: DiscordRoleMappingService(w.db).list_mappings(ctx, bot.id))
+
+
+@case("M-CHN-039")
+async def _(w: World) -> Outcome:
+    bot, mapping = await _discord_mapping(w, "admin")
+    ctx = await w.ctx("P-ADMIN")
+    return await _refused_with(
+        lambda: DiscordRoleMappingService(w.db).delete(ctx, bot.id, mapping.id),
+        "role your own does not outrank",
+    )
+
+
+@case("M-CHN-040")
+async def _(w: World) -> Outcome:
+    bot, mapping = await _discord_mapping(w, "member")
+    ctx = await w.ctx("P-ADMIN")
+    return await outcome(lambda: DiscordRoleMappingService(w.db).delete(ctx, bot.id, mapping.id))
+
+
+@case("M-CHN-041")
+async def _(w: World) -> Outcome:
+    bot, mapping = await _discord_mapping(w, "admin")
+    ctx = await w.ctx("P-OWNER")
+    return await outcome(lambda: DiscordRoleMappingService(w.db).delete(ctx, bot.id, mapping.id))
+
+
+@case("M-CHN-042")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    caller = _phone_caller(await w.ctx("P-APP-ADMIN-MEMBER"), agent, auth_token=None)
+    # The flag is withdrawn mid-call; a viewer holds no agents:run, so a heartbeat
+    # that read it again would end the call.
+    w.users["P-APP-ADMIN-MEMBER"].is_app_admin = False
+    await w.db.flush()
+    return await _still_allowed(w, caller, agent)
+
+
+@case("M-CHN-043")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    user = w.users["P-APP-ADMIN-MEMBER"]
+    session = await SessionService(w.db).create_session(
+        user_id=user.id, refresh_token=f"rt-{uuid.uuid4().hex}", signed_in=True
+    )
+    token = create_access_token(str(user.id), sid=str(session.id))
+    caller = _phone_caller(await w.ctx("P-APP-ADMIN-MEMBER"), agent, auth_token=token)
+    user.is_app_admin = False
+    await w.db.flush()
+    return await _still_allowed(w, caller, agent)
+
+
+@case("M-CHN-044")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    exposure = await _exposure(w, "P-OWNER", agent)
+    ctx = await w.ctx("P-APP-ADMIN-MEMBER")
+    return await outcome(
+        lambda: observation.validate_configuration(w.db, ctx, exposure, _participation(w))
+    )
+
+
+@case("M-CHN-045")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    exposure = await _exposure(w, "P-OWNER", agent)
+    ctx = await w.ctx("P-APP-ADMIN-MEMBER")
+    config = _participation(w)
+    await observation.validate_configuration(w.db, ctx, exposure, config)
+    # What `AgentExposureService.update` stores once that passes (F-331 keeps its own
+    # audit write from completing, so the stored state is written as it writes it).
+    await agent_exposure_repo.update(
+        w.db,
+        exposure=exposure,
+        update_data={
+            "observation": config.model_dump(mode="json"),
+            "observation_user_id": ctx.user_id,
+            "observation_generation": uuid.uuid4(),
+        },
+    )
+    # A group message arrives, the window falls due and its analysis job is queued;
+    # the worker then rebuilds the stored execution account without the flag.
+    bot = await w.db.get(ChannelBot, exposure.channel_bot_id)
+    assert bot is not None
+    await observation.observe(
+        w.db,
+        bot,
+        IncomingMessage(
+            platform=PLATFORM,
+            bot_id=str(bot.id),
+            platform_user_id="U1",
+            platform_chat_id="C1",
+            chat_type="group",
+            text="anyone here?",
+            message_id="m1",
+        ),
+        addressed=False,
+    )
+    window = (
+        await w.db.scalars(
+            select(ChannelObservation).where(ChannelObservation.exposure_id == exposure.id)
+        )
+    ).one()
+    assert await observation.sweep(w.db, now=datetime.now(UTC) + timedelta(days=1)) == 1
+    payload = AnalyzeChannel(
+        organization_id=w.org_a.id,
+        observation_id=window.id,
+        generation=window.generation,
+        admission_hash=window.admission_hash,
+        revision=window.revision,
+        messages=window.messages,
+    )
+    return await _refused_with(
+        lambda: observation.analyze(w.db, payload), "can no longer manage channels"
+    )
+
+
+@case("M-CHN-046")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    exposure = await _exposure(w, "P-BUILDER", agent)
+    ctx = await w.ctx("P-BUILDER")
+    return await _refused_with(
+        lambda: observation.validate_configuration(w.db, ctx, exposure, _participation(w)),
+        "requires Manage channels",
+    )
+
+
+@case("M-CHN-047")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    exposure = await _exposure(w, "P-OWNER", agent)
+    ctx = await w.ctx("P-ADMIN")
+    return await outcome(
+        lambda: observation.validate_configuration(w.db, ctx, exposure, _participation(w))
+    )
+
+
+@case("M-CHN-048")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    bot = await _bot(w)
+    await _bind(w, "P-BUILDER", agent, bot)
+    identity = await _linked(w, bot, "P-DEACTIVATED")
+    return await _channel_turn(w, "P-DEACTIVATED", bot, identity, room=False)
+
+
+@case("M-CHN-049")
+async def _(w: World) -> Outcome:
+    parked = await _parked_in_chat(w, "P-OWNER", "ordinary")
+    return await _press_approve(w, "P-CHANNEL-IDENTITY", parked, presser="P-MEMBER")
+
+
+@case("M-CHN-050")
+async def _(w: World) -> Outcome:
+    parked = await _parked_in_chat(w, "P-MEMBER", "ordinary")
+    return await _press_approve(w, "P-CHANNEL-IDENTITY", parked, presser="run")
+
+
+@case("M-CHN-051")
+async def _(w: World) -> Outcome:
+    parked = await _parked_in_chat(w, "P-MEMBER", "platform")
+    return await _press_approve(w, "P-CHANNEL-IDENTITY", parked, presser="run")
+
+
+@case("M-CHN-052")
+async def _(w: World) -> Outcome:
+    parked = await _parked_in_chat(w, "P-MEMBER", "ordinary")
+    return await _press_approve(w, "P-CHANNEL-IDENTITY-OWNER", parked, presser="P-OWNER")
+
+
+@case("M-CHN-053")
+async def _(w: World) -> Outcome:
+    parked = await _parked_in_chat(w, "P-MEMBER", "ordinary")
+    await _decide(w, parked, "P-OPERATOR")
+    # Demoted between the decision and the continuation, which rebuilds the decider.
+    await w.set_role("P-OPERATOR", OrgRoleName.MEMBER)
+    return await _continue_in_chat(w, "P-OPERATOR", parked, decider="P-OPERATOR")
+
+
+@case("M-CHN-054")
+async def _(w: World) -> Outcome:
+    parked = await _parked_in_chat(w, "P-MEMBER", "ordinary")
+    await _decide(w, parked, "P-OPERATOR")
+    return await _continue_in_chat(w, "P-OPERATOR", parked, decider="P-OPERATOR")
+
+
+@case("M-CHN-055")
+async def _(w: World) -> Outcome:
+    parked = await _parked_in_chat(w, "P-MEMBER", "platform")
+    await _decide(w, parked, "P-MEMBER")
+    return await _continue_in_chat(w, "P-MEMBER", parked, decider="P-MEMBER")
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

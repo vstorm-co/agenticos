@@ -1,0 +1,930 @@
+meta:
+  kind: matrix
+  schema_version: 1
+  commit: ec18eab3cf
+  scope: 'Published pages: who may edit, confirm data, change the owner and read which version; public links; a departed page owner'
+  prefix: ART
+# Read README.md before adding a case.
+entries:
+  - id: M-ART-001
+    principal: P-MEMBER
+    resource: private page owned by P-OWNER, no grant (an organization-visible page of P-OWNER is the control)
+    action: list pages
+    entry_point: ArtifactService.list_readable
+    expected: filtered_out
+    source:
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-001]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2622
+        shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
+      - ref: backend/app/repositories/artifact.py:182
+        shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
+      - ref: backend/app/api/routes/v1/artifacts.py:106
+        shows: The list route delegates to ArtifactService.list_readable.
+  - id: M-ART-002
+    principal: P-MEMBER
+    resource: private page owned by P-MEMBER
+    action: list pages
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-002]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2622
+        shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
+      - ref: backend/app/repositories/artifact.py:182
+        shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
+      - ref: backend/app/api/routes/v1/artifacts.py:106
+        shows: The list route delegates to ArtifactService.list_readable.
+  - id: M-ART-003
+    principal: P-MEMBER
+    resource: organization-visible page owned by P-OWNER
+    action: list pages
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-003]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2622
+        shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
+      - ref: backend/app/repositories/artifact.py:182
+        shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
+      - ref: backend/app/api/routes/v1/artifacts.py:106
+        shows: The list route delegates to ArtifactService.list_readable.
+  - id: M-ART-004
+    principal: P-MEMBER
+    resource: private page owned by P-OWNER, shared with P-MEMBER (read grant)
+    action: list pages
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-004]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2622
+        shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
+      - ref: backend/app/repositories/artifact.py:182
+        shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
+      - ref: backend/app/api/routes/v1/artifacts.py:106
+        shows: The list route delegates to ArtifactService.list_readable.
+  - id: M-ART-005
+    principal: P-MEMBER
+    resource: team-visible page owned by P-OWNER, no grant (an organization-visible page is the control)
+    action: list pages
+    entry_point: ArtifactService.list_readable
+    expected: filtered_out
+    source:
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-005]
+    note: 'No TEAM arm in the SQL predicate: a team-visible page nobody granted stays hidden from a Member.'
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2622
+        shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
+      - ref: backend/app/repositories/artifact.py:182
+        shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
+      - ref: backend/app/api/routes/v1/artifacts.py:106
+        shows: The list route delegates to ArtifactService.list_readable.
+  - id: M-ART-006
+    principal: P-OPERATOR
+    resource: private page owned by P-OWNER
+    action: list pages
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-006]
+    note: Operator holds artifacts:view at ALL, so see_all lifts the predicate.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2622
+        shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
+      - ref: backend/app/repositories/artifact.py:182
+        shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
+      - ref: backend/app/api/routes/v1/artifacts.py:106
+        shows: The list route delegates to ArtifactService.list_readable.
+  - id: M-ART-007
+    principal: P-VIEWER
+    resource: private page owned by P-OWNER, no grant (an organization-visible page is the control)
+    action: list pages
+    entry_point: ArtifactService.list_readable
+    expected: filtered_out
+    source:
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-007]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2622
+        shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
+      - ref: backend/app/repositories/artifact.py:182
+        shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
+      - ref: backend/app/api/routes/v1/artifacts.py:106
+        shows: The list route delegates to ArtifactService.list_readable.
+  - id: M-ART-008
+    principal: P-KEY-FULL
+    resource: private page owned by P-OWNER, no grant (an organization-visible page is the control)
+    action: list pages over GET /artifacts
+    entry_point: GET /api/v1/artifacts
+    expected: filtered_out
+    source:
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-008]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2622
+        shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
+      - ref: backend/app/repositories/artifact.py:182
+        shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
+      - ref: backend/app/api/routes/v1/artifacts.py:106
+        shows: The list route delegates to ArtifactService.list_readable.
+  - id: M-ART-009
+    principal: P-MEMBER
+    resource: archived private page owned by P-MEMBER
+    action: list pages with archived
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-057
+      - R-054
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-009]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2645
+        shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
+      - ref: backend/app/repositories/artifact.py:171
+        shows: Archived pages are listed only where archived_reach admits them.
+      - ref: backend/app/repositories/artifact.py:139
+        shows: '_editable: scope ALL reaches every archived page.'
+  - id: M-ART-010
+    principal: P-MEMBER
+    resource: archived organization-visible page owned by P-OWNER, no edit right (P-MEMBER's own archived page is the control)
+    action: list pages with archived
+    entry_point: ArtifactService.list_readable
+    expected: filtered_out
+    source:
+      - R-057
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-010]
+    note: Visible live, but an archived page is listed only to a caller who may edit it.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2645
+        shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
+      - ref: backend/app/repositories/artifact.py:171
+        shows: Archived pages are listed only where archived_reach admits them.
+      - ref: backend/app/repositories/artifact.py:139
+        shows: '_editable: scope ALL reaches every archived page.'
+  - id: M-ART-011
+    principal: P-MEMBER
+    resource: archived organization-visible page owned by P-OWNER, edit grant to P-MEMBER
+    action: list pages with archived
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-057
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-011]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2645
+        shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
+      - ref: backend/app/repositories/artifact.py:171
+        shows: Archived pages are listed only where archived_reach admits them.
+      - ref: backend/app/repositories/artifact.py:139
+        shows: '_editable: scope ALL reaches every archived page.'
+  - id: M-ART-012
+    principal: P-BUILDER
+    resource: archived organization-visible page owned by P-MEMBER
+    action: list pages with archived
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-057
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-012]
+    note: 'Builder edits at SHARED: own or organization-visible pages.'
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2645
+        shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
+      - ref: backend/app/repositories/artifact.py:171
+        shows: Archived pages are listed only where archived_reach admits them.
+      - ref: backend/app/repositories/artifact.py:139
+        shows: '_editable: scope ALL reaches every archived page.'
+  - id: M-ART-013
+    principal: P-BUILDER
+    resource: archived private page owned by P-MEMBER (a live private page of P-MEMBER is the control)
+    action: list pages with archived
+    entry_point: ArtifactService.list_readable
+    expected: filtered_out
+    source:
+      - R-057
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-013]
+    note: Builder sees every live page (view ALL) but edits only at SHARED, so the archived private page is left out.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2645
+        shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
+      - ref: backend/app/repositories/artifact.py:171
+        shows: Archived pages are listed only where archived_reach admits them.
+      - ref: backend/app/repositories/artifact.py:139
+        shows: '_editable: scope ALL reaches every archived page.'
+  - id: M-ART-014
+    principal: P-ADMIN
+    resource: archived private page owned by P-MEMBER
+    action: list pages with archived
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-057
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-014]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2645
+        shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
+      - ref: backend/app/repositories/artifact.py:171
+        shows: Archived pages are listed only where archived_reach admits them.
+      - ref: backend/app/repositories/artifact.py:139
+        shows: '_editable: scope ALL reaches every archived page.'
+  - id: M-ART-015
+    principal: P-OPERATOR
+    resource: archived organization-visible page owned by P-MEMBER (a live page is the control)
+    action: list pages with archived
+    entry_point: ArtifactService.list_readable
+    expected: filtered_out
+    source:
+      - R-057
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-015]
+    note: Operator holds no artifacts:edit, so no archived page reaches it.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:2645
+        shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
+      - ref: backend/app/repositories/artifact.py:171
+        shows: Archived pages are listed only where archived_reach admits them.
+      - ref: backend/app/repositories/artifact.py:139
+        shows: '_editable: scope ALL reaches every archived page.'
+  - id: M-ART-016
+    principal: P-MEMBER
+    resource: private page owned by P-MEMBER, new owner P-BUILDER
+    action: change owner
+    entry_point: ArtifactService.change_owner
+    expected: allowed
+    source:
+      - R-225
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-016]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_ownership.py:53
+        shows: A key or impersonated caller is refused first.
+      - ref: backend/app/services/artifact_ownership.py:55
+        shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
+      - ref: backend/app/services/artifact.py:3530
+        shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
+  - id: M-ART-017
+    principal: P-ADMIN
+    resource: private page owned by P-MEMBER, new owner P-BUILDER
+    action: change owner
+    entry_point: ArtifactService.change_owner
+    expected: allowed
+    source:
+      - R-225
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-017]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_ownership.py:53
+        shows: A key or impersonated caller is refused first.
+      - ref: backend/app/services/artifact_ownership.py:55
+        shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
+      - ref: backend/app/services/artifact.py:3530
+        shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
+  - id: M-ART-018
+    principal: P-BUILDER
+    resource: organization-visible page owned by P-MEMBER, edit grant to P-BUILDER
+    action: change owner
+    entry_point: ArtifactService.change_owner
+    expected: authorization_error
+    source:
+      - R-225
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-018]
+    note: Builder edits at SHARED, not ALL; the edit grant is no authority over the owner.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_ownership.py:53
+        shows: A key or impersonated caller is refused first.
+      - ref: backend/app/services/artifact_ownership.py:55
+        shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
+      - ref: backend/app/services/artifact.py:3530
+        shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
+  - id: M-ART-019
+    principal: P-MEMBER
+    resource: organization-visible page owned by P-OWNER, edit grant to P-MEMBER
+    action: change owner
+    entry_point: ArtifactService.change_owner
+    expected: authorization_error
+    source:
+      - R-225
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-019]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_ownership.py:53
+        shows: A key or impersonated caller is refused first.
+      - ref: backend/app/services/artifact_ownership.py:55
+        shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
+      - ref: backend/app/services/artifact.py:3530
+        shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
+  - id: M-ART-020
+    principal: P-KEY-FULL
+    resource: private page owned by P-MEMBER, the key's issuer
+    action: change owner over PUT /artifacts/{id}/owner
+    entry_point: PUT /api/v1/artifacts/{artifact_id}/owner
+    expected: authorization_error
+    source:
+      - R-225
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-020]
+    note: The owner through a key is refused, which M-ART-016 allows in a session.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_ownership.py:53
+        shows: A key or impersonated caller is refused first.
+      - ref: backend/app/services/artifact_ownership.py:55
+        shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
+      - ref: backend/app/services/artifact.py:3530
+        shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
+  - id: M-ART-021
+    principal: P-IMPERSONATED
+    resource: private page owned by P-MEMBER, the impersonated person
+    action: change owner over PUT /artifacts/{id}/owner
+    entry_point: PUT /api/v1/artifacts/{artifact_id}/owner
+    expected: authorization_error
+    source:
+      - R-225
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-021]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_ownership.py:53
+        shows: A key or impersonated caller is refused first.
+      - ref: backend/app/services/artifact_ownership.py:55
+        shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
+      - ref: backend/app/services/artifact.py:3530
+        shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
+  - id: M-ART-022
+    principal: P-ADMIN
+    resource: organization-visible page with no owner
+    action: change owner
+    entry_point: ArtifactService.change_owner
+    expected: allowed
+    source:
+      - R-225
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-022]
+    note: artifacts:edit at ALL reassigns any page, an owner-less one included.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_ownership.py:53
+        shows: A key or impersonated caller is refused first.
+      - ref: backend/app/services/artifact_ownership.py:55
+        shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
+      - ref: backend/app/services/artifact.py:3530
+        shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
+  - id: M-ART-023
+    principal: P-MEMBER
+    resource: pending version 2 reading a workflow log, page owned by P-MEMBER
+    action: confirm the version's data
+    entry_point: ArtifactService.confirm_data
+    expected: allowed
+    source:
+      - R-226
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-023]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:167
+        shows: may_confirm refuses a key or an impersonated caller first.
+      - ref: backend/app/services/artifact_consent.py:169
+        shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
+      - ref: backend/app/services/artifact.py:3340
+        shows: confirm_data holds the caller to may_confirm right after get.
+  - id: M-ART-024
+    principal: P-ADMIN
+    resource: pending version 2 reading a workflow log, page owned by P-MEMBER
+    action: confirm the version's data
+    entry_point: ArtifactService.confirm_data
+    expected: allowed
+    source:
+      - R-226
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-024]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:167
+        shows: may_confirm refuses a key or an impersonated caller first.
+      - ref: backend/app/services/artifact_consent.py:169
+        shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
+      - ref: backend/app/services/artifact.py:3340
+        shows: confirm_data holds the caller to may_confirm right after get.
+  - id: M-ART-025
+    principal: P-BUILDER
+    resource: pending version 2, page owned by P-MEMBER, edit grant to P-BUILDER
+    action: confirm the version's data
+    entry_point: ArtifactService.confirm_data
+    expected: authorization_error
+    source:
+      - R-226
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-025]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:167
+        shows: may_confirm refuses a key or an impersonated caller first.
+      - ref: backend/app/services/artifact_consent.py:169
+        shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
+      - ref: backend/app/services/artifact.py:3340
+        shows: confirm_data holds the caller to may_confirm right after get.
+  - id: M-ART-026
+    principal: P-KEY-FULL
+    resource: pending version 2, page owned by P-MEMBER, the key's issuer
+    action: confirm the version's data over POST /artifacts/{id}/versions/{vid}/consent
+    entry_point: POST /api/v1/artifacts/{artifact_id}/versions/{version_id}/consent
+    expected: authorization_error
+    source:
+      - R-226
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-026]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:167
+        shows: may_confirm refuses a key or an impersonated caller first.
+      - ref: backend/app/services/artifact_consent.py:169
+        shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
+      - ref: backend/app/services/artifact.py:3340
+        shows: confirm_data holds the caller to may_confirm right after get.
+  - id: M-ART-027
+    principal: P-IMPERSONATED
+    resource: pending version 2, page owned by P-MEMBER, the impersonated person
+    action: confirm the version's data over POST /artifacts/{id}/versions/{vid}/consent
+    entry_point: POST /api/v1/artifacts/{artifact_id}/versions/{version_id}/consent
+    expected: authorization_error
+    source:
+      - R-226
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-027]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:167
+        shows: may_confirm refuses a key or an impersonated caller first.
+      - ref: backend/app/services/artifact_consent.py:169
+        shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
+      - ref: backend/app/services/artifact.py:3340
+        shows: confirm_data holds the caller to may_confirm right after get.
+  - id: M-ART-028
+    principal: P-MEMBER
+    resource: organization-visible page owned by P-MEMBER
+    action: turn auto-consent on
+    entry_point: ArtifactService.set_auto_consent
+    expected: allowed
+    source:
+      - R-228
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-028]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:3478
+        shows: Turning on needs the owner as themselves.
+      - ref: backend/app/services/artifact.py:3483
+        shows: Turning off needs the owner or artifacts:edit at scope ALL.
+      - ref: backend/app/api/routes/v1/artifacts.py:333
+        shows: The route delegates to ArtifactService.set_auto_consent.
+  - id: M-ART-029
+    principal: P-ADMIN
+    resource: organization-visible page owned by P-MEMBER
+    action: turn auto-consent on
+    entry_point: ArtifactService.set_auto_consent
+    expected: authorization_error
+    source:
+      - R-228
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-029]
+    note: The wording is confirmed, so only the role refuses.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:3478
+        shows: Turning on needs the owner as themselves.
+      - ref: backend/app/services/artifact.py:3483
+        shows: Turning off needs the owner or artifacts:edit at scope ALL.
+      - ref: backend/app/api/routes/v1/artifacts.py:333
+        shows: The route delegates to ArtifactService.set_auto_consent.
+  - id: M-ART-030
+    principal: P-ADMIN
+    resource: page owned by P-MEMBER with auto-consent on
+    action: turn auto-consent off
+    entry_point: ArtifactService.set_auto_consent
+    expected: allowed
+    source:
+      - R-228
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-030]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:3478
+        shows: Turning on needs the owner as themselves.
+      - ref: backend/app/services/artifact.py:3483
+        shows: Turning off needs the owner or artifacts:edit at scope ALL.
+      - ref: backend/app/api/routes/v1/artifacts.py:333
+        shows: The route delegates to ArtifactService.set_auto_consent.
+  - id: M-ART-031
+    principal: P-BUILDER
+    resource: page owned by P-MEMBER with auto-consent on, edit grant to P-BUILDER
+    action: turn auto-consent off
+    entry_point: ArtifactService.set_auto_consent
+    expected: authorization_error
+    source:
+      - R-228
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-031]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:3478
+        shows: Turning on needs the owner as themselves.
+      - ref: backend/app/services/artifact.py:3483
+        shows: Turning off needs the owner or artifacts:edit at scope ALL.
+      - ref: backend/app/api/routes/v1/artifacts.py:333
+        shows: The route delegates to ArtifactService.set_auto_consent.
+  - id: M-ART-032
+    principal: P-KEY-FULL
+    resource: organization-visible page owned by P-MEMBER, the key's issuer
+    action: turn auto-consent on over PATCH /artifacts/{id}/auto-consent
+    entry_point: PATCH /api/v1/artifacts/{artifact_id}/auto-consent
+    expected: authorization_error
+    source:
+      - R-228
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-032]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:3478
+        shows: Turning on needs the owner as themselves.
+      - ref: backend/app/services/artifact.py:3483
+        shows: Turning off needs the owner or artifacts:edit at scope ALL.
+      - ref: backend/app/api/routes/v1/artifacts.py:333
+        shows: The route delegates to ArtifactService.set_auto_consent.
+  - id: M-ART-033
+    principal: P-IMPERSONATED
+    resource: organization-visible page owned by P-MEMBER, the impersonated person
+    action: turn auto-consent on over PATCH /artifacts/{id}/auto-consent
+    entry_point: PATCH /api/v1/artifacts/{artifact_id}/auto-consent
+    expected: authorization_error
+    source:
+      - R-228
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-033]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:3478
+        shows: Turning on needs the owner as themselves.
+      - ref: backend/app/services/artifact.py:3483
+        shows: Turning off needs the owner or artifacts:edit at scope ALL.
+      - ref: backend/app/api/routes/v1/artifacts.py:333
+        shows: The route delegates to ArtifactService.set_auto_consent.
+  - id: M-ART-034
+    principal: P-KEY-FULL
+    resource: page owned by P-MEMBER with auto-consent on, the key's issuer
+    action: turn auto-consent off over PATCH /artifacts/{id}/auto-consent
+    entry_point: PATCH /api/v1/artifacts/{artifact_id}/auto-consent
+    expected: allowed
+    source:
+      - R-228
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-034]
+    note: Only turning it on needs the owner as themselves; the owner's key may turn it off.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:3478
+        shows: Turning on needs the owner as themselves.
+      - ref: backend/app/services/artifact.py:3483
+        shows: Turning off needs the owner or artifacts:edit at scope ALL.
+      - ref: backend/app/api/routes/v1/artifacts.py:333
+        shows: The route delegates to ArtifactService.set_auto_consent.
+  - id: M-ART-035
+    principal: P-MEMBER
+    resource: page owned by P-MEMBER; version 2 reads a workflow log and is unconsented, version 1 reads nothing
+    action: 'open the page: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.read
+    expected: allowed
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-035]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-036
+    principal: P-MEMBER
+    resource: organization-visible page owned by P-OWNER; version 2 pending, version 1 reads nothing
+    action: 'open the page: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.read
+    expected: filtered_out
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-036]
+    note: A non-owner without edit is served the last consented version (1); filtered_out here means version 2 is withheld.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-037
+    principal: P-OPERATOR
+    resource: organization-visible page owned by P-MEMBER; version 2 pending, reads a workflow log
+    action: 'open the page: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.read
+    expected: allowed
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-037]
+    note: Operator views every table and every workflow.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-038
+    principal: P-MEMBER
+    resource: organization-visible page owned by P-OWNER, edit grant to P-MEMBER; version 2 pending
+    action: 'open the page: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.read
+    expected: allowed
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-038]
+    note: An editor is served the latest version.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-039
+    principal: P-VIEWER
+    resource: organization-visible page owned by P-MEMBER; version 2 pending
+    action: 'open the page: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.read
+    expected: filtered_out
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-039]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-040
+    principal: P-OPERATOR
+    resource: organization-visible page owned by P-MEMBER; version 2 pending, reads a workflow log
+    action: 'list pages: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-040]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-041
+    principal: P-MEMBER
+    resource: organization-visible page owned by P-OWNER; version 2 pending
+    action: 'list pages: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.list_readable
+    expected: filtered_out
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-041]
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-042
+    principal: P-KEY-OPERATOR-NARROW
+    resource: organization-visible page owned by P-MEMBER; version 2 pending, reads a workflow log; key holds tables:view and artifacts:view, not workflows:view
+    action: 'open the page over GET /artifacts/{id}: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: GET /api/v1/artifacts/{artifact_id}
+    expected: filtered_out
+    source:
+      - R-227
+    pinned_as: suspicious
+    finding_ids:
+      - F-239
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-042]
+    note: The page read downgrades a key that reads every table but not every workflow to the consented version; M-ART-043 shows the listing disagreeing.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-043
+    principal: P-KEY-OPERATOR-NARROW
+    resource: the same page; the listing reports its current version
+    action: 'list pages over GET /artifacts: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: GET /api/v1/artifacts
+    expected: allowed
+    source:
+      - R-227
+    pinned_as: suspicious
+    finding_ids:
+      - F-239
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-043]
+    note: served_many checks tables:view at ALL only, so the listing reports version 2 (metadata of the unconsented version) where the page read serves version 1.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form decides on reads_every_table alone.'
+      - ref: backend/app/services/artifact.py:2656
+        shows: list_readable reads each page's version through served_many.
+  - id: M-ART-044
+    principal: P-REMOVED-MIDRUN
+    resource: private page owned by P-REMOVED-MIDRUN, who was removed from the organization after publishing
+    action: list the agent's pages from a run for the departed owner, with may_edit
+    entry_point: app.services.artifact.list_for_run_with
+    expected: allowed
+    source:
+      - R-229
+    pinned_as: suspicious
+    finding_ids:
+      - F-240
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-044]
+    note: 'A departed owner''s run still lists its page as editable: the owner shortcut precedes the membership read, against _may''s docstring.'
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:1735
+        shows: list_for_run_with reads the reader as an active member now; a departed one yields None.
+      - ref: backend/app/services/artifact.py:1779
+        shows: may_edit takes the owner shortcut before any membership or role.
+      - ref: backend/app/services/artifact.py:2035
+        shows: _may returns True for the owner before reading the membership.
+  - id: M-ART-045
+    principal: P-REMOVED-MIDRUN
+    resource: organization-visible page owned by P-OWNER (the departed person's own page is the control)
+    action: list the agent's pages from a run for the departed person
+    entry_point: app.services.artifact.list_for_run_with
+    expected: filtered_out
+    source:
+      - R-229
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-045]
+    note: A departed person keeps only their own pages; M-ART-044 is that rule bending for the owner.
+    filled_by: agent:artifacts-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact.py:1735
+        shows: list_for_run_with reads the reader as an active member now; a departed one yields None.
+      - ref: backend/app/services/artifact.py:1779
+        shows: may_edit takes the owner shortcut before any membership or role.
+      - ref: backend/app/services/artifact.py:2035
+        shows: _may returns True for the owner before reading the membership.

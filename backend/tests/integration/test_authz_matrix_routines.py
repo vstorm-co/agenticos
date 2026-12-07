@@ -33,37 +33,57 @@ does. A memory tool refuses with a sentence rather than an exception; its
 read-only and no-store refusals are a `tool_error`.
 """
 
-from collections.abc import Callable, Generator
-from contextlib import contextmanager
+import uuid
+from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID
 
 import pytest
 from pydantic_ai.models.test import TestModel
-from pydantic_ai.tools import RunContext
+from pydantic_ai.tools import RunContext, ToolDefinition
 from pydantic_ai.usage import RunUsage
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import derive_audience
+from app.agents.capabilities import load_builtins
 from app.agents.capabilities.memory_files._toolset import _NO_STORE, _READ_ONLY, MemoryToolset
 from app.agents.deps import AgentDeps
-from app.core.permissions import AuthContext, OrgRoleName
-from app.db.models.agent import Agent
+from app.agents.spec import AgentSpec
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.organization import OrganizationMember
+from app.db.models.outcome import Outcome as OutcomeRow
 from app.db.models.resource_grant import GrantLevel, Visibility
-from app.repositories import agent_trigger_repo, resource_grant_repo
+from app.db.models.suggestion import Suggestion, SuggestionKind
+from app.db.models.user import User
+from app.repositories import agent_run_repo, agent_trigger_repo, resource_grant_repo
 from app.schemas.agent_trigger import TriggerCreate, TriggerUpdate
+from app.schemas.api_key import ApiKeyCreate
+from app.schemas.routine_actions import RoutineActionKey, RoutineActions
+from app.schemas.routine_notifications import RoutineFinding
+from app.schemas.table_view import TableViewCreate, TableViewUpdate
+from app.schemas.virtual_table import TableCreate
 from app.services import memory as memory_store
+from app.services import routine_authority as routine_authority_module
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
+from app.services.api_key import ApiKeyService
+from app.services.routine_actions import RoutineActionService
 from app.services.routine_authority import RoutineAuthority
-from app.services.routine_sources import read_policy
+from app.services.routine_delivery import RoutineFindingService
+from app.services.routine_sources import RoutineSourceService, read_policy
+from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.worker.jobs import FireTrigger
 from tests.integration import authz_matrix
-from tests.integration.authz_world import Outcome, World, outcome
+from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -130,6 +150,60 @@ def _stopped_at_run() -> Generator[None]:
         yield
 
 
+@dataclass
+class _Trace:
+    """Where a fire went, read off the two steps that can each end it in a blocked attempt.
+
+    A blocked attempt (`source_review_required`) is written by the queue-time check
+    (the routine's current source review is no longer the one that was queued) and
+    by the fire's own re-read of that review as the creator (`require_current`).
+    The attempt looks the same; this tells them apart.
+    """
+
+    creator_context_built: bool = False
+    review_checked: bool = False
+    review_refusal: str | None = None
+
+
+@contextmanager
+def _traced(trace: _Trace) -> Generator[None]:
+    real_review = RoutineSourceService.require_current
+    real_context = AgentTriggerService._creator_context
+
+    async def require_current(
+        self: RoutineSourceService, ctx: AuthContext, trigger: AgentTrigger, **kwargs: Any
+    ) -> Any:
+        trace.review_checked = True
+        try:
+            return await real_review(self, ctx, trigger, **kwargs)
+        except (AuthorizationError, NotFoundError, BadRequestError) as refusal:
+            trace.review_refusal = type(refusal).__name__
+            raise
+
+    async def creator_context(
+        self: AgentTriggerService, trigger: AgentTrigger
+    ) -> AuthContext | None:
+        ctx = await real_context(self, trigger)
+        trace.creator_context_built = ctx is not None
+        return ctx
+
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(RoutineSourceService, "require_current", require_current))
+        stack.enter_context(patch.object(AgentTriggerService, "_creator_context", creator_context))
+        yield
+
+
+def _refused_at_the_creators_review(trace: _Trace) -> None:
+    """The fire built the creator's context and was refused by re-reading the review as them."""
+    assert trace.creator_context_built and trace.review_checked
+    assert trace.review_refusal is not None, "the creator's source review admitted the fire"
+
+
+def _refused_at_queue_time(trace: _Trace) -> None:
+    """The queued review no longer matched the routine's: no creator context was ever built."""
+    assert not trace.creator_context_built and not trace.review_checked
+
+
 # How a fire ended, in the matrix's words; anything else fails the case.
 _ENDINGS: dict[str, Outcome] = {
     "disabled:creator_not_active": "principal_revoked",
@@ -161,12 +235,15 @@ async def _ending(w: World, trigger_id: UUID, attempt_id: UUID | None) -> str:
 
 
 async def _fire(
-    w: World, principal: str, payload: FireTrigger
+    w: World, principal: str, payload: FireTrigger, trace: _Trace | None = None
 ) -> tuple[Outcome, _RunReached | None]:
-    """The worker's fire of `payload`, as `principal`, stopped where the run would begin."""
+    """The worker's fire of `payload`, as `principal`, stopped where the run would begin.
+
+    `trace`, when given, is filled with where the fire went (see `_Trace`).
+    """
     w.acted_as.add(principal)
     try:
-        with _stopped_at_run():
+        with _stopped_at_run(), _traced(trace if trace is not None else _Trace()):
             result = await AgentTriggerService(w.db).fire_job(payload)
     except _RunReached as reached:
         return "allowed", reached
@@ -246,6 +323,223 @@ REWORD = TriggerUpdate(prompt="Summarise the month")
 
 def _body(data: TriggerCreate) -> dict[str, object]:
     return data.model_dump(mode="json", exclude_unset=True)
+
+
+WRITE = RoutineActionKey(capability_id="sandbox", tool_id="execute")
+
+
+async def _consent_routine(
+    w: World, creator: str
+) -> tuple[AuthContext, Agent, AgentTrigger, AgentSpec]:
+    """A routine of `creator`'s on an agent whose spec has a tool that asks first (sandbox execute).
+
+    The organization lets standing consent be given. `creator`'s context is a setup one;
+    the case acts as them with `w.acted_as`.
+    """
+    load_builtins()
+    w.org_a.chat_may_waive_approvals = True
+    agent = await w.agent("P-OWNER", ORG)
+    version = await w.db.get(AgentVersion, agent.current_version_id)
+    assert version is not None
+    spec = AgentSpec.model_validate({**version.spec, "capabilities": [{"id": "sandbox"}]})
+    version.spec = spec.model_dump(mode="json")
+    await w.db.flush()
+    trigger = await _routine(w, creator, agent)
+    return await w.setup_ctx(creator), agent, trigger, spec
+
+
+async def _give_consent(
+    w: World, ctx: AuthContext, trigger: AgentTrigger, *, check_review: bool = False
+) -> Outcome:
+    """The owner of `trigger` gives standing consent to the sandbox's execute, as the console does."""
+    service = RoutineActionService(w.db)
+    review = await service.options(ctx, trigger)
+    if check_review:
+        assert review.can_waive and review.waive_blocked_reason is None
+    data = RoutineActions(actions=[WRITE], review_token=review.review_token)
+    return await _refused_with(
+        lambda: service.replace(ctx, trigger, data), "approval permissions must allow standing"
+    )
+
+
+async def _consent_at_fire(
+    w: World, principal: str, agent: Agent, trigger: AgentTrigger, spec: AgentSpec
+) -> Outcome:
+    """What the run's approval check does with the consent given: waived, or still asks.
+
+    The fire is stopped where the run would begin; the authority the run captures from its
+    context answers `action_policy`, on the test's own session. `filtered_out` is the consent
+    being left out of the decision: the call asks for approval as if none had been given.
+    """
+    reached = await _fired_run(w, principal, trigger)
+    # The run captures with the version it runs, which a consent is bound to.
+    authority = await RoutineAuthority.capture(
+        w.db,
+        reached.ctx,
+        agent_id=agent.id,
+        version_id=agent.current_version_id,
+        run=None,
+    )
+    assert authority is not None and authority.action_consents, (
+        "the routine's consent was not captured for the run"
+    )
+
+    @asynccontextmanager
+    async def same_session() -> AsyncGenerator[AsyncSession]:
+        yield w.db
+
+    tool = ToolDefinition(name="execute", capability_id="sandbox")
+    with patch.object(routine_authority_module, "get_db_context", same_session):
+        decision = await authority.action_policy(agent.id, spec, tool)
+    assert decision.required
+    waived = decision.consented_by == w.users[principal].id
+
+    async def answer() -> object:
+        return "waived" if waived else FILTERED_OUT
+
+    return await outcome(answer)
+
+
+async def _app_admin_builder(w: World) -> None:
+    """P-APP-ADMIN-BUILDER: a Builder in org A (runs agents, holds no approvals:decide) who is a deployment app admin."""
+    user = User(
+        id=uuid.uuid4(),
+        email=f"{uuid.uuid4().hex}@example.com",
+        hashed_password="x",
+        is_active=True,
+        is_app_admin=True,
+    )
+    w.db.add(user)
+    await w.db.flush()
+    w.db.add(
+        OrganizationMember(
+            organization_id=w.org_a.id, user_id=user.id, role=OrgRoleName.BUILDER.value
+        )
+    )
+    await w.db.flush()
+    w.users["P-APP-ADMIN-BUILDER"] = user
+
+
+async def _review_as_key(w: World, review: str) -> Outcome:
+    """P-MEMBER's own key, issued with personal:consent, reads one owner-only review of P-MEMBER's routine.
+
+    `review` is `sources` or `action-consents`. The key is minted through
+    `ApiKeyService.create` with the scopes the review's rules ask of it, and its context
+    is what `ApiKeyService.authenticate` makes of it, as a request would carry it. Both
+    review routes are console-only (the route gate refuses every key), so the services
+    are asked directly: what differs between the two reviews is only in them.
+    """
+    agent = await w.agent("P-OWNER", ORG)
+    trigger = await _routine(w, "P-MEMBER", agent)
+    issuer = await w.setup_ctx("P-MEMBER")
+    created = await ApiKeyService(w.db).create(
+        issuer,
+        ApiKeyCreate(
+            name="P-KEY-CONSENT", scopes=[Perm.PERSONAL_CONSENT, Perm.AGENTS_VIEW, Perm.AGENTS_RUN]
+        ),
+    )
+    caller = await ApiKeyService(w.db).authenticate(created.key)
+    w.acted_as.add("P-KEY-CONSENT")
+    service = AgentTriggerService(w.db)
+    if review == "sources":
+        return await outcome(lambda: service.source_options(caller.context, agent.id, trigger.id))
+    return await _refused_with(
+        lambda: service.action_options(caller.context, agent.id, trigger.id),
+        "owner can review its action consent",
+    )
+
+
+async def _refused_with(call: Callable[[], Awaitable[object]], text: str) -> Outcome:
+    """`call`'s outcome; an authorization refusal has to carry `text`, so it is this rule's."""
+
+    async def named() -> object:
+        try:
+            return await call()
+        except AuthorizationError as refusal:
+            assert text in refusal.message, f"refused for another reason: {refusal.message}"
+            raise
+
+    return await outcome(named)
+
+
+async def _finding_for(
+    w: World, principal: str, creator: str, *, departed: bool = False, org_agent: bool = True
+) -> Outcome:
+    """A routine finding published for `creator`'s routine, as the worker's delivery does.
+
+    `RoutineFindingService.publish` is the public method that writes the Inbox case and
+    decides on the task projection; `publish_for_run` only adds the live-credential
+    checks in front of it. The projection is read back from the finding. The Inbox case
+    and its chat are the control row: they exist whether or not a task was projected.
+    """
+    agent = await w.agent("P-OWNER", ORG if org_agent else PRIVATE)
+    trigger = await _routine(w, creator, agent)
+    person = w.users[creator]
+    run = await agent_run_repo.create_run(
+        w.db,
+        organization_id=w.org_a.id,
+        agent_id=agent.id,
+        agent_version_id=agent.current_version_id,
+        user_id=person.id,
+        conversation_id=None,
+        surface="schedule",
+        model_label="test",
+        started_at=datetime.now(UTC),
+        trigger_id=trigger.id,
+        routine_origin_id=trigger.id,
+        routine_kind="trigger",
+    )
+    if departed:
+        await w.remove(creator)
+    w.acted_as.add(principal)
+    chat_id = await RoutineFindingService(w.db).publish(
+        run=run,
+        user_id=person.id,
+        origin_id=trigger.id,
+        origin_kind="trigger",
+        item=RoutineFinding(key="mail:1", revision="v1", title="Review draft", content="A draft"),
+        notify=False,
+    )
+    assert chat_id is not None
+    case = await w.db.scalar(select(OutcomeRow).where(OutcomeRow.source_conversation_id == chat_id))
+    assert case is not None, "the Inbox case is written whether or not a task is projected"
+    finding = await w.db.scalar(
+        select(Suggestion).where(
+            Suggestion.user_id == person.id, Suggestion.kind == SuggestionKind.FINDING.value
+        )
+    )
+    assert finding is not None and finding.payload is not None
+
+    async def projected() -> object:
+        return "task" if "task_id" in finding.payload else FILTERED_OUT
+
+    return await outcome(projected)
+
+
+async def _table_with_views(w: World) -> tuple[UUID, UUID, UUID]:
+    """An org-visible table of P-MEMBER's, with a private view and a shared view of theirs."""
+    owner = await w.setup_ctx("P-MEMBER")
+    table = await VirtualTableService(w.db).create_table(
+        owner, TableCreate(name=f"Orders {len(w.keys)}", visibility="org")
+    )
+    views = TableViewService(w.db)
+    private = await views.create_view(
+        owner, table.id, TableViewCreate(name="Mine", kind="table", visibility="private")
+    )
+    shared = await views.create_view(
+        owner, table.id, TableViewCreate(name="Everyone", kind="table", visibility="shared")
+    )
+    return table.id, private.id, shared.id
+
+
+async def _get_view(w: World, principal: str, table_id: UUID, view_id: UUID) -> Outcome:
+    ctx = await w.ctx(principal)
+    return await outcome(lambda: TableViewService(w.db).get_view(ctx, table_id, view_id))
+
+
+async def _delete_view(w: World, principal: str, table_id: UUID, view_id: UUID) -> Outcome:
+    ctx = await w.ctx(principal)
+    return await outcome(lambda: TableViewService(w.db).delete_view(ctx, table_id, view_id))
 
 
 @case("M-RTN-001")
@@ -540,7 +834,10 @@ async def _(w: World) -> Outcome:
         resource_type=AGENT,
         resource_id=agent.id,
     )
-    answer, _ = await _fire(w, "P-ROUTINE-CREATOR", payload)
+    trace = _Trace()
+    answer, _ = await _fire(w, "P-ROUTINE-CREATOR", payload, trace)
+    # The queued review is still the routine's: the fire's own re-read as the creator refused it.
+    _refused_at_the_creators_review(trace)
     return answer
 
 
@@ -559,7 +856,9 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", PRIVATE)
     trigger = await _routine(w, "P-APP-ADMIN-MEMBER", agent)
-    answer, _ = await _fire(w, "P-ROUTINE-CREATOR", _queued(trigger))
+    trace = _Trace()
+    answer, _ = await _fire(w, "P-ROUTINE-CREATOR", _queued(trigger), trace)
+    _refused_at_the_creators_review(trace)
     return answer
 
 
@@ -569,7 +868,9 @@ async def _(w: World) -> Outcome:
     trigger = await _routine(w, "P-BUILDER", agent)
     payload = _queued(trigger)
     await w.set_role("P-BUILDER", OrgRoleName.VIEWER)
-    answer, _ = await _fire(w, "P-DEMOTED-MIDRUN", payload)
+    trace = _Trace()
+    answer, _ = await _fire(w, "P-DEMOTED-MIDRUN", payload, trace)
+    _refused_at_the_creators_review(trace)
     return answer
 
 
@@ -589,7 +890,11 @@ async def _(w: World) -> Outcome:
     trigger = await _routine(w, "P-MEMBER", agent)
     payload = _queued(trigger)
     await w.remove("P-MEMBER")
-    answer, _ = await _fire(w, "P-REMOVED-MIDRUN", payload)
+    trace = _Trace()
+    answer, _ = await _fire(w, "P-REMOVED-MIDRUN", payload, trace)
+    # Not an authorization decision about the creator: removal cleared the source review, so
+    # the queued review no longer matched the routine's and the fire stopped before any context.
+    _refused_at_queue_time(trace)
     return answer
 
 
@@ -608,6 +913,155 @@ async def _(w: World) -> Outcome:
     return await outcome(
         lambda: w.call("P-KEY-FULL", "POST", f"/agents/{agent.id}/triggers", json=_body(UNSAID))
     )
+
+
+@case("M-RTN-042")
+async def _(w: World) -> Outcome:
+    return await _finding_for(w, "P-MEMBER", "P-MEMBER")
+
+
+@case("M-RTN-043")
+async def _(w: World) -> Outcome:
+    return await _finding_for(w, "P-OPERATOR", "P-OPERATOR")
+
+
+@case("M-RTN-044")
+async def _(w: World) -> Outcome:
+    return await _finding_for(w, "P-APP-ADMIN-MEMBER", "P-APP-ADMIN-MEMBER")
+
+
+@case("M-RTN-045")
+async def _(w: World) -> Outcome:
+    return await _finding_for(w, "P-REMOVED-MIDRUN", "P-MEMBER", departed=True)
+
+
+@case("M-RTN-046")
+async def _(w: World) -> Outcome:
+    table_id, _, shared_id = await _table_with_views(w)
+    return await _delete_view(w, "P-MEMBER", table_id, shared_id)
+
+
+@case("M-RTN-047")
+async def _(w: World) -> Outcome:
+    table_id, _, shared_id = await _table_with_views(w)
+    return await _delete_view(w, "P-BUILDER", table_id, shared_id)
+
+
+@case("M-RTN-048")
+async def _(w: World) -> Outcome:
+    table_id, _, shared_id = await _table_with_views(w)
+    return await _delete_view(w, "P-ADMIN", table_id, shared_id)
+
+
+@case("M-RTN-049")
+async def _(w: World) -> Outcome:
+    table_id, _, shared_id = await _table_with_views(w)
+    return await _delete_view(w, "P-APP-ADMIN-MEMBER", table_id, shared_id)
+
+
+@case("M-RTN-050")
+async def _(w: World) -> Outcome:
+    table_id, private_id, _ = await _table_with_views(w)
+    return await _get_view(w, "P-MEMBER", table_id, private_id)
+
+
+@case("M-RTN-051")
+async def _(w: World) -> Outcome:
+    table_id, private_id, _ = await _table_with_views(w)
+    return await _get_view(w, "P-ADMIN", table_id, private_id)
+
+
+@case("M-RTN-052")
+async def _(w: World) -> Outcome:
+    table_id, private_id, _ = await _table_with_views(w)
+    return await _get_view(w, "P-APP-ADMIN-MEMBER", table_id, private_id)
+
+
+@case("M-RTN-053")
+async def _(w: World) -> Outcome:
+    table_id, _, shared_id = await _table_with_views(w)
+    return await _get_view(w, "P-VIEWER", table_id, shared_id)
+
+
+@case("M-RTN-054")
+async def _(w: World) -> Outcome:
+    table_id, private_id, _ = await _table_with_views(w)
+    return await _delete_view(w, "P-ADMIN", table_id, private_id)
+
+
+@case("M-RTN-055")
+async def _(w: World) -> Outcome:
+    table_id, private_id, _ = await _table_with_views(w)
+    ctx = await w.ctx("P-ADMIN")
+    return await outcome(
+        lambda: TableViewService(w.db).update_view(
+            ctx, table_id, private_id, TableViewUpdate(name="Renamed")
+        )
+    )
+
+
+@case("M-RTN-056")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    trigger = await _routine(w, "P-MEMBER", agent)
+    authority = await _captured(w, await _fired_run(w, "P-ROUTINE-CREATOR", trigger))
+    # Deactivated, not removed: the routine stays active, so the routine re-read passes.
+    w.users["P-MEMBER"].is_active = False
+    await w.db.flush()
+    reached: list[str] = []
+    real_actor = RoutineAuthority._actor_in
+
+    async def actor_in(self: RoutineAuthority, db: Any, agent_id: UUID) -> None:
+        try:
+            await real_actor(self, db, agent_id)
+        except AuthorizationError:
+            reached.append("actor_in")
+            raise
+
+    with patch.object(RoutineAuthority, "_actor_in", actor_in):
+        answer = await outcome(lambda: authority.check_in(w.db, agent.id))
+    assert reached == ["actor_in"], "the refusal did not come from the actor re-check"
+    return answer
+
+
+@case("M-RTN-057")
+async def _(w: World) -> Outcome:
+    await _app_admin_builder(w)
+    ctx, _, trigger, _ = await _consent_routine(w, "P-APP-ADMIN-BUILDER")
+    w.acted_as.add("P-APP-ADMIN-BUILDER")
+    return await _give_consent(w, ctx, trigger, check_review=True)
+
+
+@case("M-RTN-058")
+async def _(w: World) -> Outcome:
+    await _app_admin_builder(w)
+    ctx, agent, trigger, spec = await _consent_routine(w, "P-APP-ADMIN-BUILDER")
+    assert await _give_consent(w, ctx, trigger) == "allowed"
+    return await _consent_at_fire(w, "P-APP-ADMIN-BUILDER", agent, trigger, spec)
+
+
+@case("M-RTN-059")
+async def _(w: World) -> Outcome:
+    ctx, _, trigger, _ = await _consent_routine(w, "P-BUILDER")
+    w.acted_as.add("P-BUILDER")
+    return await _give_consent(w, ctx, trigger)
+
+
+@case("M-RTN-060")
+async def _(w: World) -> Outcome:
+    ctx, agent, trigger, spec = await _consent_routine(w, "P-OPERATOR")
+    assert await _give_consent(w, ctx, trigger) == "allowed"
+    return await _consent_at_fire(w, "P-OPERATOR", agent, trigger, spec)
+
+
+@case("M-RTN-061")
+async def _(w: World) -> Outcome:
+    return await _review_as_key(w, "sources")
+
+
+@case("M-RTN-062")
+async def _(w: World) -> Outcome:
+    return await _review_as_key(w, "action-consents")
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

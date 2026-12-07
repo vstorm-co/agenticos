@@ -1284,3 +1284,26 @@ entries:
         shows: "_creator_context builds the fire's context from the membership role, without is_app_admin."
       - ref: "backend/app/core/permissions.py:458"
         shows: "The Viewer role holds no agents:run."
+  - id: F-331
+    summary: >-
+      Switching on automatic channel participation through AgentExposureService.update
+      cannot complete on a real database. The changes dict holds observation_user_id and
+      observation_generation as UUID objects, and the same dict is written as the audit
+      entry's JSONB details, which raises "Object of type UUID is not JSON serializable".
+      Every caller fails, including an admin. The unit tests mock the audit write, so
+      nothing exercised it.
+    source_ids: [R-034, M-CHN-044]
+    severity: correctness
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/agent_exposure.py:416"
+        shows: "The caller's UUID is stored in the changes dict."
+      - ref: "backend/app/services/agent_exposure.py:417"
+        shows: "A uuid4 generation is stored in the same dict."
+      - ref: "backend/app/services/agent_exposure.py:443"
+        shows: "The whole changes dict is passed to record_audit as details, inserted as JSONB."

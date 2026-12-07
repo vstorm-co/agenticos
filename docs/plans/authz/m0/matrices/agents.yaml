@@ -4,6 +4,9 @@ meta:
   commit: ec18eab3cf
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
+  not_pinned:
+    - id: R-090
+      reason: "Every refusing condition needs an API-key context and a live impersonation, a non-API surface or a publisher-fallback subject together with a personal MCP key id. A key id is read from the context only on the API surface (AgentRunnerService.prepare passes it only for a fresh run on a key that may_delegate_personal_mcp), and a key's bearer and an impersonation token are different credentials, so no request carries both. The key id otherwise reaches _assemble only on a resume from a parked run's stored terms, and every admitted run then re-checks the key in _personal_mcp_check on a session of its own (get_db_context), which cannot see the matrix's uncommitted key. The admitted side (a key holding mcp:personal_use, an agent with no personal MCP server) has no observable effect, since the delegation is retained only when the assembled agents reach a personal server."
 # Read README.md before adding a case.
 entries:
   - id: M-AGT-001
@@ -981,3 +984,432 @@ entries:
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
       - ref: backend/app/services/agent_registry.py:1350
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-AGT-044
+    principal: P-VIEWER
+    resource: published private agent owned by P-OWNER; P-VIEWER holds an edit grant on it
+    action: clone the agent
+    entry_point: AgentRegistryService.clone
+    expected: authorization_error
+    source:
+      - R-080
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-044]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:2262
+        shows: clone reads the source through get, which the edit grant satisfies for view.
+      - ref: backend/app/services/agent_registry.py:2263
+        shows: clone then needs agents:edit held by the role; the grant does not count and a Viewer role holds none.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer's role holds no agents:edit at any scope.
+  - id: M-AGT-045
+    principal: P-MEMBER
+    resource: published private agent owned by P-MEMBER
+    action: clone the agent
+    entry_point: AgentRegistryService.clone
+    expected: allowed
+    source:
+      - R-080
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-045]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:2262
+        shows: "The source is read through get with the configuration permission, which its owner holds. (An org-visible agent owned by someone else is not_found for a Member here: configuration is Scope.OWN.)"
+      - ref: backend/app/services/agent_registry.py:2263
+        shows: Member holds agents:edit at OWN, which is enough to create a copy.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's role holds agents:edit.
+  - id: M-AGT-046
+    principal: P-BUILDER
+    resource: organization limit of 5 agents, one held
+    action: read the agent ceiling (limit, held, at_limit)
+    entry_point: AgentRegistryService.ceiling
+    expected: allowed
+    source:
+      - R-081
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-046]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4940
+        shows: sees_every_agent is agents:view at Scope.ALL, which Builder holds.
+      - ref: backend/app/services/agent_registry.py:4942
+        shows: held is returned to a caller who sees every agent.
+      - ref: backend/app/core/permissions.py:336
+        shows: Builder holds agents:view at ALL.
+  - id: M-AGT-047
+    principal: P-MEMBER
+    resource: organization limit of 5 agents, one held (P-OWNER's, org-visible)
+    action: read the agent ceiling (limit, held, at_limit)
+    entry_point: AgentRegistryService.ceiling
+    expected: filtered_out
+    source:
+      - R-081
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-047]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4940
+        shows: Member's agents:view is Scope.SHARED, so sees_every_agent is false.
+      - ref: backend/app/services/agent_registry.py:4942
+        shows: held is None for such a caller; limit and at_limit are still returned (the setup asserts them).
+      - ref: backend/app/core/permissions.py:421
+        shows: Member holds agents:view at SHARED.
+  - id: M-AGT-048
+    principal: P-BUILDER
+    resource: org-visible published agent owned by P-BUILDER with P-BUILDER's own routine acting as its creator
+    action: publish a new version (does the publisher's own routine keep its consent)
+    entry_point: AgentRegistryService.publish
+    expected: allowed
+    source:
+      - R-082
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-048]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4164
+        shows: _freeze calls withdraw_creator_consent for the environments the new version reaches.
+      - ref: backend/app/services/agent_registry.py:4235
+        shows: A signed-in session acts in person and nobody impersonates.
+      - ref: backend/app/services/agent_registry.py:4239
+        shows: kept_for is the publisher's own user id, so their routine keeps run-as-me.
+  - id: M-AGT-049
+    principal: P-OWNER
+    resource: org-visible published agent; a routine of P-MEMBER's acting as its creator, and one of P-OWNER's own as control
+    action: publish a new version (does someone else's routine keep its consent)
+    entry_point: AgentRegistryService.publish
+    expected: filtered_out
+    source:
+      - R-082
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-049]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4235
+        shows: P-OWNER acts in person, so kept_for is P-OWNER's id.
+      - ref: backend/app/services/agent_registry.py:4239
+        shows: P-MEMBER's routine is not the publisher's and loses run-as-me; the setup asserts P-OWNER's own keeps it.
+      - ref: backend/app/repositories/agent_trigger.py:640
+        shows: The update skips only triggers created by kept_for.
+  - id: M-AGT-050
+    principal: P-KEY-BUILDER
+    resource: org-visible published agent owned by P-BUILDER with P-BUILDER's own routine acting as its creator; the key is P-BUILDER's, with agents:view, agents:configuration and agents:publish but not personal:consent
+    action: publish a new version over HTTP (does the key holder's own routine keep its consent)
+    entry_point: POST /agents/{agent_id}/publish
+    expected: filtered_out
+    source:
+      - R-082
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-050]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4235
+        shows: This key has no personal:consent, so acts_in_person is false and in_person is false.
+      - ref: backend/app/core/permissions.py:676
+        shows: acts_in_person needs personal:consent on an external key.
+      - ref: backend/app/services/agent_registry.py:4239
+        shows: kept_for is None, so even the publisher's own routine loses run-as-me.
+  - id: M-AGT-051
+    principal: P-IMPERSONATED
+    resource: org-visible published agent owned by P-OWNER, with an edit grant for P-MEMBER, and P-MEMBER's own routine acting as its creator; an app admin impersonates P-MEMBER
+    action: publish a new version while impersonated (does the target's own routine keep its consent)
+    entry_point: AgentRegistryService.publish
+    expected: filtered_out
+    source:
+      - R-082
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-051]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4235
+        shows: current_impersonator() is set, so in_person is false whatever the context says.
+      - ref: backend/app/services/agent_registry.py:4239
+        shows: kept_for is None, so the target's own routine loses run-as-me.
+      - ref: backend/app/core/permissions.py:652
+        shows: The session context itself acts in person; only the impersonator check refuses.
+
+  - id: M-AGT-067
+    principal: P-MEMBER
+    resource: org-visible published agent owned by P-OWNER, with an edit grant for P-MEMBER, and P-MEMBER's own routine acting as its creator
+    action: publish a new version (does the publisher's own routine keep its consent; control for M-AGT-051)
+    entry_point: AgentRegistryService.publish
+    expected: allowed
+    source:
+      - R-082
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-067]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_registry.py:4235
+        shows: A signed-in session acts in person and nobody impersonates.
+      - ref: backend/app/services/agent_registry.py:4239
+        shows: kept_for is the publisher's own user id, so their routine keeps run-as-me; the edit grant is what lets a Member publish (M-AGT-020).
+  - id: M-AGT-052
+    principal: P-MEMBER
+    resource: published private agent owned by P-MEMBER, a private web conversation of P-MEMBER's
+    action: prepare a web run (does it get the conversation's browser and desktop)
+    entry_point: AgentRunnerService.prepare
+    expected: allowed
+    source:
+      - R-092
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-052]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:6001
+        shows: The audience is P-MEMBER's own private one.
+      - ref: backend/app/services/agent_runner.py:6007
+        shows: No impersonation is active.
+      - ref: backend/app/services/agent_runner.py:6064
+        shows: The conversation browser and desktop are put in the run's resources.
+  - id: M-AGT-053
+    principal: P-IMPERSONATED
+    resource: as M-AGT-052, with an app admin impersonating P-MEMBER
+    action: prepare a web run (does it get the conversation's browser and desktop)
+    entry_point: AgentRunnerService.prepare
+    expected: filtered_out
+    source:
+      - R-092
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-053]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_runner.py:6007
+        shows: A live impersonation excludes the conversation environment; every other condition holds.
+      - ref: backend/app/services/agent_runner.py:6001
+        shows: The audience is the caller's own, so impersonation is what refuses.
+  - id: M-AGT-054
+    principal: P-VIEWER
+    resource: org-visible published agent owned by P-OWNER
+    action: price an agent's test set (estimate_bootstrap)
+    entry_point: AgentTestSetService.estimate_bootstrap
+    expected: authorization_error
+    source:
+      - R-093
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-054]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_test_set.py:252
+        shows: estimate_bootstrap refuses a role without datasets:edit before it reads the agent.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer's role holds datasets:view only.
+  - id: M-AGT-055
+    principal: P-MEMBER
+    resource: published private agent owned by P-MEMBER
+    action: price an agent's test set (estimate_bootstrap)
+    entry_point: AgentTestSetService.estimate_bootstrap
+    expected: allowed
+    source:
+      - R-093
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-055]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_test_set.py:252
+        shows: Member holds datasets:edit at OWN, so the floor passes.
+      - ref: backend/app/services/agent_test_set.py:256
+        shows: The agent is then read through AgentRegistryService.get with the configuration permission, which its owner holds.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's role holds datasets:edit.
+  - id: M-AGT-056
+    principal: P-VIEWER
+    resource: org-visible published agent owned by P-OWNER
+    action: build an agent's test set (bootstrap_for_agent)
+    entry_point: AgentTestSetService.bootstrap_for_agent
+    expected: authorization_error
+    source:
+      - R-093
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-056]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_test_set.py:158
+        shows: bootstrap_for_agent refuses a role without datasets:edit before any dataset or job is made.
+      - ref: backend/app/api/routes/v1/agent_test_sets.py:3
+        shows: The route has no role gate; the service refuses.
+  - id: M-AGT-057
+    principal: P-OPERATOR
+    resource: one pending approval in the organization, from P-MEMBER's run
+    action: read the assistant widget's signals (pending approvals)
+    entry_point: AssistantService.signals
+    expected: allowed
+    source:
+      - R-094
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-057]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/assistant.py:181
+        shows: Operator holds approvals:decide, so the organization's pending approvals are counted.
+      - ref: backend/app/core/permissions.py:391
+        shows: Operator holds approvals:decide at ALL.
+  - id: M-AGT-058
+    principal: P-MEMBER
+    resource: one pending approval in the organization, from P-MEMBER's own run
+    action: read the assistant widget's signals (pending approvals)
+    entry_point: AssistantService.signals
+    expected: filtered_out
+    source:
+      - R-094
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-058]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/assistant.py:181
+        shows: Member lacks approvals:decide, so pending stays 0 although an approval is waiting.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's role holds no approvals:decide.
+  - id: M-AGT-059
+    principal: P-OPERATOR
+    resource: a recent failed web run of P-OPERATOR's own
+    action: read the assistant widget's signals (failed run)
+    entry_point: AssistantService.signals
+    expected: allowed
+    source:
+      - R-094
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-059]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/assistant.py:186
+        shows: Operator holds runs:view and a user id, so their own recent failed run is reported.
+      - ref: backend/app/core/permissions.py:391
+        shows: Operator holds runs:view at ALL.
+  - id: M-AGT-060
+    principal: P-VIEWER
+    resource: a recent failed web run of P-VIEWER's own
+    action: read the assistant widget's signals (failed run)
+    entry_point: AssistantService.signals
+    expected: filtered_out
+    source:
+      - R-094
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-060]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/assistant.py:186
+        shows: Viewer lacks runs:view, so failed_run_id stays None for their own failed run.
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer's role holds no runs:view.
+  - id: M-AGT-061
+    principal: P-VIEWER
+    resource: an org-visible published agent owned by P-OWNER
+    action: read the assistant widget's signals (has_agents)
+    entry_point: AssistantService.signals
+    expected: allowed
+    source:
+      - R-094
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-061]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/assistant.py:200
+        shows: has_agents needs agents:view and at least one agent visible to the caller.
+      - ref: backend/app/services/assistant.py:200
+        shows: Viewer holds agents:view and sees the org-visible agent.
+  - id: M-AGT-062
+    principal: P-VIEWER
+    resource: one private agent owned by P-OWNER, nothing visible to P-VIEWER
+    action: read the assistant widget's signals (has_agents)
+    entry_point: AssistantService.signals
+    expected: filtered_out
+    source:
+      - R-094
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-062]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/assistant.py:200
+        shows: Viewer holds agents:view, but no agent is visible to them, so has_agents is false.
+  - id: M-AGT-063
+    principal: P-ADMIN
+    resource: the organization has no assistant installed
+    action: refresh the assistant's shipped instructions (dry run)
+    entry_point: AssistantService.refresh
+    expected: allowed
+    source:
+      - R-095
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-063]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/assistant.py:233
+        shows: Admin holds org:settings, so the check passes and the refresh answers that nothing is installed.
+      - ref: backend/app/core/permissions.py:301
+        shows: Admin holds every organization permission.
+  - id: M-AGT-064
+    principal: P-BUILDER
+    resource: the organization has no assistant installed
+    action: refresh the assistant's shipped instructions (dry run)
+    entry_point: AssistantService.refresh
+    expected: authorization_error
+    source:
+      - R-095
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-064]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/assistant.py:233
+        shows: Builder lacks org:settings and is refused before anything is read.
+      - ref: backend/app/core/permissions.py:336
+        shows: Builder's role holds no org:settings.
+  - id: M-AGT-065
+    principal: P-OPERATOR
+    resource: private agent owned by P-OWNER with an edit grant for P-OPERATOR, and a pending create-skill suggestion
+    action: accept a suggestion that creates a skill
+    entry_point: AuthoringService.decide
+    expected: authorization_error
+    source:
+      - R-098
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-065]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring.py:354
+        shows: '_editable passes: the edit grant gives agents:edit and Operator holds runs:view.'
+      - ref: backend/app/services/authoring.py:1267
+        shows: Accepting a create-skill hunk needs skills:edit held by the role, which Operator lacks; the grant is on the agent, not the skill.
+      - ref: backend/app/core/permissions.py:391
+        shows: Operator's role holds no skills:edit.
+  - id: M-AGT-066
+    principal: P-BUILDER
+    resource: private agent owned by P-BUILDER with a pending create-skill suggestion
+    action: accept a suggestion that creates a skill
+    entry_point: AuthoringService.decide
+    expected: allowed
+    source:
+      - R-098
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-066]
+    filled_by: agent:agents-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring.py:1267
+        shows: Builder holds skills:edit (and runs:view for _editable), so the create is allowed.
+      - ref: backend/app/core/permissions.py:336
+        shows: Builder's role holds skills:edit at SHARED.

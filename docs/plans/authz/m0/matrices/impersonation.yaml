@@ -87,7 +87,7 @@ entries:
   - id: M-IMP-004
     principal: P-IMPERSONATED
     resource: P-VIEWER's active account
-    action: start a nested impersonation of P-VIEWER
+    action: start an impersonation of P-VIEWER on an impersonation token whose target is no app admin
     entry_point: POST /api/v1/admin/users/{user_id}/impersonate
     expected: authorization_error
     source:
@@ -95,10 +95,9 @@ entries:
       - plan §6 M0 characterization tests (impersonation)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-004]
-    note: 'Impersonation does not carry the administrator''s app admin flag: the request is the target''s.'
+    note: 'Relabelled (was "start a nested impersonation"): the request is refused by CurrentAppAdmin before start runs, so the nested-chain branch is not reached here; M-IMP-040 pins that branch. Impersonation does not carry the administrator''s app admin flag: the request is the target''s.'
     filled_by: agent:impersonation-matrix-filler
-    status: verified
-    verified_by: agent:impersonation-matrix-verifier
+    status: draft
     disagreements:
       - by: agent:impersonation-matrix-verifier
         field: source
@@ -854,3 +853,153 @@ entries:
         shows: The route needs CurrentAppAdmin.
       - ref: backend/app/api/deps.py:2151
         shows: is_app_admin is read from the target P-MEMBER, so the request is refused.
+  - id: M-IMP-040
+    principal: P-IMPERSONATED-APP-ADMIN
+    resource: "P-MEMBER's active account, on a token whose subject is P-APP-ADMIN-MEMBER (an app admin) impersonated by P-APP-ADMIN-NON-MEMBER"
+    action: "start a nested impersonation of P-MEMBER"
+    entry_point: POST /api/v1/admin/users/{user_id}/impersonate
+    expected: allowed
+    source:
+      - R-073
+      - R-414
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-040]
+    note: >-
+      The nested-chain branch of start: the request's user is P-APP-ADMIN-MEMBER (is_app_admin), so CurrentAppAdmin passes. The new session's act claim, response impersonated_by and row impersonator_user_id all name P-APP-ADMIN-NON-MEMBER, the chain's first human, not P-APP-ADMIN-MEMBER (asserted in the setup). The new principal P-IMPERSONATED-APP-ADMIN is P-APP-ADMIN-NON-MEMBER impersonating P-APP-ADMIN-MEMBER.
+    filled_by: agent:impersonation-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:2151
+        shows: "CurrentAppAdmin reads is_app_admin from the impersonated P-APP-ADMIN-MEMBER, which is true."
+      - ref: backend/app/services/impersonation.py:161
+        shows: "actor = current_impersonator() or admin.id: the chain keeps the first human."
+      - ref: backend/app/services/impersonation.py:167
+        shows: "The new token carries act = that human."
+      - ref: backend/app/services/impersonation.py:173
+        shows: "The new row holds the first human as impersonator_user_id."
+  - id: M-IMP-041
+    principal: P-MEMBER
+    resource: "P-MEMBER's sidebar invitations"
+    action: "read them"
+    entry_point: GET /api/v1/users/me/sidebar-promotions
+    expected: allowed
+    source:
+      - R-412
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-041]
+    note: >-
+      Control for M-IMP-036: the same read, on the account itself, is allowed; only the impersonation refuses it.
+    filled_by: agent:impersonation-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/console_experience.py:52
+        shows: "sidebar_promotions refuses only an inactive actor or a request with current_impersonator() set; neither holds here."
+  - id: M-IMP-042
+    principal: P-MEMBER
+    resource: "P-VIEWER's membership in org A"
+    action: "change P-VIEWER's role to builder"
+    entry_point: PATCH /api/v1/orgs/{org_id}/members/{target_user_id}
+    expected: authorization_error
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-042]
+    note: >-
+      Comparison for M-IMP-037: a plain P-MEMBER is refused the same way, so impersonation adds nothing to this refusal; it is the target's role (no roles:manage) that decides.
+    filled_by: agent:impersonation-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/members.py:92
+        shows: "The route requires roles:manage."
+      - ref: backend/app/core/permissions.py:421
+        shows: "Member holds no roles:manage."
+      - ref: backend/app/api/deps.py:1609
+        shows: "A missing permission is refused with AuthorizationError."
+  - id: M-IMP-043
+    principal: P-MEMBER
+    resource: "the deployment's user directory"
+    action: "list every account"
+    entry_point: GET /api/v1/admin/users
+    expected: authorization_error
+    source:
+      - R-073
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-043]
+    note: >-
+      Comparison for M-IMP-039: a plain P-MEMBER is refused the same way, so impersonation adds nothing to this refusal; the request is the target's and the target is no app admin.
+    filled_by: agent:impersonation-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/admin_users.py:33
+        shows: "The route needs CurrentAppAdmin."
+      - ref: backend/app/api/deps.py:2151
+        shows: "is_app_admin is false for P-MEMBER, so the request is refused."
+  - id: M-IMP-044
+    principal: P-IMPERSONATED
+    resource: "a signed token for P-MEMBER whose sid names a real impersonation row but whose act names another active app admin, P-APP-ADMIN-MEMBER"
+    action: "present the token"
+    entry_point: GET /api/v1/auth/me
+    expected: principal_revoked
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-044]
+    note: >-
+      Forged through create_access_token (the signing key is the premise: R-414 is the defence when a token is forged or carried onto another row). Only the row's impersonator check can refuse: the named actor is an active app admin.
+    filled_by: agent:impersonation-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/impersonation.py:266
+        shows: "The row names P-APP-ADMIN-NON-MEMBER, the claim names another account: refused with \"Impersonation has ended\"."
+  - id: M-IMP-045
+    principal: P-IMPERSONATED
+    resource: "a signed token with the sid, act and subject of a real impersonation row but not the token the row was issued with (a different expiry)"
+    action: "present the token"
+    entry_point: GET /api/v1/auth/me
+    expected: principal_revoked
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-045]
+    note: >-
+      The hash on the row is the only claim that differs, so deleting the compare_digest check would accept this token.
+    filled_by: agent:impersonation-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/impersonation.py:268
+        shows: "The row holds the hash of the token it was issued with; a different token is refused."
+  - id: M-IMP-046
+    principal: P-IMPERSONATED
+    resource: "a signed token for P-MEMBER with an act claim and no sid"
+    action: "present the token"
+    entry_point: GET /api/v1/auth/me
+    expected: principal_revoked
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-046]
+    note: >-
+      The shape of an impersonation token minted before impersonations were sessions.
+    filled_by: agent:impersonation-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/impersonation.py:259
+        shows: "An act token with no sid is refused: it could never be ended."
+  - id: M-IMP-047
+    principal: P-IMPERSONATED
+    resource: "a signed token whose sid names P-MEMBER's impersonation row but whose subject is P-VIEWER"
+    action: "present the token"
+    entry_point: GET /api/v1/auth/me
+    expected: principal_revoked
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-047]
+    note: >-
+      The row, actor and sid match; only the subject differs, so the row's user check alone refuses it.
+    filled_by: agent:impersonation-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/impersonation.py:267
+        shows: "The row's user_id must equal the token's subject."

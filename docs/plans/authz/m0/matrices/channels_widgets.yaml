@@ -4,6 +4,11 @@ meta:
   commit: ec18eab3cf
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
+  not_pinned:
+    - id: F-105
+      reason: "A docstring and a grep-pin test disagree about which constructors set subject_is_publisher_fallback (two named, four real). It has no allow or refuse answer: no principal, resource or action changes outcome, so there is nothing a case could assert about behaviour. The four setters are each exercised by their own area's cases."
+    - id: F-331
+      reason: "A serialization failure, not an authorization answer: AgentExposureService.update fails for every caller, admin included, when observation is set, so no principal changes the outcome. M-CHN-044 to M-CHN-047 pin the authorization around it by calling validate_configuration and writing the stored state through agent_exposure_repo.update."
 # Read README.md before adding a case.
 entries:
   - id: M-CHN-001
@@ -225,10 +230,9 @@ entries:
       - plan §3.3 key_scopes
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-010]
-    note: Refused at the route, before the grant or the key's scopes are read.
+    note: "Refused at the route, before the grant or the key's scopes are read: deps.py:631-632 refuses any organization key on a route not marked public_api or assistant, so neither the key's scopes nor the edit grant is what decides. Changed (filler-2): note extended with that cause; no change to expected."
     filled_by: agent:channels_widgets-matrix-filler
-    status: verified
-    verified_by: agent:channels_widgets-matrix-verifier
+    status: draft
     evidence:
       - ref: backend/app/api/deps.py:631
         shows: An organization key is accepted only on a route marked public or assistant.
@@ -905,3 +909,398 @@ entries:
         shows: An account that is not the caller's answers False.
       - ref: backend/app/api/routes/v1/me_channel_link.py:79
         shows: The route turns False into NotFoundError.
+  - id: M-CHN-037
+    principal: P-BUILDER
+    resource: "a Discord bot of org A with one role mapping"
+    action: "list its role mappings"
+    entry_point: DiscordRoleMappingService.list_mappings
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-317
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-037]
+    note: "The service is called directly, so the routes' channels:manage gate is not what refuses. M-CHN-038 is the allowed control."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/discord_role_mapping.py:133
+        shows: "list_mappings reads the bot through _bot first."
+      - ref: backend/app/services/discord_role_mapping.py:63
+        shows: "_bot refuses a caller without members:manage; a Builder holds no such permission."
+      - ref: backend/app/services/discord_role_mapping.py:64
+        shows: "The refusal is an AuthorizationError, raised before the bot is read."
+  - id: M-CHN-038
+    principal: P-ADMIN
+    resource: "a Discord bot of org A with one role mapping"
+    action: "list its role mappings"
+    entry_point: DiscordRoleMappingService.list_mappings
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-317
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-038]
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/discord_role_mapping.py:63
+        shows: "An Admin holds members:manage, so the check passes."
+      - ref: backend/app/services/discord_role_mapping.py:133
+        shows: "list_mappings then reads the bot and its mappings."
+  - id: M-CHN-039
+    principal: P-ADMIN
+    resource: "a Discord role mapping that admits with the role admin"
+    action: "delete it"
+    entry_point: DiscordRoleMappingService.delete
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-318
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-039]
+    note: "Refused by the ceiling (the message names a role the caller's own does not outrank), not by members:manage or roles:manage. M-CHN-040 and M-CHN-041 are the allowed controls."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/discord_role_mapping.py:272
+        shows: "delete applies _may_assign with removing=True to the mapping's role."
+      - ref: backend/app/services/discord_role_mapping.py:86
+        shows: "An Admin holds roles:manage, so this check passes and the next one decides."
+      - ref: backend/app/services/discord_role_mapping.py:88
+        shows: "admin is not in assignable_roles(admin): a role does not outrank its own level."
+      - ref: backend/app/core/permissions.py:513
+        shows: "assignable_roles keeps only roles the holder strictly exceeds."
+  - id: M-CHN-040
+    principal: P-ADMIN
+    resource: "a Discord role mapping that admits with the role member"
+    action: "delete it"
+    entry_point: DiscordRoleMappingService.delete
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-318
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-040]
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/discord_role_mapping.py:272
+        shows: "delete applies _may_assign to the mapping's role."
+      - ref: backend/app/services/discord_role_mapping.py:88
+        shows: "member is in assignable_roles(admin), so the Admin may remove it."
+      - ref: backend/app/core/permissions.py:513
+        shows: "An Admin strictly outranks member."
+  - id: M-CHN-041
+    principal: P-OWNER
+    resource: "a Discord role mapping that admits with the role admin"
+    action: "delete it"
+    entry_point: DiscordRoleMappingService.delete
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-318
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-041]
+    note: "Same mapping as M-CHN-039: only the caller's own role differs."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/discord_role_mapping.py:272
+        shows: "delete applies _may_assign to the mapping's role."
+      - ref: backend/app/services/discord_role_mapping.py:88
+        shows: "admin is in assignable_roles(owner); the Owner outranks it."
+      - ref: backend/app/core/permissions.py:513
+        shows: "An Owner strictly exceeds an Admin."
+  - id: M-CHN-042
+    principal: P-APP-ADMIN-MEMBER
+    resource: "a telephone call to P-OWNER's org-visible agent; the caller's app-admin flag is withdrawn mid-call"
+    action: "the call's next heartbeat (still_allowed)"
+    entry_point: still_allowed
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-049
+    pinned_as: suspicious
+    finding_ids:
+      - F-631
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-042]
+    note: "Asserts today's answer. M-CHN-043 is the console socket control, which does end the call."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/voice/session.py:154
+        shows: "is_app_admin is copied from the context the call was claimed with."
+      - ref: backend/app/services/voice/session.py:155
+        shows: "It is re-read only for a caller with an auth_token; a telephone call has none."
+      - ref: backend/app/services/telephony/runtime.py:700
+        shows: "The telephone call's VoiceCaller has auth_token=None."
+      - ref: backend/app/services/voice/session.py:198
+        shows: "A Viewer holds no agents:run, so only the stale flag lets the heartbeat pass."
+  - id: M-CHN-043
+    principal: P-APP-ADMIN-MEMBER
+    resource: "a console voice call to P-OWNER's org-visible agent; the caller's app-admin flag is withdrawn mid-call"
+    action: "the call's next heartbeat (still_allowed)"
+    entry_point: still_allowed
+    expected: principal_revoked
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-049
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-043]
+    note: "The same call as M-CHN-042 with a session token. The setup maps a None answer to principal_revoked (the call may not go on)."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/voice/session.py:155
+        shows: "A caller with an auth_token has the session re-read."
+      - ref: backend/app/services/voice/session.py:165
+        shows: "is_app_admin is replaced by the user's current flag."
+      - ref: backend/app/services/voice/session.py:198
+        shows: "Without the flag the Viewer holds no agents:run, so the heartbeat answers None and the call is cut."
+  - id: M-CHN-044
+    principal: P-APP-ADMIN-MEMBER
+    resource: "a channel binding of P-OWNER's org-visible agent to a Slack bot"
+    action: "validate switching automatic channel participation on (the first step of AgentExposureService.update)"
+    entry_point: observation.validate_configuration
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-034
+      - R-035
+    pinned_as: suspicious
+    finding_ids:
+      - F-206
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-044]
+    note: "Called directly because AgentExposureService.update cannot complete today: its audit details carry UUIDs (F-331). M-CHN-045 shows what happens to the stored account later; M-CHN-046 and M-CHN-047 are the controls."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/observation.py:84
+        shows: "validate_configuration asks ctx.has(CHANNELS_MANAGE) on the request context."
+      - ref: backend/app/core/permissions.py:748
+        shows: "An app admin's context holds every permission, whatever the role (viewer here)."
+      - ref: backend/app/services/agent_exposure.py:414
+        shows: "AgentExposureService.update calls validate_configuration, then stores the result."
+      - ref: backend/app/services/agent_exposure.py:416
+        shows: "The binding stores the app admin as the execution account (observation_user_id)."
+  - id: M-CHN-045
+    principal: P-APP-ADMIN-MEMBER
+    resource: "a binding that the app admin switched to automatic participation; a group message has fallen due"
+    action: "the worker's analysis of the channel window (analyze)"
+    entry_point: observation.analyze
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-034
+      - R-035
+    pinned_as: suspicious
+    finding_ids:
+      - F-206
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-045]
+    note: "The refusal comes before any model call, so nothing is reached. Same app admin as M-CHN-044. The stored state is written with the repository, as update would write it (see F-331); the refusal message is asserted."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/observation.py:235
+        shows: "_authority rebuilds the stored execution account with publisher_context."
+      - ref: backend/app/services/access.py:444
+        shows: "publisher_context takes the role from the membership and sets no is_app_admin."
+      - ref: backend/app/services/channels/observation.py:245
+        shows: "The rebuilt viewer holds no channels:manage, so the analysis is refused."
+      - ref: backend/app/services/agent_exposure.py:415
+        shows: "The binding still shows participation as enabled."
+  - id: M-CHN-046
+    principal: P-BUILDER
+    resource: "a channel binding of P-BUILDER's own agent to a Slack bot"
+    action: "validate switching automatic channel participation on (the first step of AgentExposureService.update)"
+    entry_point: observation.validate_configuration
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-034
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-046]
+    note: "The refusal message is asserted, so no other gate can stand in for the rule."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/observation.py:84
+        shows: "A Builder holds no channels:manage, and without the app-admin flag the check refuses."
+  - id: M-CHN-047
+    principal: P-ADMIN
+    resource: "a channel binding of P-OWNER's org-visible agent to a Slack bot"
+    action: "validate switching automatic channel participation on (the first step of AgentExposureService.update)"
+    entry_point: observation.validate_configuration
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-034
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-047]
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/observation.py:84
+        shows: "An Admin holds channels:manage, so the check passes."
+      - ref: backend/app/services/agent_exposure.py:416
+        shows: "The Admin would be stored as the execution account."
+  - id: M-CHN-048
+    principal: P-DEACTIVATED
+    resource: "P-BUILDER's private agent bound to a Slack bot; the chat account is linked to a deactivated member"
+    action: "a direct message to the bot"
+    entry_point: ChannelAgentRouter.answer_default
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-045
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-048]
+    note: "The link and the membership row outlive a deactivation. The chat account is linked to the P-DEACTIVATED seat (a member) before the case runs; see M-CHN-034 for a removed member."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:809
+        shows: "_membership_context reads the linked person's membership with member_repo.get_active."
+      - ref: backend/app/repositories/member.py:90
+        shows: "get_active joins the user and keeps only an active account."
+      - ref: backend/app/services/channels/mentions.py:820
+        shows: "With no member behind the sender and admit_unlinked false, the turn is refused (link first)."
+  - id: M-CHN-049
+    principal: P-CHANNEL-IDENTITY
+    resource: "an ordinary pending call on a run of P-OWNER in a Slack chat"
+    action: "press Approve on its prompt"
+    entry_point: ChannelPrompts.press
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-036
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-049]
+    note: "The chat is told NOT_YOURS (asserted), so no later refusal passes for this rule."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/prompts.py:746
+        shows: "Without approvals:decide the press goes on to the run's-person rule."
+      - ref: backend/app/services/approvals.py:103
+        shows: "The presser is not the run's person."
+      - ref: backend/app/services/channels/prompts.py:733
+        shows: "The press is answered with NOT_YOURS before ApprovalService.decide is called."
+  - id: M-CHN-050
+    principal: P-CHANNEL-IDENTITY
+    resource: "an ordinary pending call on P-MEMBER's own run in a Slack chat"
+    action: "press Approve on its prompt"
+    entry_point: ChannelPrompts.press
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-036
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-050]
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/prompts.py:746
+        shows: "A Member holds no approvals:decide."
+      - ref: backend/app/services/approvals.py:117
+        shows: "runs_as_its_person is false for a call that is not a platform call that always asks."
+      - ref: backend/app/services/channels/prompts.py:733
+        shows: "The run's own person is refused for an ordinary call."
+  - id: M-CHN-051
+    principal: P-CHANNEL-IDENTITY
+    resource: "a platform call that always asks, pending on P-MEMBER's own run in a Slack chat"
+    action: "press Approve on its prompt"
+    entry_point: ChannelPrompts.press
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-036
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-051]
+    note: "Same person and chat account as M-CHN-050; only the call differs."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/prompts.py:746
+        shows: "A Member holds no approvals:decide, so the run's-person rule decides."
+      - ref: backend/app/services/approvals.py:149
+        shows: "may_decide admits the run's own person on a platform call that always asks."
+      - ref: backend/app/services/approvals.py:128
+        shows: "answers_for: the same person, not a publisher fallback, not impersonated."
+  - id: M-CHN-052
+    principal: P-CHANNEL-IDENTITY-OWNER
+    resource: "an ordinary pending call on P-MEMBER's run in a Slack chat"
+    action: "press Approve on its prompt"
+    entry_point: ChannelPrompts.press
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-036
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-052]
+    note: "The chat account is linked to P-OWNER; new principal P-CHANNEL-IDENTITY-OWNER."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/prompts.py:746
+        shows: "An Owner holds approvals:decide, which passes at once."
+      - ref: backend/app/services/channels/prompts.py:732
+        shows: "_may_decide is true, so the decision is written and the run resumed."
+  - id: M-CHN-053
+    principal: P-OPERATOR
+    resource: "an ordinary call on P-MEMBER's run in a Slack chat, approved in the console by P-OPERATOR, who was demoted to member before the continuation ran"
+    action: "continue the run in the chat (continue_in_chat)"
+    entry_point: continuation.continue_in_chat
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-033
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-053]
+    note: "A refusal is a notice in the chat, not an exception (on_refusal returns_false): the setup reads the reason given to _refuse and reports it as authorization_error. M-CHN-054 is the control without the demotion."
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/continuation.py:136
+        shows: "The decider is rebuilt with decider_context at the time of the continuation, with the role they hold now."
+      - ref: backend/app/services/channels/continuation.py:179
+        shows: "Without approvals:decide and not past their own platform call, decider_cannot_decide is returned."
+      - ref: backend/app/services/channels/continuation.py:148
+        shows: "A refusal makes the continuation post the refused notice and not resume."
+  - id: M-CHN-054
+    principal: P-OPERATOR
+    resource: "an ordinary call on P-MEMBER's run in a Slack chat, approved in the console by P-OPERATOR"
+    action: "continue the run in the chat (continue_in_chat)"
+    entry_point: continuation.continue_in_chat
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-033
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-054]
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/continuation.py:179
+        shows: "An Operator holds approvals:decide, so the decider is not refused."
+      - ref: backend/app/services/channels/continuation.py:136
+        shows: "The decider is rebuilt fresh; the run resumes as them."
+  - id: M-CHN-055
+    principal: P-MEMBER
+    resource: "a platform call that always asks on P-MEMBER's own run in a Slack chat, approved in the console by P-MEMBER"
+    action: "continue the run in the chat (continue_in_chat)"
+    entry_point: continuation.continue_in_chat
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - R-033
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-055]
+    filled_by: agent:channels_widgets-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/continuation.py:179
+        shows: "A Member holds no approvals:decide; past_own_platform_call lets the run's person continue."
+      - ref: backend/app/services/approvals.py:179
+        shows: "past_own_platform_call: the run's person, and the park holds their platform call that always asks."

@@ -16,18 +16,36 @@ or a `/rag` route the role gate refuses before its handler runs.
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
 from typing import Literal
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import GrantLevel, Visibility
+from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
+from app.schemas.embedding_probe import NewEmbeddingProbeRequest
 from app.schemas.knowledge_base import KnowledgeBaseCreate
+from app.schemas.project import ProjectCreate
+from app.schemas.sync_source import SyncSourceCreate
+from app.services import embedding_probe
+from app.services import embedding_probe_call as probe_call
 from app.services.collection_access import CollectionAccessService
+from app.services.embedding_probe import EmbeddingProbeService
+from app.services.ingestion_config import IngestionConfig
 from app.services.knowledge_base import KnowledgeBaseService
+from app.services.project import ProjectService
+from app.services.rag import embedding_providers
+from app.services.rag.vectorstore import BaseVectorStore
+from app.services.sync_source import SyncSourceService
 from tests.integration import authz_matrix
+from tests.integration._keys import provider_key
 from tests.integration.authz_world import FILTERED_OUT, SEATS, Outcome, World, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -379,6 +397,223 @@ async def _(w: World) -> Outcome:
     ctx = await w.ctx("P-OWNER")
     data = KnowledgeBaseCreate(name="Deployment handbook", scope="app")
     return await outcome(lambda: KnowledgeBaseService(w.db).create(data, ctx=ctx))
+
+
+async def _connection(
+    w: World, *, keyed: bool, kind: ServiceConnectionKind = ServiceConnectionKind.EMBEDDING
+) -> ServiceConnection:
+    """An organization A service connection, carrying a Vault key or not."""
+    secret_id = await provider_key(w.db, w.org_a.id, purpose="openai_compatible") if keyed else None
+    row = ServiceConnection(
+        id=uuid.uuid4(),
+        organization_id=w.org_a.id,
+        kind=kind.value,
+        provider="openai_compatible",
+        name=f"Endpoint {uuid.uuid4().hex[:6]}",
+        base_url="https://embeddings.example/v1",
+        is_active=True,
+        requires_key=keyed,
+        secret_id=secret_id,
+    )
+    w.db.add(row)
+    await w.db.flush()
+    return row
+
+
+async def _import_snapshot(
+    w: World, principal: str, *, endpoint: ServiceConnection | None = None
+) -> Outcome:
+    """The portability import's clone, naming `endpoint` as its embedding connection."""
+    ctx = await w.ctx(principal)
+    return await outcome(
+        lambda: KnowledgeBaseService(w.db).create_portable_snapshot(
+            ctx=ctx,
+            name="Imported handbook",
+            description=None,
+            ingestion_config=IngestionConfig(),
+            embedding_model="historical-model",
+            embedding_provider="openai_compatible",
+            embedding_dim=1536,
+            embedding_secret_id=None,
+            embedding_endpoint_id=None if endpoint is None else endpoint.id,
+        ),
+        refused_by="connections:view",
+    )
+
+
+@case("M-KB-041")
+async def _(w: World) -> Outcome:
+    return await _import_snapshot(w, "P-MEMBER")
+
+
+@case("M-KB-042")
+async def _(w: World) -> Outcome:
+    return await _import_snapshot(w, "P-VIEWER")
+
+
+@case("M-KB-043")
+async def _(w: World) -> Outcome:
+    return await _import_snapshot(w, "P-MEMBER", endpoint=await _connection(w, keyed=True))
+
+
+@case("M-KB-044")
+async def _(w: World) -> Outcome:
+    return await _import_snapshot(w, "P-BUILDER", endpoint=await _connection(w, keyed=True))
+
+
+@case("M-KB-045")
+async def _(w: World) -> Outcome:
+    return await _import_snapshot(w, "P-MEMBER", endpoint=await _connection(w, keyed=False))
+
+
+ROUTER_URL = "https://router.example/api/v1"
+
+
+async def _create_on_custom_endpoint(w: World, principal: str) -> Outcome:
+    """Create a base that embeds through OpenRouter at a custom address.
+
+    The key is one the organization holds, stored with that address, so only the
+    permission to name an address stands between the caller and a row. The
+    endpoint's model listing is the one network call the create makes on this path;
+    it is replaced, and a case that reached the provider's own would fail on it.
+    """
+    secret_id = await provider_key(w.db, w.org_a.id, purpose="openrouter")
+    secret = await w.db.get(OrganizationSecret, secret_id)
+    assert secret is not None
+    secret.endpoints = [ROUTER_URL]
+    await w.db.flush()
+    data = KnowledgeBaseCreate(
+        name="Router handbook",
+        embedding_provider="openrouter",
+        embedding_model="text-embedding-3-small",
+        embedding_secret_id=secret_id,
+        embedding_base_url=ROUTER_URL,
+    )
+    ctx = await w.ctx(principal)
+    with patch.object(embedding_providers, "require_served_at", AsyncMock()):
+        return await outcome(lambda: KnowledgeBaseService(w.db).create(data, ctx=ctx))
+
+
+@case("M-KB-046")
+async def _(w: World) -> Outcome:
+    return await _create_on_custom_endpoint(w, "P-MEMBER")
+
+
+@case("M-KB-047")
+async def _(w: World) -> Outcome:
+    return await _create_on_custom_endpoint(w, "P-BUILDER")
+
+
+async def _test_new_collection(w: World, *, demoted: bool) -> Outcome:
+    """P-MEMBER starts the Test of a custom endpoint for a new collection.
+
+    The Test refreshes the member at the moment of the paid call, on a session of
+    its own that the rolled-back world cannot reach, so that session is the
+    world's. A call that got past the refresh would reach the provider; it is
+    replaced with a failure, and the vector it would return with a width.
+    """
+    endpoint = await _connection(w, keyed=False)
+    ctx = await w.ctx("P-MEMBER")
+    if demoted:
+        await w.set_role("P-MEMBER", OrgRoleName.VIEWER)
+
+    @asynccontextmanager
+    async def world_session() -> AsyncGenerator[AsyncSession]:
+        yield w.db
+
+    request = NewEmbeddingProbeRequest(
+        embedding_endpoint_id=endpoint.id, embedding_model="custom-embed"
+    )
+    probe = EmbeddingProbeService(w.db, store=MagicMock(spec=BaseVectorStore))
+    answer = AsyncMock(return_value=[0.1, 0.2, 0.3])
+    with (
+        patch.object(probe_call, "get_independent_db_context", world_session),
+        patch.object(embedding_probe, "embed_for_probe", answer),
+    ):
+        result = await outcome(lambda: probe.measure_new(ctx, request))
+    assert result == "authorization_error" or answer.await_count == 1
+    assert result != "authorization_error" or answer.await_count == 0
+    return result
+
+
+@case("M-KB-048")
+async def _(w: World) -> Outcome:
+    return await _test_new_collection(w, demoted=True)
+
+
+@case("M-KB-049")
+async def _(w: World) -> Outcome:
+    return await _test_new_collection(w, demoted=False)
+
+
+async def _project(w: World, owner: str) -> UUID:
+    ctx = await w.setup_ctx(owner)
+    project = await ProjectService(w.db).create(ctx, ProjectCreate(name="Tracked", backend="state"))
+    return project.id
+
+
+async def _tracking(w: World, principal: str, *, console: bool) -> Outcome:
+    """Ask for the project's tracker; a refusal must be the console-session one.
+
+    The project is P-MEMBER's own, so a credential that is refused is refused for
+    how it arrived and not for what it may see of the project.
+    """
+    project_id = await _project(w, "P-MEMBER")
+    path = f"/projects/{project_id}/tracking"
+
+    async def ask() -> object:
+        if principal == "P-IMPERSONATED":
+            response = await w.present(principal, await w.impersonate(), "GET", path)
+        else:
+            response = await w.call(principal, "GET", path)
+        assert console == ("own console session" not in response.text), response.text
+        return response
+
+    return await outcome(ask)
+
+
+@case("M-KB-050")
+async def _(w: World) -> Outcome:
+    return await _tracking(w, "P-MEMBER", console=True)
+
+
+@case("M-KB-051")
+async def _(w: World) -> Outcome:
+    return await _tracking(w, "P-KEY-FULL", console=False)
+
+
+@case("M-KB-052")
+async def _(w: World) -> Outcome:
+    return await _tracking(w, "P-IMPERSONATED", console=False)
+
+
+async def _unassigned_source(w: World, principal: str, *, base: KnowledgeBase | None) -> Outcome:
+    """Create a Google Drive source, with no collection unless `base` is given."""
+    ctx = await w.ctx(principal)
+    data = SyncSourceCreate(
+        name="Shared drive",
+        connector_type="gdrive",
+        collection_name=None if base is None else base.collection_name,
+        config={"folder_id": "1AbC_-def"},
+    )
+    return await outcome(
+        lambda: SyncSourceService(w.db).create_source(data, ctx=ctx, knowledge_base=base)
+    )
+
+
+@case("M-KB-053")
+async def _(w: World) -> Outcome:
+    return await _unassigned_source(w, "P-MEMBER", base=None)
+
+
+@case("M-KB-054")
+async def _(w: World) -> Outcome:
+    return await _unassigned_source(w, "P-BUILDER", base=None)
+
+
+@case("M-KB-055")
+async def _(w: World) -> Outcome:
+    return await _unassigned_source(w, "P-MEMBER", base=await _personal(w, "P-MEMBER"))
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

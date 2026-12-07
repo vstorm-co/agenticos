@@ -70,14 +70,46 @@ entries:
     description: "P-APP-ADMIN-MEMBER acting through their own API key"
     setup: "Key issued by the app admin member (Viewer role) through ApiKeyService.create; not an OAuth grant, so no deployment:admin"
     fixture: "authz_world.World.setup_ctx (P-APP-ADMIN-MEMBER's session context) + test_authz_matrix_api_keys._issue (ApiKeyService.create), presented over HTTP with authz_world.World.present"
+  - id: P-KEY-NARROW
+    description: "An API key P-ADMIN issues for only the scopes a case names"
+    setup: "Key issued by P-ADMIN (admin role, org A) through ApiKeyService.create with the scopes the case's resource names (for example agents:view, or members:manage only); its context comes from ApiKeyService.authenticate"
+    fixture: "tests/integration/test_authz_matrix_platform.py _narrow_key (ApiKeyService.create over P-ADMIN's session context + ApiKeyService.authenticate); presented over HTTP with authz_world.World.present, or its context handed to the service in the case"
+  - id: P-KEY-OPERATOR-NARROW
+    description: "P-OPERATOR acting through a key narrowed to tables:view and artifacts:view, without workflows:view"
+    setup: "API key issued by P-OPERATOR (tables:view, artifacts:view and workflows:view all at ALL) with scopes [tables:view, artifacts:view] only, so the key reads every table but views no workflow"
+    fixture: "tests/integration/test_authz_matrix_artifacts.py _narrow_key (ApiKeyService.create over World.setup_ctx('P-OPERATOR'), presented through World.present)"
   - id: P-KEY-INTERNAL
-    description: "The internal key an agent run uses for platform calls on P-MEMBER's behalf"
+    description: "The internal key an agent run uses for platform calls on a member's behalf: P-MEMBER unless the case names another seat (P-BUILDER or P-ADMIN in the evals matrix)"
     setup: "key_internal = true, source_run_id set, issued for P-MEMBER"
     fixture: "authz_world.World.run_key (ApiKeyService.issue_for_run over P-MEMBER's session context), presented as a Bearer key with authz_world.World.present: tests/integration/test_authz_matrix_api_keys.py, tests/integration/test_authz_matrix_approvals.py"
   - id: P-IMPERSONATED
-    description: "P-APP-ADMIN-NON-MEMBER impersonating P-MEMBER"
+    description: "P-APP-ADMIN-NON-MEMBER impersonating P-MEMBER, unless the case names another target (P-BUILDER or P-ADMIN in the evals and agents matrices)"
     setup: "Impersonation session; current_impersonator() returns the app admin"
     fixture: "authz_world.World.impersonate (ImpersonationService.start, admin P-APP-ADMIN-NON-MEMBER, target P-MEMBER) + World.present (the token through the real app with X-Organization-Id org A): tests/integration/test_authz_matrix_impersonation.py _as_impersonated/_impersonated_ctx, test_authz_matrix_api_keys.py and test_authz_matrix_approvals.py"
+  - id: P-IMPERSONATED-APP-ADMIN
+    description: "P-APP-ADMIN-NON-MEMBER impersonating P-APP-ADMIN-MEMBER (the first hop of a nested chain)"
+    setup: "Impersonation session; current_impersonator() returns P-APP-ADMIN-NON-MEMBER; the request's user is P-APP-ADMIN-MEMBER (viewer, is_app_admin)"
+    fixture: "authz_world.World.impersonate(target='P-APP-ADMIN-MEMBER') + World.present (the token through the real app, org A): tests/integration/test_authz_matrix_impersonation.py M-IMP-040"
+  - id: P-APP-ADMIN-BUILDER
+    description: "A Builder in org A who is also a deployment app admin: runs agents, holds no approvals:decide, but the app admin flag gives every permission on a request context"
+    setup: "OrganizationMember role builder plus users.is_app_admin true, a fresh org A account"
+    fixture: "tests/integration/test_authz_matrix_routines.py _app_admin_builder"
+  - id: P-KEY-CONSENT
+    description: "P-MEMBER acting through their own API key issued with personal:consent (plus agents:view, agents:run)"
+    setup: "ApiKeyService.create by P-MEMBER with scopes [personal:consent, agents:view, agents:run]; the context is ApiKeyService.authenticate(...).context"
+    fixture: "tests/integration/test_authz_matrix_routines.py _review_as_key"
+  - id: P-KEY-BUILDER
+    description: "P-BUILDER acting through their own API key, issued without personal:consent"
+    setup: "API key issued by P-BUILDER through ApiKeyService.create with scopes agents:view, agents:configuration and agents:publish; no personal:consent"
+    fixture: "authz_world.World.setup_ctx (P-BUILDER's session context) + ApiKeyService.create in test_authz_matrix_agents.py (M-AGT-050), presented over HTTP with authz_world.World.present"
+  - id: P-CHANNEL-IDENTITY-OWNER
+    description: "A chat-channel account linked to P-OWNER"
+    setup: "channel_identity_id set; linked to P-OWNER (holds approvals:decide)"
+    fixture: "tests/integration/test_authz_matrix_channels_widgets._linked(w, bot, 'P-OWNER') through ChannelLinkService; the press is handled by ChannelPrompts.press"
+  - id: P-KEY-OAUTH-SCOPED
+    description: "P-BUILDER acting through an OAuth access token (MCP surface) whose consented scopes the case narrows"
+    setup: "OAuth client and grant created with oauth_repo.create_client and create_grant, token minted by ApiKeyService.issue_for_grant for P-BUILDER with the scopes the case names; accepted on routes marked ASSISTANT"
+    fixture: "tests/integration/test_authz_matrix_evals.py _timeline: ApiKeyService.issue_for_grant, presented with authz_world.World.present (org=None)"
   - id: P-ROUTINE-CREATOR
     description: "A routine or trigger that fires with its creator's authority"
     setup: "Routine created through AgentTriggerService.create, by P-MEMBER unless the case's resource names another creator (e.g. P-APP-ADMIN-MEMBER); fired_as_creator = schedule or event"

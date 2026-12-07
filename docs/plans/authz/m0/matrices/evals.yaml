@@ -1,0 +1,983 @@
+# Read README.md before adding a case.
+meta:
+  kind: matrix
+  schema_version: 1
+  commit: ec18eab3cf
+  scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
+  prefix: EVL
+  not_pinned:
+    - id: R-409
+      reason: Not reachable today. The filter refuses a runs:view scope below ALL, but the role catalog only grants runs:view at ALL or not at all and a key scope never narrows a scope, so the only way below ALL is no runs:view, and every caller (knowledge_sources through ensure_current, and the _knowledge_sources callers after _inputs) refuses a caller without runs:view before the filter runs.
+    - id: R-222
+      reason: Not reachable today. The eval-answer filter applies to a datasets:view scope below ALL, but every role that holds runs:view (owner, admin, builder, operator) holds datasets:view at ALL, and every entry point of the skill session service (_shown_runs, the problems read) calls _require_runs_view first; a caller below ALL has no runs:view and is refused earlier.
+entries:
+  - id: M-EVL-001
+    principal: P-MEMBER
+    resource: org-visible published agent owned by P-OWNER
+    action: read the agent's authoring suggestions
+    entry_point: AuthoringService.for_agent
+    expected: authorization_error
+    source:
+      - R-096
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-001]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring.py:802
+        shows: for_agent calls _require_runs_view before resolving the agent.
+      - ref: backend/app/services/authoring.py:318
+        shows: Without runs:view the helper raises AuthorizationError; Member holds no runs:view.
+  - id: M-EVL-002
+    principal: P-BUILDER
+    resource: org-visible published agent owned by P-OWNER
+    action: read the agent's authoring suggestions
+    entry_point: AuthoringService.for_agent
+    expected: allowed
+    source:
+      - R-096
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-002]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring.py:318
+        shows: Builder holds runs:view, so the helper passes and the agent is read.
+  - id: M-EVL-003
+    principal: P-MEMBER
+    resource: org-visible published agent owned by P-OWNER
+    action: list the agent's eval runs
+    entry_point: EvalRunService.list_for_agent
+    expected: authorization_error
+    source:
+      - R-107
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-003]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_run.py:2308
+        shows: list_for_agent calls _require_runs_view first.
+      - ref: backend/app/services/eval_run.py:2286
+        shows: Without runs:view the read raises AuthorizationError.
+  - id: M-EVL-004
+    principal: P-OPERATOR
+    resource: org-visible published agent owned by P-OWNER
+    action: list the agent's eval runs
+    entry_point: EvalRunService.list_for_agent
+    expected: allowed
+    source:
+      - R-107
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-004]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_run.py:2286
+        shows: Operator holds runs:view, so the read goes on to the agent.
+  - id: M-EVL-005
+    principal: P-VIEWER
+    resource: org-visible published agent owned by P-OWNER
+    action: list the agent's eval suites
+    entry_point: EvalSuiteService.list_for_agent
+    expected: authorization_error
+    source:
+      - R-109
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-005]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_suite.py:394
+        shows: list_for_agent calls _require_runs_view first.
+      - ref: backend/app/services/eval_suite.py:603
+        shows: Without runs:view the call raises AuthorizationError.
+  - id: M-EVL-006
+    principal: P-BUILDER
+    resource: org-visible published agent owned by P-OWNER
+    action: list the agent's eval suites
+    entry_point: EvalSuiteService.list_for_agent
+    expected: allowed
+    source:
+      - R-109
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-006]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_suite.py:603
+        shows: Builder holds runs:view and agents:configuration at ALL, so the listing is answered.
+  - id: M-EVL-007
+    principal: P-MEMBER
+    resource: org-visible agent and dataset owned by P-OWNER; Member may run both
+    action: plan (estimate or start) an eval run
+    entry_point: EvalRunService.plan
+    expected: authorization_error
+    source:
+      - R-106
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-007]
+    note: Member holds agents:run and datasets:run on the org-visible rows, so runs:view is the only thing missing.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_run.py:755
+        shows: Without runs:view the plan is refused before any grant is read.
+  - id: M-EVL-008
+    principal: P-OPERATOR
+    resource: org-visible agent and dataset owned by P-OWNER
+    action: plan (estimate or start) an eval run
+    entry_point: EvalRunService.plan
+    expected: allowed
+    source:
+      - R-106
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-008]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_run.py:761
+        shows: Operator holds runs:view, agents:run and datasets:run, so the plan is built.
+  - id: M-EVL-009
+    principal: P-VIEWER
+    resource: a pending new-skill proposal of the authoring assistant (no skill yet), on an org-visible agent
+    action: read the dashboard's waiting suggestions
+    entry_point: AuthoringService.waiting
+    expected: filtered_out
+    source:
+      - R-097
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-009]
+    note: The viewer holds no skills:edit, so the proposed new skill is not counted; M-EVL-010 is the control that the row is counted for a skills:edit holder. A viewer has nothing the waiting listing could show, so no control row exists for the same principal.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring.py:816
+        shows: Skill files and the count of proposed new skills are read only with skills:edit.
+      - ref: backend/app/services/authoring.py:822
+        shows: count_pending_new_skills is inside that branch, with no per-file filter behind it.
+  - id: M-EVL-010
+    principal: P-BUILDER
+    resource: a pending new-skill proposal of the authoring assistant (no skill yet), on an org-visible agent
+    action: read the dashboard's waiting suggestions
+    entry_point: AuthoringService.waiting
+    expected: allowed
+    source:
+      - R-097
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-010]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring.py:816
+        shows: Builder holds skills:edit, so the proposed new skill is counted.
+  - id: M-EVL-011
+    principal: P-MEMBER
+    resource: improvement session on an agent P-BUILDER owns, dataset org-visible
+    action: read the session's frozen evidence
+    entry_point: EvidenceService.for_improvement
+    expected: authorization_error
+    source:
+      - R-099
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-011]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring_evidence.py:395
+        shows: Without runs:view the read raises AuthorizationError before the session is looked up.
+  - id: M-EVL-012
+    principal: P-BUILDER
+    resource: improvement session on an agent P-BUILDER owns, dataset org-visible
+    action: read the session's frozen evidence
+    entry_point: EvidenceService.for_improvement
+    expected: allowed
+    source:
+      - R-099
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-012]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring_evidence.py:405
+        shows: Builder passes runs:view and holds datasets:run on the dataset, so the pack is read.
+  - id: M-EVL-013
+    principal: P-DEMOTED-MIDRUN
+    resource: queued Improve request P-BUILDER started, then demoted to Viewer before the worker picked it up
+    action: the worker runs the queued authoring request
+    entry_point: AuthoringWorker.run
+    expected: authorization_error
+    source:
+      - R-101
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-013]
+    note: The request is failed with error code no_runs_view; the model-calling step (_improve_agent) is replaced, so nothing reaches a model.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring_worker.py:687
+        shows: A starter without runs:view now stops the request.
+      - ref: backend/app/services/authoring_worker.py:1707
+        shows: The context is job_context, read from the membership as it is when the job starts.
+  - id: M-EVL-014
+    principal: P-BUILDER
+    resource: queued Improve request P-BUILDER started, role unchanged
+    action: the worker runs the queued authoring request
+    entry_point: AuthoringWorker.run
+    expected: allowed
+    source:
+      - R-101
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-014]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/authoring_worker.py:687
+        shows: A starter who still holds runs:view passes and the request goes on to the improve step.
+  - id: M-EVL-015
+    principal: P-DEMOTED-MIDRUN
+    resource: queued eval run P-BUILDER started, then demoted to Member (keeps agents:run and datasets:run on org-visible rows)
+    action: the eval worker begins the queued run
+    entry_point: EvalRunWorker.run
+    expected: authorization_error
+    source:
+      - R-108
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-015]
+    note: The run is failed with 'may no longer run its agent or its dataset'; the model call is replaced by a script, so nothing reaches a model.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_run_worker.py:489
+        shows: runs:view is the first condition of _may_still_run and the demoted Member lacks it.
+      - ref: backend/app/services/eval_run_worker.py:421
+        shows: _begin ends the run as failed when _may_still_run is false.
+  - id: M-EVL-016
+    principal: P-BUILDER
+    resource: queued eval run P-BUILDER started, role unchanged
+    action: the eval worker begins the queued run
+    entry_point: EvalRunWorker.run
+    expected: allowed
+    source:
+      - R-108
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-016]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_run_worker.py:489
+        shows: Builder still holds runs:view, agents:run and datasets:run, so the run goes on and completes.
+  - id: M-EVL-017
+    principal: P-BUILDER
+    resource: P-BUILDER's own agent, org-visible dataset; save an eval suite on it
+    action: POST /agents/{id}/eval-suites signed in as themselves
+    entry_point: EvalSuiteService.create
+    expected: allowed
+    source:
+      - R-110
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-017]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_suite.py:617
+        shows: A signed-in person with no key and no impersonation passes the first condition.
+      - ref: backend/app/services/eval_suite.py:625
+        shows: Builder holds runs:view and edit and run access to their own agent.
+  - id: M-EVL-018
+    principal: P-KEY-INTERNAL
+    resource: P-BUILDER's own agent, org-visible dataset; the run key was lent by P-BUILDER
+    action: POST /agents/{id}/eval-suites
+    entry_point: EvalSuiteService.create
+    expected: authorization_error
+    source:
+      - R-110
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-018]
+    note: The key's issuer holds every other condition and the key holds all of the issuer's scopes; only the key itself is refused (an internal key is admitted on this ASSISTANT route).
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_suite.py:617
+        shows: A request authenticated by an API key is refused whatever its issuer holds.
+  - id: M-EVL-019
+    principal: P-IMPERSONATED
+    resource: P-BUILDER's own agent, org-visible dataset; the app admin impersonates P-BUILDER
+    action: POST /agents/{id}/eval-suites
+    entry_point: EvalSuiteService.create
+    expected: authorization_error
+    source:
+      - R-110
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-019]
+    note: The impersonated target is P-BUILDER, not the default P-MEMBER, who would lack runs:view anyway.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/eval_suite.py:617
+        shows: current_impersonator() is not None refuses the save.
+  - id: M-EVL-020
+    principal: P-ADMIN
+    resource: agent P-ADMIN owns with a staging environment; a suite P-ADMIN saved as the guard
+    action: PATCH /agents/{id}/environments/{id} setting guard_suite_ids
+    entry_point: AgentEnvironmentService.update
+    expected: allowed
+    source:
+      - R-418
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-020]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/promotion_gate.py:686
+        shows: A signed-in person holding promotions:override passes may_override.
+      - ref: backend/app/services/promotion_gate.py:293
+        shows: set_guards raises only when may_override is false.
+  - id: M-EVL-021
+    principal: P-BUILDER
+    resource: agent P-BUILDER owns with a staging environment; a suite P-ADMIN saved as the guard
+    action: PATCH /agents/{id}/environments/{id} setting guard_suite_ids
+    entry_point: AgentEnvironmentService.update
+    expected: authorization_error
+    source:
+      - R-418
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-021]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/promotion_gate.py:687
+        shows: Builder does not hold promotions:override, so may_override is false.
+  - id: M-EVL-022
+    principal: P-KEY-INTERNAL
+    resource: agent P-ADMIN owns with a staging environment; the run key was lent by P-ADMIN (holds promotions:override)
+    action: PATCH /agents/{id}/environments/{id} setting guard_suite_ids
+    entry_point: AgentEnvironmentService.update
+    expected: authorization_error
+    source:
+      - R-418
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-022]
+    note: Issuer P-ADMIN rather than the P-KEY-INTERNAL default P-MEMBER, so the permission is held and only the key refuses.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/promotion_gate.py:686
+        shows: A context with an API key is refused even when the key carries promotions:override.
+  - id: M-EVL-023
+    principal: P-IMPERSONATED
+    resource: agent P-ADMIN owns with a staging environment; the app admin impersonates P-ADMIN
+    action: PATCH /agents/{id}/environments/{id} setting guard_suite_ids
+    entry_point: AgentEnvironmentService.update
+    expected: authorization_error
+    source:
+      - R-418
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-023]
+    note: The impersonated target is P-ADMIN, who holds promotions:override.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/promotion_gate.py:687
+        shows: An impersonated request is refused even though the target holds promotions:override.
+  - id: M-EVL-024
+    principal: P-MEMBER
+    resource: a finished-improvement notification for P-MEMBER naming an org-visible dataset's criteria, beside a coarse one
+    action: list the notification inbox
+    entry_point: NotificationCenterService.list_inbox
+    expected: filtered_out
+    source:
+      - R-311
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-024]
+    note: The coarse notification of the same recipient is the control and is listed.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/criterion_access.py:20
+        shows: Without runs:view both sets come back empty, so the criterion notification fails its gate.
+      - ref: backend/app/services/notification_center.py:1372
+        shows: The inbox gate asks criterion_source_access for the dataset.
+  - id: M-EVL-025
+    principal: P-BUILDER
+    resource: a finished-improvement notification for P-BUILDER naming an org-visible dataset's criteria, beside a coarse one
+    action: list the notification inbox
+    entry_point: NotificationCenterService.list_inbox
+    expected: allowed
+    source:
+      - R-311
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-025]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/criterion_access.py:25
+        shows: Builder holds runs:view and datasets:view, so the dataset is readable and the row is listed.
+  - id: M-EVL-026
+    principal: P-MEMBER
+    resource: dataset P-MEMBER owns holding a proposal drafted from chats and one drafted from the agent
+    action: read the dataset (its waiting proposals)
+    entry_point: DatasetService.read
+    expected: filtered_out
+    source:
+      - R-312
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-026]
+    note: 'The proposal drafted from the agent''s instructions is the control: it is counted, the one from chats is not.'
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/dataset.py:201
+        shows: Without runs:view the conversation origin is hidden.
+      - ref: backend/app/services/dataset.py:398
+        shows: The origin is passed as without_origin to the proposal count.
+  - id: M-EVL-027
+    principal: P-BUILDER
+    resource: dataset P-BUILDER owns holding a proposal drafted from chats and one drafted from the agent
+    action: read the dataset (its waiting proposals)
+    entry_point: DatasetService.read
+    expected: allowed
+    source:
+      - R-312
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-027]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/dataset.py:201
+        shows: Builder holds runs:view, so nothing is hidden and both proposals are counted.
+  - id: M-EVL-028
+    principal: P-MEMBER
+    resource: org-visible dataset P-OWNER owns; Member may view and run it
+    action: read the dataset's run needs
+    entry_point: DatasetService.read
+    expected: allowed
+    source:
+      - R-313
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-028]
+    note: 'The read refuses nothing; the advisory is what is pinned: run_needs is exactly [''runs:view''].'
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/dataset.py:312
+        shows: Missing runs:view is reported in run_needs, not raised.
+  - id: M-EVL-029
+    principal: P-BUILDER
+    resource: org-visible dataset P-OWNER owns
+    action: read the dataset's run needs
+    entry_point: DatasetService.read
+    expected: allowed
+    source:
+      - R-313
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-029]
+    note: run_needs is empty for a caller who holds runs:view and datasets:run.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/dataset.py:312
+        shows: Builder holds runs:view and datasets:run, so nothing is reported.
+  - id: M-EVL-030
+    principal: P-MEMBER
+    resource: org-visible dataset P-OWNER owns, beside a dataset P-MEMBER owns as control
+    action: list datasets narrowed to editable
+    entry_point: DatasetService.list_readable
+    expected: filtered_out
+    source:
+      - R-406
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-030]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/dataset.py:523
+        shows: The edit scope is passed to the repository when editable is asked.
+      - ref: backend/app/repositories/_visibility.py:85
+        shows: reached_by_scope keeps only rows the OWN scope reaches, so P-OWNER's row is left out.
+  - id: M-EVL-031
+    principal: P-BUILDER
+    resource: org-visible dataset P-OWNER owns, beside a dataset P-BUILDER owns as control
+    action: list datasets narrowed to editable
+    entry_point: DatasetService.list_readable
+    expected: allowed
+    source:
+      - R-406
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-031]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/dataset.py:523
+        shows: Builder's SHARED edit scope reaches org-visible rows, so the dataset is listed.
+  - id: M-EVL-032
+    principal: P-VIEWER
+    resource: org-visible dataset P-OWNER owns, EDIT grant to P-VIEWER
+    action: create the dataset's own judge
+    entry_point: ScoringService.create_judge
+    expected: authorization_error
+    source:
+      - R-337
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-032]
+    note: The edit grant lets the viewer past the dataset check (datasets:edit resolves through the grant), so the missing agents:edit is the refusal. Roles that hold datasets:edit all hold agents:edit.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/scoring.py:431
+        shows: The dataset is read with datasets:edit first, which the grant satisfies.
+      - ref: backend/app/services/scoring.py:434
+        shows: Without agents:edit the call raises AuthorizationError.
+  - id: M-EVL-033
+    principal: P-BUILDER
+    resource: org-visible dataset P-OWNER owns, EDIT grant to P-BUILDER
+    action: create the dataset's own judge
+    entry_point: ScoringService.create_judge
+    expected: allowed
+    source:
+      - R-337
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-033]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/scoring.py:434
+        shows: Builder holds agents:edit, so the judge is created.
+  - id: M-EVL-034
+    principal: P-VIEWER
+    resource: org-visible skill P-OWNER owns, EDIT grant to P-VIEWER
+    action: create the skill's test questions
+    entry_point: SkillCheckService.create_test_set
+    expected: authorization_error
+    source:
+      - R-224
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-034]
+    note: The grant makes the skill editable for the viewer; datasets:edit is the only thing missing.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/skill_check.py:2623
+        shows: The skill must be editable first, which the grant satisfies.
+      - ref: backend/app/services/skill_check.py:2624
+        shows: Without datasets:edit the call raises AuthorizationError.
+  - id: M-EVL-035
+    principal: P-BUILDER
+    resource: org-visible skill P-OWNER owns, EDIT grant to P-BUILDER
+    action: create the skill's test questions
+    entry_point: SkillCheckService.create_test_set
+    expected: allowed
+    source:
+      - R-224
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-035]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/skill_check.py:2624
+        shows: Builder holds datasets:edit, so the dataset is created.
+  - id: M-EVL-036
+    principal: P-MEMBER
+    resource: improvement session on an agent P-MEMBER owns (started by P-BUILDER), dataset org-visible
+    action: read the session
+    entry_point: ImprovementPipelineService.read
+    expected: authorization_error
+    source:
+      - R-319
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-036]
+    note: The agent is the member's own, so agent access is not the refusal.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1097
+        shows: read calls _require_runs after the agent is resolved.
+      - ref: backend/app/services/improvement_pipeline.py:1152
+        shows: Without runs:view _require_runs raises AuthorizationError.
+  - id: M-EVL-037
+    principal: P-BUILDER
+    resource: improvement session on an agent P-BUILDER owns, dataset org-visible
+    action: read the session
+    entry_point: ImprovementPipelineService.read
+    expected: allowed
+    source:
+      - R-319
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-037]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1152
+        shows: Builder holds runs:view, so the session is read.
+  - id: M-EVL-038
+    principal: P-BUILDER
+    resource: improvement session on an agent P-BUILDER owns
+    action: read the session's can_restart flag (must be true)
+    entry_point: ImprovementPipelineService.read
+    expected: allowed
+    source:
+      - R-322
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-038]
+    note: The read refuses nothing; the flag is what is pinned. A holder of runs:view who may edit the agent gets can_restart true.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1803
+        shows: runs:view is held.
+      - ref: backend/app/services/improvement_pipeline.py:1804
+        shows: registry.may_edit holds for the agent's owner.
+  - id: M-EVL-039
+    principal: P-OPERATOR
+    resource: improvement session on an agent P-OPERATOR owns
+    action: read the session's can_restart flag (must be false)
+    entry_point: ImprovementPipelineService.read
+    expected: allowed
+    source:
+      - R-322
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-039]
+    note: Operator holds runs:view but not agents:edit, so the session reads and can_restart is false.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1804
+        shows: registry.may_edit is false for an Operator, who holds no agents:edit.
+  - id: M-EVL-040
+    principal: P-BUILDER
+    resource: open session P-OWNER started, on an agent P-BUILDER owns
+    action: stop the session
+    entry_point: ImprovementPipelineService.cancel
+    expected: authorization_error
+    source:
+      - R-320
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-040]
+    note: The builder may edit the agent and holds runs:view; not being the creator without org:settings is the refusal.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1549
+        shows: Anyone but the creator without org:settings gets AuthorizationError.
+  - id: M-EVL-041
+    principal: P-ADMIN
+    resource: open session P-BUILDER started, on an agent P-BUILDER owns
+    action: stop the session
+    entry_point: ImprovementPipelineService.cancel
+    expected: allowed
+    source:
+      - R-320
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-041]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1549
+        shows: Admin holds org:settings, so not being the creator is no refusal.
+  - id: M-EVL-042
+    principal: P-BUILDER
+    resource: open session P-BUILDER started, on their own agent
+    action: stop the session
+    entry_point: ImprovementPipelineService.cancel
+    expected: allowed
+    source:
+      - R-320
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-042]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1549
+        shows: The creator may stop their own session.
+  - id: M-EVL-043
+    principal: P-MEMBER
+    resource: open session P-MEMBER started, on their own agent
+    action: stop the session
+    entry_point: ImprovementPipelineService.cancel
+    expected: allowed
+    source:
+      - R-320
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-043]
+    note: Stopping succeeds and the answer is the status-only ImprovementStopRead, because Member holds no runs:view (asserted in the setup).
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1560
+        shows: Without runs:view the caller gets only id and status.
+  - id: M-EVL-044
+    principal: P-BUILDER
+    resource: open skill session P-OWNER started, on an org-visible skill
+    action: stop the session
+    entry_point: SkillImprovementService.cancel
+    expected: authorization_error
+    source:
+      - R-223
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-044]
+    note: Builder holds runs:view and skills:edit (SHARED reaches the org-visible skill); not being the creator without org:settings is the refusal.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/skill_improvement.py:3061
+        shows: _may_discard is the creator or org:settings.
+      - ref: backend/app/services/skill_improvement.py:1386
+        shows: cancel refuses when _may_discard is false.
+  - id: M-EVL-045
+    principal: P-ADMIN
+    resource: open skill session P-OWNER started, on an org-visible skill
+    action: stop the session
+    entry_point: SkillImprovementService.cancel
+    expected: allowed
+    source:
+      - R-223
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-045]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/skill_improvement.py:3061
+        shows: Admin holds org:settings.
+  - id: M-EVL-046
+    principal: P-BUILDER
+    resource: open skill session P-BUILDER started, on an org-visible skill
+    action: stop the session
+    entry_point: SkillImprovementService.cancel
+    expected: allowed
+    source:
+      - R-223
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-046]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/skill_improvement.py:3061
+        shows: The creator may stop their own session.
+  - id: M-EVL-047
+    principal: P-MEMBER
+    resource: eval run's score on a dataset P-MEMBER owns, answered by P-OWNER's private agent
+    action: record a verdict on the eval answer
+    entry_point: ScoringService.set_verdict
+    expected: authorization_error
+    source:
+      - R-410
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-047]
+    note: Member may edit their own dataset, so runs:view is the only condition they fail.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/scoring.py:1366
+        shows: set_verdict checks answer access after the dataset edit check.
+      - ref: backend/app/services/scoring.py:1274
+        shows: reads_runs is ctx.has(runs:view), false for Member.
+      - ref: backend/app/services/scoring.py:172
+        shows: shows() is false without runs:view.
+  - id: M-EVL-048
+    principal: P-BUILDER
+    resource: eval run's score on a dataset P-BUILDER owns, answered by P-OWNER's private agent
+    action: record a verdict on the eval answer
+    entry_point: ScoringService.set_verdict
+    expected: allowed
+    source:
+      - R-410
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-048]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/scoring.py:1274
+        shows: Builder holds runs:view and may view every agent, so the answer is readable and the verdict is recorded.
+  - id: M-EVL-049
+    principal: P-MEMBER
+    resource: pending change to an org-visible context file P-OWNER owns
+    action: read the proposal
+    entry_point: ContextProposalService.read
+    expected: authorization_error
+    source:
+      - R-212
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-049]
+    note: Member may view the file (context:view at SHARED), so runs:view is the refusal.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/context_proposal.py:285
+        shows: The file is reached with the given permission first.
+      - ref: backend/app/services/context_proposal.py:286
+        shows: A single proposal is refused without runs:view.
+  - id: M-EVL-050
+    principal: P-BUILDER
+    resource: pending change to an org-visible context file P-OWNER owns
+    action: read the proposal
+    entry_point: ContextProposalService.read
+    expected: allowed
+    source:
+      - R-212
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-050]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/context_proposal.py:286
+        shows: Builder holds runs:view, so the proposal is read.
+  - id: M-EVL-051
+    principal: P-OPERATOR
+    resource: pending change to a context file served by P-OWNER's agent and by P-OPERATOR's own agent
+    action: read the proposal's reach (the agents applying it goes live for)
+    entry_point: ContextProposalService.read
+    expected: filtered_out
+    source:
+      - R-335
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-051]
+    note: 'Pins the first half of the rule only: the reach lists just agents the reader may configure (Operator holds agents:configuration at OWN); P-OPERATOR''s own agent is the control. The other half (suite names only for runs:view) is unreachable, see meta.not_pinned.'
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/proposal_reach.py:123
+        shows: Agents are narrowed by accessible_ids with agents:configuration.
+  - id: M-EVL-052
+    principal: P-BUILDER
+    resource: pending change to a context file served by P-OWNER's agent and by P-BUILDER's own agent
+    action: read the proposal's reach
+    entry_point: ContextProposalService.read
+    expected: allowed
+    source:
+      - R-335
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-052]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/proposal_reach.py:123
+        shows: Builder holds agents:configuration at ALL, so both agents are named.
+  - id: M-EVL-053
+    principal: P-MEMBER
+    resource: org-visible knowledge base P-OWNER owns
+    action: list the knowledge base's gap topics
+    entry_point: KnowledgeGapService.list_for_knowledge_base
+    expected: authorization_error
+    source:
+      - R-230
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-053]
+    note: Member can read the knowledge base; the missing runs:view is the refusal. The route's gate (any scope) and the service's gate (scope ALL) coincide today, since a role holds runs:view at ALL or not at all.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_gaps.py:837
+        shows: The listing calls _require_runs_view first.
+      - ref: backend/app/services/knowledge_gaps.py:268
+        shows: A runs:view scope below ALL, here none, refuses.
+  - id: M-EVL-054
+    principal: P-BUILDER
+    resource: org-visible knowledge base P-OWNER owns
+    action: list the knowledge base's gap topics
+    entry_point: KnowledgeGapService.list_for_knowledge_base
+    expected: allowed
+    source:
+      - R-230
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-054]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_gaps.py:268
+        shows: Builder holds runs:view at ALL.
+  - id: M-EVL-055
+    principal: P-BUILDER
+    resource: knowledge base P-BUILDER owns (writable)
+    action: POST /knowledge-gaps/collections/{id}/classify in person
+    entry_point: KnowledgeGapService.classify
+    expected: allowed
+    source:
+      - R-231
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-055]
+    note: The classifier's readiness check is replaced; the job is only queued.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_gaps.py:1722
+        shows: A signed-in person who is not impersonated passes.
+  - id: M-EVL-056
+    principal: P-IMPERSONATED
+    resource: knowledge base P-BUILDER owns (writable); the app admin impersonates P-BUILDER
+    action: POST /knowledge-gaps/collections/{id}/classify
+    entry_point: KnowledgeGapService.classify
+    expected: authorization_error
+    source:
+      - R-231
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-056]
+    note: 'Pins the impersonation arm of the check only. Not pinned: the draft''s identical impersonation arm and the API-key arm of classify (the classify route is console-only, so a key is refused by the route before the service runs; the draft route admits keys and allows them).'
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_gaps.py:1722
+        shows: An impersonated request is refused for a check, whatever the role.
+  - id: M-EVL-057
+    principal: P-MEMBER
+    resource: 'coverage report of P-MEMBER''s agent over an org-visible dataset: one key a case names, one it does not'
+    action: read the report
+    entry_point: KeyCoverageService.get
+    expected: filtered_out
+    source:
+      - R-323
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-057]
+    note: The item whose key a case names is the control and is shown; the other is skipped.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/key_coverage.py:511
+        shows: Without runs:view readable is the labels of the caller's unmasked cases.
+      - ref: backend/app/services/key_coverage.py:520
+        shows: An item whose key is not a readable label is skipped.
+  - id: M-EVL-058
+    principal: P-BUILDER
+    resource: 'coverage report of P-BUILDER''s agent over an org-visible dataset: one key a case names, one it does not'
+    action: read the report
+    entry_point: KeyCoverageService.get
+    expected: allowed
+    source:
+      - R-323
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-058]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/key_coverage.py:511
+        shows: With runs:view readable is None and nothing is filtered.
+  - id: M-EVL-059
+    principal: P-KEY-OAUTH-SCOPED
+    resource: improvement session of P-BUILDER's agent that P-BUILDER stopped; read through an OAuth token holding agents:view, agents:configuration and runs:view only
+    action: GET /improvements/{id} (the timeline's actor names)
+    entry_point: ImprovementPipelineService.read_session
+    expected: filtered_out
+    source:
+      - R-321
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-059]
+    note: The event's actor_user_id is still shown; its actor_name is withheld without members:view, and M-EVL-060 is the control that the name is there for the same session with members:view.
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1351
+        shows: Without members:view no user is fetched, so actor names stay empty.
+  - id: M-EVL-060
+    principal: P-KEY-OAUTH-SCOPED
+    resource: the same session, read through an OAuth token that also holds members:view
+    action: GET /improvements/{id} (the timeline's actor names)
+    entry_point: ImprovementPipelineService.read_session
+    expected: allowed
+    source:
+      - R-321
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-060]
+    filled_by: agent:evals-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/improvement_pipeline.py:1351
+        shows: With members:view the actors are looked up and named.

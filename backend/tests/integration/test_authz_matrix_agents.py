@@ -13,17 +13,48 @@ far as `ChatAgentRunner.refuse_system_agent`, which it awaits before anything is
 written.
 """
 
-from collections.abc import Callable
-from uuid import UUID
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from unittest.mock import MagicMock, patch
+from uuid import UUID, uuid4
 
 import pytest
 
+from app.core.audit import current_impersonator, set_impersonator
+from app.core.permissions import AuthContext, Perm
+from app.core.security import verify_token
 from app.db.models.agent import AgentKind
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.authoring import (
+    HunkKind,
+    SpecProposalBatch,
+    SpecProposalHunk,
+)
+from app.db.models.conversation import Conversation
 from app.db.models.resource_grant import GrantLevel, Visibility
+from app.repositories import deployment_settings_repo
+from app.schemas.agent_trigger import TriggerCreate
+from app.schemas.api_key import ApiKeyCreate
+from app.schemas.authoring import HunkDecision
 from app.services.agent_chat import ChatAgentRunner
 from app.services.agent_registry import AgentRegistryService
+from app.services.agent_runner import AgentRunnerService, build_agent
+from app.services.agent_test_set import AgentTestSetService
+from app.services.agent_trigger import AgentTriggerService
+from app.services.api_key import ApiKeyService
+from app.services.assistant import AssistantService
+from app.services.authoring import AuthoringService
+from app.services.impersonation import ImpersonationService
+from app.services.rag.vectorstore import BaseVectorStore
 from tests.integration import authz_matrix
-from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
+from tests.integration.authz_world import (
+    FILTERED_OUT,
+    Outcome,
+    World,
+    outcome,
+    session_context,
+)
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -373,6 +404,375 @@ async def _(w: World) -> Outcome:
             user=user, organization_id=w.org_a.id, agent_id=agent.id
         )
     )
+
+
+async def _clone(w: World, principal: str, agent_id: UUID) -> Outcome:
+    ctx = await w.ctx(principal)
+    return await outcome(lambda: AgentRegistryService(w.db).clone(ctx, agent_id))
+
+
+async def _ceiling(w: World, principal: str) -> Outcome:
+    """Whether the agent count reaches `principal`, against the limit that always does.
+
+    The organization has a limit of five and holds one agent; `held` is the count
+    the rule withholds, `limit` and `at_limit` stay for everyone.
+    """
+    await deployment_settings_repo.upsert(w.db, update_data={"max_agents_per_organization": 5})
+    await w.agent("P-OWNER", ORG)
+    ctx = await w.ctx(principal)
+
+    async def forecast() -> object:
+        ceiling = await AgentRegistryService(w.db).ceiling(ctx)
+        assert (ceiling.limit, ceiling.at_limit) == (5, False), "the limit is for every caller"
+        return FILTERED_OUT if ceiling.held is None else ceiling
+
+    return await outcome(forecast)
+
+
+async def _own_trigger(w: World, creator: str, agent_id: UUID) -> AgentTrigger:
+    """A routine `creator` made on the agent, acting as them (the consent publish may withdraw)."""
+    ctx = await w.setup_ctx(creator)
+    trigger = await AgentTriggerService(w.db).create(
+        ctx,
+        agent_id,
+        TriggerCreate(prompt="Summarise the week", interval_seconds=3600, runs_as_creator=True),
+    )
+    assert trigger.runs_as_creator is True
+    return trigger
+
+
+async def _consent_after(
+    w: World, trigger: AgentTrigger, act: Callable[[], Awaitable[object]]
+) -> Outcome:
+    """Do `act` (a publish), then whether the routine still acts as its creator.
+
+    `allowed` is a consent that survived it, `filtered_out` one it withdrew.
+    """
+
+    async def acted() -> object:
+        await act()
+        await w.db.refresh(trigger)
+        return FILTERED_OUT if not trigger.runs_as_creator else trigger
+
+    return await outcome(acted)
+
+
+@case("M-AGT-044")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", PRIVATE)
+    await w.grant(AGENT, agent.id, "P-VIEWER", GrantLevel.EDIT)
+    return await _clone(w, "P-VIEWER", agent.id)
+
+
+@case("M-AGT-045")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-MEMBER", PRIVATE)
+    return await _clone(w, "P-MEMBER", agent.id)
+
+
+@case("M-AGT-046")
+async def _(w: World) -> Outcome:
+    return await _ceiling(w, "P-BUILDER")
+
+
+@case("M-AGT-047")
+async def _(w: World) -> Outcome:
+    return await _ceiling(w, "P-MEMBER")
+
+
+@case("M-AGT-048")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", ORG)
+    trigger = await _own_trigger(w, "P-BUILDER", agent.id)
+    ctx = await w.ctx("P-BUILDER")
+    return await _consent_after(
+        w, trigger, lambda: AgentRegistryService(w.db).publish(ctx, agent.id)
+    )
+
+
+@case("M-AGT-049")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    kept = await _own_trigger(w, "P-OWNER", agent.id)
+    theirs = await _own_trigger(w, "P-MEMBER", agent.id)
+    ctx = await w.ctx("P-OWNER")
+    answer = await _consent_after(
+        w, theirs, lambda: AgentRegistryService(w.db).publish(ctx, agent.id)
+    )
+    # The publisher's own routine, on the same agent and the same publish, keeps it.
+    await w.db.refresh(kept)
+    assert kept.runs_as_creator is True
+    return answer
+
+
+@case("M-AGT-050")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", ORG)
+    trigger = await _own_trigger(w, "P-BUILDER", agent.id)
+    # No personal:consent, as a key is issued without it unless asked for.
+    created = await ApiKeyService(w.db).create(
+        await w.setup_ctx("P-BUILDER"),
+        ApiKeyCreate(
+            name="publisher",
+            scopes=[Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.AGENTS_PUBLISH],
+        ),
+    )
+
+    async def publish() -> object:
+        response = await w.present(
+            "P-KEY-BUILDER", created.key, "POST", f"/agents/{agent.id}/publish", json={}, org=None
+        )
+        assert response.is_success, response.text
+        return response
+
+    return await _consent_after(w, trigger, publish)
+
+
+async def _granted_member_routine(w: World) -> tuple[UUID, AgentTrigger]:
+    """An org agent P-MEMBER may publish through an edit grant, with P-MEMBER's own routine on it."""
+    agent = await w.agent("P-OWNER", ORG)
+    await w.grant(AGENT, agent.id, "P-MEMBER", GrantLevel.EDIT)
+    return agent.id, await _own_trigger(w, "P-MEMBER", agent.id)
+
+
+@case("M-AGT-067")
+async def _(w: World) -> Outcome:
+    agent_id, trigger = await _granted_member_routine(w)
+    ctx = await w.ctx("P-MEMBER")
+    return await _consent_after(
+        w, trigger, lambda: AgentRegistryService(w.db).publish(ctx, agent_id)
+    )
+
+
+async def _impersonated_ctx(w: World) -> AuthContext:
+    """P-IMPERSONATED's context, with the impersonation bound as a request binds it.
+
+    The token's verification sets `current_impersonator()` for the rest of the
+    task, as `get_current_user` does for a request; the context itself is the
+    target's session context over their rows. The case ends it with `set_impersonator(None)`.
+    """
+    token = await w.impersonate()
+    payload = verify_token(token)
+    assert payload is not None
+    member = w.users["P-MEMBER"]
+    await ImpersonationService(w.db).verify(payload=payload, token=token, subject=str(member.id))
+    w.acted_as.add("P-IMPERSONATED")
+    assert current_impersonator() is not None
+    return await session_context(w.db, member, w.org_a)
+
+
+@case("M-AGT-051")
+async def _(w: World) -> Outcome:
+    agent_id, trigger = await _granted_member_routine(w)
+    ctx = await _impersonated_ctx(w)
+    try:
+        return await _consent_after(
+            w, trigger, lambda: AgentRegistryService(w.db).publish(ctx, agent_id)
+        )
+    finally:
+        set_impersonator(None)
+
+
+async def _conversation_environment(w: World, ctx: AuthContext, agent_id: UUID) -> Outcome:
+    """Prepare a web run in P-MEMBER's private conversation; whether it gets a browser and desktop.
+
+    As far as `AgentRunnerService.prepare`, which assembles the agent and opens
+    its row without calling a model; `build_agent` is only watched.
+    """
+    conversation = Conversation(
+        id=uuid4(), user_id=w.users["P-MEMBER"].id, organization_id=w.org_a.id, title="Chat"
+    )
+    w.db.add(conversation)
+    await w.db.flush()
+
+    async def prepared() -> object:
+        with patch("app.services.agent_runner.build_agent", wraps=build_agent) as build:
+            await AgentRunnerService(w.db).prepare(
+                ctx, agent_id, surface=RunSurface.WEB, conversation_id=conversation.id
+            )
+        resources = build.call_args_list[0].kwargs["resources"]
+        has = {"conversation_browser", "conversation_desktop"} <= set(resources)
+        return resources if has else FILTERED_OUT
+
+    return await outcome(prepared)
+
+
+@case("M-AGT-052")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-MEMBER", PRIVATE)
+    return await _conversation_environment(w, await w.ctx("P-MEMBER"), agent.id)
+
+
+@case("M-AGT-053")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-MEMBER", PRIVATE)
+    ctx = await _impersonated_ctx(w)
+    try:
+        return await _conversation_environment(w, ctx, agent.id)
+    finally:
+        set_impersonator(None)
+
+
+async def _test_set_estimate(w: World, principal: str, agent_id: UUID) -> Outcome:
+    ctx = await w.ctx(principal)
+    service = AgentTestSetService(w.db, vector_store=MagicMock(spec=BaseVectorStore))
+    return await outcome(lambda: service.estimate_bootstrap(ctx, agent_id))
+
+
+@case("M-AGT-054")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    return await _test_set_estimate(w, "P-VIEWER", agent.id)
+
+
+@case("M-AGT-055")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-MEMBER", PRIVATE)
+    return await _test_set_estimate(w, "P-MEMBER", agent.id)
+
+
+@case("M-AGT-056")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    ctx = await w.ctx("P-VIEWER")
+    service = AgentTestSetService(w.db, vector_store=MagicMock(spec=BaseVectorStore))
+    return await outcome(lambda: service.bootstrap_for_agent(ctx, agent.id))
+
+
+async def _approval_count(w: World, principal: str) -> Outcome:
+    """The pending approvals the bubble counts for `principal`, with one waiting in the organization."""
+    await w.parked("P-MEMBER", "ordinary")
+    ctx = await w.ctx(principal)
+
+    async def counted() -> object:
+        signals = await AssistantService(w.db).signals(ctx)
+        return signals if signals.pending_approvals else FILTERED_OUT
+
+    return await outcome(counted)
+
+
+async def _failed_run(w: World, principal: str) -> Outcome:
+    """Whether `principal`'s own recent failed run is reported to them."""
+    agent = await w.agent("P-OWNER", ORG)
+    w.db.add(
+        AgentRun(
+            id=uuid4(),
+            organization_id=w.org_a.id,
+            agent_id=agent.id,
+            agent_version_id=agent.current_version_id,
+            user_id=w.users[principal].id,
+            status=RunStatus.FAILED.value,
+            surface=RunSurface.WEB.value,
+            started_at=datetime.now(UTC),
+        )
+    )
+    await w.db.flush()
+    ctx = await w.ctx(principal)
+
+    async def reported() -> object:
+        signals = await AssistantService(w.db).signals(ctx)
+        return signals if signals.failed_run_id is not None else FILTERED_OUT
+
+    return await outcome(reported)
+
+
+async def _has_agents(w: World, principal: str, *, visible: bool) -> Outcome:
+    if visible:
+        await w.agent("P-OWNER", ORG)
+    else:
+        await w.agent("P-OWNER", PRIVATE)
+    ctx = await w.ctx(principal)
+
+    async def said() -> object:
+        signals = await AssistantService(w.db).signals(ctx)
+        return signals if signals.has_agents else FILTERED_OUT
+
+    return await outcome(said)
+
+
+@case("M-AGT-057")
+async def _(w: World) -> Outcome:
+    return await _approval_count(w, "P-OPERATOR")
+
+
+@case("M-AGT-058")
+async def _(w: World) -> Outcome:
+    return await _approval_count(w, "P-MEMBER")
+
+
+@case("M-AGT-059")
+async def _(w: World) -> Outcome:
+    return await _failed_run(w, "P-OPERATOR")
+
+
+@case("M-AGT-060")
+async def _(w: World) -> Outcome:
+    return await _failed_run(w, "P-VIEWER")
+
+
+@case("M-AGT-061")
+async def _(w: World) -> Outcome:
+    return await _has_agents(w, "P-VIEWER", visible=True)
+
+
+@case("M-AGT-062")
+async def _(w: World) -> Outcome:
+    return await _has_agents(w, "P-VIEWER", visible=False)
+
+
+async def _refresh_assistant(w: World, principal: str) -> Outcome:
+    ctx = await w.ctx(principal)
+    return await outcome(lambda: AssistantService(w.db).refresh(ctx, dry_run=True))
+
+
+@case("M-AGT-063")
+async def _(w: World) -> Outcome:
+    return await _refresh_assistant(w, "P-ADMIN")
+
+
+@case("M-AGT-064")
+async def _(w: World) -> Outcome:
+    return await _refresh_assistant(w, "P-BUILDER")
+
+
+async def _accept_new_skill(w: World, owner: str, principal: str, *, grant: bool) -> Outcome:
+    """`principal` accepts a suggestion to create a skill on `owner`'s agent."""
+    agent = await w.agent(owner, PRIVATE)
+    if grant:
+        await w.grant(AGENT, agent.id, principal, GrantLevel.EDIT)
+    batch = SpecProposalBatch(
+        organization_id=w.org_a.id, agent_id=agent.id, source_started_at=datetime.now(UTC)
+    )
+    w.db.add(batch)
+    await w.db.flush()
+    hunk = SpecProposalHunk(
+        organization_id=w.org_a.id,
+        batch_id=batch.id,
+        position=0,
+        kind=HunkKind.CREATE_SKILL.value,
+        origin="improve",
+        new_value={
+            "name": f"refund-policy-{uuid4().hex[:6]}",
+            "description": "How refunds are answered",
+            "content": "Refund within 30 days.",
+        },
+    )
+    w.db.add(hunk)
+    await w.db.flush()
+    ctx = await w.ctx(principal)
+    return await outcome(
+        lambda: AuthoringService(w.db).decide(ctx, agent.id, hunk.id, HunkDecision(action="accept"))
+    )
+
+
+@case("M-AGT-065")
+async def _(w: World) -> Outcome:
+    return await _accept_new_skill(w, "P-OWNER", "P-OPERATOR", grant=True)
+
+
+@case("M-AGT-066")
+async def _(w: World) -> Outcome:
+    return await _accept_new_skill(w, "P-BUILDER", "P-BUILDER", grant=False)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

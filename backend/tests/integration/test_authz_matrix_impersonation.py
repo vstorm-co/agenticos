@@ -21,15 +21,16 @@ probes it.
 
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 
 from app.core.permissions import AuthContext, Perm
-from app.core.security import verify_token
+from app.core.security import create_access_token, verify_token
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.resource_grant import Visibility
+from app.repositories import session_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
 from app.services.impersonation import ImpersonationService
@@ -42,6 +43,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 ADMIN = "P-APP-ADMIN-NON-MEMBER"
 TARGET = "P-MEMBER"
 IMPERSONATED = "P-IMPERSONATED"
+NESTED = "P-IMPERSONATED-APP-ADMIN"
 ORG = Visibility.ORG
 
 MATRIX = authz_matrix.load("impersonation")
@@ -123,6 +125,32 @@ async def _(w: World) -> Outcome:
     return await outcome(
         lambda: _as_impersonated(w, "POST", f"/admin/users/{viewer.id}/impersonate")
     )
+
+
+@case("M-IMP-040")
+async def _(w: World) -> Outcome:
+    chain_token = await w.impersonate(target="P-APP-ADMIN-MEMBER")
+    member = w.users[TARGET]
+
+    async def nested() -> httpx.Response:
+        response = await w.present(
+            NESTED, chain_token, "POST", f"/admin/users/{member.id}/impersonate"
+        )
+        if response.is_success:
+            body = response.json()
+            first_human = str(w.users[ADMIN].id)
+            # The chain keeps naming the human who started it, not the app admin one hop up.
+            assert body["impersonated_by"] == first_human
+            assert body["impersonated_user_id"] == str(member.id)
+            claims = verify_token(body["access_token"])
+            assert claims is not None
+            assert claims["act"] == first_human
+            row = await session_repo.get_by_id(w.db, uuid.UUID(body["session_id"]))
+            assert row is not None
+            assert row.impersonator_user_id == w.users[ADMIN].id
+        return response
+
+    return await outcome(nested)
 
 
 @case("M-IMP-005")
@@ -331,6 +359,11 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: _as_impersonated(w, "GET", "/users/me/sidebar-promotions"))
 
 
+@case("M-IMP-041")
+async def _(w: World) -> Outcome:
+    return await outcome(lambda: w.call(TARGET, "GET", "/users/me/sidebar-promotions"))
+
+
 @case("M-IMP-037")
 async def _(w: World) -> Outcome:
     viewer = w.users["P-VIEWER"]
@@ -346,6 +379,69 @@ async def _(w: World) -> Outcome:
 @case("M-IMP-039")
 async def _(w: World) -> Outcome:
     return await outcome(lambda: _as_impersonated(w, "GET", "/admin/users"))
+
+
+@case("M-IMP-042")
+async def _(w: World) -> Outcome:
+    viewer = w.users["P-VIEWER"]
+    path = f"/orgs/{w.org_a.id}/members/{viewer.id}"
+    return await outcome(lambda: w.call(TARGET, "PATCH", path, json={"role": "builder"}))
+
+
+@case("M-IMP-043")
+async def _(w: World) -> Outcome:
+    return await outcome(lambda: w.call(TARGET, "GET", "/admin/users"))
+
+
+async def _forged(w: World, *, act: str | None, sid: bool, expires: timedelta | None) -> str:
+    """A signed access token for P-MEMBER that claims an impersonation the world never opened.
+
+    Its `sid` is a real impersonation row (the one `World.impersonate` opens for
+    P-APP-ADMIN-NON-MEMBER and P-MEMBER) unless `sid` is false; `act` and the
+    expiry decide which one claim differs from the row's own token.
+    """
+    token = await w.impersonate()
+    payload = verify_token(token)
+    assert payload is not None
+    return create_access_token(
+        str(w.users[TARGET].id),
+        expires,
+        act=act,
+        sid=payload["sid"] if sid else None,
+    )
+
+
+@case("M-IMP-044")
+async def _(w: World) -> Outcome:
+    # Another app admin named as the actor: active, an app admin, so only the
+    # row's own impersonator check can refuse.
+    forged = await _forged(w, act=str(w.users["P-APP-ADMIN-MEMBER"].id), sid=True, expires=None)
+    return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=forged))
+
+
+@case("M-IMP-045")
+async def _(w: World) -> Outcome:
+    # Every claim the row holds, but a different expiry: a different token.
+    forged = await _forged(w, act=str(w.users[ADMIN].id), sid=True, expires=timedelta(minutes=5))
+    return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=forged))
+
+
+@case("M-IMP-046")
+async def _(w: World) -> Outcome:
+    forged = await _forged(w, act=str(w.users[ADMIN].id), sid=False, expires=None)
+    return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=forged))
+
+
+@case("M-IMP-047")
+async def _(w: World) -> Outcome:
+    # The row names P-MEMBER; the token's subject is P-VIEWER.
+    token = await w.impersonate()
+    payload = verify_token(token)
+    assert payload is not None
+    forged = create_access_token(
+        str(w.users["P-VIEWER"].id), act=str(w.users[ADMIN].id), sid=payload["sid"]
+    )
+    return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=forged))
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

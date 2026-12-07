@@ -939,3 +939,305 @@ entries:
         shows: create checks the scope permission before anything else.
       - ref: backend/app/services/knowledge_base.py:1505
         shows: Creating an app-scoped base without the app admin flag raises AuthorizationError.
+  - id: M-KB-041
+    principal: P-MEMBER
+    resource: a portable import of a knowledge base, naming no connection
+    action: import the knowledge base as a private clone
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: allowed
+    source:
+      - R-208
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-041]
+    note: >-
+      The pair of M-KB-042: a Member holds collections:edit and the clone is created, without a provider call.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:692
+        shows: The import needs collections:edit on the request context, which a Viewer lacks.
+      - ref: backend/app/services/knowledge_base.py:694
+        shows: The scope check that follows would admit a personal base, so the Viewer's refusal is this rule's.
+  - id: M-KB-042
+    principal: P-VIEWER
+    resource: a portable import of a knowledge base, naming no connection
+    action: import the knowledge base as a private clone
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: authorization_error
+    source:
+      - R-208
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-042]
+    note: >-
+      The portability routes are gated on agents:edit or workflows:create; the service adds collections:edit on top, which a Viewer lacks.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:692
+        shows: The import needs collections:edit on the request context, which a Viewer lacks.
+      - ref: backend/app/services/knowledge_base.py:694
+        shows: The scope check that follows would admit a personal base, so the Viewer's refusal is this rule's.
+  - id: M-KB-043
+    principal: P-MEMBER
+    resource: portable import naming a keyed embedding connection of org A
+    action: name the connection on the imported base
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: invalid_input
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-043]
+    note: >-
+      A Member holds collections:edit but not connections:view. refused_by is the permission named in the message.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: A keyed embedding connection is refused without connections:view.
+      - ref: backend/app/services/knowledge_base.py:717
+        shows: The refusal is a BadRequestError naming connections:view, not a 403.
+  - id: M-KB-044
+    principal: P-BUILDER
+    resource: portable import naming a keyed embedding connection of org A
+    action: name the connection on the imported base
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-044]
+    note: >-
+      The pair of M-KB-043: a Builder holds both collections:edit and connections:view.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: A keyed embedding connection is refused without connections:view.
+      - ref: backend/app/services/knowledge_base.py:717
+        shows: The refusal is a BadRequestError naming connections:view, not a 403.
+  - id: M-KB-045
+    principal: P-MEMBER
+    resource: portable import naming a keyless embedding connection of org A
+    action: name the connection on the imported base
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-045]
+    note: >-
+      The control of M-KB-043: the same Member and import with a connection that carries no Vault key is created, so the refusal is about the key.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: A keyed embedding connection is refused without connections:view.
+      - ref: backend/app/services/knowledge_base.py:717
+        shows: The refusal is a BadRequestError naming connections:view, not a 403.
+  - id: M-KB-046
+    principal: P-MEMBER
+    resource: new personal OpenRouter base with a custom base URL and an org key stored for that URL
+    action: create the knowledge base
+    entry_point: KnowledgeBaseService.create
+    expected: authorization_error
+    source:
+      - R-210
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-046]
+    note: >-
+      A Member holds collections:edit but not connections:manage. The endpoint's model listing is replaced in the setup; the key is stored with the URL, so no other check refuses.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:978
+        shows: A custom embedding base URL needs connections:manage.
+      - ref: backend/app/services/knowledge_base.py:850
+        shows: The model listing of the custom endpoint is the first call after the check; a case that skips the check reaches it.
+  - id: M-KB-047
+    principal: P-BUILDER
+    resource: new personal OpenRouter base with a custom base URL and an org key stored for that URL
+    action: create the knowledge base
+    entry_point: KnowledgeBaseService.create
+    expected: allowed
+    source:
+      - R-210
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-047]
+    note: >-
+      The pair of M-KB-046: a Builder holds connections:manage. The endpoint's model listing is replaced in the setup.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:978
+        shows: A custom embedding base URL needs connections:manage.
+      - ref: backend/app/services/knowledge_base.py:850
+        shows: The model listing of the custom endpoint is the first call after the check; a case that skips the check reaches it.
+  - id: M-KB-048
+    principal: P-MEMBER
+    resource: embedding Test of a keyless custom connection for a new collection, the member demoted to Viewer after the request was admitted
+    action: run the Test
+    entry_point: EmbeddingProbeService.measure_new
+    expected: authorization_error
+    source:
+      - R-213
+      - R-214
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-048]
+    note: >-
+      The context is built while the person is a Member, then P-OWNER demotes them; the refresh at call time sees Viewer. The provider call is replaced and must not be reached. The probe session is the world's, because the real one cannot see the rolled-back rows.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/embedding_probe.py:184
+        shows: At call time the refreshed context must still hold collections:edit.
+      - ref: backend/app/services/embedding_probe_call.py:87
+        shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
+      - ref: backend/app/services/embedding_probe_call.py:61
+        shows: The refreshed context takes the role from the current membership.
+  - id: M-KB-049
+    principal: P-MEMBER
+    resource: embedding Test of a keyless custom connection for a new collection, the member unchanged
+    action: run the Test
+    entry_point: EmbeddingProbeService.measure_new
+    expected: allowed
+    source:
+      - R-213
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-049]
+    note: >-
+      The pair of M-KB-048: with the role unchanged the Test reaches the (replaced) provider call once.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/embedding_probe.py:184
+        shows: At call time the refreshed context must still hold collections:edit.
+      - ref: backend/app/services/embedding_probe_call.py:87
+        shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
+      - ref: backend/app/services/embedding_probe_call.py:61
+        shows: The refreshed context takes the role from the current membership.
+  - id: M-KB-050
+    principal: P-MEMBER
+    resource: project owned by P-MEMBER, no tracker
+    action: read the project's tracker from the console session
+    entry_point: GET /projects/{id}/tracking
+    expected: allowed
+    source:
+      - R-215
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-050]
+    note: >-
+      The control: the owner's own session is answered (no tracker).
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/project_tracking.py:155
+        shows: get refuses non-console credentials before it reads the project.
+      - ref: backend/app/services/project_tracking.py:84
+        shows: A request through an API key is refused.
+      - ref: backend/app/services/project_tracking.py:88
+        shows: An impersonated request is refused.
+      - ref: backend/app/api/routes/v1/projects.py:263
+        shows: The route hands the context to ProjectTrackingService.get.
+  - id: M-KB-051
+    principal: P-KEY-FULL
+    resource: project owned by P-MEMBER, no tracker
+    action: read the project's tracker through the owner's full-access API key
+    entry_point: GET /projects/{id}/tracking
+    expected: authorization_error
+    source:
+      - R-215
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-051]
+    note: >-
+      The key's issuer owns the project and the key holds projects:use. The setup asserts the answer is the console-session refusal.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/project_tracking.py:155
+        shows: get refuses non-console credentials before it reads the project.
+      - ref: backend/app/services/project_tracking.py:84
+        shows: A request through an API key is refused.
+      - ref: backend/app/services/project_tracking.py:88
+        shows: An impersonated request is refused.
+      - ref: backend/app/api/routes/v1/projects.py:263
+        shows: The route hands the context to ProjectTrackingService.get.
+  - id: M-KB-052
+    principal: P-IMPERSONATED
+    resource: project owned by P-MEMBER, no tracker
+    action: read the project's tracker while impersonating the owner
+    entry_point: GET /projects/{id}/tracking
+    expected: authorization_error
+    source:
+      - R-215
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-052]
+    note: >-
+      The impersonated owner owns the project. The setup asserts the answer is the console-session refusal.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/project_tracking.py:155
+        shows: get refuses non-console credentials before it reads the project.
+      - ref: backend/app/services/project_tracking.py:84
+        shows: A request through an API key is refused.
+      - ref: backend/app/services/project_tracking.py:88
+        shows: An impersonated request is refused.
+      - ref: backend/app/api/routes/v1/projects.py:263
+        shows: The route hands the context to ProjectTrackingService.get.
+  - id: M-KB-053
+    principal: P-MEMBER
+    resource: new Google Drive sync source naming no collection (a connection template)
+    action: create the source
+    entry_point: SyncSourceService.create_source
+    expected: authorization_error
+    source:
+      - R-339
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-053]
+    note: >-
+      A Member lacks connections:manage.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/sync_source.py:301
+        shows: Creating a source with no collection needs connections:manage.
+      - ref: backend/app/services/sync_source.py:317
+        shows: A source bound to a collection goes on to the collection's own check instead.
+  - id: M-KB-054
+    principal: P-BUILDER
+    resource: new Google Drive sync source naming no collection (a connection template)
+    action: create the source
+    entry_point: SyncSourceService.create_source
+    expected: allowed
+    source:
+      - R-339
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-054]
+    note: >-
+      The pair of M-KB-053: a Builder holds connections:manage.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/sync_source.py:301
+        shows: Creating a source with no collection needs connections:manage.
+      - ref: backend/app/services/sync_source.py:317
+        shows: A source bound to a collection goes on to the collection's own check instead.
+  - id: M-KB-055
+    principal: P-MEMBER
+    resource: new Google Drive sync source bound to the member's own personal base
+    action: create the source
+    entry_point: SyncSourceService.create_source
+    expected: allowed
+    source:
+      - R-339
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-055]
+    note: >-
+      The control of M-KB-053: the same Member may create a source that names a collection they own; the template rule applies to unassigned sources only.
+    filled_by: agent:knowledge_bases-matrix-filler-2
+    status: draft
+    evidence:
+      - ref: backend/app/services/sync_source.py:301
+        shows: Creating a source with no collection needs connections:manage.
+      - ref: backend/app/services/sync_source.py:317
+        shows: A source bound to a collection goes on to the collection's own check instead.
