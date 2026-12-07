@@ -6797,6 +6797,10 @@
         "title": "Einen Blick wert",
         "body": "Aufräumen zählt die Routinen, deren Ergebnisse niemand liest, die lange pausieren oder öfter laufen, als jemand braucht. Prüfen zeigt sie; nichts ändert sich, bis du handelst."
       },
+      "knowledge-review-banner": {
+        "title": "Einen Blick wert",
+        "body": "Aufräumen zählt die Wissensdatenbanken, die niemand durchsucht oder die öfter synchronisieren, als jemand braucht. Prüfen zeigt sie; nichts ändert sich, bis du handelst."
+      },
       "agent-archive-stops": {
         "title": "Was das Archivieren ausgeschaltet hat",
         "body": "Nach einer Wiederherstellung stehen hier die Routinen, Beobachtungen, Suiten, Kanäle und Embeds, die das Archivieren gestoppt hat. Schalten Sie wieder ein, was noch gebraucht wird."
@@ -7644,10 +7648,12 @@
       "archivedTitle": "Diese Wissensdatenbank ist archiviert",
       "archivedDescription": "Sie ist schreibgeschützt, ihre geplanten Syncs laufen nicht und Agents durchsuchen sie nicht. Stellen Sie sie wieder her, um sie erneut zu nutzen.",
       "noArchivedBases": "Keine archivierten Wissensdatenbanken",
+      "noBasesToReview": "Keine Wissensdatenbanken zu prüfen",
       "everyBaseArchived": "Alle Wissensdatenbanken sind archiviert",
       "archivedBadge": "Archiviert",
       "viewFilterLabel": "Anzeigen",
       "viewFilterAll": "Alle",
+      "viewFilterReview": "Zu prüfen",
       "viewFilterArchived": "Archiviert"
     },
     "mcp-servers": {
@@ -10633,7 +10639,9 @@
         "api_access_never_used": "API-Schlüssel, seit der Erstellung nie genutzt",
         "delete_after_archived": "Archiviert, bevor das Löschen vorgeschlagen wird",
         "routine_cadence": "Routine, die öfter läuft, als sie gelesen wird",
-        "routine_unchanged": "Routine, die immer dieselbe Antwort gibt"
+        "routine_unchanged": "Routine, die immer dieselbe Antwort gibt",
+        "kb_sync_cadence": "Wissensdatenbank, die öfter synchronisiert als durchsucht wird",
+        "kb_noop_sync": "Wissensdatenbank, deren geplante Syncs nichts ändern"
       }
     }
   },
@@ -23124,7 +23132,10 @@
       "same_answer": "{runs}-mal dieselbe Antwort",
       "archived_long": "Seit {days, plural, one {# Tag} other {# Tagen}} archiviert",
       "never_published": "Nie veröffentlicht",
-      "other": "Zu prüfen"
+      "other": "Zu prüfen",
+      "not_searched": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht durchsucht",
+      "synced_more_than_searched": "Öfter synchronisiert als durchsucht",
+      "syncs_change_nothing": "Syncs ändern nichts"
     },
     "details": {
       "output_unread": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand die Ergebnisse geöffnet.",
@@ -23132,7 +23143,10 @@
       "fires_more_than_read": "In 30 Tagen {fires, plural, one {# Mal} other {# Mal}} gelaufen; die Ergebnisse werden etwa {readEvery, plural, one {jeden Tag} other {alle # Tage}} gelesen.",
       "same_answer": "Die letzten {runs} Ausführungen gaben dieselbe Antwort.",
       "archived_long": "Seit {days, plural, one {# Tag} other {# Tagen}} archiviert.",
-      "never_published": "Angelegt und nie veröffentlicht."
+      "never_published": "Angelegt und nie veröffentlicht.",
+      "not_searched": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand sie durchsucht, und ihre geplanten Syncs laufen weiter.",
+      "synced_more_than_searched": "In 30 Tagen {syncs, plural, one {# Mal} other {# Mal}} synchronisiert und an {searchDays, plural, one {# Tag} other {# Tagen}} durchsucht. Wer {proposed, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {seltener}} synchronisiert, spart etwa {avoided, plural, one {# Sync} other {# Syncs}}.",
+      "syncs_change_nothing": "{unchanged} von {syncs, plural, one {# Sync} other {# Syncs}} in 30 Tagen haben nichts geändert. Wer {proposed, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {seltener}} synchronisiert, spart etwa {avoided, plural, one {# Sync} other {# Syncs}}."
     },
     "saving": "Spart etwa {amount} im Monat",
     "spends": "Kostet etwa {amount} im Monat",
@@ -23148,7 +23162,10 @@
       "keep": "Behalten…",
       "remindLater": "Später erinnern",
       "remindWeek": "In einer Woche",
-      "remindMonth": "In einem Monat"
+      "remindMonth": "In einem Monat",
+      "pauseSync": "Geplante Syncs pausieren",
+      "changeSchedule": "Zeitplan ändern",
+      "openToReview": "Zum Prüfen öffnen"
     },
     "keep": {
       "title": "Behalten",
@@ -23176,6 +23193,14 @@
       "watchDescription": "Die Beobachtung endet endgültig und wird gelöscht. Was sie schon gefunden hat, bleibt bei den Funden. Gib zur Bestätigung ihren Namen ein.",
       "confirm": "Löschen"
     },
+    "kb": {
+      "scheduleTitle": "Ändern, wie oft {source} synchronisiert?",
+      "scheduleDescription": "Die Quelle synchronisiert jetzt {current, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {nach eigenem Zeitplan}} und künftig {proposed, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {seltener}}. Was die Wissensdatenbank schon enthält, ändert sich nicht.",
+      "scheduleConfirm": "Zeitplan ändern",
+      "pauseTitle": "Geplante Syncs von {name} pausieren?",
+      "pauseDescription": "{count, plural, one {Ihre geplante Quelle synchronisiert nicht mehr} other {Ihre # geplanten Quellen synchronisieren nicht mehr}}. Was die Wissensdatenbank schon enthält, bleibt durchsuchbar, und eine Quelle lässt sich jederzeit fortsetzen oder von Hand synchronisieren.",
+      "pauseConfirm": "Syncs pausieren"
+    },
     "usage": {
       "title": "Nutzung",
       "you": "dir",
@@ -23188,10 +23213,18 @@
       "kept": "Behalten bis {until}",
       "keptForever": "Behalten, bis jemand es beendet",
       "revoke": "Nicht mehr behalten",
-      "revoked": "Wird nicht mehr behalten"
+      "revoked": "Wird nicht mehr behalten",
+      "neverSearched": "Seit {since} hat niemand sie durchsucht",
+      "lastSearched": "Zuletzt durchsucht {when}",
+      "lastSearchedBy": "Zuletzt durchsucht {when} von {name}",
+      "syncs": "{count, plural, one {# Sync} other {# Syncs}} in 30 Tagen",
+      "searchDays": "an {count, plural, one {# Tag} other {# Tagen}} von 60 durchsucht",
+      "noAgents": "Kein Agent nutzt sie",
+      "agents": "{named, plural, =0 {{hidden, plural, one {Genutzt von # Agent, den du nicht sehen kannst} other {Genutzt von # Agents, die du nicht sehen kannst}}} other {Genutzt von {names}{hidden, plural, =0 {} one { und # Agent, den du nicht sehen kannst} other { und # Agents, die du nicht sehen kannst}}}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",
+      "basesToReview": "{count, plural, one {# Wissensdatenbank} other {# Wissensdatenbanken}} zu prüfen seit {since}",
       "amount": "etwa {amount} im Monat",
       "review": "Prüfen",
       "dismiss": "Schließen",

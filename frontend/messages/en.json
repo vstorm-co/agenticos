@@ -6983,6 +6983,10 @@
         "title": "Worth a look",
         "body": "Housekeeping counts the routines nobody reads, that sit paused, or that run more often than anyone needs. Review shows them; nothing changes until you act."
       },
+      "knowledge-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the knowledge bases nobody searches, or that sync more often than anyone needs. Review shows them; nothing changes until you act."
+      },
       "agent-archive-stops": {
         "title": "What the archive turned off",
         "body": "After a restore, the routines, watches, suites, channels and embeds the archive stopped are listed here. Turn back on what is still needed."
@@ -8440,10 +8444,12 @@
       "archivedTitle": "This knowledge base is archived",
       "archivedDescription": "It is read-only, its scheduled syncs do not run and agents do not search it. Restore it to use it again.",
       "noArchivedBases": "No archived knowledge bases",
+      "noBasesToReview": "No knowledge bases to review",
       "everyBaseArchived": "Every knowledge base is archived",
       "archivedBadge": "Archived",
       "viewFilterLabel": "Show",
       "viewFilterAll": "All",
+      "viewFilterReview": "To review",
       "viewFilterArchived": "Archived"
     },
     "mcp-servers": {
@@ -10826,7 +10832,9 @@
         "api_access_never_used": "API key never used since it was created",
         "delete_after_archived": "Archived, before suggesting to delete it",
         "routine_cadence": "Routine that runs more often than it is read",
-        "routine_unchanged": "Routine that keeps giving the same answer"
+        "routine_unchanged": "Routine that keeps giving the same answer",
+        "kb_sync_cadence": "Knowledge base synced more often than it is searched",
+        "kb_noop_sync": "Knowledge base whose scheduled syncs change nothing"
       }
     }
   },
@@ -23730,7 +23738,10 @@
       "same_answer": "Same answer {runs} times",
       "archived_long": "Archived {days, plural, one {# day} other {# days}}",
       "never_published": "Never published",
-      "other": "To review"
+      "other": "To review",
+      "not_searched": "Not searched in {days, plural, one {# day} other {# days}}",
+      "synced_more_than_searched": "Synced more often than searched",
+      "syncs_change_nothing": "Syncs change nothing"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -23738,7 +23749,10 @@
       "fires_more_than_read": "Ran {fires, plural, one {# time} other {# times}} in 30 days; its results are read about every {readEvery, plural, one {day} other {# days}}.",
       "same_answer": "The last {runs} runs gave the same answer.",
       "archived_long": "Archived for {days, plural, one {# day} other {# days}}.",
-      "never_published": "Created and never published."
+      "never_published": "Created and never published.",
+      "not_searched": "Nobody has searched it for {days, plural, one {# day} other {# days}}, and its scheduled syncs keep running.",
+      "synced_more_than_searched": "Synced {syncs, plural, one {# time} other {# times}} in 30 days and searched on {searchDays, plural, one {# day} other {# days}}. Syncing {proposed, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {less often}} avoids about {avoided, plural, one {# sync} other {# syncs}}.",
+      "syncs_change_nothing": "{unchanged} of {syncs, plural, one {# sync} other {# syncs}} in 30 days changed nothing. Syncing {proposed, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {less often}} avoids about {avoided, plural, one {# sync} other {# syncs}}."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -23754,7 +23768,10 @@
       "keep": "Keep it…",
       "remindLater": "Remind me later",
       "remindWeek": "In a week",
-      "remindMonth": "In a month"
+      "remindMonth": "In a month",
+      "pauseSync": "Pause scheduled syncs",
+      "changeSchedule": "Change schedule",
+      "openToReview": "Open to review"
     },
     "keep": {
       "title": "Keep it",
@@ -23782,6 +23799,14 @@
       "watchDescription": "The watch stops for good and is deleted. What it already found stays in the findings. Type its name to confirm.",
       "confirm": "Delete"
     },
+    "kb": {
+      "scheduleTitle": "Change how often {source} syncs?",
+      "scheduleDescription": "The source syncs {current, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {on its own schedule}} now and will sync {proposed, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {less often}}. What the knowledge base already holds does not change.",
+      "scheduleConfirm": "Change schedule",
+      "pauseTitle": "Pause the scheduled syncs of {name}?",
+      "pauseDescription": "{count, plural, one {Its scheduled source stops syncing} other {Its # scheduled sources stop syncing}}. What the knowledge base already holds stays searchable, and a source can be resumed or synced by hand at any time.",
+      "pauseConfirm": "Pause syncs"
+    },
     "usage": {
       "title": "Usage",
       "you": "you",
@@ -23794,10 +23819,18 @@
       "kept": "Kept until {until}",
       "keptForever": "Kept until somebody stops it",
       "revoke": "Stop keeping",
-      "revoked": "No longer kept"
+      "revoked": "No longer kept",
+      "neverSearched": "Nobody has searched it since {since}",
+      "lastSearched": "Last searched {when}",
+      "lastSearchedBy": "Last searched {when} by {name}",
+      "syncs": "{count, plural, one {# sync} other {# syncs}} in 30 days",
+      "searchDays": "searched on {count, plural, one {# day} other {# days}} in 60",
+      "noAgents": "No agent uses it",
+      "agents": "{named, plural, =0 {{hidden, plural, one {Used by # agent you cannot see} other {Used by # agents you cannot see}}} other {Used by {names}{hidden, plural, =0 {} one { and # agent you cannot see} other { and # agents you cannot see}}}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
+      "basesToReview": "{count, plural, one {# knowledge base} other {# knowledge bases}} to review since {since}",
       "amount": "about {amount} a month",
       "review": "Review",
       "dismiss": "Dismiss",

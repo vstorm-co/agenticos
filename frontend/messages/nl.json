@@ -6867,6 +6867,10 @@
         "title": "Even kijken",
         "body": "Opruimen telt de routines waarvan niemand de resultaten leest, die lang gepauzeerd staan of vaker draaien dan nodig. Bekijken toont ze; er verandert niets tot jij iets doet."
       },
+      "knowledge-review-banner": {
+        "title": "Even kijken",
+        "body": "Opruimen telt de kennisbanken die niemand doorzoekt of die vaker synchroniseren dan nodig. Bekijken toont ze; er verandert niets tot jij iets doet."
+      },
       "agent-archive-stops": {
         "title": "Wat het archiveren uitschakelde",
         "body": "Na een herstel staan hier de routines, bewakingen, suites, kanalen en embeds die het archiveren stopte. Schakel weer in wat nog nodig is."
@@ -8324,10 +8328,12 @@
       "archivedTitle": "Deze kennisbank is gearchiveerd",
       "archivedDescription": "Ze is alleen-lezen, haar geplande syncs draaien niet en agents doorzoeken haar niet. Herstel haar om haar weer te gebruiken.",
       "noArchivedBases": "Geen gearchiveerde kennisbanken",
+      "noBasesToReview": "Geen kennisbanken te bekijken",
       "everyBaseArchived": "Alle kennisbanken zijn gearchiveerd",
       "archivedBadge": "Gearchiveerd",
       "viewFilterLabel": "Tonen",
       "viewFilterAll": "Alle",
+      "viewFilterReview": "Te bekijken",
       "viewFilterArchived": "Gearchiveerd"
     },
     "mcp-servers": {
@@ -10710,7 +10716,9 @@
         "api_access_never_used": "API-sleutel nooit gebruikt sinds het aanmaken",
         "delete_after_archived": "Gearchiveerd, voordat verwijderen wordt voorgesteld",
         "routine_cadence": "Routine die vaker draait dan ze gelezen wordt",
-        "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft"
+        "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",
+        "kb_sync_cadence": "Kennisbank die vaker synchroniseert dan hij doorzocht wordt",
+        "kb_noop_sync": "Kennisbank waarvan de geplande synchronisaties niets veranderen"
       }
     }
   },
@@ -23614,7 +23622,10 @@
       "same_answer": "{runs} keer hetzelfde antwoord",
       "archived_long": "Al {days, plural, one {# dag} other {# dagen}} gearchiveerd",
       "never_published": "Nooit gepubliceerd",
-      "other": "Te bekijken"
+      "other": "Te bekijken",
+      "not_searched": "Al {days, plural, one {# dag} other {# dagen}} niet doorzocht",
+      "synced_more_than_searched": "Vaker gesynchroniseerd dan doorzocht",
+      "syncs_change_nothing": "Synchronisaties veranderen niets"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -23622,7 +23633,10 @@
       "fires_more_than_read": "In 30 dagen {fires, plural, one {# keer} other {# keer}} gedraaid; de resultaten worden ongeveer {readEvery, plural, one {elke dag} other {elke # dagen}} gelezen.",
       "same_answer": "De laatste {runs} uitvoeringen gaven hetzelfde antwoord.",
       "archived_long": "Al {days, plural, one {# dag} other {# dagen}} gearchiveerd.",
-      "never_published": "Aangemaakt en nooit gepubliceerd."
+      "never_published": "Aangemaakt en nooit gepubliceerd.",
+      "not_searched": "Al {days, plural, one {# dag} other {# dagen}} heeft niemand de kennisbank doorzocht, en de geplande synchronisaties blijven lopen.",
+      "synced_more_than_searched": "In 30 dagen {syncs, plural, one {# keer} other {# keer}} gesynchroniseerd en op {searchDays, plural, one {# dag} other {# dagen}} doorzocht. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}.",
+      "syncs_change_nothing": "{unchanged} van {syncs, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen veranderden niets. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -23638,7 +23652,10 @@
       "keep": "Behouden…",
       "remindLater": "Herinner me later",
       "remindWeek": "Over een week",
-      "remindMonth": "Over een maand"
+      "remindMonth": "Over een maand",
+      "pauseSync": "Geplande synchronisaties pauzeren",
+      "changeSchedule": "Schema wijzigen",
+      "openToReview": "Openen om te bekijken"
     },
     "keep": {
       "title": "Behouden",
@@ -23666,6 +23683,14 @@
       "watchDescription": "De bewaking stopt voorgoed en wordt verwijderd. Wat ze al vond, blijft bij de bevindingen. Typ de naam om te bevestigen.",
       "confirm": "Verwijderen"
     },
+    "kb": {
+      "scheduleTitle": "Wijzigen hoe vaak {source} synchroniseert?",
+      "scheduleDescription": "De bron synchroniseert nu {current, select, hourly {elk uur} sixHours {elke zes uur} daily {dagelijks} weekly {wekelijks} other {volgens een eigen schema}} en straks {proposed, select, hourly {elk uur} sixHours {elke zes uur} daily {dagelijks} weekly {wekelijks} other {minder vaak}}. Wat de kennisbank al bevat, verandert niet.",
+      "scheduleConfirm": "Schema wijzigen",
+      "pauseTitle": "Geplande synchronisaties van {name} pauzeren?",
+      "pauseDescription": "{count, plural, one {De geplande bron synchroniseert niet meer} other {De # geplande bronnen synchroniseren niet meer}}. Wat de kennisbank al bevat, blijft doorzoekbaar, en een bron kun je altijd hervatten of met de hand synchroniseren.",
+      "pauseConfirm": "Synchronisaties pauzeren"
+    },
     "usage": {
       "title": "Gebruik",
       "you": "jou",
@@ -23678,10 +23703,18 @@
       "kept": "Behouden tot {until}",
       "keptForever": "Behouden tot iemand het stopt",
       "revoke": "Niet meer behouden",
-      "revoked": "Wordt niet meer behouden"
+      "revoked": "Wordt niet meer behouden",
+      "neverSearched": "Niemand heeft de kennisbank doorzocht sinds {since}",
+      "lastSearched": "Het laatst doorzocht {when}",
+      "lastSearchedBy": "Het laatst doorzocht {when} door {name}",
+      "syncs": "{count, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen",
+      "searchDays": "doorzocht op {count, plural, one {# dag} other {# dagen}} van 60",
+      "noAgents": "Geen agent gebruikt de kennisbank",
+      "agents": "{named, plural, =0 {{hidden, plural, one {Gebruikt door # agent die je niet kunt zien} other {Gebruikt door # agents die je niet kunt zien}}} other {Gebruikt door {names}{hidden, plural, =0 {} one { en # agent die je niet kunt zien} other { en # agents die je niet kunt zien}}}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
+      "basesToReview": "{count, plural, one {# kennisbank} other {# kennisbanken}} te bekijken sinds {since}",
       "amount": "ongeveer {amount} per maand",
       "review": "Bekijken",
       "dismiss": "Sluiten",

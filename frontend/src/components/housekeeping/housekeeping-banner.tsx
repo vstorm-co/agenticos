@@ -51,7 +51,7 @@ function useStored(key: string): string | null {
 
 interface HousekeepingBannerProps {
   /** Which list this banner sits on: its dismissal is kept apart from other lists'. */
-  list: string;
+  list: "routines" | "knowledge";
   resourceTypes: readonly HousekeepingResourceType[];
   onReview: () => void;
 }
@@ -94,13 +94,13 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
   return (
     <div
       role="status"
-      data-tour="routines-review-banner"
+      data-tour={`${list}-review-banner`}
       className="border-warning/40 bg-warning/5 flex flex-wrap items-start gap-3 rounded-xl border p-3 text-sm"
     >
       <Broom aria-hidden className="text-warning mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 flex-1 space-y-1">
         <p>
-          {t("toReview", {
+          {t(list === "knowledge" ? "basesToReview" : "toReview", {
             count,
             since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(since)),
           })}

@@ -395,6 +395,7 @@ export default defineConfig({
         // The housekeeping thresholds card, new and so inside the gate.
         "src/components/teams/org-housekeeping.tsx",
         "src/components/housekeeping/**/*.{ts,tsx}",
+        "src/components/kb/kb-review.tsx",
         // The deployment's switch for compressed dictation audio (#1797), new and
         // so inside the gate, like the Voice card above.
         "src/components/admin/dictation-audio-card.tsx",

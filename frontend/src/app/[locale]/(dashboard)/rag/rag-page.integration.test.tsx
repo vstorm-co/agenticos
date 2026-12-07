@@ -24,7 +24,11 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // assertions below name message keys, not English copy.
 vi.mock("next-intl", async () => ({
   useTranslations: (await import("@/test-utils/intl")).keyTranslations((ns, key) => `${ns}.${key}`),
+  useLocale: () => "en",
 }));
+
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => router }));
 
 const perms = new Set<string>();
 vi.mock("@/hooks/use-permissions", () => ({
@@ -196,6 +200,104 @@ describe("archived knowledge bases", () => {
       expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-2/unarchive");
     },
   );
+});
+
+describe("knowledge bases housekeeping suggests reviewing", () => {
+  const SUGGESTION = {
+    id: "f1",
+    resource_type: "knowledge_base",
+    resource_id: "kb-2",
+    rule: "knowledge_unsearched",
+    reason_key: "not_searched",
+    params: { days: 75 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-12T00:00:00Z",
+    snoozed_until: null,
+  };
+
+  function withSuggestions(findings: unknown[] | Error) {
+    mockApi([kb("kb-1", "Handbook", "handbook"), kb("kb-2", "Old policies", "old_policies")]);
+    const listed = vi.mocked(apiClient.get).getMockImplementation();
+    vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) => {
+      if (endpoint === "/housekeeping/findings") {
+        return findings instanceof Error
+          ? Promise.reject(findings)
+          : Promise.resolve({ items: findings, total: findings.length, as_of: null });
+      }
+      if (endpoint === "/housekeeping/summary") {
+        return Promise.resolve({
+          as_of: "2026-12-01T00:00:00Z",
+          money_visible: false,
+          items: [
+            {
+              resource_type: "knowledge_base",
+              count: findings instanceof Error ? 0 : findings.length,
+              oldest_since: "2026-11-12T00:00:00Z",
+              newest_since: "2026-11-12T00:00:00Z",
+              estimated_monthly_usd: null,
+            },
+          ],
+        });
+      }
+      return listed?.(endpoint, options as never);
+    }) as typeof apiClient.get);
+  }
+
+  it("lists only the bases to review, from the banner, and opens one to review it", async () => {
+    withSuggestions([SUGGESTION]);
+    const user = userEvent.setup();
+    render(<RAGPage />, { wrapper });
+
+    await user.click(await screen.findByRole("button", { name: "housekeeping.banner.review" }));
+
+    await waitFor(() => expect(screen.queryByText("Handbook")).not.toBeInTheDocument());
+    expect(screen.getByText("Old policies")).toBeInTheDocument();
+    expect(screen.getByText("housekeeping.reasons.not_searched")).toBeInTheDocument();
+    const url = new URLSearchParams(window.location.search);
+    expect(url.get("show")).toBe("review");
+    expect(url.get("view")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "housekeeping.review" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "housekeeping.actions.openToReview" }),
+    );
+    expect(router.push).toHaveBeenCalledWith("/rag/kb-2");
+  });
+
+  it("says there is nothing to review rather than that every base is archived", async () => {
+    withSuggestions([]);
+    const user = userEvent.setup();
+    render(<RAGPage />, { wrapper });
+
+    await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterReview" }));
+
+    expect(await screen.findByText("pages.kb.noBasesToReview")).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterArchived" }));
+    expect(new URLSearchParams(window.location.search).get("show")).toBeNull();
+    expect(new URLSearchParams(window.location.search).get("view")).toBe("archived");
+  });
+
+  it("shows a failed read of the suggestions as an error, and reads them again", async () => {
+    withSuggestions(new Error("Bad gateway"));
+    const user = userEvent.setup();
+    render(<RAGPage />, { wrapper });
+
+    expect(await screen.findByText("Handbook")).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+    await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterReview" }));
+
+    expect(await screen.findByText("pages.kb.listFailedTitle")).toBeInTheDocument();
+    const reads = () =>
+      vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === "/housekeeping/findings")
+        .length;
+    const before = reads();
+    await user.click(screen.getByRole("button", { name: "pages.kb.retry" }));
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
 });
 
 describe("a failed list renders an error, not an empty state (#32)", () => {

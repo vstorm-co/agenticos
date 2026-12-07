@@ -69,6 +69,9 @@ function usage(overrides: Partial<ResourceUsage> = {}): ResourceUsage {
     cost_30d_usd: "3.2",
     fires_30d: 30,
     read_days_60d: 4,
+    syncs_30d: null,
+    dependants: [],
+    hidden_dependants: 0,
     ...overrides,
   };
 }
@@ -99,6 +102,9 @@ describe("the finding badge", () => {
     [{ reason_key: "same_answer", params: { runs: 5 } }, "Same answer 5 times"],
     [{ reason_key: "archived_long", params: { days: 1 } }, "Archived 1 day"],
     [{ reason_key: "never_published" }, "Never published"],
+    [{ reason_key: "not_searched", params: { days: 75 } }, "Not searched in 75 days"],
+    [{ reason_key: "synced_more_than_searched" }, "Synced more often than searched"],
+    [{ reason_key: "syncs_change_nothing" }, "Syncs change nothing"],
     [{ reason_key: "something_new" }, "To review"],
   ])("names %o in a few words", (overrides, text) => {
     render(<FindingBadge finding={finding(overrides as Partial<HousekeepingFinding>)} />);
@@ -138,6 +144,57 @@ describe("the review menu", () => {
 
     expect(screen.getByText("Nobody has opened its results for 31 days.")).toBeVisible();
     expect(screen.getByText(/Costs about/)).toBeVisible();
+  });
+
+  it("says what an unsearched knowledge base costs while its syncs keep running", async () => {
+    await open(
+      finding({
+        resource_type: "knowledge_base",
+        reason_key: "not_searched",
+        params: { days: 75 },
+      }),
+    );
+
+    expect(
+      screen.getByText("Nobody has searched it for 75 days, and its scheduled syncs keep running."),
+    ).toBeVisible();
+    expect(screen.getByText(/Costs about/)).toBeVisible();
+  });
+
+  it("names the schedule a sync suggestion proposes, and the syncs it avoids", async () => {
+    await open(
+      finding({
+        resource_type: "knowledge_base",
+        reason_key: "synced_more_than_searched",
+        params: {
+          syncs: 720,
+          search_days: 3,
+          proposed_schedule_minutes: 10080,
+          syncs_avoided: 716,
+        },
+      }),
+    );
+    expect(
+      screen.getByText(
+        "Synced 720 times in 30 days and searched on 3 days. Syncing weekly avoids about 716 syncs.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/Saves about/)).toBeVisible();
+  });
+
+  it("counts the syncs that changed nothing, and falls back for a schedule it cannot name", async () => {
+    await open(
+      finding({
+        resource_type: "knowledge_base",
+        reason_key: "syncs_change_nothing",
+        params: { syncs: 120, unchanged: 118, proposed_schedule_minutes: 45, syncs_avoided: 1 },
+      }),
+    );
+    expect(
+      screen.getByText(
+        "118 of 120 syncs in 30 days changed nothing. Syncing less often avoids about 1 sync.",
+      ),
+    ).toBeVisible();
   });
 
   it("names no reason it does not know, and no amount without money", async () => {
@@ -261,6 +318,56 @@ describe("the usage card", () => {
     expect(await screen.findByText("Nobody has read its results since —")).toBeVisible();
   });
 
+  describe("of a knowledge base", () => {
+    const KB_PATH = "/housekeeping/resources/knowledge_base/kb1/usage";
+    const kbUsage = (overrides: Partial<ResourceUsage> = {}) =>
+      usage({
+        resource_type: "knowledge_base",
+        resource_id: "kb1",
+        fires_30d: null,
+        syncs_30d: 120,
+        read_days_60d: 2,
+        ...overrides,
+      });
+
+    it("says when it was last searched, by whom, how often it synced, and which agents use it", async () => {
+      routes[KB_PATH] = kbUsage({
+        dependants: [{ resource_type: "agent", resource_id: "a1", name: "Support" }],
+        hidden_dependants: 2,
+      });
+      render(<UsageCard resourceType="knowledge_base" resourceId="kb1" />, { wrapper });
+
+      expect(await screen.findByText(/^Last searched .* by Ana Nowak$/)).toBeVisible();
+      expect(screen.getByText("120 syncs in 30 days · searched on 2 days in 60")).toBeVisible();
+      expect(screen.getByText("Used by Support and 2 agents you cannot see")).toBeVisible();
+      expect(screen.queryByText(/runs in 30 days/)).toBeNull();
+    });
+
+    it("counts agents the caller cannot see without naming them, and says when none uses it", async () => {
+      routes[KB_PATH] = kbUsage({ hidden_dependants: 1, last_used_by_user_id: "gone" });
+      const { unmount } = render(<UsageCard resourceType="knowledge_base" resourceId="kb1" />, {
+        wrapper,
+      });
+      expect(await screen.findByText("Used by 1 agent you cannot see")).toBeVisible();
+      expect(screen.getByText(/^Last searched/)).not.toHaveTextContent(" by ");
+      unmount();
+
+      routes[KB_PATH] = kbUsage({ last_used_at: null, last_used_by_user_id: null });
+      render(<UsageCard resourceType="knowledge_base" resourceId="kb1" />, { wrapper });
+      expect(await screen.findByText("Nobody has searched it since Nov 30, 2026")).toBeVisible();
+      expect(screen.getByText("No agent uses it")).toBeVisible();
+    });
+
+    it("counts search days as none when the read has no figure", async () => {
+      routes[KB_PATH] = kbUsage({ read_days_60d: null });
+      render(<UsageCard resourceType="knowledge_base" resourceId="kb1" />, { wrapper });
+
+      expect(
+        await screen.findByText("120 syncs in 30 days · searched on 0 days in 60"),
+      ).toBeVisible();
+    });
+  });
+
   it("shows the keep and withdraws it", async () => {
     routes[PATH] = usage({
       keep: {
@@ -361,6 +468,29 @@ describe("the review banner", () => {
     expect(screen.getByText(/about \$10\.00 a month/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(onReview).toHaveBeenCalledOnce();
+  });
+
+  it("counts the knowledge bases on the Knowledge list, under its own tour anchor", async () => {
+    routes[SUMMARY] = {
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: true,
+      items: [
+        {
+          resource_type: "knowledge_base",
+          count: 1,
+          oldest_since: "2026-11-12T00:00:00Z",
+          newest_since: "2026-11-12T00:00:00Z",
+          estimated_monthly_usd: null,
+        },
+      ],
+    };
+    render(
+      <HousekeepingBanner list="knowledge" resourceTypes={["knowledge_base"]} onReview={vi.fn()} />,
+      { wrapper },
+    );
+
+    const text = await screen.findByText(/1 knowledge base to review since Nov 12, 2026/);
+    expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "knowledge-review-banner");
   });
 
   it("leaves the amount out for somebody who may not see spending", async () => {

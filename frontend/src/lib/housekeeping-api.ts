@@ -4,7 +4,7 @@
  *
  * Each suggestion type is raised once a resource has gone unused for its number
  * of days, and an organization may switch a type off. The server resolves every
- * type against its default, so a read always holds all of them. Two pattern
+ * type against its default, so a read always holds all of them. The pattern
  * types have fixed parameters and are only switched on or off.
  */
 
@@ -28,9 +28,20 @@ export const HOUSEKEEPING_RULES = [
 export type HousekeepingRuleKey = (typeof HOUSEKEEPING_RULES)[number];
 
 /** The pattern types, which an organization only switches on or off. */
-export const HOUSEKEEPING_SWITCHES = ["routine_cadence", "routine_unchanged"] as const;
+export const HOUSEKEEPING_SWITCHES = [
+  "routine_cadence",
+  "routine_unchanged",
+  "kb_sync_cadence",
+  "kb_noop_sync",
+] as const;
 
 export type HousekeepingSwitchKey = (typeof HOUSEKEEPING_SWITCHES)[number];
+
+/** The pattern types the settings card lists under each threshold type. */
+export const SWITCHES_AFTER: Partial<Record<HousekeepingRuleKey, HousekeepingSwitchKey[]>> = {
+  routine_paused: ["routine_cadence", "routine_unchanged"],
+  knowledge_base: ["kb_sync_cadence", "kb_noop_sync"],
+};
 
 export interface HousekeepingRule {
   enabled: boolean;
@@ -67,7 +78,8 @@ export async function updateHousekeepingSettings(
   return apiClient.patch<HousekeepingSettings>(PATH, update);
 }
 
-export type HousekeepingResourceType = "agent" | "workflow" | "routine" | "watch";
+export type HousekeepingResourceType =
+  "agent" | "workflow" | "routine" | "watch" | "knowledge_base";
 export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";
@@ -139,6 +151,11 @@ export interface ResourceUsage {
   cost_30d_usd: string | null;
   fires_30d: number | null;
   read_days_60d: number | null;
+  /** Syncs a knowledge base started in 30 days; null for other resources. */
+  syncs_30d: number | null;
+  dependants: { resource_type: string; resource_id: string; name: string }[];
+  /** Dependants the caller may not see, counted but not named. */
+  hidden_dependants: number;
 }
 
 const PAGE = 100;

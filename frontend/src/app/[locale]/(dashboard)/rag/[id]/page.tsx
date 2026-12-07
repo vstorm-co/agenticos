@@ -35,6 +35,7 @@ import { IngestionDialog } from "@/components/kb/ingestion-dialog";
 import { IngestionPanel } from "@/components/kb/ingestion-panel";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
 import { ArchiveKBDialog } from "@/components/kb/archive-kb-dialog";
+import { KBReview } from "@/components/kb/kb-review";
 import { KnowledgeGapsPanel } from "@/components/knowledge-gaps/knowledge-gaps-panel";
 import { gapStatus } from "@/lib/knowledge-gap-status";
 import { useKBDetail, usePermissions, usePollWhileIngesting, useUrlState } from "@/hooks";
@@ -264,6 +265,15 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         </Alert>
       )}
       <ArchiveKBDialog kb={kb} open={archiving} onOpenChange={setArchiving} />
+      {mayManage && (
+        <KBReview
+          kb={kb}
+          sources={syncSources}
+          onArchive={() => setArchiving(true)}
+          onDelete={() => setDeletingCollection(true)}
+          onUpdateSource={updateSyncSource}
+        />
+      )}
 
       <KBStatsStrip
         scope={kb.scope}

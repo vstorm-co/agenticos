@@ -49,6 +49,8 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     delete_after_archived: rule(180),
     routine_cadence: { enabled: true },
     routine_unchanged: { enabled: true },
+    kb_sync_cadence: { enabled: true },
+    kb_noop_sync: { enabled: true },
     ...overrides,
   };
 }
@@ -75,7 +77,7 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
       60,
     );
-    expect(screen.getAllByRole("switch")).toHaveLength(13);
+    expect(screen.getAllByRole("switch")).toHaveLength(15);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -115,6 +117,26 @@ describe("the housekeeping thresholds card", () => {
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
         routine_cadence: { enabled: false },
+      }),
+    );
+  });
+
+  it("lists the knowledge base sync patterns right under the knowledge base threshold", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const names = screen.getAllByRole("listitem").map((item) => item.textContent ?? "");
+    const base = names.findIndex((name) => name.startsWith("Knowledge base nobody searches"));
+
+    expect(names[base + 1]).toMatch(/^Knowledge base synced more often than it is searched/);
+    expect(names[base + 2]).toMatch(/^Knowledge base whose scheduled syncs change nothing/);
+    await userEvent.click(
+      within(row("Knowledge base whose scheduled syncs change nothing")).getByRole("switch"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        kb_noop_sync: { enabled: false },
       }),
     );
   });
@@ -229,7 +251,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(13);
+    expect(await screen.findAllByRole("switch")).toHaveLength(15);
   });
 
   it("is not drawn on another organization's page", () => {

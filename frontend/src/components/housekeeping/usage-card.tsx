@@ -19,10 +19,10 @@ interface UsageCardProps {
 }
 
 /**
- * When a routine's output was last read and by whom, what it ran and cost in 30
- * days, and the keep that holds back its suggestions. Nothing renders until the
- * usage has loaded, and nothing on a failed read: the sheet it sits in stands
- * without it.
+ * When a routine's output was last read, or a knowledge base last searched, and
+ * by whom; what it ran or synced and cost in 30 days; and the keep that holds
+ * back its suggestions. Nothing renders until the usage has loaded, and nothing
+ * on a failed read: the sheet it sits in stands without it.
  */
 export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const t = useTranslations("housekeeping.usage");
@@ -39,6 +39,7 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   if (!usage) return null;
   const keep = usage.keep;
 
+  const searched = resourceType === "knowledge_base";
   const reader =
     readerId === null
       ? null
@@ -64,13 +65,35 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
       <p className="text-sm font-medium">{t("title")}</p>
       <p>
         {usage.last_used_at === null
-          ? t("neverRead", {
+          ? t(searched ? "neverSearched" : "neverRead", {
               since: usage.unused_since ? dateFormat.format(new Date(usage.unused_since)) : "—",
             })
           : reader === null
-            ? t("lastRead", { when: timeAgo(usage.last_used_at, tTime, locale) })
-            : t("lastReadBy", { when: timeAgo(usage.last_used_at, tTime, locale), name: reader })}
+            ? t(searched ? "lastSearched" : "lastRead", {
+                when: timeAgo(usage.last_used_at, tTime, locale),
+              })
+            : t(searched ? "lastSearchedBy" : "lastReadBy", {
+                when: timeAgo(usage.last_used_at, tTime, locale),
+                name: reader,
+              })}
       </p>
+      {usage.syncs_30d !== null && (
+        <p className="text-muted-foreground">
+          {t("syncs", { count: usage.syncs_30d })} ·{" "}
+          {t("searchDays", { count: usage.read_days_60d ?? 0 })}
+        </p>
+      )}
+      {searched && (
+        <p className="text-muted-foreground">
+          {usage.dependants.length + usage.hidden_dependants === 0
+            ? t("noAgents")
+            : t("agents", {
+                names: usage.dependants.map((dependant) => dependant.name).join(", "),
+                hidden: usage.hidden_dependants,
+                named: usage.dependants.length,
+              })}
+        </p>
+      )}
       {usage.fires_30d !== null && (
         <p className="text-muted-foreground">
           {t("fires", { count: usage.fires_30d })}

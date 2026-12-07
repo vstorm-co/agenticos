@@ -135,6 +135,10 @@ function mockApi({
         ? Promise.reject(new Error("Bad gateway"))
         : Promise.resolve({ items: syncSources, total: syncSources.length });
     }
+    // The usage card is not under test here; it draws nothing on a failed read.
+    if (endpoint.startsWith("/housekeeping/resources/")) {
+      return Promise.reject(new Error("Not under test"));
+    }
     if (endpoint === `/kb/${KB_ID}/ingestion`) {
       return Promise.resolve({
         indexing_status: "complete",

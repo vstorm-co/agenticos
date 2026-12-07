@@ -500,6 +500,7 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.RAG, () => true).map((step) => step.id)).toEqual([
       "knowledge-new",
       "knowledge-tabs",
+      "knowledge-review-banner",
       "knowledge-groups",
       "knowledge-archived",
       "knowledge-integrations",

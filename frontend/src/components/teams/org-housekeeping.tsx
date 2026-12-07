@@ -17,6 +17,7 @@ import { submitFailure } from "@/lib/api-error";
 import {
   HOUSEKEEPING_RULES,
   HOUSEKEEPING_SWITCHES,
+  SWITCHES_AFTER,
   dayBounds,
   type HousekeepingRuleKey,
   type HousekeepingSwitchKey,
@@ -184,16 +185,15 @@ function HousekeepingForm({
               disabled={!editable || isSaving}
               onChange={(next) => change(key, next)}
             />
-            {key === "routine_paused" &&
-              HOUSEKEEPING_SWITCHES.map((pattern) => (
-                <SwitchRow
-                  key={pattern}
-                  rule={pattern}
-                  enabled={draft[pattern].enabled}
-                  disabled={!editable || isSaving}
-                  onChange={(enabled) => change(pattern, { enabled })}
-                />
-              ))}
+            {SWITCHES_AFTER[key]?.map((pattern) => (
+              <SwitchRow
+                key={pattern}
+                rule={pattern}
+                enabled={draft[pattern].enabled}
+                disabled={!editable || isSaving}
+                onChange={(enabled) => change(pattern, { enabled })}
+              />
+            ))}
           </Fragment>
         ))}
       </ul>
