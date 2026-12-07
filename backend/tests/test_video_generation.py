@@ -21,8 +21,10 @@ from unittest.mock import patch
 
 import anyio
 import httpx
+import httpx2
 import pytest
 
+from app.core.pinned_http import PinnedAsyncClient
 from app.services import video_models
 from app.services.video_generation import (
     FirstFrame,
@@ -56,6 +58,9 @@ def _instant_polls(monkeypatch: pytest.MonkeyPatch) -> None:
 @contextmanager
 def _answering(
     routes: dict[tuple[str, str], Route | list[Route]],
+    *,
+    dns: dict[str, str] | None = None,
+    pinned_requests: list[httpx2.Request] | None = None,
 ) -> Generator[list[httpx.Request]]:
     """Answer each (method, path) from `routes`; a list answers in turn."""
     seen: list[httpx.Request] = []
@@ -72,7 +77,29 @@ def _answering(
         kwargs["transport"] = httpx.MockTransport(handle)
         return real(*args, **kwargs)
 
-    with patch.object(generation_module.httpx, "AsyncClient", client):
+    def resolve(host: str, port: int, **_kwargs: object) -> list[tuple[object, ...]]:
+        ip = (dns or {}).get(host, "93.184.216.34")
+        return [(2, 1, 6, "", (ip, port))]
+
+    def pinned_response(request: httpx2.Request) -> httpx2.Response:
+        if pinned_requests is not None:
+            pinned_requests.append(request)
+        original = request.url.copy_with(host=request.headers["host"])
+        answered = handle(
+            httpx.Request(request.method, str(original), headers=dict(request.headers))
+        )
+        return httpx2.Response(
+            answered.status_code, headers=dict(answered.headers), content=answered.content
+        )
+
+    def storage(*, timeout: httpx2.Timeout) -> PinnedAsyncClient:
+        return PinnedAsyncClient(timeout=timeout, transport=httpx2.MockTransport(pinned_response))
+
+    with (
+        patch.object(generation_module.httpx, "AsyncClient", client),
+        patch.object(clients_module, "PinnedAsyncClient", storage),
+        patch("app.core.sanitize.socket.getaddrinfo", resolve),
+    ):
         yield seen
 
 
@@ -709,6 +736,29 @@ class TestGiky:
 
     def _done(self, **fields: object) -> dict[str, object]:
         return self._task("succeeded", outputs=["https://cdn.giky.example/out/v.mp4"], **fields)
+
+    @pytest.mark.parametrize("redirect", [False, True])
+    async def test_output_addresses_are_checked_before_each_connection(
+        self, redirect: bool
+    ) -> None:
+        routes = self._routes(self._done())
+        if redirect:
+            routes[("GET", "/out/v.mp4")] = _redirect("https://private.example/refused.mp4")
+        blocked_host = "private.example" if redirect else "cdn.giky.example"
+        wire: list[httpx2.Request] = []
+
+        with (
+            _answering(routes, dns={blocked_host: "127.0.0.1"}, pinned_requests=wire),
+            pytest.raises(VideoProviderError) as caught,
+        ):
+            await _make("giky", self.MODEL, duration=5)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert [request.url.host for request in wire] == (["93.184.216.34"] if redirect else [])
+        if redirect:
+            assert wire[0].headers["host"] == "cdn.giky.example"
+            assert wire[0].extensions["sni_hostname"] == "cdn.giky.example"
+            assert "authorization" not in wire[0].headers
 
     async def test_one_keyed_task_is_polled_through_review_and_its_output_fetched_bare(self):
         routes = self._routes(
