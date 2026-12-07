@@ -2,10 +2,10 @@
 
 Unlike a context file (a human-authored library row bound to many agents and
 read-only to the model), a memory note is the agent's own: it writes and edits one
-through a runtime tool, and it is addressed by the agent it belongs to plus the
+through a runtime tool or its subject adds it in the console, and it is addressed by the agent it belongs to plus the
 owner it was written for, never bound by id.
 
-The subject can correct their own notes with separate audit provenance. Other
+The subject can create and correct their own notes with separate audit provenance. Other
 people cannot author this store. `context` is shared standing knowledge; memory
 is what the agent learned about its subject. An operator-authored memory store existed and went, along with the trust
 tier it needed, because it was a second mechanism for the first feature's job
@@ -81,6 +81,9 @@ class AgentMemoryFile(Base, TimestampMixin):
     format: Mapped[str] = mapped_column(String(16), nullable=False, default="md")
     kind: Mapped[str] = mapped_column(String(32), nullable=False, default="note")
 
+    manually_created: Mapped[bool] = mapped_column(
+        nullable=False, default=False, server_default="false"
+    )
     written_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     """When the *agent* last wrote this note's content.
 

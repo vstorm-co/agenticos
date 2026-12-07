@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   amendHistoricalClaim,
   correctClaim,
+  correctSharedClaim,
   getMemoryClaimDetail,
   getMemoryInboxDecisions,
   getMemoryInboxModelDecisions,
@@ -222,6 +223,24 @@ it("reads shared pages and sends only explicitly reviewed publication and decisi
     dataset_id: "dataset-1",
     input: "Question",
     reference_answer: "Answer",
+  });
+});
+
+it("corrects shared claims in their own library", () => {
+  void correctSharedClaim(
+    "c-1",
+    "New deadline",
+    "2026-12-10T00:00:00Z",
+    false,
+    undefined,
+    "2026-12-10",
+  );
+  expect(apiClient.post).toHaveBeenCalledWith("/memory/claims/shared/c-1/correct", {
+    statement: "New deadline",
+    effective_from: "2026-12-10T00:00:00Z",
+    historical: false,
+    episode: undefined,
+    value: "2026-12-10",
   });
 });
 

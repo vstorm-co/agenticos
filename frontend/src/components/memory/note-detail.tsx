@@ -54,7 +54,9 @@ export function NoteDetail({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const dirty = content !== original.content;
+  const manual = note.manually_created && !note.written_at;
   const stamp = note.written_at ?? note.created_at;
+  const agentName = note.agent_name ?? t("anAgent");
   const save = async (): Promise<boolean> => {
     if (busy || !content.trim()) return false;
     setBusy(true);
@@ -83,10 +85,14 @@ export function NoteDetail({
               <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
                 <MemoryAgentAvatar agent={agent} />
                 <span className="min-w-0 wrap-anywhere">
-                  {t("writtenBy", {
-                    agent: note.agent_name ?? t("anAgent"),
-                    when: stamp ? format.dateTime(new Date(stamp), { dateStyle: "medium" }) : "",
-                  })}
+                  {manual
+                    ? agentName
+                    : t("writtenBy", {
+                        agent: agentName,
+                        when: stamp
+                          ? format.dateTime(new Date(stamp), { dateStyle: "medium" })
+                          : "",
+                      })}
                 </span>
               </p>
               {note.deactivated_at && <Badge variant="outline">{t("suppressed")}</Badge>}

@@ -5237,6 +5237,10 @@
         "title": "Parcourir cette session",
         "body": "Voyez les étapes, le résultat de chaque agent, et ce que vous pouvez faire de la modification."
       },
+      "create-memory": {
+        "title": "Ajouter un souvenir",
+        "body": "Enregistrez un fait, une préférence ou une décision dans la bibliothèque ouverte."
+      },
       "create-event-source": {
         "title": "Créer une source",
         "body": "Chaque source d’événements a une seule URL de webhook. Les workflows et les routines s’abonnent à la source."
@@ -5666,6 +5670,19 @@
       "org-roles": {
         "title": "Ce que chaque rôle peut faire",
         "body": "La matrice des permissions, rôle par rôle : ce que chacun peut toucher et jusqu’où il va. Partager une seule ressource peut élargir l’accès au-delà du rôle, jamais le restreindre."
+      },
+      "memory-create-claim": {
+        "title": "Ajouter un souvenir",
+        "body": "Enregistrez un fait, une préférence ou une décision dans la bibliothèque ouverte."
+      },
+      "memory-create-note": {
+        "title": "Ajouter une note",
+        "body": "Rédigez une note en Markdown. Pour une note personnelle, choisissez l’agent qui l’utilisera."
+      },
+      "flow-memory-open": {
+        "title": "Ouvrir le formulaire",
+        "body": "Décrivez le fait et, si nécessaire, ajoutez une valeur typée ou une date d’effet.",
+        "absent": "Ouvrez la liste des faits personnels ou accédez à une bibliothèque d’organisation que vous pouvez modifier."
       },
       "my-memory": {
         "title": "Ce que les agents retiennent de vous",
@@ -7461,6 +7478,11 @@
           "other": "Mémoire"
         },
         "editNoteHint": "Corrigez ce que l’agent retient à votre sujet. Vos modifications sont consignées séparément de l’écriture d’origine de l’agent.",
+        "addMemory": "Ajouter un souvenir",
+        "addNote": "Ajouter une note",
+        "editSharedNote": "Modifier la note partagée",
+        "memorySubject": "Propriété (facultative)",
+        "valueType": "Type de valeur",
         "noteAutoUpdate": "Mises à jour automatiques",
         "noteAutoUpdateHint": "Autorisez Memory Maintenance à actualiser cette note à partir de futures conversations privées. Les versions précédentes restent disponibles.",
         "noteOpenObject": "Ouvrir l’objet associé",

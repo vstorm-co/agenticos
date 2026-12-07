@@ -17,6 +17,7 @@ from uuid import UUID
 
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import func, or_, select, true
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
@@ -156,6 +157,32 @@ async def update(
     await db.flush()
     await db.refresh(file)
     return file
+
+
+async def create_personal_note(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    agent_id: UUID,
+    owner_key: str,
+    name: str,
+    content: str,
+) -> AgentMemoryFile | None:
+    """Insert a human-authored note without replacing an existing or suppressed note."""
+    statement = (
+        pg_insert(AgentMemoryFile)
+        .values(
+            organization_id=organization_id,
+            agent_id=agent_id,
+            owner_key=owner_key,
+            name=name,
+            content=content,
+            manually_created=True,
+        )
+        .on_conflict_do_nothing(constraint="uq_agent_memory_file_owner_name")
+        .returning(AgentMemoryFile)
+    )
+    return await db.scalar(statement)
 
 
 async def replace_content(

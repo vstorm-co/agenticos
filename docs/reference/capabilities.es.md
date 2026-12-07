@@ -1,5 +1,5 @@
 ---
-source_sha: "f6852be0d69f"
+source_sha: "025c7b7c3cbe"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -542,6 +542,20 @@ ajustes una copia revisada de una nota o un claim propio para un grupo o para
 la organización.
 
 ### Objetos de negocio e historial { #memory-business-objects }
+
+Para añadir una entrada manualmente, abre **Ajustes → Memoria** y elige
+**Personal** u **Organización**. En **Memories**, añade un hecho, una preferencia
+o una decisión. También puedes añadir una entrada desde la cronología de un
+objeto. Una corrección conserva la versión anterior en el historial.
+
+En **Notas**, elige **Añadir nota** e introduce el nombre y el contenido. Para
+una nota personal, elige el agente en cuya memoria se guardará. En la biblioteca
+de la organización, los miembros con `context:edit` para toda la organización
+pueden crear notas y entradas y editar el contenido compartido con audiencias
+a las que tengan acceso. Editar una copia compartida conserva el original
+personal. Las notas compartidas están disponibles para los miembros en la
+biblioteca. Usa [archivos de contexto](../context.md) para proporcionar material
+de consulta permanente a los agentes.
 
 **Settings → Memory** tiene vistas personal y de organización, ambas con
 Memories y Notes. En Memories se puede filtrar por persona, empresa o cliente,

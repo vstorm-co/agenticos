@@ -344,12 +344,20 @@ class MemoryClaimEvidence(Base):
 
 
 class SharedMemoryNote(Base, TimestampMixin):
-    """An explicit publication of one version of a personal note."""
+    """A note written in the shared library or published from a personal note."""
 
     __tablename__ = "shared_memory_notes"
     __table_args__ = (
         UniqueConstraint("source_id", "scope_key", name="uq_shared_memory_note_source"),
         Index("ix_shared_memory_notes_scope", "organization_id", "scope_key", "id"),
+        Index(
+            "uq_shared_memory_note_manual_name",
+            "organization_id",
+            "scope_key",
+            "name",
+            unique=True,
+            postgresql_where=text("source_id IS NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -358,8 +366,8 @@ class SharedMemoryNote(Base, TimestampMixin):
     organization_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
     )
-    source_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("agent_memory_files.id", ondelete="CASCADE"), nullable=False
+    source_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("agent_memory_files.id", ondelete="CASCADE"), nullable=True
     )
     scope_key: Mapped[str] = mapped_column(String(200), nullable=False)
     name: Mapped[str] = mapped_column(String(64), nullable=False)

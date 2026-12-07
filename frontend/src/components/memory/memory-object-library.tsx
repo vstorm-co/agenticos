@@ -11,6 +11,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { ApiError } from "@/lib/api-error";
 import {
   amendHistoricalClaim,
+  correctSharedClaim,
   getMemoryClaimDetail,
   getMemoryObjects,
   getMemoryTimeline,
@@ -26,6 +27,7 @@ import {
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { ClaimEditor } from "./claim-editor";
+import { ManualClaimButton, ManualNoteButton } from "./manual-memory";
 import { MemoryPager, MemoryRow } from "./memory-list";
 import { MemoryObjectMerge } from "./memory-object-merge";
 
@@ -152,16 +154,30 @@ function TimelineClaim({
   library,
   claim,
   snapshot,
+  canEditShared = false,
 }: {
   library: MemoryLibrary;
   claim: MemoryClaim;
   snapshot?: boolean;
+  canEditShared?: boolean;
 }) {
   const t = useTranslations("pages.memory.library");
   const status = useTranslations("pages.memory.claims.status");
   const format = useFormatter();
   const [opened, setOpened] = useState(false);
   const [openedAt] = useState(() => Date.now());
+  const end = claim.effective_to ? Date.parse(claim.effective_to) : Infinity;
+  const closed = end <= openedAt;
+  const historical =
+    closed &&
+    claim.effective_from !== null &&
+    Date.parse(claim.effective_from) < end &&
+    ["current", "disputed", "superseded"].includes(claim.status);
+  const edit =
+    library === "personal"
+      ? historical
+      : canEditShared &&
+        (historical || (!closed && ["current", "disputed"].includes(claim.status)));
   const date = (value: string | null) =>
     value
       ? format.dateTime(new Date(value), { dateStyle: "medium", timeZone: "UTC" })
@@ -181,21 +197,22 @@ function TimelineClaim({
           review={library === "organization" && !snapshot}
         />
       )}
-      {opened &&
-        !snapshot &&
-        library === "personal" &&
-        ["current", "disputed", "superseded"].includes(claim.status) &&
-        claim.effective_from &&
-        claim.effective_to &&
-        Date.parse(claim.effective_to) <= openedAt &&
-        Date.parse(claim.effective_from) < Date.parse(claim.effective_to) && (
-          <HistoricalCorrection claim={claim} />
-        )}
+      {opened && !snapshot && edit && (
+        <TimelineCorrection claim={claim} library={library} historical={historical} />
+      )}
     </details>
   );
 }
 
-function HistoricalCorrection({ claim }: { claim: MemoryClaim }) {
+function TimelineCorrection({
+  claim,
+  library,
+  historical,
+}: {
+  claim: MemoryClaim;
+  library: MemoryLibrary;
+  historical: boolean;
+}) {
   const t = useTranslations("pages.memory.claims");
   const errors = useTranslations("errors");
   const org = useOrgStore((state) => state.activeOrgId) ?? "current";
@@ -204,13 +221,18 @@ function HistoricalCorrection({ claim }: { claim: MemoryClaim }) {
   const save = useMutation({
     mutationFn: ({
       statement,
+      effectiveFrom,
       episode,
       value,
     }: {
       statement: string;
+      effectiveFrom: string | null;
       episode?: DecisionEpisode;
       value?: MemoryValue;
-    }) => amendHistoricalClaim(claim.id, statement, episode, value),
+    }) =>
+      library === "personal"
+        ? amendHistoricalClaim(claim.id, statement, episode, value)
+        : correctSharedClaim(claim.id, statement, effectiveFrom, historical, episode, value),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: qk.memory.all(org) });
       setEditing(false);
@@ -227,13 +249,15 @@ function HistoricalCorrection({ claim }: { claim: MemoryClaim }) {
     <>
       <ClaimEditor
         claim={claim}
-        historical
+        historical={historical}
         onCancel={() => {
           save.reset();
           setEditing(false);
         }}
-        onSave={async (statement, _date, episode, value) => {
-          await save.mutateAsync({ statement, episode, value }).catch(() => undefined);
+        onSave={async (statement, effectiveFrom, episode, value) => {
+          await save
+            .mutateAsync({ statement, effectiveFrom, episode, value })
+            .catch(() => undefined);
         }}
       />
       {save.error && (
@@ -263,6 +287,7 @@ function ObjectTimeline({
   const [asOf, setAsOf] = useState("");
   const [knownAt, setKnownAt] = useState("");
   const [cursor, setCursor] = useState<string | null>(null);
+  const canEditShared = usePermissions().scopeOf?.("context:edit") === "all";
   const timeline = useQuery({
     queryKey: [...qk.memory.all(org), "timeline", library, objectId, asOf, knownAt, cursor],
     queryFn: () => getMemoryTimeline(library, objectId, asOf, knownAt, cursor),
@@ -272,9 +297,14 @@ function ObjectTimeline({
       fill
       title={timeline.data?.object.name ?? t("timeline")}
       controls={
-        <Button variant="outline" onClick={onClose}>
-          {t("back")}
-        </Button>
+        <>
+          {!asOf && timeline.data?.object && (library === "personal" || canEditShared) && (
+            <ManualClaimButton library={library} objectId={objectId} />
+          )}
+          <Button variant="outline" onClick={onClose}>
+            {t("back")}
+          </Button>
+        </>
       }
     >
       <fieldset className="grid gap-3 border-b px-3 pb-3 sm:grid-cols-2">
@@ -340,6 +370,7 @@ function ObjectTimeline({
               claim={claim}
               library={library}
               snapshot={Boolean(asOf)}
+              canEditShared={canEditShared}
             />
           ))}
         </div>
@@ -463,6 +494,7 @@ export function SharedMemoryClaims() {
   const [q, setQ] = useState("");
   const [skip, setSkip] = useState(0);
   const [disputed, setDisputed] = useState(false);
+  const canEditShared = usePermissions().scopeOf?.("context:edit") === "all";
   const page = useQuery({
     queryKey: [...qk.memory.all(org), "shared-claims", q, skip, disputed],
     queryFn: () => getSharedClaims(q, skip, disputed),
@@ -505,7 +537,12 @@ export function SharedMemoryClaims() {
       ) : (
         <div className="divide-border min-h-0 flex-1 divide-y overflow-auto px-3">
           {page.data.items.map((claim) => (
-            <TimelineClaim key={claim.id} library="organization" claim={claim} />
+            <TimelineClaim
+              key={claim.id}
+              library="organization"
+              claim={claim}
+              canEditShared={canEditShared}
+            />
           ))}
         </div>
       )}
@@ -526,6 +563,7 @@ export function SharedMemoryNotes() {
   const t = useTranslations("pages.memory.library");
   const org = useOrgStore((state) => state.activeOrgId) ?? "current";
   const [cursor, setCursor] = useState<string | null>(null);
+  const canEditShared = usePermissions().scopeOf?.("context:edit") === "all";
   const page = useQuery({
     queryKey: [...qk.memory.all(org), "shared-notes", cursor],
     queryFn: () => getSharedNotes(cursor),
@@ -544,6 +582,7 @@ export function SharedMemoryNotes() {
             <details className="space-y-2 py-3" key={note.id}>
               <summary className="cursor-pointer text-sm wrap-anywhere">{note.name}</summary>
               <p className="text-sm wrap-anywhere whitespace-pre-wrap">{note.content}</p>
+              {canEditShared && <ManualNoteButton library="organization" note={note} />}
             </details>
           ))}
         </div>

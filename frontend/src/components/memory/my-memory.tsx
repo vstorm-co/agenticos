@@ -11,6 +11,7 @@ import { useOrgStore } from "@/stores";
 import { MyClaims } from "./my-claims";
 import { MemoryOperations } from "./memory-operations";
 import { MyNotes } from "./my-notes";
+import { ManualClaimButton, ManualNoteButton } from "./manual-memory";
 import {
   MemoryObjectLibrary,
   SharedMemoryClaims,
@@ -89,7 +90,7 @@ function MemoryWorkspace({
           </div>
         )}
         <TabsList data-tour="memory-views" aria-label={t("viewLabel")} className="w-fit shrink-0">
-          <TabsTrigger value="memories">
+          <TabsTrigger value="memories" data-tour="memory-claims-tab">
             <Brain className="size-4" aria-hidden />
             {t("memories")}
           </TabsTrigger>
@@ -130,6 +131,9 @@ function MemoryWorkspace({
           >
             {libraryText("objects")}
           </Button>
+          {!objects && (activeLibrary === "personal" || canShare) && (
+            <ManualClaimButton key={activeLibrary} library={activeLibrary} />
+          )}
         </div>
         {objects ? (
           <MemoryObjectLibrary
@@ -144,6 +148,12 @@ function MemoryWorkspace({
         )}
       </TabsContent>
       <TabsContent value="notes" className="mt-0 flex min-h-0 flex-1 flex-col">
+        {((activeLibrary === "personal" && visibleAgents.length > 0) ||
+          (activeLibrary === "organization" && canShare)) && (
+          <div className="mb-2">
+            <ManualNoteButton key={activeLibrary} library={activeLibrary} agents={visibleAgents} />
+          </div>
+        )}
         {activeLibrary === "personal" ? (
           <MyNotes agents={visibleAgents} canShare={canShare} />
         ) : (

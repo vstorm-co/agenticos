@@ -5402,6 +5402,10 @@
         "title": "Deze sessie doorlopen",
         "body": "Bekijk de stappen, het resultaat van elke agent, en wat je met de wijziging mag doen."
       },
+      "create-memory": {
+        "title": "Geheugenitem toevoegen",
+        "body": "Leg een feit, voorkeur of beslissing vast in de geopende bibliotheek."
+      },
       "create-event-source": {
         "title": "Nieuwe bron maken",
         "body": "Elke gebeurtenisbron heeft één webhook-URL. Workflows en routines abonneren zich op de bron."
@@ -5831,6 +5835,19 @@
       "org-roles": {
         "title": "Wat elke rol mag doen",
         "body": "De rechtenmatrix, rol per rol: wat elke rol mag aanraken en hoe ver die reikt. Het delen van één resource kan toegang verruimen voorbij de rol, nooit beperken."
+      },
+      "memory-create-claim": {
+        "title": "Geheugenitem toevoegen",
+        "body": "Leg een feit, voorkeur of beslissing vast in de geopende bibliotheek."
+      },
+      "memory-create-note": {
+        "title": "Notitie toevoegen",
+        "body": "Schrijf een Markdown-notitie. Kies bij een persoonlijke notitie welke agent die gebruikt."
+      },
+      "flow-memory-open": {
+        "title": "Open het geheugenformulier",
+        "body": "Beschrijf het feit en voeg zo nodig een getypeerde waarde of ingangsdatum toe.",
+        "absent": "Open de feiten in je persoonlijke bibliotheek of ga naar een organisatiebibliotheek die je kunt bewerken."
       },
       "my-memory": {
         "title": "Wat agents over je onthouden",
@@ -7642,6 +7659,11 @@
           "other": "Herinnering"
         },
         "editNoteHint": "Corrigeer wat de agent over je onthoudt. Je bewerkingen worden apart vastgelegd van wat de agent oorspronkelijk schreef.",
+        "addMemory": "Geheugenitem toevoegen",
+        "addNote": "Notitie toevoegen",
+        "editSharedNote": "Gedeelde notitie bewerken",
+        "memorySubject": "Eigenschap (optioneel)",
+        "valueType": "Waardetype",
         "noteAutoUpdate": "Automatische updates",
         "noteAutoUpdateHint": "Sta Memory Maintenance toe deze notitie bij te werken op basis van toekomstige privégesprekken. Eerdere versies blijven beschikbaar.",
         "noteOpenObject": "Gekoppeld object openen",

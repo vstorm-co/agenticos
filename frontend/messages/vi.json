@@ -5479,6 +5479,10 @@
         "title": "Xem qua phiên này",
         "body": "Xem các bước, kết quả của từng agent, và những gì bạn có thể làm với thay đổi này."
       },
+      "create-memory": {
+        "title": "Thêm mục ghi nhớ",
+        "body": "Lưu một dữ kiện, sở thích hoặc quyết định vào thư viện đang mở."
+      },
       "create-event-source": {
         "title": "Tạo nguồn mới",
         "body": "Mỗi nguồn sự kiện có một URL webhook. Các quy trình và tác vụ định kỳ đăng ký nhận sự kiện từ nguồn đó."
@@ -5904,6 +5908,19 @@
       "org-roles": {
         "title": "Mỗi vai trò được làm gì",
         "body": "Ma trận quyền theo từng vai trò: mỗi vai trò được đụng đến gì và phạm vi đến đâu. Chia sẻ một tài nguyên riêng lẻ có thể mở rộng quyền truy cập vượt vai trò, nhưng không bao giờ thu hẹp."
+      },
+      "memory-create-claim": {
+        "title": "Thêm mục ghi nhớ",
+        "body": "Lưu một dữ kiện, sở thích hoặc quyết định vào thư viện đang mở."
+      },
+      "memory-create-note": {
+        "title": "Thêm ghi chú",
+        "body": "Viết ghi chú Markdown. Với ghi chú cá nhân, hãy chọn tác tử sẽ sử dụng ghi chú."
+      },
+      "flow-memory-open": {
+        "title": "Mở biểu mẫu ghi nhớ",
+        "body": "Mô tả dữ kiện và thêm giá trị có kiểu hoặc ngày hiệu lực nếu cần.",
+        "absent": "Mở danh sách dữ kiện cá nhân hoặc chuyển sang thư viện tổ chức mà bạn có quyền chỉnh sửa."
       },
       "my-memory": {
         "title": "Các agent nhớ gì về bạn",
@@ -7620,6 +7637,11 @@
         },
         "editNoteHint": "Sửa những gì agent nhớ về bạn. Các chỉnh sửa của bạn được ghi riêng với bản ghi gốc của agent.",
         "noteDetails": "Chi tiết bộ nhớ",
+        "addMemory": "Thêm mục bộ nhớ",
+        "addNote": "Thêm ghi chú",
+        "editSharedNote": "Sửa ghi chú đã chia sẻ",
+        "memorySubject": "Thuộc tính (không bắt buộc)",
+        "valueType": "Kiểu giá trị",
         "noteAutoUpdate": "Tự động cập nhật",
         "noteAutoUpdateHint": "Cho phép tác vụ bảo trì bộ nhớ cập nhật ghi chú này dựa trên các cuộc trò chuyện riêng tư sau này. Bạn vẫn có thể xem các phiên bản trước.",
         "noteHistory": "Lịch sử phiên bản",

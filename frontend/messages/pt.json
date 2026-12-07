@@ -5402,6 +5402,10 @@
         "title": "Percorrer esta sessão",
         "body": "Veja as etapas, o resultado de cada agente e o que você pode fazer com a mudança."
       },
+      "create-memory": {
+        "title": "Adicionar memória",
+        "body": "Registe um facto, uma preferência ou uma decisão na biblioteca aberta."
+      },
       "create-event-source": {
         "title": "Criar nova fonte",
         "body": "Cada fonte de eventos tem uma única URL de webhook. Os workflows e as rotinas se inscrevem na fonte."
@@ -5831,6 +5835,19 @@
       "org-roles": {
         "title": "O que cada papel pode fazer",
         "body": "A matriz de permissões, papel por papel: o que cada um pode acessar e até onde vai o alcance. Compartilhar um recurso específico pode ampliar o acesso além do papel, nunca restringi-lo."
+      },
+      "memory-create-claim": {
+        "title": "Adicionar memória",
+        "body": "Registe um facto, uma preferência ou uma decisão na biblioteca aberta."
+      },
+      "memory-create-note": {
+        "title": "Adicionar nota",
+        "body": "Escreva uma nota em Markdown. Numa nota pessoal, escolha o agente que a vai utilizar."
+      },
+      "flow-memory-open": {
+        "title": "Abrir o formulário de memória",
+        "body": "Descreva o facto e, se necessário, indique um valor tipado ou uma data de vigência.",
+        "absent": "Abra a lista de factos pessoais ou mude para uma biblioteca da organização que possa editar."
       },
       "my-memory": {
         "title": "O que os agentes lembram sobre você",
@@ -7642,6 +7659,11 @@
           "other": "Memória"
         },
         "editNoteHint": "Corrija o que o agente lembra sobre você. Suas edições são registradas separadamente da gravação original do agente.",
+        "addMemory": "Adicionar memória",
+        "addNote": "Adicionar nota",
+        "editSharedNote": "Editar nota partilhada",
+        "memorySubject": "Propriedade (opcional)",
+        "valueType": "Tipo de valor",
         "noteAutoUpdate": "Atualizações automáticas",
         "noteAutoUpdateHint": "Permita que o Memory Maintenance atualize esta nota com base em conversas privadas futuras. As versões anteriores continuam disponíveis.",
         "noteOpenObject": "Abrir objeto associado",

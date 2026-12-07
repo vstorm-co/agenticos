@@ -11,7 +11,13 @@ from pydantic import AwareDatetime, BaseModel, TypeAdapter
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
+from app.core.exceptions import (
+    AlreadyExistsError,
+    AuthorizationError,
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+)
 from app.core.memory_keys import organization_owner_key, person_owner_key, room_owner_key
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
@@ -25,14 +31,17 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.db.models.workflow_exposure import WorkflowWebhookDelivery
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunMode
-from app.repositories import memory_claim
+from app.repositories import memory_claim, memory_repo
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.decision_episode import DecisionEpisode
 from app.schemas.memory import (
     MemoryClaimCorrect,
+    MemoryClaimCreate,
     MemoryClaimShare,
     MemoryConflictResolve,
     MemoryInboxRuleUpdate,
+    MemoryNoteCreate,
+    MemoryNoteEdit,
     MemoryNoteShare,
     MemoryObjectBackfillAdvance,
     MemoryObjectBackfillRun,
@@ -41,6 +50,7 @@ from app.schemas.memory import (
     MemoryObjectRef,
     MemoryRelationRef,
     MemorySourceAuthorityUpdate,
+    SharedMemoryNoteCreate,
 )
 from app.schemas.notification import NotificationRead
 from app.schemas.workflow_exposure import WebhookAdmitted
@@ -564,6 +574,146 @@ async def test_shared_note_is_a_reviewed_snapshot_and_erasure_cascades(db: Async
     assert [(item.id, item.content) for item in result.items] == [(shared.id, "Reviewed content")]
     await memory.forget_person(editor, owner.id)
     assert (await memory.shared_notes(member, cursor=None, limit=10)).items == []
+
+
+async def test_manual_personal_memory_is_owned_and_readable_by_the_selected_agent(
+    db: AsyncSession,
+) -> None:
+    org, owner, viewer = await _org(db)
+    other, other_owner, _ = await _org(db)
+    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    reader = AuthContext(user_id=viewer.id, organization_id=org.id, role="viewer")
+    agent = Agent(
+        organization_id=org.id,
+        slug="manual",
+        name="Manual",
+        created_by_user_id=owner.id,
+        visibility="private",
+    )
+    foreign = Agent(
+        organization_id=other.id, slug="foreign", name="Foreign", created_by_user_id=other_owner.id
+    )
+    db.add_all([agent, foreign])
+    await db.flush()
+    store = MemoryService(db)
+    draft = MemoryNoteCreate(agent_id=agent.id, name="handoff.md", content="  First line")
+    note = await store.create_note(ctx, draft)
+    assert note.manually_created and note.written_at is None and note.content == draft.content
+    assert (await store.mine(reader, skip=0, limit=10)).items == []
+    with pytest.raises(AlreadyExistsError):
+        await store.create_note(ctx, draft.model_copy(update={"content": "Replacement"}))
+    with pytest.raises(NotFoundError):
+        await store.create_note(ctx, draft.model_copy(update={"agent_id": foreign.id}))
+    with pytest.raises(NotFoundError):
+        await store.create_note(reader, draft)
+    with pytest.raises(NotFoundError):
+        await store.edit_note(
+            reader, note.id, MemoryNoteEdit(content="Other", expected_updated_at=None)
+        )
+    saved = await store.edit_note(
+        ctx,
+        note.id,
+        MemoryNoteEdit(content="Corrected handoff", expected_updated_at=note.updated_at),
+    )
+    assert saved.content == "Corrected handoff"
+    [agent_note] = await memory_repo.list_for_owner(
+        db, organization_id=org.id, agent_id=agent.id, owner_key=person_owner_key(owner.id)
+    )
+    assert agent_note.content == saved.content
+    stored = await store.mine(ctx, skip=0, limit=10)
+    assert [(item.agent_id, item.content) for item in stored.items] == [(agent.id, saved.content)]
+
+    fact = MemoryClaimCreate(statement="Prefers a short summary", kind="preference")
+    with pytest.raises(BadRequestError):
+        await store.create_claim(
+            reader, fact.model_copy(update={"subject": "..."}), library="personal"
+        )
+    missing = AuthContext(user_id=uuid.uuid4(), organization_id=org.id, role="viewer")
+    with pytest.raises(NotFoundError):
+        await store.create_claim(missing, fact, library="personal")
+    recorded = await store.create_claim(reader, fact, library="personal")
+    duplicate = await store.create_claim(reader, fact, library="personal")
+    assert recorded.id == duplicate.id
+    assert recorded.scope == "profile" and recorded.origin == "person"
+    corrected = await store.correct_claim(
+        reader, recorded.id, MemoryClaimCorrect(statement="Prefers two bullets")
+    )
+    assert corrected.supersedes_id == recorded.id
+    assert (await store.my_claims(ctx, limit=10, skip=0, history=True)).items == []
+
+
+async def test_manual_organization_memory_requires_visible_scope_and_preserves_history(
+    db: AsyncSession,
+) -> None:
+    org, owner, viewer = await _org(db)
+    other, other_owner, _ = await _org(db)
+    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    reader = AuthContext(user_id=viewer.id, organization_id=org.id, role="viewer")
+    outsider = AuthContext(user_id=other_owner.id, organization_id=other.id, role="owner")
+    store = MemoryService(db)
+    draft = SharedMemoryNoteCreate(name="Release handoff", content="V1")
+    with pytest.raises(AuthorizationError):
+        await store.create_shared_note(reader, draft)
+    note = await store.create_shared_note(ctx, draft)
+    with pytest.raises(AlreadyExistsError):
+        await store.create_shared_note(ctx, draft.model_copy(update={"content": "Replacement"}))
+    change = MemoryNoteEdit(content="V2", expected_updated_at=note.updated_at)
+    with pytest.raises(AuthorizationError):
+        await store.edit_shared_note(reader, note.id, change)
+    with pytest.raises(NotFoundError):
+        await store.edit_shared_note(outsider, note.id, change)
+    saved = await store.edit_shared_note(ctx, note.id, change)
+    assert saved.updated_at is not None
+    assert (
+        await store.edit_shared_note(
+            ctx, note.id, MemoryNoteEdit(content="V2", expected_updated_at=saved.updated_at)
+        )
+    ).updated_at == saved.updated_at
+    with pytest.raises(ConflictError):
+        await store.edit_shared_note(ctx, note.id, change)
+    await store.forget_person(ctx, owner.id)
+    assert [
+        (item.id, item.content)
+        for item in (await store.shared_notes(reader, cursor=None, limit=10)).items
+    ] == [(note.id, "V2")]
+
+    key = organization_owner_key(org.id)
+    existing = await claims.remember(
+        db,
+        organization_id=org.id,
+        scope=ClaimScope(key),
+        object_ref=MemoryObjectRef(kind="company", name="Atlas"),
+        statement="Atlas is a client",
+        subject="relationship",
+    )
+    object_id = existing.claim.object_id
+    assert object_id is not None
+    fact = MemoryClaimCreate(
+        statement="Atlas has 20 staff", subject="headcount", value=20, object_id=object_id
+    )
+    with pytest.raises(AuthorizationError):
+        await store.create_claim(reader, fact, library="organization")
+    with pytest.raises(NotFoundError):
+        await store.create_claim(outsider, fact, library="organization")
+    with pytest.raises(NotFoundError):
+        await store.create_claim(ctx, fact, library="personal")
+    recorded = await store.create_claim(ctx, fact, library="organization")
+    edit = MemoryClaimCorrect(statement="Atlas has 25 staff", value=25)
+    with pytest.raises(AuthorizationError):
+        await store.correct_claim(reader, recorded.id, edit, library="organization")
+    with pytest.raises(NotFoundError):
+        await store.correct_claim(outsider, recorded.id, edit, library="organization")
+    corrected = await store.correct_claim(ctx, recorded.id, edit, library="organization")
+    assert corrected.scope == "organization" and corrected.supersedes_id == recorded.id
+    recalled = await claims.recall(
+        db,
+        organization_id=org.id,
+        scopes=[ClaimScope(key)],
+        query="Atlas",
+        object_id=object_id,
+        subject="headcount",
+    )
+    assert [item.value for item in recalled] == [25]
 
 
 async def test_object_versions_use_stable_cursors_and_amend_legacy_rows(db: AsyncSession) -> None:

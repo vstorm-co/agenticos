@@ -1,5 +1,5 @@
 ---
-source_sha: "f6852be0d69f"
+source_sha: "025c7b7c3cbe"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -529,6 +529,19 @@ przechowuje notatki robocze w zakresie osoby lub pokoju. Osoba z uprawnieniem
 kopię własnej notatki lub twierdzenia organizacji albo grupie.
 
 ### Obiekty biznesowe i historia { #memory-business-objects }
+
+Aby dodać wpis ręcznie, otwórz **Ustawienia → Pamięć** i wybierz **Osobista**
+lub **Organizacyjna**. Na karcie **Wspomnienia** użyj **Dodaj wpis pamięci**, aby
+zapisać fakt, preferencję lub decyzję. Możesz też dodać wpis z osi czasu
+obiektu. Edycja zapisuje korektę i zachowuje poprzedni wpis w historii.
+
+Na karcie **Notatki** wybierz **Dodaj notatkę** i podaj nazwę oraz treść.
+Dla notatki osobistej wybierz agenta, w którego pamięci ma się znaleźć.
+W bibliotece organizacji osoby z organizacyjnym `context:edit` mogą tworzyć
+notatki i wpisy oraz edytować treści udostępnione odbiorcom, do których mają
+dostęp. Zmiana wspólnej kopii pozostawia prywatny oryginał. Wspólne notatki
+służą członkom organizacji. Aby dać agentom stałe materiały referencyjne,
+użyj [plików kontekstu](../context.md).
 
 W **Settings → Memory** są widoki Osobista i Organizacyjna, a w każdym Memories
 i Notes. W Memories filtruj obiekty według typu: osoba, firma lub klient,

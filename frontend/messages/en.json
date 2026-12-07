@@ -5518,6 +5518,10 @@
         "title": "Walk through this session",
         "body": "See the steps, each agent's result, and what you may do with the change."
       },
+      "create-memory": {
+        "title": "Add a memory",
+        "body": "Add a fact, preference or decision to the library you’re viewing."
+      },
       "create-event-source": {
         "title": "Create new source",
         "body": "Each event source has one webhook URL. Workflows and routines subscribe to the source."
@@ -5947,6 +5951,19 @@
       "org-roles": {
         "title": "What each role may do",
         "body": "The permission matrix, role by role: what each may touch and how far it reaches. Sharing a single resource can widen access beyond the role, never narrow it."
+      },
+      "memory-create-claim": {
+        "title": "Add a memory",
+        "body": "Add a fact, preference or decision to the library you’re viewing."
+      },
+      "memory-create-note": {
+        "title": "Add a note",
+        "body": "Write a Markdown note. For personal notes, choose which agent will use it."
+      },
+      "flow-memory-open": {
+        "title": "Open the memory form",
+        "body": "Describe the fact and add a typed value or effective date if needed.",
+        "absent": "Open the Claims view in Personal or switch to an organization library you can edit."
       },
       "my-memory": {
         "title": "What agents remember about you",
@@ -7758,6 +7775,11 @@
           "other": "Memory"
         },
         "editNoteHint": "Correct what the agent remembers about you. Your edits are recorded separately from the original agent write.",
+        "addMemory": "Add memory",
+        "addNote": "Add note",
+        "editSharedNote": "Edit shared note",
+        "memorySubject": "Property (optional)",
+        "valueType": "Value type",
         "noteAutoUpdate": "Automatic updates",
         "noteAutoUpdateHint": "Allow Memory Maintenance to update this note from future private conversations. Earlier versions remain available.",
         "noteOpenObject": "Open linked object",

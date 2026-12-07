@@ -17,6 +17,7 @@ export interface MemoryNote {
   agent_name: string | null;
   name: string;
   auto_update?: boolean;
+  manually_created?: boolean;
   object_id?: string | null;
   description: string | null;
   content: string;
@@ -237,6 +238,55 @@ export interface SharedMemoryNote {
   id: string;
   name: string;
   content: string;
+  updated_at: string | null;
+}
+
+export interface ManualMemoryClaim {
+  statement: string;
+  kind: "fact" | "preference" | "decision";
+  subject?: string;
+  object_id?: string;
+  value?: MemoryValue;
+  effective_from?: string;
+}
+
+export function createMemoryClaim(library: MemoryLibrary, data: ManualMemoryClaim) {
+  return apiClient.post<MemoryClaim>(
+    `${ROOT}/claims/${library === "personal" ? "mine" : "shared"}`,
+    data,
+  );
+}
+
+export function createPersonalNote(data: { agent_id: string; name: string; content: string }) {
+  return apiClient.post<MemoryNote>(`${ROOT}/mine`, data);
+}
+
+export function createSharedNote(data: { name: string; content: string }) {
+  return apiClient.post<SharedMemoryNote>(`${ROOT}/notes/shared`, data);
+}
+
+export function editSharedNote(note: SharedMemoryNote, content: string) {
+  return apiClient.patch<SharedMemoryNote>(`${ROOT}/notes/shared/${note.id}`, {
+    content,
+    expected_updated_at: note.updated_at,
+  });
+}
+
+export function correctSharedClaim(
+  id: string,
+  statement: string,
+  effectiveFrom: string | null,
+  historical: boolean,
+  episode?: DecisionEpisode,
+  value?: MemoryValue,
+) {
+  return apiClient.post<MemoryClaim>(`${ROOT}/claims/shared/${id}/correct`, {
+    statement,
+    effective_from: effectiveFrom,
+    historical,
+    episode,
+    value,
+  });
 }
 
 export function getMemoryObjects(

@@ -31,6 +31,7 @@ from app.schemas.memory import (
     MemoryObjectMergePage,
     MemoryObjectMergeRead,
     MemoryObjectRead,
+    SharedMemoryNoteRead,
 )
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -53,10 +54,10 @@ _PAGE = MemoryNoteList(items=[_NOTE], total=1)
 
 
 @asynccontextmanager
-async def _client(*, app_admin: bool = False) -> AsyncIterator[AsyncClient]:
-    ctx = AuthContext(
-        user_id=PERSON, organization_id=ORG, role=OrgRoleName.VIEWER, is_app_admin=app_admin
-    )
+async def _client(
+    *, app_admin: bool = False, role: OrgRoleName = OrgRoleName.VIEWER
+) -> AsyncIterator[AsyncClient]:
+    ctx = AuthContext(user_id=PERSON, organization_id=ORG, role=role, is_app_admin=app_admin)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_db_session] = lambda: MagicMock()
     try:
@@ -392,6 +393,69 @@ async def test_shared_memory_conflict_route_forwards_reviewed_ids() -> None:
             assert response.json()["id"] == str(_CLAIM_ID)
     resolve.assert_awaited_once()
     assert resolve.await_args.args[2].candidate_ids == [_CLAIM_ID, NOTE]
+
+
+async def test_manual_memory_routes_forward_the_correct_audience() -> None:
+    claim = MemoryClaimRead(**_CLAIM)
+    shared = SharedMemoryNoteRead(id=NOTE, name="Handoff", content="Original")
+    create_claim = AsyncMock(return_value=claim)
+    correct_claim = AsyncMock(return_value=claim)
+    create_note = AsyncMock(return_value=_NOTE)
+    create_shared = AsyncMock(return_value=shared)
+    edit_shared = AsyncMock(return_value=shared)
+    prefix = "app.services.memory.MemoryService."
+    async with _client() as viewer:
+        assert (
+            await viewer.post(f"{ROOT}/claims/shared", json={"statement": "A fact"})
+        ).status_code == 403
+        assert (
+            await viewer.post(f"{ROOT}/notes/shared", json={"name": "Handoff", "content": "Note"})
+        ).status_code == 403
+    with (
+        patch(prefix + "create_claim", create_claim),
+        patch(prefix + "correct_claim", correct_claim),
+        patch(prefix + "create_note", create_note),
+        patch(prefix + "create_shared_note", create_shared),
+        patch(prefix + "edit_shared_note", edit_shared),
+    ):
+        async with _client() as viewer:
+            assert (
+                await viewer.post(f"{ROOT}/claims/mine", json={"statement": "A preference"})
+            ).status_code == 201
+            assert (
+                await viewer.post(
+                    f"{ROOT}/mine",
+                    json={"name": "Note", "content": "Text", "agent_id": str(_NOTE.agent_id)},
+                )
+            ).status_code == 201
+        async with _client(role=OrgRoleName.OWNER) as owner:
+            assert (
+                await owner.post(f"{ROOT}/claims/shared", json={"statement": "A fact"})
+            ).status_code == 201
+            assert (
+                await owner.post(
+                    f"{ROOT}/notes/shared", json={"name": "Handoff", "content": "Note"}
+                )
+            ).status_code == 201
+            assert (
+                await owner.post(
+                    f"{ROOT}/claims/shared/{_CLAIM_ID}/correct", json={"statement": "New"}
+                )
+            ).status_code == 200
+            assert (
+                await owner.patch(
+                    f"{ROOT}/notes/shared/{NOTE}",
+                    json={"content": "Updated", "expected_updated_at": None},
+                )
+            ).status_code == 200
+    assert [call.kwargs["library"] for call in create_claim.await_args_list] == [
+        "personal",
+        "organization",
+    ]
+    assert correct_claim.await_args.kwargs["library"] == "organization"
+    assert edit_shared.await_args.args[1] == NOTE
+    create_note.assert_awaited_once()
+    create_shared.assert_awaited_once()
 
 
 async def test_note_maintenance_and_history_use_the_same_private_note_routes() -> None:

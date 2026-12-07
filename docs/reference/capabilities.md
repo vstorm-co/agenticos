@@ -506,6 +506,19 @@ organization or one of its groups from Settings.
 
 ### Business objects and history { #memory-business-objects }
 
+To add an entry yourself, open **Settings → Memory** and choose **Personal** or
+**Organization**. In **Memories**, use **Add memory** for a fact, preference or
+decision. You can also add a claim directly from an object's timeline. Edits
+record a correction and keep the previous entry in history.
+
+In **Notes**, use **Add note** and enter a name and a body. For a personal note,
+choose the agent whose store should hold it. In the organization library, members
+with organization-wide `context:edit` can create notes and claims and edit shared
+entries within the audiences they can read. Editing a shared copy changes that
+copy independently of the personal original. The shared notes library is for
+members to browse. Use [Context files](../context.md) to give agents standing
+reference material.
+
 **Settings → Memory** has Personal and Organization views. Each contains Memories
 and Notes. In Memories, filter Objects by person, company/client, business project
 or commitment. Business projects have their own identity and may exist without a

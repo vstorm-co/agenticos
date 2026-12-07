@@ -5332,6 +5332,10 @@
         "title": "Durch diese Sitzung gehen",
         "body": "Sieh die Schritte, das Ergebnis jedes Agents und was du mit der Änderung tun kannst."
       },
+      "create-memory": {
+        "title": "Erinnerung hinzufügen",
+        "body": "Speichere einen Fakt, eine Präferenz oder eine Entscheidung in der geöffneten Bibliothek."
+      },
       "create-event-source": {
         "title": "Neue Quelle erstellen",
         "body": "Jede Ereignisquelle hat eine Webhook-URL. Workflows und Routinen abonnieren die Quelle."
@@ -5761,6 +5765,19 @@
       "org-roles": {
         "title": "Was jede Rolle darf",
         "body": "Die Berechtigungsmatrix, Rolle für Rolle: was jede anfassen darf und wie weit das reicht. Eine einzelne Ressource zu teilen kann den Zugriff über die Rolle hinaus erweitern, nie einengen."
+      },
+      "memory-create-claim": {
+        "title": "Erinnerung hinzufügen",
+        "body": "Speichere einen Fakt, eine Präferenz oder eine Entscheidung in der geöffneten Bibliothek."
+      },
+      "memory-create-note": {
+        "title": "Notiz hinzufügen",
+        "body": "Schreibe eine Markdown-Notiz. Wähle bei persönlichen Notizen den Agenten aus, der sie verwendet."
+      },
+      "flow-memory-open": {
+        "title": "Erinnerungsformular öffnen",
+        "body": "Beschreibe den Fakt und füge bei Bedarf einen typisierten Wert oder ein Gültigkeitsdatum hinzu.",
+        "absent": "Öffne die Fakten in deiner persönlichen Bibliothek oder wechsle zu einer Organisationsbibliothek, die du bearbeiten kannst."
       },
       "my-memory": {
         "title": "Was Agents über Sie behalten",
@@ -6961,6 +6978,11 @@
           "other": "Erinnerung"
         },
         "editNoteHint": "Korrigiere, was sich der Agent über dich merkt. Deine Änderungen werden getrennt vom ursprünglichen Agent-Eintrag protokolliert.",
+        "addMemory": "Gedächtniseintrag hinzufügen",
+        "addNote": "Notiz hinzufügen",
+        "editSharedNote": "Geteilte Notiz bearbeiten",
+        "memorySubject": "Eigenschaft (optional)",
+        "valueType": "Werttyp",
         "noteAutoUpdate": "Automatische Aktualisierungen",
         "noteAutoUpdateHint": "Erlaube Memory Maintenance, diese Notiz anhand künftiger privater Unterhaltungen zu aktualisieren. Frühere Versionen bleiben verfügbar.",
         "noteOpenObject": "Verknüpftes Objekt öffnen",

@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   amendHistoricalClaim,
+  correctSharedClaim,
   getMemoryClaimDetail,
   getMemoryObjects,
   getMemoryObjectMerges,
@@ -47,6 +48,7 @@ function mount(element: ReactNode) {
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ scopeOf }) }));
 vi.mock("@/lib/memory-api", () => ({
   amendHistoricalClaim: vi.fn(),
+  correctSharedClaim: vi.fn(),
   getMemoryObjects: vi.fn(),
   getMemoryObjectMerges: vi.fn(),
   mergeMemoryObject: vi.fn(),
@@ -213,6 +215,28 @@ describe("shared memory conflicts", () => {
     );
   });
 
+  it("lets a shared-memory editor correct a value without widening its audience", async () => {
+    showConflict("all");
+    vi.mocked(correctSharedClaim).mockResolvedValue({ ...mail, statement: "Reviewed deadline" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByText(mail.statement));
+    await user.click(screen.getByRole("button", { name: "correct" }));
+    const statement = screen.getByRole("textbox", { name: "statement" });
+    await user.clear(statement);
+    await user.type(statement, "Reviewed deadline");
+    await user.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() =>
+      expect(correctSharedClaim).toHaveBeenCalledWith(
+        mail.id,
+        "Reviewed deadline",
+        null,
+        false,
+        undefined,
+        undefined,
+      ),
+    );
+  });
+
   it("shows a pending dispute without the decision form to a reader", async () => {
     showConflict(undefined);
     const user = userEvent.setup();
@@ -306,21 +330,39 @@ it("browses, filters and pages business objects, then shows a timeline error", a
 
 it("loads shared notes by cursor and handles empty and unavailable pages", async () => {
   const user = userEvent.setup();
+  scopeOf.mockReturnValue(undefined);
   vi.mocked(getSharedNotes)
     .mockResolvedValueOnce({
-      items: [{ id: "note", name: "Handoff", content: "Reviewed text" }],
+      items: [{ id: "note", name: "Handoff", content: "Reviewed text", updated_at: null }],
       next_cursor: "page-2",
     })
     .mockResolvedValueOnce({ items: [], next_cursor: null });
   const listing = mount(<SharedMemoryNotes />);
   await user.click(await screen.findByText("Handoff"));
   expect(screen.getByText("Reviewed text")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "editSharedNote" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "nextPage" }));
   expect(await screen.findByText("emptyNotes")).toBeVisible();
   listing.unmount();
   vi.mocked(getSharedNotes).mockRejectedValueOnce(new Error("Unavailable"));
   mount(<SharedMemoryNotes />);
   expect(await screen.findByRole("alert")).toBeVisible();
+});
+
+it("offers the note editor only for an audience the member can edit", async () => {
+  scopeOf.mockReturnValue("all");
+  vi.mocked(getSharedNotes).mockResolvedValue({
+    items: [{ id: "note", name: "Handoff", content: "Reviewed text", updated_at: null }],
+    next_cursor: null,
+  });
+  mount(<SharedMemoryNotes />);
+  await userEvent.click(await screen.findByText("Handoff"));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "editSharedNote" }));
+  expect(screen.getByRole("dialog", { name: "editSharedNote" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  scopeOf.mockReturnValue(undefined);
 });
 
 it("keeps the shared claim search separate from an unavailable source", async () => {

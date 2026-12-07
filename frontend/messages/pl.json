@@ -2787,6 +2787,11 @@
           "other": "Wspomnienie"
         },
         "editNoteHint": "Popraw to, co agent pamięta o Tobie. Twoje korekty są rejestrowane osobno od pierwotnego zapisu agenta.",
+        "addMemory": "Dodaj wpis pamięci",
+        "addNote": "Dodaj notatkę",
+        "editSharedNote": "Edytuj wspólną notatkę",
+        "memorySubject": "Właściwość (opcjonalnie)",
+        "valueType": "Typ wartości",
         "noteAutoUpdate": "Automatyczne aktualizacje",
         "noteAutoUpdateHint": "Zezwól Memory Maintenance na aktualizowanie tej notatki na podstawie przyszłych prywatnych rozmów. Poprzednie wersje pozostają dostępne.",
         "noteOpenObject": "Otwórz powiązany obiekt",
@@ -7270,6 +7275,10 @@
         "title": "Przejdź przez tę sesję",
         "body": "Zobacz kroki, wynik każdego agenta i co możesz zrobić ze zmianą."
       },
+      "create-memory": {
+        "title": "Dodaj wpis pamięci",
+        "body": "Zapisz fakt, preferencję lub decyzję w otwartej bibliotece."
+      },
       "create-event-source": {
         "title": "Utwórz nowe źródło",
         "body": "Każde źródło zdarzeń ma jeden URL webhooka. Workflowy i rutyny subskrybują źródło."
@@ -7699,6 +7708,19 @@
       "org-roles": {
         "title": "Co może każda rola",
         "body": "Macierz uprawnień, rola po roli: czego każda może dotknąć i jak daleko sięga. Udostępnienie pojedynczego zasobu może poszerzyć dostęp ponad rolę, nigdy go nie zawęzi."
+      },
+      "memory-create-claim": {
+        "title": "Dodaj wpis pamięci",
+        "body": "Zapisz fakt, preferencję lub decyzję w otwartej bibliotece."
+      },
+      "memory-create-note": {
+        "title": "Dodaj notatkę",
+        "body": "Napisz notatkę w Markdown. Przy notatce osobistej wybierz agenta, który będzie z niej korzystać."
+      },
+      "flow-memory-open": {
+        "title": "Otwórz formularz pamięci",
+        "body": "Opisz fakt i w razie potrzeby dodaj typowaną wartość lub datę obowiązywania.",
+        "absent": "Otwórz listę faktów w bibliotece osobistej lub przejdź do biblioteki organizacji, którą możesz edytować."
       },
       "my-memory": {
         "title": "Co agenci pamiętają o tobie",

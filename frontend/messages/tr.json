@@ -2818,6 +2818,11 @@
       "delete": "Bu notu sil",
       "browser": {
         "editNoteHint": "Agent’ın sizin hakkınızda hatırladıklarını düzeltin. Düzenlemeleriniz ilk agent kaydından ayrı tutulur.",
+        "addMemory": "Bellek kaydı ekle",
+        "addNote": "Not ekle",
+        "editSharedNote": "Paylaşılan notu düzenle",
+        "memorySubject": "Özellik (isteğe bağlı)",
+        "valueType": "Değer türü",
         "noteAutoUpdate": "Otomatik güncellemeler",
         "noteAutoUpdateHint": "Memory Maintenance aracının gelecekteki özel görüşmelerden yararlanarak bu notu güncellemesine izin verin. Önceki sürümlere erişebilirsiniz.",
         "noteOpenObject": "Bağlı nesneyi aç",
@@ -8745,6 +8750,10 @@
         "title": "Sohbeti kısaca tanıyalım mı?",
         "body": "Nasıl sohbet başlatacağınızı, yanıt veren agent’ı nasıl değiştireceğinizi ve tek bir sohbet için modeli veya düşünme düzeyini nasıl ayarlayacağınızı görün. Hızlı bir rehberli tur ister misiniz?"
       },
+      "create-memory": {
+        "title": "Bellek kaydı ekle",
+        "body": "Açık kitaplığa bir olgu, tercih veya karar kaydedin."
+      },
       "create-event-source": {
         "title": "Yeni kaynak oluştur",
         "body": "Her olay kaynağının tek bir webhook URL’si vardır. Workflow’lar ve rutinler kaynağa abone olur."
@@ -9178,6 +9187,19 @@
       "org-roles": {
         "title": "Her rol neler yapabilir?",
         "body": "İzin matrisi, rol rol nelerin kullanılabileceğini ve erişimin sınırlarını gösterir. Tek bir kaynağı paylaşmak rolün erişimini genişletebilir ama daraltamaz."
+      },
+      "memory-create-claim": {
+        "title": "Bellek kaydı ekle",
+        "body": "Açık kitaplığa bir olgu, tercih veya karar kaydedin."
+      },
+      "memory-create-note": {
+        "title": "Not ekle",
+        "body": "Markdown biçiminde not yazın. Kişisel not için notu kullanacak ajanı seçin."
+      },
+      "flow-memory-open": {
+        "title": "Bellek formunu açın",
+        "body": "Olguyu açıklayın ve gerekirse türü belirli bir değer ya da geçerlilik tarihi ekleyin.",
+        "absent": "Kişisel kitaplıktaki olguları açın veya düzenleyebildiğiniz bir kuruluş kitaplığına geçin."
       },
       "my-memory": {
         "title": "Agent’ların sizinle ilgili hatırladıkları",

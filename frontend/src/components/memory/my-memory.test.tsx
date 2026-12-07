@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import { MyMemory } from "./my-memory";
 import { useAgents } from "@/hooks/use-agents";
 import { useOrgStore } from "@/stores";
+import type { AgentUsage } from "@/types/agents";
 
 const can = vi.fn(() => false);
 const scopeOf = vi.fn(() => "all");
 const role = vi.fn(() => "viewer");
+const visibleAgents = vi.fn((): AgentUsage[] => []);
 vi.mock("./memory-object-library", () => ({
   MemoryObjectLibrary: ({
     library,
@@ -28,7 +30,7 @@ vi.mock("./my-claims", () => ({ MyClaims: () => <p>memory-list</p> }));
 vi.mock("./memory-operations", () => ({ MemoryOperations: () => <p>rule-and-backfill</p> }));
 vi.mock("./my-notes", () => ({ MyNotes: () => <p>note-list</p> }));
 vi.mock("@/hooks/use-agents", () => ({
-  useAgents: vi.fn(() => ({ agents: [] })),
+  useAgents: vi.fn(() => ({ agents: visibleAgents() })),
 }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can, scopeOf, role: role() }),
@@ -92,5 +94,29 @@ it("reserves the Inbox rule and backfill controls for an organization owner", as
   } finally {
     can.mockReturnValue(false);
     role.mockReturnValue("viewer");
+  }
+});
+
+it("offers personal creation and hides organization authoring from a reader", async () => {
+  can.mockReturnValue(true);
+  scopeOf.mockReturnValue("none");
+  visibleAgents.mockReturnValue([{ id: "agent-1", name: "Guide" }]);
+  try {
+    const user = userEvent.setup();
+    const view = render(<MyMemory />);
+    expect(screen.getByRole("button", { name: "addMemory" })).toBeVisible();
+    await user.click(screen.getByRole("tab", { name: "notes" }));
+    expect(screen.getByRole("button", { name: "addNote" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "organization" }));
+    expect(screen.queryByRole("button", { name: "addNote" })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "memories" }));
+    expect(screen.queryByRole("button", { name: "addMemory" })).toBeNull();
+    scopeOf.mockReturnValue("all");
+    view.rerender(<MyMemory />);
+    expect(screen.getByRole("button", { name: "addMemory" })).toBeVisible();
+  } finally {
+    can.mockReturnValue(false);
+    scopeOf.mockReturnValue("all");
+    visibleAgents.mockReturnValue([]);
   }
 });

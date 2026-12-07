@@ -413,6 +413,8 @@ describe("stepsForPage", () => {
       "desktop-local-agents",
       "settings-appearance",
       "memory-views",
+      "memory-create-claim",
+      "memory-create-note",
       "my-memory",
       "my-claims",
       "sign-in-to-site",

@@ -1108,6 +1108,46 @@ async def shared_notes(
     return list(result)
 
 
+async def create_shared_note(
+    db: AsyncSession, *, organization_id: UUID, scope_key: str, name: str, content: str
+) -> SharedMemoryNote | None:
+    statement = (
+        pg_insert(SharedMemoryNote)
+        .values(organization_id=organization_id, scope_key=scope_key, name=name, content=content)
+        .on_conflict_do_nothing(
+            index_elements=[
+                SharedMemoryNote.organization_id,
+                SharedMemoryNote.scope_key,
+                SharedMemoryNote.name,
+            ],
+            index_where=SharedMemoryNote.source_id.is_(None),
+        )
+        .returning(SharedMemoryNote)
+    )
+    return await db.scalar(statement)
+
+
+async def lock_shared_note(
+    db: AsyncSession, *, organization_id: UUID, note_id: UUID, keys: Sequence[str]
+) -> SharedMemoryNote | None:
+    return await db.scalar(
+        select(SharedMemoryNote)
+        .where(
+            SharedMemoryNote.organization_id == organization_id,
+            SharedMemoryNote.id == note_id,
+            SharedMemoryNote.scope_key.in_(keys),
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+async def replace_shared_note(db: AsyncSession, note: SharedMemoryNote, content: str) -> None:
+    note.content = content
+    note.updated_at = datetime.now(UTC)
+    await db.flush()
+
+
 async def mail_event(
     db: AsyncSession, *, organization_id: UUID, event_id: UUID
 ) -> MemoryMailEvent | None:

@@ -1798,6 +1798,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // written something - and an unmarked step waits four seconds for an element
   // an empty store never mounts (#1594).
   { id: "memory-views", page: SETTINGS_DETAIL, target: "memory-views", optional: true },
+  {
+    id: "memory-create-claim",
+    page: SETTINGS_DETAIL,
+    target: "memory-create-claim",
+    optional: true,
+  },
+  { id: "memory-create-note", page: SETTINGS_DETAIL, target: "memory-create-note", optional: true },
   { id: "my-memory", page: SETTINGS_DETAIL, target: "my-memory", optional: true },
   // Optional too: the section renders only where something is on record about the person.
   { id: "my-claims", page: SETTINGS_DETAIL, target: "my-claims", optional: true },

@@ -12,8 +12,7 @@ The self-service and inspection surfaces preserve distinct authority:
   organization role is not the party a subject-access request reaches. An Owner
   or Admin does not get this by role, and neither does a grant on the agent.
 
-No route here carries a `require(...)` gate, for the reasons this project
-distinguishes. Clearing one agent is a per-resource act, so a role gate
+Shared creation routes require context editing. Clearing one agent is a per-resource act, so a role gate
 would refuse a viewer holding an explicit grant on that agent before
 `resolve_access` could widen it. Forgetting a person is not an agent act at all -
 it is somebody erasing themselves, or `MEMBERS_MANAGE` erasing a member - and the
@@ -23,14 +22,16 @@ service is where that is decided.
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import AwareDatetime
 
-from app.api.deps import Auth, MemorySvc
+from app.api.deps import Auth, MemorySvc, require
+from app.core.permissions import Perm
 from app.schemas.dataset import DatasetCaseRead
 from app.schemas.decision_episode import ImproveCaseReview
 from app.schemas.memory import (
     MemoryClaimCorrect,
+    MemoryClaimCreate,
     MemoryClaimDetail,
     MemoryClaimList,
     MemoryClaimRead,
@@ -43,6 +44,7 @@ from app.schemas.memory import (
     MemoryInboxShadowCount,
     MemoryLibrary,
     MemoryNoteAutoUpdate,
+    MemoryNoteCreate,
     MemoryNoteEdit,
     MemoryNoteList,
     MemoryNoteRead,
@@ -61,6 +63,7 @@ from app.schemas.memory import (
     MemoryObjectTimeline,
     MemorySourceAuthorityRead,
     MemorySourceAuthorityUpdate,
+    SharedMemoryNoteCreate,
     SharedMemoryNotePage,
     SharedMemoryNoteRead,
 )
@@ -250,6 +253,25 @@ async def shared_memory_claims(
     return await service.shared_claims(ctx, q=q, skip=skip, limit=limit, disputed=disputed)
 
 
+@router.post(
+    "/claims/shared",
+    response_model=MemoryClaimRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require(Perm.CONTEXT_EDIT))],
+)
+async def create_shared_memory_claim(data: MemoryClaimCreate, service: MemorySvc, ctx: Auth) -> Any:
+    """Record a member-authored claim for the organization."""
+    return await service.create_claim(ctx, data, library="organization")
+
+
+@router.post("/claims/shared/{claim_id}/correct", response_model=MemoryClaimRead)
+async def correct_shared_memory_claim(
+    claim_id: UUID, data: MemoryClaimCorrect, service: MemorySvc, ctx: Auth
+) -> Any:
+    """Correct a shared claim in its original audience, preserving its history."""
+    return await service.correct_claim(ctx, claim_id, data, library="organization")
+
+
 @router.get("/claims/shared/{claim_id}", response_model=MemoryClaimDetail)
 async def shared_memory_claim(
     claim_id: UUID,
@@ -282,6 +304,27 @@ async def shared_memory_notes(
     return await service.shared_notes(ctx, cursor=cursor, limit=limit)
 
 
+@router.post(
+    "/notes/shared",
+    response_model=SharedMemoryNoteRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require(Perm.CONTEXT_EDIT))],
+)
+async def create_shared_memory_note(
+    data: SharedMemoryNoteCreate, service: MemorySvc, ctx: Auth
+) -> Any:
+    """Create a note directly in the organization library."""
+    return await service.create_shared_note(ctx, data)
+
+
+@router.patch("/notes/shared/{note_id}", response_model=SharedMemoryNoteRead)
+async def edit_shared_memory_note(
+    note_id: UUID, data: MemoryNoteEdit, service: MemorySvc, ctx: Auth
+) -> Any:
+    """Edit a shared note visible to the caller, with a matching revision."""
+    return await service.edit_shared_note(ctx, note_id, data)
+
+
 @router.post("/mine/{note_id}/share", response_model=SharedMemoryNoteRead)
 async def publish_memory_note(
     note_id: UUID, data: MemoryNoteShare, service: MemorySvc, ctx: Auth
@@ -306,6 +349,12 @@ async def my_memory(
     view that hid them would be one they could not restore anything from.
     """
     return await service.mine(ctx, skip=skip, limit=limit, q=q)
+
+
+@router.post("/mine", response_model=MemoryNoteRead, status_code=status.HTTP_201_CREATED)
+async def create_my_memory_note(data: MemoryNoteCreate, service: MemorySvc, ctx: Auth) -> Any:
+    """Create a note for the signed-in person and a visible agent."""
+    return await service.create_note(ctx, data)
 
 
 @router.patch("/mine/{file_id}", response_model=MemoryNoteRead)
@@ -393,6 +442,12 @@ async def my_claims(
         kind=kind,
         scope=scope,
     )
+
+
+@router.post("/claims/mine", response_model=MemoryClaimRead, status_code=status.HTTP_201_CREATED)
+async def create_my_memory_claim(data: MemoryClaimCreate, service: MemorySvc, ctx: Auth) -> Any:
+    """Record a claim in the signed-in person's profile."""
+    return await service.create_claim(ctx, data, library="personal")
 
 
 @router.get("/claims/mine/{claim_id}", response_model=MemoryClaimDetail)

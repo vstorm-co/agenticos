@@ -1,5 +1,5 @@
 ---
-source_sha: "f6852be0d69f"
+source_sha: "025c7b7c3cbe"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -553,6 +553,22 @@ Arbeitsnotizen im persönlichen Speicher oder im Chatraum. Mit organisationsweit
 in den Einstellungen mit der Organisation oder einer Gruppe teilen.
 
 ### Geschäftsobjekte und Verlauf { #memory-business-objects }
+
+Öffne **Einstellungen → Gedächtnis** und wähle **Persönlich** oder
+**Organisation**, um einen Eintrag von Hand anzulegen. Wähle unter
+**Erinnerungen** die Aktion **Gedächtniseintrag hinzufügen**, um einen Fakt,
+eine Präferenz oder eine Entscheidung zu speichern. Einträge lassen sich
+auch im Verlauf eines Objekts hinzufügen. Bei Korrekturen bleibt der
+frühere Eintrag im Verlauf erhalten.
+
+Wähle unter **Notizen** die Aktion **Notiz hinzufügen** und gib Name und Inhalt
+ein. Wähle bei einer persönlichen Notiz den Agenten, dessen Speicher sie
+aufnimmt. Mitglieder mit organisationsweitem `context:edit` können in der
+gemeinsamen Bibliothek Notizen und Einträge anlegen und freigegebene Inhalte
+für Zielgruppen bearbeiten, auf die sie Zugriff haben. Die Bearbeitung einer
+geteilten Kopie lässt das persönliche Original bestehen. Geteilte Notizen
+sind für Mitglieder bestimmt. Verwende [Kontextdateien](../context.md), um
+Agenten dauerhaftes Referenzmaterial zu geben.
 
 **Settings → Memory** bietet eine persönliche und eine Organisationsansicht,
 jeweils mit Memories und Notes. In Memories lassen sich Personen, Firmen und

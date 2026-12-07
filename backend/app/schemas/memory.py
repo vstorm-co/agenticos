@@ -51,6 +51,7 @@ class MemoryNoteRead(BaseSchema):
     agent_name: str | None = None
     object_id: UUID | None = None
     auto_update: bool = False
+    manually_created: bool = False
     name: str
     description: str | None = None
     content: str
@@ -84,6 +85,17 @@ class MemoryNoteEdit(BaseSchema):
     expected_updated_at: AwareDatetime | None
 
 
+class SharedMemoryNoteCreate(BaseSchema):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+    content: str = Field(min_length=1, max_length=100_000)
+
+
+class MemoryNoteCreate(SharedMemoryNoteCreate):
+    agent_id: UUID
+
+
 MAX_AUTOMATIC_NOTE_CHARS = 4000
 
 
@@ -114,6 +126,21 @@ class MemoryNoteRevisionList(BaseSchema):
 
 
 MemoryValue = StrictStr | StrictInt | StrictBool
+
+
+class MemoryClaimCreate(BaseSchema):
+    model_config = ConfigDict(extra="forbid")
+
+    statement: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)
+    ]
+    kind: Literal["fact", "preference", "decision"] = "fact"
+    subject: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] | None
+    ) = None
+    object_id: UUID | None = None
+    value: MemoryValue | None = None
+    effective_from: AwareDatetime | None = None
 
 
 class MemoryClaimEvidenceRead(BaseSchema):
@@ -355,9 +382,12 @@ class MemoryNoteShare(MemoryClaimShare):
 
 
 class SharedMemoryNoteRead(BaseSchema):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     name: str
     content: str
+    updated_at: datetime | None = None
 
 
 class SharedMemoryNotePage(BaseSchema):

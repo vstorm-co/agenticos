@@ -68,6 +68,7 @@ from app.schemas.memory import (
     MAX_AUTOMATIC_NOTE_CHARS,
     MAX_CONFLICT_CANDIDATES,
     MemoryClaimCorrect,
+    MemoryClaimCreate,
     MemoryClaimDetail,
     MemoryClaimEvidenceRead,
     MemoryClaimList,
@@ -81,6 +82,7 @@ from app.schemas.memory import (
     MemoryInboxShadowCount,
     MemoryLibrary,
     MemoryNoteAutoUpdate,
+    MemoryNoteCreate,
     MemoryNoteEdit,
     MemoryNoteList,
     MemoryNoteRead,
@@ -100,6 +102,7 @@ from app.schemas.memory import (
     MemoryObjectTimeline,
     MemorySourceAuthorityRead,
     MemorySourceAuthorityUpdate,
+    SharedMemoryNoteCreate,
     SharedMemoryNotePage,
     SharedMemoryNoteRead,
 )
@@ -107,6 +110,7 @@ from app.services.access import AGENT, resolve_access
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.memory import _claims
+from app.services.memory._native import person_still_exists
 from app.services.memory_inbox_policy import queue_inbox_change
 from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
 
@@ -699,8 +703,7 @@ class MemoryService:
 
     async def _publication_target(self, ctx: AuthContext, group_id: UUID | None) -> str:
         await self._library_keys(ctx, "personal")
-        if ctx.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:
-            raise AuthorizationError(message="Publishing shared memory requires context:edit")
+        self._require_shared_edit(ctx)
         if group_id is None:
             return organization_owner_key(ctx.organization_id)
         group = await group_repo.get(
@@ -709,6 +712,54 @@ class MemoryService:
         if group is None:
             raise NotFoundError(message="Group not found")
         return group_owner_key(group.id)
+
+    @staticmethod
+    def _require_shared_edit(ctx: AuthContext) -> None:
+        if ctx.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:
+            raise AuthorizationError(message="Editing shared memory requires context:edit")
+
+    async def create_claim(
+        self, ctx: AuthContext, data: MemoryClaimCreate, *, library: MemoryLibrary
+    ) -> MemoryClaimRead:
+        """Record a member-authored claim in their profile or the organization ledger."""
+        if data.subject is not None and _claims.normalise_subject(data.subject) is None:
+            raise BadRequestError(message="Choose a valid memory property")
+        key = (
+            await self._personal_write_key(ctx)
+            if library == "personal"
+            else await self._publication_target(ctx, None)
+        )
+        object_id = data.object_id
+        if object_id is not None:
+            keys = [key] if library == "personal" else await self._library_keys(ctx, library)
+            entity = await self._object(ctx, keys, object_id, follow_merge=True)
+            key = entity.scope_key
+            await _claims._hold_scope(self.db, organization_id=ctx.organization_id, scope_key=key)
+            object_id = (await self._object(ctx, [key], object_id, follow_merge=True)).id
+        result = await _claims.remember(
+            self.db,
+            organization_id=ctx.organization_id,
+            scope=memory_claim.ClaimScope(key),
+            statement=data.statement,
+            subject=data.subject,
+            kind=data.kind,
+            value=data.value,
+            object_id=object_id,
+            effective_from=data.effective_from,
+            origin="person",
+            author_user_id=ctx.subject_id,
+        )
+        if result.created:
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="memory.claim.created",
+                target_type="memory_claim",
+                target_id=str(result.claim.id),
+                details={"library": library},
+            )
+        return _claim_read(result.claim, {})
 
     async def publish_claim(
         self, ctx: AuthContext, claim_id: UUID, data: MemoryClaimShare
@@ -777,6 +828,57 @@ class MemoryService:
             ],
             next_cursor=rows[limit - 1].id if len(rows) > limit else None,
         )
+
+    async def create_shared_note(
+        self, ctx: AuthContext, data: SharedMemoryNoteCreate
+    ) -> SharedMemoryNoteRead:
+        key = await self._publication_target(ctx, None)
+        note = await memory_claim.create_shared_note(
+            self.db,
+            organization_id=ctx.organization_id,
+            scope_key=key,
+            name=data.name,
+            content=data.content,
+        )
+        if note is None:
+            raise AlreadyExistsError(message="A note with that name already exists in this library")
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="memory.note.created",
+            target_type="memory_file",
+            target_id=str(note.id),
+            details={"library": "organization"},
+        )
+        return SharedMemoryNoteRead.model_validate(note)
+
+    async def edit_shared_note(
+        self, ctx: AuthContext, note_id: UUID, data: MemoryNoteEdit
+    ) -> SharedMemoryNoteRead:
+        self._require_shared_edit(ctx)
+        keys = await self._library_keys(ctx, "organization")
+        note = await memory_claim.lock_shared_note(
+            self.db, organization_id=ctx.organization_id, note_id=note_id, keys=keys
+        )
+        if note is None:
+            raise NotFoundError(message="Memory note not found")
+        if note.updated_at != data.expected_updated_at:
+            raise ConflictError(
+                message="This note changed. Reopen it before saving your correction."
+            )
+        if note.content != data.content:
+            await memory_claim.replace_shared_note(self.db, note, data.content)
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="memory.note.corrected",
+                target_type="memory_file",
+                target_id=str(note.id),
+                details={"library": "organization", "fields": ["content"]},
+            )
+        return SharedMemoryNoteRead.model_validate(note)
 
     async def shared_claims(
         self, ctx: AuthContext, *, q: str, limit: int, skip: int, disputed: bool = False
@@ -955,14 +1057,27 @@ class MemoryService:
         return case
 
     async def correct_claim(
-        self, ctx: AuthContext, claim_id: UUID, data: MemoryClaimCorrect
+        self,
+        ctx: AuthContext,
+        claim_id: UUID,
+        data: MemoryClaimCorrect,
+        *,
+        library: MemoryLibrary = "personal",
     ) -> MemoryClaimRead:
-        """Replace one of the caller's claims with their own words, keeping its history."""
+        """Record the member's correction in the claim's original audience and history."""
+        if library == "organization":
+            self._require_shared_edit(ctx)
         if data.historical:
-            await self._library_keys(ctx, "personal")
+            await self._library_keys(ctx, library)
             if data.effective_from is not None:
                 raise BadRequestError(message="Historical corrections keep the original interval")
+        if library == "organization":
+            row = await self._shared_claim(ctx, claim_id)
+        elif data.historical:
             row = await self._own_claim(ctx, claim_id)
+        else:
+            row = await self._own_live_claim(ctx, claim_id)
+        if data.historical:
             fixed = await _claims.amend_observation(
                 self.db,
                 claim=row,
@@ -972,7 +1087,6 @@ class MemoryService:
                 episode=data.episode,
             )
         else:
-            row = await self._own_live_claim(ctx, claim_id)
             fixed = await _claims.correct(
                 self.db,
                 claim=row,
@@ -1090,6 +1204,40 @@ class MemoryService:
             details={"notes": notes.total, "reason": reason},
         )
         return notes
+
+    async def _personal_write_key(self, ctx: AuthContext) -> str:
+        key = (await self._library_keys(ctx, "personal"))[0]
+        if not await person_still_exists(self.db, key):
+            raise NotFoundError(message="Memory owner not found")
+        return key
+
+    async def create_note(self, ctx: AuthContext, data: MemoryNoteCreate) -> MemoryNoteRead:
+        key = await self._personal_write_key(ctx)
+        agent = await agent_repo.get(self.db, data.agent_id, organization_id=ctx.organization_id)
+        if agent is None or not await resolve_access(
+            self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
+        ):
+            raise NotFoundError(message="Agent not found")
+        note = await memory_repo.create_personal_note(
+            self.db,
+            organization_id=ctx.organization_id,
+            agent_id=agent.id,
+            owner_key=key,
+            name=data.name,
+            content=data.content,
+        )
+        if note is None:
+            raise AlreadyExistsError(message="A note with that name already exists for this agent")
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="memory.note.created",
+            target_type="memory_file",
+            target_id=str(note.id),
+            details={"library": "personal", "agent_id": str(agent.id)},
+        )
+        return MemoryNoteRead.model_validate(note).model_copy(update={"agent_name": agent.name})
 
     async def edit_note(
         self, ctx: AuthContext, file_id: UUID, data: MemoryNoteEdit
