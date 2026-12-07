@@ -2536,8 +2536,10 @@ These suggestions are raised today:
   where at least 75 % of those runs finished after the last time anybody read
   its results, and whose results were read at least once in 60 days. The
   proposed cadence is the longest the schedule editor offers (1, 3, 7, 14 or 30
-  days) that is no longer than how often the results are read. **Run only by
-  hand** pauses it instead.
+  days) that is no longer than how often the results are read. That is counted
+  over the days since the routine was created or since reads began to be
+  recorded, at most 60, and a routine with under 30 such days is not judged.
+  **Run only by hand** pauses it instead.
 - **Run less often, or switch to a watch,** when a routine's last 5 completed
   runs all gave the same answer.
 

@@ -32,6 +32,12 @@ from app.db.base import Base
 READ_DAY_TYPES = ("routine", "watch")
 """The resources whose output is read, so whose read days are recorded."""
 
+READ_DAYS_STARTED = "housekeeping_read_days_started"
+"""The `usage_aggregations` row holding when read days began to be recorded.
+
+No read day older than this is known, so "read every ~N days" divides by the
+days since then rather than by its whole window."""
+
 KEEP_REASONS = ("seasonal", "used_outside_platform", "other")
 """Why somebody kept a resource the engine flagged; the check below names each one."""
 

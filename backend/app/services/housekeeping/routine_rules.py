@@ -20,6 +20,8 @@ WINDOW_DAYS = 30
 """Fires, unread fires and cost are counted over this many days."""
 READ_WINDOW_DAYS = 60
 """How far back read days are counted for "read every ~N days"."""
+MIN_OBSERVED_DAYS = WINDOW_DAYS
+"""A routine younger than this, or read days recorded for less, is not judged yet."""
 MIN_FIRES = 8
 MIN_UNREAD_SHARE = Decimal("0.75")
 SAME_ANSWERS = 5
@@ -144,9 +146,12 @@ class RoutineCadence:
     """Fires far more often than its output is read → suggest firing as often as it is read.
 
     Over the last 30 days: at least 8 fires, at least 75 % of them finished after
-    the latest read, and the output was read at least once in 60 days. The
-    proposal is the longest offered cadence no longer than the read interval,
-    and only when it is longer than the current one.
+    the latest read, and the output was read at least once in 60 days. The read
+    interval divides the days actually observed - since the routine was created
+    or read days began to be recorded, at most 60 - and a routine observed for
+    less than 30 days is not judged. The proposal is the longest offered cadence
+    no longer than the read interval, and only when it is longer than the
+    current one.
     """
 
     key = "routine_cadence"
@@ -154,6 +159,9 @@ class RoutineCadence:
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
         if not rule_input.settings.routine_cadence.enabled:
+            return []
+        reads_started = await housekeeping_repo.read_days_started(rule_input.db)
+        if reads_started is None:
             return []
         fires = await _fires(rule_input)
         read_days = await housekeeping_repo.read_day_counts(
@@ -171,15 +179,20 @@ class RoutineCadence:
             spent = fires.get(routine.resource_id)
             reads = read_days.get(routine.resource_id, 0)
             current = _fires_every_days(spent)
+            observed = min(
+                READ_WINDOW_DAYS,
+                (rule_input.now - max(reads_started, routine.created_at)).days,
+            )
             if (
-                spent is None
+                observed < MIN_OBSERVED_DAYS
+                or spent is None
                 or current is None
                 or reads == 0
                 or spent.fires < MIN_FIRES
                 or Decimal(spent.unread) < MIN_UNREAD_SHARE * spent.fires
             ):
                 continue
-            read_every = max(1, round(READ_WINDOW_DAYS / reads))
+            read_every = max(1, round(observed / reads))
             proposed = max(
                 (days for days in CADENCE_DAYS if current < days <= read_every), default=None
             )

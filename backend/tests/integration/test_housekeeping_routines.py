@@ -12,14 +12,18 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import AgentTrigger
-from app.db.models.housekeeping import HousekeepingFinding, HousekeepingReadDay
-from app.db.models.resource_last_use import ResourceLastUse
+from app.db.models.housekeeping import (
+    READ_DAYS_STARTED,
+    HousekeepingFinding,
+    HousekeepingReadDay,
+)
+from app.db.models.resource_last_use import ResourceLastUse, UsageAggregation
 from app.db.models.watch import Watch
 from app.repositories import agent_run_repo
 from app.schemas.housekeeping import HousekeepingSettingsUpdate
@@ -108,6 +112,13 @@ async def _read_days(db: AsyncSession, tenant: Tenant, rid: uuid.UUID, *days: in
                 day=(NOW - timedelta(days=days_ago)).date(),
             )
         )
+    await db.flush()
+
+
+async def _reads_started(db: AsyncSession, days_ago: int | None) -> None:
+    await db.execute(delete(UsageAggregation).where(UsageAggregation.name == READ_DAYS_STARTED))
+    if days_ago is not None:
+        db.add(UsageAggregation(name=READ_DAYS_STARTED, aggregated_through=_days_ago(days_ago)))
     await db.flush()
 
 
@@ -210,10 +221,21 @@ class TestPaused:
 
 class TestCadence:
     async def _setup(
-        self, db: AsyncSession, tenant: Tenant, *, fires: int, unread: int, reads: tuple[int, ...]
+        self,
+        db: AsyncSession,
+        tenant: Tenant,
+        *,
+        fires: int,
+        unread: int,
+        reads: tuple[int, ...],
+        created_days: int = 200,
+        reads_started_days: int | None = 200,
     ) -> AgentTrigger:
+        await _reads_started(db, reads_started_days)
         agent = await tenant.agent(published=True)
-        routine = await _live(tenant, agent, interval_seconds=86400)
+        routine = await tenant.routine(
+            agent, is_active=True, created_at=_days_ago(created_days), interval_seconds=86400
+        )
         read_runs = fires - unread
         for index in range(fires):
             # The read runs are the oldest; the last read lands just after them.
@@ -256,6 +278,59 @@ class TestCadence:
         finding = await _finding(db, routine.id, "routine_cadence")
         assert finding.params["read_every_days"] == 10
         assert finding.params["proposed_interval_seconds"] == 7 * 86400
+
+    @pytest.mark.parametrize(
+        ("created_days", "reads_started_days", "read_every", "proposed"),
+        [(40, 200, 20, 14), (200, 40, 20, 14), (60, 44, 22, 14), (200, 200, 30, 30)],
+    )
+    async def test_the_read_interval_counts_only_the_days_observed(
+        self,
+        db: AsyncSession,
+        tenant: Tenant,
+        created_days: int,
+        reads_started_days: int,
+        read_every: int,
+        proposed: int,
+    ) -> None:
+        routine = await self._setup(
+            db,
+            tenant,
+            fires=30,
+            unread=29,
+            reads=(20,),
+            created_days=created_days,
+            reads_started_days=reads_started_days,
+        )
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        finding = await _finding(db, routine.id, "routine_cadence")
+        assert finding.params["read_every_days"] == read_every
+        assert finding.params["proposed_interval_seconds"] == proposed * 86400
+
+    @pytest.mark.parametrize(
+        ("created_days", "reads_started_days"), [(29, 200), (200, 29), (200, None)]
+    )
+    async def test_a_routine_observed_for_under_a_month_is_not_judged(
+        self,
+        db: AsyncSession,
+        tenant: Tenant,
+        created_days: int,
+        reads_started_days: int | None,
+    ) -> None:
+        routine = await self._setup(
+            db,
+            tenant,
+            fires=29,
+            unread=28,
+            reads=(10,),
+            created_days=created_days,
+            reads_started_days=reads_started_days,
+        )
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert ("routine", routine.id, "routine_cadence") not in await _open(db, tenant.org)
 
     @pytest.mark.parametrize(
         ("fires", "unread", "reads"),

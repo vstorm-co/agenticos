@@ -1,5 +1,5 @@
 ---
-source_sha: "df33cf7503a9"
+source_sha: "d02d625c4b47"
 ---
 
 # Governance { #governance }
@@ -2667,7 +2667,9 @@ Dziś pojawiają się te podpowiedzi:
   co najmniej 8 razy, przy czym co najmniej 75 % tych uruchomień skończyło się
   po ostatnim odczycie jej wyników, a jej wyniki przeczytano co najmniej raz w
   60 dni. Proponowany rytm to najdłuższy, jaki oferuje edytor harmonogramu (1,
-  3, 7, 14 albo 30 dni), nie dłuższy niż odstęp między odczytami.
+  3, 7, 14 albo 30 dni), nie dłuższy niż odstęp między odczytami. Odstęp
+  liczy się z dni od utworzenia rutyny albo od początku zapisywania odczytów,
+  najwyżej 60, a rutyny z mniej niż 30 takimi dniami nie ocenia się.
   **Uruchamiaj tylko ręcznie** zamiast tego ją wstrzymuje.
 - **Uruchamiaj rzadziej albo zamień na obserwację**, gdy ostatnie 5 ukończonych
   uruchomień rutyny dało tę samą odpowiedź.

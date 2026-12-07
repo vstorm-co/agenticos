@@ -3451,6 +3451,10 @@ def test_routine_read_days_cascade_with_their_organization_and_refuse_other_type
         "INSERT INTO housekeeping_read_days (resource_type, resource_id, day, organization_id) "
         "VALUES (:type, :id, CURRENT_DATE, :org)"
     )
+    started = text(
+        "SELECT aggregated_through FROM usage_aggregations "
+        "WHERE name = 'housekeeping_read_days_started'"
+    )
     try:
         with engine.begin() as db:
             user_id, org_id = uuid4(), uuid4()
@@ -3465,7 +3469,10 @@ def test_routine_read_days_cascade_with_their_organization_and_refuse_other_type
         with engine.begin() as db:
             db.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": org_id})
             assert db.scalar(text("SELECT count(*) FROM housekeeping_read_days")) == 0
+            assert db.scalar(started) is not None
         assert _alembic("downgrade", "0421_archive_stop_task").returncode == 0
+        with engine.begin() as db:
+            assert db.scalar(started) is None
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()

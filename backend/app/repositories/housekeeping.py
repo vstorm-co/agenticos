@@ -16,12 +16,13 @@ from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerType
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
+    READ_DAYS_STARTED,
     HousekeepingFinding,
     HousekeepingKeep,
     HousekeepingReadDay,
     HousekeepingSnooze,
 )
-from app.db.models.resource_last_use import ResourceLastUse
+from app.db.models.resource_last_use import ResourceLastUse, UsageAggregation
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
@@ -453,6 +454,15 @@ async def prune_read_days(db: AsyncSession, *, organization_id: UUID, before: da
     )
 
 
+async def read_days_started(db: AsyncSession) -> datetime | None:
+    """When this deployment began recording read days; none older is known."""
+    return await db.scalar(
+        select(UsageAggregation.aggregated_through).where(
+            UsageAggregation.name == READ_DAYS_STARTED
+        )
+    )
+
+
 async def read_day_counts(
     db: AsyncSession, *, organization_id: UUID, resource_type: str, since: date
 ) -> dict[UUID, int]:
@@ -482,6 +492,7 @@ class LiveRoutine:
     scheduled: bool
     """Fires on a clock rather than on an event; only these have a cadence to lower."""
     interval_seconds: int | None
+    created_at: datetime
 
 
 async def live_routines(db: AsyncSession, *, organization_id: UUID) -> list[LiveRoutine]:
@@ -495,6 +506,7 @@ async def live_routines(db: AsyncSession, *, organization_id: UUID) -> list[Live
             AgentTrigger.trigger_type,
             AgentTrigger.schedule_kind,
             AgentTrigger.interval_seconds,
+            AgentTrigger.created_at,
         ).where(
             AgentTrigger.organization_id == organization_id,
             AgentTrigger.archived_at.is_(None),
@@ -502,9 +514,14 @@ async def live_routines(db: AsyncSession, *, organization_id: UUID) -> list[Live
         )
     )
     watches = await db.execute(
-        select(Watch.id, Watch.agent_id, Watch.user_id, Watch.is_active, Watch.paused_at).where(
-            Watch.organization_id == organization_id, Watch.archived_at.is_(None)
-        )
+        select(
+            Watch.id,
+            Watch.agent_id,
+            Watch.user_id,
+            Watch.is_active,
+            Watch.paused_at,
+            Watch.created_at,
+        ).where(Watch.organization_id == organization_id, Watch.archived_at.is_(None))
     )
     return [
         LiveRoutine(
@@ -518,6 +535,7 @@ async def live_routines(db: AsyncSession, *, organization_id: UUID) -> list[Live
             interval_seconds=interval_seconds
             if schedule_kind == ScheduleKind.INTERVAL.value
             else None,
+            created_at=created_at,
         )
         for (
             trigger_id,
@@ -527,6 +545,7 @@ async def live_routines(db: AsyncSession, *, organization_id: UUID) -> list[Live
             trigger_type,
             schedule_kind,
             interval_seconds,
+            created_at,
         ) in triggers
     ] + [
         LiveRoutine(
@@ -538,8 +557,9 @@ async def live_routines(db: AsyncSession, *, organization_id: UUID) -> list[Live
             paused_at=paused_at,
             scheduled=False,
             interval_seconds=None,
+            created_at=created_at,
         )
-        for watch_id, agent_id, user_id, is_active, paused_at in watches
+        for watch_id, agent_id, user_id, is_active, paused_at, created_at in watches
     ]
 
 

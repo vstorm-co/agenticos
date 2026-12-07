@@ -1,5 +1,5 @@
 ---
-source_sha: "df33cf7503a9"
+source_sha: "d02d625c4b47"
 ---
 
 # Governance { #governance }
@@ -2689,7 +2689,10 @@ Hoy se generan estas sugerencias:
   terminó después de la última lectura de sus resultados, y cuyos resultados se
   leyeron al menos una vez en 60 días. La cadencia propuesta es la más larga
   que ofrece el editor de horarios (1, 3, 7, 14 o 30 días) que no supere el
-  intervalo entre lecturas. **Ejecutar solo a mano** la pausa en su lugar.
+  intervalo entre lecturas. Se cuenta sobre los días desde que se creó la
+  rutina o desde que se empezaron a registrar las lecturas, como máximo 60, y
+  una rutina con menos de 30 de esos días no se evalúa. **Ejecutar solo a
+  mano** la pausa en su lugar.
 - **Ejecutar con menos frecuencia, o cambiar a una vigilancia,** cuando las
   últimas 5 ejecuciones completadas de una rutina dieron la misma respuesta.
 

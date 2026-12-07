@@ -1,5 +1,5 @@
 ---
-source_sha: "df33cf7503a9"
+source_sha: "d02d625c4b47"
 ---
 
 # Governance { #governance }
@@ -2837,8 +2837,10 @@ Heute entstehen diese Vorschläge:
   Lesen ihrer Ergebnisse endeten, und deren Ergebnisse in 60 Tagen mindestens
   einmal gelesen wurden. Der vorgeschlagene Takt ist der längste, den der
   Zeitplan-Editor anbietet (1, 3, 7, 14 oder 30 Tage), der nicht länger ist als
-  der Abstand zwischen den Lesevorgängen. **Nur von Hand ausführen** pausiert
-  sie stattdessen.
+  der Abstand zwischen den Lesevorgängen. Gezählt wird über die Tage seit dem
+  Anlegen der Routine oder seit Beginn der Aufzeichnung der Lesevorgänge,
+  höchstens 60; eine Routine mit weniger als 30 solchen Tagen wird nicht
+  bewertet. **Nur von Hand ausführen** pausiert sie stattdessen.
 - **Seltener ausführen oder in eine Beobachtung umwandeln**, wenn die letzten 5
   abgeschlossenen Läufe einer Routine dieselbe Antwort gaben.
 

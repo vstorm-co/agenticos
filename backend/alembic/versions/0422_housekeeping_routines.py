@@ -6,7 +6,8 @@ path stays write-free. `agent_runs.answer_fingerprint` is a sha256 of a routine
 run's final answer, compared to spot a routine that keeps answering the same.
 
 No backfill: fingerprints and read days start with the first runs and the first
-nightly pass after the upgrade.
+nightly pass after the upgrade. The upgrade records that instant in
+`usage_aggregations`, so "read every ~N days" divides only by the days recorded.
 
 Revision ID: 0422_housekeeping_routines
 Revises: 0421_archive_stop_task
@@ -53,9 +54,15 @@ def upgrade() -> None:
     op.add_column(
         "agent_runs", sa.Column("answer_fingerprint", sa.String(length=64), nullable=True)
     )
+    op.execute(
+        "INSERT INTO usage_aggregations (name, aggregated_through) "
+        "VALUES ('housekeeping_read_days_started', now()) "
+        "ON CONFLICT (name) DO NOTHING"
+    )
 
 
 def downgrade() -> None:
+    op.execute("DELETE FROM usage_aggregations WHERE name = 'housekeeping_read_days_started'")
     op.drop_column("agent_runs", "answer_fingerprint")
     op.drop_index("ix_housekeeping_read_days_resource", table_name="housekeeping_read_days")
     op.drop_table("housekeeping_read_days")
