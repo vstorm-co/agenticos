@@ -5,6 +5,7 @@ import {
   fieldCaption,
   initialValues,
   inputFieldsOf,
+  linkedValues,
   inputSchemaOf,
   payloadSchema,
   runInputFrom,
@@ -36,6 +37,7 @@ function field(patch: Partial<InputField> = {}): InputField {
     required: true,
     description: null,
     options: [],
+    from_link: "never",
     ...patch,
   };
 }
@@ -250,5 +252,63 @@ describe("serverFieldProblems", () => {
     expect(serverFieldProblems([{ field: "seats.0", type: "int_type" }], fields).problems).toEqual({
       seats: "integer",
     });
+  });
+});
+
+describe("linkedValues", () => {
+  it("reads whether a field comes from the link, and treats anything unknown as never", () => {
+    const fields = inputFieldsOf({
+      fields: [
+        { name: "offer", type: "text", from_link: "prefill" },
+        { name: "utm", type: "text", required: false, from_link: "hidden" },
+        { name: "email", type: "text", from_link: "always" },
+        { name: "plan", type: "text" },
+      ],
+    });
+    expect(fields.map((entry) => entry.from_link)).toEqual(["prefill", "hidden", "never", "never"]);
+  });
+
+  it("fills only the fields that take the link, by their names", () => {
+    const fields = [
+      field({ name: "email" }),
+      field({ name: "offer", from_link: "prefill" }),
+      field({ name: "campaign", required: false, from_link: "hidden" }),
+      field({ name: "missing", from_link: "prefill" }),
+    ];
+    expect(
+      linkedValues(fields, { email: "a@example.com", offer: "review", campaign: ["24doa", "x"] }),
+    ).toEqual({ offer: "review", campaign: "24doa" });
+  });
+
+  it("types a switch and a list from the link", () => {
+    const fields = [
+      field({ name: "yes", type: "boolean", from_link: "prefill" }),
+      field({ name: "no", type: "boolean", from_link: "prefill" }),
+      field({ name: "items", type: "string_list", from_link: "prefill" }),
+      field({ name: "none", from_link: "prefill" }),
+    ];
+    expect(linkedValues(fields, { yes: " On ", no: "nope", items: ["a", "b"], none: [] })).toEqual({
+      yes: true,
+      no: false,
+      items: "a\nb",
+    });
+  });
+
+  it("drops a hidden value that would not fit, and keeps a shown one for the visitor to fix", () => {
+    const plan = { type: "choice" as const, options: ["basic", "pro"] };
+    const fields = [
+      field({ name: "hidden_plan", ...plan, required: false, from_link: "hidden" }),
+      field({ name: "hidden_ok", ...plan, required: false, from_link: "hidden" }),
+      field({ name: "hidden_empty", required: false, from_link: "hidden" }),
+      field({ name: "shown_plan", ...plan, from_link: "prefill" }),
+    ];
+    expect(
+      linkedValues(fields, {
+        hidden_plan: "gold",
+        hidden_ok: "pro",
+        hidden_empty: "",
+        shown_plan: "gold",
+      }),
+    ).toEqual({ hidden_ok: "pro", hidden_empty: "", shown_plan: "gold" });
   });
 });

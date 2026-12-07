@@ -14,6 +14,7 @@ import { PublicForm, type PublicFormPage } from "@/components/workflows/public-f
  */
 interface PublicFormPageProps {
   params: Promise<{ token: string; locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 /** One request per visit, shared by the metadata and the render. */
@@ -47,14 +48,15 @@ export async function generateMetadata({ params }: PublicFormPageProps): Promise
   };
 }
 
-export default async function WorkflowFormPage({ params }: PublicFormPageProps) {
+export default async function WorkflowFormPage({ params, searchParams }: PublicFormPageProps) {
   const { token } = await params;
+  const query = await searchParams;
   const page = await fetchForm(token);
   if (page === null) notFound();
   return (
     <main className="bg-muted/20 min-h-screen px-4 py-10 sm:px-6 sm:py-20">
       <FormSurface appearance={page.appearance}>
-        <PublicForm page={page} token={token} />
+        <PublicForm page={page} token={token} query={query} />
       </FormSurface>
     </main>
   );

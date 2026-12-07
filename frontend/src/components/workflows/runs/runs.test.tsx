@@ -129,7 +129,15 @@ describe("StartRunDialog", () => {
         { id: "two", name: "Two", fields: [], sample: {} },
       ],
       liveFields: [
-        { name: "name", label: null, description: null, type: "text", required: true, options: [] },
+        {
+          name: "name",
+          label: null,
+          description: null,
+          type: "text",
+          required: true,
+          options: [],
+          from_link: "never",
+        },
       ],
     });
     await userEvent.click(screen.getByRole("combobox", { name: "Start from" }));
@@ -284,6 +292,7 @@ describe("StartRunDialog with declared fields", () => {
           required: true,
           description: null,
           options: [],
+          from_link: "never",
         },
       ],
     });
@@ -309,9 +318,26 @@ describe("StartRunDialog with declared fields", () => {
       required: true,
       description: "Who to write to",
       options: [],
+      from_link: "never",
     },
-    { name: "seats", label: null, type: "integer", required: true, description: null, options: [] },
-    { name: "price", label: null, type: "number", required: false, description: null, options: [] },
+    {
+      name: "seats",
+      label: null,
+      type: "integer",
+      required: true,
+      description: null,
+      options: [],
+      from_link: "never",
+    },
+    {
+      name: "price",
+      label: null,
+      type: "number",
+      required: false,
+      description: null,
+      options: [],
+      from_link: "never",
+    },
     {
       name: "urgent",
       label: null,
@@ -319,8 +345,17 @@ describe("StartRunDialog with declared fields", () => {
       required: true,
       description: "Page on-call",
       options: [],
+      from_link: "never",
     },
-    { name: "due", label: "Due", type: "date", required: false, description: null, options: [] },
+    {
+      name: "due",
+      label: "Due",
+      type: "date",
+      required: false,
+      description: null,
+      options: [],
+      from_link: "never",
+    },
     {
       name: "plan",
       label: "Plan",
@@ -328,6 +363,7 @@ describe("StartRunDialog with declared fields", () => {
       required: true,
       description: null,
       options: ["basic", "pro"],
+      from_link: "never",
     },
   ];
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bc842d043b"
+source_sha: "42ac8af94b1c"
 ---
 
 # Workflows { #workflows }
@@ -1183,6 +1183,16 @@ było; wstrzymanie wyzwalacza zamyka stronę. Odpowiedzi, które nie pasują, s�
 wskazane na stronie i niczego nie uruchamiają, ukryte pole łapie skrypty, a każdy
 formularz przyjmuje najwyżej `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` odpowiedzi na
 minutę. Zobacz [trigger.form](reference/workflow-nodes.md#trigger-form).
+
+Pole może też brać wartość z linku formularza. **From the form's link** w wierszu
+pola, oferowane tylko przez wyzwalacz Form, wypełnia je parametrem adresu o tej samej
+nazwie: **Filled in from the link** wpisuje wartość do pola, które odwiedzający może
+zmienić, **From the link, without a box** wysyła ją bez pokazywania pola. Tak strona,
+która linkuje do formularza, przekazuje to, co już wie, na przykład wynik albo
+oznaczenie kampanii: `/f/<link>?offer=review&utm_source=newsletter`. Taki link może
+napisać każdy, więc wartość z niego jest odpowiedzią jak każda inna, a nie czymś, za
+co formularz ręczy. Pole bez okienka nie może być wymagane, a jego wartość, która nie
+pasuje do pola, jest pomijana zamiast wysłana.
 
 ### Z GitHuba { #from-github }
 

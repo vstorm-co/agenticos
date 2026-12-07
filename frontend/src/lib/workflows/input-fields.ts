@@ -22,6 +22,14 @@ export const INPUT_FIELD_TYPES = [
 
 export type InputFieldType = (typeof INPUT_FIELD_TYPES)[number];
 
+/**
+ * Whether a form's public page fills the field from its own address - the query
+ * parameter of the field's name: `prefill` into the box, `hidden` without one.
+ */
+export const FROM_LINK = ["never", "prefill", "hidden"] as const;
+
+export type FromLink = (typeof FROM_LINK)[number];
+
 export interface InputField {
   name: string;
   label: string | null;
@@ -29,6 +37,7 @@ export interface InputField {
   required: boolean;
   description: string | null;
   options: string[];
+  from_link: FromLink;
 }
 
 /** What a field's name must look like: a path segment a binding can name. */
@@ -42,6 +51,12 @@ export const MAX_OPTIONS = 50;
 
 function isInputFieldType(value: unknown): value is InputFieldType {
   return typeof value === "string" && (INPUT_FIELD_TYPES as readonly string[]).includes(value);
+}
+
+function fromLinkOf(value: unknown): FromLink {
+  return typeof value === "string" && (FROM_LINK as readonly string[]).includes(value)
+    ? (value as FromLink)
+    : "never";
 }
 
 function textOrNull(value: unknown): string | null {
@@ -77,6 +92,7 @@ export function inputFieldsOf(config: Record<string, unknown>): InputField[] {
         required: field["required"] !== false,
         description: textOrNull(field["description"]),
         options,
+        from_link: fromLinkOf(field["from_link"]),
       },
     ];
   });
@@ -143,6 +159,43 @@ export function initialValues(fields: readonly InputField[]): Record<string, For
   return Object.fromEntries(
     fields.map((field) => [field.name, field.type === "boolean" ? false : ""]),
   );
+}
+
+/** A page address's query, as Next.js hands a page its `searchParams`. */
+export type LinkQuery = Readonly<Record<string, string | string[] | undefined>>;
+
+const LINK_TRUE = new Set(["true", "1", "yes", "on"]);
+
+/**
+ * The values a form's link fills in: for each field that takes one, the query
+ * parameter of its name. A list takes the parameter repeated, one item each. A
+ * hidden value that would not fit its field is left out rather than sent: the
+ * visitor has no box to correct it in, and the field is optional by rule.
+ */
+export function linkedValues(
+  fields: readonly InputField[],
+  query: LinkQuery,
+): Record<string, FormValue> {
+  const values: Record<string, FormValue> = {};
+  for (const field of fields) {
+    const raw = field.from_link === "never" ? undefined : query[field.name];
+    if (raw === undefined) continue;
+    const all = typeof raw === "string" ? [raw] : raw;
+    const first = all[0];
+    if (first === undefined) continue;
+    const value: FormValue =
+      field.type === "boolean"
+        ? LINK_TRUE.has(first.trim().toLowerCase())
+        : field.type === "string_list"
+          ? all.join("\n")
+          : first;
+    if (field.from_link === "hidden") {
+      const fits = fieldValue(field, value);
+      if (fits !== null && "problem" in fits) continue;
+    }
+    values[field.name] = value;
+  }
+  return values;
 }
 
 /** Why a field's value cannot start the run. */

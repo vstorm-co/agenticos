@@ -56,12 +56,34 @@ class TestTheConfig:
             ([{"name": "plan", "type": "choice", "options": ["a", "a"]}], "each option once"),
             ([{"name": "email", "type": "text", "options": ["a"]}], "Only a choice"),
             ([{"name": "a", "type": "text"}, {"name": "a", "type": "date"}], "same name"),
+            ([{"name": "utm", "type": "text", "from_link": "hidden"}], "cannot be required"),
+            ([{"name": "utm", "type": "text", "from_link": "always"}], "from_link"),
         ],
-        ids=["bad-name", "reserved", "no-options", "blank", "twice", "not-a-choice", "dupe"],
+        ids=[
+            "bad-name",
+            "reserved",
+            "no-options",
+            "blank",
+            "twice",
+            "not-a-choice",
+            "dupe",
+            "hidden-required",
+            "unknown-from-link",
+        ],
     )
     def test_a_field_that_could_not_be_asked_for_is_refused(self, fields, says):
         with pytest.raises(ValidationError, match=says):
             _config(fields)
+
+    def test_a_field_ignores_the_link_unless_it_says_otherwise(self):
+        assert all(field.from_link == "never" for field in _config().fields)
+        config = _config(
+            [
+                {"name": "offer", "type": "text", "from_link": "prefill"},
+                {"name": "result", "type": "text", "required": False, "from_link": "hidden"},
+            ]
+        )
+        assert [field.from_link for field in config.fields] == ["prefill", "hidden"]
 
 
 class TestTheRunsInput:

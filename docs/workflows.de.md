@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bc842d043b"
+source_sha: "42ac8af94b1c"
 ---
 
 # Workflows { #workflows }
@@ -1283,6 +1283,17 @@ Antworten, die nicht passen, werden auf der Seite benannt und starten nichts, ei
 verstecktes Feld fängt Skripte ab, und jedes Formular nimmt höchstens
 `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` Antworten pro Minute an. Siehe
 [trigger.form](reference/workflow-nodes.md#trigger-form).
+
+Ein Feld kann seinen Wert auch aus dem Link des Formulars nehmen. **Aus dem Link des
+Formulars** in der Zeile eines Felds, nur beim Form-Trigger angeboten, füllt es aus
+dem gleichnamigen Parameter der Adresse: **Aus dem Link vorausgefüllt** setzt den
+Wert ins Feld, wo die besuchende Person ihn ändern kann, **Aus dem Link, ohne Feld**
+sendet ihn, ohne ein Feld zu zeigen. So gibt eine Seite, die auf das Formular
+verlinkt, weiter, was sie schon weiß, etwa ein Ergebnis oder eine Kampagnenkennung:
+`/f/<link>?offer=review&utm_source=newsletter`. Einen solchen Link kann jede Person
+schreiben, ein Wert daraus ist also eine Antwort wie jede andere und nichts, wofür das
+Formular bürgt. Ein Feld ohne Eingabefeld kann nicht Pflicht sein, und ein Wert dafür,
+der nicht zum Feld passt, wird weggelassen statt gesendet.
 
 ### Von GitHub { #from-github }
 

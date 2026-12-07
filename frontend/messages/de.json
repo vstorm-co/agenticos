@@ -12182,6 +12182,13 @@
       "nameInvalid": "Kleinbuchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben.",
       "nameTaken": "Ein anderes Feld hat diesen Namen schon.",
       "add": "Feld hinzufügen",
+      "fromLink": "Aus dem Link des Formulars",
+      "fromLinkOptions": {
+        "never": "Nicht aus dem Link",
+        "prefill": "Aus dem Link vorausgefüllt",
+        "hidden": "Aus dem Link, ohne Feld"
+      },
+      "fromLinkHint": "Der Link des Formulars füllt das Feld mit ?{name}=… an seiner Adresse.",
       "types": {
         "text": "Text",
         "string_list": "Liste von Texten",
@@ -20349,6 +20356,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -22105,6 +22116,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -22181,6 +22196,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -22317,6 +22336,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
