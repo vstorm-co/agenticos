@@ -345,6 +345,7 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.AGENTS, () => true).map((step) => step.id)).toEqual([
       "agents-templates",
       "agents-new",
+      "agents-review-banner",
       "agents-filters",
       "agents-system",
       ...BUILDER_STEPS,
@@ -439,10 +440,11 @@ describe("stepsForPage", () => {
   });
 
   it("is permission-filtered the same way the tour is", () => {
-    // agents-new is edit-gated, agents-filters and agents-system are not, and the
+    // agents-new is edit-gated, the banner, agents-filters and agents-system are not, and the
     // builder walk is agents:view — a caller who can do nothing still gets the
     // ungated stops.
     expect(stepsForPage(ROUTES.AGENTS, () => false).map((step) => step.id)).toEqual([
+      "agents-review-banner",
       "agents-filters",
       "agents-system",
     ]);
@@ -453,6 +455,7 @@ describe("stepsForPage", () => {
     ).toEqual([
       "agents-templates",
       "agents-new",
+      "agents-review-banner",
       "agents-filters",
       "agents-system",
       "agent-archive-stops",

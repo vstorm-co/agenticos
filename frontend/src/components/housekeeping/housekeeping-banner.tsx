@@ -101,10 +101,19 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
       <Broom aria-hidden className="text-warning mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 flex-1 space-y-1">
         <p>
-          {t(list === "knowledge" ? "basesToReview" : "toReview", {
-            count,
-            since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(since)),
-          })}
+          {t(
+            list === "knowledge"
+              ? "basesToReview"
+              : list === "agents"
+                ? "agentsToReview"
+                : "toReview",
+            {
+              count,
+              since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+                new Date(since),
+              ),
+            },
+          )}
           {amount !== null && <> · {t("amount", { amount })}</>}
         </p>
         <HousekeepingHint />

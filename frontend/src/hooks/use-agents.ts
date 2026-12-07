@@ -323,16 +323,29 @@ export function useAgents({
     },
   });
 
-  const remove = useMutation({
-    mutationFn: (id: string) => apiClient.delete<void>(`/agents/${id}`),
+  const removed = {
+    mutationKey: qk.agents.remove(),
     onSuccess: async () => {
       await Promise.all([
         invalidate(),
         queryClient.invalidateQueries({ queryKey: qk.eventSources.usage() }),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
       ]);
       toast.success(t("deleted"));
     },
-    onError: (error) => toast.error(getErrorMessage(error, tErrors)),
+    onError: (error: unknown) => toast.error(getErrorMessage(error, tErrors)),
+  };
+
+  const remove = useMutation({
+    ...removed,
+    mutationFn: (id: string) => apiClient.delete<void>(`/agents/${id}`),
+  });
+
+  // Refused by the server unless the agent is a never-published draft the caller created.
+  const removeDraft = useMutation({
+    ...removed,
+    mutationFn: (id: string) =>
+      apiClient.delete<void>(`/agents/${id}`, { params: { draft_only: "true" } }),
   });
 
   return {
@@ -355,6 +368,7 @@ export function useAgents({
     archive,
     unarchive,
     remove,
+    removeDraft,
   };
 }
 

@@ -1,0 +1,270 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { NextIntlClientProvider } from "next-intl";
+import en from "../../../../../messages/en.json";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import AgentsPage from "./page";
+import { apiClient } from "@/lib/api-client";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { useAuthStore } from "@/stores/auth-store";
+import type { User } from "@/types";
+import type { Agent } from "@/types/agents";
+
+/**
+ * Housekeeping on the agents gallery: the banner, the To review filter, and what
+ * each suggestion offers. Delete is the one that differs by who asks - a
+ * never-published draft is deleted only by whoever created it, so anybody else
+ * who may edit it is offered Archive.
+ */
+
+vi.unmock("next-intl");
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return {
+    ...actual,
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  };
+});
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/agents",
+  useSearchParams: () => search.params,
+}));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/hooks/use-organizations", async () => {
+  const actual = await vi.importActual<typeof import("@/hooks/use-organizations")>(
+    "@/hooks/use-organizations",
+  );
+  return { ...actual, useTenantId: () => "org-1" };
+});
+vi.mock("@/hooks/use-console-experience", () => ({
+  useConsoleExperience: () => ({
+    data: { presentation: { preferences: { housekeeping_hint_seen: true } } },
+    save: { mutate: vi.fn() },
+  }),
+}));
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return (
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </NextIntlClientProvider>
+  );
+}
+
+function agent(name: string, status: Agent["status"], overrides: Partial<Agent> = {}): Agent {
+  return {
+    id: `${name}-id`,
+    slug: name.toLowerCase(),
+    name,
+    description: null,
+    status,
+    visibility: "private",
+    owner_user_id: "me",
+    current_version_id: status === "draft" ? null : "v1",
+    has_avatar: false,
+    can_run: true,
+    can_edit: true,
+    created_at: "2026-07-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+function finding(target: Agent, reason: string, days = 61): HousekeepingFinding {
+  return {
+    id: `f-${target.id}`,
+    resource_type: "agent",
+    resource_id: target.id,
+    resource_name: target.name,
+    rule: reason,
+    reason_key: reason,
+    params: { days },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-01T00:00:00Z",
+    snoozed_until: null,
+  };
+}
+
+const IDLE = agent("Idle", "published");
+const MINE = agent("Mine", "draft");
+const THEIRS = agent("Theirs", "draft", { owner_user_id: "someone-else" });
+const OLD = agent("Old", "archived");
+const LIVE = agent("Live", "published");
+const SHARED = agent("Shared", "published", { can_edit: false });
+const AGENTS = [IDLE, MINE, THEIRS, OLD, LIVE, SHARED];
+const FINDINGS = [
+  finding(IDLE, "no_real_run"),
+  finding(MINE, "never_published"),
+  finding(THEIRS, "never_published"),
+  finding(OLD, "archived_long", 200),
+  finding(SHARED, "no_real_run"),
+];
+
+beforeEach(() => {
+  search.params = new URLSearchParams();
+  useAuthStore.setState({ user: { id: "me" } as User });
+  vi.mocked(apiClient.get).mockReset();
+  vi.mocked(apiClient.delete).mockReset().mockResolvedValue(undefined);
+  vi.mocked(apiClient.get).mockImplementation((path: string) => {
+    if (path === "/agents") {
+      return Promise.resolve({ items: AGENTS, total: AGENTS.length, categories: [], tags: [] });
+    }
+    if (path === "/housekeeping/summary") {
+      return Promise.resolve({
+        as_of: "2026-12-01T00:00:00Z",
+        money_visible: true,
+        items: [
+          {
+            resource_type: "agent",
+            count: FINDINGS.length,
+            oldest_since: "2026-11-01T00:00:00Z",
+            newest_since: "2026-11-01T00:00:00Z",
+            estimated_monthly_usd: null,
+          },
+        ],
+      });
+    }
+    if (path === "/housekeeping/findings") {
+      return Promise.resolve({ items: FINDINGS, total: FINDINGS.length });
+    }
+    if (path.endsWith("/archive-impact")) return Promise.resolve({ counts: {} });
+    return Promise.resolve({ items: [], total: 0 });
+  });
+});
+
+afterEach(() => {
+  useAuthStore.setState({ user: null });
+  window.localStorage.clear();
+});
+
+async function card(name: string) {
+  return (await screen.findByRole("link", { name: `Open ${name}`, hidden: true })).parentElement!;
+}
+
+async function openReview(name: string) {
+  await userEvent.click(await within(await card(name)).findByRole("button", { name: "Review" }));
+}
+
+describe("housekeeping on the agents gallery", () => {
+  it("counts the agents to review and narrows the gallery to them", async () => {
+    render(<AgentsPage />, { wrapper });
+
+    const banner = await screen.findByText(/5 agents to review since Nov 1, 2026/);
+    expect(screen.getByText("Live")).toBeInTheDocument();
+    await userEvent.click(
+      within(banner.closest("[role=status]") as HTMLElement).getByRole("button", {
+        name: "Review",
+      }),
+    );
+
+    expect(screen.getByRole("combobox", { name: "Filter by status" })).toHaveTextContent(
+      "To review",
+    );
+    await waitFor(() => expect(screen.queryByText("Live")).toBeNull());
+    for (const name of ["Idle", "Mine", "Theirs", "Old", "Shared"]) {
+      expect(screen.getByText(name)).toBeInTheDocument();
+    }
+  });
+
+  it("opens on the review list from a link, asking for archived agents too", async () => {
+    search.params = new URLSearchParams("show=review");
+    render(<AgentsPage />, { wrapper });
+
+    expect(await screen.findByText("Old")).toBeInTheDocument();
+    expect(screen.queryByText("Live")).toBeNull();
+    expect(apiClient.get).toHaveBeenCalledWith("/agents", {
+      params: { include_archived: "true" },
+    });
+  });
+
+  it("says there is nothing to review once nothing waits", async () => {
+    search.params = new URLSearchParams("show=review");
+    const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path, options) =>
+      path === "/housekeeping/findings"
+        ? Promise.resolve({ items: [], total: 0 })
+        : listed(path, options),
+    );
+    render(<AgentsPage />, { wrapper });
+
+    expect(await screen.findByText("Nothing to review")).toBeVisible();
+  });
+
+  it("badges an unused agent and offers to archive it", async () => {
+    render(<AgentsPage />, { wrapper });
+    await screen.findByText("Idle");
+
+    expect(await within(await card("Idle")).findByText("No real run in 61 days")).toBeVisible();
+    expect(within(await card("Live")).queryByRole("button", { name: "Review" })).toBeNull();
+    await openReview("Idle");
+    expect(screen.queryByRole("menuitem", { name: "Delete…" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Archive Idle?" }, { timeout: 3000 }),
+    ).toBeVisible();
+  });
+
+  it("shows no suggestion on an agent the caller may not edit", async () => {
+    render(<AgentsPage />, { wrapper });
+    await within(await card("Idle")).findByText("No real run in 61 days");
+
+    expect(within(await card("Shared")).queryByText("No real run in 61 days")).toBeNull();
+    expect(within(await card("Shared")).queryByRole("button", { name: "Review" })).toBeNull();
+  });
+
+  it("deletes a never-published draft for whoever created it, as a draft only", async () => {
+    render(<AgentsPage />, { wrapper });
+    await within(await card("Mine")).findByText("Never published");
+
+    await openReview("Mine");
+    expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(/never published/);
+    await userEvent.type(within(dialog).getByRole("textbox"), "mine");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() =>
+      expect(apiClient.delete).toHaveBeenCalledWith("/agents/Mine-id", {
+        params: { draft_only: "true" },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("offers Archive, not Delete, on somebody else's draft", async () => {
+    render(<AgentsPage />, { wrapper });
+    await within(await card("Theirs")).findByText("Never published");
+
+    await openReview("Theirs");
+
+    expect(screen.getByRole("menuitem", { name: "Archive" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Delete…" })).toBeNull();
+  });
+
+  it("deletes an agent archived long ago for any editor", async () => {
+    render(<AgentsPage />, { wrapper });
+    await within(await card("Old")).findByText("Archived 200 days");
+
+    await openReview("Old");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(/every version of it/);
+    await userEvent.type(within(dialog).getByRole("textbox"), "old");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/agents/Old-id"));
+  });
+});
