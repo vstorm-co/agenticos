@@ -107,7 +107,7 @@ provider - which is the gap to check against a provider's console.
 | Provider refused the request, rate limiting, or down | `steer` - worth one more try |
 | Key refused, model dropped from the catalog, budget spent | Returned - only the author or the operator can fix it |
 | Content policy refused the prompt or image | Returned - a retry prompt on a refusal invites a way around it |
-| Not ready within `timeout_seconds` | Returned and booked at its estimate - a retry is billed again, and the job may still be |
+| Not ready within `timeout_seconds` | Returned and booked at its estimate, unless the provider confirmed the cancel - a retry is billed as a new video, and the job may still be |
 
 Only the provider's error code is logged (`provider_error_code.py`); its error
 text is neither logged nor passed to the model.

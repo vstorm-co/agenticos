@@ -1,5 +1,5 @@
 ---
-source_sha: "da22c0015a76"
+source_sha: "f9e24bb1360e"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1803,7 +1803,8 @@ mogło już dotrzeć do providera, bo provider może je jeszcze dokończyć i ro
 do pobrania, też jest księgowany i zwracany jako wynik, a nie kierowany z powrotem
 do modelu: druga próba zostałaby rozliczona ponownie. Tak samo jest z zadaniem,
 które wywołanie straciło z oczu po przyjęciu go przez providera - odczyt stanu
-został odrzucony albo zawiódł w sposób, którego nie warto ponawiać - bo wciąż może
+został odrzucony albo zawiódł w sposób, którego nie warto ponawiać, albo
+identyfikatora zadania nie da się zmieścić w żadnym adresie - bo wciąż może
 zostać zrobione i rozliczone.
 
 **Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na koncie
@@ -1814,7 +1815,7 @@ wysyła go ponownie. Zadanie w stanie `needs_review` jest w trakcie uzgadniania,
 nie nieudane: wywołanie dalej je odpytuje, a po limicie czasu dostaje odpowiedź i
 jest księgowane jak każde inne zadanie po limicie. Zadanie w kolejce, którego
 anulowanie Giky potwierdzi, nigdy nie zostało rozliczone i nic nie jest
-księgowane. Odpowiedź 503 na wysłanie mogła
+księgowane. Odpowiedź 5xx na wysłanie mogła
 już utworzyć zadanie, więc jest księgowana i zwracana jak żądanie, którego
 odpowiedź zginęła. Wyniki są czytane tylko z zadania `succeeded` i pobierane bez
 klucza. Cena z katalogu dla rozdzielczości i długości to szacunek, z którym pyta

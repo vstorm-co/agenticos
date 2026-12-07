@@ -233,6 +233,11 @@ def _dict(call: VideoCall, value: object) -> dict[str, Any]:
 
 
 _NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+
+_PATH_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9._~-]*"
+"""What an id a provider hands back may hold, since it becomes part of a later
+URL that carries the key: a `/`, `?`, `#` or dot-segment would point that request
+elsewhere on the host, and a lone surrogate cannot be encoded at all."""
 """Transport failures that happen before a request leaves, so no job can exist."""
 
 
@@ -246,9 +251,9 @@ async def _create(
     """Send a job's creation request and read the id of the job it made.
 
     A request lost after it may have left - a read timeout, a dropped connection,
-    the run cancelled mid-flight - or an accepted one whose answer names no job is
-    reported `sent`: the provider may have the job and bill it, and nothing here
-    can follow it, so a retry could be a second bill. So is a refusal whose status
+    the run cancelled mid-flight - or an accepted one whose answer names no job,
+    or one no URL can carry, is reported `sent`: the provider may have the job and
+    bill it, and nothing here can follow it, so a retry could be a second bill. So is a refusal whose status
     is in `uncertain`: one the provider documents as leaving the submission
     undecided.
 
@@ -271,7 +276,7 @@ async def _create(
     except VideoProviderError:
         call.reached("sent")
         raise
-    if not isinstance(found, str):
+    if not isinstance(found, str) or not re.fullmatch(_PATH_SEGMENT, found):
         call.reached("sent")
         raise _unusable(call)
     call.reached("submitted")
@@ -603,7 +608,7 @@ async def gemini_interactions(client: httpx.AsyncClient, call: VideoCall, deadli
             return Clip(data=base64.b64decode(video["data"], validate=True), seconds=None)
         except binascii.Error:
             raise _unusable(call) from None
-    found = re.search(r"/files/([^/:?]+)", str(video.get("uri") or ""))
+    found = re.search(rf"/files/({_PATH_SEGMENT})(?:[:?]|$)", str(video.get("uri") or ""))
     if found is None:
         raise _unusable(call)
     file_url = f"{call.base_url}/files/{found.group(1)}"
@@ -614,7 +619,7 @@ async def gemini_interactions(client: httpx.AsyncClient, call: VideoCall, deadli
         url=file_url,
         headers=headers,
         every=POLL_SECONDS["gemini_files"],
-        settled=lambda file: file.get("state") in {"ACTIVE", "FAILED"},
+        settled=lambda file: file.get("state") in ("ACTIVE", "FAILED"),
     )
     if ready.get("state") == "FAILED":
         raise _job_failure(call, "")
@@ -684,7 +689,7 @@ async def byteplus_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: f
         url=task_url,
         headers=headers,
         every=POLL_SECONDS["byteplus_tasks"],
-        settled=lambda job: job.get("status") not in {"queued", "running"},
+        settled=lambda job: job.get("status") not in ("queued", "running"),
         cancel=cancel,
     )
     if task.get("status") != "succeeded":
@@ -797,7 +802,7 @@ async def dashscope_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: 
         # An `output` that is no object settles the poll, to be refused below.
         settled=lambda job: (
             not isinstance(job.get("output"), dict)
-            or job["output"].get("task_status") not in {"PENDING", "RUNNING"}
+            or job["output"].get("task_status") not in ("PENDING", "RUNNING")
         ),
     )
     output = _dict(call, task.get("output"))

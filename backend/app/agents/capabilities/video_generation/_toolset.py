@@ -376,8 +376,8 @@ def build_video_toolset(
                             record_ambient_cost(ledger_name, estimate)
                         return (
                             f"Not made: the video was not ready within {settings.timeout_seconds} "
-                            "seconds. Tell the user rather than trying again - a second attempt is "
-                            "billed again."
+                            "seconds. Tell the user rather than trying again - another attempt is "
+                            "billed as a new video."
                         )
                     case VideoFailure.POLICY:
                         return (

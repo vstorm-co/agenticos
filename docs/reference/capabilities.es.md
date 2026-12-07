@@ -1,5 +1,5 @@
 ---
-source_sha: "da22c0015a76"
+source_sha: "f9e24bb1360e"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1847,8 +1847,9 @@ terminarlo y cobrarlo. Un clip hecho que no se pudo descargar también se
 contabiliza, y se responde como resultado en lugar de devolverse al modelo: un
 segundo intento se cobraría de nuevo. Igual ocurre con un trabajo del que la
 llamada pierde el rastro después de que el provider lo acepta - una consulta de
-estado rechazada, o fallida de un modo que no vale la pena reintentar - porque aún
-puede hacerse y cobrarse.
+estado rechazada, o fallida de un modo que no vale la pena reintentar, o un
+identificador de trabajo que ninguna dirección puede llevar - porque aún puede
+hacerse y cobrarse.
 
 **Giky es opcional, para un equipo que ya factura vídeo a una cuenta de Giky
 API.** Ofrece Wan 3.0 de texto a vídeo (`wan-3-0`), de 2 a 30 segundos en 480p,
@@ -1857,7 +1858,7 @@ envía una tarea con su propia `Idempotency-Key` y nunca la vuelve a enviar. Una
 tarea en `needs_review` está en conciliación, no ha fallado: la llamada la sigue
 consultando y, al llegar al límite de tiempo, se responde y se contabiliza como
 cualquier otro trabajo que pasa su límite. Una tarea en cola cuya cancelación
-confirma Giky nunca se cobró y no se contabiliza. Un 503 al enviarla puede haber creado
+confirma Giky nunca se cobró y no se contabiliza. Una respuesta 5xx al enviarla puede haber creado
 la tarea igualmente, así que se contabiliza y se responde como una solicitud cuya
 respuesta se perdió. Las salidas solo se leen de una tarea `succeeded` y se
 descargan sin la clave. El precio del catálogo para la resolución y la duración es

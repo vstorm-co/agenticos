@@ -1,5 +1,5 @@
 ---
-source_sha: "da22c0015a76"
+source_sha: "f9e24bb1360e"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1916,8 +1916,8 @@ Ein Clip, der erstellt, aber nicht abgerufen werden konnte, wird ebenfalls gebuc
 und als Ergebnis beantwortet statt an das Modell zurückgegeben: ein zweiter
 Versuch würde erneut abgerechnet. Ebenso ein Job, den der Aufruf nach der Annahme
 durch den Provider aus den Augen verliert - eine Statusabfrage wird abgelehnt oder
-scheitert so, dass sich eine Wiederholung nicht lohnt -, weil er noch erstellt und
-abgerechnet werden kann.
+scheitert so, dass sich eine Wiederholung nicht lohnt, oder eine Job-ID passt in
+keine Adresse -, weil er noch erstellt und abgerechnet werden kann.
 
 **Giky ist Opt-in, für ein Team, das Video bereits über ein Giky-API-Konto
 abrechnet.** Es bietet Wan 3.0 von Text zu Video (`wan-3-0`), 2 bis 30 Sekunden
@@ -1926,7 +1926,7 @@ Jeder Aufruf reicht einen Task mit eigenem `Idempotency-Key` ein und reicht ihn
 nie erneut ein. Ein Task in `needs_review` wird abgeglichen und ist nicht
 fehlgeschlagen: Der Aufruf fragt ihn weiter ab und wird beim Zeitlimit wie jeder
 andere Job über dem Limit beantwortet und gebucht. Ein wartender Task, dessen
-Abbruch Giky bestätigt, wurde nie abgerechnet und bucht nichts. Ein 503 auf die Einreichung
+Abbruch Giky bestätigt, wurde nie abgerechnet und bucht nichts. Eine 5xx-Antwort auf die Einreichung
 kann den Task trotzdem angelegt haben, also wird er wie eine Anfrage gebucht und
 beantwortet, deren Antwort verloren ging. Ausgaben werden nur aus einem Task mit
 `succeeded` gelesen und ohne den Schlüssel abgerufen. Der Katalogpreis für

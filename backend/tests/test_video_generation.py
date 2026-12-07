@@ -1366,6 +1366,90 @@ class TestAnAnswerOfTheWrongShape:
 
         assert caught.value.failure is VideoFailure.UNAVAILABLE
 
+    @pytest.mark.parametrize(
+        ("provider", "model", "path", "answer"),
+        [
+            (
+                "byteplus",
+                "dreamina-seedance-2-0-260128",
+                "/api/v3/contents/generations/tasks",
+                '{"id": ID}',
+            ),
+            ("xai", "grok-imagine-video-1.5", "/v1/videos/generations", '{"request_id": ID}'),
+            (
+                "alibaba",
+                "wan3.0-video",
+                "/api/v1/services/aigc/video-generation/video-synthesis",
+                '{"output": {"task_id": ID}}',
+            ),
+        ],
+        ids=["byteplus", "xai", "alibaba"],
+    )
+    @pytest.mark.parametrize(
+        "job_id",
+        ['"../balance"', '"a?b"', '"a#b"', '".."', '""', '"\\udc00"'],
+        ids=["dot-segments", "query", "fragment", "parent", "empty", "lone surrogate"],
+    )
+    async def test_a_job_id_no_url_can_carry_leaves_the_job_unknown(
+        self, provider, model, path, answer, job_id
+    ):
+        """The job exists, so it is `sent`, and its id is never put in a request
+        that carries the key."""
+        seen: list[str] = []
+        body = answer.replace("ID", job_id).encode()
+        routes = {("POST", path): lambda _r: httpx.Response(200, content=body)}
+        with _answering(routes) as requests, pytest.raises(VideoProviderError) as caught:
+            await _make(provider, model, reached=seen.append)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert seen == ["sent"]
+        assert len(requests) == 1
+
+    @pytest.mark.parametrize(
+        "uri",
+        ["/v1beta/files/a#b", "/v1beta/files/..", "/v1beta/files/\\udc00"],
+        ids=["fragment", "parent", "lone surrogate"],
+    )
+    async def test_a_file_name_no_url_can_carry_is_unusable(self, uri):
+        content = f'[{{"type": "video", "uri": "{uri}"}}]'
+        answer = f'{{"steps": [{{"type": "model_output", "content": {content}}}]}}'.encode()
+        routes = {("POST", "/v1beta/interactions"): lambda _r: httpx.Response(200, content=answer)}
+        with _answering(routes) as requests, pytest.raises(VideoProviderError) as caught:
+            await _make("google", "gemini-omni-1.1-flash")
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert len(requests) == 1
+
+    @pytest.mark.parametrize(
+        ("provider", "model", "routes"),
+        [
+            (
+                "byteplus",
+                "dreamina-seedance-2-0-260128",
+                {
+                    ("POST", "/api/v3/contents/generations/tasks"): _json({"id": "c"}),
+                    ("GET", "/api/v3/contents/generations/tasks/c"): _json({"status": ["running"]}),
+                },
+            ),
+            (
+                "alibaba",
+                "wan3.0-video",
+                {
+                    ("POST", "/api/v1/services/aigc/video-generation/video-synthesis"): _json(
+                        {"output": {"task_id": "t"}}
+                    ),
+                    ("GET", "/api/v1/tasks/t"): _json({"output": {"task_status": {"s": 1}}}),
+                },
+            ),
+        ],
+        ids=["byteplus", "alibaba"],
+    )
+    async def test_a_status_that_is_no_string_settles_as_a_failure(self, provider, model, routes):
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make(provider, model)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+
 
 @pytest.mark.parametrize(
     ("status", "body", "failure"),
