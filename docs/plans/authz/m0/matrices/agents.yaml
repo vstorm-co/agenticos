@@ -18,7 +18,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-001]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1421
         shows: card fetches the agent through get with agents:view.
@@ -42,7 +43,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-002]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1421
         shows: card fetches the agent through get with agents:view.
@@ -67,7 +69,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-003]
     note: No shipped role holds a TEAM scope, so a team-visible agent reaches a Member or Viewer only through a grant.
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1421
         shows: card fetches the agent through get with agents:view.
@@ -89,7 +92,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-004]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1421
         shows: card fetches the agent through get with agents:view.
@@ -111,7 +115,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-005]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1507
         shows: list_agents scopes the listing by visible_resource_ids for agents:view (role scope, else granted ids at use_only or above).
@@ -131,7 +136,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-006]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1507
         shows: list_agents scopes the listing by visible_resource_ids for agents:view (role scope, else granted ids at use_only or above).
@@ -153,7 +159,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-007]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4715
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
@@ -179,7 +186,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-008]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4715
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
@@ -201,7 +209,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-009]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4715
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
@@ -225,7 +234,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-010]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4715
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
@@ -247,7 +257,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-011]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4715
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
@@ -269,7 +280,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-012]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -291,7 +303,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-013]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -313,7 +326,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-014]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -335,7 +349,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-015]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -357,7 +372,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-016]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -379,7 +395,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-017]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -401,7 +418,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-018]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -420,9 +438,23 @@ entries:
       - plan §5 default policy max(role scope, grant)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-019]
-    note: A Member edits their own agent (M-AGT-011's OWN scope) but cannot publish it without an edit grant.
+    note: >-
+      A Member edits their own agent (agents:edit at OWN, permissions.py:424) but
+      cannot publish it without an edit grant.
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
+    disagreements:
+      - by: agent:agents-matrix-verifier
+        field: note
+        note: >-
+          The note cites M-AGT-011 for a Member editing their own agent, but
+          M-AGT-011 pins read configuration (agents:configuration at OWN,
+          permissions.py:423). Editing one's own agent is agents:edit at OWN,
+          permissions.py:424, which no case pins. expected, evidence and the
+          test are otherwise correct. Fixed by the coordinator: the note now
+          cites agents:edit at OWN, permissions.py:424.
+        resolved: true
     evidence:
       - ref: backend/app/services/agent_registry.py:4072
         shows: publish fetches the agent through get with agents:publish before validating the draft.
@@ -444,7 +476,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-020]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4072
         shows: publish fetches the agent through get with agents:publish before validating the draft.
@@ -464,7 +497,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-021]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4072
         shows: publish fetches the agent through get with agents:publish before validating the draft.
@@ -484,7 +518,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-022]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4072
         shows: publish fetches the agent through get with agents:publish before validating the draft.
@@ -504,7 +539,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-023]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:5326
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -526,7 +562,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-024]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:5326
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -546,7 +583,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-025]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:5326
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -568,7 +606,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-026]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:5326
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -588,7 +627,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-027]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:5326
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -608,7 +648,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-028]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1421
         shows: card fetches the agent through get with agents:view.
@@ -626,7 +667,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-029]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:888
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
@@ -642,7 +684,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-030]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:888
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
@@ -658,7 +701,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-031]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -681,7 +725,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-032]
     note: R-061 describes get_auth_context admitting an app admin with no membership, but on routes reading X-Organization-Id get_active_organization refuses first; only /orgs/{org_id} paths reach that branch.
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:888
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
@@ -696,7 +741,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-033]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:701
         shows: get_current_user refuses a deactivated account with AuthenticationError (401).
@@ -712,7 +758,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-034]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -736,7 +783,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-035]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -760,7 +808,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-036]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -782,7 +831,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-037]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1421
         shows: card fetches the agent through get with agents:view.
@@ -808,7 +858,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-038]
     note: The test also asserts the card's can_edit and can_publish are true, which M-AGT-039 and M-AGT-040 then refuse.
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:1421
         shows: card fetches the agent through get with agents:view.
@@ -833,7 +884,8 @@ entries:
       - F-211
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-039]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -854,7 +906,8 @@ entries:
       - F-211
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-040]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4072
         shows: publish fetches the agent through get with agents:publish before validating the draft.
@@ -873,7 +926,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-041]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4550
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -894,7 +948,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-042]
     note: The request path's answer, for comparison with M-AGT-043 on the web chat socket.
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:5326
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -915,7 +970,8 @@ entries:
       - F-106
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-043]
     filled_by: agent:agents-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_chat.py:983
         shows: The web chat runner's context is built from the membership role with no is_app_admin.

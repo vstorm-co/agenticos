@@ -9,47 +9,47 @@ entries:
   - id: P-OWNER
     description: "Org owner (Ania in the plan), signed in by browser session"
     setup: "Active membership, role owner, org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.ctx (session context via get_active_organization + get_auth_context)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
   - id: P-ADMIN
     description: "Org admin, signed in by browser session"
     setup: "Active membership, role admin, org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.ctx (session context via get_active_organization + get_auth_context)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
   - id: P-BUILDER
     description: "Builder, signed in by browser session"
     setup: "Active membership, role builder, org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.ctx (session context via get_active_organization + get_auth_context)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
   - id: P-OPERATOR
     description: "Operator, signed in by browser session"
     setup: "Active membership, role operator, org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.ctx (session context via get_active_organization + get_auth_context)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
   - id: P-MEMBER
     description: "Member (Bartek in the plan), signed in by browser session"
     setup: "Active membership, role member, org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.ctx (session context via get_active_organization + get_auth_context)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
   - id: P-VIEWER
     description: "Viewer, signed in by browser session"
     setup: "Active membership, role viewer, org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.ctx (session context via get_active_organization + get_auth_context)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context via get_active_organization + get_auth_context)"
   - id: P-NON-MEMBER
     description: "A signed-in user with no membership in org A"
     setup: "User exists; no membership row in org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.call (access token through the HTTP app)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (access token through the HTTP app)"
   - id: P-OTHER-ORG-OWNER
     description: "Owner of a different organization"
     setup: "Active membership, role owner, org B; the resources under test are in org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.ctx (session context via get_active_organization + get_auth_context)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (session context in org B) or World.call (access token, org A in the path, as in M-AGT-029)"
   - id: P-APP-ADMIN-MEMBER
     description: "Deployment app admin who is also a member of org A"
     setup: "users.is_app_admin = true; active membership, role viewer, org A (the role with the least, so the flag's effect shows)"
-    fixture: "tests/integration/authz_world.py::build_world -> World.ctx (Viewer with is_app_admin; session context via get_auth_context)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.ctx (Viewer with is_app_admin; session context via get_auth_context) or World.user (the bare User row, as in M-AGT-043)"
   - id: P-APP-ADMIN-NON-MEMBER
     description: "Deployment app admin with no membership in org A"
     setup: "users.is_app_admin = true; no membership row in org A"
-    fixture: "tests/integration/authz_world.py::build_world -> World.call (access token through the HTTP app)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (access token through the HTTP app)"
   - id: P-DEACTIVATED
     description: "A member whose user account is deactivated"
     setup: "Membership row in org A; users.is_active = false"
-    fixture: "tests/integration/authz_world.py::build_world -> World.call (access token through the HTTP app)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (access token through the HTTP app)"
   - id: P-DEMOTED-MIDRUN
     description: "A builder who starts long-running work and is then demoted to viewer"
     setup: "Starts as builder; role changed to viewer after the run, routine or workflow starts"
@@ -61,11 +61,11 @@ entries:
   - id: P-KEY-FULL
     description: "P-MEMBER acting through their own API key with every scope their role allows"
     setup: "API key issued by P-MEMBER with the console's full_access preset: every grantable permission the role holds, except personal:consent and mcp:personal_use"
-    fixture: "tests/integration/authz_world.py::build_world -> World.call (key from ApiKeyService.create, full_access preset)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (key from ApiKeyService.create, full_access preset)"
   - id: P-KEY-READONLY
     description: "P-MEMBER acting through their own read-only API key"
     setup: "API key issued by P-MEMBER, key_scopes limited to view permissions"
-    fixture: "tests/integration/authz_world.py::build_world -> World.call (key from ApiKeyService.create, read_only preset)"
+    fixture: "authz_world (tests/integration/conftest.py) -> World.call (key from ApiKeyService.create, read_only preset)"
   - id: P-KEY-INTERNAL
     description: "The internal key an agent run uses for platform calls on P-MEMBER's behalf"
     setup: "key_internal = true, source_run_id set, issued for P-MEMBER"

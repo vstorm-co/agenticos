@@ -17,13 +17,12 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import AgentKind
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.services.agent_chat import ChatAgentRunner
 from app.services.agent_registry import AgentRegistryService
-from tests.integration.authz_world import FILTERED_OUT, Outcome, World, build_world, outcome
+from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -57,11 +56,19 @@ async def _card(w: World, principal: str, agent_id: UUID) -> Outcome:
 
 
 async def _listed(w: World, principal: str, agent_id: UUID) -> Outcome:
+    """Whether the listing shows `agent_id`, against a control it must show.
+
+    The control is an org-visible agent of `principal`'s own, so a listing that
+    answered with nothing at all cannot pass as having filtered the row out.
+    """
     ctx = await w.ctx(principal)
+    control = await w.agent(principal, ORG)
 
     async def listing() -> object:
         items, _ = await AgentRegistryService(w.db).list_agents(ctx, limit=100)
-        return items if any(item.id == agent_id for item in items) else FILTERED_OUT
+        listed = {item.id for item in items}
+        assert control.id in listed, "the listing left out its control row"
+        return items if agent_id in listed else FILTERED_OUT
 
     return await outcome(listing)
 
@@ -385,6 +392,5 @@ async def _(w: World) -> Outcome:
 
 
 @pytest.mark.parametrize("matrix_case", CASES, ids=[c.id for c in CASES])
-async def test_agents_matrix(db: AsyncSession, matrix_case: Case) -> None:
-    world = await build_world(db)
-    assert await matrix_case.run(world) == matrix_case.expected
+async def test_agents_matrix(authz_world: World, matrix_case: Case) -> None:
+    assert await matrix_case.run(authz_world) == matrix_case.expected

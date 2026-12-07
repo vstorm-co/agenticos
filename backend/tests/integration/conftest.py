@@ -26,6 +26,7 @@ import asyncio
 import os
 import re
 from collections.abc import AsyncGenerator, Iterator
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -38,6 +39,9 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.config import settings
+
+if TYPE_CHECKING:
+    from tests.integration.authz_world import World
 from app.db.base import Base
 from app.db.session import engine as app_engine
 
@@ -340,6 +344,17 @@ async def db(engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
 
         discard_deferred(session)
         await session.rollback()
+
+
+@pytest.fixture
+async def authz_world(db: AsyncSession) -> World:
+    """The two organizations and every principal the authorization matrices name.
+
+    Imported here rather than at the top because it imports the application.
+    """
+    from tests.integration.authz_world import build_world
+
+    return await build_world(db)
 
 
 @pytest.fixture

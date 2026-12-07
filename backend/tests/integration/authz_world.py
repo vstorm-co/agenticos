@@ -44,6 +44,7 @@ from app.main import app
 from app.repositories import organization_assistant_repo, resource_grant_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
+from app.services.session import SessionService
 from tests.integration._keys import provider_key
 
 Outcome = Literal[
@@ -86,20 +87,30 @@ async def outcome(call: Callable[[], Awaitable[object]]) -> Outcome:
     return "allowed"
 
 
+# Read from the error envelope's code rather than the status alone: a 404 from a
+# route that does not exist carries no envelope, and a 403 for a missing second
+# factor (MFA_REQUIRED) or an access request is not the refusal a case pins.
+_ANSWERS: dict[tuple[int, str], Outcome] = {
+    (401, "AUTHENTICATION_ERROR"): "principal_revoked",
+    (403, "AUTHORIZATION_ERROR"): "authorization_error",
+    (404, "NOT_FOUND"): "not_found",
+}
+
+
 def _from_status(response: httpx.Response) -> Outcome:
     if response.is_success:
         return "allowed"
-    answers: dict[int, Outcome] = {
-        401: "principal_revoked",
-        403: "authorization_error",
-        404: "not_found",
-    }
-    if response.status_code not in answers:
+    try:
+        code = response.json()["error"]["code"]
+    except ValueError, KeyError, TypeError:
+        code = None
+    answer = _ANSWERS.get((response.status_code, code)) if isinstance(code, str) else None
+    if answer is None:
         raise AssertionError(
             f"{response.request.method} {response.request.url.path} answered "
             f"{response.status_code}, which is no authorization outcome: {response.text}"
         )
-    return answers[response.status_code]
+    return answer
 
 
 @dataclass(frozen=True)
@@ -204,9 +215,13 @@ class World:
         if principal in KEYS:
             headers["Authorization"] = f"Bearer {self.keys[principal]}"
         else:
-            headers["Authorization"] = (
-                f"Bearer {create_access_token(str(self.users[principal].id))}"
+            # Bound to a session row, as a real sign-in's token is (its `sid`).
+            user_id = self.users[principal].id
+            session = await SessionService(self.db).create_session(
+                user_id=user_id, refresh_token=f"rt-{uuid.uuid4().hex}", signed_in=True
             )
+            token = create_access_token(str(user_id), sid=str(session.id))
+            headers["Authorization"] = f"Bearer {token}"
             if org is not None:
                 headers["X-Organization-Id"] = str(self.org(org).id)
         async with self._http() as http:
@@ -219,6 +234,7 @@ class World:
         async def session() -> AsyncIterator[AsyncSession]:
             yield self.db
 
+        before = dict(app.dependency_overrides)
         app.dependency_overrides[deps.get_db_session] = session
         app.dependency_overrides[deps.get_redis] = lambda: MagicMock()
         try:
@@ -228,6 +244,7 @@ class World:
                 yield http
         finally:
             app.dependency_overrides.clear()
+            app.dependency_overrides.update(before)
 
     async def agent(
         self,
