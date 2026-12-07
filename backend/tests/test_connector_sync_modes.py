@@ -295,6 +295,21 @@ class TestAScheduledRun:
         sources.trigger_sync.assert_not_called()
 
 
+class TestWhatASyncSpent:
+    @pytest.mark.parametrize("given", [True, False], ids=["manual", "scheduled"])
+    async def test_it_is_booked_against_the_log_of_that_sync(self, given: bool):
+        log_id = str(uuid.uuid4())
+        async with _syncing(mode="full", listing=[], connector=_connector(), replaced=None) as _:
+            sources = rag_tasks.SyncSourceService.return_value  # ty: ignore[unresolved-attribute]
+            sources.open_sync_log = AsyncMock(return_value=MagicMock(id=uuid.UUID(log_id)))
+            with patch.object(rag_tasks, "_record_embedding_spend", new=AsyncMock()) as spend:
+                await rag_tasks._run_source_sync(
+                    str(uuid.uuid4()), sync_log_id=log_id if given else None
+                )
+
+        assert spend.await_args.kwargs["sync_log_id"] == log_id
+
+
 class TestAnUnchangedFile:
     async def test_it_is_skipped_rather_than_embedded_again(self):
         """The cost this exists to avoid. Before the fix a nightly sync

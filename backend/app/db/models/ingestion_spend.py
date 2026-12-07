@@ -56,6 +56,14 @@ class IngestionSpend(Base, TimestampMixin):
         nullable=True,
     )
 
+    # The connector sync that spent it, and through its log the source and the
+    # knowledge base; housekeeping attributes a base's embedding cost by it.
+    sync_log_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("sync_logs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
     model: Mapped[str] = mapped_column(String(128), nullable=False)
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Non-zero for the image describer, whose output is the description it
@@ -69,7 +77,10 @@ class IngestionSpend(Base, TimestampMixin):
     # Declared here as well as in the migration: the integration tests build
     # the schema from the models, and the monthly lookup queries exactly this
     # shape - one organization, one window.
-    __table_args__ = (Index("ix_ingestion_spend_org_created", "organization_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_ingestion_spend_org_created", "organization_id", "created_at"),
+        Index("ix_ingestion_spend_sync_log", "sync_log_id"),
+    )
 
     def __repr__(self) -> str:
         return f"<IngestionSpend(org={self.organization_id}, cost=${self.cost_usd})>"
