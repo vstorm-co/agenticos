@@ -23520,7 +23520,7 @@
       "archived_long": "В архіві {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}.",
       "never_published": "Створено й ніколи не опубліковано.",
       "not_searched": "Ніхто не шукав у ній {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}, а заплановані синхронізації й далі виконуються.",
-      "synced_more_than_searched": "За 30 днів синхронізувалася {syncs, plural, one {# раз} few {# рази} many {# разів} other {# раза}}, а шукали в ній {searchDays, plural, one {# дня} other {# днів}}. Синхронізація {proposed, select, hourly {щогодини} sixHours {кожні шість годин} daily {щодня} weekly {щотижня} other {рідше}} заощадить приблизно {avoided, plural, one {# синхронізацію} few {# синхронізації} many {# синхронізацій} other {# синхронізації}}.",
+      "synced_more_than_searched": "За 30 днів синхронізувалася {syncs, plural, one {# раз} few {# рази} many {# разів} other {# раза}}, а шукали в ній {searchDays, plural, one {# день} few {# дні} many {# днів} other {# дня}}. Синхронізація {proposed, select, hourly {щогодини} sixHours {кожні шість годин} daily {щодня} weekly {щотижня} other {рідше}} заощадить приблизно {avoided, plural, one {# синхронізацію} few {# синхронізації} many {# синхронізацій} other {# синхронізації}}.",
       "syncs_change_nothing": "{unchanged} із {syncs, plural, one {# синхронізації} other {# синхронізацій}} за 30 днів нічого не змінили. Синхронізація {proposed, select, hourly {щогодини} sixHours {кожні шість годин} daily {щодня} weekly {щотижня} other {рідше}} заощадить приблизно {avoided, plural, one {# синхронізацію} few {# синхронізації} many {# синхронізацій} other {# синхронізації}}."
     },
     "saving": "Заощаджує близько {amount} на місяць",
@@ -23593,7 +23593,7 @@
       "lastSearched": "Востаннє шукали {when}",
       "lastSearchedBy": "Востаннє шукали {when}: {name}",
       "syncs": "{count, plural, one {# синхронізація} few {# синхронізації} many {# синхронізацій} other {# синхронізації}} за 30 днів",
-      "searchDays": "шукали {count, plural, one {# дня} other {# днів}} із 60",
+      "searchDays": "шукали {count, plural, one {# день} few {# дні} many {# днів} other {# дня}} із 60",
       "noAgents": "Жоден агент її не використовує",
       "agents": "{named, plural, =0 {{hidden, plural, one {Використовує # агент, якого ви не бачите} few {Використовують # агенти, яких ви не бачите} many {Використовують # агентів, яких ви не бачите} other {Використовують # агента, яких ви не бачите}}} other {Використовують: {names}{hidden, plural, =0 {} one { і ще # агент, якого ви не бачите} few { і ще # агенти, яких ви не бачите} many { і ще # агентів, яких ви не бачите} other { і ще # агента, яких ви не бачите}}}}"
     },
