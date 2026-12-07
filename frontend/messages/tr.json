@@ -6097,7 +6097,7 @@
       },
       "timeout_seconds": {
         "title": "Süre sınırı",
-        "description": "Bir klip için saniye cinsinden beklenecek süre. O zamana kadar bitmeyen iş, provider izin veriyorsa iptal edilir ve tahmini maliyeti üzerinden hesaba katılır."
+        "description": "Bir klip için saniye cinsinden beklenecek süre. O zamana kadar bitmeyen iş, provider izin veriyorsa iptal edilir ve tahmini maliyeti üzerinden hesaba katılır; provider iptali onaylarsa hesaba katılmaz."
       }
     },
     "follow_ups": {
