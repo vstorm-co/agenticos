@@ -967,7 +967,7 @@ Two aggregates take the other side, and both are asked about one agent:
 
 | Ask                                            | Child rows                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by_agent` — the adoption card                 | **included.** Excluded, an agent that runs four hundred times a day as somebody's delegate has no row, and the card names every published agent without one as forgotten and offers to archive it. Its bars can therefore exceed the run total beside them; nothing sums them |
+| `by_agent` — the adoption card                 | **included.** Excluded, an agent that runs four hundred times a day as somebody's delegate has no row, and the card names every published agent without one as forgotten and offers whoever may edit it to archive it, behind a confirmation naming what the archive stops. Its bars can therefore exceed the run total beside them; nothing sums them |
 | `?group_by=version` — the version-compare card | **included.** A specialist that only ever executes as a delegate would otherwise have nothing to compare across its versions                                                                                                                                                  |
 
 The invariant that survives either way: the outcomes donut's segments still sum
@@ -2493,7 +2493,9 @@ suggests: nothing is archived or deleted until a person does it.
 
 The pass runs after the daily copy of each resource's last use has committed,
 over the usage that copy covers, so every suggestion is as of a stated date. A
-suggestion that no longer applies closes on the next pass.
+suggestion that no longer applies closes on the next pass. Until then, a
+suggestion about a resource somebody has archived since is no longer listed,
+unless it suggests deleting the archived resource.
 
 ### Thresholds { #housekeeping-thresholds }
 
@@ -2579,6 +2581,22 @@ week or a month. Nobody else's view changes.
 
 Changing a threshold records `housekeeping.settings_updated` with the names of
 the types that changed. The routes are under `/api/v1/housekeeping`.
+
+### On the dashboard { #housekeeping-dashboard }
+
+The **Housekeeping** card, in the dashboard's Needs attention band and open to
+every member, counts the agent, workflow, routine and watch suggestions you may
+see, by type, with the monthly amount they would save when amounts are shown to
+you. It lists the three worth acting on first: one per resource, the largest
+saving first and the oldest where amounts are hidden or equal.
+
+Each row offers **Keep it** and **Remind me later**, **Archive** on an agent
+nobody uses - the same confirmation as the Agents page - and **Open** on the
+rest. With nothing to review the card takes no space on the page; **Customize**
+and the catalog still show it.
+
+The first suggestion that reaches you comes with a one-line explanation. **Got
+it** hides it for good, for you in this organization, on every device.
 
 ## What none of this covers
 

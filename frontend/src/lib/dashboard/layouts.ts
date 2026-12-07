@@ -277,7 +277,8 @@ const DEFAULT_SECTIONS: SectionDef[] = [
   },
   // What a person can act on now: three cards that are short when there is
   // nothing to do. The notifications stay in the bell; a card here listed the
-  // same rows a second time.
+  // same rows a second time. Housekeeping takes a row of its own and no space
+  // at all when there is nothing to review, so the three keep theirs.
   {
     id: "attention",
     titleKey: "attention",
@@ -285,6 +286,7 @@ const DEFAULT_SECTIONS: SectionDef[] = [
       { widget: "approvals", span: "s4", rows: "r3" },
       { widget: "recent-failures", span: "s4", rows: "r3" },
       { widget: "budget-headroom", span: "s4", rows: "r3" },
+      { widget: "housekeeping", span: "s12", rows: "r3" },
     ],
   },
   {

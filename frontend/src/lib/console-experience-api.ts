@@ -43,6 +43,10 @@ export interface ConsoleCatalogPreferences {
 export interface ConsolePreferences extends ConsoleNotices, ConsoleCatalogPreferences {
   navigation?: string[] | null;
 }
+/** What one member sets for themself in this organization. */
+export interface MemberConsolePreferences extends ConsolePreferences {
+  housekeeping_hint_seen?: boolean | null;
+}
 export interface ConsoleRoleDefaults extends ConsoleCatalogPreferences {
   dashboard?: { entries: StoredEntry[] } | null;
   navigation?: string[] | null;
@@ -59,14 +63,14 @@ export interface ConsolePresentation {
   navigation_base_default?: string[];
   navigation_default?: string[];
   navigation: string[];
-  preferences: ConsolePreferences;
+  preferences: MemberConsolePreferences;
   notices_available: ConsoleNotices;
   organization_notices: ConsoleNotices;
   desktop_install_prompt: boolean;
   product_notices: boolean;
 }
 export interface ConsoleExperienceChanges {
-  console?: ConsolePreferences | null;
+  console?: MemberConsolePreferences | null;
   chat_costs?: boolean | null;
   preferences?: ChatHomeOverrides | null;
   reminders?: OnboardingReminderOverrides | null;

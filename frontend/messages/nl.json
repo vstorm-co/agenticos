@@ -3243,7 +3243,8 @@
         },
         "idle": "Gepubliceerd maar deze periode ongebruikt:",
         "title": "Agents: in gebruik en vergeten",
-        "description": "Welke agents in gebruik zijn en welke vergeten."
+        "description": "Welke agents in gebruik zijn en welke vergeten.",
+        "archiveIdle": "{name} archiveren"
       },
       "approvals": {
         "empty": {
@@ -4030,6 +4031,21 @@
         "empty": "Nog geen gebeurtenisbronnen",
         "active": "Actief",
         "paused": "Gepauzeerd"
+      },
+      "housekeeping": {
+        "title": "Opruimen",
+        "description": "Wat u kunt archiveren of minder vaak kunt laten draaien omdat niemand het gebruikt, wat dat bespaart, en de drie dingen om eerst te bekijken.",
+        "empty": "Niets te beoordelen.",
+        "toReview": "{count, plural, one {# item te beoordelen} other {# items te beoordelen}}",
+        "amount": "ongeveer {amount} per maand",
+        "types": {
+          "agent": "Agents {count}",
+          "workflow": "Workflows {count}",
+          "routine": "Routines {count}",
+          "watch": "Bewakingen {count}"
+        },
+        "open": "Openen",
+        "unnamed": "Naamloze routine"
       }
     },
     "edit": {

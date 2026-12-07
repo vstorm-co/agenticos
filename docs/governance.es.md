@@ -1,5 +1,5 @@
 ---
-source_sha: "d02d625c4b47"
+source_sha: "c10d891370a0"
 ---
 
 # Governance { #governance }
@@ -1037,7 +1037,7 @@ Dos agregados toman la otra cara, y ambos se preguntan sobre un agent:
 
 | Pregunta | Filas hijas |
 | --- | --- |
-| `by_agent` — la tarjeta de adopción | **incluidas.** Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila, y la tarjeta señala como olvidado a cada agent publicado sin una y ofrece archivarlo. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
+| `by_agent` — la tarjeta de adopción | **incluidas.** Excluidas, un agent que corre cuatrocientas veces al día como delegado de alguien no tiene fila, y la tarjeta señala como olvidado a cada agent publicado sin una y ofrece archivarlo a quien puede editarlo, tras una confirmación que nombra lo que el archivado detiene. Sus barras pueden por tanto superar el total de runs a su lado; nada las suma |
 | `?group_by=version` — la tarjeta de comparación de versiones | **incluidas.** Un especialista que solo se ejecuta como delegado no tendría si no nada que comparar entre sus versiones |
 
 El invariante que sobrevive en cualquier caso: los segmentos del donut de desenlaces
@@ -2644,7 +2644,8 @@ ni se borra hasta que lo hace una persona.
 La pasada se ejecuta después de que se confirme la copia diaria del último uso
 de cada recurso, sobre el uso que esa copia cubre, así que cada sugerencia vale
 a una fecha indicada. Una sugerencia que ya no aplica se cierra en la siguiente
-pasada.
+pasada. Hasta entonces, una sugerencia sobre un recurso que alguien ha archivado
+entretanto deja de mostrarse, salvo que proponga borrar el recurso archivado.
 
 ### Umbrales { #housekeeping-thresholds }
 
@@ -2734,6 +2735,24 @@ una semana o un mes. La vista de nadie más cambia.
 
 Cambiar un umbral anota `housekeeping.settings_updated` con los nombres de los
 tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
+
+### En el dashboard { #housekeeping-dashboard }
+
+La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
+disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
+workflows, rutinas y vigilancias que puede ver, con el importe mensual que
+ahorrarían cuando se le muestran importes. Lista las tres que conviene atender
+primero: una por recurso, el mayor ahorro primero y la más antigua donde los
+importes están ocultos o empatan.
+
+Cada fila ofrece **Keep it** y **Remind me
+later**, **Archive** en un agent que nadie usa - con la misma confirmación que
+la página Agents - y **Open** en el resto. Sin nada que revisar, la tarjeta no
+ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
+
+La primera sugerencia que le llega trae una explicación de una línea. **Got
+it** la oculta para siempre, para usted en esta organización, en cualquier
+dispositivo.
 
 ## Lo que nada de esto cubre { #what-none-of-this-covers }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "ec18c17f3dff"
+source_sha: "f6eec99d1ee0"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -291,6 +291,8 @@ możesz otworzyć. Każdy zaczyna od widoku **Ja**:
 Briefing wyrównuje tytuły i źródła z akcjami. Discover znajduje się bezpośrednio pod nim. Ostatnie wizualizacje mieszczą obrazy w wyśrodkowanych podglądach. Pytanie przestaje oczekiwać na odpowiedź, gdy serwer rozpoczyna przyjętą kontynuację. Kliknięcie zamykanego toastu usuwa go z krótkim wygaszeniem; komunikaty trwających operacji pozostają widoczne.
 
 Karty jakości, w tym **Agenci wymagający uwagi** i **Poprawki czekające na Ciebie**, pozostają w katalogu widoku organizacji pod **Customize**. Decyzje, uprawnienia i linki do ulepszania agentów działają tak samo. Osobisty licznik oczekujących spraw obejmuje zgody na narzędzia użytkownika, pytania czekające na odpowiedź w czacie i otwarte propozycje Inbox.
+
+**Porządki**, ostatnia w pasie Needs attention i dostępna dla każdego członka, liczy [podpowiedzi porządkowe](governance.md#housekeeping-dashboard), z którymi możesz coś zrobić, i ile by oszczędziły, wymienia trzy, którymi warto zająć się najpierw, z **Zachowaj…**, **Przypomnij później**, **Archiwizuj** przy nieużywanym agencie i **Otwórz** przy pozostałych, a gdy nie ma nic do przejrzenia, nie zajmuje miejsca na stronie.
 
 Widok organizacji pokazuje karty, które odpowiadają danymi, pogrupowane w pasy.
 Reszta - integracje, kanały, rutyny, synchronizacja wiedzy, działy, członkowie,

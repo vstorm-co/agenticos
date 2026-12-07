@@ -167,6 +167,8 @@ class HousekeepingFindingRead(BaseModel):
     id: UUID
     resource_type: str
     resource_id: UUID
+    resource_name: str
+    """The resource's name, or empty for a routine nobody named."""
     rule: str
     reason_key: str
     params: dict[str, JsonValue]

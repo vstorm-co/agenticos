@@ -1,5 +1,5 @@
 ---
-source_sha: "d02d625c4b47"
+source_sha: "c10d891370a0"
 ---
 
 # Governance { #governance }
@@ -1083,7 +1083,7 @@ gefragt:
 
 | Frage | Child-Zeilen |
 | --- | --- |
-| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte bezeichnet jeden veröffentlichten Agent ohne Zeile als vergessen und bietet an, ihn zu archivieren. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
+| `by_agent` — die Adoption-Karte | **eingeschlossen.** Ausgeschlossen hat ein Agent, der vierhundertmal am Tag als jemandes Delegate läuft, keine Zeile, und die Karte bezeichnet jeden veröffentlichten Agent ohne Zeile als vergessen und bietet jedem, der ihn bearbeiten darf, an, ihn zu archivieren, hinter einer Bestätigung, die nennt, was das Archivieren abschaltet. Ihre Balken können daher die Run-Summe daneben übersteigen; nichts summiert sie |
 | `?group_by=version` — die Karte zum Versionsvergleich | **eingeschlossen.** Ein Spezialist, der nur je als Delegate ausgeführt wird, hätte sonst nichts, was sich über seine Versionen vergleichen ließe |
 
 Die Invariante, die so oder so überlebt: Die Segmente des Ausgangs-Donuts
@@ -2790,7 +2790,9 @@ schlägt nur vor: Nichts wird archiviert oder gelöscht, bevor ein Mensch es tut
 Der Durchlauf startet, nachdem die tägliche Kopie der letzten Nutzung jeder
 Ressource festgeschrieben ist, und rechnet mit den Daten, die diese Kopie
 abdeckt. Jeder Vorschlag gilt daher zu einem genannten Datum. Ein Vorschlag,
-der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf.
+der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf. Bis dahin wird
+ein Vorschlag zu einer Ressource, die inzwischen jemand archiviert hat, nicht
+mehr angezeigt, es sei denn, er schlägt vor, die archivierte Ressource zu löschen.
 
 ### Schwellen { #housekeeping-thresholds }
 
@@ -2885,6 +2887,25 @@ hat, für eine Woche oder einen Monat. Für alle anderen ändert sich nichts.
 
 Eine geänderte Schwelle zeichnet `housekeeping.settings_updated` mit den Namen
 der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
+
+### Auf dem Dashboard { #housekeeping-dashboard }
+
+Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
+Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen und
+Beobachtungen, die Sie sehen dürfen, nach Art, mit dem monatlichen Betrag, den
+sie sparen würden, wenn Ihnen Beträge angezeigt werden. Sie nennt die drei, die
+sich zuerst lohnen: einen je Ressource, die größte Ersparnis zuerst und den
+ältesten, wo Beträge verborgen oder gleich sind.
+
+Jede Zeile bietet
+**Behalten…** und **Später erinnern**, **Archivieren** bei einem Agent, den
+niemand nutzt - mit derselben Bestätigung wie auf der Seite Agents - und
+**Öffnen** bei den übrigen. Gibt es nichts zu prüfen, nimmt die Karte keinen
+Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
+
+Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.
+**Verstanden** blendet sie dauerhaft aus, für Sie in dieser Organisation, auf
+jedem Gerät.
 
 ## Was all das nicht abdeckt { #what-none-of-this-covers }
 

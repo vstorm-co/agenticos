@@ -1,5 +1,5 @@
 ---
-source_sha: "d02d625c4b47"
+source_sha: "c10d891370a0"
 ---
 
 # Governance { #governance }
@@ -1023,7 +1023,7 @@ Dwa agregaty biorą drugą stronę i oba są pytaniami o jednego agenta:
 
 | Pytanie | Wiersze dzieci |
 | --- | --- |
-| `by_agent` — karta adopcji | **włączone.** Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta nazywa każdego opublikowanego agenta bez wiersza zapomnianym i proponuje jego zarchiwizowanie. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
+| `by_agent` — karta adopcji | **włączone.** Bez nich agent, który działa czterysta razy dziennie jako czyjś delegat, nie ma żadnego wiersza, a karta nazywa każdego opublikowanego agenta bez wiersza zapomnianym i temu, kto może go edytować, proponuje jego zarchiwizowanie, za potwierdzeniem wymieniającym, co archiwizacja wyłączy. Jej słupki mogą więc przekraczać sumę runów obok nich; nic ich nie sumuje |
 | `?group_by=version` — karta porównania wersji | **włączone.** Specjalista, który wykonuje się wyłącznie jako delegat, inaczej nie miałby czego porównywać między swoimi wersjami |
 
 Niezmiennik, który przeżywa w obu wariantach: segmenty pierścienia wyników dalej
@@ -2624,7 +2624,9 @@ nic nie zostaje zarchiwizowane ani usunięte, dopóki nie zrobi tego człowiek.
 Przebieg rusza po zatwierdzeniu dziennej kopii ostatniego użycia każdego zasobu
 i liczy na danych, które ta kopia obejmuje, więc każda podpowiedź jest aktualna
 na podaną datę. Podpowiedź, która przestała mieć zastosowanie, zamyka się przy
-następnym przebiegu.
+następnym przebiegu. Do tego czasu podpowiedź o zasobie, który ktoś w międzyczasie
+zarchiwizował, nie jest już pokazywana, chyba że proponuje usunięcie
+zarchiwizowanego zasobu.
 
 ### Progi { #housekeeping-thresholds }
 
@@ -2711,6 +2713,25 @@ na tydzień albo miesiąc. Nikomu innemu widok się nie zmienia.
 
 Zmiana progu zapisuje `housekeeping.settings_updated` z nazwami zmienionych
 rodzajów. Trasy są pod `/api/v1/housekeeping`.
+
+### Na dashboardzie { #housekeeping-dashboard }
+
+Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
+członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
+routine'ów i obserwacji, które możesz zobaczyć, z miesięczną kwotą, jaką by
+oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi warto
+zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a najstarszą,
+gdy kwoty są ukryte lub równe.
+
+Każdy wiersz oferuje **Zachowaj…** i **Przypomnij
+później**, **Archiwizuj** przy agencie, którego nikt nie używa - z tym samym
+potwierdzeniem co na stronie Agenci - i **Otwórz** przy pozostałych. Gdy nie ma
+nic do przejrzenia, karta nie zajmuje miejsca na stronie; **Customize** i
+katalog nadal ją pokazują.
+
+Pierwsza podpowiedź, która do Ciebie trafi, ma jednozdaniowe wyjaśnienie.
+**Rozumiem** ukrywa je na dobre - dla Ciebie w tej organizacji, na każdym
+urządzeniu.
 
 ## Czego nic z tego nie obejmuje { #what-none-of-this-covers }
 

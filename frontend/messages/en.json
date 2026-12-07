@@ -3243,7 +3243,8 @@
         },
         "idle": "Published but idle this period:",
         "title": "Agents: adopted and forgotten",
-        "description": "Which agents are adopted, and which are forgotten."
+        "description": "Which agents are adopted, and which are forgotten.",
+        "archiveIdle": "Archive {name}"
       },
       "approvals": {
         "empty": {
@@ -4030,6 +4031,21 @@
       "background-tasks": {
         "title": "Background topics",
         "description": "Your delegated work and its results"
+      },
+      "housekeeping": {
+        "title": "Housekeeping",
+        "description": "What you could archive or slow down because nobody uses it, what that would save, and the three to look at first.",
+        "empty": "Nothing to review.",
+        "toReview": "{count, plural, one {# thing to review} other {# things to review}}",
+        "amount": "about {amount} a month",
+        "types": {
+          "agent": "Agents {count}",
+          "workflow": "Workflows {count}",
+          "routine": "Routines {count}",
+          "watch": "Watches {count}"
+        },
+        "open": "Open",
+        "unnamed": "Unnamed routine"
       }
     },
     "edit": {

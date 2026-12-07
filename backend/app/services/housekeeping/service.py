@@ -39,7 +39,7 @@ from app.schemas.housekeeping import (
     resolve_settings,
 )
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
-from app.services.housekeeping.rules import Candidate, RuleInput
+from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
 from app.services.usage import UsageService
 
@@ -234,21 +234,27 @@ class HousekeepingService:
         limit: int = 50,
     ) -> HousekeepingFindingList:
         """The open findings the caller may act on, snoozed ones marked rather than hidden."""
-        visible = await self._visible(
+        visible = await self._still_applying(
             ctx,
-            await housekeeping_repo.open_findings(
-                self.db,
-                organization_id=ctx.organization_id,
-                resource_type=resource_type,
-                resource_id=resource_id,
-                rule=rule,
+            await self._visible(
+                ctx,
+                await housekeeping_repo.open_findings(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    resource_type=resource_type,
+                    resource_id=resource_id,
+                    rule=rule,
+                ),
             ),
         )
         page = visible[skip : skip + limit]
         snoozed = await self._snoozes(ctx, page)
+        names = await self._names(ctx, page)
         money = may_see_money(ctx)
         return HousekeepingFindingList(
-            items=[self._read(finding, money=money, snoozed=snoozed) for finding in page],
+            items=[
+                self._read(finding, money=money, snoozed=snoozed, names=names) for finding in page
+            ],
             total=len(visible),
             as_of=await UsageService(self.db).as_of(),
         )
@@ -259,8 +265,12 @@ class HousekeepingService:
         One resource with several findings counts once, and its saving is the largest
         of theirs: the suggestions are alternatives, so their savings do not add up.
         """
-        visible = await self._visible(
-            ctx, await housekeeping_repo.open_findings(self.db, organization_id=ctx.organization_id)
+        visible = await self._still_applying(
+            ctx,
+            await self._visible(
+                ctx,
+                await housekeeping_repo.open_findings(self.db, organization_id=ctx.organization_id),
+            ),
         )
         snoozed = await self._snoozes(ctx, visible)
         money = may_see_money(ctx)
@@ -539,6 +549,31 @@ class HousekeepingService:
             )
         ]
 
+    async def _still_applying(
+        self, ctx: AuthContext, findings: list[HousekeepingFinding]
+    ) -> list[HousekeepingFinding]:
+        """Leave out suggestions about a live resource that somebody has since archived.
+
+        Only the delete suggestion is about an archived resource. Any other stops
+        applying once its resource is archived, and the next pass closes it.
+        """
+        by_type: dict[str, list[UUID]] = defaultdict(list)
+        for finding in findings:
+            if finding.rule != ArchivedLong.key:
+                by_type[finding.resource_type].append(finding.resource_id)
+        archived: set[tuple[str, UUID]] = set()
+        for resource_type, ids in by_type.items():
+            for row in await housekeeping_repo.resources(
+                self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
+            ):
+                if row.archived_at is not None:
+                    archived.add((resource_type, row.id))
+        return [
+            finding
+            for finding in findings
+            if (finding.resource_type, finding.resource_id) not in archived
+        ]
+
     async def _visible_finding(self, ctx: AuthContext, finding_id: UUID) -> HousekeepingFinding:
         finding = await housekeeping_repo.get_open_finding(
             self.db, finding_id, organization_id=ctx.organization_id
@@ -559,9 +594,28 @@ class HousekeepingService:
             now=datetime.now(UTC),
         )
 
+    async def _names(
+        self, ctx: AuthContext, findings: list[HousekeepingFinding]
+    ) -> dict[tuple[str, UUID], str]:
+        """The names of the resources behind findings `_visible` already admitted."""
+        by_type: dict[str, list[UUID]] = defaultdict(list)
+        for finding in findings:
+            by_type[finding.resource_type].append(finding.resource_id)
+        names: dict[tuple[str, UUID], str] = {}
+        for resource_type, ids in by_type.items():
+            for row in await housekeeping_repo.resources(
+                self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
+            ):
+                names[resource_type, row.id] = housekeeping_repo.resource_name(row)
+        return names
+
     @staticmethod
     def _read(
-        finding: HousekeepingFinding, *, money: bool, snoozed: dict[UUID, datetime]
+        finding: HousekeepingFinding,
+        *,
+        money: bool,
+        snoozed: dict[UUID, datetime],
+        names: dict[tuple[str, UUID], str],
     ) -> HousekeepingFindingRead:
         rule = RULES_BY_KEY.get(finding.rule)
         hidden = () if money or rule is None else rule.money_params
@@ -569,6 +623,7 @@ class HousekeepingService:
             id=finding.id,
             resource_type=finding.resource_type,
             resource_id=finding.resource_id,
+            resource_name=names.get((finding.resource_type, finding.resource_id), ""),
             rule=finding.rule,
             reason_key=finding.reason_key,
             params={key: value for key, value in finding.params.items() if key not in hidden},
