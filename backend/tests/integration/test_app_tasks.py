@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -827,6 +827,32 @@ class TestDelivery:
         assert task.events[-1].kind == "submitted" and task.events[-1].details["retry"] is True
         # Nothing to deliver for a run that is gone, or one no task started.
         assert await service.collect(world.org.id, uuid.uuid4()) == 0
+
+    async def test_a_retry_without_a_recorded_submission_preserves_the_task_link(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, project = await _setup(db)
+        service = AppTaskService(db)
+        task_id = await _task(db, world.olga, page_id, project)
+        source = await service.add_upload(
+            world.olga, task_id, field="source", filename="a.pdf", data=PDF
+        )
+        original_id = await _submit(
+            db, world.olga, page_id, workflow, task_id, {"source": str(source.id)}
+        )
+        original = await db.get(WorkflowRun, original_id)
+        assert original is not None
+        original.status = WorkflowRunStatus.FAILED.value
+        await db.execute(delete(AppTaskEvent).where(AppTaskEvent.workflow_run_id == original_id))
+        before = await service.read(world.olga, task_id)
+
+        result = await WorkflowExecutionService(db).retry(world.olga, original_id)
+
+        retry = await db.get(WorkflowRun, result.id)
+        assert retry is not None and retry.app_task_id == task_id
+        after = await service.read(world.olga, task_id)
+        assert after.run_count == before.run_count
+        assert after.events == before.events
 
 
 @pytest.fixture
