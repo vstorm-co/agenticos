@@ -120,6 +120,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The sync modes are renamed to say what they do: **New and changed** (the new default in the source wizard) adds new files and re-indexes changed ones, **Changed only** re-indexes changed files already in the knowledge base, and **Full** still re-indexes everything every run.
 
+- Otari models now run on Pydantic AI's built-in Otari provider. Saved vault credentials, endpoints, model identifiers and pricing are carried over.
+
 ### Fixed
 
 - A WhatsApp test send reports Meta's acceptance separately from delivery. The
@@ -163,6 +165,8 @@ Two things are versioned separately from this file and worth knowing about:
   integrations and released migration chains and preserves existing Google Chat and
   WhatsApp exposures and notification preferences. Databases from early drafts of
   #2805 with different migration IDs may require a backup from a released version.
+
+- Otari routing aliases and selectors that only identify a multi-vendor host use Chat Completions defaults. If a saved profile relies on native JSON schema output or reasoning support, check the selection and use an explicit model-family selector supported by the gateway when needed.
 
 ## [1.111.0] - 2026-12-06
 
