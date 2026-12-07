@@ -418,6 +418,20 @@ class TestXai:
         assert "aspect_ratio" not in body and "duration" not in body
         assert clip.seconds is None
 
+    @pytest.mark.parametrize("video", [[], "v.mp4", 1], ids=["list", "string", "number"])
+    async def test_a_done_job_whose_video_cannot_be_read_leaves_the_job_unknown(self, video):
+        """Done, the job may be billed: it is booked as lost, not as one that made nothing."""
+        routes = {
+            ("POST", "/v1/videos/generations"): _json({"request_id": "r4"}),
+            ("GET", "/v1/videos/r4"): _json({"status": "done", "video": video}),
+        }
+        stages: list[str] = []
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("xai", "grok-imagine-video-1.5", reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert stages == ["submitted", "sent"]
+
     async def test_sound_is_sent_when_the_call_chose_it(self):
         routes = {
             ("POST", "/v1/videos/generations"): _json({"request_id": "r3"}),
@@ -1481,8 +1495,8 @@ class TestAnAnswerOfTheWrongShape:
     )
     @pytest.mark.parametrize(
         "job_id",
-        ['"../balance"', '"a?b"', '"a#b"', '".."', '""', '"\\udc00"'],
-        ids=["dot-segments", "query", "fragment", "parent", "empty", "lone surrogate"],
+        ['"../balance"', '"a?b"', '"a#b"', '".."', '""', '"\\udc00"', f'"{"a" * 65536}"'],
+        ids=["dot-segments", "query", "fragment", "parent", "empty", "lone surrogate", "too long"],
     )
     async def test_a_job_id_no_url_can_carry_leaves_the_job_unknown(
         self, provider, model, path, answer, job_id
@@ -1507,8 +1521,16 @@ class TestAnAnswerOfTheWrongShape:
             "/v1beta/files/\\udc00",
             "/v1beta/files/../files/other",
             "/v1beta/files/a b/files/other",
+            f"/v1beta/files/{'a' * 65536}",
         ],
-        ids=["fragment", "parent", "lone surrogate", "a later segment", "a later segment again"],
+        ids=[
+            "fragment",
+            "parent",
+            "lone surrogate",
+            "a later segment",
+            "a later segment again",
+            "too long",
+        ],
     )
     async def test_a_file_name_no_url_can_carry_is_unusable(self, uri):
         content = f'[{{"type": "video", "uri": "{uri}"}}]'

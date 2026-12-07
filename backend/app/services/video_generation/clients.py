@@ -235,10 +235,11 @@ def _dict(call: VideoCall, value: object) -> dict[str, Any]:
 _NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 """Transport failures that happen before a request leaves, so no job can exist."""
 
-_PATH_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9._~-]*"
+_PATH_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9._~-]{0,255}"
 """What an id a provider hands back may hold, since it becomes part of a later
 URL that carries the key: a `/`, `?`, `#` or dot-segment would point that request
-elsewhere on the host, and a lone surrogate cannot be encoded at all."""
+elsewhere on the host, a lone surrogate cannot be encoded at all, and an address
+past httpx's 64 KiB cannot be built."""
 
 
 async def _create(
@@ -779,7 +780,13 @@ async def xai_videos(client: httpx.AsyncClient, call: VideoCall, deadline: float
     if _status(call, job.get("status")) != "done":
         error = job.get("error")
         raise _job_failure(call, error.get("code") if isinstance(error, dict) else "")
-    video = _dict(call, job.get("video"))
+    video = job.get("video")
+    if not isinstance(video, dict | None):
+        # Done, so possibly billed: an answer about it that cannot be read loses
+        # track of the job rather than reading as one that made nothing.
+        _lost(call)
+        raise _unusable(call)
+    video = video or {}
     if video.get("respect_moderation") is False or ("url" in video and not video["url"]):
         # Withheld by xAI's own moderation, which its documentation says to check
         # before using the address - and which an empty address also means. An
