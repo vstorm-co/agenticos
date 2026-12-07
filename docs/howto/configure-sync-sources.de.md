@@ -1,11 +1,12 @@
 ---
-source_sha: "bacda2820f3d"
+source_sha: "40fb8c7af625"
 ---
 
 # Sync-Quellen einrichten { #configure-sync-sources }
 
 Sync-Quellen holen Dokumente aus externen Diensten (Google Drive, S3/MinIO, eine
-öffentliche Website, ein Git-Repository, eine SharePoint-Site oder ein OneDrive)
+öffentliche Website, ein Git-Repository, eine SharePoint-Site, ein OneDrive oder
+Dropbox-Ordner)
 selbsttätig in Knowledge-Collections. Jede Quelle speichert
 einen Connector-Typ, eine Ziel-Collection, connector-spezifische Einstellungen,
 einen Sync-Modus, einen optionalen Zeitplan und die id des
@@ -101,6 +102,23 @@ uv run agenticos cmd rag-source-add \
 `--secret-id` ist die Microsoft-Entra-App im Vault der Organisation — siehe
 [SharePoint und OneDrive einrichten](#sharepoint-and-onedrive-setup).
 
+### Eine Dropbox-Quelle anlegen -- zwei Ordner, alle 2 Stunden { #add-a-dropbox-source-two-folders-every-2-hours }
+
+```bash
+uv run agenticos cmd rag-source-add \
+  --name "Handbook" \
+  --type dropbox \
+  --org 0c8f2b1e-... \
+  --collection handbook \
+  --secret-id <vault-secret-id> \
+  --config '{"folders": ["/Handbook", "/Policies"], "space": "personal"}' \
+  --sync-mode new_only \
+  --schedule 120
+```
+
+`--secret-id` ist das Dropbox-App-Credential im Vault der Organisation — siehe
+[Dropbox einrichten](#dropbox-setup).
+
 ### Einen Sync von Hand auslösen { #trigger-sync-manually }
 
 ```bash
@@ -125,14 +143,19 @@ in der Auflistung von `rag-sources` steht.
 1. Öffnen Sie **Knowledge Base** und dort den Tab **Sync**.
 2. Klicken Sie auf **"+ Add Source"**.
 3. Wählen Sie einen Connector-Typ (Google Drive, S3, Website, Git
-   repository, SharePoint & OneDrive). Die Formularfelder
+   repository, SharePoint & OneDrive, Dropbox). Die Formularfelder
    werden aus dem JSON Schema des `CONFIG_MODEL` des Connectors erzeugt. Eine
    Website hat keinen Credential-Schritt.
 4. Füllen Sie die connector-spezifischen Konfigurationsfelder aus (etwa Folder-ID,
-   Bucket-Name).
-5. Wählen Sie eine Ziel-Collection, einen Sync-Modus und ein Zeitintervall.
-6. Klicken Sie auf **"Create Source"**.
-7. Mit **"Sync Now"** lösen Sie einen sofortigen Sync aus, oder Sie warten, bis
+   Bucket-Name). Ein Listenfeld, etwa die Ordner von Dropbox, nimmt einen Eintrag
+   pro Zeile.
+5. Wählen Sie das Credential. Bei SharePoint und Dropbox klicken Sie auf **Test
+   connection**, um vor dem Speichern zu prüfen, ob das Credential die
+   konfigurierten Ordner erreicht. Der Test speichert nichts und gibt nach 20
+   Sekunden auf.
+6. Wählen Sie eine Ziel-Collection, einen Sync-Modus und ein Zeitintervall.
+7. Klicken Sie auf **"Create Source"**.
+8. Mit **"Sync Now"** lösen Sie einen sofortigen Sync aus, oder Sie warten, bis
    der Zeitplan von selbst greift.
 
 Um eine Source später zu ändern, klicken Sie auf den Stift in ihrer Zeile. Derselbe
@@ -146,18 +169,22 @@ HTTP-Client tun.
 
 ## Sync-Modi { #sync-modes }
 
-| Modus | Verhalten |
-|------|----------|
-| `full` | Alles neu synchronisieren. Alle Dateien werden (erneut) aufgenommen, vorhandene Dokumente ersetzt. |
-| `new_only` | Neue Dateien hinzufügen und geänderte aktualisieren. Änderungen werden über einen SHA-256-Hash erkannt — unveränderte Dateien werden übersprungen. |
-| `update_only` | Nur Dateien aktualisieren, die bereits in der Collection liegen. Neue Dateien werden übersprungen. Ein SHA-256-Hash überspringt unveränderte Dateien. |
+Der Assistent benennt jeden Modus nach dem, was er tut. Die API und die CLI
+verwenden den Wert in der ersten Spalte.
 
-!!! tip "`new_only` für die meisten Abläufe"
+| Wert | Im Assistenten | Verhalten |
+|-------|---------------|----------|
+| `full` | **Vollständig** (Full) | Bei jedem Lauf jede Datei neu indexieren, ob geändert oder nicht. Vorhandene Dokumente werden ersetzt, daher zählt nach dem ersten Lauf jede Datei als `updated`. |
+| `new_only` | **Neue und geänderte** (New and changed, der Standard) | Neue Dateien hinzufügen und geänderte neu indexieren. Unveränderte Dateien werden übersprungen. |
+| `update_only` | **Nur geänderte** (Changed only) | Geänderte Dateien neu indexieren, die bereits in der Wissensbasis liegen. Neue Dateien werden übersprungen, ohne Download. |
 
-    Er fügt neue Dateien hinzu und aktualisiert geänderte, während unveränderte
-    übersprungen werden — das ist der schnellste inkrementelle Sync.
-    `update_only` frischt vorhandene Dokumente auf, ohne neue hinzuzunehmen;
-    `full` ist jedes Mal ein sauberer Neuimport.
+!!! tip "**Neue und geänderte** für die meisten Abläufe"
+
+    Der Modus fügt neue Dateien hinzu und indexiert geänderte neu, während
+    unveränderte übersprungen werden — das ist der schnellste inkrementelle Sync.
+    **Nur geänderte** frischt vorhandene Dokumente auf, ohne neue hinzuzunehmen.
+    **Vollständig** bettet bei jedem Lauf alles neu ein; nehmen Sie ihn für einen
+    einzelnen Lauf, wenn Sie einen sauberen Neuimport wollen, nicht als Zeitplan.
 
 ### Was ein Sync entfernt { #what-a-sync-removes }
 
@@ -185,16 +212,26 @@ es erhalten, bis beide es nicht mehr auflisten. Ein Dokument, das aufgenommen
 wurde, bevor seine Quelle dies festhielt (September 2026), bleibt erhalten, bis
 ein Sync der Quelle es wieder auflistet.
 
+Zwei Dateien mit demselben Inhalt sind zwei Dokumente. Ein Sync ersetzt nur das
+Dokument an der eigenen Adresse einer Datei, nie das Dokument einer anderen Datei
+mit denselben Bytes.
+
 ### Was ein zweiter Sync tut { #what-a-second-sync-does }
 
 Ein Sync nach dem ersten tut so wenig, wie die Quelle es zulässt:
 
 - **Eine unveränderte Datei kostet einen Download, keine Einbettung.** Ihr
   SHA-256 stimmt mit dem des gespeicherten Dokuments überein, also wird sie als
-  `skipped` gezählt und weder erneut geparst noch eingebettet.
+  `skipped` gezählt und weder erneut geparst noch eingebettet. Eine Dropbox-Datei
+  kostet weniger: Dropbox meldet in der Auflistung einen Content-Hash, und eine
+  Datei, deren Hash dem gespeicherten entspricht, wird ohne Download übersprungen.
+- **Eine umbenannte Datei zeigt ihren neuen Namen.** Eine Datei, die der Sync als
+  unverändert überspringt, übernimmt den Namen, den die Quelle jetzt meldet, in der
+  Wissensbasis und in Suchergebnissen, ohne erneut indexiert zu werden.
 - **Eine unveränderte Quelle kostet eine Anfrage.** Ein Connector, der sagen
   kann, auf welchem Stand sein gesamter Inhalt ist — der Head-Commit eines
-  Git-Branches, der Änderungsfeed einer SharePoint-Bibliothek —, hält diesen Stand nach jedem Lauf fest, der ohne
+  Git-Branches, der Änderungsfeed einer SharePoint-Bibliothek, der Änderungscursor
+  eines Dropbox-Ordners —, hält diesen Stand nach jedem Lauf fest, der ohne
   fehlgeschlagene Datei endete. Der nächste Lauf mit `new_only` oder
   `update_only`, der unter derselben Konfiguration denselben Wert vorfindet, hält
   an, bevor er irgendetwas auflistet: Sein Protokoll zeigt keine verarbeiteten
@@ -208,6 +245,18 @@ Ein Sync nach dem ersten tut so wenig, wie die Quelle es zulässt:
 
 Ein Lauf mit einer fehlgeschlagenen Datei hält keinen Stand fest, sodass der
 nächste Lauf die Quelle vollständig liest und die Datei erneut versucht.
+
+### Einen Sync abbrechen { #cancelling-a-sync }
+
+Die Konsole hat keine Schaltfläche zum Abbrechen. Brechen Sie einen laufenden Sync
+über die API mit `DELETE /api/v1/rag/sync/{sync_id}` ab, wobei `sync_id` die id
+des Sync-Protokolls des Laufs ist. Ein Sync, der nicht läuft, wird abgelehnt.
+
+Der Lauf hält vor seiner nächsten Datei an, und sein Protokoll bleibt
+`cancelled`. Was er vor dem Abbruch aufgenommen hat, bleibt in der Collection, und
+er entfernt nichts, weil er den Rest der Quelle nicht erreicht hat. Die Quelle
+behält das Ergebnis ihres letzten beendeten Laufs, und der nächste Sync liest die
+Quelle wie gewohnt.
 
 ## Zeitplan { #schedule }
 
@@ -574,9 +623,8 @@ ersetzen Sie den Wert im selben Vault-Secret. Jede Quelle, die es nutzt,
 
 Jede Datei ist ein Dokument mit der Adresse `sharepoint://<drive-id>/<item-id>`.
 Die Adresse folgt der Datei, nicht ihrem Pfad, sodass eine Datei, die innerhalb
-der Bibliothek umbenannt oder verschoben wird, ihr Dokument behält. Das Dokument
-behält den Dateinamen, mit dem es aufgenommen wurde, bis sich der Inhalt der Datei
-ändert.
+der Bibliothek umbenannt oder verschoben wird, ihr Dokument behält. Der nächste
+Sync, der die Datei auflistet, zeigt ihren neuen Namen.
 
 OneNote-Notizbücher und Dateien anderer Typen werden nicht aufgenommen.
 
@@ -617,6 +665,249 @@ Worker verbindet: Die Site-URL ist nur ein Name, den Graph nachschlägt. Die
 nationalen Clouds von Microsoft, etwa US Government und China, nutzen andere Hosts
 und werden nicht unterstützt.
 
+## Dropbox einrichten { #dropbox-setup }
+
+Eine `dropbox`-Quelle liest einen oder mehrere Ordner eines Dropbox-Kontos über
+die Dropbox-API. Sie meldet sich als Dropbox-App an, die ein Administrator der
+Organisation einmal anlegt, mit der Autorisierung, die ein Dropbox-Konto der App
+erteilt hat. Sie liest die eigene Dropbox dieses Kontos (**Personal**) oder, für
+ein Mitglied eines Dropbox-Teams, die geteilten Ordner des Teams (**Team space**).
+
+### 1. Eine Dropbox-App anlegen { #1-create-a-dropbox-app }
+
+1. Öffnen Sie die [Dropbox App Console](https://www.dropbox.com/developers/apps)
+   und klicken Sie auf **Create app**.
+2. Wählen Sie **Scoped access**.
+3. Wählen Sie die Art des Zugriffs, den die App braucht:
+    - **App folder**: Die App sieht nur ihren eigenen Ordner, `Apps/<app name>`
+      im Konto. Nehmen Sie diese Art, wenn Sie die Dokumente dort ablegen können.
+    - **Full Dropbox**: Die App sieht alles, was das autorisierende Konto öffnen
+      kann, auch geteilte Ordner. Eine Quelle im Team space braucht diese Art.
+4. Geben Sie der App einen Namen und klicken Sie auf **Create app**.
+
+Die Art des Zugriffs lässt sich nicht mehr ändern, nachdem die App angelegt ist.
+
+!!! danger "Die Reichweite der App ist die Reichweite der Quelle"
+
+    Alles, was die Quelle aufnimmt, wird für jeden durchsuchbar, der die
+    Collection lesen kann, die sie speist. Eine Full-Dropbox-App liest alles, was
+    das autorisierende Konto öffnen kann, und wer die Quelle bearbeitet, wählt die
+    Ordner. Nehmen Sie App-folder-Zugriff, wo es geht. Andernfalls autorisieren
+    Sie mit einem Konto, das nur öffnen kann, was die Collection enthalten soll.
+    Siehe [wer am Ende lesen kann, was eine Quelle aufgenommen
+    hat](../file-processing.md#who-ends-up-able-to-read-what-a-source-ingested).
+
+### 2. Ihr drei Berechtigungen geben { #2-give-it-three-permissions }
+
+Haken Sie auf dem Tab **Permissions** der App diese drei Berechtigungen an und
+klicken Sie dann auf **Submit**:
+
+| Berechtigung | Wofür die Quelle sie nutzt |
+|---|---|
+| `files.metadata.read` | Ordner und Dateien auflisten |
+| `files.content.read` | Dateien herunterladen und Paper-Dokumente exportieren |
+| `account_info.read` | Den Team space finden und den Namen des eigenen Ordners des Kontos |
+
+Der Vault fragt Dropbox beim Autorisieren nach allen dreien, also haken Sie alle
+drei an, bevor Sie autorisieren. Eine später angehakte Berechtigung gehört nicht
+zu einer früheren Autorisierung: Autorisieren Sie das Credential im Vault erneut.
+
+### 3. Die Redirect-URI registrieren { #3-register-the-redirect-uri }
+
+Klicken Sie im Vault auf **Schlüssel hinzufügen** (Add a key) und wählen Sie die
+Art **Dropbox app**. Der Dialog zeigt eine **Redirect-URI**,
+`<FRONTEND_URL>/api/secrets/dropbox/callback`. Tragen Sie sie auf dem Tab
+**Settings** der App unter **OAuth 2 → Redirect URIs** ein, genau so, wie der
+Vault sie zeigt. Dropbox schickt den Browser nur an eine dort registrierte
+Adresse zurück.
+
+Dropbox akzeptiert eine `http`-Adresse nur für `localhost`. Ein Deployment, das
+auf einem anderen Host über reines `http` ausgeliefert wird, kann nicht aus dem
+Vault autorisieren. Liefern Sie es über `https` aus, oder fügen Sie stattdessen
+ein Refresh-Token ein, wie unter [Eine Dropbox-App
+autorisieren](../secrets.md#authorizing-a-dropbox-app) beschrieben.
+
+### 4. Weitere Konten autorisieren lassen { #4-let-more-accounts-authorize-it }
+
+Eine neue App ist im Entwicklungsstatus, und Dropbox lässt nur wenige Konten sie
+autorisieren. Danach bekommt jedes weitere Konto bei Dropbox *This app has
+reached its user limit*. Klicken Sie auf dem Tab **Settings** der App neben
+**Development users** auf **Enable additional users**, bevor andere Mitglieder
+sie autorisieren.
+
+### 5. Sie aus dem Vault autorisieren { #5-authorize-it-from-the-vault }
+
+1. Geben Sie im Vault-Dialog einen Namen für das Credential ein, dazu **App-Key**
+   und **App-Secret** vom Tab **Settings** der App.
+2. Klicken Sie auf **Mit Dropbox autorisieren** (Authorize with Dropbox). Melden
+   Sie sich bei Dropbox mit dem Konto an, das die Quelle liest, und erlauben Sie
+   die App.
+3. Zurück im Vault zeigt der Dialog **Mit Dropbox autorisiert** (Authorized with
+   Dropbox). Prüfen Sie den Namen und klicken Sie auf **Speichern** (Save).
+
+Das Credential existiert erst, nachdem Sie auf **Speichern** geklickt haben.
+[Eine Dropbox-App autorisieren](../secrets.md#authorizing-a-dropbox-app)
+beschreibt, was **Abbrechen**, ein geschlossener Tab und eine fehlgeschlagene
+Autorisierung bewirken und wie Sie ein Credential erneut autorisieren.
+
+Legen Sie dann die Quelle an und wählen Sie dieses Credential in ihrem
+Credential-Schritt. Klicken Sie auf **Test connection**, um die Ordner vor dem
+Speichern zu prüfen.
+
+### 6. Konfigurationsfelder des Dropbox-Connectors { #6-dropbox-connector-config-fields }
+
+| Feld | Typ | Pflicht | Standard | Beschreibung |
+|-------|------|----------|---------|-------------|
+| `folders` | Liste von Strings | Ja | -- | Die zu lesenden Ordner, im Assistenten einer pro Zeile, jeder beginnt mit `/`, z. B. `/Handbook`. `/` ist der ganze Bereich. Höchstens 20. |
+| `space` | `personal` oder `team` | Nein | `personal` | **Personal** liest die eigene Dropbox des Kontos. **Team space** liest die geteilten Ordner des Teams. |
+| `include_subfolders` | boolean | Nein | `true` | Auch die Ordner in jedem Ordner lesen, in beliebiger Tiefe. |
+| `include` | Liste von Strings | Nein | `*.pdf`, `*.docx`, `*.md`, `*.txt`, `*.paper` | Welche Dateien gelesen werden. Siehe [Einschluss- und Ausschlussmuster](#include-and-exclude-patterns). |
+| `exclude` | Liste von Strings | Nein | -- | Welche Dateien ausgelassen und welche Ordner nicht betreten werden. |
+
+### Ordner und Pfade { #folders-and-paths }
+
+Geben Sie jeden Ordner als Pfad ein, der mit `/` beginnt. Groß- und
+Kleinschreibung zählen nicht, daher wird ein Ordner abgelehnt, der zweimal in
+zwei Schreibweisen aufgeführt ist. Dropbox-IDs und Namespaces (`id:`, `ns:`)
+werden ebenfalls abgelehnt: Benennen Sie Ordner über ihren Pfad.
+
+`/` ist der ganze Bereich. Bei einer App mit App-folder-Zugriff ist `/` der
+eigene Ordner der App, der leer ist, bis Sie Dateien hineinlegen.
+
+In **Personal** geben Sie Pfade so ein, wie Dropbox sie zeigt. Auf einem
+Team-Konto zeigt Dropbox Ihren eigenen Ordner unter Ihrem Namen, ein Pfad kann
+also damit beginnen, z. B. `/Jane Doe/Handbook`. Die Quelle versucht zuerst den
+Pfad, wie Sie ihn eingegeben haben. Hat Dropbox unter diesem Pfad keinen Ordner,
+schlägt die Quelle den eigenen Ordner des Kontos nach und versucht den Pfad ohne
+dessen Namen, z. B. `/Handbook`. Dieses Nachschlagen braucht
+`account_info.read`. Ohne diese Berechtigung wird nur der Pfad wie eingegeben
+versucht.
+
+Überschneiden sich zwei konfigurierte Ordner, z. B. `/Policies` und
+`/Policies/HR`, durchläuft der Sync die gemeinsamen Ordner zweimal. Jede Datei
+wird trotzdem nur einmal gelesen, und ein Pfadmuster passt relativ zu dem
+konfigurierten Ordner, der sie zuerst aufgelistet hat.
+
+### Personal und Team space { #personal-and-team-space }
+
+**Personal** liest die eigene Dropbox des Kontos, einschließlich der Dateien auf
+oberster Ebene.
+
+**Team space** liest die geteilten Ordner des Teams und alle Dateien auf der
+obersten Ebene des Team space. `/` ist die oberste Ebene des Team space, z. B.
+ist `/Marketing` ein Team-Ordner. Der eigene Ordner des Kontos wird dort ebenfalls
+aufgeführt, und Team space lässt ihn aus, wie auch immer er heißt. Ein
+konfigurierter Ordner, der der eigene Ordner des Kontos ist oder darin liegt,
+wird abgelehnt. Lesen Sie ihn mit einer Personal-Quelle und demselben Pfad.
+
+In einem Team ohne eigenen Team space, in dem die Team-Ordner im eigenen Ordner
+jedes Mitglieds liegen, liest Team space dasselbe wie Personal.
+
+Beide Bereiche lesen mit dem Zugriff des autorisierenden Kontos:
+
+- Eine Quelle sieht nur, was dieses Konto öffnen kann. Ein Ordner, den das Konto
+  nicht öffnen kann, wird übersprungen.
+- Bei Dropbox endet die Autorisierung, wenn das Mitglied das Team verlässt oder
+  gesperrt wird oder wenn ein Team-Administrator die App trennt. Die Quelle liest
+  dann nicht mehr.
+- Inhalte, die mit dem Konto geteilt, aber nicht zu seiner Dropbox hinzugefügt
+  wurden, werden nicht gelesen.
+
+Eine Quelle im Team space braucht:
+
+- Eine App mit **Full Dropbox**-Zugriff.
+- Eine Autorisierung, die `account_info.read` enthält. Ein Credential, das ohne
+  diese Berechtigung autorisiert wurde, etwa ein Refresh-Token, das aus einer App
+  ohne sie eingefügt wurde, scheitert mit einer Meldung, die die Berechtigung
+  nennt. Haken Sie sie auf dem Tab **Permissions** der App an, klicken Sie auf
+  Submit und autorisieren Sie das Credential erneut.
+
+Eine Datei gehört zu dem Bereich, dessen Auflistung sie liefert. Ändern Sie den
+**Space** einer Quelle, liest der nächste Sync die Quelle erneut. Eine Datei, die
+in beiden Bereichen aufgeführt ist, behält ihr Dokument. Ein Dokument, das der
+neue Bereich nicht auflistet, wird entfernt, aber erst nach einer vollständigen
+Auflistung.
+
+!!! note "Nicht unterstützt"
+
+    Eine team-verknüpfte App, die ein Administrator mit Team-Berechtigungen für
+    das ganze Team verbindet, wird nicht unterstützt. Eine Quelle liest immer als
+    ein Mitglied, nie als Administrator das ganze Team.
+
+### Einschluss- und Ausschlussmuster { #include-and-exclude-patterns }
+
+Jede Liste nimmt ein Muster pro Zeile. Groß- und Kleinschreibung zählen nicht.
+
+- Ein Muster **ohne** `/` passt auf den Namen einer Datei oder eines Ordners in
+  beliebiger Tiefe: `*.pdf` passt auf jedes PDF, und `Archive` auf jeden Ordner
+  namens Archive.
+- Ein Muster **mit** `/` passt auf den Pfad unterhalb des konfigurierten Ordners:
+  `Policies/**/*.md` passt auf die Markdown-Dateien irgendwo unter `Policies`.
+
+Eine Datei, die auf ein Ausschlussmuster passt, wird nicht gelesen. Ein Ordner,
+der auf ein Ausschlussmuster passt, wird nicht betreten, also wird nichts darunter
+aufgelistet:
+
+| Ausschlussmuster | Wirkung |
+|---|---|
+| `Archive` | Kein Ordner namens `Archive` wird betreten, in welcher Tiefe auch immer. |
+| `Archive/**` | Die Dateien im Ordner `Archive` auf der obersten Ebene des konfigurierten Ordners werden nicht gelesen und seine Unterordner nicht betreten, aber der Sync listet den Ordner `Archive` selbst noch auf. Um ihn ganz auszulassen, nehmen Sie `Archive`, das auch tiefere Ordner dieses Namens auslässt. |
+| `*.tmp` | Dateien, die auf `.tmp` enden, werden nicht gelesen. |
+
+Ein Muster darf nicht mit `!` oder `#` beginnen. Eine Liste enthält höchstens 100
+Muster, jedes höchstens 200 Zeichen lang, ohne `..`-Segmente. Nehmen Sie einen
+Typ nur in `include` auf, wenn der Parser der Collection ihn liest: Eine Datei,
+die der Parser nicht lesen kann, scheitert bei jedem Sync.
+
+### Was ein Sync liest und überträgt { #what-a-sync-reads-and-transfers }
+
+Jede Datei ist ein Dokument mit der Adresse `dropbox://<file id>`. Die ID folgt
+der Datei, sodass eine umbenannte oder verschobene Datei ihr Dokument behält und
+ihren neuen Namen zeigt.
+
+Jeder Sync beginnt mit dem Änderungsfeed von Dropbox, ein Cursor pro
+konfiguriertem Ordner. Hat sich seit dem letzten sauberen Lauf kein Ordner
+geändert, hält der Sync dort an: eine Anfrage pro Ordner und im Team space eine
+weitere, um den Team space zu finden. Hat sich etwas geändert, listet der Sync die
+Ordner auf. Eine Datei, deren Content-Hash unverändert ist, wird ohne Download
+übersprungen.
+
+**Dropbox Paper**-Dokumente werden als Markdown gelesen und als `<name>.md`
+gespeichert. Paper speichert eine Bearbeitung erst einige Zeit, nachdem Sie
+aufgehört haben zu tippen, in seine Datei, daher kann eine Bearbeitung den Sync
+einen Lauf später erreichen. Ein Paper-Dokument wird nur gelesen, wenn es in
+Dropbox eine `.paper`-Datei ist. In einem Team space muss das Team dafür
+Paper-Dokumente als Dateien speichern.
+
+Andere Dokumente, die sich nur im Browser öffnen, etwa Google Docs oder in Dropbox
+erstellte Office-Dateien, lassen sich nicht herunterladen. Wählen Ihre
+Einschlussmuster eines davon aus, scheitert es für sich allein, und das
+Sync-Protokoll nennt es. Lassen Sie es mit einem Ausschlussmuster aus.
+
+Außerdem:
+
+- Symbolischen Links wird nicht gefolgt.
+- Eine Datei über der Dokumentgrenze der Wissensbasis (`MAX_UPLOAD_SIZE_MB`,
+  standardmäßig 50 MB) wird nicht heruntergeladen und zählt als fehlgeschlagene
+  Datei.
+- Eine Datei, deren Name länger als 255 Bytes ist, scheitert für sich allein. Ein
+  Buchstabe außerhalb von ASCII belegt zwei bis vier Bytes, daher kann ein solcher
+  Name kürzer als 255 Buchstaben sein.
+- Eine Anfrage, die Dropbox drosselt (HTTP 429) oder die mit einem 5xx oder einem
+  Netzwerkfehler scheitert, wird insgesamt viermal versucht. Der Sync wartet so
+  lange, wie Dropbox verlangt, bis zu fünf Minuten.
+- Ein Ordner unterhalb eines konfigurierten Ordners, der sich nicht auflisten
+  lässt, wird im Sync-Protokoll genannt, und dieser Sync entfernt nichts. Ein
+  konfigurierter Ordner, der sich nicht auflisten lässt, lässt den Sync scheitern.
+
+### Netzwerk { #network }
+
+Der Worker braucht ausgehendes HTTPS zu `api.dropboxapi.com` und
+`content.dropboxapi.com`. Der Browser der Person, die die App autorisiert, ruft
+`www.dropbox.com` auf. Nichts, was der Bearbeiter einer Quelle eintippt, wird zu
+einer Adresse, mit der sich der Worker verbindet, und Weiterleitungen wird nicht
+gefolgt.
+
 ## API-Referenz { #api-reference }
 
 Alle Endpunkte für Sync-Quellen liegen unter `/api/v1/rag/sync/`. Das Auflisten
@@ -647,6 +938,13 @@ Der Sync-Verlauf behält die auslösende Organisation und Ziel-Base nach dem Lö
 |--------|----------|-------------|
 | `GET` | `/api/v1/rag/sync/connectors` | Verfügbare Connector-Typen samt Konfigurationsschema auflisten |
 | `GET` | `/api/v1/rag/sync/logs` | Die Sync-Historie auflisten (nach `collection_name` filterbar) |
+| `DELETE` | `/api/v1/rag/sync/{sync_id}` | Einen laufenden Sync abbrechen (siehe [Einen Sync abbrechen](#cancelling-a-sync)) |
+| `POST` | `/api/v1/kb/{kb_id}/sync-sources/check` | Eine Verbindung testen, bevor eine Quelle an einer Wissensbasis gespeichert wird; braucht Schreibzugriff auf die Wissensbasis. Speichert nichts |
+| `POST` | `/api/v1/org/integrations/check` | Derselbe Test für eine Integration, mit `connections:manage` |
+
+Ein Verbindungstest nimmt `connector_type`, `config` und `secret_id` und antwortet
+mit `ok` und `findings`, den Sätzen, die sagen, was gescheitert ist. SharePoint und
+Dropbox lassen sich testen; die Connector-Liste sagt mit `can_check`, welche.
 
 ### Beispiel: eine Quelle über die API anlegen { #example-create-a-source-via-api }
 
@@ -738,7 +1036,7 @@ Jeder Sync erzeugt einen `SyncLog`-Eintrag mit den folgenden Feldern:
 |-------|-------------|
 | `source` | Connector-Typ oder `"local"` für die Aufnahme über die CLI |
 | `collection_name` | Die Ziel-Collection |
-| `status` | `running`, `done` oder `error` |
+| `status` | `running`, `done`, `error` oder `cancelled` |
 | `mode` | `full`, `new_only` oder `update_only` |
 | `total_files` | Anzahl der gefundenen Dateien |
 | `ingested` | Erfolgreich aufgenommen (neu) |
@@ -757,9 +1055,21 @@ curl http://localhost:8000/api/v1/rag/sync/logs?collection_name=legal&limit=5 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+### Die Zeile einer Quelle in der Wissensbasis { #a-sources-row-in-the-knowledge-base }
+
+Die Zeile einer Quelle auf dem Tab **Sync** der Wissensbasis zeigt ihren neuesten
+Lauf: läuft, solange ein Sync im Gange ist, dann, wie er endete. Ein Fehler zeigt
+den Grund dieses Laufs. Die Sync-Historie der Zeile aktualisiert sich, während ein
+Lauf im Gange ist, ohne dass Sie die Seite neu laden.
+
+Lehnt der Dienst das Credential der Quelle ab, sagt die Zeile außerdem *The
+credential was refused on <date>. Fix it in the Vault.*, mit einem Link zum
+Vault. SharePoint- und Dropbox-Quellen melden das. Die Zeile bleibt, bis sich ein
+Sync wieder anmeldet oder bis Sie ein anderes Credential für die Quelle wählen.
+
 ## Eigene Connectoren ergänzen { #adding-custom-connectors }
 
-Um einen neuen Connector-Typ zu ergänzen (etwa Notion, Confluence, Dropbox),
+Um einen neuen Connector-Typ zu ergänzen (etwa Notion, Confluence),
 siehe [Einen Sync-Connector ergänzen](./add-sync-connector.md).
 
 Die Kurzfassung:
@@ -792,6 +1102,8 @@ Google Drive (`gdrive`) ist verfügbar.
 S3 (`s3`) ist verfügbar.
 Website (`web`) ist verfügbar.
 Git (`git`) ist verfügbar.
+SharePoint und OneDrive (`sharepoint`) ist verfügbar.
+Dropbox (`dropbox`) ist verfügbar.
 
 ### Google Drive: "this source has no credential" { #google-drive-this-source-has-no-credential }
 
@@ -863,8 +1175,8 @@ nichts entfernt, weil die Seiten dahinter nicht gesehen wurden.
 ### "The source could not be listed completely, so documents it may no longer hold were kept" { #the-source-could-not-be-listed-completely-so-documents-it-may-no-longer-hold-were-kept }
 
 Die Auflistung brach vorzeitig ab: Ein Crawl erreichte `max_pages`, einige
-Seiten konnten nicht gelesen werden, oder ein SharePoint-Ordner ließ sich nicht
-auflisten. Was gefunden wurde, ist aufgenommen, und nichts wurde entfernt. Bei
+Seiten konnten nicht gelesen werden, oder ein SharePoint- oder Dropbox-Ordner ließ
+sich nicht auflisten. Was gefunden wurde, ist aufgenommen, und nichts wurde entfernt. Bei
 einer Website erhöhen Sie `max_pages` oder grenzen den Crawl mit `path_prefix`
 ein, bis ein Lauf ohne diese Meldung endet. Bei SharePoint siehe den Eintrag für
 diesen Ordner weiter unten.
@@ -1006,6 +1318,71 @@ App als **Microsoft Entra app** im Vault ab und wählen Sie diese aus.
 In der Bibliothek hat sich seit dem letzten sauberen Lauf unter derselben
 Konfiguration nichts geändert, also gab es nichts zu tun. Stellen Sie die Quelle
 für einen Lauf auf `full`, um ungeachtet dessen wieder alles zu lesen.
+
+### Dropbox: "This app has reached its user limit" { #dropbox-this-app-has-reached-its-user-limit }
+
+Dropbox zeigt das beim Autorisieren. Die App ist im Entwicklungsstatus und hat so
+viele Konten, wie Dropbox zulässt. Klicken Sie auf dem Tab **Settings** der App
+auf **Enable additional users** und autorisieren Sie dann erneut. Siehe
+[Schritt 4](#4-let-more-accounts-authorize-it).
+
+### Dropbox: "There is no folder … in this Dropbox, or the app cannot see it" { #dropbox-there-is-no-folder-in-this-dropbox-or-the-app-cannot-see-it }
+
+Geben Sie den Pfad so ein, wie Dropbox ihn zeigt, mit dem Namen Ihres eigenen
+Ordners, falls Dropbox einen zeigt. Eine App mit App-folder-Zugriff sieht nur
+ihren eigenen Ordner, als `/`, daher wird ein Pfad außerhalb davon nicht gefunden.
+
+### Dropbox: "There is no folder … among your team's shared folders" { #dropbox-there-is-no-folder-among-your-teams-shared-folders }
+
+Eine Quelle im Team space benennt Ordner von der obersten Ebene des Team space
+aus, z. B. `/Marketing`. Dropbox antwortet auch so für einen Team-Ordner, den das
+Konto nicht öffnen kann. Ihren eigenen Ordner liest eine Personal-Quelle.
+
+### Dropbox: "… is your own Dropbox folder or inside it, which Team space leaves out" { #dropbox-is-your-own-dropbox-folder-or-inside-it-which-team-space-leaves-out }
+
+Legen Sie für diesen Ordner eine Personal-Quelle mit demselben Pfad an.
+
+### Dropbox: "The Dropbox app is missing the … permission" { #dropbox-the-dropbox-app-is-missing-the-permission }
+
+Haken Sie diese Berechtigung auf dem Tab **Permissions** der App an, klicken Sie
+auf **Submit** und autorisieren Sie das Credential dann im Vault erneut. Eine der
+App hinzugefügte Berechtigung erreicht keine frühere Autorisierung.
+
+### Dropbox: "Dropbox no longer accepts the refresh token … (invalid_grant)" { #dropbox-dropbox-no-longer-accepts-the-refresh-token-invalid_grant }
+
+Die Autorisierung ist beendet, etwa weil das Konto die App getrennt hat oder das
+Credential widerrufen wurde. Autorisieren Sie das Credential im Vault erneut. Jede
+Quelle, die es nutzt, übernimmt die neue Autorisierung bei ihrem nächsten Sync.
+
+### Dropbox: "Dropbox refused the app key or the app secret (invalid_client)" { #dropbox-dropbox-refused-the-app-key-or-the-app-secret-invalid_client }
+
+Prüfen Sie beide gegen den Tab **Settings** der App in der Dropbox App Console und
+ersetzen Sie sie im Vault.
+
+### Dropbox: "… is a Dropbox cloud document that opens only in the browser" { #dropbox-is-a-dropbox-cloud-document-that-opens-only-in-the-browser }
+
+Die Einschlussmuster haben ein Dokument ausgewählt, das Dropbox nicht
+herunterladen kann, etwa ein Google Doc. Unter diesen werden nur Paper-Dokumente
+gelesen. Lassen Sie es mit einem Ausschlussmuster aus, oder legen Sie eine
+herunterladbare Kopie in Dropbox ab.
+
+### Dropbox: "The Dropbox account's team space changed while this source was read" { #dropbox-the-dropbox-accounts-team-space-changed-while-this-source-was-read }
+
+Das Konto ist während des Syncs in ein anderes Team gewechselt, oder sein Team
+space wurde geändert. Nichts wurde entfernt, und der nächste Sync liest den
+Bereich erneut.
+
+### Dropbox: "A Dropbox source needs a Dropbox app credential" { #dropbox-a-dropbox-source-needs-a-dropbox-app-credential }
+
+Die Quelle nennt ein Secret einer anderen Art. Legen Sie eine **Dropbox app** im
+Vault ab und wählen Sie diese aus.
+
+### Dropbox: ein Sync endete ohne verarbeitete Dateien { #dropbox-a-sync-finished-with-no-files-processed }
+
+Seit dem letzten sauberen Lauf unter derselben Konfiguration hat sich kein
+konfigurierter Ordner geändert, also gab es nichts zu tun. Stellen Sie die Quelle
+für einen Lauf auf **Vollständig** (Full), um ungeachtet dessen wieder alles zu
+lesen.
 
 ### Geplante Syncs laufen nicht { #scheduled-syncs-are-not-running }
 

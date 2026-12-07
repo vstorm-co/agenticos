@@ -91,6 +91,7 @@ const DESTINATION_KINDS = new Set([
   "skill_fork",
   "model_profile",
   "mcp_connection",
+  "connected_account",
   "secret",
   "knowledge_base",
   "sandbox_connection",

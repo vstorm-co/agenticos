@@ -228,6 +228,31 @@ describe("SidebarNav", () => {
     expect(screen.getByRole("button", { name: "connections" })).toBeDisabled();
   });
 
+  it("shows the Integrations catalog for the persisted mcpServers navigation entry", () => {
+    can.mockReturnValue(true);
+    currentPath.mockReturnValue("/mcp-servers");
+
+    render(
+      <ConsolePresentationContext.Provider
+        value={{
+          navigation: ["mcpServers"],
+          dashboardDefault: null,
+          pending: false,
+          desktopInstallPrompt: false,
+          productNotices: false,
+          problem: false,
+        }}
+      >
+        <SidebarNav />
+      </ConsolePresentationContext.Provider>,
+    );
+
+    expect(screen.getByRole("link", { name: "mcpServers" })).toHaveAttribute(
+      "href",
+      "/mcp-servers",
+    );
+  });
+
   it("leaves organizations and groups to the organization switcher even after an old rail preference", () => {
     can.mockReturnValue(true);
     currentPath.mockReturnValue("/orgs/example/members");
@@ -363,6 +388,7 @@ describe("the navigation definition", () => {
     // would hide somebody's own files behind an operator's authority. Groups too:
     // any member reads them, because a group is what somebody shares with (#2072).
     // The inbox holds only what was brought to the person looking (#2301).
+    // Integrations lets any member connect their own accounts.
     // Everything else must state what it needs, or a Viewer is shown pages that
     // will refuse them.
     const open = new Set([
@@ -373,6 +399,7 @@ describe("the navigation definition", () => {
       "organizations",
       "groups",
       "documents",
+      "mcpServers",
     ]);
     const unguarded = NAV_GROUPS.filter((group) => !group.adminOnly)
       .flatMap((group) => group.items)

@@ -34,7 +34,12 @@ from app.services.channels.base import (
     memory_room_key,
 )
 from app.services.channels.discord import DiscordAdapter, _Channel, _Reply, _Session
-from app.services.channels.discord_protocol import READ_MESSAGE_HISTORY, VIEW_CHANNEL, Server
+from app.services.channels.discord_protocol import (
+    READ_MESSAGE_HISTORY,
+    VIEW_CHANNEL,
+    Server,
+    comment_form,
+)
 from app.services.channels.exceptions import ChannelNotConfigured
 from app.services.channels.live_reply import LiveReply, channel_stream
 from app.services.file_upload import FileUploadService
@@ -611,9 +616,19 @@ class TestPrompts:
 
 @pytest.fixture(autouse=True)
 def _admitted() -> Iterator[None]:
-    """`/ask` asks the router whether the sender may be published; here they may."""
-    with patch.object(discord, "refusal_before_publishing", AsyncMock(return_value=None)):
+    """`/ask` asks the router whether the sender may be published; here they may.
+
+    And nobody pressing is linked, so the bot keeps the language Discord reported.
+    """
+    with (
+        patch.object(discord, "refusal_before_publishing", AsyncMock(return_value=None)),
+        patch.object(discord, "sender_language", AsyncMock(side_effect=_reported)),
+    ):
         yield
+
+
+async def _reported(bot_id: str, platform: str, user_id: str, reported: str) -> str:
+    return reported
 
 
 @pytest.fixture
@@ -885,6 +900,58 @@ class TestInteractions:
         assert body["data"]["custom_id"] == "aosfc:run-1"
         assert len(spawned) == 1
 
+    async def test_a_thumbs_down_form_is_in_the_linked_members_language(
+        self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
+    ):
+        language = AsyncMock(return_value="fr")
+        with patch.object(discord, "sender_language", language):
+            await adapter._on_interaction(
+                {
+                    "type": 3,
+                    "id": "i8",
+                    "token": "itok",
+                    "channel_id": "dm",
+                    "locale": "en-US",
+                    "user": {"id": USER},
+                    "data": {"component_type": 2, "custom_id": "aosfb:run-1:-"},
+                },
+                BOT,
+            )
+        [body] = api.posted("/interactions/i8/itok/callback")
+        assert body["data"]["title"] == comment_form("run-1", "fr")["data"]["title"]
+        assert language.await_args.args == (BOT, "discord", USER, "en")
+        [press] = spawned
+        assert press.locale == "fr"
+
+    async def test_a_slow_language_lookup_does_not_prevent_the_feedback_form(
+        self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
+    ):
+        async def slow_language(*_args: str) -> str:
+            await asyncio.Event().wait()
+            raise AssertionError("the lookup should time out")
+
+        with (
+            patch.object(discord, "_FEEDBACK_LOCALE_TIMEOUT", 0.01),
+            patch.object(discord, "sender_language", new=slow_language),
+        ):
+            async with asyncio.timeout(1):
+                await adapter._on_interaction(
+                    {
+                        "type": 3,
+                        "id": "i10",
+                        "token": "itok",
+                        "channel_id": "dm",
+                        "locale": "fr",
+                        "user": {"id": USER},
+                        "data": {"component_type": 2, "custom_id": "aosfb:run-1:-"},
+                    },
+                    BOT,
+                )
+
+        assert api.posted("/interactions/i10/itok/callback") == [comment_form("run-1", "fr")]
+        [press] = spawned
+        assert press.locale == "fr"
+
     async def test_a_component_with_no_value_is_ignored(
         self, adapter: DiscordAdapter, api: _Discord, spawned: list[Any]
     ):
@@ -912,19 +979,35 @@ class TestInteractions:
             "custom_id": "aosfc:run-1",
             "components": [{"components": [{"custom_id": "comment", "value": "wrong date"}]}],
         }
-        await adapter._on_interaction(
-            {"type": 5, "id": "i6", "token": "itok", "user": {"id": USER}, "data": form}, BOT
-        )
-        await adapter._on_interaction(
-            {"type": 5, "id": "i7", "token": "itok", "user": {"id": USER}, "data": {}}, BOT
-        )
-        assert api.posted("/interactions/i6/itok/callback") == [{"type": 5, "data": {"flags": 64}}]
-        assert api.posted("/interactions/i7/itok/callback") == [
-            {"type": 4, "data": {"content": "There was no comment to keep.", "flags": 64}}
-        ]
-        [keeping] = spawned
+
+        async def linked_language(*args: str) -> str:
+            assert api.posted("/interactions/i6/itok/callback") == [
+                {"type": 5, "data": {"flags": 64}}
+            ]
+            # Slower than the form's cap: once deferred, the lookup has no deadline.
+            await asyncio.sleep(0.05)
+            assert args == (BOT, "discord", USER, "en")
+            return "fr"
+
         kept = AsyncMock(return_value=True)
-        with patch.object(discord, "process_feedback_comment", kept):
+        with (
+            patch.object(discord, "_FEEDBACK_LOCALE_TIMEOUT", 0.01),
+            patch.object(discord, "sender_language", new=linked_language),
+            patch.object(discord, "process_feedback_comment", kept),
+        ):
+            await adapter._on_interaction(
+                {"type": 5, "id": "i6", "token": "itok", "user": {"id": USER}, "data": form}, BOT
+            )
+            await adapter._on_interaction(
+                {"type": 5, "id": "i7", "token": "itok", "user": {"id": USER}, "data": {}}, BOT
+            )
+            assert api.posted("/interactions/i6/itok/callback") == [
+                {"type": 5, "data": {"flags": 64}}
+            ]
+            assert api.posted("/interactions/i7/itok/callback") == [
+                {"type": 4, "data": {"content": "There was no comment to keep.", "flags": 64}}
+            ]
+            [keeping] = spawned
             await asyncio.wait_for(keeping, timeout=5)
         [comment] = kept.await_args.args
         assert (comment.run_id, comment.text, comment.platform_user_id) == (
@@ -934,7 +1017,7 @@ class TestInteractions:
         )
         [(method, path, body)] = api.calls[2:]
         assert (method, path) == ("PATCH", f"/webhooks/{APP}/itok/messages/@original")
-        assert body["content"] == "Thanks - that goes to the agent's builders."
+        assert body["content"] == "Merci - c'est transmis à l'équipe qui construit l'agent."
 
     async def test_a_comment_that_could_not_be_kept_does_not_say_thanks(
         self, adapter: DiscordAdapter, api: _Discord
@@ -942,7 +1025,10 @@ class TestInteractions:
         comment = FeedbackComment(
             platform="discord", bot_id=BOT, platform_user_id=USER, run_id="run-1", text="no"
         )
-        with patch.object(discord, "process_feedback_comment", AsyncMock(return_value=False)):
+        with (
+            patch.object(discord, "process_feedback_comment", AsyncMock(return_value=False)),
+            patch.object(discord, "sender_language", AsyncMock(return_value="en")),
+        ):
             await adapter._keep_comment(APP, "itok", comment)
         [(_, _, body)] = api.calls
         assert "/link" in body["content"]

@@ -93,7 +93,7 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const mayManage = can(Perm.connectionsManage);
 
-  const { integrations, connectors, isLoading, error, create, remove, cloneInto } =
+  const { integrations, connectors, isLoading, error, create, check, remove, cloneInto } =
     useReusableIntegrations(mayManage ? activeOrgId : null);
 
   const local = useServiceConnections(mayManage);
@@ -311,6 +311,7 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
         // not for.
         collections={[]}
         onSubmit={handleCreate}
+        onCheck={check}
         submitting={submitting}
       />
 

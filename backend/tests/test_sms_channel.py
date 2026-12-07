@@ -705,6 +705,7 @@ class TestALinkedNumberExpires:
                 platform_user_id="+1",
                 platform_username=None,
                 platform_display_name=None,
+                locale="en",
             )
             await ChannelMessageRouter()._resolve_identity(incoming, MagicMock(), object())  # type: ignore[arg-type]
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "cfd9c12278eb"
+source_sha: "966fcc86da11"
 ---
 
 # Aplikacje { #artifacts }
@@ -638,8 +638,7 @@ i jeszcze raz, gdy startuje run.
 Gdy konsola otwiera stronę, wymienia akcje, które **podana wersja** deklaruje i które ten
 oglądający może teraz uruchomić: każdą z prawdziwą nazwą workflowu, labelem strony
 i polami, o które prosi jego trigger. Akcja, której oglądający uruchomić nie może, jest
-pominięta. Pasek oglądającego pokazuje **This page can run: ...** z nazwami workflowów,
-każda jest linkiem do runów tego workflowu. Bez akcji nic się nie pokazuje.
+pominięta. Menu **Workflow** na pasku zawiera linki do runów dostępnych workflowów.
 
 Strona nie dostaje akcji, a jej wywołanie `run` jest od razu odrzucane, gdy jest
 pokazywana:
@@ -705,6 +704,7 @@ formułuje swój komunikat:
 | `not_found`, `unavailable` | Akcji już nie ma, nie da się jej już startować ręcznie albo jest zarchiwizowana, albo strona w ogóle nie może tu uruchamiać akcji (publiczny link, embed, podgląd, historia, oglądający bez żadnej akcji do uruchomienia) |
 | `failed` | Runa nie dało się uruchomić albo śledzić |
 | `page_changed` | Strona została zastąpiona, gdy pytanie było otwarte |
+| `no_task` | Dane wejściowe wskazują plik, a nie jest otwarte żadne [zadanie](#app-tasks), które osoba może kontynuować |
 
 ### Czym jest run { #what-the-run-is }
 
@@ -717,7 +717,9 @@ workflowu, a oglądający pokazuje wiersz z **Open run**.
 
 Strona nigdy nie dostaje całego runa. Czyta projekcję: status, tekst odpowiedzi,
 odpowiedź strukturalną z usuniętymi referencjami do plików, pierwszy wiersz błędu
-(najwyżej 200 znaków) oraz, gdy run na kogoś czeka, ścieżkę do niego w konsoli. Może go
+(najwyżej 200 znaków) oraz, gdy run na kogoś czeka, ścieżkę do niego w konsoli. Run w
+[zadaniu](#app-tasks) niesie też swoje `task_id`, dostarczone pliki z nazwą i id, nigdy
+ich bajty ani miejsce, gdzie leżą, oraz `delivering`, dopóki są jeszcze zapisywane. Może go
 czytać tylko osoba, która go uruchomiła, i tylko przez stronę, która go uruchomiła.
 
 Konsola czyta run ze wzrastającym opóźnieniem i wysyła każdą zmianę do strony. Run
@@ -725,6 +727,86 @@ czekający na kogoś jest czytany przez dziesięć minut, gdy karta jest widoczn
 promise strony kończy się ostatnim stanem, `paused: true` i bez `finished`, a strona
 niczego więcej nie słyszy; wiersz w oglądającym jest drogą do runa. Strona przeładowana
 albo zamknięta nie dostaje żadnej informacji.
+
+### Praca w zadaniu { #app-tasks }
+
+Run uruchomiony ze strony kończy się, a następny niczego nie pamięta. Gdy praca wymaga
+plików albo więcej niż jednego podejścia - umowa do przejrzenia, paczka faktur - osoba
+pracuje w **zadaniu aplikacji**: jednej pracy przez jedną aplikację, z jej odpowiedziami,
+plikami, które dostała, jej runami i tym, co dostarczyły.
+
+Pasek nad stroną z akcjami nazywa otwarte zadanie. Jego lista pokazuje ostatnio aktywne
+zadania, każde z jego statusem, a każde inne znajduje po nazwie. **New task** pyta o nazwę i o to, gdzie są
+trzymane pliki, i niczego nie zakłada:
+
+- **W projekcie.** Pliki trafiają do folderu projektu, którego osoba może używać,
+  domyślnie `<App>/<task>`: oryginały do `inputs/`, to, co dostarczą runy, do `results/`,
+  nigdy na istniejący plik. Kto może oglądać projekt, czyta zadanie; kto może go używać,
+  kontynuuje je, każdy jako on sam. Projekt pokazuje je w zakładce
+  [Workflow runs](projects.md#workflow-runs).
+- **Osobiste.** Zadanie samo trzyma swoje pliki i widzi je tylko jego autor.
+
+**Wyniki** pokazują dostarczone pliki i miejsce ich przechowywania.
+
+Zadanie jest w adresie (`?task=`), więc przeładowanie albo link z projektu otwiera to samo.
+Udostępnienie aplikacji albo jej workflowu nie daje żadnych uprawnień do zadania.
+
+Runy zadania czyta się tak jak runy agenta. Run wykonany dla zadania, jego ponowienie i
+workflow, który wywołuje, czyta każdy z uprawnieniem `runs:view` (domyślnie Builder,
+Operator, Admin i Owner) oraz każdy, kto może oglądać zadanie: kto może oglądać projekt,
+a przy zadaniu osobistym osoba, która run uruchomiła. Członek, który może tylko oglądać
+workflow, nie czyta żadnego z nich ani wierszy zapisanych przez ich
+[Quick Logs](workflows.md#the-logs-page). Runy zostają tak chronione także po usunięciu
+zadania.
+
+Strona pracuje z zadaniem przez konsolę, pod tym samym nonce co run, i nigdy nie trzyma
+ścieżki, klucza magazynu ani poświadczeń:
+
+| Wywołanie (`AO.` w kicie) | Co robi |
+|---|---|
+| `agenticos.onTask(fn)` | Wywołuje `fn` z otwartym zadaniem albo z `null`, gdy go nie ma, teraz i przy każdej zmianie: jego tytuł, status, miejsce, zapisane odpowiedzi, `can_continue`, bieżące pliki wejściowe według pól i pliki dostarczone przez runy, każdy z nazwą i id |
+| `agenticos.saveTask(state, {confirmed})` | Zapisuje odpowiedzi strony (obiekt, najwyżej 64 KB) względem ostatnio przeczytanej wersji; nowszy zapis kogoś innego to `conflict`, nigdy nie jest nadpisywany |
+| `agenticos.chooseFiles(field, {multiple})` | Prosi osobę o pliki dla pola `file` albo `files`, które deklarują akcje strony, z jej komputera albo z projektu zadania, i zwraca dodane pliki |
+| `agenticos.removeFile(id)` | Wyjmuje bieżący plik wejściowy z zadania |
+| `agenticos.openFile(id, {download})` | Otwiera plik wejściowy albo wynik w przeglądarce konsoli albo go pobiera |
+
+Każde odrzuca z kodem: `no_task`, `read_only` (osoba może to zadanie tylko czytać),
+`cancelled`, `busy`, `unknown_file`, `conflict`, `too_large`, `invalid` albo `failed`.
+
+Workflow przyjmuje pliki przez pola wejściowe **file** i **files** w triggerze Manual albo
+API. W `agenticos.run` wartością takiego pola jest id jednego z bieżących plików wejściowych
+zadania albo tablica od 1 do 20 różnych id; cokolwiek innego, albo plik bez otwartego
+zadania, jest odrzucane, zanim run powstanie. Konsola pokazuje nazwę każdego pliku w oknie
+potwierdzenia, razem z miejscem, gdzie zadanie trzyma pliki, i uruchamia run w zadaniu pod
+jednym kluczem, więc podwójne kliknięcie uruchamia jeden run.
+
+Run dostaje własną kopię
+każdego pliku, więc retencja runów nigdy nie zabiera plików zadania; ponowienie i workflow,
+który run wywołuje, dostają te same pliki.
+
+Gdy run się powiedzie, zadanie w tle dostarcza jego pliki wyjściowe jako własny podmiot
+runa: do folderu projektu albo do zadania osobistego. Podmiot, który nie może już tam
+zapisywać, niczego nie dostarcza, a historia zadania to odnotowuje. Tak samo jest, gdy
+zadanie w tle porzuci dostarczanie po ostatniej próbie, niezależnie od tego, co je
+przerwało. Promise strony kończy się, gdy dostarczanie się zakończy, z plikami w wyniku
+albo z powodem, dla którego ich nie ma.
+
+Nieudane dostarczenie widać w wynikach zadania i w zakładce runów projektu, razem z
+powodem. **Save again** zapisuje pliki runa ponownie jako osoba, która go naciska, jeśli
+może kontynuować zadanie; run nie wykonuje się ponownie, a działa to, dopóki pliki runa są
+przechowywane. Dostarczenie powtórzone po awarii znajduje plik, który już zapisało, bajt w
+bajt, i nie zapisuje drugiej kopii.
+
+Wyniki zadania osobistego otwierają się w przeglądarce konsoli obok siebie, więc wynik
+HTML, który wczytuje arkusz stylów albo obraz po adresie względnym, znajduje plik
+dostarczony przez ten sam run pod tą nazwą.
+
+Odpowiedzi, historia, dostarczone pliki i własne kopie plików wejściowych zadania zostają,
+dopóki zadanie nie zostanie usunięte. Operator, który chce usuwać nieużywane kopie,
+ustawia `APP_TASK_SCRATCH_DAYS`: kopie zadania, którego nikt nie ruszał przez tyle dni,
+są wtedy usuwane, a ponowne dodanie pliku je wznawia. Usunięcie zadania
+usuwa jego historię i własne kopie, nigdy pliki projektu. Usunięcie projektu albo aplikacji
+usuwa jej zadania.
 
 ### Limity i audyt { #limits-and-audit }
 
@@ -817,7 +899,7 @@ jeśli wdrożenie przeniesie później treść do innego originu:
 | `lib/d3-7.9.0.min.js` | d3 7.9.0, jako `window.d3` |
 | `lib/lucide-1.46.0.min.js` | Ikony Lucide 1.46.0, jako `window.lucide` - ten sam zestaw, którego używa konsola |
 | `lib/agenticos-3.css` | Biblioteka stron: wygląd konsoli dla stron, jasny i ciemny, oraz komponenty `ao-`, z których buduje się stronę |
-| `lib/agenticos-3.js` | `window.AO`: Chart.js w stylu konsoli, formatowanie liczb w języku strony, ikony, zakładki, `AO.onData`, `AO.records` oraz `AO.run` i `AO.onRun` dla [akcji](#actions) |
+| `lib/agenticos-3.js` | `window.AO`: Chart.js w stylu konsoli, formatowanie liczb w języku strony, ikony, zakładki, `AO.onData`, `AO.records`, `AO.run` i `AO.onRun` dla [akcji](#actions) oraz `AO.onTask`, `AO.saveTask`, `AO.chooseFiles`, `AO.removeFile` i `AO.openFile` dla [zadań](#app-tasks) |
 | `lib/agenticos-2.css`, `lib/agenticos-2.js` | Poprzednia wersja biblioteki, zostawiona dla stron opublikowanych z nią |
 | `lib/agenticos-1.css` | Pierwsza wersja wyglądu, zostawiona dla stron opublikowanych z nią |
 | `lib/three-0.186.0/three.module.js` | three.js 0.186.0 jako moduł ES, z `addons/controls/OrbitControls.js` obok - zmapuj `three` i `three/addons/` mapą importów |
@@ -879,7 +961,7 @@ Sprawdzane są:
   wersja biblioteki ładowana przez stronę, ani jej własny `<style>`;
 - tabela bez `<thead>` albo bez klasy `ao-table`;
 - ikony `data-lucide` bez `lib/lucide-1.46.0.min.js`;
-- `AO.onData`, `AO.records`, `AO.run` albo `AO.onRun` na stronie, która nie ładuje `lib/agenticos-3.js`;
+- `AO.onData`, `AO.records`, `AO.run`, `AO.onRun` albo jedno z wywołań [zadania](#app-tasks) na stronie, która nie ładuje `lib/agenticos-3.js`;
 - strona z bindingami, której skrypt nigdy nie wywołuje `agenticos.onData` ani nie
   czyta `agenticos.data`, więc nie pokazuje żadnych rekordów.
 

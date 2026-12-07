@@ -23,9 +23,11 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunTrigger
+from app.repositories import app_task as app_task_repo
 from app.repositories import member_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.schemas.app_task import AppTaskDeliverable
 from app.schemas.artifact import (
     ActionDisclosure,
     ActionRequest,
@@ -41,6 +43,7 @@ from app.services.access import WORKFLOW, resolve_access
 from app.services.artifact_consent import as_themselves
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
+from app.services.workflow_execution.staged_files import StagedFile
 from app.workflows.contracts.fields import InputField
 from app.workflows.nodes.core_input._handler import TriggerInputConfig
 from app.workflows.triggers import BY_HAND, DECLARES_FIELDS
@@ -237,6 +240,17 @@ def _fields(graph: dict[str, Any]) -> list[InputField]:
     return list(config.fields)
 
 
+async def action_fields(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> list[InputField]:
+    """The fields the workflow's live version asks for, when `ctx` may run it now; else none."""
+    workflow = await _runnable(db, ctx, workflow_id)
+    if workflow is None or workflow.current_version_id is None:
+        return []
+    current = await workflow_repo.get_version(
+        db, workflow.current_version_id, organization_id=ctx.organization_id
+    )
+    return _fields(current.graph if current is not None else {})
+
+
 async def _runnable(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> Workflow | None:
     """The workflow, when `ctx` may view and run it now and it can still start by hand."""
     workflow = await workflow_repo.get(db, workflow_id, organization_id=ctx.organization_id)
@@ -284,11 +298,16 @@ async def start_action(
     version: ArtifactVersion,
     workflow_id: UUID,
     run_input: dict[str, Any],
+    *,
+    project_id: UUID | None = None,
+    app_task_id: UUID | None = None,
+    staged_files: Sequence[StagedFile] = (),
 ) -> ArtifactActionRunStarted:
     """Start the workflow `version` declares, as `ctx`, from the page `artifact`.
 
     The caller has decided `version` is the one `ctx` is served. The run is `ctx`'s own:
-    their access, their budget, their principal - the page confers nothing.
+    their access, their budget, their principal - the page confers nothing. An App task
+    (`app.services.app_task`) passes its Project, itself and its staged input files.
 
     Raises:
         AuthorizationError: Not a member acting as themselves.
@@ -326,6 +345,9 @@ async def start_action(
         run_input=run_input,
         source_artifact_id=artifact.id,
         source_version_number=version.number,
+        project_id=project_id,
+        app_task_id=app_task_id,
+        staged_files=staged_files,
     )
     # The input is the person's and can be anything: the trail names the run, which holds it.
     await record_audit(
@@ -340,12 +362,13 @@ async def start_action(
             "version": version.number,
             "workflow_id": str(workflow_id),
             "run_id": str(run.id),
+            **({"app_task_id": str(app_task_id)} if app_task_id is not None else {}),
         },
     )
     return ArtifactActionRunStarted(run_id=run.id, status=run.status.value)
 
 
-def _short(message: object) -> str | None:
+def short_error(message: object) -> str | None:
     """The first line of an error's message as plain text of at most :data:`MAX_ERROR`
     characters, so a trace or a long dump behind it never reaches a page."""
     if not isinstance(message, str):
@@ -392,6 +415,22 @@ async def run_state(
     ):
         raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
     run = await _read(db, ctx, row)
+    deliverables = (
+        [
+            AppTaskDeliverable(
+                id=file.id, name=file.filename, content_type=file.content_type, size=file.byte_size
+            )
+            for file in await app_task_repo.deliverables_of_run(db, row.id)
+            if file.storage_path is not None or file.project_path is not None
+        ]
+        if row.app_task_id is not None
+        else []
+    )
+    delivery = (
+        await app_task_repo.delivery_of(db, row.id)
+        if row.app_task_id is not None and row.status == "succeeded"
+        else None
+    )
     output = run.output or {}
     finished = run.status.is_terminal
     paused = run.status.value in _PAUSED
@@ -411,7 +450,15 @@ async def run_state(
             if isinstance(structured, dict) and structured.get("kind") != "file"
             else None
         ),
-        error_message=_short((run.error or {}).get("message")),
+        error_message=short_error((run.error or {}).get("message")),
+        task_id=row.app_task_id,
+        files=deliverables,
+        delivering=row.app_task_id is not None and row.status == "succeeded" and delivery is None,
+        delivery_error=(
+            short_error(delivery.details.get("reason"))
+            if delivery is not None and delivery.kind == "delivery_failed"
+            else None
+        ),
     )
 
 
