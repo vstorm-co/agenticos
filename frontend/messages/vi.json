@@ -8450,7 +8450,7 @@
       "searchIntegrations": "Tìm dịch vụ tích hợp…",
       "integrationType": "Loại tích hợp",
       "allIntegrations": "Tất cả dịch vụ tích hợp",
-      "integrationCount": "{count} tích hợp"
+      "integrationCount": "{count, plural, other {# tích hợp}}"
     },
     "meta": {
       "cookiePolicy": "Chính sách Cookie",

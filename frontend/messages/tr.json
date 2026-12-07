@@ -2785,7 +2785,7 @@
       "searchIntegrations": "Entegrasyonları ara…",
       "integrationType": "Entegrasyon türü",
       "allIntegrations": "Tüm entegrasyonlar",
-      "integrationCount": "{count} entegrasyon"
+      "integrationCount": "{count, plural, other {# entegrasyon}}"
     },
     "meta": {
       "cookiePolicy": "Çerez Politikası",
