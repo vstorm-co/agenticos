@@ -19,6 +19,7 @@ from app.core.permissions import Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun
+from app.db.models.app_task import AppTask
 from app.db.models.artifact import (
     SERVED_STATES,
     Artifact,
@@ -385,7 +386,8 @@ async def lock_for_delete(db: AsyncSession, artifact: Artifact) -> None:
 
     Waiting on a run while holding its App can block a writer's FK recheck
     on a second event flush, even when the FK value did not change. NOWAIT
-    lets the caller release every partial lock before trying again.
+    lets the caller release every partial lock before trying again. Lock tasks
+    too, so uploads finish before the service snapshots their storage paths.
     """
     await db.execute(
         select(Artifact.id)
@@ -399,6 +401,15 @@ async def lock_for_delete(db: AsyncSession, artifact: Artifact) -> None:
             WorkflowRun.organization_id == artifact.organization_id,
         )
         .order_by(WorkflowRun.id)
+        .with_for_update(nowait=True)
+    )
+    await db.execute(
+        select(AppTask.id)
+        .where(
+            AppTask.artifact_id == artifact.id,
+            AppTask.organization_id == artifact.organization_id,
+        )
+        .order_by(AppTask.id)
         .with_for_update(nowait=True)
     )
 

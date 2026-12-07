@@ -22,6 +22,7 @@ class Operation:
     side_effecting: bool = False
     encoding: Literal["json", "base64", "drive_multipart", "word"] = "json"
     response_format: Literal["json", "file", "word"] = "json"
+    odata_string_parameters: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -518,6 +519,7 @@ PRODUCTS: dict[str, Product] = {
                 ("drive_id", "search"),
                 (),
                 False,
+                odata_string_parameters=("search",),
             ),
         ),
     ),

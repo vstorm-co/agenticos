@@ -77,11 +77,13 @@ class MailSession:
         if literal is None:
             raise ExternalServiceError(message="The IMAP message no longer exists")
         parsed = _JSON.validate_python(parse_rfc822(literal))
+        truncated = len(literal) >= _MAX_MESSAGE_BYTES
         for field in ("body_text", "body_html"):
             value = parsed.get(field)
-            if isinstance(value, str):
+            if isinstance(value, str) and len(value) > 8000:
                 parsed[field] = value[:8000]
-        return {**parsed, "uid": uid, "truncated": len(literal) >= _MAX_MESSAGE_BYTES}
+                truncated = True
+        return {**parsed, "uid": uid, "truncated": truncated}
 
 
 @asynccontextmanager

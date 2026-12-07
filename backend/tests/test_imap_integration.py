@@ -202,6 +202,20 @@ async def test_a_parser_body_field_that_is_not_text_is_never_stringified(server,
     assert read["body_text"] == "body" and read["body_html"] is None
 
 
+@pytest.mark.parametrize("size", [8000, 8001])
+async def test_read_message_reports_when_the_decoded_body_is_clipped(server, size: int):
+    _, client = server
+    literal = b"Subject: report\r\nContent-Type: text/plain\r\n\r\n" + b"x" * size
+    client.uid.return_value = IMAPResponse("OK", [bytearray(literal)])
+
+    read = await imap.execute_mail(
+        credential(), "read_message", parameters={"message_id": "1"}, query={}
+    )
+
+    assert read["body_text"] == "x" * 8000
+    assert read["truncated"] is (size > 8000)
+
+
 async def test_imap_password_cannot_inject_a_protocol_command():
     from pydantic import ValidationError
 

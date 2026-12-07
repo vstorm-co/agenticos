@@ -14,7 +14,7 @@ import {
 import * as api from "@/lib/app-tasks-api";
 import * as projects from "@/lib/projects-api";
 import { qk } from "@/lib/query-keys";
-import { appTaskFixture } from "@/test-utils/app-task";
+import { appTaskFixture, appTaskRunFixture } from "@/test-utils/app-task";
 import type { Project } from "@/types/projects";
 
 /** How the console reads and changes App tasks (#3712). */
@@ -77,6 +77,32 @@ describe("reading tasks", () => {
       vi.useRealTimers();
     }
   });
+  it.each(["delivered", "failed"] as const)(
+    "polls a completed task until its delivery is %s",
+    async (delivery) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const get = vi
+          .spyOn(api, "getAppTask")
+          .mockResolvedValueOnce(
+            appTaskFixture({ status: "completed", runs: [appTaskRunFixture()] }),
+          )
+          .mockResolvedValue(
+            appTaskFixture({ status: "completed", runs: [appTaskRunFixture({ delivery })] }),
+          );
+        const { wrapper } = setup();
+        const { result } = renderHook(() => useAppTask("t1"), { wrapper });
+
+        await waitFor(() => expect(result.current.task?.runs[0]?.delivery).toBeNull());
+        await act(() => vi.advanceTimersByTimeAsync(3100));
+        await waitFor(() => expect(result.current.task?.runs[0]?.delivery).toBe(delivery));
+        await act(() => vi.advanceTimersByTimeAsync(6100));
+        expect(get).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 });
 
 describe("the task an App's page opens", () => {

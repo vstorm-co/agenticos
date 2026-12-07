@@ -388,11 +388,11 @@ async def test_resumed_accounts_keep_their_original_alias_after_default_and_labe
 
 
 @pytest.mark.parametrize(
-    ("provider", "product"),
-    [("google", "gmail"), ("microsoft", "outlook_mail"), ("slack", "slack")],
+    ("provider", "product", "max_steps"),
+    [("google", "gmail", None), ("microsoft", "outlook_mail", 50), ("slack", "slack", 12)],
 )
 def test_native_watch_carries_one_account_and_removes_every_executable_capability(
-    provider: str, product: str
+    provider: str, product: str, max_steps: int | None
 ) -> None:
     connection = _connection()
     connection.purpose = "account"
@@ -403,7 +403,7 @@ def test_native_watch_carries_one_account_and_removes_every_executable_capabilit
         "slack": ["channels:history"],
     }[provider]
     connection.label = "Work"
-    original = _spec()
+    original = _spec().model_copy(update={"max_steps": max_steps})
     original.capabilities.append(
         CapabilityBindingSpec(id=product, config={"account_name": "Work", "channels": ["C123"]})
     )
@@ -417,6 +417,7 @@ def test_native_watch_carries_one_account_and_removes_every_executable_capabilit
         binding.id not in {product, "sandbox", "web", "skills"}
         for binding in effective.capabilities
     )
+    assert effective.max_steps == (12 if product == "slack" else WATCH_MAX_STEPS)
     original.capabilities[-1].config["account_name"] = "Other account"
     with pytest.raises(AuthorizationError, match="Review"):
         constrain_sources(original, approved)

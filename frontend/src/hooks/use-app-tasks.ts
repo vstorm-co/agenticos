@@ -26,7 +26,12 @@ import type { AppTask, AppTaskDestination, ProjectTaskFilters } from "@/types/ap
 const MOVING_POLL_MS = 3000;
 
 function moving(task: AppTask | undefined): boolean {
-  return task?.status === "queued" || task?.status === "running";
+  if (!task) return false;
+  return (
+    task.status === "queued" ||
+    task.status === "running" ||
+    task.runs.some((run) => run.status === "succeeded" && run.delivery === null)
+  );
 }
 
 /** Tasks a picker shows at once: the most recently active, the rest found by name. */

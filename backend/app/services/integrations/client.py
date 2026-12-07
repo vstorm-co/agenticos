@@ -34,7 +34,13 @@ async def execute(
             message="Integration identifiers must be nonempty and at most 2000 characters"
         )
     url = operation.url.format_map(
-        {key: quote(value, safe="") for key, value in parameters.items()}
+        {
+            key: quote(
+                value.replace("'", "''") if key in operation.odata_string_parameters else value,
+                safe="",
+            )
+            for key, value in parameters.items()
+        }
     )
     parsed_url = httpx.URL(url)
     query = {**dict(parsed_url.params), **query}

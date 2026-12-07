@@ -187,6 +187,7 @@ def constrain_sources(spec: AgentSpec, approved: WatchSources) -> AgentSpec:
                     if b.id
                     in {"knowledge", "context", "guardrails", "planning", "system_reminders"}
                 ],
+                "max_steps": min(spec.max_steps or WATCH_MAX_STEPS, WATCH_MAX_STEPS),
                 "mcp_servers": [],
                 "skill_ids": [],
                 "subagents": [],

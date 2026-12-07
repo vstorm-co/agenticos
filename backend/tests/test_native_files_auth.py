@@ -36,6 +36,24 @@ def transport(monkeypatch):
     return install
 
 
+async def test_onedrive_search_escapes_its_odata_literal_before_encoding(transport):
+    operation = next(op for op in PRODUCTS["microsoft_files"].operations if op.id == "search_files")
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.url.raw_path == b"/v1.0/drives/drive%27id/root/search(q='O%27%27Connor')"
+        return httpx.Response(200, json={"value": []})
+
+    transport(handle)
+    result = await client.execute(
+        operation,
+        TOKEN,
+        parameters={"drive_id": "drive'id", "search": "O'Connor"},
+        query={},
+        body=None,
+    )
+    assert result == {"value": []}
+
+
 async def test_upload_decodes_only_explicit_content_and_validates_metadata():
     raw, mime, metadata = files.upload_bytes(
         {
