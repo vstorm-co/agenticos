@@ -94,6 +94,7 @@ async def _sync(
     changed: int = 0,
     status: str = "done",
     by_hand: bool = False,
+    by_command: bool = False,
     spent: str | None = None,
 ) -> SyncLog:
     started = NOW - timedelta(days=days_ago)
@@ -108,6 +109,7 @@ async def _sync(
         started_at=started,
         completed_at=None if status == "running" else started + timedelta(minutes=1),
         triggered_by_user_id=tenant.owner.user_id if by_hand else None,
+        scheduled=not (by_hand or by_command),
     )
     tenant.db.add(log)
     await tenant.db.flush()
@@ -445,17 +447,33 @@ class TestCadence:
 
         assert ("knowledge_base", base.id, "kb_sync_cadence") not in await _compute(db, tenant)
 
-    async def test_syncs_by_hand_unfinished_or_older_count_for_nothing(
+    async def test_syncs_by_hand_by_command_unfinished_or_older_count_for_nothing(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         base, source = await self._setup(tenant, syncs=1, search_days=(1,))
         for days_ago in (2, 3, 4):
             await _sync(tenant, source, days_ago=days_ago, by_hand=True)
+            await _sync(tenant, source, days_ago=days_ago, by_command=True)
             await _sync(tenant, source, days_ago=days_ago, status="running")
             await _sync(tenant, source, days_ago=days_ago, status="cancelled")
             await _sync(tenant, source, days_ago=days_ago + 31)
 
         assert ("knowledge_base", base.id, "kb_sync_cadence") not in await _compute(db, tenant)
+
+    async def test_a_moved_source_brings_no_syncs_of_its_old_base(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        old, source = await self._setup(tenant, syncs=20, search_days=())
+        moved = await _base(tenant)
+        await _searched_at(tenant, moved, _days_ago(1))
+        source.knowledge_base_id = moved.id
+        source.collection_name = moved.collection_name
+        await db.flush()
+
+        found = await _compute(db, tenant)
+
+        assert ("knowledge_base", moved.id, "kb_sync_cadence") not in found
+        assert ("knowledge_base", old.id, "kb_sync_cadence") not in found
 
     async def test_the_pattern_switches_off(self, db: AsyncSession, tenant: Tenant) -> None:
         base, _ = await self._setup(tenant, syncs=20, search_days=())

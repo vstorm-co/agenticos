@@ -7,7 +7,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import ColumnElement, and_, delete, exists, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, exists, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -751,10 +751,18 @@ class SyncRun:
 
 
 async def scheduled_syncs_since(
-    db: AsyncSession, *, organization_id: UUID, source_ids: Sequence[UUID], since: datetime
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    sources: Sequence[tuple[UUID, UUID]],
+    since: datetime,
 ) -> dict[UUID, list[SyncRun]]:
-    """The finished syncs nobody started by hand since `since`, per source, oldest first."""
-    if not source_ids:
+    """The finished syncs the schedule started since `since`, per source, oldest first.
+
+    `sources` pairs each source with the knowledge base it syncs into now: a run
+    from before the source was moved to that base synced another one.
+    """
+    if not sources:
         return {}
     rows = await db.execute(
         select(
@@ -765,8 +773,8 @@ async def scheduled_syncs_since(
         )
         .where(
             SyncLog.organization_id == organization_id,
-            SyncLog.sync_source_id.in_(list(source_ids)),
-            SyncLog.triggered_by_user_id.is_(None),
+            tuple_(SyncLog.sync_source_id, SyncLog.knowledge_base_id).in_(list(sources)),
+            SyncLog.scheduled.is_(True),
             SyncLog.status.in_(("done", "error")),
             SyncLog.completed_at.is_not(None),
             SyncLog.started_at >= since,

@@ -54,7 +54,9 @@ async def _syncs(rule_input: RuleInput, bases: list[SyncedBase]) -> dict[UUID, l
     return await housekeeping_repo.scheduled_syncs_since(
         rule_input.db,
         organization_id=rule_input.organization_id,
-        source_ids=[source.source_id for base in bases for source in base.sources],
+        sources=[
+            (source.source_id, base.knowledge_base_id) for base in bases for source in base.sources
+        ],
         since=rule_input.now - timedelta(days=WINDOW_DAYS),
     )
 

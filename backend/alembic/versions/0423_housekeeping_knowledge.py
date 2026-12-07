@@ -1,10 +1,12 @@
-"""Knowledge housekeeping: spend linked to its sync, and search days.
+"""Knowledge housekeeping: spend linked to its sync, scheduled syncs, and search days.
 
 `ingestion_spend.sync_log_id` names the connector sync a row of embedding spend
 came from, and through its log the source and the knowledge base, so a base's
 embedding cost can be attributed. Rows written before stay unlinked and are not
-estimated. `housekeeping_read_days` also records the days a knowledge base was
-searched.
+estimated. `sync_logs.scheduled` marks a run the schedule started; earlier runs
+cannot be told apart from ones started by a command and stay unmarked, so a
+source's schedule is judged only on runs from after this revision.
+`housekeeping_read_days` also records the days a knowledge base was searched.
 
 Revision ID: 0423_housekeeping_knowledge
 Revises: 0422_housekeeping_routines
@@ -24,6 +26,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.add_column(
+        "sync_logs",
+        sa.Column("scheduled", sa.Boolean(), server_default="false", nullable=False),
+    )
     op.add_column(
         "ingestion_spend",
         sa.Column("sync_log_id", postgresql.UUID(as_uuid=True), nullable=True),
@@ -66,3 +72,4 @@ def downgrade() -> None:
         op.f("ingestion_spend_sync_log_id_fkey"), "ingestion_spend", type_="foreignkey"
     )
     op.drop_column("ingestion_spend", "sync_log_id")
+    op.drop_column("sync_logs", "scheduled")
