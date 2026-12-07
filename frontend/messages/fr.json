@@ -5294,6 +5294,10 @@
         "title": "Mettez-le au travail",
         "body": "La disponibilité est l’endroit où un agent publié passe en ligne (un chat web, un embed sur votre site, Slack ou Telegram) et où vous décidez avec qui le partager."
       },
+      "agent-background": {
+        "title": "Le travail qu'il fait seul",
+        "body": "Arrière-plan liste les routines et les veilles de l'agent, ce qu'elles ont fait en dernier et ce qui s'est arrêté ou échoue encore - le travail qu'il fait quand personne n'est au clavier."
+      },
       "agent-history": {
         "title": "Chaque version, conservée",
         "body": "Chaque publication fige le spec en une version que vous pouvez promouvoir vers un environnement, restaurer, ou confronter à l’historique des runs."
@@ -7730,7 +7734,8 @@
       "draftDiscarded": "Brouillon réinitialisé à la dernière version publiée.",
       "discardVersionChanged": "Une version plus récente a été publiée. Examinez-la avant d’abandonner le brouillon.",
       "speechUseOrganizationDefaults": "Utiliser les valeurs par défaut de l’organisation",
-      "speechOrganizationDefaultsHint": "Hérite ensemble du provider, du modèle, de la voix et de la clé de l’organisation. Désactivez pour configurer la voix propre à cet agent."
+      "speechOrganizationDefaultsHint": "Hérite ensemble du provider, du modèle, de la voix et de la clé de l’organisation. Désactivez pour configurer la voix propre à cet agent.",
+      "background": "Arrière-plan"
     },
     "auth": {
       "backSign": "Retour à la connexion",
@@ -22719,5 +22724,23 @@
     "reviewSources": "Examinez les sources de cette routine avant qu’elle puisse s’exécuter de nouveau. <link>Ouvrir la routine</link>",
     "resumed": "Réactivé",
     "deleted": "Supprimé"
+  },
+  "agentBackground": {
+    "issuesTitle": "À traiter",
+    "unnamedRoutine": "Routine sans nom",
+    "recentTitle": "Exécutions récentes en arrière-plan",
+    "recentEmpty": "Rien ne s'est encore exécuté seul",
+    "recentEmptyHint": "Les exécutions des routines et des veilles de cet agent apparaissent ici.",
+    "routineRun": "Exécution de routine",
+    "watchRun": "Vérification de veille",
+    "issue": {
+      "routineStopped": "{name} s'est arrêtée après des échecs répétés",
+      "routineSetup": "{name} doit être configurée avant de pouvoir s'exécuter",
+      "routineBudget": "{name} a épuisé son budget mensuel",
+      "routineFailing": "{name} a échoué à sa dernière exécution",
+      "watchStopped": "La veille {name} est arrêtée",
+      "watchFailing": "La veille {name} a échoué à sa dernière vérification",
+      "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème cette semaine"
+    }
   }
 }

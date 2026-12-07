@@ -5389,6 +5389,10 @@
         "title": "Bringen Sie ihn an die Arbeit",
         "body": "Verfügbarkeit ist der Ort, an dem ein veröffentlichter Agent live geht - ein Web-Chat, ein Embed auf Ihrer Website, Slack oder Telegram - und an dem Sie entscheiden, mit wem Sie ihn teilen."
       },
+      "agent-background": {
+        "title": "Was er von selbst erledigt",
+        "body": "Hintergrund zeigt die Routinen und Beobachtungen des Agenten, was sie zuletzt getan haben und was angehalten hat oder immer wieder fehlschlägt - die Arbeit, die er erledigt, wenn niemand an der Tastatur sitzt."
+      },
       "agent-history": {
         "title": "Jede Version, aufbewahrt",
         "body": "Jede Veröffentlichung friert den Spec als Version ein, die Sie in eine Umgebung heben, auf die Sie zurückrollen oder gegen die Sie die Run-Historie lesen können."
@@ -7228,7 +7232,8 @@
       "discardVersionChanged": "Eine neuere Version wurde veröffentlicht. Prüfe sie, bevor du den Entwurf verwirfst.",
       "reloadDraft": "Neuesten Entwurf laden",
       "speechUseOrganizationDefaults": "Organisationsvorgaben verwenden",
-      "speechOrganizationDefaultsHint": "Anbieter, Modell, Stimme und Schlüssel der Organisation gemeinsam übernehmen. Ausschalten, um die eigene Stimme dieses Agents zu konfigurieren."
+      "speechOrganizationDefaultsHint": "Anbieter, Modell, Stimme und Schlüssel der Organisation gemeinsam übernehmen. Ausschalten, um die eigene Stimme dieses Agents zu konfigurieren.",
+      "background": "Hintergrund"
     },
     "auth": {
       "backSign": "Zurück zur Anmeldung",
@@ -23029,5 +23034,23 @@
     "reviewSources": "Prüfen Sie die Quellen dieser Routine, bevor sie wieder laufen kann. <link>Routine öffnen</link>",
     "resumed": "Wieder eingeschaltet",
     "deleted": "Gelöscht"
+  },
+  "agentBackground": {
+    "issuesTitle": "Braucht Aufmerksamkeit",
+    "unnamedRoutine": "Unbenannte Routine",
+    "recentTitle": "Letzte Hintergrundläufe",
+    "recentEmpty": "Noch nichts ist von selbst gelaufen",
+    "recentEmptyHint": "Läufe aus den Routinen und Beobachtungen dieses Agenten erscheinen hier.",
+    "routineRun": "Routinelauf",
+    "watchRun": "Beobachtungsprüfung",
+    "issue": {
+      "routineStopped": "{name} hat sich nach wiederholten Fehlern selbst angehalten",
+      "routineSetup": "{name} muss eingerichtet werden, bevor sie laufen kann",
+      "routineBudget": "{name} hat ihr Monatsbudget aufgebraucht",
+      "routineFailing": "{name} ist beim letzten Lauf fehlgeschlagen",
+      "watchStopped": "Beobachtung {name} ist angehalten",
+      "watchFailing": "Beobachtung {name} ist bei der letzten Prüfung fehlgeschlagen",
+      "runsFailed": "{count, plural, one {# Routinelauf endete} other {# Routineläufe endeten}} diese Woche mit einem Problem"
+    }
   }
 }

@@ -294,6 +294,7 @@ describe("the detail page's tabs", () => {
       "agent-tab-mcp",
       "agent-tab-limits",
       "agent-tab-availability",
+      "agent-tab-background",
       "agent-tab-evals",
       "agent-tab-gaps",
       "agent-tab-history",

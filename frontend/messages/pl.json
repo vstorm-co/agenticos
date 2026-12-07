@@ -3053,7 +3053,8 @@
       "personalModelKey": "Każdy użytkownik podłącza własny klucz",
       "personalModelLimits": "Model i endpoint pozostają stałe. Tylko czat zalogowanego użytkownika. Przed publikacją wyłącz aktywne kanały, widgety, strony publiczne i rutyny. Uruchomienia przez HTTP API, tematy w tle, głos, recenzenci, osobne modele kroków i modele zapasowe nie są obsługiwane. W czacie zalogowanego użytkownika delegowanie korzysta z klucza osoby, która rozpoczęła run, dla każdego agenta w trybie osobistym.",
       "speechUseOrganizationDefaults": "Użyj ustawień organizacji",
-      "speechOrganizationDefaultsHint": "Dziedzicz wspólnie dostawcę, model, głos i klucz organizacji. Wyłącz, aby skonfigurować własny głos agenta."
+      "speechOrganizationDefaultsHint": "Dziedzicz wspólnie dostawcę, model, głos i klucz organizacji. Wyłącz, aby skonfigurować własny głos agenta.",
+      "background": "W tle"
     },
     "auth": {
       "backSign": "Wróć do logowania",
@@ -7205,6 +7206,10 @@
       "agent-availability": {
         "title": "Zaprzęgnij go do pracy",
         "body": "Dostępność to miejsce, gdzie opublikowany agent wchodzi na żywo - czat na stronie, osadzenie w Twojej witrynie, Slack czy Telegram - i gdzie decydujesz, komu go udostępnić."
+      },
+      "agent-background": {
+        "title": "Praca, którą wykonuje sam",
+        "body": "Zakładka W tle pokazuje rutyny i obserwacje agenta, co ostatnio zrobiły oraz to, co się zatrzymało albo wciąż się nie udaje - pracę, którą wykonuje, gdy nikt nie siedzi przy klawiaturze."
       },
       "agent-history": {
         "title": "Każda wersja zachowana",
@@ -23409,5 +23414,23 @@
     "reviewSources": "Przejrzyj źródła tej rutyny, zanim będzie mogła znów działać. <link>Otwórz rutynę</link>",
     "resumed": "Włączono ponownie",
     "deleted": "Usunięto"
+  },
+  "agentBackground": {
+    "issuesTitle": "Wymaga uwagi",
+    "unnamedRoutine": "Rutyna bez nazwy",
+    "recentTitle": "Ostatnie uruchomienia w tle",
+    "recentEmpty": "Nic jeszcze nie uruchomiło się samo",
+    "recentEmptyHint": "Tu pojawiają się uruchomienia z rutyn i obserwacji tego agenta.",
+    "routineRun": "Uruchomienie rutyny",
+    "watchRun": "Sprawdzenie obserwacji",
+    "issue": {
+      "routineStopped": "{name} zatrzymała się po powtarzających się błędach",
+      "routineSetup": "{name} wymaga konfiguracji, zanim się uruchomi",
+      "routineBudget": "{name} wykorzystała miesięczny budżet",
+      "routineFailing": "{name} nie powiodła się przy ostatnim uruchomieniu",
+      "watchStopped": "Obserwacja {name} jest zatrzymana",
+      "watchFailing": "Obserwacja {name} nie powiodła się przy ostatnim sprawdzeniu",
+      "runsFailed": "{count, plural, one {# uruchomienie rutyny zakończyło się} few {# uruchomienia rutyn zakończyły się} many {# uruchomień rutyn zakończyło się} other {# uruchomienia rutyn zakończyło się}} problemem w tym tygodniu"
+    }
   }
 }

@@ -5459,6 +5459,10 @@
         "title": "Zet hem aan het werk",
         "body": "Bij Beschikbaarheid gaat een gepubliceerde agent live - een webchat, een embed op je site, Slack of Telegram - en daar beslis je met wie je hem deelt."
       },
+      "agent-background": {
+        "title": "Werk dat hij zelf doet",
+        "body": "Achtergrond toont de routines en watches van de agent, wat ze het laatst deden en wat is gestopt of blijft mislukken - het werk dat hij doet als niemand achter het toetsenbord zit."
+      },
       "agent-history": {
         "title": "Elke versie, bewaard",
         "body": "Elke publicatie bevriest de spec als een versie die je kunt promoveren naar een omgeving, waarnaar je kunt terugdraaien, of waartegen je de rungeschiedenis kunt lezen."
@@ -7909,7 +7913,8 @@
       "draftDiscarded": "Concept teruggezet naar de laatst gepubliceerde versie.",
       "discardVersionChanged": "Er is een nieuwere versie gepubliceerd. Bekijk die voordat je het concept verwerpt.",
       "speechUseOrganizationDefaults": "Standaarden van de organisatie gebruiken",
-      "speechOrganizationDefaultsHint": "Neem de provider, het model, de stem en de sleutel van de organisatie samen over. Schakel uit om de eigen stem van deze agent in te stellen."
+      "speechOrganizationDefaultsHint": "Neem de provider, het model, de stem en de sleutel van de organisatie samen over. Schakel uit om de eigen stem van deze agent in te stellen.",
+      "background": "Achtergrond"
     },
     "auth": {
       "backSign": "Terug naar inloggen",
@@ -23519,5 +23524,23 @@
     "reviewSources": "Kijk de bronnen van deze routine na voordat ze weer kan draaien. <link>Routine openen</link>",
     "resumed": "Weer aangezet",
     "deleted": "Verwijderd"
+  },
+  "agentBackground": {
+    "issuesTitle": "Heeft aandacht nodig",
+    "unnamedRoutine": "Naamloze routine",
+    "recentTitle": "Recente achtergrondruns",
+    "recentEmpty": "Er is nog niets vanzelf gedraaid",
+    "recentEmptyHint": "Runs van de routines en watches van deze agent verschijnen hier.",
+    "routineRun": "Routinerun",
+    "watchRun": "Watchcontrole",
+    "issue": {
+      "routineStopped": "{name} is na herhaalde fouten zelf gestopt",
+      "routineSetup": "{name} moet worden ingesteld voordat hij kan draaien",
+      "routineBudget": "{name} heeft zijn maandbudget opgemaakt",
+      "routineFailing": "{name} is bij de laatste run mislukt",
+      "watchStopped": "Watch {name} is gestopt",
+      "watchFailing": "Watch {name} is bij de laatste controle mislukt",
+      "runsFailed": "{count, plural, one {# routinerun eindigde} other {# routineruns eindigden}} deze week met een probleem"
+    }
   }
 }

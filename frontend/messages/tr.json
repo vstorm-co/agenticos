@@ -3674,7 +3674,8 @@
       "goToModel": "Modele git",
       "speechUseOrganizationDefaults": "Organizasyon varsayılanlarını kullan",
       "speechOrganizationDefaultsHint": "Organizasyonun sağlayıcı, model, ses ve anahtarını birlikte kullanın. Bu ajanın kendi sesini yapılandırmak için kapatın.",
-      "improveFromGaps": "İyileştir"
+      "improveFromGaps": "İyileştir",
+      "background": "Arka plan"
     },
     "tables": {
       "title": "Tablolar",
@@ -8658,6 +8659,10 @@
       "agent-availability": {
         "title": "Kullanıma açın",
         "body": "Yayımlanmış bir agent’ı burada kullanıma açarsınız: web sohbeti, sitenize embed, Slack veya Telegram. Kimlerle paylaşılacağına da burada karar verirsiniz."
+      },
+      "agent-background": {
+        "title": "Kendi başına yaptığı işler",
+        "body": "Arka plan, ajanın rutinlerini ve izlemelerini, en son ne yaptıklarını ve durmuş ya da başarısız olmaya devam eden her şeyi listeler - klavyede kimse yokken yaptığı işler."
       },
       "agent-history": {
         "title": "Her sürüm saklanır",
@@ -20640,5 +20645,23 @@
   },
   "workspaceHome": {
     "backgroundEmpty": "Bir agent’tan arka planda çalışmasını isteyin ve buradan izleyin."
+  },
+  "agentBackground": {
+    "issuesTitle": "İlgilenilmesi gerekiyor",
+    "unnamedRoutine": "Adsız rutin",
+    "recentTitle": "Son arka plan çalıştırmaları",
+    "recentEmpty": "Henüz kendi başına hiçbir şey çalışmadı",
+    "recentEmptyHint": "Bu ajanın rutinlerinden ve izlemelerinden gelen çalıştırmalar burada görünür.",
+    "routineRun": "Rutin çalıştırması",
+    "watchRun": "İzleme kontrolü",
+    "issue": {
+      "routineStopped": "{name} tekrarlanan hatalardan sonra kendini durdurdu",
+      "routineSetup": "{name} çalışmadan önce kurulmalı",
+      "routineBudget": "{name} aylık bütçesini harcadı",
+      "routineFailing": "{name} son çalıştırmasında başarısız oldu",
+      "watchStopped": "{name} izlemesi durdu",
+      "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
+      "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
+    }
   }
 }

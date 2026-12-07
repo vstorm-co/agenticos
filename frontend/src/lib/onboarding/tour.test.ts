@@ -61,6 +61,7 @@ const BUILDER_STEPS = [
   "agent-skills",
   "agent-limits",
   "agent-availability",
+  "agent-background",
   "agent-evals",
   "agent-eval-suites",
   "agent-gaps",
@@ -245,6 +246,7 @@ describe("visibleTourSteps", () => {
       "agent-skills",
       "agent-limits",
       "agent-availability",
+      "agent-background",
       "agent-history",
       "agent-publish",
     ]) {
@@ -272,6 +274,7 @@ describe("visibleTourSteps", () => {
       "agent-skills",
       "agent-limits",
       "agent-availability",
+      "agent-background",
       "agent-history",
       "kb-documents",
       "mcp-catalog",

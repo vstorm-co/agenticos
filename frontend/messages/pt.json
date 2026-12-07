@@ -5459,6 +5459,10 @@
         "title": "Coloque para trabalhar",
         "body": "Disponibilidade é onde um agente publicado entra no ar - um chat web, um embed no seu site, Slack ou Telegram - e onde você decide com quem compartilhá-lo."
       },
+      "agent-background": {
+        "title": "O trabalho que faz sozinho",
+        "body": "Segundo plano lista as rotinas e os monitoramentos do agente, o que fizeram por último e o que parou ou continua falhando - o trabalho que ele faz quando ninguém está ao teclado."
+      },
       "agent-history": {
         "title": "Cada versão, guardada",
         "body": "Cada publicação congela a especificação como uma versão que você pode promover a um ambiente, reverter ou usar para ler o histórico de execuções."
@@ -7909,7 +7913,8 @@
       "draftDiscarded": "Rascunho redefinido para a versão publicada mais recente.",
       "discardVersionChanged": "Uma versão mais nova foi publicada. Revise-a antes de descartar o rascunho.",
       "speechUseOrganizationDefaults": "Usar padrões da organização",
-      "speechOrganizationDefaultsHint": "Herdar o provedor, o modelo, a voz e a chave da organização em conjunto. Desative para configurar a voz própria deste agente."
+      "speechOrganizationDefaultsHint": "Herdar o provedor, o modelo, a voz e a chave da organização em conjunto. Desative para configurar a voz própria deste agente.",
+      "background": "Segundo plano"
     },
     "auth": {
       "backSign": "Voltar para entrar",
@@ -23519,5 +23524,23 @@
     "reviewSources": "Revise as fontes desta rotina antes que ela possa rodar novamente. <link>Abrir a rotina</link>",
     "resumed": "Reativado",
     "deleted": "Excluído"
+  },
+  "agentBackground": {
+    "issuesTitle": "Precisa de atenção",
+    "unnamedRoutine": "Rotina sem nome",
+    "recentTitle": "Execuções recentes em segundo plano",
+    "recentEmpty": "Nada foi executado sozinho ainda",
+    "recentEmptyHint": "As execuções das rotinas e dos monitoramentos deste agente aparecem aqui.",
+    "routineRun": "Execução de rotina",
+    "watchRun": "Verificação de monitoramento",
+    "issue": {
+      "routineStopped": "{name} parou sozinha após falhas repetidas",
+      "routineSetup": "{name} precisa ser configurada antes de executar",
+      "routineBudget": "{name} gastou o orçamento mensal",
+      "routineFailing": "{name} falhou na última execução",
+      "watchStopped": "O monitoramento {name} está parado",
+      "watchFailing": "O monitoramento {name} falhou na última verificação",
+      "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nesta semana"
+    }
   }
 }

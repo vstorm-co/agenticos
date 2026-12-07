@@ -90,6 +90,9 @@ class AgentRunRead(BaseSchema):
     agent_id: UUID
     agent_version_id: UUID | None = None
     user_id: UUID | None = None
+    trigger_id: UUID | None = Field(
+        default=None, description="The routine (schedule or event trigger) that fired this run"
+    )
     initiated_by_publisher_fallback: bool | None = Field(
         default=None,
         description="True when user_id is the publisher's authority, not the person who asked; null if unavailable",

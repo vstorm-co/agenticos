@@ -5536,6 +5536,10 @@
         "title": "Đưa vào hoạt động",
         "body": "Khả dụng là nơi một agent đã xuất bản đi vào hoạt động - hội thoại web, embed trên trang web của bạn, Slack hoặc Telegram - và là nơi bạn quyết định chia sẻ với ai."
       },
+      "agent-background": {
+        "title": "Việc nó tự làm",
+        "body": "Chạy nền liệt kê các quy trình và mục theo dõi của tác tử, việc chúng làm gần nhất và những gì đã dừng hoặc liên tục thất bại - công việc nó làm khi không ai ngồi trước bàn phím."
+      },
       "agent-history": {
         "title": "Mọi phiên bản đều được giữ lại",
         "body": "Mỗi lần xuất bản đóng băng spec thành một phiên bản mà bạn có thể đưa lên một môi trường, quay lại, hoặc đọc lịch sử run theo phiên bản đó."
@@ -7986,7 +7990,8 @@
       "draftDiscarded": "Đã đặt lại bản nháp về phiên bản đã xuất bản mới nhất.",
       "discardVersionChanged": "Một phiên bản mới hơn đã được xuất bản. Hãy xem xét nó trước khi bỏ bản nháp.",
       "speechUseOrganizationDefaults": "Dùng mặc định của tổ chức",
-      "speechOrganizationDefaultsHint": "Kế thừa provider, mô hình, giọng nói và khoá của tổ chức cùng nhau. Tắt để cấu hình giọng nói riêng của agent này."
+      "speechOrganizationDefaultsHint": "Kế thừa provider, mô hình, giọng nói và khoá của tổ chức cùng nhau. Tắt để cấu hình giọng nói riêng của agent này.",
+      "background": "Chạy nền"
     },
     "auth": {
       "backSign": "Quay lại đăng nhập",
@@ -23635,5 +23640,23 @@
     "reviewSources": "Hãy xem lại nguồn của tác vụ định kỳ này trước khi nó có thể chạy lại. <link>Mở tác vụ định kỳ</link>",
     "resumed": "Đã bật lại",
     "deleted": "Đã xoá"
+  },
+  "agentBackground": {
+    "issuesTitle": "Cần chú ý",
+    "unnamedRoutine": "Quy trình chưa đặt tên",
+    "recentTitle": "Lượt chạy nền gần đây",
+    "recentEmpty": "Chưa có gì tự chạy",
+    "recentEmptyHint": "Các lượt chạy từ quy trình và mục theo dõi của tác tử này hiển thị ở đây.",
+    "routineRun": "Lượt chạy quy trình",
+    "watchRun": "Lượt kiểm tra theo dõi",
+    "issue": {
+      "routineStopped": "{name} đã tự dừng sau nhiều lần lỗi",
+      "routineSetup": "{name} cần được thiết lập trước khi chạy",
+      "routineBudget": "{name} đã dùng hết ngân sách tháng",
+      "routineFailing": "{name} thất bại ở lượt chạy gần nhất",
+      "watchStopped": "Mục theo dõi {name} đã dừng",
+      "watchFailing": "Mục theo dõi {name} thất bại ở lần kiểm tra gần nhất",
+      "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong tuần này"
+    }
   }
 }
