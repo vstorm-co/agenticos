@@ -13,7 +13,8 @@ import { useAgentPresence, useSetAgentPin } from "@/hooks/use-agent-presence";
 import type { AgentPresence, PresenceRun, PresenceState } from "@/lib/agent-presence-api";
 import { ROUTES } from "@/lib/constants";
 import { formatElapsed } from "@/lib/elapsed";
-import { toolLabel } from "@/lib/tool-catalog";
+import { toolCaption } from "@/lib/agent-step-captions";
+import { toolEntry, toolLabel } from "@/lib/tool-catalog";
 import { cn } from "@/lib/utils";
 
 /** How long the pointer rests on a row before its runs open, and leaves before they close. */
@@ -44,11 +45,19 @@ function useNow(ticking: boolean): number {
 
 type Translate = ReturnType<typeof useTranslations>;
 
+/** The step a run is in, as the chat says it while the step runs: "Handing work to a
+ * delegate" rather than "Task", where the catalog has the words for it. */
+function stepText(step: string, tTools: Translate): string {
+  return toolEntry(step)?.captionKey === undefined
+    ? toolLabel(step, tTools)
+    : toolCaption(step, tTools);
+}
+
 /** What one run is doing, in the words a row shows under the agent's name. */
 function doing(run: PresenceRun, t: Translate, tTools: Translate): string {
   switch (run.state) {
     case "working":
-      return run.step ? toolLabel(run.step, tTools) : t("thinking");
+      return run.step ? stepText(run.step, tTools) : t("thinking");
     case "thinking":
       return t("thinking");
     case "waiting":

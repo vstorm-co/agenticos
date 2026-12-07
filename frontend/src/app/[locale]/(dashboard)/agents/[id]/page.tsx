@@ -525,6 +525,7 @@ function AgentBuilderPage({ params }: PageProps) {
     "toolbox",
     "mcp",
     "availability",
+    "background",
     "limits",
     "evals",
     ...(canViewRuns ? ["gaps"] : []),

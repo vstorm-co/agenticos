@@ -99,6 +99,7 @@ describe("AgentPresenceSection", () => {
       ]),
       agent("a3", "AgenticOS", [run({ run_id: "r3" })]),
       agent("a4", "Writer", [], true),
+      agent("a5", "Coordinator", [run({ run_id: "r5", state: "working", step: "task" })]),
     ]);
 
     renderSection();
@@ -112,6 +113,8 @@ describe("AgentPresenceSection", () => {
     expect(row("Researcher")).toHaveTextContent("Search knowledge · For AgenticOS");
     expect(screen.getAllByText(/^1m( 5s)?/).length).toBeGreaterThan(0);
     expect(row("AgenticOS")).toHaveTextContent("Thinking");
+    // A step the chat has words for reads as what the agent is doing, not the tool's name.
+    expect(row("Coordinator")).toHaveTextContent("Handing work to a delegate");
     expect(row("Writer").querySelector("[data-presence]")).toHaveAttribute("data-presence", "idle");
   });
 
