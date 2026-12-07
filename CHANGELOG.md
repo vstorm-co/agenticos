@@ -23,6 +23,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The sidebar's version and update notice are visible to deployment administrators. Members still receive the installed version's product announcements according to their console settings.
 
+- Otari models now run on Pydantic AI's built-in Otari provider. Saved vault credentials, endpoints, model identifiers and pricing are carried over.
+
+### Upgrading
+
+- Otari routing aliases and selectors that only identify a multi-vendor host use Chat Completions defaults. If a saved profile relies on native JSON schema output or reasoning support, check the selection and use an explicit model-family selector supported by the gateway when needed.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added
