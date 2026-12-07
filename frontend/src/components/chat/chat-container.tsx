@@ -1688,6 +1688,11 @@ function ChatUIContent({
                       showGreeting={homeOptions.greeting}
                       showDiscoveryHints={homeOptions.feature_hints}
                       suggestionsSlot={!compact ? homeHintsSlot : undefined}
+                      notice={
+                        showDailyBriefing && homeOptions.inbox ? (
+                          <ChatHomeInbox onDiscuss={composeSuggestion} />
+                        ) : undefined
+                      }
                       onPick={
                         showDailyBriefing ? composeSuggestion : (picked) => sendMessage(picked)
                       }
@@ -1904,11 +1909,6 @@ function ChatUIContent({
                     : "bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] pb-2 sm:pb-4",
                 )}
               >
-                {showDailyBriefing && homeOptions.inbox && (
-                  <div data-chat-home-secondary>
-                    <ChatHomeInbox onDiscuss={composeSuggestion} />
-                  </div>
-                )}
                 <InterruptedNotice
                   interrupted={interrupted}
                   detached={detachedTurnPending}
@@ -2066,7 +2066,7 @@ function ChatUIContent({
                           costs the row a button. */}
                             <ChatInput
                               composerDraft={composerDraft}
-                              autoFocus={!compact && !onCall}
+                              autoFocus={!compact && !onCall && !(showDailyBriefing && phoneLayout)}
                               focusRequest={composerFocusRequest}
                               onSend={sendMessage}
                               // Mentions address the agent the thread is talking to -

@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- New chats show a short Inbox journal below the welcome greeting, with the next approval and up to three topics with their source and time. Selecting a topic fills the chat draft.
+
 ### Fixed
 
 - The chat transcript uses the same content width as the composer. Inbox and Runs put approval decisions together below the request. Channel message cards start with the request header and decision controls. Open Details to read the formatted message and its destination.

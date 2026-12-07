@@ -216,7 +216,7 @@ Conversation search checks both titles and indexed message text, including archi
 
 Deployment administrators choose availability in **account menu → Admin → Deployment → Identity**. Organization administrators set starting defaults in the organization’s **AI & services** settings. Each member can override those defaults in **Settings → Profile**, for the current workspace only. **Inbox preview**, **Prompt suggestions**, **Welcome greeting** and **Feature hints** are independent choices. A deployment-disabled element stays unavailable; a member can override an organization default. Theme, style and language remain account-wide.
 
-Hiding the Inbox preview leaves the full Inbox and approval queue available. Greeting and suggestion slots retain their space, so changing visibility does not reposition the composer. Feature hints control generic discovery copy and the `/` and `@` composer hint; essential field labels and tooltips stay available. These choices change presentation, not resource permissions or agent behavior.
+Hiding the Inbox preview leaves the full Inbox and approval queue available. Feature hints control generic discovery copy and the `/` and `@` composer hint; essential field labels and tooltips stay available. These choices change presentation, not resource permissions or agent behavior.
 
 **Setup reminders** follow the same hierarchy: deployment availability, organization defaults, then personal choices. Choose whether they appear and whether dismissal lasts 1, 3 or 7 days. The default is one day. The server calculates the return time for this membership; no notification schedule or successful task is created. Turning reminders off leaves the manual setup link in Profile.
 
@@ -377,9 +377,9 @@ Before the first message, Files and context usage remain visible but disabled. T
 
 Attachments stay inside the composer on one scrolling row. Safe images show a local thumbnail while uploading; pending uploads show an indeterminate spinner rather than an invented percentage. Tab underlines and segmented selections glide between choices, with immediate selection when motion is reduced.
 
-New chats show up to four opening prompts from the active agent below the composer, in two columns when space permits. Selecting one adds it to an editable draft. Typing hides these prompts without moving the composer; clearing the draft restores them. Focusing the empty field keeps its static `/` command and `@` resource hint visible. IME confirmation does not send a message.
+New chats show up to four opening prompts from the active agent below the composer, or two above it on a phone. Selecting one adds it to an editable draft. Typing hides these prompts without moving the composer; clearing the draft restores them. Focusing the empty field keeps its static `/` command and `@` resource hint visible. IME confirmation does not send a message.
 
-The timeline previews up to two Inbox entries, including any pending-approval link, and links to the full Inbox. Loading reserves space for the preview. Inbox and approval reads reuse cached data immediately across navigation, treat reads as fresh for 30 seconds and retain unused entries for 30 minutes. Refresh failures keep cached items visible with a warning. Account and organization switches retain the existing cache-clearing behavior.
+The Inbox journal sits under the welcome greeting. It shows the next pending approval and up to three Inbox topics, with their sources and relative times. Selecting a topic fills an editable draft. **Open inbox** leads to the full list. People who can decide only their own platform calls reach those approvals through Inbox. Inbox and approval reads reuse cached data immediately across navigation, treat reads as fresh for 30 seconds and retain unused entries for 30 minutes. Refresh failures keep cached items visible with a warning. Account and organization switches retain the existing cache-clearing behavior.
 
 Shared console fields, menu rows, pickers, tabs and settings sections use the same compact presentation. An open select with nothing to choose says **Nothing to choose from yet**, and a vault key picker with no keys says **No keys yet**, instead of opening as an empty panel. Folding an optional form preserves its draft; a required invalid field can reopen its section. Native disclosures share trigger spacing and animate where intrinsic sizing is supported, with ordinary native opening elsewhere. Reduced motion and larger touch targets remain available.
 
@@ -396,9 +396,7 @@ reads like a mailbox: one row each, urgent ones first, where it came from and
 when, and the answers in the row. Filter by where they came from, or open
 **Done** for what you already took or declined, and bring a declined one back.
 **What they found** on the Watches card under Routines opens it narrowed to
-watches. Shorter rows head your dashboard as **Briefing**, and the empty chat
-with the starter agent offers the first of them as a card, with a link to the
-rest.
+watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox journal links to the full list.
 
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
 
