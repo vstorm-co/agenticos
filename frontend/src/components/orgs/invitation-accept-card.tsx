@@ -151,9 +151,13 @@ export function InvitationAcceptCard({
               key: "actions",
               header: "",
               align: "right",
-              className: "w-0 pr-5 whitespace-nowrap",
+              className: "w-0 pe-5 @max-md/table:w-full @max-md/table:px-5",
               cell: () => (
-                <Button onClick={handleAccept} disabled={status.phase === "loading"}>
+                <Button
+                  onClick={handleAccept}
+                  disabled={status.phase === "loading"}
+                  className="@max-md/table:w-full"
+                >
                   {acceptLabel}
                 </Button>
               ),
@@ -242,6 +246,7 @@ export function InvitationFrame({
           title={title}
           role="region"
           aria-label={t("teamInvitation")}
+          className={flush ? "overflow-hidden" : undefined}
           contentClassName={flush ? "p-0" : "flex flex-col items-start gap-4 py-4 sm:py-5"}
         >
           {children}
