@@ -1,5 +1,5 @@
 ---
-source_sha: "9ffe391a6ca9"
+source_sha: "393703baaaa4"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1001,29 +1001,6 @@ ausgegeben:
 - **Quellenangaben.** Beim Überfahren einer Quellennummer erscheint eine Vorschau der
   Quelle; ein Klick öffnet **Quellen** an dieser Stelle. Auf dem Telefon öffnet ein
   Tippen **Quellen** direkt.
-
-Ein Agent kann auch einen **Block** schreiben: einen mit `block` beschrifteten Codeblock,
-dessen Inhalt JSON mit einem `type` ist. Die Typen sind `callout` (Hinweis, Tipp oder
-Warnung), `metrics` (einige Kennzahlen mit ihrer Veränderung), `comparison` (Optionen
-nebeneinander, auf dem Telefon untereinander), `steps`, `timeline`, `choice` (Optionen
-zur Auswahl, gesendet als nächste Nachricht) und `link` (eine Ressource mit einigen
-Fakten). Quellennummern funktionieren auch in Blöcken. Ein Block, der sich nicht lesen
-lässt, wird als Code angezeigt, sodass ein fehlerhafter Block nie verloren geht.
-
-```block
-{"type": "metrics", "items": [{"label": "Renewal", "value": "$53,760", "delta": "+12%"}]}
-```
-
-Agenten kennen Blöcke standardmäßig nicht: Erwähnen Sie sie in den Anweisungen eines
-Agenten, wenn seine Antworten sie verwenden sollen. Kanäle wie Slack erhalten den Block
-so, wie er geschrieben wurde.
-
-**Antwortlayouts (Vorschau).** Mit `?variant=` in der Chat-Adresse erscheinen dieselben
-Antworten in einem anderen Layout, das für den Rest der Browsersitzung gilt: `inline`
-(Standard), `cards` (Blöcke in eigenen Rahmen), `brief` (zuerst das Ergebnis, Details und
-Quellen in Tabs) und `document` (eine lange Antwort öffnet sich auf breiten Bildschirmen
-als Dokument neben dem Chat). Sie dienen dem Vergleich der Layouts, bevor eines zum
-Standard wird.
 
 ### Diktieren { #dictation }
 

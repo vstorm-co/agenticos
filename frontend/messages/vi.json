@@ -2875,9 +2875,7 @@
       "context": "Tệp ngữ cảnh"
     },
     "drafts": {
-      "versions": "Các phiên bản của bản nháp này",
-      "openBeside": "Mở bên cạnh cuộc trò chuyện",
-      "versionCount": "{count, plural, other {# phiên bản}}"
+      "versions": "Các phiên bản của bản nháp này"
     },
     "approvalRememberOptions": "Thêm tuỳ chọn phê duyệt",
     "approvalRememberChat": "Cho phép công cụ này trong cuộc trò chuyện này",
@@ -3100,44 +3098,11 @@
       "watchScreen": "Xem màn hình của {name}",
       "watch": "Xem màn hình"
     },
-    "blocks": {
-      "name": {
-        "callout": "Ghi chú",
-        "metrics": "Số liệu",
-        "comparison": "So sánh",
-        "steps": "Các bước",
-        "timeline": "Dòng thời gian",
-        "choice": "Câu hỏi",
-        "link": "Liên kết"
-      },
-      "copy": "Sao chép",
-      "copied": "Đã sao chép",
-      "recommended": "Đề xuất",
-      "send": "Gửi",
-      "sent": "Đã gửi",
-      "pickOne": "Chọn một mục rồi gửi.",
-      "pickAny": "Chọn các mục rồi gửi.",
+    "markdown": {
       "drawing": "Đang vẽ…",
       "diagram": "Sơ đồ",
       "showSource": "Hiện mã nguồn",
       "openSource": "Mở trong nguồn"
-    },
-    "document": {
-      "close": "Đóng tài liệu",
-      "open": "Tài liệu đang mở",
-      "copy": "Sao chép tài liệu",
-      "copied": "Đã sao chép",
-      "download": "Tải xuống dạng Markdown",
-      "versions": "Phiên bản",
-      "version": "Phiên bản {number}"
-    },
-    "layouts": {
-      "overview": "Tổng quan",
-      "details": "Chi tiết",
-      "sources": "Nguồn · {count}",
-      "answerParts": "Các phần của câu trả lời",
-      "openBeside": "Đã mở bên cạnh cuộc trò chuyện",
-      "document": "Tài liệu"
     }
   },
   "common": {

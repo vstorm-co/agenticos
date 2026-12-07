@@ -1,5 +1,5 @@
 ---
-source_sha: "9ffe391a6ca9"
+source_sha: "393703baaaa4"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -988,29 +988,6 @@ imprimirse:
 - **Citas.** Al pasar el puntero sobre un número de cita se ve una vista previa de la
   fuente; al hacer clic se abre **Fuentes** en ese fragmento. En un teléfono, tocarlo
   abre **Fuentes** directamente.
-
-Un agente también puede escribir un **bloque**: un bloque de código etiquetado `block`
-cuyo contenido es JSON con un `type`. Los tipos son `callout` (nota, consejo o
-advertencia), `metrics` (unas pocas cifras clave con su variación), `comparison`
-(opciones lado a lado, apiladas en un teléfono), `steps`, `timeline`, `choice` (opciones
-entre las que elegir, enviadas como el siguiente mensaje) y `link` (un recurso con
-algunos datos). Los números de cita funcionan dentro de los bloques. Un bloque que no se
-puede leer se muestra como el código que es, así que uno mal formado nunca se pierde.
-
-```block
-{"type": "metrics", "items": [{"label": "Renewal", "value": "$53,760", "delta": "+12%"}]}
-```
-
-Los agentes no conocen los bloques por defecto: menciónalos en las instrucciones de un
-agente cuando sus respuestas deban usarlos. Canales como Slack reciben el bloque tal como
-se escribió.
-
-**Diseños de respuesta (vista previa).** Añadir `?variant=` a la dirección de un chat
-muestra las mismas respuestas en otro diseño, que se mantiene durante el resto de la
-sesión del navegador: `inline` (el predeterminado), `cards` (bloques en sus propios
-marcos), `brief` (primero la conclusión, con los detalles y las fuentes en pestañas) y
-`document` (una respuesta larga se abre junto al chat como documento, en pantallas
-anchas). Sirven para comparar diseños antes de que uno pase a ser el predeterminado.
 
 ### Dictado { #dictation }
 

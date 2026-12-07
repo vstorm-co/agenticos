@@ -64,8 +64,6 @@ import { useWorkOnStore } from "@/stores/work-on-store";
 import type { WorkspaceEnvironment } from "./chat-workspace-context";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 import { SourcesPanel } from "./sources-panel";
-import { DocumentPanel } from "./document-panel";
-import { AnswerSendContext } from "./answer-context";
 import type { ComposerCall } from "./composer-sheet";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { MessageList, coalesceActivity } from "./message-list";
@@ -1748,18 +1746,14 @@ function ChatUIContent({
                           : null
                       }
                     >
-                      <AnswerSendContext
-                        value={readOnly ? null : (text: string) => void sendMessage(text)}
-                      >
-                        <MessageList
-                          messages={messages}
-                          delegations={delegations}
-                          onRegenerate={onRegenerate}
-                          onFork={onFork}
-                          forkingMessageId={forkingMessageId}
-                          pins={pins}
-                        />
-                      </AnswerSendContext>
+                      <MessageList
+                        messages={messages}
+                        delegations={delegations}
+                        onRegenerate={onRegenerate}
+                        onFork={onFork}
+                        forkingMessageId={forkingMessageId}
+                        pins={pins}
+                      />
                     </QuestionInteractionContext>
                   </ConversationVisualsProvider>
                 </LiveBrowsesProvider>
@@ -2333,7 +2327,6 @@ function ChatUIContent({
       {/* Docked panels must be direct children of the chat row: both the percentage
           width and pointer resize measure that parent. Embedded Files stays contained. */}
       <SourcesPanel contained={compact} conversationId={conversationId} />
-      <DocumentPanel contained={compact} conversationId={conversationId} />
     </div>
   );
 }

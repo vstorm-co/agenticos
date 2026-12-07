@@ -18,9 +18,6 @@ import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
 
-import { useChatVariant } from "@/hooks/use-chat-variant";
-import { BLOCK_LANGUAGE, parseBlock } from "@/lib/answer-blocks";
-import { AnswerBlockView, PendingBlock } from "./answer-block";
 import { useAnswerInfo } from "./answer-context";
 import { CollapsibleBlock } from "./collapsible-block";
 import { CitationMark, DiffFence, MermaidDiagram } from "./markdown-extras";
@@ -84,8 +81,7 @@ function orderedIndent(children: React.ReactNode, start: unknown): string {
  * The label check is `(?!\d{1,3}\])` so that consecutive citations - `[1][2]`,
  * which an agent writes when two sources agree - are still both marked.
  *
- * Fenced blocks are left as they were written: a `[3]` in code is code, and in
- * a `block` fence it sits inside JSON the block draws itself, citations included.
+ * Fenced blocks are left as they were written: a `[3]` in code is code.
  */
 const CITATION = /(\[(?!\d{1,3}\])[^\]]*\]\[\d{1,3}\])|\[(\d{1,3})\](?![\(:])/g;
 const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})/;
@@ -191,11 +187,10 @@ export const MarkdownContent = memo(function MarkdownContent({
   highlightVariables,
 }: MarkdownContentProps) {
   const t = useTranslations("chat");
-  const variant = useChatVariant();
   const answer = useAnswerInfo();
   // Read through refs for the same reason as `cite`: a new value must not hand
   // ReactMarkdown new components and remount the answer. Each is read when a
-  // block renders, which every new frame of the text does.
+  // fence or a citation renders, which every new frame of the text does.
   const sources = useRef(answer?.sources ?? []);
   const live = useRef(streaming === true);
   useLayoutEffect(() => {
@@ -233,14 +228,6 @@ export const MarkdownContent = memo(function MarkdownContent({
         }>;
         const codeContent = textOf(codeElement?.props?.children);
         const lang = languageLabel(codeElement?.props?.className);
-        if (lang === BLOCK_LANGUAGE) {
-          const parsed = parseBlock(codeContent);
-          if (parsed) {
-            return <AnswerBlockView block={parsed} frame={variant === "cards" ? "card" : "bare"} />;
-          }
-          // Still arriving: its place, rather than JSON scrolling past.
-          if (live.current) return <PendingBlock />;
-        }
         if (lang === "mermaid") {
           return <MermaidDiagram source={codeContent} streaming={live.current} />;
         }
@@ -519,7 +506,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, inertLinks, documentMedia, citable, variant],
+    [t, bareCode, inertImages, inertLinks, documentMedia, citable],
   );
 
   return (

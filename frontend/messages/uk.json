@@ -2876,9 +2876,7 @@
       "context": "Контекстний файл"
     },
     "drafts": {
-      "versions": "Версії цього чернетку",
-      "openBeside": "Відкрити поруч із чатом",
-      "versionCount": "{count, plural, one {# версія} few {# версії} many {# версій} other {# версії}}"
+      "versions": "Версії цього чернетку"
     },
     "approvalRememberOptions": "Інші варіанти дозволу",
     "approvalRememberChat": "Дозволити цей інструмент у цьому чаті",
@@ -3100,44 +3098,11 @@
       "watchScreen": "Дивитися екран: {name}",
       "watch": "Дивитися екран"
     },
-    "blocks": {
-      "name": {
-        "callout": "Примітка",
-        "metrics": "Цифри",
-        "comparison": "Порівняння",
-        "steps": "Кроки",
-        "timeline": "Хронологія",
-        "choice": "Запитання",
-        "link": "Посилання"
-      },
-      "copy": "Копіювати",
-      "copied": "Скопійовано",
-      "recommended": "Рекомендовано",
-      "send": "Надіслати",
-      "sent": "Надіслано",
-      "pickOne": "Виберіть один варіант і надішліть.",
-      "pickAny": "Виберіть варіанти й надішліть.",
+    "markdown": {
       "drawing": "Малюємо…",
       "diagram": "Діаграма",
       "showSource": "Показати код",
       "openSource": "Відкрити в джерелах"
-    },
-    "document": {
-      "close": "Закрити документ",
-      "open": "Відкриті документи",
-      "copy": "Копіювати документ",
-      "copied": "Скопійовано",
-      "download": "Завантажити як Markdown",
-      "versions": "Версії",
-      "version": "Версія {number}"
-    },
-    "layouts": {
-      "overview": "Огляд",
-      "details": "Деталі",
-      "sources": "Джерела · {count}",
-      "answerParts": "Частини відповіді",
-      "openBeside": "Відкрито поруч із чатом",
-      "document": "Документ"
     }
   },
   "approvalFeedback": {

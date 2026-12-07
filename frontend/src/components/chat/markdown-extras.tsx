@@ -25,7 +25,7 @@ function readableWidth(svg: string | null): number {
  * that does not parse falls back to its source, the way an unknown language does.
  */
 export function MermaidDiagram({ source, streaming }: { source: string; streaming: boolean }) {
-  const t = useTranslations("chat.blocks");
+  const t = useTranslations("chat.markdown");
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [svg, setSvg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -146,7 +146,7 @@ export function CitationMark({
   children: ReactNode;
   title: string;
 }) {
-  const t = useTranslations("chat.blocks");
+  const t = useTranslations("chat.markdown");
   const [open, setOpen] = useState(false);
   const timer = useRef<number | null>(null);
   const later = (next: boolean, wait: number) => {
