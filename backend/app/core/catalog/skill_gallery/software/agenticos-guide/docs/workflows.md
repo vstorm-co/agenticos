@@ -886,6 +886,11 @@ on the canvas; skipped steps appear faded. Clicking a loop step's row shows its
 input and output in that iteration. A run still going
 refreshes itself every couple of seconds, and **Cancel run** stops it, and withdraws the timers its waiting steps had queued. Its **Files** list what its steps stored - a download, a rendered page, a script's output - each one downloadable.
 
+When a workflow agent asks you a question, open **Answer** from
+[Inbox](https://vstorm-co.github.io/agenticos/console/#the-inbox) under **All** or **Urgent**. The link opens the run
+and focuses the waiting step's answer form. If several steps are waiting, each
+has its own entry.
+
 A run waiting on an [**Ask for approval**](https://vstorm-co.github.io/agenticos/reference/workflow-nodes/#human-approval)
 step shows in the **Approvals** tab of Activity. When the step is set to **Let the
 approver edit** and has a proposal bound, such as a drafted reply, the approver

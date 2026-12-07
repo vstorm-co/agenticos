@@ -1785,6 +1785,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // routines stop: the launch walk does not take a first login here.
   { id: "inbox-filters", page: ROUTES.INBOX, target: "inbox-filters" },
   { id: "inbox-questions", page: ROUTES.INBOX, target: "inbox-questions", optional: true },
+  {
+    id: "inbox-workflow-questions",
+    page: ROUTES.INBOX,
+    target: "inbox-workflow-questions",
+    optional: true,
+  },
 
   { id: "workspaces-browser", page: ROUTES.DOCUMENTS, target: "workspaces-browser" },
   // The detail a workspace opens onto — the file tree. "?"-only and shown in

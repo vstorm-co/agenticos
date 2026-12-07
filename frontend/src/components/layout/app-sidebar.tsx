@@ -44,6 +44,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
+import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores";
@@ -102,7 +103,8 @@ function InboxCount({ collapsed }: { collapsed: boolean }) {
   const { suggestions } = useSuggestions();
   const approvals = usePendingApprovals();
   const questions = useWaitingChatQuestions();
-  const waiting = suggestions.length + approvals.count + questions.count;
+  const workflowQuestions = useWaitingWorkflowQuestions();
+  const waiting = suggestions.length + approvals.count + questions.count + workflowQuestions.count;
   if (waiting === 0) return null;
   const label = t("inboxCount", { count: waiting });
   return collapsed ? (

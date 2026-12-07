@@ -10258,6 +10258,10 @@
         "title": "Yanıtınızı bekleyen sorular",
         "body": "Agentın yanıtınızı beklediği soruları burada bulun. Yanıtlamak için sohbeti açın."
       },
+      "inbox-workflow-questions": {
+        "title": "İş akışlarından gelen sorular",
+        "body": "Bekleyen adımın formunu run sayfasında açmak için Yanıtla’yı seçin."
+      },
       "inbox-filters": {
         "title": "Kendiliğinden gelenler",
         "body": "Watch’larınızın buldukları ve gece önerileri burada, acil olanlar önce gelecek şekilde listelenir. Geldikleri kaynağa göre filtreleyin veya reddettiğiniz bir öğeyi geri getirmek için Tamamlandı’yı açın."
@@ -15218,6 +15222,14 @@
     "openWorkingChat": "Sohbeti aç",
     "preferences": "Gelen kutusu tercihleri",
     "preferencesDescription": "Gelen kutuna hangi otomatik önerilerin ulaşacağını seç.",
+    "workflowQuestions": {
+      "title": "Yanıtınızı bekleyen iş akışı soruları",
+      "failed": "İş akışı soruları yüklenemedi.",
+      "open": "{workflow} iş akışındaki soruyu yanıtla. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent adımı",
+      "answer": "Yanıtla"
+    },
     "questions": {
       "title": "Yanıtınızı bekleyen sorular",
       "open": "Sohbeti aç: {conversation}, {agent} tarafından sorulan soru",

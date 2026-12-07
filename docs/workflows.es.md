@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bc842d043b"
+source_sha: "964485f6b17b"
 ---
 
 # Workflows { #workflows }
@@ -940,6 +940,11 @@ en la fila de un paso de un bucle se ven su entrada y su salida en esa iteració
 Un run en curso se actualiza cada par de segundos, y **Cancel run** lo
 detiene y retira los temporizadores que sus pasos en espera habían puesto en cola. Sus **Files** listan lo que guardaron sus pasos - una descarga, una página
 renderizada, la salida de un script -, cada uno descargable.
+
+Cuando un agente de workflow te haga una pregunta, elige **Answer** en
+**Todo** o **Urgente** en la [bandeja de entrada](console.md#the-inbox). El
+enlace abre el run y pone el foco en el formulario del paso que espera. Si
+varios pasos esperan una respuesta, cada uno tiene su propia fila.
 
 Un run que espera un paso [**Ask for approval**](reference/workflow-nodes.md#human-approval)
 aparece en la pestaña **Approvals** de Activity. Cuando el paso tiene activado

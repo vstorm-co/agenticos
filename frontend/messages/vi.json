@@ -6389,6 +6389,10 @@
         "title": "Câu hỏi đang chờ bạn",
         "body": "Tìm các câu hỏi mà agent đang chờ bạn trả lời. Mở cuộc trò chuyện để phản hồi."
       },
+      "inbox-workflow-questions": {
+        "title": "Câu hỏi từ quy trình",
+        "body": "Chọn Trả lời để mở biểu mẫu của bước đang chờ trên trang run."
+      },
       "inbox-filters": {
         "title": "Những gì tự đến với bạn",
         "body": "Phát hiện từ các trình theo dõi và gợi ý hằng đêm, việc khẩn cấp trước. Lọc theo nguồn, hoặc mở Hoàn tất để lấy lại việc bạn đã từ chối."
@@ -17252,6 +17256,14 @@
     "openWorkingChat": "Mở hội thoại",
     "preferences": "Tuỳ chọn hộp thư",
     "preferencesDescription": "Chọn những gợi ý tự động nào được đưa vào Hộp thư của bạn.",
+    "workflowQuestions": {
+      "title": "Câu hỏi từ quy trình đang chờ bạn trả lời",
+      "failed": "Không thể tải câu hỏi từ quy trình.",
+      "open": "Trả lời câu hỏi trong {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Bước của agent",
+      "answer": "Trả lời"
+    },
     "questions": {
       "title": "Câu hỏi đang chờ bạn",
       "open": "Mở cuộc trò chuyện: {conversation}, câu hỏi từ {agent}",

@@ -6324,6 +6324,10 @@
         "title": "Vragen die op jou wachten",
         "body": "Vind vragen waarop een agent wacht tot jij ze beantwoordt. Open de chat om te antwoorden."
       },
+      "inbox-workflow-questions": {
+        "title": "Vragen uit workflows",
+        "body": "Kies Beantwoorden om op de runpagina het formulier van de wachtende stap te openen."
+      },
       "inbox-filters": {
         "title": "Wat vanzelf bij je binnenkwam",
         "body": "Bevindingen van je bewakingen en de nachtelijke suggesties, dringende eerst. Filter op waar ze vandaan kwamen, of open Klaar om er een terug te halen die je hebt afgewezen."
@@ -17175,6 +17179,14 @@
     "openWorkingChat": "Gesprek openen",
     "preferences": "Inboxvoorkeuren",
     "preferencesDescription": "Kies welke automatische suggesties je Inbox bereiken.",
+    "workflowQuestions": {
+      "title": "Workflowvragen die op je wachten",
+      "failed": "De workflowvragen konden niet worden geladen.",
+      "open": "Beantwoord een vraag in {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agentstap",
+      "answer": "Beantwoorden"
+    },
     "questions": {
       "title": "Vragen die op jou wachten",
       "open": "Chat openen: {conversation}, vraag van {agent}",
