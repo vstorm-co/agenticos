@@ -42,6 +42,7 @@ import * as externalAgents from "./external-agents/[[...path]]/route";
 import * as visuals from "./visuals/[[...path]]/route";
 import * as improvements from "./improvements/[[...path]]/route";
 import * as kb from "./kb/[[...path]]/route";
+import * as housekeeping from "./housekeeping/[[...path]]/route";
 import * as knowledgeGaps from "./knowledge-gaps/[[...path]]/route";
 import * as serviceConnections from "./service-connections/[[...path]]/route";
 import * as mcpConnections from "./mcp-connections/[[...path]]/route";
@@ -166,6 +167,7 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["visuals", visuals],
   ["improvements", improvements],
   ["kb", kb],
+  ["housekeeping", housekeeping],
   ["knowledge-gaps", knowledgeGaps],
   ["service-connections", serviceConnections],
   ["mcp-connections", mcpConnections],

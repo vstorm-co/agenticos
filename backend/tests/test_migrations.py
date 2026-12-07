@@ -3252,9 +3252,11 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
                 )
                 for name in ("used", "idle")
             )
+            # A Core insert names only these columns, so a column a later
+            # revision adds to the model is not sent to this older schema.
             for surface, is_test, days in (("web", False, 3), ("web", True, 1), ("eval", False, 1)):
-                db.add(
-                    AgentRun(
+                db.execute(
+                    AgentRun.__table__.insert().values(
                         organization_id=org_id,
                         agent_id=used.id,
                         user_id=user_id,
