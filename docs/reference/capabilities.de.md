@@ -1,5 +1,5 @@
 ---
-source_sha: "b4a0c97a0554"
+source_sha: "701cd689f2dc"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1131,6 +1131,26 @@ gehosteter Browser (`hosted_url`) verbindet sich stattdessen über `wss://` mit 
 Browser-Dienst - Browserbase, Steel oder einem eigenen - mit dem Secret des Bindings
 als Schlüssel, an die Query der Adresse unter `hosted_key_param` angehängt
 (standardmäßig `apiKey`).
+
+Manche Dienste geben eine vollständige Adresse aus, in der der Schlüssel schon steckt,
+etwa `wss://browser.example.com/connect/br_123?token=…`, unter einem eigenen
+Query-Parameter. Vor dem Speichern wird sie aufgeteilt: die Adresse ohne Schlüssel in
+`hosted_url`, der Name des Parameters in `hosted_key_param` und der Wert des
+Schlüssels in den Vault, für genau diese Adresse gespeichert - ein Schlüssel, der aus
+dem Formular des Bindings angelegt wird, ist das. Das Browsen setzt die Adresse beim
+Verbinden wieder zusammen. Eine Adresse, die ihren Schlüsselparameter noch enthält,
+wird beim Veröffentlichen abgelehnt, weil der Schlüssel sonst in der Spec, ihrem
+YAML-Export und jeder ihrer Versionen stünde.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # der Token, für die Adresse unten gespeichert
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
 
 Ein gehosteter Browser startet nie mit den
 gespeicherten Anmeldungen einer Person: Seine Adresse wählt der Autor des Agents,

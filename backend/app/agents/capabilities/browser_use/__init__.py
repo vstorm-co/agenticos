@@ -1,7 +1,7 @@
 """A real web browser the agent works step by step, on the run's own model."""
 
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 from pydantic import BaseModel, Field, JsonValue, field_validator
@@ -313,6 +313,15 @@ def connection_problems(config: WebBrowserConfig, *, has_secret: bool) -> list[s
             problems.append("Say where the hosted browser is")
         elif (problem := address_problem(config.hosted_url, kind="hosted")) is not None:
             problems.append(f"The hosted browser's address cannot be used: {problem}")
+        elif config.hosted_key_param in parse_qs(
+            urlsplit(config.hosted_url).query, keep_blank_values=True
+        ):
+            # A provider hands out one URL with the key in it; pasted whole, the key
+            # would sit in the spec, its YAML export and every version of it.
+            problems.append(
+                f"Take {config.hosted_key_param} out of the hosted browser's address: "
+                "save its value as the binding's key, and each browse adds it back"
+            )
     if (problem := timezone_problem(config.timezone)) is not None:
         problems.append(problem)
     return problems

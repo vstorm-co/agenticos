@@ -26,6 +26,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - An organization invitation opened by a signed-in user shows the organization, role and accept action in a table styled like the Members page.
+- A hosted browser address that still carries its key in the query is refused at publish, so a key pasted with the provider's full URL no longer ends up in the agent's spec and YAML export. The capability reference shows how to split such an address between `hosted_url`, `hosted_key_param` and the vault.
 
 ### Upgrading
 
