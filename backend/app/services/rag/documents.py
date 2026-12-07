@@ -329,6 +329,23 @@ def _render_table(page: PDFPage, table: PDFTable) -> str:
     return "\n".join(lines)
 
 
+def _box_area(box: tuple[float, float, float, float]) -> float:
+    return max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
+
+
+def _unrotated_size(page: PDFPage) -> tuple[float, float]:
+    """The page's width and height in points, as drawn before its /Rotate is applied."""
+    rect = page.rect * page.derotation_matrix
+    return float(rect.width), float(rect.height)
+
+
+def _clipped_box(page: PDFPage, box: tuple[float, ...]) -> tuple[float, float, float, float]:
+    """A placement's box limited to the unrotated page, so a bleed does not inflate its area."""
+    width, height = _unrotated_size(page)
+    x0, y0, x1, y1 = box
+    return max(x0, 0.0), max(y0, 0.0), min(x1, width), min(y1, height)
+
+
 class PyMuPDFParser(BaseDocumentParser):
     """Smart PDF parser using PyMuPDF.
 
@@ -482,37 +499,54 @@ class PyMuPDFParser(BaseDocumentParser):
         doc: PDFDocument,
         page: PDFPage,
         *,
-        image_cache: dict[int, tuple[bytes, str] | None],
+        image_cache: dict[int | bytes, tuple[bytes, str] | None],
     ) -> list[DocumentImage]:
-        """Extract each xref once, sharing its bytes across page-local images."""
+        """One image per place the page draws a picture, bytes shared by xref or digest.
+
+        The page's own placements decide what it shows: its resources also list
+        pictures other pages draw. A picture on a shared xref is extracted once for
+        the document; an inline one (xref 0) is read from the page's text blocks,
+        which are fetched only when the page has one.
+        """
         page_number = page.number
         assert page_number is not None  # Pages are attached to the open PDF throughout extraction.
+        placements = page.get_image_info(xrefs=True, hashes=True)
+        inline_blocks: dict[int, dict[str, Any]] | None = None
         images: list[DocumentImage] = []
-        seen: set[int] = set()
-        for img_info in page.get_images(full=True):
-            xref = img_info[0]
-            if xref in seen:
-                continue
-            seen.add(xref)
-            if xref not in image_cache:
-                # Cache refusals too: a broken or tiny shared logo must not be
-                # decoded (or logged) again on every page that references it.
-                image_cache[xref] = None
+        for placement in placements:
+            xref = int(placement["xref"])
+            key: int | bytes = xref if xref > 0 else bytes(placement["digest"])
+            if key not in image_cache:
+                # Cache refusals too: a broken shared logo must not be decoded
+                # (or logged) again on every page that draws it.
+                image_cache[key] = None
                 try:
-                    base = doc.extract_image(xref)
-                    if base and base["image"] and len(base["image"]) > 1000:
+                    if xref > 0:
+                        base = doc.extract_image(xref)
+                    else:
+                        if inline_blocks is None:
+                            inline_blocks = {
+                                int(block["number"]): block
+                                for block in page.get_text("dict")["blocks"]
+                                if block["type"] == 1
+                            }
+                        base = inline_blocks.get(int(placement["number"]))
+                    if base and base["image"]:
                         ext = base.get("ext", "png")
                         mime_map = {"png": "image/png", "jpeg": "image/jpeg", "jpg": "image/jpeg"}
-                        image_cache[xref] = (base["image"], mime_map.get(ext, f"image/{ext}"))
+                        image_cache[key] = (base["image"], mime_map.get(ext, f"image/{ext}"))
                 except Exception:
                     # One unreadable embedded image should not fail the text.
                     logger.warning("Skipping an unreadable image on page %d", page_number + 1)
-            cached = image_cache[xref]
+            cached = image_cache[key]
             if cached is not None:
                 image_bytes, mime_type = cached
                 images.append(
                     DocumentImage(
-                        page_num=page_number + 1, image_bytes=image_bytes, mime_type=mime_type
+                        page_num=page_number + 1,
+                        image_bytes=image_bytes,
+                        mime_type=mime_type,
+                        bbox=_clipped_box(page, tuple(placement["bbox"])),
                     )
                 )
         return images
@@ -533,7 +567,7 @@ class PyMuPDFParser(BaseDocumentParser):
 
             repeated = self._detect_repeated_content(doc)
 
-            image_cache: dict[int, tuple[bytes, str] | None] = {}
+            image_cache: dict[int | bytes, tuple[bytes, str] | None] = {}
             pages: list[DocumentPage] = []
             for page in doc:
                 text = self._extract_text(page, repeated)
@@ -554,6 +588,7 @@ class PyMuPDFParser(BaseDocumentParser):
                         page_num=page.number + 1,
                         content=text,
                         images=images,
+                        page_size=_unrotated_size(page),
                         # Markdown mode writes markdown, and so does the describer
                         # model behind the OCR fallback; plain text mode writes none.
                         dialect=dialect,
@@ -1007,6 +1042,25 @@ class DocumentProcessor:
             chunk_overlap=settings.chunk_overlap,
         )
 
+    def _drop_small_images(self, document: Document) -> None:
+        """Remove pictures drawn below the configured share of their page.
+
+        A picture without a placement or a page size is kept: only parsers that
+        report where a picture sits can be measured.
+        """
+        minimum = self.settings.min_image_area_percent
+        for page in document.pages:
+            if page.page_size is None:
+                continue
+            page_area = page.page_size[0] * page.page_size[1]
+            if page_area <= 0:
+                continue
+            page.images = [
+                image
+                for image in page.images
+                if image.bbox is None or _box_area(image.bbox) / page_area * 100 >= minimum
+            ]
+
     async def _describe_images(self, document: Document) -> None:
         """Generate text descriptions for all images in document pages."""
         if self.image_describer is None:
@@ -1021,8 +1075,13 @@ class DocumentProcessor:
                         image.image_bytes, image.mime_type
                     )
                 image.description = descriptions[image.image_bytes]
+            # A picture drawn twice on a page is one line, not two; two different
+            # pictures described alike are still two.
+            distinct = {img.image_bytes: img for img in reversed(page.images)}
             img_descriptions = [
-                f"[Image: {img.description}]" for img in page.images if img.description
+                f"[Image: {img.description}]"
+                for img in page.images
+                if img.description and distinct.get(img.image_bytes) is img
             ]
             if img_descriptions:
                 page.content = f"{page.content}\n\n{chr(10).join(img_descriptions)}"
@@ -1065,12 +1124,15 @@ class DocumentProcessor:
                 f"Unsupported file type: {suffix}. "
                 f"{type(self.pdf_parser).__name__} reads {', '.join(self.pdf_parser.allowed)}"
             )
-        # Before anything reads the text, so every strategy and every parser sees the
-        # same page: a NUL or a stray carriage return would otherwise reach the vector
-        # store, where PostgreSQL refuses the first and the chunker trips on the second.
+        self._drop_small_images(document)
+        await self._describe_images(document)
+        # Before the chunker reads the text, and after the descriptions (a model's
+        # answer is page text like any other), so every strategy and every parser sees
+        # the same page: a NUL or a stray carriage return would otherwise reach the
+        # vector store, where PostgreSQL refuses the first and the chunker trips on
+        # the second.
         for page in document.pages:
             page.content = strip_control_characters(page.content)
-        await self._describe_images(document)
 
         pages = document.pages
 
@@ -1087,7 +1149,7 @@ class DocumentProcessor:
                         page_id=page.page_id,
                         page_num=page.page_num,
                         content=page.content,
-                        image_count=len(page.images),
+                        image_count=len({image.image_bytes for image in page.images}),
                     )
                 )
 

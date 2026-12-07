@@ -23,10 +23,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 - **By document structure** is a new chunking strategy for a knowledge base, in Knowledge → Ingestion settings and as `chunking_strategy: "structured"` in the ML `documents/analyze` API. It keeps a heading with the text below it, a table, list or code block in one chunk when it fits, and splits a longer one along its own rows, list items or code lines, repeating the table header or code fence in every piece. Overlap repeats whole blocks only, never a table or part of a split block. Links and images are never cut. The default stays Recursive.
 - **PyMuPDF output** is a new setting for a knowledge base, in Knowledge → Ingestion settings and as `pymupdf_output_format` in the collection's configuration and in an upload's override. Markdown, the default, reads tables as tables where they sit on the page; Plain text keeps the earlier output.
+- **Minimum picture size** is a new setting for a knowledge base, in Knowledge → Ingestion settings and as `image_description.min_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn smaller than this share of its page (0.5% by default; 0 keeps every picture) is not described. It applies to PyMuPDF for now.
 
 ### Fixed
 
 - PyMuPDF tables come out as tables in place. Before, a table's cells came out as loose lines, and a table built from them was appended at the end of the page only where pandas was installed. Text that would read as markup in a PDF page (a line starting `# 3`, `1.`, `- ` or `|`) is now escaped so it stays text.
+- PyMuPDF attaches a picture only to the pages that draw it. Before, a picture a page merely listed in its resources was described on every such page, and a picture drawn inline was missed.
 - The markdown chunking strategy keeps every line as written: no-break spaces, private-use characters (the code some PDFs use for a micro sign), tabs and indentation. It used to filter every line to printable characters and strip it.
 
 ### Upgrading

@@ -29,6 +29,13 @@ class DocumentImage(BaseModel):
     image_bytes: bytes = b""
     description: str = ""
     mime_type: str = "image/png"
+    bbox: tuple[float, float, float, float] | None = Field(
+        default=None,
+        description=(
+            "Where the picture is drawn, in points from the top left of the unrotated page; "
+            "None when the parser does not report placements."
+        ),
+    )
 
 
 class DocumentPage(BaseModel):
@@ -39,6 +46,10 @@ class DocumentPage(BaseModel):
     content: str
     parent_doc_id: str | None = None
     images: list[DocumentImage] = Field(default_factory=list)
+    page_size: tuple[float, float] | None = Field(
+        default=None,
+        description="Width and height in points of the unrotated page; None when not reported.",
+    )
     dialect: PageDialect = Field(
         default="markdown",
         description=(

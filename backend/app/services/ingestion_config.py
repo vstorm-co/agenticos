@@ -52,6 +52,7 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationError,
+    field_validator,
     model_validator,
 )
 from pydantic_ai.settings import ModelSettings, ThinkingEffort
@@ -204,6 +205,17 @@ class ImageDescription(BaseModel):
             "How hard the model reasons before describing an image. Unset means "
             "no reasoning is requested; a level a provider does not have maps to "
             "its closest one."
+        ),
+    )
+
+    min_image_area_percent: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Pictures drawn smaller than this share of their page are not described: "
+            "icons, bullets and rules cost a model call each and add nothing to search. "
+            "0 describes every picture. Applies to PyMuPDF."
         ),
     )
 
@@ -403,6 +415,14 @@ class ImageDescriptionOverride(BaseModel):
     prompt: str | None = Field(default=None, min_length=1, max_length=4000)
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     thinking: ThinkingEffort | None = None
+    min_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    @field_validator("min_image_area_percent")
+    @classmethod
+    def _not_null(cls, value: float | None) -> float:
+        if value is None:
+            raise ValueError("min_image_area_percent cannot be null; omit it to inherit")
+        return value
 
     def applied_to(self, base: ImageDescription) -> ImageDescription:
         return base.model_copy(update=self.model_dump(exclude_unset=True))
@@ -609,6 +629,7 @@ def rag_settings_for(
             docling_table_mode=config.docling_table_mode.value,
         ),
         enable_image_description=config.describe_images,
+        min_image_area_percent=config.image_description.min_image_area_percent,
     )
 
 
