@@ -63,7 +63,7 @@ async def test_links_backfill_and_erasure_are_homeserver_scoped(db: AsyncSession
     assert links[0] != links[1]
     for link, server, user in zip(links, (SERVER_A, SERVER_B), users, strict=True):
         token = link.rsplit("/", 1)[-1]
-        pending = await service.pending(token)
+        pending = await service.pending(token, user.id)
         assert pending is not None
         assert ChannelLinkRequestRead.model_validate(pending).server_url == server
         assert await service.confirm(token, user.id) is not None
@@ -140,5 +140,6 @@ async def test_unscoped_preview_links_cannot_claim_an_account(db: AsyncSession) 
     db.add(legacy)
     await db.flush()
     service = ChannelLinkService(db)
-    assert await service.pending(legacy.token) is None
-    assert await service.confirm(legacy.token, uuid4()) is None
+    user_id = uuid4()
+    assert await service.pending(legacy.token, user_id) is None
+    assert await service.confirm(legacy.token, user_id) is None

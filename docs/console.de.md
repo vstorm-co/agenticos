@@ -1,5 +1,5 @@
 ---
-source_sha: "534b06585bc6"
+source_sha: "c060f2001125"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -242,6 +242,8 @@ Die Administration befindet sich im Kontomenü. Ihre Einstellungen verwenden gem
 
 Unter **Admin → Deployment → Identität → Verfügbarkeit der Konsole** wählt der Betreiber Navigationspunkte und optionale Produkthinweise für Organisationen. Unter **KI & Dienste → Konsole pro Rolle** wählt die Organisation eine integrierte Rolle, entwirft deren Navigation, prüft die Vorschau und speichert sie. **Einfacher Assistent** wählt Chat, Inbox, Projekte und Dokumente. Dies ist eine optionale Vorlage, kein neuer Standard für bestehende Konten.
 
+Im Rolleneditor legt **Suche → Einstellungen** fest, ob persönliche Einstellungsseiten in der Befehlssuche erscheinen. **Einfacher Assistent** lässt diese Option deaktiviert. Mitglieder können die Einstellungen weiterhin über ihr Kontomenü öffnen.
+
 Mitglieder können diese Auswahl unter **Einstellungen → Profil → Meine Navigation** weiter einschränken. Der Editor zeigt **Nutzen**, **Bauen** und **Verwalten** als eine Auswahl über der Liste - die Rollen, nach denen der Rollenschritt des Onboardings fragt, mit derselben Navigation. **Nutzen** behält Übersicht, Chat, Posteingang, Projekte, Apps und Dokumente. **Bauen** ist der Standard der Organisation: die geerbte Auswahl, die Organisation und Deployment folgt, wenn sie sich ändern. **Verwalten**, angeboten für Personen mit den Organisationseinstellungen, speichert jede Seite, die die Organisation anbietet, als eigene Liste.
 
 Der Editor hat keine eigene Vorschau: Das Ergebnis ist die Seitenleiste daneben. Er führt die Bereiche in einer Spalte auf, von oben nach unten wie die Seitenleiste, die er bearbeitet, behält in seiner Fußzeile nur Verwerfen und Speichern und öffnet sich auf dem Smartphone als Sheet.
@@ -366,9 +368,11 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
 
 ## Routinen und Beobachtungen { #routines-and-watches }
 
-Neue Routinen verwenden bei der Erstellung automatisch die verfügbare Agentenkonfiguration innerhalb einer genehmigten Grenze für Zugriff und Verhalten. Eine anfängliche Zugriffsprüfung ist nicht erforderlich; fehlende optionale MCP-Konten blockieren unabhängige Arbeit nicht. Spätere Erweiterungen von Quellen oder Werkzeugen und Änderungen an Anweisungen, Skills, Kontext oder Delegierten erfordern vor der Ausführung eine Prüfung durch den Ersteller. Reine Modelländerungen und sichere Einschränkungen bleiben innerhalb der Grenze. Agentenfreigaben, verbindliche Plattformfreigaben und die Zustimmung zu lokalen Ordnern gelten weiterhin. Der Zugriffsdialog kann stattdessen einen geprüften Snapshot behalten; bestehende eingeschränkte Routinen behalten ihre Richtlinie, bis der Eigentümer sie ändert.
+Das Erstellen einer Routine prüft ihren Zugriff sofort: Lesende Tools laufen, ändernde Tools laufen nur ohne Rückfrage, wenn Sie das erlauben dürfen, und alles andere fragt. Der Schild in der Zeile einer Routine öffnet **Routine access**: einen Tab **Tools** mit **Ohne Rückfrage**, **Erst fragen** oder **Off** für jedes Tool und einer Zeile für Delegaten, und einen Tab **Sources** mit dem, was die Routine erreichen darf.
 
-Neue Routinen nutzen zulässige Werkzeuge standardmäßig automatisch nach den Genehmigungsregeln des Agenten und sammeln Ausführungen in einem schreibgeschützten Chat. Ein eigener Chat je Ausführung erlaubt direkte Fortsetzung; der gemeinsame Verlauf lässt sich forken. Unter **Werkzeuge der Routine** erhalten oder verschärfen **Agent folgen**, **Jedes Mal fragen** und **Aus** die Agentenregeln; erforderliche Genehmigungen bleiben bestehen. Beim Speichern von Einschränkungen einer älteren Routine werden ihre früheren dauerhaften Genehmigungen entfernt; der Dialog warnt ausdrücklich davor. Siehe [Werkzeuge der Routine](governance.md#routine-action-consent).
+Wachstum über die geprüften Quellen hinaus, ein geändertes Binding oder ein geänderter Prompt blockiert die Routine, bis Sie sie prüfen; Entfernungen sowie Anweisungs- oder Modelländerungen nicht. Agentenfreigaben, verbindliche Plattformfreigaben und die Zustimmung zu lokalen Ordnern gelten weiterhin. Wo erlaubt, lässt **Trust the agent** einen Zeitplan seinem Agent folgen und zeigt das Abzeichen **Trusts agent**. Siehe [Routinezugriff](governance.md#routine-access).
+
+Ausführungen einer neuen Routine werden in einem schreibgeschützten Chat gesammelt. Ein eigener Chat je Ausführung erlaubt direkte Fortsetzung; der gemeinsame Verlauf lässt sich forken.
 
 Verhindert **Skip this run** eine überlappende Ausführung, speichert der Verlauf den Grund ohne neue Ausführung oder Kosten. Sie können eine wartende Ausführung direkt im Verlauf stoppen, wenn der Server dies erlaubt. Ihre bisherigen Kosten bleiben erhalten; der nächste geplante Termin kann wieder starten. Wiederholte Auslassungen wegen desselben unfertigen Laufs teilen sich einen Verlaufseintrag.
 
@@ -1378,7 +1382,7 @@ dem ein echtes Problem als ein stilles gelesen wird.
 - Eine Seite, die "noch nichts da" zeigt, kann **eine fehlgeschlagene Anfrage**
   sein und keine leere Ressource.
 
-Die Seitenleistenfußzeile zeigt die Build-Version der Konsole neben Suche und Benachrichtigungen, auch in der eingeklappten Leiste und im mobilen Menü. Sie stammt aus der im Build eingebetteten Frontend-Paketversion und benötigt keine Netzwerkanfrage. Der Tooltip kennzeichnet sie als Konsolenversion; ein separat aktualisierter API-Prozess kann eine andere Version ausführen.
+Administratoren der Installation sehen die Build-Version der Konsole in der Fußzeile der Seitenleiste und im mobilen Menü. In der eingeklappten Leiste meldet ein grüner Pfeil ein verfügbares Update. Sie stammt aus der im Build eingebetteten Frontend-Paketversion und benötigt keine Netzwerkanfrage. Der Tooltip kennzeichnet sie als Konsolenversion; ein separat aktualisierter API-Prozess kann eine andere Version ausführen.
 
 Eine neuere stabile AgenticOS-Version hebt die Versionsnummer mit einem grünen Punkt hervor. Ein Klick zeigt die laufende und verfügbare Version sowie einen Link zum offiziellen Release. Die Hintergrundprüfung läuft beim Öffnen der Konsole, während der Nutzung alle 30 Minuten und bei veralteten Daten nach erneutem Fokus oder Wiederherstellung der Verbindung. Der Server teilt öffentliche Prüfergebnisse fünf Minuten lang und sendet keine Konto-, Organisations- oder Bereitstellungsdaten an GitHub. Bei Netzwerkfehlern bleibt die laufende Version sichtbar, ohne als aktuell bezeichnet zu werden. Der Hinweis lädt die Seite nicht neu und installiert kein Update automatisch.
 

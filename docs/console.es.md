@@ -1,5 +1,5 @@
 ---
-source_sha: "534b06585bc6"
+source_sha: "c060f2001125"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -254,6 +254,8 @@ La administración se abre desde el menú de cuenta. Sus ajustes usan pestañas 
 
 En **Admin → Deployment → Identidad → Disponibilidad de la consola**, el operador elige la navegación y las sugerencias opcionales que pueden ofrecer las organizaciones. En **IA y servicios → Consola por rol**, la organización elige un rol integrado, prepara su navegación, revisa la vista previa y guarda. **Asistente sencillo** selecciona Chat, Inbox, Proyectos y Documentos. Es una plantilla opcional, no un nuevo valor predeterminado para las cuentas existentes.
 
+En el editor de roles, **Buscar → Ajustes** controla si la búsqueda de comandos muestra las páginas de ajustes personales. **Asistente sencillo** deja esta opción desactivada. Los miembros pueden seguir abriendo Ajustes desde su menú de cuenta.
+
 Los miembros pueden reducir esa selección en **Ajustes → Perfil → Mi navegación**. Su editor reúne **Usar**, **Construir** y **Administrar** en una sola elección sobre la lista: los roles por los que pregunta el paso de rol del onboarding, con la misma navegación. **Usar** conserva Vista general, Chat, Inbox, Proyectos, Apps y Documentos. **Construir** es el valor predeterminado de la organización: la selección heredada, que sigue a la organización y al despliegue cuando cambian. **Administrar**, disponible para quien tiene los ajustes de la organización, guarda cada página que ofrece la organización como lista propia.
 
 El editor no tiene vista previa propia: el resultado es la barra lateral de al lado. Enumera las secciones en una columna, de arriba abajo como la barra lateral que edita, deja en el pie solo Descartar y Guardar, y se abre como hoja inferior en el teléfono.
@@ -379,9 +381,11 @@ instantánea que querías conservar.
 
 ## Rutinas y seguimientos { #routines-and-watches }
 
-Las rutinas nuevas usan automáticamente la configuración disponible del agente al crearlas, dentro de un límite aprobado de acceso y comportamiento. No requieren una revisión inicial; las cuentas MCP opcionales ausentes no bloquean trabajo independiente. Las ampliaciones posteriores de fuentes o herramientas y los cambios de instrucciones, skills, contexto o delegados requieren revisión del creador antes de ejecutarse. Los cambios solo de modelo y las reducciones seguras permanecen dentro del límite. Siguen vigentes las aprobaciones del agente, las obligatorias de la plataforma y el permiso de carpetas locales. El diálogo puede conservar un snapshot revisado; las rutinas restringidas existentes mantienen su política hasta que el propietario la cambie.
+Crear una rutina revisa su acceso de inmediato: las lecturas se ejecutan, las herramientas que cambian algo se ejecutan libremente solo cuando puedes permitirlo, y todo lo demás pregunta. El escudo de la fila de una rutina abre **Routine access**: una pestaña **Tools** con **Run freely**, **Ask first** u **Off** para cada herramienta y una fila para los agentes delegados, y una pestaña **Sources** con lo que la rutina puede alcanzar.
 
-Las nuevas rutinas usan automáticamente las herramientas permitidas según las reglas de aprobación del agente y reúnen ejecuciones en un chat de solo lectura. Un chat separado por ejecución permite continuar directamente; el historial compartido se puede bifurcar. En **Herramientas de la rutina**, **Seguir al agente**, **Preguntar siempre** y **Desactivada** conservan o restringen las reglas del agente; siguen vigentes las aprobaciones requeridas. Guardar restricciones de una rutina antigua elimina sus aprobaciones permanentes anteriores, con advertencia explícita del diálogo. Consulta [Herramientas de la rutina](governance.md#routine-action-consent).
+El crecimiento más allá de las fuentes revisadas, una vinculación modificada o un prompt modificado bloquean la rutina hasta que la revises; las eliminaciones y los cambios de instrucciones o de modelo no. Siguen vigentes las aprobaciones del agente, las obligatorias de la plataforma y el permiso de carpetas locales. Donde está permitido, **Trust the agent** deja que un horario siga a su agente y muestra la insignia **Trusts agent**. Consulta [Acceso de la rutina](governance.md#routine-access).
+
+Las ejecuciones de una rutina nueva se reúnen en un chat de solo lectura. Un chat separado por ejecución permite continuar directamente; el historial compartido se puede bifurcar.
 
 Si **Skip this run** evita una ejecución simultánea, el historial registra el motivo sin iniciar ni cobrar otra ejecución. Puedes detener una ejecución en espera desde el historial cuando el servidor lo permita. Se conserva su coste acumulado y se desbloquea la siguiente ejecución programada. Las omisiones repetidas por la misma ejecución pendiente comparten una entrada del historial.
 
@@ -1347,7 +1351,7 @@ que un problema real se lea como algo tranquilo.
 - Una página que muestra "todavía nada" puede ser **una petición fallida**, no un
   recurso vacío.
 
-El pie de la barra lateral muestra la versión de compilación de la consola junto a la búsqueda y las notificaciones, también en la barra contraída y el menú móvil. Procede de la versión del paquete frontend incluida en la compilación y no requiere solicitudes de red. El texto emergente la identifica como versión de la consola; un proceso API actualizado por separado puede ejecutar otra versión.
+Los administradores del despliegue ven la versión de compilación de la consola en el pie de la barra lateral y en el menú móvil. En la barra contraída, una flecha verde indica que hay una actualización. Procede de la versión del paquete frontend incluida en la compilación y no requiere solicitudes de red. El texto emergente la identifica como versión de la consola; un proceso API actualizado por separado puede ejecutar otra versión.
 
 Una versión estable más reciente de AgenticOS resalta el número con un punto verde. Al pulsarlo se ven las versiones en uso y disponible y un enlace al lanzamiento oficial. La comprobación en segundo plano se ejecuta al abrir la consola, cada 30 minutos durante el uso y, si los datos están obsoletos, al recuperar el foco o la conexión. El servidor comparte los resultados públicos durante cinco minutos y no envía a GitHub datos de la cuenta, organización o despliegue. Los fallos de red mantienen visible la versión en uso sin afirmar que sea la última. El aviso no recarga la página ni instala actualizaciones automáticamente.
 

@@ -1,16 +1,19 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, CheckCircle, XCircle, Loader2, Clock } from "lucide-react";
 import { Spinner } from "@/components/ui";
 import type { RAGSyncLog, RAGSyncLogList } from "@/lib/rag-api";
 import { apiClient } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
+import { SYNC_POLL_MS } from "@/lib/rag-status";
 import { cn, timeAgo } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 
 interface SyncSourceLogsProps {
-  /** API path relative to /api, e.g. /kb/xxx/sync-sources/yyy/logs */
-  logsPath: string;
+  kbId: string;
+  sourceId: string;
 }
 
 const STATUS_ICON = {
@@ -74,30 +77,32 @@ function LogRow({ log }: { log: RAGSyncLog }) {
   );
 }
 
-export function SyncSourceLogs({ logsPath }: SyncSourceLogsProps) {
+export function SyncSourceLogs({ kbId, sourceId }: SyncSourceLogsProps) {
   const t = useTranslations("rag");
   const [open, setOpen] = useState(false);
-  const [logs, setLogs] = useState<RAGSyncLog[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-
-  const load = useCallback(async () => {
-    if (loaded) return;
-    setLoading(true);
-    try {
-      const data = await apiClient.get<RAGSyncLogList>(logsPath);
-      setLogs(data.items);
-      setLoaded(true);
-    } catch {
-      setLogs([]);
-      setLoaded(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [logsPath, loaded]);
+  // Through the query cache rather than local state: a history read once kept a
+  // `running` run running until the page was reloaded, out of reach of the
+  // page's Refresh. Read while open, again on every open, and polled while a run
+  // in it is under way.
+  const query = useQuery({
+    queryKey: qk.kb.syncLogs(kbId, sourceId),
+    queryFn: () => apiClient.get<RAGSyncLogList>(`/kb/${kbId}/sync-sources/${sourceId}/logs`),
+    enabled: open,
+    retry: false,
+    // `live` is the server's: a run under way, never a log nothing settled. Not
+    // after a failed read either, whose last answer would keep it polling.
+    refetchInterval: (current) =>
+      current.state.status !== "error" && current.state.data?.items.some((log) => log.live)
+        ? SYNC_POLL_MS
+        : false,
+  });
+  // A failed read shows the empty state, as the history always has.
+  const logs = query.isError ? [] : (query.data?.items ?? []);
+  const loaded = query.isError || query.data !== undefined;
+  const loading = open && query.isPending;
 
   const toggle = () => {
-    if (!open) load();
+    if (!open && query.data !== undefined) void query.refetch();
     setOpen((v) => !v);
   };
 
