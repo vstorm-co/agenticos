@@ -170,12 +170,10 @@ export default function AgentsPage() {
   // Any narrowing at all - the client status/text filters and the server facet.
   // A zero-match facet returns an empty page, so this is what tells "no agent
   // matched" from "no agents exist", and it gates the Clear-filters CTA.
-  const filtersActive =
-    projectId !== null ||
-    filter !== "all" ||
-    query.trim() !== "" ||
-    categories.length > 0 ||
-    tags.length > 0;
+  const narrowed =
+    projectId !== null || query.trim() !== "" || categories.length > 0 || tags.length > 0;
+  const filtersActive = narrowed || filter !== "all";
+  const nothingToReview = reviewing && !narrowed;
 
   const clearFilters = () => {
     setProjectId(null);
@@ -406,14 +404,14 @@ export default function AgentsPage() {
               onClearFilters={filtersActive ? clearFilters : undefined}
               icon={Bot}
               title={
-                reviewing && query.trim() === ""
+                nothingToReview
                   ? t("nothingToReview")
                   : filtersActive
                     ? t("nothingMatches")
                     : t("noAgentsYet")
               }
               description={
-                reviewing && query.trim() === ""
+                nothingToReview
                   ? t("nothingToReviewDescription")
                   : filtersActive
                     ? t("noAgentHereMatches")

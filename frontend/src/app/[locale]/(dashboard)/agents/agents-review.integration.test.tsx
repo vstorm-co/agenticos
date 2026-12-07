@@ -201,6 +201,20 @@ describe("housekeeping on the agents gallery", () => {
     expect(await screen.findByText("Nothing to review")).toBeVisible();
   });
 
+  it("says nothing matches, not that nothing waits, when a project hides every suggestion", async () => {
+    search.params = new URLSearchParams("show=review&project=p1");
+    const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path, options) =>
+      path === "/agents" && Array.isArray(options?.params)
+        ? Promise.resolve({ items: [], total: 0, categories: [], tags: [] })
+        : listed(path, options),
+    );
+    render(<AgentsPage />, { wrapper });
+
+    expect(await screen.findByText("Nothing matches")).toBeVisible();
+    expect(screen.queryByText("Nothing to review")).toBeNull();
+  });
+
   it("reads the suggestions again when their failed read is retried", async () => {
     search.params = new URLSearchParams("show=review");
     const listed = vi.mocked(apiClient.get).getMockImplementation()!;
