@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AgentPresenceSection } from "./agent-presence-section";
+import { AgentPresenceRail, AgentPresenceSection } from "./agent-presence-section";
 import type { AgentPresence, PresenceRun } from "@/lib/agent-presence-api";
 
 const listed = vi.fn<() => AgentPresence[]>(() => []);
@@ -302,5 +302,54 @@ describe("AgentPresenceSection", () => {
 
     expect(push).toHaveBeenCalledWith("/runs?run=r2");
     expect(onOpenConversation).not.toHaveBeenCalled();
+  });
+});
+
+describe("AgentPresenceRail", () => {
+  beforeEach(() => {
+    listed.mockReset().mockReturnValue([]);
+    push.mockReset();
+  });
+
+  function renderRail() {
+    const onOpenConversation = vi.fn();
+    const onStartWith = vi.fn();
+    const view = render(
+      <AgentPresenceRail
+        currentConversationId={null}
+        onOpenConversation={onOpenConversation}
+        onStartWith={onStartWith}
+      />,
+    );
+    return { onOpenConversation, onStartWith, ...view };
+  }
+
+  it("draws nothing for a person without agents to show", () => {
+    const { container } = renderRail();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("draws each agent's ring and opens what its row opens", async () => {
+    listed.mockReturnValue([
+      agent("a1", "Legal", [run({ state: "waiting", waiting_for: "approval" })]),
+      agent("a2", "Researcher", [run({ run_id: "r2", conversation_id: null })]),
+      agent("a3", "Writer", []),
+    ]);
+    const { onOpenConversation, onStartWith, container } = renderRail();
+
+    expect(container.querySelector('[data-agent-rail-face="a1"] [data-presence]')).toHaveAttribute(
+      "data-presence",
+      "waiting",
+    );
+    const faces = screen.getAllByRole("button");
+    expect(faces).toHaveLength(3);
+    expect(faces[0]).toHaveAccessibleName(/^Legal, /);
+
+    await userEvent.click(faces[0]!);
+    expect(onOpenConversation).toHaveBeenCalledWith("c1");
+    await userEvent.click(faces[1]!);
+    expect(push).toHaveBeenCalledWith(expect.stringContaining("run=r2"));
+    await userEvent.click(faces[2]!);
+    expect(onStartWith).toHaveBeenCalledWith("a3");
   });
 });

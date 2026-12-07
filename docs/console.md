@@ -349,7 +349,7 @@ snapshot you meant to keep.
 
 The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
 
-A ring round each face shows the state: a turning green arc while the agent thinks or runs a tool, amber while it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. The line under the name says what the run asks of you or what came of it:
+A ring round each face shows the state: a turning green arc while the agent thinks or runs a tool, amber while it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. Folded to its rail, the chat list keeps these faces in their rings above the chats: hovering one names the agent and what it is doing, and a click opens what its row would. The line under the name says what the run asks of you or what came of it:
 
 | State | The line says |
 |---|---|

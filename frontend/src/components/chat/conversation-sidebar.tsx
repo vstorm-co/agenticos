@@ -20,7 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useConversations } from "@/hooks";
 import { ConversationSearchDialog } from "@/components/chat/conversation-search-dialog";
-import { AgentPresenceSection } from "@/components/chat/agent-presence-section";
+import { AgentPresenceRail, AgentPresenceSection } from "@/components/chat/agent-presence-section";
 import {
   Button,
   Dialog,
@@ -1517,7 +1517,10 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   );
 }
 
-/** The narrow rail keeps the loaded chats and reveals each title on focus or hover. */
+/**
+ * The narrow rail: the agents in their presence rings, then the loaded chats,
+ * each revealing its name on focus or hover.
+ */
 function CollapsedSidebar({
   conversations,
   shared = [],
@@ -1525,12 +1528,23 @@ function CollapsedSidebar({
   isLoading,
   onLoadMore,
   onSelect,
+  onStartWith,
+  view,
+  isFiltered,
   toolbar,
   onExpand,
   className,
 }: Pick<
   ConversationListProps,
-  "conversations" | "shared" | "currentConversationId" | "isLoading" | "onLoadMore" | "onSelect"
+  | "conversations"
+  | "shared"
+  | "currentConversationId"
+  | "isLoading"
+  | "onLoadMore"
+  | "onSelect"
+  | "onStartWith"
+  | "view"
+  | "isFiltered"
 > & {
   toolbar: ReactNode;
   onExpand: () => void;
@@ -1568,6 +1582,14 @@ function CollapsedSidebar({
           if (!isLoading && scrollHeight - scrollTop - clientHeight < 100) onLoadMore?.();
         }}
       >
+        {/* The same Agents section the open list leads with, as faces. */}
+        {onStartWith && view !== "archived" && !isFiltered && (
+          <AgentPresenceRail
+            currentConversationId={currentConversationId}
+            onOpenConversation={onSelect}
+            onStartWith={onStartWith}
+          />
+        )}
         {rows.map((conversation) => (
           <RailFace
             key={conversation.id}

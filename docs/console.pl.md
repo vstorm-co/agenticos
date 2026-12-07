@@ -1,5 +1,5 @@
 ---
-source_sha: "8b2b319bd114"
+source_sha: "579b8cc17d2c"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -360,7 +360,7 @@ migawkę, którą chciałeś zachować.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
-Pierścień wokół twarzy pokazuje stan: obracający się zielony łuk, gdy agent myśli lub używa narzędzia, bursztynowy, gdy czeka na twoją akceptację lub odpowiedź, czerwony, gdy się zatrzymał, i kropka, dopóki gotowa odpowiedź jest nieotwarta. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
+Pierścień wokół twarzy pokazuje stan: obracający się zielony łuk, gdy agent myśli lub używa narzędzia, bursztynowy, gdy czeka na twoją akceptację lub odpowiedź, czerwony, gdy się zatrzymał, i kropka, dopóki gotowa odpowiedź jest nieotwarta. Zwinięta do paska lista czatów zachowuje te twarze w pierścieniach nad czatami: najechanie na twarz pokazuje nazwę agenta i to, co robi, a kliknięcie otwiera to samo co jego wiersz. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
 
 | Stan | Linia mówi |
 |---|---|

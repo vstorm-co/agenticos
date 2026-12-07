@@ -8,6 +8,7 @@ import { ChevronRight, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PresenceRing } from "@/components/agents/presence-ring";
 import { Button, IconButton, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
+import { IconTooltip } from "@/components/ui/tooltip";
 import type { AvatarMood } from "@/components/ui/avatar-face";
 import { useAgentPresence, useSetAgentPin } from "@/hooks/use-agent-presence";
 import { useActionPhrase } from "@/hooks/use-approval-action";
@@ -121,6 +122,83 @@ function liveViewPath(run: PresenceRun): string | null {
  * whichever it was, so opening a run always lands in its chat. A new chat with
  * the agent stays one click away on every row, busy or not.
  */
+/** The reader's agents, asked again whenever another conversation opens. */
+function usePresenceItems(currentConversationId: string | null): AgentPresence[] {
+  const { data, refetch } = useAgentPresence();
+  // Opening a conversation is what settles a finished run; ask again at once
+  // rather than at the next slow poll, so the row stops saying "ready".
+  const opened = useRef(currentConversationId);
+  useEffect(() => {
+    if (opened.current === currentConversationId) return;
+    opened.current = currentConversationId;
+    void refetch();
+  }, [currentConversationId, refetch]);
+  return data?.items ?? [];
+}
+
+/**
+ * The Agents section on the collapsed rail: each agent's face in the ring the
+ * list draws, the click its row has, and its name and status on hover.
+ */
+export function AgentPresenceRail({
+  onOpenConversation,
+  onStartWith,
+  currentConversationId,
+}: {
+  onOpenConversation: (conversationId: string) => void;
+  onStartWith: (agentId: string) => void;
+  currentConversationId: string | null;
+}) {
+  const t = useTranslations("chat.presence");
+  const tTools = useTranslations("chat.tools");
+  const action = useActionPhrase();
+  const router = useRouter();
+  const items = usePresenceItems(currentConversationId);
+  if (items.length === 0) return null;
+  return (
+    <>
+      <ul aria-label={t("heading")} className="flex flex-col items-center gap-0.5" data-agent-rail>
+        {items.map((agent) => {
+          const top = agent.runs[0];
+          const status = top ? doing(top, t, tTools, action) : t(`state.${agent.state}`);
+          return (
+            <li key={agent.agent_id}>
+              <IconTooltip label={`${agent.name} · ${status}`}>
+                <button
+                  type="button"
+                  data-agent-rail-face={agent.agent_id}
+                  aria-label={`${agent.name}, ${status}`}
+                  onClick={() => {
+                    if (!top) onStartWith(agent.agent_id);
+                    else if (top.conversation_id) onOpenConversation(top.conversation_id);
+                    else router.push(`${ROUTES.RUNS}?run=${top.run_id}`);
+                  }}
+                  className="hover:bg-foreground/5 flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+                >
+                  <PresenceRing state={agent.state} label={t(`state.${agent.state}`)}>
+                    <AgentAvatar
+                      agentId={agent.agent_id}
+                      slug={agent.slug}
+                      hasAvatar={agent.has_avatar}
+                      colorSlot={agent.avatar_color}
+                      size="sm"
+                      className="size-7"
+                      thinking={agent.state === "thinking"}
+                      mood={MOOD[agent.state]}
+                    />
+                  </PresenceRing>
+                </button>
+              </IconTooltip>
+            </li>
+          );
+        })}
+      </ul>
+      {/* Agents above, conversations below, as in the list. */}
+      <span aria-hidden className="bg-border my-1.5 h-px w-6 shrink-0" />
+    </>
+  );
+}
+
 export function AgentPresenceSection({
   onOpenConversation,
   onStartWith,
@@ -132,18 +210,8 @@ export function AgentPresenceSection({
   currentConversationId: string | null;
 }) {
   const t = useTranslations("chat.presence");
-  const { data, refetch } = useAgentPresence();
-  const items = data?.items ?? [];
+  const items = usePresenceItems(currentConversationId);
   const now = useNow(items.some((agent) => inFlight(agent.state)));
-
-  // Opening a conversation is what settles a finished run; ask again at once
-  // rather than at the next slow poll, so the row stops saying "ready".
-  const opened = useRef(currentConversationId);
-  useEffect(() => {
-    if (opened.current === currentConversationId) return;
-    opened.current = currentConversationId;
-    void refetch();
-  }, [currentConversationId, refetch]);
 
   if (items.length === 0) return null;
   const names = new Map(items.map((agent) => [agent.agent_id, agent.name]));
