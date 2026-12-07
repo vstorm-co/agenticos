@@ -139,7 +139,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - The chat transcript uses the same content width as the composer. Inbox and Runs put approval decisions together below the request. Channel message cards start with the request header and decision controls. Open Details to read the formatted message and its destination.
-- Owners can open members’ account activity on the organization’s Security tab.
+- Owners can open the organization’s **Account activity** tab. Administrators with audit access can select a member to see their sign-ins, password changes and revocations since they joined.
 
 - Command search follows the role’s **Search → Settings** choice. The **Simple assistant** preset keeps personal settings pages out of search, and the account menu still opens them. Browser search omits desktop-only settings (#3783).
 
