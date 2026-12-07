@@ -850,6 +850,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "skills-arrange",
     permission: Perm.skillsView,
   },
+  // Only while housekeeping has skills or forks to review and the banner was not dismissed.
+  {
+    id: "skills-review-banner",
+    page: ROUTES.SKILLS,
+    target: "skills-review-banner",
+    permission: Perm.skillsEdit,
+    optional: true,
+  },
   {
     id: "skills-archived",
     page: ROUTES.SKILLS,

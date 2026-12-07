@@ -4029,7 +4029,9 @@
           "workflow": "Workflows {count}",
           "routine": "Routinen {count}",
           "watch": "Beobachtungen {count}",
-          "knowledge_base": "Wissensdatenbanken {count}"
+          "knowledge_base": "Wissensdatenbanken {count}",
+          "skill": "Skills {count}",
+          "skill_fork": "Skill-Forks {count}"
         },
         "open": "Öffnen",
         "unnamed": "Unbenannte Routine"
@@ -6833,6 +6835,10 @@
       "skills-archived": {
         "title": "Weggelegt, nicht gelöscht",
         "body": "Ein Skill, den niemand nutzt, lässt sich archivieren: Er behält alles, Agents laden ihn nicht mehr, und seine offenen Sitzungen und Prüfungen werden abgebrochen. Archiviert zeigt sie wieder, Wiederherstellen holt einen zurück."
+      },
+      "skills-review-banner": {
+        "title": "Einen Blick wert",
+        "body": "Aufräumen zählt die Skills, die lange kein Run geladen hat, Forks, die niemand liest, und lange archivierte Skills. Prüfen zeigt sie; nichts ändert sich, bis du handelst."
       }
     },
     "chooseLanguage": "Sprache",
@@ -8449,7 +8455,11 @@
       "viewFilterLabel": "Anzeigen",
       "viewFilterAll": "Alle",
       "viewFilterArchived": "Archiviert",
-      "noArchivedSkills": "Keine archivierten Skills"
+      "noArchivedSkills": "Keine archivierten Skills",
+      "viewFilterReview": "Zu prüfen",
+      "nothingToReview": "Nichts zu prüfen",
+      "nothingToReviewDescription": "Aufräumen schlägt Skills vor, die kein Run lädt, und Forks, die niemand liest. Gerade wartet nichts.",
+      "forkOf": "{fork} (Fork von {skill})"
     },
     "vault": {
       "accessTo": "Zugriff auf {name}",
@@ -10432,7 +10442,8 @@
       "usedBy": "{count, plural, =1 {1 aktiver Agent bindet ihn. Er behält die Bindung und überspringt diesen Skill:} other {# aktive Agents binden ihn. Sie behalten die Bindung und überspringen diesen Skill:}}",
       "hiddenAgents": "{count, plural, =1 {und 1 Agent, den Sie nicht sehen} other {und # Agents, die Sie nicht sehen}}",
       "cancels": "Das Archivieren bricht {sessions, plural, =0 {keine Verbesserungssitzung} =1 {1 Verbesserungssitzung} other {# Verbesserungssitzungen}} und {checks, plural, =0 {keine Prüfung} =1 {1 Prüfung} other {# Prüfungen}} ab, die gerade laufen.",
-      "impactFailed": "Was das Archivieren anhalten würde, ließ sich nicht lesen. Schließe dies und versuche es erneut."
+      "impactFailed": "Was das Archivieren anhalten würde, ließ sich nicht lesen. Schließe dies und versuche es erneut.",
+      "forkArchived": "Fork archiviert"
     }
   },
   "states": {
@@ -23161,7 +23172,9 @@
       "not_searched": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht durchsucht",
       "synced_more_than_searched": "Öfter synchronisiert als durchsucht",
       "syncs_change_nothing": "Syncs ändern nichts",
-      "no_real_run": "Kein echter Run seit {days, plural, one {# Tag} other {# Tagen}}"
+      "no_real_run": "Kein echter Run seit {days, plural, one {# Tag} other {# Tagen}}",
+      "not_loaded": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht geladen",
+      "fork_unused": "Fork seit {days, plural, one {# Tag} other {# Tagen}} ungenutzt"
     },
     "details": {
       "output_unread": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand die Ergebnisse geöffnet.",
@@ -23173,7 +23186,9 @@
       "not_searched": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand sie durchsucht, und ihre geplanten Syncs laufen weiter.",
       "synced_more_than_searched": "In 30 Tagen {syncs, plural, one {# Mal} other {# Mal}} synchronisiert und an {searchDays, plural, one {# Tag} other {# Tagen}} durchsucht. Wer {proposed, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {seltener}} synchronisiert, spart etwa {avoided, plural, one {# Sync} other {# Syncs}}.",
       "syncs_change_nothing": "{unchanged} von {syncs, plural, one {# Sync} other {# Syncs}} in 30 Tagen haben nichts geändert. Wer {proposed, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {seltener}} synchronisiert, spart etwa {avoided, plural, one {# Sync} other {# Syncs}}.",
-      "no_real_run": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihn niemand ausgeführt. Tests im Builder und Evals zählen nicht."
+      "no_real_run": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihn niemand ausgeführt. Tests im Builder und Evals zählen nicht.",
+      "not_loaded": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihn kein Run geladen, und kein Agent, der ihn bindet, lief in dieser Zeit. Tests im Builder und Evals zählen nicht.",
+      "fork_unused": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Run diesen Fork erhalten, und kein Agent liest ihn."
     },
     "saving": "Spart etwa {amount} im Monat",
     "spends": "Kostet etwa {amount} im Monat",
@@ -23192,7 +23207,8 @@
       "remindMonth": "In einem Monat",
       "pauseSync": "Geplante Syncs pausieren",
       "changeSchedule": "Zeitplan ändern",
-      "openToReview": "Zum Prüfen öffnen"
+      "openToReview": "Zum Prüfen öffnen",
+      "archiveFork": "Fork archivieren"
     },
     "keep": {
       "title": "Behalten",
@@ -23218,7 +23234,8 @@
       "title": "{name} löschen?",
       "routineDescription": "Die Routine und ihr Zeitplan werden gelöscht. Bisherige Ausführungen und ihre Ergebnisse bleiben im Verlauf. Gib zur Bestätigung ihren Namen ein.",
       "watchDescription": "Die Beobachtung endet endgültig und wird gelöscht. Was sie schon gefunden hat, bleibt bei den Funden. Gib zur Bestätigung ihren Namen ein.",
-      "confirm": "Löschen"
+      "confirm": "Löschen",
+      "skillDescription": "Der Skill wird mit seinen Versionen und Forks gelöscht. Kein Agent nutzt ihn. Seine Testfragen, falls vorhanden, bleiben als gewöhnliches Dataset unter Datasets. Gib zur Bestätigung seinen Namen ein."
     },
     "kb": {
       "scheduleTitle": "Ändern, wie oft {source} synchronisiert?",
@@ -23250,7 +23267,10 @@
       "agents": "{named, plural, =0 {{hidden, plural, one {Genutzt von # Agent, den du nicht sehen kannst} other {Genutzt von # Agents, die du nicht sehen kannst}}} other {Genutzt von {names}{hidden, plural, =0 {} one { und # Agent, den du nicht sehen kannst} other { und # Agents, die du nicht sehen kannst}}}}",
       "neverRun": "Seit {since} hat ihn niemand ausgeführt",
       "lastRun": "Zuletzt ausgeführt {when}",
-      "lastRunBy": "Zuletzt ausgeführt {when} von {name}"
+      "lastRunBy": "Zuletzt ausgeführt {when} von {name}",
+      "neverLoaded": "Seit {since} hat ihn kein Run geladen",
+      "lastLoaded": "Zuletzt geladen {when}",
+      "lastLoadedBy": "Zuletzt geladen {when} von {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",
@@ -23260,7 +23280,8 @@
       "dismiss": "Schließen",
       "hint": "Vorschläge kommen aus einem nächtlichen Blick darauf, was genutzt und gelesen wird. Nichts ändert sich, bis du handelst; Behalten oder Später erinnern blendet einen aus.",
       "hintDismiss": "Verstanden",
-      "agentsToReview": "{count, plural, one {# Agent} other {# Agents}} zu prüfen seit {since}"
+      "agentsToReview": "{count, plural, one {# Agent} other {# Agents}} zu prüfen seit {since}",
+      "skillsToReview": "{count, plural, one {# Skill oder Fork} other {# Skills und Forks}} zu prüfen seit {since}"
     }
   },
   "accountActivity": {

@@ -986,7 +986,8 @@
       "usedBy": "{count, plural, =1 {1 etkin agent onu bağlıyor. Bağlantıyı korur ve bu skill’i atlar:} other {# etkin agent onu bağlıyor. Bağlantıyı korurlar ve bu skill’i atlarlar:}}",
       "hiddenAgents": "{count, plural, =1 {ve göremediğiniz 1 agent} other {ve göremediğiniz # agent}}",
       "cancels": "Arşivlemek, sürmekte olan {sessions, plural, =0 {hiçbir iyileştirme oturumunu} =1 {1 iyileştirme oturumunu} other {# iyileştirme oturumunu}} ve {checks, plural, =0 {hiçbir denetimi} =1 {1 denetimi} other {# denetimi}} iptal eder.",
-      "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin."
+      "impactFailed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin.",
+      "forkArchived": "Fork arşivlendi"
     }
   },
   "workflows": {
@@ -4132,7 +4133,11 @@
       "viewFilterLabel": "Göster",
       "viewFilterAll": "Tümü",
       "viewFilterArchived": "Arşivlenenler",
-      "noArchivedSkills": "Arşivlenmiş skill yok"
+      "noArchivedSkills": "Arşivlenmiş skill yok",
+      "viewFilterReview": "İncelenecek",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDescription": "Temizlik, hiçbir run'ın yüklemediği skill'leri ve kimsenin okumadığı fork'ları önerir. Şu an bekleyen yok.",
+      "forkOf": "{fork} ({skill} fork'u)"
     },
     "vault": {
       "accessTo": "{name} erişimi",
@@ -8593,7 +8598,9 @@
           "workflow": "Workflow'lar {count}",
           "routine": "Rutinler {count}",
           "watch": "İzlemeler {count}",
-          "knowledge_base": "Bilgi tabanları {count}"
+          "knowledge_base": "Bilgi tabanları {count}",
+          "skill": "Skill'ler {count}",
+          "skill_fork": "Skill fork'ları {count}"
         },
         "open": "Aç",
         "unnamed": "Adsız rutin"
@@ -9711,6 +9718,10 @@
       "agents-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, uzun süredir kimsenin çalıştırmadığı agentları, hiç yayımlanmamış taslakları ve uzun süredir arşivde duran agentları sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "skills-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, uzun süredir hiçbir run'ın yüklemediği skill'leri, kimsenin okumadığı fork'ları ve uzun süredir arşivde duran skill'leri sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
       }
     }
   },
@@ -20769,7 +20780,9 @@
       "not_searched": "{days, plural, other {# gündür}} aranmadı",
       "synced_more_than_searched": "Arandığından sık eşitleniyor",
       "syncs_change_nothing": "Eşitlemeler hiçbir şey değiştirmiyor",
-      "no_real_run": "{days, plural, other {# gündür}} gerçek run yok"
+      "no_real_run": "{days, plural, other {# gündür}} gerçek run yok",
+      "not_loaded": "{days, plural, other {# gündür}} yüklenmedi",
+      "fork_unused": "Fork {days, plural, other {# gündür}} kullanılmıyor"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -20781,7 +20794,9 @@
       "not_searched": "{days, plural, other {# gündür}} kimse içinde arama yapmadı; zamanlanmış eşitlemeleri ise çalışmaya devam ediyor.",
       "synced_more_than_searched": "30 günde {syncs, plural, other {# kez}} eşitlendi ve {searchDays, plural, other {# gün}} arandı. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler.",
       "syncs_change_nothing": "30 gündeki {syncs, plural, other {# eşitlemenin}} {unchanged} tanesi hiçbir şey değiştirmedi. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler.",
-      "no_real_run": "{days, plural, other {# gündür}} kimse çalıştırmadı. Builder testleri ve evals sayılmaz."
+      "no_real_run": "{days, plural, other {# gündür}} kimse çalıştırmadı. Builder testleri ve evals sayılmaz.",
+      "not_loaded": "{days, plural, other {# gündür}} hiçbir run onu yüklemedi ve onu bağlayan hiçbir agent bu sürede çalışmadı. Builder testleri ve evals sayılmaz.",
+      "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -20800,7 +20815,8 @@
       "remindMonth": "Bir ay sonra",
       "pauseSync": "Zamanlanmış eşitlemeleri duraklat",
       "changeSchedule": "Zamanlamayı değiştir",
-      "openToReview": "İncelemek için aç"
+      "openToReview": "İncelemek için aç",
+      "archiveFork": "Fork'u arşivle"
     },
     "keep": {
       "title": "Sakla",
@@ -20826,7 +20842,8 @@
       "title": "{name} silinsin mi?",
       "routineDescription": "Rutin ve zamanlaması silinir. Geçmiş çalıştırmalar ve sonuçları geçmişte kalır. Onaylamak için adını yazın.",
       "watchDescription": "İzleme kalıcı olarak durur ve silinir. Şimdiye kadar bulduğu bulgularda kalır. Onaylamak için adını yazın.",
-      "confirm": "Sil"
+      "confirm": "Sil",
+      "skillDescription": "Skill, sürümleri ve fork'larıyla birlikte silinir. Hiçbir agent onu kullanmıyor. Test soruları varsa Datasets içinde sıradan bir dataset olarak kalır. Onaylamak için adını yazın."
     },
     "kb": {
       "scheduleTitle": "{source} kaynağının eşitleme sıklığı değiştirilsin mi?",
@@ -20858,7 +20875,10 @@
       "agents": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent tarafından kullanılıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # agent}} tarafından kullanılıyor}}",
       "neverRun": "{since} tarihinden beri kimse çalıştırmadı",
       "lastRun": "Son run {when}",
-      "lastRunBy": "Son run {when}, {name} tarafından"
+      "lastRunBy": "Son run {when}, {name} tarafından",
+      "neverLoaded": "{since} tarihinden beri hiçbir run onu yüklemedi",
+      "lastLoaded": "Son yükleme {when}",
+      "lastLoadedBy": "Son yükleme {when}, {name} tarafından"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
@@ -20868,7 +20888,8 @@
       "dismiss": "Kapat",
       "hint": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Siz bir şey yapana kadar hiçbir şey değişmez; Sakla veya Daha sonra hatırlat birini gizler.",
       "hintDismiss": "Anladım",
-      "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}"
+      "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}",
+      "skillsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# skill ve fork}}"
     }
   },
   "accountActivity": {

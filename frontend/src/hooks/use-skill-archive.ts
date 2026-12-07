@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
+import { archiveSkillFork } from "@/lib/skill-versions-api";
 import { getErrorMessage } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
 import type { Skill, SkillArchiveImpact } from "@/types/providers";
@@ -34,7 +35,10 @@ export function useSkillArchive() {
   const t = useTranslations("skills.archive");
   const tErrors = useTranslations("errors");
   const settle = (message: string) => async () => {
-    await queryClient.invalidateQueries({ queryKey: qk.skills.all() });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.skills.all() }),
+      queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
+    ]);
     toast.success(message);
   };
   const onError = (error: unknown) => toast.error(getErrorMessage(error, tErrors));
@@ -49,4 +53,23 @@ export function useSkillArchive() {
     onError,
   });
   return { archive, restore };
+}
+
+/** Archive one of a skill's forks; its skill and every housekeeping read are refreshed. */
+export function useSkillForkArchive() {
+  const queryClient = useQueryClient();
+  const t = useTranslations("skills.archive");
+  const tErrors = useTranslations("errors");
+  return useMutation({
+    mutationFn: ({ skillId, forkId }: { skillId: string; forkId: string }) =>
+      archiveSkillFork(skillId, forkId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.skills.all() }),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
+      ]);
+      toast.success(t("forkArchived"));
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error, tErrors)),
+  });
 }

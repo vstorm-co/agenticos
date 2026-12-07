@@ -79,7 +79,7 @@ export async function updateHousekeepingSettings(
 }
 
 export type HousekeepingResourceType =
-  "agent" | "workflow" | "routine" | "watch" | "knowledge_base";
+  "agent" | "workflow" | "routine" | "watch" | "knowledge_base" | "skill" | "skill_fork";
 export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";

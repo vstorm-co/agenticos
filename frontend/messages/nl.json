@@ -4043,7 +4043,9 @@
           "workflow": "Workflows {count}",
           "routine": "Routines {count}",
           "watch": "Bewakingen {count}",
-          "knowledge_base": "Kennisbanken {count}"
+          "knowledge_base": "Kennisbanken {count}",
+          "skill": "Skills {count}",
+          "skill_fork": "Skill-forks {count}"
         },
         "open": "Openen",
         "unnamed": "Naamloze routine"
@@ -6903,6 +6905,10 @@
       "skills-archived": {
         "title": "Opgeborgen, niet verwijderd",
         "body": "Een skill die niemand gebruikt, kun je archiveren: hij houdt alles, agents laden hem niet meer en zijn open sessies en controles worden geannuleerd. Gearchiveerd toont ze weer, en Herstellen haalt er een terug."
+      },
+      "skills-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de skills die lang geen run heeft geladen, forks die niemand leest en skills die al lang gearchiveerd zijn. Bekijken toont ze; er verandert niets tot jij iets doet."
       }
     },
     "chooseLanguage": "Taal",
@@ -9129,7 +9135,11 @@
       "viewFilterLabel": "Tonen",
       "viewFilterAll": "Alle",
       "viewFilterArchived": "Gearchiveerd",
-      "noArchivedSkills": "Geen gearchiveerde skills"
+      "noArchivedSkills": "Geen gearchiveerde skills",
+      "viewFilterReview": "Te bekijken",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDescription": "Opruimen stelt skills voor die geen run laadt en forks die niemand leest. Er wacht nu niets.",
+      "forkOf": "{fork} (fork van {skill})"
     },
     "vault": {
       "accessTo": "Toegang tot {name}",
@@ -10509,7 +10519,8 @@
       "usedBy": "{count, plural, =1 {1 actieve agent koppelt hem. Die houdt de koppeling en slaat deze skill over:} other {# actieve agents koppelen hem. Ze houden de koppeling en slaan deze skill over:}}",
       "hiddenAgents": "{count, plural, =1 {en 1 agent die je niet ziet} other {en # agents die je niet ziet}}",
       "cancels": "Archiveren annuleert {sessions, plural, =0 {geen verbetersessie} =1 {1 verbetersessie} other {# verbetersessies}} en {checks, plural, =0 {geen controle} =1 {1 controle} other {# controles}} die nu lopen.",
-      "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw."
+      "impactFailed": "Kon niet lezen wat archiveren zou stoppen. Sluit dit en probeer het opnieuw.",
+      "forkArchived": "Fork gearchiveerd"
     }
   },
   "states": {
@@ -23651,7 +23662,9 @@
       "not_searched": "Al {days, plural, one {# dag} other {# dagen}} niet doorzocht",
       "synced_more_than_searched": "Vaker gesynchroniseerd dan doorzocht",
       "syncs_change_nothing": "Synchronisaties veranderen niets",
-      "no_real_run": "Geen echte run in {days, plural, one {# dag} other {# dagen}}"
+      "no_real_run": "Geen echte run in {days, plural, one {# dag} other {# dagen}}",
+      "not_loaded": "Niet geladen in {days, plural, one {# dag} other {# dagen}}",
+      "fork_unused": "Fork ongebruikt in {days, plural, one {# dag} other {# dagen}}"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -23663,7 +23676,9 @@
       "not_searched": "Al {days, plural, one {# dag} other {# dagen}} heeft niemand de kennisbank doorzocht, en de geplande synchronisaties blijven lopen.",
       "synced_more_than_searched": "In 30 dagen {syncs, plural, one {# keer} other {# keer}} gesynchroniseerd en op {searchDays, plural, one {# dag} other {# dagen}} doorzocht. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}.",
       "syncs_change_nothing": "{unchanged} van {syncs, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen veranderden niets. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}.",
-      "no_real_run": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} gedraaid. Tests in de Builder en evals tellen niet mee."
+      "no_real_run": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} gedraaid. Tests in de Builder en evals tellen niet mee.",
+      "not_loaded": "Geen run heeft hem in {days, plural, one {# dag} other {# dagen}} geladen, en geen agent die hem bindt, draaide in die tijd. Tests in de Builder en evals tellen niet mee.",
+      "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -23682,7 +23697,8 @@
       "remindMonth": "Over een maand",
       "pauseSync": "Geplande synchronisaties pauzeren",
       "changeSchedule": "Schema wijzigen",
-      "openToReview": "Openen om te bekijken"
+      "openToReview": "Openen om te bekijken",
+      "archiveFork": "Fork archiveren"
     },
     "keep": {
       "title": "Behouden",
@@ -23708,7 +23724,8 @@
       "title": "{name} verwijderen?",
       "routineDescription": "De routine en haar planning worden verwijderd. Eerdere uitvoeringen en hun resultaten blijven in de geschiedenis. Typ de naam om te bevestigen.",
       "watchDescription": "De bewaking stopt voorgoed en wordt verwijderd. Wat ze al vond, blijft bij de bevindingen. Typ de naam om te bevestigen.",
-      "confirm": "Verwijderen"
+      "confirm": "Verwijderen",
+      "skillDescription": "De skill wordt verwijderd met zijn versies en forks. Geen agent gebruikt hem. Zijn testvragen, als hij die heeft, blijven in Datasets als een gewone dataset. Typ de naam om te bevestigen."
     },
     "kb": {
       "scheduleTitle": "Wijzigen hoe vaak {source} synchroniseert?",
@@ -23740,7 +23757,10 @@
       "agents": "{named, plural, =0 {{hidden, plural, one {Gebruikt door # agent die je niet kunt zien} other {Gebruikt door # agents die je niet kunt zien}}} other {Gebruikt door {names}{hidden, plural, =0 {} one { en # agent die je niet kunt zien} other { en # agents die je niet kunt zien}}}}",
       "neverRun": "Niemand heeft hem gedraaid sinds {since}",
       "lastRun": "Laatste run {when}",
-      "lastRunBy": "Laatste run {when} door {name}"
+      "lastRunBy": "Laatste run {when} door {name}",
+      "neverLoaded": "Geen run heeft hem geladen sinds {since}",
+      "lastLoaded": "Laatst geladen {when}",
+      "lastLoadedBy": "Laatst geladen {when} door {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
@@ -23750,7 +23770,8 @@
       "dismiss": "Sluiten",
       "hint": "Suggesties komen uit een nachtelijke blik op wat gebruikt en gelezen wordt. Er verandert niets tot jij iets doet; Behouden of Herinner me later verbergt er een.",
       "hintDismiss": "Begrepen",
-      "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}"
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}",
+      "skillsToReview": "{count, plural, one {# skill of fork} other {# skills en forks}} te bekijken sinds {since}"
     }
   },
   "accountActivity": {

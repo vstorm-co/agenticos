@@ -25,6 +25,7 @@ import { SkillChecks } from "@/components/skills/skill-checks";
 import { SkillPageHeader, type Merges } from "@/components/skills/skill-page-header";
 import { SkillTestQuestions } from "@/components/skills/skill-test-questions";
 import { SkillUsageCard } from "@/components/skills/skill-usage";
+import { UsageCard } from "@/components/housekeeping";
 import { ErrorState, LoadingState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
 import {
@@ -189,6 +190,7 @@ export function SkillDetails({ id }: { id: string }) {
             onShow={(next) => setShowParam(next === "all" ? null : next)}
           />
           <SkillTestQuestions skillId={id} canCreate={editable && can(Perm.datasetsEdit)} />
+          {skill.can_edit === true && <UsageCard resourceType="skill" resourceId={id} />}
           {can(Perm.runsView) && <SkillUsageCard skillId={id} />}
         </TabsContent>
         <TabsContent value="content">

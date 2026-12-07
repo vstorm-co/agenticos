@@ -203,6 +203,7 @@ export function useSkill(skillId: string | null) {
         invalidate(),
         // Taking the skill off its agents changes them as well.
         queryClient.invalidateQueries({ queryKey: qk.agents.all() }),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
       ]);
       toast.success(t("deleted"));
     },

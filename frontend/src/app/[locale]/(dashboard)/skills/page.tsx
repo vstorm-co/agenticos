@@ -16,6 +16,8 @@ import { SkillDetailDialog } from "@/components/skills/skill-detail-dialog";
 import { ArrangeMenu, parseArrangement } from "@/components/skills/arrange-menu";
 import { SkillGrid } from "@/components/skills/skill-grid";
 import { SkillSections } from "@/components/skills/skill-sections";
+import { SkillsReview } from "@/components/skills/skills-review";
+import { HousekeepingBanner } from "@/components/housekeeping";
 import { categoryLabel } from "@/components/skills/category-input";
 import { CatalogLoading } from "@/components/states/catalog-loading";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -83,6 +85,8 @@ function Chip({
   );
 }
 
+const SKILL_REVIEW_TYPES = ["skill", "skill_fork"] as const;
+
 export default function SkillsPage() {
   const [selectedSkill, skillView] = useUrlOverlay("skill");
   const t = useTranslations("pages.skills");
@@ -100,10 +104,12 @@ export default function SkillsPage() {
   const [groupId, setGroupId] = useUrlState("group");
   const [arrangeParam, setArrangeParam] = useUrlState("arrange");
   // Archived skills are a flat list of their own: the sections arrange the ones in use.
+  // What housekeeping suggests reviewing is read from its suggestions instead.
   const [viewParam, setViewParam] = useUrlState("view");
   const showArchived = viewParam === "archived";
+  const reviewing = viewParam === "review";
   const arrange = parseArrangement(arrangeParam);
-  const arranged = arrange !== "none" && !showArchived;
+  const arranged = arrange !== "none" && !showArchived && !reviewing;
   const flat = useSkills({
     search,
     categories: selectedCategories,
@@ -112,7 +118,7 @@ export default function SkillsPage() {
     limit: PAGE_SIZE,
     groupId,
     archived: showArchived,
-    enabled: !arranged,
+    enabled: !arranged && !reviewing,
   });
   const sectioned = useSkillSections({
     arrange: arranged ? arrange : "agent",
@@ -214,7 +220,7 @@ export default function SkillsPage() {
           selectedCategories.length +
           Number(groupId !== null) +
           Number(sort !== "name") +
-          Number(showArchived)
+          Number(showArchived || reviewing)
         }
         desktopInline={{
           active: Number(arrange !== "none"),
@@ -298,9 +304,9 @@ export default function SkillsPage() {
               }}
             />
             <Select
-              value={showArchived ? "archived" : "all"}
+              value={reviewing ? "review" : showArchived ? "archived" : "all"}
               onValueChange={(next) => {
-                setViewParam(next === "archived" ? next : null);
+                setViewParam(next === "all" ? null : next);
                 setPage(0);
               }}
             >
@@ -314,6 +320,7 @@ export default function SkillsPage() {
               <SelectContent>
                 <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
                 <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
+                <SelectItem value="review">{t("viewFilterReview")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -351,6 +358,15 @@ export default function SkillsPage() {
           list is a thing to browse. Absent entirely when nothing is waiting. */}
       <ProposedChanges canEdit={canCreate} />
 
+      <HousekeepingBanner
+        list="skills"
+        resourceTypes={SKILL_REVIEW_TYPES}
+        onReview={() => {
+          setViewParam("review");
+          setPage(0);
+        }}
+      />
+
       <ListCard
         layout="grid"
         fill
@@ -359,11 +375,13 @@ export default function SkillsPage() {
         title={t("skills")}
         // The count is a claim about the organization, and a failed request has
         // made none - so an error draws the skeleton, not "0 skills".
-        counted={isBusy || error ? null : t("skillCount", { count: total })}
+        counted={isBusy || error || reviewing ? null : t("skillCount", { count: total })}
         controls={controls}
       >
         <div className="space-y-4">
-          {isBusy ? (
+          {reviewing ? (
+            <SkillsReview search={search} onOpen={skillView.open} />
+          ) : isBusy ? (
             <CatalogLoading kind="document" />
           ) : error ? (
             // Not the empty state: "no skills yet" and "the request failed" are
