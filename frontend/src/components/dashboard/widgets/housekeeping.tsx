@@ -103,11 +103,7 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
       : [{ key: "open", label: t("open"), href: resourceHref(finding) }];
 
   return (
-    <div
-      className="h-full"
-      data-tour="dashboard-housekeeping"
-      data-widget-empty={empty || undefined}
-    >
+    <div className="h-full" data-widget-empty={empty || undefined}>
       <WidgetFrame title={title} hint={hint} options={options}>
         {summary.isLoading ? (
           <WidgetSkeleton />
