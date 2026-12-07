@@ -46,10 +46,10 @@ export function YourConnections() {
   if (personal.length === 0 && bindings.length === 0) return null;
 
   return (
-    <div data-tour="chat-your-connections">
+    <div className="grid gap-4 border-t pt-3 empty:hidden" data-tour="chat-your-connections">
       {bindings.length > 0 && <NativePersonalConnections bindings={bindings} />}
       {personal.length > 0 && (
-        <div className="border-foreground/10 mt-4 border-t pt-4">
+        <div>
           <p className="text-muted-foreground mb-3 text-xs leading-relaxed">{t("yourAccounts")}</p>
           <ul className="space-y-1">
             {personal.map((ref) => {

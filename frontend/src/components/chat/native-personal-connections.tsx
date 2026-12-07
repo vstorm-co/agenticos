@@ -60,7 +60,7 @@ export function NativePersonalConnections({ bindings }: { bindings: CapabilityBi
   if (products.length === 0)
     return catalogError ? <ErrorState description={getErrorMessage(catalogError, errors)} /> : null;
   return (
-    <div className="border-foreground/10 mt-4 space-y-3 border-t pt-4">
+    <div className="space-y-3">
       <p className="text-muted-foreground text-xs">{t("nativeAccounts")}</p>
       {catalogError && <ErrorState description={getErrorMessage(catalogError, errors)} />}
       {error && <ErrorState description={getErrorMessage(error, errors)} />}

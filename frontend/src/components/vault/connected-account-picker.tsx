@@ -33,10 +33,10 @@ export function ConnectedAccountPicker({
       onClose={onClose}
     >
       {allowOrganization && (
-        <fieldset className="bg-muted mb-4 flex max-w-md rounded-lg p-1">
+        <fieldset className="bg-muted mx-auto mb-4 grid w-full max-w-md grid-cols-2 rounded-lg p-1">
           <legend className="sr-only">{t("accountOwner")}</legend>
           {(["personal", "organization"] as const).map((value) => (
-            <label key={value} className="flex-1 cursor-pointer">
+            <label key={value} className="min-w-0 cursor-pointer">
               <input
                 type="radio"
                 className="peer sr-only"
@@ -44,7 +44,7 @@ export function ConnectedAccountPicker({
                 checked={owner === value}
                 onChange={() => setOwner(value)}
               />
-              <span className="peer-checked:bg-background peer-focus-visible:outline-foreground/60 touch:min-h-11 flex items-center justify-center rounded-xl px-3 py-2 text-center text-sm peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+              <span className="peer-checked:bg-background peer-focus-visible:outline-foreground/60 touch:min-h-11 flex h-full items-center justify-center rounded-xl px-2 py-2 text-center text-sm wrap-anywhere peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 sm:px-3">
                 {t(`picker.${value}`)}
               </span>
             </label>

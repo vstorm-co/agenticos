@@ -288,28 +288,28 @@ describe("McpServerList", () => {
     });
     render(<McpServerList canManageOrganization includeBuiltIn />, { wrapper });
 
-    await screen.findByRole("group", { name: "External 42", exact: true });
+    await screen.findByRole("group", { name: "External 42" });
     expect(screen.getAllByRole("group")).toHaveLength(48);
     expect(screen.getByRole("group", { name: "Google" })).toBeVisible();
-    expect(screen.queryByRole("group", { name: "External 43", exact: true })).toBeNull();
+    expect(screen.queryByRole("group", { name: "External 43" })).toBeNull();
     expect(listCalls().at(-1)).toContain("&skip=0&limit=43");
     expect(screen.getByText("1 / 3")).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => expect(listCalls().at(-1)).toContain("&skip=43&limit=48"));
-    expect(screen.queryByRole("group", { name: "External 42", exact: true })).toBeNull();
+    expect(screen.queryByRole("group", { name: "External 42" })).toBeNull();
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
     releaseSecondPage.resolve();
-    await screen.findByRole("group", { name: "External 43", exact: true });
+    await screen.findByRole("group", { name: "External 43" });
     expect(screen.getAllByRole("group")).toHaveLength(48);
     expect(screen.queryByRole("group", { name: "Google" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "External 42", exact: true })).toBeNull();
+    expect(screen.queryByRole("group", { name: "External 42" })).toBeNull();
     expect(listCalls().at(-1)).toContain("&skip=43&limit=48");
 
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
-    await screen.findByRole("group", { name: "External 91", exact: true });
+    await screen.findByRole("group", { name: "External 91" });
     expect(screen.getAllByRole("group")).toHaveLength(6);
-    expect(screen.getByRole("group", { name: "External 96", exact: true })).toBeVisible();
+    expect(screen.getByRole("group", { name: "External 96" })).toBeVisible();
     expect(listCalls().at(-1)).toContain("&skip=91&limit=48");
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   });
