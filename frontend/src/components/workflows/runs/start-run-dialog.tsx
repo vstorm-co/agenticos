@@ -239,7 +239,7 @@ export function StartRunDialog({
             <div className="space-y-3">
               {fields.map((field) => (
                 <RunField
-                  key={field.name}
+                  key={`${mode}:${entry?.id ?? ""}:${field.name}`}
                   field={field}
                   value={values[field.name]}
                   problem={problems[field.name]}

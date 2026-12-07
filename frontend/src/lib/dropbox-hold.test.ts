@@ -101,7 +101,7 @@ describe("saving the held grant", () => {
       visibility: "org",
       hold: HOLD,
     });
-    expect(clears(response)).toBe(true);
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 
   it("keeps the cookie when the backend refuses, so the name can be fixed", async () => {

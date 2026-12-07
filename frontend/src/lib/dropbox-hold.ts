@@ -20,11 +20,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function clearHeld(response: NextResponse): NextResponse {
-  response.cookies.set(DROPBOX_HELD_COOKIE, "", { path: DROPBOX_HELD_PATH, maxAge: 0 });
-  return response;
-}
-
 function forward(request: NextRequest, payload: unknown, target: string = request.url) {
   const headers = new Headers(request.headers);
   headers.set("content-type", "application/json");
@@ -32,10 +27,6 @@ function forward(request: NextRequest, payload: unknown, target: string = reques
   return platformProxy().POST(
     new NextRequest(target, { method: "POST", headers, body: JSON.stringify(payload) }),
   );
-}
-
-function rewrap(upstream: Response): NextResponse {
-  return new NextResponse(upstream.body, { status: upstream.status, headers: upstream.headers });
 }
 
 /** What was typed before authorizing; 404 without asking the backend when no grant is held. */
@@ -50,9 +41,9 @@ export async function readDropboxHold(request: NextRequest): Promise<Response> {
 /**
  * Save the held grant as a credential named and shared as the body says.
  *
- * The reference comes from the cookie and overrides anything the body carries. It is
- * forgotten once the credential exists, and kept after a refusal so the name can be
- * fixed and the save tried again.
+ * The reference comes from the cookie and overrides anything the body carries.
+ * The backend consumes the grant on save. Let the cookie expire so a delayed
+ * response cannot clear a new grant opened in another tab.
  */
 export async function saveDropboxHold(request: NextRequest): Promise<Response> {
   let body: unknown;
@@ -70,8 +61,7 @@ export async function saveDropboxHold(request: NextRequest): Promise<Response> {
       { status: 400 },
     );
   }
-  const upstream = rewrap(await forward(request, { ...body, hold }));
-  return upstream.ok ? clearHeld(upstream) : upstream;
+  return forward(request, { ...body, hold });
 }
 
 /** Ask the backend to revoke the grant the dialog displayed. */

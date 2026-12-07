@@ -383,6 +383,18 @@ describe("StartRunDialog with declared fields", () => {
     },
   ];
 
+  it("clears the native file selection when switching run mode", async () => {
+    mount({ testFields: FILE_FIELDS, liveFields: FILE_FIELDS, uploads: true });
+    const contract = screen.getByLabelText<HTMLInputElement>("Contract");
+    await userEvent.upload(contract, new File(["%PDF"], "c.pdf", { type: "application/pdf" }));
+    expect(contract.files).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Run" }));
+    await userEvent.click(screen.getByRole("option", { name: "Published version" }));
+
+    expect(screen.getByLabelText<HTMLInputElement>("Contract").files).toHaveLength(0);
+  });
+
   it("takes the files a run starts with, a required one asked for", async () => {
     const onStart = mount({ testFields: FILE_FIELDS, uploads: true });
     const contract = screen.getByLabelText("Contract");

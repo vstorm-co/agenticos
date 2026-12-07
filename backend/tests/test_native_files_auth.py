@@ -129,6 +129,24 @@ async def test_pdf_reading_and_parse_failure_are_explicit():
         files.file_text(b"invalid", "application/pdf", word=False)
 
 
+@pytest.mark.parametrize("pages", [100, 101])
+async def test_pdf_reports_truncation_at_the_page_limit(pages: int):
+    import pymupdf
+
+    with pymupdf.open() as document:
+        for index in range(pages):
+            page = document.new_page()
+            if index >= 99:
+                page.insert_text((30, 30), f"Page {index + 1}")
+        data = document.tobytes()
+
+    result = files.file_text(data, "application/pdf", word=False)
+    assert result["truncated"] is (pages > 100)
+    assert isinstance(result["text"], str)
+    assert "Page 100" in result["text"]
+    assert "Page 101" not in result["text"]
+
+
 async def test_multipart_upload_contains_metadata_and_content_without_json_reencoding(transport):
     seen = []
 

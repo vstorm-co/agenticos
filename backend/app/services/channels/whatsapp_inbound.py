@@ -47,12 +47,14 @@ from app.services.channels.base import (
     IncomingMessage,
     IncomingPress,
     OutgoingMessage,
+    is_run_control,
     read_feedback,
 )
 from app.services.channels.dedupe import claim_delivery, claim_press, release_press
 from app.services.channels.feedback import ChannelFeedback
 from app.services.channels.formatting import WAITS_FOR_A_PERSON
 from app.services.channels.handback import NOTICES, for_the_run
+from app.services.channels.ingress import queue_message
 from app.services.channels.next_steps import ChannelNextSteps, incoming_for_run, read_next
 from app.services.channels.prompts import ChannelPrompts
 from app.services.channels.router import ChannelMessageRouter, chat_lock
@@ -243,10 +245,25 @@ class WhatsAppInbound:
                 sent_at=latest[bsuid],
             )
         for group in group_by_customer(parsed.messages):
-            chat_id = group[0].bsuid
+            delivery: list[WhatsAppMessage] = []
+            for message in group:
+                if message.reply_id is None and is_run_control(message.text):
+                    # Controls use the shared system queue and can interrupt a running turn.
+                    await queue_message(
+                        self.db,
+                        bot,
+                        to_incoming(
+                            message, bot_id=str(bot.id), organization_id=bot.organization_id
+                        ),
+                    )
+                else:
+                    delivery.append(message)
+            if not delivery:
+                continue
+            chat_id = delivery[0].bsuid
             recipient = hashlib.sha256(f"{bot.id}:{chat_id}".encode()).hexdigest()
             batch = hashlib.sha256(
-                "\n".join(message.wamid for message in group).encode()
+                "\n".join(message.wamid for message in delivery).encode()
             ).hexdigest()
             await enqueue(
                 self.db,
@@ -256,7 +273,7 @@ class WhatsAppInbound:
                     bot_id=bot.id,
                     authorization_generation=bot.authorization_generation,
                     chat_id=chat_id,
-                    messages_json=TypeAdapter(list[WhatsAppMessage]).dump_json(group).decode(),
+                    messages_json=TypeAdapter(list[WhatsAppMessage]).dump_json(delivery).decode(),
                 ),
                 organization_id=bot.organization_id,
                 concurrency_key=f"whatsapp:{recipient}",

@@ -158,6 +158,30 @@ async def test_each_customer_is_recorded_once_with_their_latest_time():
     )
 
 
+async def test_run_controls_are_admitted_separately_from_customer_deliveries():
+    parsed = _batch(
+        ("wamid.1", "US.111", 300, "First message"),
+        ("wamid.2", "US.111", 200, "/stop"),
+        ("wamid.3", "US.111", 100, "Next message"),
+        ("wamid.4", "US.222", 100, "/status"),
+    )
+    bot, db = _bot(), MagicMock()
+    with (
+        patch(f"{MODULE}.whatsapp_customer_repo.record_inbound", AsyncMock()) as record,
+        patch(f"{MODULE}.enqueue", new_callable=AsyncMock) as spawn,
+        patch(f"{MODULE}.queue_message", new_callable=AsyncMock) as queue_control,
+    ):
+        await WhatsAppInbound(db).receive(bot, parsed)
+
+    assert record.await_count == 2
+    assert [call.args[2].text for call in queue_control.await_args_list] == ["/stop", "/status"]
+    assert all(call.args[:2] == (db, bot) for call in queue_control.await_args_list)
+    assert spawn.await_count == 1
+    job = spawn.await_args.args[2]
+    messages = TypeAdapter(list[WhatsAppMessage]).validate_json(job.messages_json)
+    assert [message.wamid for message in messages] == ["wamid.1", "wamid.3"]
+
+
 async def test_customers_are_recorded_in_bsuid_order_whatever_order_they_wrote():
     parsed = _batch(("wamid.1", "US.222", 300, "a"), ("wamid.2", "US.111", 200, "b"))
     record, _, _, _ = await _receive(parsed)

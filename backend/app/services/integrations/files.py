@@ -69,6 +69,7 @@ def word_bytes(body: dict[str, JsonValue] | None) -> bytes:
 
 
 def file_text(content: bytes, content_type: str, *, word: bool) -> dict[str, JsonValue]:
+    pages_truncated = False
     if word or "wordprocessingml" in content_type:
         try:
             with ZipFile(io.BytesIO(content)) as archive:
@@ -96,6 +97,7 @@ def file_text(content: bytes, content_type: str, *, word: bool) -> dict[str, Jso
 
         try:
             with pymupdf.open(stream=content, filetype="pdf") as document:
+                pages_truncated = len(document) > 100
                 text = "\n".join(
                     document[index].get_text() for index in range(min(len(document), 100))
                 )
@@ -107,4 +109,8 @@ def file_text(content: bytes, content_type: str, *, word: bool) -> dict[str, Jso
         raise ExternalServiceError(
             message="This file format cannot be read as text; use its product's document tools"
         )
-    return {"text": text[:100_000], "truncated": len(text) > 100_000, "content_type": content_type}
+    return {
+        "text": text[:100_000],
+        "truncated": pages_truncated or len(text) > 100_000,
+        "content_type": content_type,
+    }
