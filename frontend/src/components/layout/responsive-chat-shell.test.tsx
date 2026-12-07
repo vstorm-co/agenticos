@@ -106,14 +106,12 @@ it("disconnects the observer and leaves other pages' navigation alone", () => {
   view.unmount();
   expect(disconnect).toHaveBeenCalled();
 });
-it("starts the chat's navigation as icons below a wide desktop, and only on the chat", () => {
+it("starts the chat's navigation as icons at every width, and only on the chat", () => {
   mount();
-  expect(screen.getByTestId("rail")).toHaveTextContent("false");
-  narrow(1439);
+  expect(screen.getByTestId("rail")).toHaveTextContent("true");
+  narrow(2560);
   expect(screen.getByTestId("rail")).toHaveTextContent("true");
   expect(screen.getByRole("status")).toHaveTextContent("[false,false]");
-  narrow(1440);
-  expect(screen.getByTestId("rail")).toHaveTextContent("false");
 });
 it("leaves other pages' navigation as it was in a laptop window", () => {
   pathname = "/en/agents";

@@ -38,7 +38,7 @@ Collapsed to its icon rail, the navigation keeps the bell, settings and your ava
 
 The /chat conversation list starts folded to its rail, with its expand control, New chat and search at the top. Expanding it is remembered for your account in this browser until you fold it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
 
-In a window narrower than 1440 pixels, /chat also starts the application navigation as icons, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
+/chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 
 Workspace stays disabled until the conversation has a message; opening it never creates an empty conversation. The folder button then opens or closes the panel, restoring its last tab. In a chat with Desktop available, clicking a Computer use screenshot opens that Desktop panel.
 
@@ -170,7 +170,7 @@ Secondary buttons and toolbar filters share a more visible filled surface, full-
 
 Personal settings uses horizontal tabs on desktop and a section menu on phones. Explanatory copy opens from information buttons; requirements, validation errors and destructive-action warnings stay visible. Account holds password changes and active sessions.
 
-Conversation titles lead the chat list, with agent names and activity below. Search, filters and the board share its header; a new chat starts from **New chat** in the navigation. A row's actions show over its end while it is pointed at or focused, so its title has the full width otherwise. Header filters open below their button; collapsed-rail filters open beside it. The main chat welcome shows the active agent and greeting.
+Conversation titles lead the chat list, with agent names and activity below. Search, filters, the board and New chat share its header. A row's actions show over its end while it is pointed at or focused, so its title has the full width otherwise. Header filters open below their button; collapsed-rail filters open beside it. The main chat welcome shows the active agent and greeting.
 
 When the conversation list has spare height, it opens older date groups until the space is filled. Project groups follow the same saved manual choices: a group you collapse stays collapsed until you reopen it, including when its active conversation changes.
 

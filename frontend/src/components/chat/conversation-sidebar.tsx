@@ -1375,6 +1375,18 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           <SquareKanban />
         </Link>
       </IconButton>
+      {!column && (
+        <IconButton
+          size="icon"
+          data-tour="chat-start"
+          aria-label={ts("newChat")}
+          title={ts("newChat")}
+          onClick={() => startNewChat()}
+          className={HEADER_ICON}
+        >
+          <SquarePen />
+        </IconButton>
+      )}
       {column && sharedState.failed && (
         <IconButton
           size="icon"

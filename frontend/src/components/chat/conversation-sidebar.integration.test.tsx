@@ -917,11 +917,14 @@ describe("the collapsed rail", () => {
 });
 
 describe("the icons over the list", () => {
-  it("leaves a new chat to the navigation's New chat, beside it on every desk", async () => {
+  it("starts a chat from the pen, with no menu under it", async () => {
     mount();
     await screen.findAllByText("Quarterly numbers");
 
-    expect(within(list()).queryByRole("button", { name: "New chat" })).toBeNull();
+    await userEvent.click(within(list()).getByRole("button", { name: "New chat" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("searches the server from a window, and opens the pick", async () => {

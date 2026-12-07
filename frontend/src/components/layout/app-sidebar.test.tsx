@@ -609,7 +609,7 @@ describe("navigationCollapsed", () => {
     expect(navigationCollapsed({ ...base, automatic: true, chatExpanded: true })).toBe(true);
   });
 
-  it("follows the stored preference away from the chat's laptop default", () => {
+  it("follows the stored preference away from the chat", () => {
     expect(navigationCollapsed(base)).toBe(false);
     expect(navigationCollapsed({ ...base, stored: true })).toBe(true);
   });
