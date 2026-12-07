@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { ChevronRight, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { PresenceRing } from "@/components/agents/presence-ring";
+import { PresenceBadge } from "@/components/agents/presence-badge";
 import { Button, IconButton, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import type { AvatarMood } from "@/components/ui/avatar-face";
@@ -25,9 +25,8 @@ import { PresenceNeeds } from "./presence-needs";
 const OPEN_DELAY_MS = 350;
 const CLOSE_DELAY_MS = 150;
 
+/** The face's expression; a thinking, working or waiting agent keeps a calm one, the dot says it. */
 const MOOD: Partial<Record<PresenceState, AvatarMood>> = {
-  working: "working",
-  waiting: "waiting",
   stopped: "stopped",
   done: "done",
 };
@@ -137,7 +136,7 @@ function usePresenceItems(currentConversationId: string | null): AgentPresence[]
 }
 
 /**
- * The Agents section on the collapsed rail: each agent's face in the ring the
+ * The Agents section on the collapsed rail: each agent's face with the dot the
  * list draws, the click its row has, and its name and status on hover.
  */
 export function AgentPresenceRail({
@@ -175,7 +174,7 @@ export function AgentPresenceRail({
                   }}
                   className="hover:bg-foreground/5 flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                 >
-                  <PresenceRing state={agent.state} label={t(`state.${agent.state}`)}>
+                  <PresenceBadge state={agent.state} label={t(`state.${agent.state}`)}>
                     <AgentAvatar
                       agentId={agent.agent_id}
                       slug={agent.slug}
@@ -183,10 +182,9 @@ export function AgentPresenceRail({
                       colorSlot={agent.avatar_color}
                       size="sm"
                       className="size-7"
-                      thinking={agent.state === "thinking"}
                       mood={MOOD[agent.state]}
                     />
-                  </PresenceRing>
+                  </PresenceBadge>
                 </button>
               </IconTooltip>
             </li>
@@ -313,7 +311,7 @@ function AgentRow({
               screen ? "pr-28" : "pr-24",
             )}
           >
-            <PresenceRing state={agent.state} label={t(`state.${agent.state}`)}>
+            <PresenceBadge state={agent.state} label={t(`state.${agent.state}`)}>
               <AgentAvatar
                 agentId={agent.agent_id}
                 slug={agent.slug}
@@ -321,10 +319,9 @@ function AgentRow({
                 colorSlot={agent.avatar_color}
                 size="sm"
                 className="size-7"
-                thinking={agent.state === "thinking"}
                 mood={MOOD[agent.state]}
               />
-            </PresenceRing>
+            </PresenceBadge>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1 text-sm">
                 <span className="truncate">{agent.name}</span>
@@ -348,6 +345,13 @@ function AgentRow({
                   )}
                 >
                   {via ? t("statusVia", { status, via }) : status}
+                  {agent.state === "thinking" && (
+                    <span className="typing-dots ml-1 py-0! align-middle" aria-hidden>
+                      <i className="size-1!" />
+                      <i className="size-1!" />
+                      <i className="size-1!" />
+                    </span>
+                  )}
                 </span>
               )}
             </span>

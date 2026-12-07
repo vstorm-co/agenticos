@@ -982,10 +982,11 @@ function ConversationList({
           }
         }}
       >
-        {/* Who works for the reader, above what they talked about: the active
-            list only, since an agent waiting on you is not archive or a filter
-            match. */}
-        {onStartWith && !isArchivedView && !isFiltered && (
+        {/* Who works for the reader, above what they talked about: the active,
+            grouped list only - an agent waiting on you is not archive or a
+            filter match, and a reader who wants one plain list of chats asked
+            for no sections above it. */}
+        {onStartWith && !isArchivedView && !isFiltered && !flat && (
           <AgentPresenceSection
             currentConversationId={currentConversationId}
             onOpenConversation={handleSelect}
@@ -1531,6 +1532,7 @@ function CollapsedSidebar({
   onStartWith,
   view,
   isFiltered,
+  flat = false,
   toolbar,
   onExpand,
   className,
@@ -1545,6 +1547,7 @@ function CollapsedSidebar({
   | "onStartWith"
   | "view"
   | "isFiltered"
+  | "flat"
 > & {
   toolbar: ReactNode;
   onExpand: () => void;
@@ -1583,7 +1586,7 @@ function CollapsedSidebar({
         }}
       >
         {/* The same Agents section the open list leads with, as faces. */}
-        {onStartWith && view !== "archived" && !isFiltered && (
+        {onStartWith && view !== "archived" && !isFiltered && !flat && (
           <AgentPresenceRail
             currentConversationId={currentConversationId}
             onOpenConversation={onSelect}

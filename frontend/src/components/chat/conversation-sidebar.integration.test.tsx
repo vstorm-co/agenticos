@@ -521,6 +521,38 @@ describe("what the sidebar says about the list", () => {
     expect(within(list()).queryByText("214 conversations")).toBeNull();
   });
 
+  it("leads with the agents only while chats are grouped by project", async () => {
+    const serveList = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path === "/agents/presence"
+        ? {
+            items: [
+              {
+                agent_id: "a-1",
+                name: "Analyst",
+                slug: "analyst",
+                has_avatar: false,
+                avatar_color: null,
+                pinned: true,
+                state: "idle",
+                runs: [],
+              },
+            ],
+            total: 1,
+          }
+        : serveList(path, options),
+    );
+    const grouped = mount();
+    expect(await within(list()).findByRole("heading", { name: "Agents" })).toBeVisible();
+    grouped.unmount();
+
+    useAuthStore.setState({ user: { id: "reader" } as User });
+    useChatListPreferencesStore.setState({ groupedByUser: { reader: false } });
+    mount();
+    await screen.findAllByText("Quarterly numbers");
+    expect(within(list()).queryByRole("heading", { name: "Agents" })).toBeNull();
+  });
+
   it("files the threads started in a project under it, above the days", async () => {
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
       if (path.includes("/messages")) return { items: [], total: 0 };
