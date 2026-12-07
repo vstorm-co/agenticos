@@ -11,6 +11,7 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from pydantic import ValidationError
 
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
@@ -28,6 +29,7 @@ from app.services.ingestion_config import (
     LiteParseOutputFormat,
     LlamaParseTier,
     PdfParserName,
+    PyMuPDFOutputFormat,
     chosen_embedding,
     deployment_defaults,
     parse_override,
@@ -184,6 +186,13 @@ class TestWhatAnOverrideChanges:
         assert merged.chunking_strategy is ChunkingStrategy.RECURSIVE
         assert base.pdf_parser is PdfParserName.PYMUPDF
 
+    def test_the_structured_strategy_is_a_strategy_and_reaches_the_pipeline(self) -> None:
+        config = IngestionConfig(chunking_strategy=ChunkingStrategy.STRUCTURED)
+
+        assert IngestionConfig.model_validate(config.model_dump(mode="json")) == config
+        assert ChunkingStrategy("structured") is ChunkingStrategy.STRUCTURED
+        assert rag_settings_for(config).chunking_strategy == "structured"
+
     def test_the_image_group_merges_field_by_field(self) -> None:
         """Overriding the prompt must not silently drop the chosen profile."""
         profile_id = uuid.uuid4()
@@ -294,6 +303,85 @@ class TestWhatTheDeploymentSeedsANewCollectionWith:
         assert seeded.liteparse_output_format is LiteParseOutputFormat.MARKDOWN
         assert seeded.auto_ocr is True
         assert seeded.max_pages == 1000
+
+    def test_pymupdf_defaults_to_markdown_so_its_tables_come_out_as_tables(self) -> None:
+        assert deployment_defaults().pymupdf_output_format is PyMuPDFOutputFormat.MARKDOWN
+        assert IngestionConfig().pymupdf_output_format is PyMuPDFOutputFormat.MARKDOWN
+
+    def test_a_stored_configuration_with_no_such_key_reads_markdown(self) -> None:
+        """Collections saved before the setting existed hold JSONB without it."""
+        stored = IngestionConfig().model_dump(mode="json", exclude={"pymupdf_output_format"})
+
+        assert IngestionConfig.model_validate(stored).pymupdf_output_format == "markdown"
+
+    def test_the_format_survives_a_dump_and_a_load(self) -> None:
+        config = IngestionConfig(pymupdf_output_format=PyMuPDFOutputFormat.TEXT)
+
+        restored = IngestionConfig.model_validate(config.model_dump(mode="json"))
+
+        assert restored.pymupdf_output_format is PyMuPDFOutputFormat.TEXT
+
+    def test_an_override_can_choose_plain_text_and_inherits_otherwise(self) -> None:
+        base = IngestionConfig()
+
+        assert (
+            IngestionOverride(pymupdf_output_format=PyMuPDFOutputFormat.TEXT)
+            .applied_to(base)
+            .pymupdf_output_format
+            == "text"
+        )
+        assert IngestionOverride(chunk_size=300).applied_to(base).pymupdf_output_format == (
+            "markdown"
+        )
+        assert not IngestionOverride(pymupdf_output_format=PyMuPDFOutputFormat.TEXT).is_empty
+
+    def test_an_override_off_the_form_names_the_format(self) -> None:
+        override = parse_override('{"pymupdf_output_format": "text"}')
+
+        assert override is not None
+        assert override.pymupdf_output_format is PyMuPDFOutputFormat.TEXT
+
+    def test_the_format_reaches_the_parser_settings(self) -> None:
+        settings = rag_settings_for(IngestionConfig(pymupdf_output_format="text"))
+
+        assert settings.pdf_parser.pymupdf_output_format == "text"
+        assert rag_settings_for(IngestionConfig()).pdf_parser.pymupdf_output_format == "markdown"
+
+    def test_the_minimum_picture_size_defaults_to_half_a_percent(self) -> None:
+        assert IngestionConfig().image_description.min_image_area_percent == 0.5
+        assert rag_settings_for(IngestionConfig()).min_image_area_percent == 0.5
+
+    @pytest.mark.parametrize("value", [-0.1, 100.1])
+    def test_the_minimum_picture_size_is_a_percentage(self, value: float) -> None:
+        with pytest.raises(ValidationError):
+            ImageDescription(min_image_area_percent=value)
+
+    @pytest.mark.parametrize("value", [0, 100])
+    def test_the_bounds_are_allowed(self, value: float) -> None:
+        assert ImageDescription(min_image_area_percent=value).min_image_area_percent == value
+
+    def test_an_upload_can_change_the_minimum_and_otherwise_inherits_it(self) -> None:
+        base = IngestionConfig(image_description=ImageDescription(min_image_area_percent=3))
+
+        changed = IngestionOverride(
+            image_description=ImageDescriptionOverride(min_image_area_percent=0)
+        ).applied_to(base)
+
+        assert changed.image_description.min_image_area_percent == 0
+        assert (
+            IngestionOverride(image_description=ImageDescriptionOverride(prompt="x"))
+            .applied_to(base)
+            .image_description.min_image_area_percent
+            == 3
+        )
+        assert rag_settings_for(changed).min_image_area_percent == 0
+
+    def test_an_override_off_the_form_names_the_minimum(self) -> None:
+        override = parse_override('{"image_description": {"min_image_area_percent": 2.5}}')
+
+        assert override is not None
+        assert override.image_description is not None
+        assert override.image_description.min_image_area_percent == 2.5
 
     def test_image_description_starts_off_whatever_the_environment_said(self) -> None:
         """It now costs a model profile the organization pays for; that is a choice."""
@@ -1172,3 +1260,8 @@ async def test_only_new_keyed_docling_binding_requires_connection_permission(
             assert result == config
         if retained:
             visible.assert_not_awaited()
+
+
+def test_an_upload_cannot_send_a_null_minimum_picture_size() -> None:
+    with pytest.raises(ValidationError):
+        ImageDescriptionOverride.model_validate({"min_image_area_percent": None})

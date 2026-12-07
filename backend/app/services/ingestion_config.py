@@ -52,6 +52,7 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationError,
+    field_validator,
     model_validator,
 )
 from pydantic_ai.settings import ModelSettings, ThinkingEffort
@@ -98,6 +99,7 @@ __all__ = [
     "LiteParseOutputFormat",
     "LlamaParseTier",
     "PdfParserName",
+    "PyMuPDFOutputFormat",
     "deployment_defaults",
     "parse_override",
 ]
@@ -136,6 +138,18 @@ class LlamaParseTier(StrEnum):
     AGENTIC_PLUS = "agentic_plus"
 
 
+class PyMuPDFOutputFormat(StrEnum):
+    """What PyMuPDF renders a page as.
+
+    `markdown` reads tables as tables, in place, and escapes plain text where it
+    would otherwise read as markup. `text` is the earlier output: the page's text
+    blocks joined, nothing detected, nothing escaped.
+    """
+
+    MARKDOWN = "markdown"
+    TEXT = "text"
+
+
 class LiteParseOutputFormat(StrEnum):
     """What LiteParse renders a page as.
 
@@ -154,6 +168,7 @@ class ChunkingStrategy(StrEnum):
     RECURSIVE = "recursive"
     MARKDOWN = "markdown"
     FIXED = "fixed"
+    STRUCTURED = "structured"
 
 
 class ImageDescription(BaseModel):
@@ -190,6 +205,17 @@ class ImageDescription(BaseModel):
             "How hard the model reasons before describing an image. Unset means "
             "no reasoning is requested; a level a provider does not have maps to "
             "its closest one."
+        ),
+    )
+
+    min_image_area_percent: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=100.0,
+        description=(
+            "Pictures drawn smaller than this share of their page are not described: "
+            "icons, bullets and rules cost a model call each and add nothing to search. "
+            "0 describes every picture. Applies to PyMuPDF."
         ),
     )
 
@@ -267,6 +293,14 @@ class IngestionConfig(BaseModel):
         description=(
             "Tesseract language code for LiteParse's OCR - three letters, "
             "'eng' not 'en', and '+'-joined for several ('eng+pol')."
+        ),
+    )
+    pymupdf_output_format: PyMuPDFOutputFormat = Field(
+        default=PyMuPDFOutputFormat.MARKDOWN,
+        description=(
+            "What PyMuPDF returns. Markdown puts tables back as tables where they "
+            "sit on the page and escapes text that would read as markup; text keeps "
+            "the page's text blocks as they are, with no table detection."
         ),
     )
     liteparse_output_format: LiteParseOutputFormat = Field(
@@ -381,6 +415,14 @@ class ImageDescriptionOverride(BaseModel):
     prompt: str | None = Field(default=None, min_length=1, max_length=4000)
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     thinking: ThinkingEffort | None = None
+    min_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+
+    @field_validator("min_image_area_percent")
+    @classmethod
+    def _not_null(cls, value: float | None) -> float:
+        if value is None:
+            raise ValueError("min_image_area_percent cannot be null; omit it to inherit")
+        return value
 
     def applied_to(self, base: ImageDescription) -> ImageDescription:
         return base.model_copy(update=self.model_dump(exclude_unset=True))
@@ -404,6 +446,7 @@ class IngestionOverride(BaseModel):
     llamaparse_tier: LlamaParseTier | None = None
     auto_ocr: bool | None = None
     ocr_language: str | None = Field(default=None, pattern=r"^[a-z]{3}(\+[a-z]{3})*$")
+    pymupdf_output_format: PyMuPDFOutputFormat | None = None
     liteparse_output_format: LiteParseOutputFormat | None = None
     liteparse_dpi: float | None = Field(default=None, ge=72.0, le=600.0)
     max_pages: int | None = Field(default=None, ge=1, le=10000)
@@ -574,6 +617,7 @@ def rag_settings_for(
             liteparse_ocr_language=config.ocr_language,
             liteparse_timeout_seconds=config.parse_timeout_seconds,
             liteparse_auto_ocr=config.auto_ocr,
+            pymupdf_output_format=config.pymupdf_output_format.value,
             liteparse_output_format=config.liteparse_output_format.value,
             liteparse_dpi=config.liteparse_dpi,
             liteparse_max_pages=config.max_pages,
@@ -585,6 +629,7 @@ def rag_settings_for(
             docling_table_mode=config.docling_table_mode.value,
         ),
         enable_image_description=config.describe_images,
+        min_image_area_percent=config.image_description.min_image_area_percent,
     )
 
 

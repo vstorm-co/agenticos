@@ -209,6 +209,25 @@ async def test_the_chunking_strategy_a_caller_names_is_the_one_used() -> None:
     assert built[0].chunking_strategy == "markdown"
 
 
+async def test_the_structured_strategy_reaches_the_processor() -> None:
+    built: list[object] = []
+
+    class _Recording:
+        def __init__(self, settings: object) -> None:
+            built.append(settings)
+
+        async def process_file(self, path: Path) -> Document:
+            del path
+            return _parsed()
+
+    with patch("app.services.ml.parsing.DocumentProcessor", _Recording):
+        await parsing.analyze(
+            b"%PDF-1.4", "notes.pdf", parser="pymupdf", chunking_strategy="structured"
+        )
+
+    assert built[0].chunking_strategy == "structured"
+
+
 async def test_an_overlap_at_or_above_the_chunk_is_refused() -> None:
     """The splitter accepts it and the document comes back multiplied.
 

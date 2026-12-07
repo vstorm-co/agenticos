@@ -26,8 +26,16 @@ export type LlamaParseTier = "fast" | "cost_effective" | "agentic" | "agentic_pl
  */
 export type LiteParseOutputFormat = "markdown" | "text";
 
+/**
+ * What PyMuPDF renders a page as. Ignored by the other parsers.
+ *
+ * `markdown` keeps tables and escapes text that could be misread as formatting;
+ * `text` is the plain text earlier versions produced.
+ */
+export type PyMuPDFOutputFormat = "markdown" | "text";
+
 /** How a parsed document is cut into the pieces that get embedded. */
-export type ChunkingStrategy = "recursive" | "markdown" | "fixed";
+export type ChunkingStrategy = "recursive" | "markdown" | "structured" | "fixed";
 
 /** Pydantic AI's reasoning ladder. A level a provider lacks maps to its closest. */
 export type ThinkingEffort = "minimal" | "low" | "medium" | "high" | "xhigh";
@@ -45,6 +53,11 @@ export interface ImageDescriptionConfig {
   prompt: string;
   temperature: number | null;
   thinking: ThinkingEffort | null;
+  /**
+   * Pictures covering less than this share of the page (0-100) are not described.
+   * Only PyMuPDF reports where a picture sits, so only it applies this.
+   */
+  min_image_area_percent: number;
 }
 
 /**
@@ -90,6 +103,7 @@ export interface IngestionConfig {
   /** Tesseract code - three letters, `+`-joined for several ("eng+pol"). */
   ocr_language: string;
   liteparse_output_format: LiteParseOutputFormat;
+  pymupdf_output_format: PyMuPDFOutputFormat;
   liteparse_dpi: number;
   /** Pages LiteParse or Docling reads before it stops - what actually bounds the cost. */
   max_pages: number;

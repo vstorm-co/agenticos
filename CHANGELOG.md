@@ -19,6 +19,24 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **By document structure** is a new chunking strategy for a knowledge base, in Knowledge → Ingestion settings and as `chunking_strategy: "structured"` in the ML `documents/analyze` API. It keeps a heading with the text below it, a table, list or code block in one chunk when it fits, and splits a longer one along its own rows, list items or code lines, repeating the table header or code fence in every piece. Overlap repeats whole blocks only, never a table or part of a split block. Links and images are never cut. The default stays Recursive.
+- **PyMuPDF output** is a new setting for a knowledge base, in Knowledge → Ingestion settings and as `pymupdf_output_format` in the collection's configuration and in an upload's override. Markdown, the default, reads tables as tables where they sit on the page; Plain text keeps the earlier output.
+- **Minimum picture size** is a new setting for a knowledge base, in Knowledge → Ingestion settings and as `image_description.min_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn smaller than this share of its page (0.5% by default; 0 keeps every picture) is not described. It applies to PyMuPDF for now.
+
+### Fixed
+
+- PyMuPDF tables come out as tables in place. Before, a table's cells came out as loose lines, and a table built from them was appended at the end of the page only where pandas was installed. Text that would read as markup in a PDF page (a line starting `# 3`, `1.`, `- ` or `|`) is now escaped so it stays text.
+- PyMuPDF attaches a picture only to the pages that draw it. Before, a picture a page merely listed in its resources was described on every such page, and a picture drawn inline was missed.
+- The markdown chunking strategy keeps every line as written: no-break spaces, private-use characters (the code some PDFs use for a micro sign), tabs and indentation. It used to filter every line to printable characters and strip it.
+
+### Upgrading
+
+- Every chunking strategy now removes control characters from a page before it is chunked: NUL, vertical tab and the like are dropped, and a carriage return becomes a line feed. Text that contained them is chunked differently when its document is ingested again; text without them is unchanged. To use the new strategy on an existing knowledge base, choose "By document structure" and ingest its documents again, because chunks already stored keep the strategy they were made with.
+- PyMuPDF collections read Markdown on their next ingest, because the stored configuration has no choice yet. Re-ingest a PyMuPDF collection to get its tables as tables. Choose Plain text in the ingestion settings to keep the previous PyMuPDF output. The ML `documents/analyze` API's PyMuPDF output now has tables and escaped line starts too; the escaping backslashes also reach every chunking strategy's chunks.
+- Knowledge bases on the markdown chunking strategy get different chunk text on their next ingest wherever a line had tabs, leading or trailing spaces, no-break spaces or private-use characters, because lines are no longer stripped or filtered.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added

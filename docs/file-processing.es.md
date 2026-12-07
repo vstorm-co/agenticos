@@ -1,5 +1,5 @@
 ---
-source_sha: "09d410624d6b"
+source_sha: "fe3ad6b8bb2f"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -612,6 +612,17 @@ de entorno. Se guarda en `knowledge_bases.ingestion_config`.
 | LlamaParse | Diseños complejos y PDF escaneados; en la nube, facturado por página |
 | Docling | Diseño, tablas y páginas conservados con fidelidad, con OCR, en un Docling Serve que ejecutas tú; lee también Word, Excel, PowerPoint, HTML e imágenes |
 
+### Opciones de PyMuPDF { #pymupdf-options }
+
+| Ajuste | Por defecto | Notas |
+|---------|---------|-------|
+| `pymupdf_output_format` | `markdown` | `markdown` escribe cada tabla como tabla markdown en el lugar donde está en la página, con su primera fila como encabezado y las líneas dentro de una celda unidas con `<br>`; una línea de texto plano que se leería como markdown (`# 3`, `1. Step`, `- note`, un `\|` inicial) se escapa con una barra invertida. `text` conserva la salida anterior: solo bloques de texto, sin tablas. |
+
+Una colección creada antes de este ajuste lee `markdown` en su próxima ingesta.
+Elige `text` para conservar la salida anterior. PyMuPDF solo encuentra tablas con
+líneas de borde; una tabla sin bordes sigue siendo texto, y su buscador de tablas
+puede fundir una fila de encabezado o una fila partida en una sola celda.
+
 ### Opciones de LiteParse { #liteparse-options }
 
 | Ajuste | Por defecto | Notas |
@@ -688,7 +699,7 @@ Por colección, junto al parser:
 |---------|---------|-------------|
 | `chunk_size` | `2500` | Caracteres máximos por fragmento |
 | `chunk_overlap` | `200` | Caracteres de solapamiento; tiene que ser menor que `chunk_size` |
-| `chunking_strategy` | `recursive` | Estrategia: `recursive`, `markdown`, `fixed` |
+| `chunking_strategy` | `recursive` | Estrategia: `recursive`, `markdown`, `fixed`, `structured` |
 
 **Comparación de estrategias:**
 
@@ -697,8 +708,9 @@ Por colección, junto al parser:
 | `recursive` | Texto general; corta por párrafo, luego por línea, luego por palabra, luego por carácter |
 | `markdown` | Documentos markdown o estructurados; corta en los límites de encabezado y luego por tamaño dentro de cada sección |
 | `fixed` | Fragmentos de tamaño uniforme; corta solo en fin de línea, así que una línea larga se emite entera |
+| `structured` | Documentos con tablas, listas y código; agrupa bloques enteros y divide uno demasiado grande a lo largo de sus propias filas, elementos o líneas. Se muestra como **Por estructura del documento** |
 
-Las tres vienen de `app/services/rag/_splitters.py`, que sustituyó a
+Las tres primeras vienen de `app/services/rag/_splitters.py`, que sustituyó a
 `langchain-text-splitters` en [#158](https://github.com/vstorm-co/agenticos/issues/158)
 — los ocho paquetes que había detrás incluían `langsmith`, un segundo SDK de
 telemetría alojada en una plataforma que se estandarizó sobre Logfire.
@@ -718,6 +730,38 @@ Hay tres cosas que conviene saber sobre ellas antes de tocar los números:
   ni `chunk_size` ni `chunk_overlap` — una sección de 50 KB entre dos `##` era un
   solo fragmento. Ahora ejecuta el splitter recursivo sobre cada sección, así que
   los dos ajustes significan en esta estrategia lo mismo que en las otras.
+
+Antes de que cualquier estrategia lea una página, se le quitan los caracteres de
+control: un retorno de carro pasa a ser un salto de línea, y se eliminan NUL, la
+tabulación vertical y el resto de la categoría Unicode `Cc` salvo tabulación y
+salto de línea. Los espacios de no separación, los caracteres de uso privado y la
+sangría se conservan. `markdown` conserva cada línea exactamente como está escrita.
+
+#### Por estructura del documento { #by-document-structure }
+
+`structured` lee primero cada página en sus bloques - encabezados, párrafos,
+listas, tablas, código, notas al pie, HTML y citas, con el parser de markdown que
+usa la consola - y corta entre ellos en lugar de a través de ellos
+(`app/services/rag/_structured.py`).
+
+- **Un encabezado nunca termina un chunk.** Viaja con el bloque que tiene debajo.
+- **Se agrupan bloques enteros** hasta `chunk_size`, que es un techo estricto.
+- **Un bloque más largo que un chunk se divide a lo largo de sus propias
+  costuras.** Una tabla se divide entre filas, con su fila de encabezado repetida
+  en cada trozo; una lista, entre elementos; un bloque de código, entre líneas,
+  con su valla reabierta y cerrada. Un párrafo pasa por el splitter recursivo.
+  Una sola fila, elemento o línea más larga que un chunk se corta como texto, con
+  un aviso.
+- **El solapamiento son bloques enteros** del final del chunk anterior que caben
+  en `chunk_overlap`; una tabla y un trozo de un bloque dividido nunca se repiten.
+- **Los enlaces y las imágenes nunca se cortan**, y el texto del chunk se extrae
+  de la página, así que no se reescribe nada.
+
+Que una página se lea como markdown depende de dónde viene, no de su aspecto: una
+subida `.txt`, la salida `text` de LiteParse y la salida de texto plano de PyMuPDF
+se leen como párrafos simples separados por líneas en blanco, así que un `#` o una
+línea con sangría en ellas es texto. Los demás parsers y las subidas `.md` son
+markdown.
 
 Los límites de los fragmentos son contra lo que casa una búsqueda, así que una
 colección ingerida antes de ese cambio conserva los fragmentos con los que se
@@ -2085,11 +2129,21 @@ gestionan los modelos de una organización, y un perfil que usan agents no se
 puede borrar.
 
 PyMuPDF omite la extracción de imágenes incrustadas cuando su descripción está
-desactivada. Al activarla, cada xref de imagen se extrae una sola vez por
-documento, se agrupan las referencias repetidas en una página y los bytes de
-imagen idénticos se describen una sola vez. Cada página que referencia una imagen
-sigue recibiendo su descripción en el texto para la búsqueda semántica. Los chunks
+desactivada. Al activarla, las imágenes de una página son las que la página
+realmente dibuja, incluidas las imágenes en línea, no todas las que listan sus
+recursos - algunas exportaciones listan todas las imágenes del documento en cada
+página. Cada imagen se extrae una sola vez por documento y los bytes de imagen
+idénticos se describen una sola vez. Una página recibe una línea de descripción
+por cada imagen que dibuja, incluso si dibuja una dos veces, y los chunks
 contienen ese texto sin copiar las imágenes incrustadas de la página.
+
+`image_description.min_image_area_percent` (por defecto `0.5`, de `0` a `100`)
+omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa
+proporción de su página: viñetas, iconos y filetes. `0` describe todo. Una imagen
+grande se describe aunque esté casi vacía, como un fondo, lo que cuesta una
+llamada al modelo. El ajuste se aplica a PyMuPDF, el único parser que informa de
+dónde está una imagen; la consola muestra una página con imágenes conocidas
+marcadas como descritas u omitidas con el valor elegido.
 
 ## Desde un canal { #from-a-channel }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "09d410624d6b"
+source_sha: "fe3ad6b8bb2f"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -636,6 +636,18 @@ Umgebungsvariable. Gespeichert auf `knowledge_bases.ingestion_config`.
 | LlamaParse | Komplexe Layouts und gescannte PDFs; Cloud, seitenweise abgerechnet |
 | Docling | Layout, Tabellen und Seiten bleiben erhalten, mit OCR, auf einem Docling Serve, den Sie selbst betreiben; liest auch Word, Excel, PowerPoint, HTML und Bilder |
 
+### PyMuPDF-Optionen { #pymupdf-options }
+
+| Einstellung | Vorgabe | Anmerkungen |
+|---------|---------|-------|
+| `pymupdf_output_format` | `markdown` | `markdown` schreibt jede Tabelle dort als Markdown-Tabelle, wo sie auf der Seite steht, mit der ersten Zeile als Kopfzeile und den Zeilen innerhalb einer Zelle durch `<br>` verbunden; eine Zeile einfachen Texts, die wie Markdown gelesen würde (`# 3`, `1. Step`, `- note`, ein führendes `\|`), wird mit einem Backslash maskiert. `text` behält die frühere Ausgabe: nur Textblöcke, keine Tabellen. |
+
+Eine Collection, die vor dieser Einstellung angelegt wurde, liest beim nächsten
+Einlesen `markdown`. Wählen Sie `text`, um die bisherige Ausgabe zu behalten.
+PyMuPDF findet nur Tabellen mit Linien; eine Tabelle ohne Rahmen bleibt Text, und
+sein Tabellenfinder kann eine Kopfzeile oder eine umbrochene Zeile zu einer Zelle
+verschmelzen.
+
 ### LiteParse-Optionen { #liteparse-options }
 
 | Einstellung | Vorgabe | Anmerkungen |
@@ -711,7 +723,7 @@ Pro Collection, neben dem Parser:
 |---------|---------|-------------|
 | `chunk_size` | `2500` | Höchstzahl der Zeichen pro Chunk |
 | `chunk_overlap` | `200` | Zeichen der Überlappung; muss kleiner sein als `chunk_size` |
-| `chunking_strategy` | `recursive` | Strategie: `recursive`, `markdown`, `fixed` |
+| `chunking_strategy` | `recursive` | Strategie: `recursive`, `markdown`, `fixed`, `structured` |
 
 **Vergleich der Strategien:**
 
@@ -720,8 +732,9 @@ Pro Collection, neben dem Parser:
 | `recursive` | Allgemeiner Text; trennt an Absätzen, dann Zeilen, dann Wörtern, dann Zeichen |
 | `markdown` | Markdown und strukturierte Dokumente; trennt an Überschriftengrenzen, dann innerhalb jedes Abschnitts nach Größe |
 | `fixed` | Gleichmäßige Chunk-Größen; trennt nur an Zeilenenden, eine lange Zeile wird also ganz ausgegeben |
+| `structured` | Dokumente mit Tabellen, Listen und Code; packt ganze Blöcke und teilt einen zu großen Block entlang seiner eigenen Zeilen, Einträge oder Codezeilen. Angezeigt als **Nach Dokumentstruktur (By document structure)** |
 
-Alle drei stammen aus `app/services/rag/_splitters.py`, das in
+Die ersten drei stammen aus `app/services/rag/_splitters.py`, das in
 [#158](https://github.com/vstorm-co/agenticos/issues/158)
 `langchain-text-splitters` ersetzt hat — zu den acht Paketen dahinter gehörte
 `langsmith`, ein zweites SDK für gehostete Telemetrie in einer Plattform, die
@@ -743,6 +756,40 @@ Drei Dinge darüber sollte man wissen, bevor man an den Zahlen dreht:
   `##` war ein Chunk. Es lässt nun den rekursiven Splitter über jeden Abschnitt
   laufen, beide Einstellungen bedeuten bei dieser Strategie also dasselbe wie bei
   den anderen.
+
+Bevor eine Strategie eine Seite liest, werden Steuerzeichen daraus entfernt: ein
+Wagenrücklauf wird zu einem Zeilenvorschub, und NUL, vertikaler Tabulator und der
+Rest der Unicode-Kategorie `Cc` außer Tabulator und Zeilenumbruch fallen weg.
+Geschützte Leerzeichen, Zeichen des privaten Bereichs und Einrückungen bleiben.
+`markdown` behält jede Zeile genau so, wie sie geschrieben ist.
+
+#### Nach Dokumentstruktur { #by-document-structure }
+
+`structured` liest jede Seite zuerst in ihre Blöcke — Überschriften, Absätze,
+Listen, Tabellen, Code, Fußnoten, HTML und Zitate, über denselben
+Markdown-Parser, den die Konsole nutzt — und schneidet zwischen ihnen statt
+durch sie hindurch (`app/services/rag/_structured.py`).
+
+- **Eine Überschrift beendet nie einen Chunk.** Sie reist mit dem Block darunter.
+- **Ganze Blöcke werden gepackt**, bis `chunk_size`, das eine harte Obergrenze ist.
+- **Ein Block, der länger als ein Chunk ist, wird entlang seiner eigenen Nähte
+  geteilt.** Eine Tabelle zwischen den Zeilen, mit ihrer Kopfzeile in jedem
+  Stück wiederholt, eine Liste zwischen den Einträgen, ein Codeblock zwischen den
+  Zeilen, mit wieder geöffnetem und geschlossenem Zaun (Fence). Ein Absatz läuft
+  durch den rekursiven Splitter. Eine einzelne Zeile, ein einzelner Eintrag oder
+  eine einzelne Codezeile, die länger als ein Chunk ist, wird als Text
+  geschnitten, mit einer Warnung.
+- **Überlappung besteht aus ganzen Blöcken** vom Ende des vorherigen Chunks, die
+  in `chunk_overlap` passen; eine Tabelle und ein Stück eines geteilten Blocks
+  werden nie wiederholt.
+- **Links und Bilder werden nie zerschnitten**, und der Chunk-Text wird aus der
+  Seite geschnitten, nichts wird also umgeschrieben.
+
+Ob eine Seite als Markdown gelesen wird, hängt davon ab, woher sie stammt, nicht
+davon, wie sie aussieht: ein `.txt`-Upload, die `text`-Ausgabe von LiteParse und
+die einfache Textausgabe von PyMuPDF werden als einfache, durch Leerzeilen
+getrennte Absätze gelesen, ein `#` oder eine eingerückte Zeile darin ist also
+Text. Die anderen Parser und `.md`-Uploads sind Markdown.
 
 Chunk-Grenzen sind das, wogegen eine Suche trifft, eine vor dieser Änderung
 eingelesene Collection behält also die Chunks, mit denen sie eingelesen wurde.
@@ -2179,11 +2226,23 @@ Modelle einer Organisation verwaltet werden, und ein Profil, das Agents nutzen,
 lässt sich gar nicht löschen.
 
 PyMuPDF überspringt die Extraktion eingebetteter Bilder, wenn die
-Bildbeschreibung ausgeschaltet ist. Ist sie eingeschaltet, wird jeder Bild-xref
-nur einmal pro Dokument extrahiert; wiederholte Verweise auf einer Seite werden
-zusammengefasst und identische Bildbytes nur einmal beschrieben. Jede Seite mit
-einem Bildverweis erhält dessen Beschreibung im Text für die semantische Suche.
-Chunks enthalten diesen Text, ohne die eingebetteten Bilder der Seite zu kopieren.
+Bildbeschreibung ausgeschaltet ist. Ist sie eingeschaltet, sind die Bilder einer Seite
+die, die die Seite tatsächlich zeichnet, Inline-Bilder eingeschlossen, nicht jedes
+Bild, das ihre Ressourcen auflisten — manche Exporte listen auf jeder Seite jedes
+Bild des Dokuments auf. Jedes Bild wird einmal pro Dokument extrahiert, und
+identische Bildbytes werden nur einmal beschrieben. Eine Seite erhält eine
+Beschreibungszeile pro Bild, das sie zeichnet, auch wenn sie ein Bild zweimal
+zeichnet, und Chunks enthalten diesen Text, ohne die eingebetteten Bilder der
+Seite zu kopieren.
+
+`image_description.min_image_area_percent` (Vorgabe `0.5`, von `0` bis `100`)
+überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind,
+bevor sie beschrieben werden: Aufzählungszeichen, Icons und Linien. `0`
+beschreibt alles. Ein großes Bild wird auch dann beschrieben, wenn es fast leer
+ist, etwa ein Hintergrund, was einen Modellaufruf kostet. Die Einstellung gilt
+für PyMuPDF, den einzigen Parser, der meldet, wo ein Bild sitzt; die Konsole
+zeigt eine Seite mit bekannten Bildern als beschrieben oder übersprungen beim
+gewählten Wert.
 
 ## Aus einem Kanal { #from-a-channel }
 

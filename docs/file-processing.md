@@ -571,6 +571,17 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 | LlamaParse | Complex layouts and scanned PDFs; cloud, billed per page |
 | Docling | Layout, tables and pages kept faithfully, with OCR, on a Docling Serve you run yourself; reads Word, Excel, PowerPoint, HTML and images too |
 
+### PyMuPDF options
+
+| Setting | Default | Notes |
+|---------|---------|-------|
+| `pymupdf_output_format` | `markdown` | `markdown` writes each table as a markdown table where it sits on the page, its first row as the header and the lines inside a cell joined with `<br>`; a line of plain text that would read as markdown (`# 3`, `1. Step`, `- note`, a leading `\|`) is escaped with a backslash. `text` keeps the earlier output: text blocks only, no tables. |
+
+A collection created before this setting existed reads `markdown` on its next
+ingest. Choose `text` to keep the previous output. PyMuPDF finds ruled tables
+only; a table without borders stays text, and its table finder can merge a header
+row or a wrapped row into one cell.
+
 ### LiteParse options
 
 | Setting | Default | Notes |
@@ -643,7 +654,7 @@ Per collection, alongside the parser:
 |---------|---------|-------------|
 | `chunk_size` | `2500` | Maximum characters per chunk |
 | `chunk_overlap` | `200` | Characters of overlap; must be smaller than `chunk_size` |
-| `chunking_strategy` | `recursive` | Strategy: `recursive`, `markdown`, `fixed` |
+| `chunking_strategy` | `recursive` | Strategy: `recursive`, `markdown`, `fixed`, `structured` |
 
 **Strategy comparison:**
 
@@ -652,8 +663,9 @@ Per collection, alongside the parser:
 | `recursive` | General text; splits on paragraph, then line, then word, then character |
 | `markdown` | Markdown/structured docs; splits at heading boundaries, then by size within each section |
 | `fixed` | Uniform chunk sizes; splits on line ends only, so a long line is emitted whole |
+| `structured` | Documents with tables, lists and code; packs whole blocks and splits an oversized one along its own rows, items or lines. Shown as **By document structure** |
 
-All three come from `app/services/rag/_splitters.py`, which replaced
+The first three come from `app/services/rag/_splitters.py`, which replaced
 `langchain-text-splitters` in [#158](https://github.com/vstorm-co/agenticos/issues/158)
 — the eight packages behind it included `langsmith`, a second hosted-telemetry
 SDK in a platform that standardised on Logfire.
@@ -672,6 +684,35 @@ Three things about them are worth knowing before tuning the numbers:
   neither `chunk_size` nor `chunk_overlap` — a 50 KB section between two `##`
   was one chunk. It now runs the recursive splitter over each section, so both
   settings mean on this strategy what they mean on the others.
+
+Before any strategy reads a page, control characters are removed from it: a
+carriage return becomes a line feed, and NUL, vertical tab and the rest of Unicode
+category `Cc` except tab and newline are dropped. No-break spaces, private-use
+characters and indentation stay. `markdown` keeps every line exactly as written.
+
+#### By document structure
+
+`structured` reads each page into its blocks first - headings, paragraphs, lists,
+tables, code, footnotes, HTML and quotes, through the markdown parser the console
+uses - and cuts between them rather than through them
+(`app/services/rag/_structured.py`).
+
+- **A heading never ends a chunk.** It travels with the block below it.
+- **Whole blocks are packed** up to `chunk_size`, which is a hard ceiling.
+- **A block longer than a chunk is split along its own seams.** A table splits
+  between rows with its header row repeated in every piece, a list between items,
+  a code block between lines with its fence reopened and closed. A paragraph goes
+  through the recursive splitter. A single row, item or line longer than a chunk
+  is cut as text, with a warning.
+- **Overlap is whole blocks** from the end of the previous chunk that fit
+  `chunk_overlap`; a table and a piece of a split block are never repeated.
+- **Links and pictures are never cut**, and chunk text is sliced from the page,
+  so nothing is rewritten.
+
+Whether a page is read as markdown depends on where it came from, not on what it
+looks like: a `.txt` upload, LiteParse's `text` output and PyMuPDF's plain text
+output are read as plain paragraphs separated by blank lines, so a `#` or an
+indented line in them is text. The other parsers and `.md` uploads are markdown.
 
 Chunk boundaries are what a search matches against, so a collection ingested
 before that change keeps the chunks it was ingested with. Re-upload a document,
@@ -1924,10 +1965,20 @@ organization's models are managed, and a profile that agents use cannot be
 deleted at all.
 
 PyMuPDF skips embedded image extraction when image description is off. When it
-is on, each image xref is extracted once per document, repeated references on a
-page are collapsed, and identical image bytes are described once. Each page
-referencing an image still receives its description in the text for semantic
-search. Chunks carry that text without copying the page's embedded images.
+is on, a page's pictures are the ones the page actually draws, inline images
+included, not every picture its resources list - some exports list every picture
+of the document on every page. Each picture is extracted once per document and
+identical image bytes are described once. A page gets one description line per
+picture it draws, even when it draws one picture twice, and chunks carry that
+text without copying the page's embedded images.
+
+`image_description.min_image_area_percent` (default `0.5`, from `0` to `100`)
+skips pictures drawn smaller than that share of their page before they are
+described: bullets, icons and rules. `0` describes everything. A large picture is
+described even when it is nearly empty, such as a background, which costs a model
+call. The setting applies to PyMuPDF, the only parser that reports where a
+picture sits; the console shows a page with familiar pictures marked described or
+skipped at the chosen value.
 
 ## From a channel
 

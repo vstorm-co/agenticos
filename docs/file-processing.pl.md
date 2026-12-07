@@ -1,5 +1,5 @@
 ---
-source_sha: "09d410624d6b"
+source_sha: "fe3ad6b8bb2f"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -598,6 +598,17 @@ Per kolekcja, na `/rag`, z możliwością nadpisania per upload — nie przez zm
 | LlamaParse | Złożone układy i skanowane PDF-y; chmura, rozliczana za stronę |
 | Docling | Układ, tabele i strony zachowane wiernie, z OCR, na Docling Serve, który prowadzisz sam; czyta też Word, Excel, PowerPoint, HTML i obrazy |
 
+### Opcje PyMuPDF { #pymupdf-options }
+
+| Ustawienie | Domyślnie | Opis |
+|---------|---------|-------|
+| `pymupdf_output_format` | `markdown` | `markdown` zapisuje każdą tabelę jako tabelę markdown w miejscu, w którym leży na stronie: jej pierwszy wiersz jest nagłówkiem, a linie wewnątrz komórki są łączone przez `<br>`; linia zwykłego tekstu, która wyglądałaby jak markdown (`# 3`, `1. Step`, `- note`, początkowy `\|`), jest poprzedzana ukośnikiem wstecznym. `text` zachowuje wcześniejsze wyjście: tylko bloki tekstu, bez tabel. |
+
+Kolekcja utworzona przed pojawieniem się tego ustawienia przy następnym wciąganiu
+czyta `markdown`. Wybierz `text`, aby zachować poprzednie wyjście. PyMuPDF znajduje
+tylko tabele z liniami; tabela bez obramowań zostaje tekstem, a jego wyszukiwarka
+tabel potrafi scalić wiersz nagłówka albo zawinięty wiersz w jedną komórkę.
+
 ### Opcje LiteParse { #liteparse-options }
 
 | Ustawienie | Domyślnie | Uwagi |
@@ -670,7 +681,7 @@ Per kolekcja, obok parsera:
 |---------|---------|-------------|
 | `chunk_size` | `2500` | Maksymalna liczba znaków na chunk |
 | `chunk_overlap` | `200` | Liczba znaków zachodzenia; musi być mniejsza niż `chunk_size` |
-| `chunking_strategy` | `recursive` | Strategia: `recursive`, `markdown`, `fixed` |
+| `chunking_strategy` | `recursive` | Strategia: `recursive`, `markdown`, `fixed`, `structured` |
 
 **Porównanie strategii:**
 
@@ -679,8 +690,9 @@ Per kolekcja, obok parsera:
 | `recursive` | Tekst ogólny; dzieli po akapicie, potem po linii, potem po słowie, potem po znaku |
 | `markdown` | Dokumenty markdown/ustrukturyzowane; dzieli na granicach nagłówków, a potem według rozmiaru wewnątrz każdej sekcji |
 | `fixed` | Jednolite rozmiary chunków; dzieli wyłącznie po końcach linii, więc długa linia jest wypuszczana w całości |
+| `structured` | Dokumenty z tabelami, listami i kodem; upakowuje całe bloki, a zbyt duży blok dzieli wzdłuż jego własnych wierszy, pozycji albo linii. W konsoli widoczna jako **Według struktury dokumentu** |
 
-Wszystkie trzy pochodzą z `app/services/rag/_splitters.py`, który zastąpił
+Pierwsze trzy pochodzą z `app/services/rag/_splitters.py`, który zastąpił
 `langchain-text-splitters` w [#158](https://github.com/vstorm-co/agenticos/issues/158)
 — wśród ośmiu paczek, które za sobą ciągnął, był `langsmith`, czyli drugi SDK
 hostowanej telemetrii w platformie, która ustandaryzowała się na Logfire.
@@ -700,6 +712,38 @@ Trzy rzeczy o nich warto wiedzieć, zanim zacznie się kręcić liczbami:
   `chunk_size`, ani `chunk_overlap` — sekcja o rozmiarze 50 KB między dwoma `##` była
   jednym chunkiem. Teraz puszcza po każdej sekcji splitter rekurencyjny, więc oba
   ustawienia znaczą w tej strategii to samo, co w pozostałych.
+
+Zanim jakakolwiek strategia przeczyta stronę, usuwane są z niej znaki sterujące:
+powrót karetki zamienia się w nowy wiersz, a NUL, tabulator pionowy i reszta
+kategorii Unicode `Cc` poza tabulatorem i nowym wierszem są odrzucane. Spacje
+niełamliwe, znaki z obszaru prywatnego i wcięcia zostają. `markdown` zachowuje
+każdą linię dokładnie tak, jak została zapisana.
+
+#### Według struktury dokumentu { #by-document-structure }
+
+`structured` najpierw czyta każdą stronę jako bloki - nagłówki, akapity, listy,
+tabele, kod, przypisy, HTML i cytaty, przez parser markdown, którego używa
+konsola - i tnie między nimi, a nie przez nie
+(`app/services/rag/_structured.py`).
+
+- **Nagłówek nigdy nie kończy chunka.** Idzie razem z blokiem pod nim.
+- **Całe bloki są pakowane** do `chunk_size`, który jest twardym sufitem.
+- **Blok dłuższy niż chunk jest dzielony wzdłuż własnych szwów.** Tabela dzieli
+  się między wierszami, z wierszem nagłówka powtórzonym w każdym kawałku, lista
+  między pozycjami, blok kodu między liniami, z ogrodzeniem otwieranym i
+  zamykanym na nowo. Akapit przechodzi przez splitter rekurencyjny. Pojedynczy
+  wiersz, pozycja albo linia dłuższa niż chunk jest cięta jak tekst, z
+  ostrzeżeniem.
+- **Zakładka to całe bloki** z końca poprzedniego chunka, które mieszczą się w
+  `chunk_overlap`; tabela i kawałek dzielonego bloku nigdy się nie powtarzają.
+- **Linki i obrazy nigdy nie są cięte**, a tekst chunka jest wycinany ze strony,
+  więc nic nie jest przepisywane.
+
+To, czy strona jest czytana jako markdown, zależy od tego, skąd pochodzi, a nie od
+tego, jak wygląda: upload `.txt`, wyjście `text` LiteParse i zwykłe wyjście
+tekstowe PyMuPDF są czytane jako zwykłe akapity rozdzielone pustymi liniami, więc
+`#` albo wcięta linia są w nich tekstem. Pozostałe parsery i uploady `.md` to
+markdown.
 
 Granice chunków są tym, z czym dopasowuje się wyszukiwanie, więc
 kolekcja wciągnięta przed tą zmianą zachowuje chunki, z którymi ją wciągnięto.
@@ -2042,11 +2086,20 @@ to usunięcie profilu: to należy tam, gdzie zarządza się modelami organizacji
 profilu, którego używają agenci, w ogóle nie da się usunąć.
 
 PyMuPDF pomija ekstrakcję osadzonych obrazów, gdy ich opisywanie jest wyłączone.
-Po włączeniu każdy xref obrazu jest wyodrębniany raz na dokument, powtórzone
-odwołania na stronie są scalane, a identyczne bajty obrazu są opisywane raz.
-Każda strona odwołująca się do obrazu nadal otrzymuje jego opis w tekście do
-wyszukiwania semantycznego. Chunki przenoszą ten tekst bez kopiowania osadzonych
-obrazów strony.
+Po włączeniu obrazami strony są te, które strona faktycznie rysuje, razem z
+obrazami wbudowanymi w treść, a nie wszystkie obrazy z jej zasobów - niektóre
+eksporty wymieniają na każdej stronie wszystkie obrazy dokumentu. Każdy obraz jest
+wyodrębniany raz na dokument, a identyczne bajty obrazu są opisywane raz. Strona
+dostaje jedną linię opisu na każdy rysowany obraz, nawet gdy rysuje jeden obraz
+dwa razy, a chunki przenoszą ten tekst bez kopiowania osadzonych obrazów strony.
+
+`image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`)
+pomija obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane:
+punktory, ikony i linie. `0` opisuje wszystko. Duży obraz jest opisywany nawet
+wtedy, gdy jest prawie pusty, jak tło, co kosztuje wywołanie modelu. Ustawienie
+dotyczy PyMuPDF, jedynego parsera, który podaje, gdzie leży obraz; konsola pokazuje
+stronę ze znajomymi obrazami oznaczonymi jako opisane albo pominięte przy wybranej
+wartości.
 
 ## Z kanału { #from-a-channel }
 

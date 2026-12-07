@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createTranslator } from "next-intl";
 import type { ReactNode } from "react";
@@ -117,6 +117,36 @@ describe("IngestionSettings", () => {
       expect(screen.queryByRole("option", { name: /Organization server/ })).toBeNull();
     },
   );
+
+  it("shows the PyMuPDF output format only for PyMuPDF", () => {
+    show({ pdf_parser: "pymupdf" });
+    expect(screen.getByLabelText("Output format")).toBeInTheDocument();
+    cleanup();
+    show({ pdf_parser: "liteparse" });
+    expect(screen.queryByLabelText("Output format")).toBeNull();
+    cleanup();
+    show({ pdf_parser: "llamaparse" });
+    expect(screen.queryByLabelText("Output format")).toBeNull();
+  });
+
+  it("shows the minimum picture size only when describing images under PyMuPDF", () => {
+    show({ pdf_parser: "pymupdf", describe_images: true });
+    expect(screen.getByLabelText("Minimum picture size")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /A4/ })).toBeInTheDocument();
+    cleanup();
+    show({ pdf_parser: "pymupdf", describe_images: false });
+    expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
+    cleanup();
+    show({ pdf_parser: "liteparse", describe_images: true });
+    expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
+  });
+
+  it("sends a typed minimum picture size through onChange", () => {
+    const onChange = show({ pdf_parser: "pymupdf", describe_images: true });
+    const input = screen.getByLabelText("Minimum picture size");
+    fireEvent.change(input, { target: { value: "2" } });
+    expect(onChange.mock.lastCall?.[0].image_description.min_image_area_percent).toBe(2);
+  });
 
   it("names every control it renders", () => {
     // Every label carries an `htmlFor`, which is what makes each of these
