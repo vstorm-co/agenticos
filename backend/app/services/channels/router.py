@@ -1905,12 +1905,20 @@ class ChannelMessageRouter:
                 )
                 if run is not None:
                     if cmd == "/status":
-                        return phrase("command.status.latest", locale, status=run.status)
+                        return phrase(
+                            "command.status.latest",
+                            locale,
+                            status=phrase(f"run.status.{run.status}", locale),
+                        )
                     if run.status == RunStatus.RUNNING.value:
                         await agent_run_repo.request_channel_stop(db, run=run)
                         await db.commit()
                         return phrase("command.stop.requested", locale)
-                    return phrase("command.stop.not_running", locale, status=run.status)
+                    return phrase(
+                        "command.stop.not_running",
+                        locale,
+                        status=phrase(f"run.status.{run.status}", locale),
+                    )
             return phrase("command.no_task", locale)
 
         if cmd == "/agents":

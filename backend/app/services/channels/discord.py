@@ -1231,7 +1231,7 @@ class DiscordAdapter(ChannelAdapter):
             await self._answer_interaction(
                 interaction_id, token, {"type": 5, "data": {"flags": 64}}
             )
-            reported = await self._language(data, bot_id)
+            reported = locale_or_default(data.get("locale"))
             run_id, text = parsed
             spawn(
                 self._keep_comment(
@@ -1264,8 +1264,15 @@ class DiscordAdapter(ChannelAdapter):
     async def _keep_comment(
         self, app_id: str, token: str, comment: FeedbackComment, locale: str = DEFAULT_LOCALE
     ) -> None:
-        """Save a comment from the thumbs-down form, then tell its writer whether it was kept."""
+        """Save a comment from the thumbs-down form, then tell its writer whether it was kept.
+
+        The deferral already met Discord's deadline, so the writer's language is looked
+        up here without a time limit: `locale` is only what their client reported.
+        """
         kept = await process_feedback_comment(comment)
+        locale = await sender_language(
+            comment.bot_id, self.platform, comment.platform_user_id, locale
+        )
         response = await self._call(
             "PATCH",
             f"/webhooks/{app_id}/{token}/messages/@original",

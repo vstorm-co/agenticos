@@ -88,6 +88,42 @@ PHRASES: dict[str, dict[str, str]] = {
         "en": "Your latest task in this thread: {status}.",
         "fr": "Votre dernière tâche dans ce fil : {status}.",
     },
+    "run.status.running": {
+        "en": "running",
+        "fr": "en cours",
+    },
+    "run.status.completed": {
+        "en": "completed",
+        "fr": "terminée",
+    },
+    "run.status.failed": {
+        "en": "failed",
+        "fr": "en échec",
+    },
+    "run.status.cancelled": {
+        "en": "cancelled",
+        "fr": "annulée",
+    },
+    "run.status.awaiting_approval": {
+        "en": "waiting for approval",
+        "fr": "en attente d'approbation",
+    },
+    "run.status.awaiting_answer": {
+        "en": "waiting for an answer",
+        "fr": "en attente d'une réponse",
+    },
+    "run.status.budget_exceeded": {
+        "en": "stopped (budget exceeded)",
+        "fr": "arrêtée (budget dépassé)",
+    },
+    "run.status.guardrail_blocked": {
+        "en": "blocked by a guardrail",
+        "fr": "bloquée par un garde-fou",
+    },
+    "run.status.loop_stopped": {
+        "en": "stopped (it was looping)",
+        "fr": "arrêtée (elle tournait en boucle)",
+    },
     "command.stop.requested": {
         "en": (
             "Stop requested. I will stop before the next model request; "

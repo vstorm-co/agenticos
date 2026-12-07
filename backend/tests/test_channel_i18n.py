@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.db.models.agent_run import RunStatus
 from app.services.channels.base import CHANNEL_COMMANDS
 from app.services.channels.discord_protocol import comment_form
 from app.services.channels.formatting import LINK_ACCOUNT_INSTRUCTION
@@ -47,6 +48,10 @@ class TestTheCatalog:
             if _fields(text) != _fields(texts[DEFAULT_LOCALE])
         ]
         assert drifted == []
+
+    def test_every_run_status_reads_as_a_phrase(self) -> None:
+        """`/status` and `/stop` name a run's state: a new one must not reach a chat as an identifier."""
+        assert [status for status in RunStatus if f"run.status.{status.value}" not in PHRASES] == []
 
     def test_every_command_says_what_it_does(self) -> None:
         assert [

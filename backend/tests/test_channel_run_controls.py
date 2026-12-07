@@ -116,3 +116,37 @@ async def test_a_sender_without_a_task_receives_an_explicit_result(
         True,
     )
     assert result == said
+
+
+@pytest.mark.parametrize(
+    ("command", "locale", "said"),
+    [
+        ("status", "en", "Your latest task in this thread: waiting for approval."),
+        ("status", "fr", "Votre dernière tâche dans ce fil : en attente d'approbation."),
+        (
+            "stop",
+            "fr",
+            "Cette tâche est en attente d'approbation ; elle n'est pas en cours d'exécution.",
+        ),
+    ],
+)
+async def test_a_runs_state_is_said_in_the_senders_words(monkeypatch, command, locale, said):
+    monkeypatch.setattr(
+        channel_session_repo,
+        "get_by_bot_and_chat",
+        AsyncMock(return_value=SimpleNamespace(conversation_id=uuid4())),
+    )
+    monkeypatch.setattr(
+        agent_run_repo,
+        "latest_for_channel_sender",
+        AsyncMock(return_value=SimpleNamespace(id=uuid4(), status="awaiting_approval")),
+    )
+    result = await ChannelMessageRouter()._handle_command(
+        command,
+        SimpleNamespace(platform_chat_id="room:thread", locale=locale),
+        SimpleNamespace(id=uuid4(), organization_id=uuid4()),
+        MagicMock(),
+        SimpleNamespace(id=uuid4(), user_id=None),
+        True,
+    )
+    assert result == said

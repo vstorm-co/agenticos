@@ -980,26 +980,34 @@ class TestInteractions:
             "components": [{"components": [{"custom_id": "comment", "value": "wrong date"}]}],
         }
 
-        async def linked_language(*_args: str) -> str:
+        async def linked_language(*args: str) -> str:
             assert api.posted("/interactions/i6/itok/callback") == [
                 {"type": 5, "data": {"flags": 64}}
             ]
+            # Slower than the form's cap: once deferred, the lookup has no deadline.
+            await asyncio.sleep(0.05)
+            assert args == (BOT, "discord", USER, "en")
             return "fr"
 
-        with patch.object(discord, "sender_language", new=linked_language):
+        kept = AsyncMock(return_value=True)
+        with (
+            patch.object(discord, "_FEEDBACK_LOCALE_TIMEOUT", 0.01),
+            patch.object(discord, "sender_language", new=linked_language),
+            patch.object(discord, "process_feedback_comment", kept),
+        ):
             await adapter._on_interaction(
                 {"type": 5, "id": "i6", "token": "itok", "user": {"id": USER}, "data": form}, BOT
             )
-        await adapter._on_interaction(
-            {"type": 5, "id": "i7", "token": "itok", "user": {"id": USER}, "data": {}}, BOT
-        )
-        assert api.posted("/interactions/i6/itok/callback") == [{"type": 5, "data": {"flags": 64}}]
-        assert api.posted("/interactions/i7/itok/callback") == [
-            {"type": 4, "data": {"content": "There was no comment to keep.", "flags": 64}}
-        ]
-        [keeping] = spawned
-        kept = AsyncMock(return_value=True)
-        with patch.object(discord, "process_feedback_comment", kept):
+            await adapter._on_interaction(
+                {"type": 5, "id": "i7", "token": "itok", "user": {"id": USER}, "data": {}}, BOT
+            )
+            assert api.posted("/interactions/i6/itok/callback") == [
+                {"type": 5, "data": {"flags": 64}}
+            ]
+            assert api.posted("/interactions/i7/itok/callback") == [
+                {"type": 4, "data": {"content": "There was no comment to keep.", "flags": 64}}
+            ]
+            [keeping] = spawned
             await asyncio.wait_for(keeping, timeout=5)
         [comment] = kept.await_args.args
         assert (comment.run_id, comment.text, comment.platform_user_id) == (
@@ -1017,7 +1025,10 @@ class TestInteractions:
         comment = FeedbackComment(
             platform="discord", bot_id=BOT, platform_user_id=USER, run_id="run-1", text="no"
         )
-        with patch.object(discord, "process_feedback_comment", AsyncMock(return_value=False)):
+        with (
+            patch.object(discord, "process_feedback_comment", AsyncMock(return_value=False)),
+            patch.object(discord, "sender_language", AsyncMock(return_value="en")),
+        ):
             await adapter._keep_comment(APP, "itok", comment)
         [(_, _, body)] = api.calls
         assert "/link" in body["content"]

@@ -347,8 +347,9 @@ class IncomingMessage:
     discord_interaction: tuple[str, str] | None = field(default=None, repr=False)
     """Application and token for a deferred response, encrypted before persistence."""
     locale: str = "en"
-    """The language the bot's own words take for this sender (`channels.i18n`), set once the
-    router knows who sent it."""
+    """The language the bot's own words take for this sender (`channels.i18n`). Set by
+    the router once it knows who sent it: `ingress` does not carry it through the
+    queue, so an adapter that reads a platform language must add it there first."""
 
 
 @dataclass
