@@ -2797,10 +2797,13 @@ class TestKeepingTheNumber:
         process.assert_awaited_once()
         unsaved = [r for r in caplog.records if r.getMessage() == "whatsapp_phone_unsaved"]
         assert [(r.bot_id, r.error) for r in unsaved] == [(BOT, "RuntimeError")]
+        # Timestamps, thread IDs and other LogRecord metadata can contain the
+        # same digits by chance. Check what the application supplied to the log.
+        metadata = vars(logging.makeLogRecord({})).keys() | {"asctime", "message"}
         for record in caplog.records:
-            assert not {"600", "700", "800"} & set(
-                re.findall(r"\d{3}", record.getMessage() + repr(record.__dict__))
-            )
+            extras = {key: value for key, value in vars(record).items() if key not in metadata}
+            payload = (record.getMessage(), record.args, record.exc_info, record.exc_text, extras)
+            assert not {"600", "700", "800"} & set(re.findall(r"\d{3}", repr(payload)))
 
     @pytest.mark.security
     async def test_the_inbound_upsert_is_given_no_number(self):
