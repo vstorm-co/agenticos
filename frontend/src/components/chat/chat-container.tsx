@@ -778,7 +778,8 @@ export function ChatContainer({
 
   const { commands: slashCommands } = useSlashCommands();
 
-  // A message sent while the draft is still saving goes out once it has landed.
+  // A message sent while the draft is still saving goes out once it has landed,
+  // and one that names another agent once that agent is picked.
   // A ref, not state: releasing it is a send, not something to render.
   const held = useRef<Parameters<typeof sendMessage> | null>(null);
   const send = useCallback(
@@ -789,12 +790,26 @@ export function ChatContainer({
       // An agent brought in with `@` answers this message and the ones after it,
       // as if picked: the frame is built from the picker when it goes out.
       const named = mentions?.find((mention) => mention.kind === "participant");
-      if (named) selectAgent(named.id);
+      if (named && named.id !== selectedAgentId) {
+        selectAgent(named.id);
+        // `sendMessage` checks this computer's access for the agent picked
+        // until now; the named one's check takes the message once it is picked.
+        held.current = [content, fileIds, files, mentions];
+        return;
+      }
       if (selectedWorkflow && !named) void workflowChat.send(selectedWorkflow, content);
       else if (holdSending) held.current = [content, fileIds, files, mentions];
       else sendMessage(content, fileIds, files, mentions);
     },
-    [sendMessage, holdSending, dismissCall, selectedWorkflow, workflowChat, selectAgent],
+    [
+      sendMessage,
+      holdSending,
+      dismissCall,
+      selectedWorkflow,
+      workflowChat,
+      selectAgent,
+      selectedAgentId,
+    ],
   );
   useEffect(() => {
     if (held.current === null || holdSending) return;
