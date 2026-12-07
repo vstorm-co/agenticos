@@ -350,7 +350,8 @@ def _refuse_manual_run(ctx: AuthContext, trigger: AgentTrigger) -> None:
     A run by hand on a paused routine spends what a resume would: a routine that
     acts as its creator runs by hand for them alone, and one the platform paused
     after repeated failures is resumed, with its failures looked at, before it runs
-    again, as is one waiting for its sources to be reviewed.
+    again, as is one waiting for its sources to be reviewed. One its creator holds
+    for review after confirming their address is refused by `_refuse_held_for_review`.
 
     Raises:
         AuthorizationError: Someone other than the creator runs a routine that acts as them.
@@ -2273,8 +2274,9 @@ class AgentTriggerService:
         untouched, so the heartbeat keeps skipping it. That is how a routine is run
         by hand only. It follows the resume rules: a paused routine that acts as its
         creator runs by hand for them alone, and one that stopped itself after
-        repeated failures, or waits for its sources to be reviewed, is refused until
-        it is resumed. An archived one is refused.
+        repeated failures, waits for its sources to be reviewed, or was set up before
+        its creator confirmed their address and waits for their review, is refused
+        until it is resumed. An archived one is refused.
 
         The run itself is attributed to the creator, but *who pressed the button*
         is a separate fact and a spend, so it is audited under the caller: without
@@ -2302,6 +2304,7 @@ class AgentTriggerService:
         _refuse_archived(trigger)
         if not trigger.is_active:
             _refuse_manual_run(ctx, trigger)
+            await self._refuse_held_for_review(trigger)
         if not await self._polled_source_current(trigger):
             raise RoutineSourcesRequired()
         admitted_policy = read_policy(trigger.approved_sources).id
@@ -2338,6 +2341,28 @@ class AgentTriggerService:
         # `_owned` let this caller through, so they manage it - say so on the read.
         setattr(trigger, "can_manage", True)  # noqa: B010
         return TriggerDispatch(trigger=trigger, activation_id=activation_id, job_id=job_id)
+
+    async def _refuse_held_for_review(self, trigger: AgentTrigger) -> None:
+        """Keep a routine paused for its creator's address review from running by hand.
+
+        `PreConfirmationService.hold` pauses what an account set up before its
+        address was confirmed, and only the owner's review turns each back on.
+
+        Raises:
+            ConflictError: The routine waits for that review.
+        """
+        if trigger.created_by_user_id is None:
+            return
+        creator = await user_repo.get_by_id(self.db, trigger.created_by_user_id)
+        cutoff = creator.pre_confirmation_cutoff if creator is not None else None
+        if cutoff is not None and trigger.created_at < cutoff:
+            raise ConflictError(
+                message=(
+                    "This routine was set up before its creator confirmed their address. "
+                    "It runs again once they turn it back on in their review."
+                ),
+                details={"trigger_id": str(trigger.id), "reason": "address_review"},
+            )
 
     async def activation_status(
         self,

@@ -1,5 +1,5 @@
 ---
-source_sha: "4ae69b270a46"
+source_sha: "edb4cfafdc2d"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -202,8 +202,10 @@ Vorschläge zurückhält.
 eine Routine, die Sie nur von Hand ausführen, einen Klick entfernt bleibt. Es gelten die Regeln fürs
 Fortsetzen: Eine pausierte Routine, die als ihre erstellende Person handelt, führt nur diese Person
 von Hand aus, und eine, die sich nach wiederholten Fehlschlägen selbst gestoppt hat oder auf die
-Prüfung ihrer Quellen wartet, läuft erst nach dem Fortsetzen wieder. Eine archivierte Routine lässt
-sich erst ausführen, wenn sie wiederhergestellt ist.
+Prüfung ihrer Quellen wartet, läuft erst nach dem Fortsetzen wieder. Ebenso eine, die eingerichtet
+wurde, bevor ihre erstellende Person ihre Adresse bestätigt hat, bis diese sie in dieser Prüfung
+wieder einschaltet. Eine archivierte Routine lässt sich erst ausführen, wenn sie wiederhergestellt
+ist.
 
 ## Wiederverwendbare Ereignisquellen { #reusable-event-sources }
 

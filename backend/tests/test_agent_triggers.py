@@ -201,6 +201,13 @@ def _trigger(**overrides: object) -> MagicMock:
     return trigger
 
 
+def _creator(*, confirmed: datetime | None) -> MagicMock:
+    """A `user_repo` whose routine creator confirmed their address at `confirmed`."""
+    users = MagicMock()
+    users.get_by_id = AsyncMock(return_value=MagicMock(pre_confirmation_cutoff=confirmed))
+    return users
+
+
 def _interval(
     interval_seconds: int = 300, environment_id: uuid.UUID | None = None
 ) -> TriggerCreate:
@@ -1177,6 +1184,7 @@ class TestRunningNow:
         trigger = _trigger(agent_id=agent.id, is_active=False)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.user_repo", new=_creator(confirmed=None)),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
         ):
             repo.get_by_id = AsyncMock(return_value=trigger)
@@ -1204,12 +1212,39 @@ class TestRunningNow:
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.agent_trigger.user_repo", new=_creator(confirmed=None)),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
         ):
             repo.get_by_id = AsyncMock(return_value=trigger)
             repo.get = AsyncMock(return_value=trigger)
             await service.run_now(_ctx(), agent.id, trigger.id)
         assert [fire.manual for fire in queued_fires] == [True]
+
+    @pytest.mark.parametrize("held", [True, False])
+    async def test_a_routine_held_for_its_creators_address_review_does_not_run_by_hand(
+        self, queued_fires: list[FireTrigger], held: bool
+    ):
+        """Set up before the address was confirmed, it waits for the owner's review;
+        one made after that confirmation runs by hand as usual."""
+        agent = _agent()
+        service = _service(agent)
+        confirmed = datetime(2026, 12, 1, tzinfo=UTC)
+        created = confirmed - timedelta(days=1) if held else confirmed + timedelta(days=1)
+        trigger = _trigger(agent_id=agent.id, is_active=False, created_at=created)
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.user_repo", new=_creator(confirmed=confirmed)),
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+        ):
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            if held:
+                with pytest.raises(ConflictError) as refused:
+                    await service.run_now(_ctx(), agent.id, trigger.id)
+                assert refused.value.details["reason"] == "address_review"
+            else:
+                await service.run_now(_ctx(), agent.id, trigger.id)
+        assert [fire.manual for fire in queued_fires] == ([] if held else [True])
 
     @pytest.mark.parametrize("through", ["editor", "impersonation"])
     async def test_a_paused_routine_acting_as_its_creator_runs_by_hand_for_them_alone(

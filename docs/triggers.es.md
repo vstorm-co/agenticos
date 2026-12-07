@@ -1,5 +1,5 @@
 ---
-source_sha: "4ae69b270a46"
+source_sha: "edb4cfafdc2d"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -200,7 +200,8 @@ sugerencias.
 una rutina que solo ejecutas a mano queda a un clic. Sigue las reglas de reanudar: una rutina en
 pausa que actúa como quien la creó solo la ejecuta a mano esa persona, y una que se detuvo tras
 fallos repetidos, o que espera la revisión de sus fuentes, vuelve a ejecutarse solo cuando se
-reanuda. Una rutina archivada no se puede ejecutar hasta restaurarla.
+reanuda. Igual una creada antes de que quien la creó confirmara su dirección, hasta que la vuelva a
+activar en esa revisión. Una rutina archivada no se puede ejecutar hasta restaurarla.
 
 ## Fuentes de eventos reutilizables { #reusable-event-sources }
 

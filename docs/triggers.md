@@ -181,8 +181,9 @@ how many times it ran and what that cost in 30 days, and the keep that holds bac
 **Run now** works on a paused routine: it runs once and the routine stays paused, so a routine you
 run only by hand stays one click away. It follows the rules for resuming: a paused routine that
 acts as its creator runs by hand for them alone, and one that stopped itself after repeated
-failures, or waits for its sources to be reviewed, runs again only once it is resumed. An archived
-routine cannot be run until it is restored.
+failures, or waits for its sources to be reviewed, runs again only once it is resumed. So does one
+set up before its creator confirmed their address, until they turn it back on in that review. An
+archived routine cannot be run until it is restored.
 
 ## Reusable event sources { #reusable-event-sources }
 

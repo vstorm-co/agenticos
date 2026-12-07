@@ -1,5 +1,5 @@
 ---
-source_sha: "4ae69b270a46"
+source_sha: "edb4cfafdc2d"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -192,8 +192,9 @@ ile razy działała i ile to kosztowało w 30 dni, oraz zachowanie, które wstrz
 **Run now** działa na wstrzymanej rutynie: uruchamia ją raz, a rutyna pozostaje wstrzymana, więc
 rutyna uruchamiana tylko ręcznie jest o jedno kliknięcie. Obowiązują zasady wznawiania: wstrzymaną
 rutynę, która działa jako jej twórca, ręcznie uruchamia tylko on, a rutyna zatrzymana po kolejnych
-porażkach albo czekająca na przegląd źródeł uruchomi się dopiero po wznowieniu. Zarchiwizowanej
-rutyny nie można uruchomić, dopóki nie zostanie przywrócona.
+porażkach albo czekająca na przegląd źródeł uruchomi się dopiero po wznowieniu. Tak samo rutyna
+utworzona, zanim twórca potwierdził adres, dopóki nie włączy jej z powrotem w tym przeglądzie.
+Zarchiwizowanej rutyny nie można uruchomić, dopóki nie zostanie przywrócona.
 
 ## Źródła zdarzeń wielokrotnego użytku { #reusable-event-sources }
 
