@@ -23,6 +23,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The bundled agent framework moves to Pydantic AI 2.77, harness 0.77 and pydantic-ai-skills 2.1.3. Forking a conversation still refuses a stored summary with a damaged media reference: AgenticOS now checks the reference itself, because harness 0.77 no longer rejects one.
 
+- Stav's billed cost is read from `usage.cost` and `usage.cost_currency` in its answers and streams through Pydantic AI's own model hooks, without a patched OpenAI client. The `x-stav-cost` header, which Stav documents as a copy of the same amount on non-streamed answers, is no longer read on its own.
+
 ### Upgrading
 
 - Finish paused code executions before upgrading. A code execution that is waiting for an approval was saved by harness 0.76 and is rejected after the upgrade: the approved call does not run, completed calls are not repeated, and the agent is told that the execution cannot continue.
@@ -31,19 +33,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Video generation can bill to a Giky API account. It is opt-in: choose the `giky` provider and its Wan 3.0 model (`wan-3-0`), from text or a starting image, in the capability, and store the key under the new **Giky API** vault purpose. A starting image is first uploaded to Giky's temporary storage, which keeps it for 24 hours by default. Each clip is one task submitted once with its own idempotency key. A task under review is held, not retried. The budget is asked with the catalog's per-second price, and Giky's settled `billed_usd` is booked in its place when the task reports one. A queued task Giky confirms cancelling books nothing.
 
-### Changed
-
-- Stav's billed cost is read from `usage.cost` and `usage.cost_currency` in its answers and streams through Pydantic AI's own model hooks, without a patched OpenAI client. The `x-stav-cost` header, which Stav documents as a copy of the same amount on non-streamed answers, is no longer read on its own.
-
 ### Fixed
 
 - CSV import picks comma or semicolon from the first record, counting only separators outside quotes. A quote opens a field only at the start of a cell. A quoted header cell with semicolons and a line break no longer makes a comma-separated file split on semicolons, and a quote inside an unquoted header cell no longer hides the separators after it.
 
-### Fixed
-
 - Importing a cURL command keeps a short option whose value is attached to it, such as `-XPUT`, `-d'{...}'` or `-HAccept:...`. Before, these were skipped, so the imported request became a GET with no body or headers.
-
-### Fixed
 
 - Signed-in playback of generated speech, images and video names the selected organization, so a member of several organizations can play the file instead of being refused with 400 (#3823).
 
