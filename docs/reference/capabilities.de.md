@@ -1,5 +1,5 @@
 ---
-source_sha: "33b2e12d1502"
+source_sha: "284184687f8e"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1924,9 +1924,9 @@ abrechnet.** Es bietet Wan 3.0 (`wan-3-0`), 2 bis 30 Sekunden in 480p, 720p oder
 1080p, mit optionalem Ton, aus Text oder aus einem Startbild zum selben Preis.
 Giky nimmt ein Bild nur per Adresse an, also wird ein Startbild zuerst in Gikys
 temporären Speicher hochgeladen, und der Task nennt die signierte Adresse, die
-zurückkommt. Ein fehlgeschlagener Upload, oder einer, der erst nach dem
-Zeitlimit fertig wird, beendet den Aufruf, bevor ein Task existiert, also wird
-nichts gebucht. Jeder Aufruf reicht einen Task mit eigenem `Idempotency-Key` ein und reicht ihn
+zurückkommt. Ein fehlgeschlagener Upload, oder einer, nach dem weniger als 30
+Sekunden des Zeitlimits bleiben - zu wenig für jeden Clip -, beendet den Aufruf,
+bevor ein Task existiert, also wird nichts gebucht. Jeder Aufruf reicht einen Task mit eigenem `Idempotency-Key` ein und reicht ihn
 nie erneut ein. Ein Task in `needs_review` wird abgeglichen und ist nicht
 fehlgeschlagen: Der Aufruf fragt ihn weiter ab und wird beim Zeitlimit wie jeder
 andere Job über dem Limit beantwortet und gebucht. Ein wartender Task, dessen

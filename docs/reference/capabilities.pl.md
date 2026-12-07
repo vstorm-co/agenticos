@@ -1,5 +1,5 @@
 ---
-source_sha: "33b2e12d1502"
+source_sha: "284184687f8e"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1812,8 +1812,9 @@ Giky API.** Oferuje Wan 3.0 (`wan-3-0`), od 2 do 30 sekund w 480p, 720p albo 108
 z opcjonalnym dźwiękiem, z tekstu albo z obrazu początkowego, w tej samej cenie.
 Giky przyjmuje obraz tylko pod adresem, więc obraz początkowy jest najpierw
 wysyłany do tymczasowego magazynu Giky, a zadanie podaje zwrócony podpisany adres.
-Nieudane wysłanie albo takie, które kończy się po limicie czasu, kończy
-wywołanie, zanim powstanie jakiekolwiek zadanie, więc nic nie jest księgowane. Każde wywołanie wysyła jedno zadanie z własnym `Idempotency-Key` i nigdy nie
+Nieudane wysłanie albo takie, po którym zostaje mniej niż 30 sekund limitu
+czasu - za mało na jakikolwiek klip - kończy wywołanie, zanim powstanie
+jakiekolwiek zadanie, więc nic nie jest księgowane. Każde wywołanie wysyła jedno zadanie z własnym `Idempotency-Key` i nigdy nie
 wysyła go ponownie. Zadanie w stanie `needs_review` jest w trakcie uzgadniania, a
 nie nieudane: wywołanie dalej je odpytuje, a po limicie czasu dostaje odpowiedź i
 jest księgowane jak każde inne zadanie po limicie. Zadanie w kolejce, którego

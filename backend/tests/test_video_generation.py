@@ -1284,8 +1284,13 @@ class TestGiky:
 
         assert stages == []
 
-    async def test_an_upload_that_ends_past_the_time_limit_submits_no_task(self):
-        """A task submitted after the call gave up would be billed for nothing."""
+    @pytest.mark.parametrize(
+        "timeout_seconds", [0.05, 29.0, 30.05], ids=["past", "short", "used up by the upload"]
+    )
+    async def test_an_upload_that_leaves_too_little_time_submits_no_task(self, timeout_seconds):
+        """A task that cannot finish in time would be abandoned, and possibly
+        billed, by a call that has already given up. The time left is read after
+        the upload, which can take the call below the margin it started above."""
 
         def slow(_request: httpx.Request) -> httpx.Response:
             time.sleep(0.1)
@@ -1299,7 +1304,7 @@ class TestGiky:
                 self.MODEL,
                 duration=5,
                 first_frame=PNG,
-                timeout_seconds=0.05,
+                timeout_seconds=timeout_seconds,
                 reached=stages.append,
             )
 

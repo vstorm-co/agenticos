@@ -62,6 +62,11 @@ CANCEL_SECONDS = 5.0
 """The longest a best-effort cancel may take. It is sent once the deadline has
 passed, so it is bounded on its own rather than by the client's default."""
 
+GIKY_SUBMIT_SECONDS = 30.0
+"""The least of the time limit a Giky task is submitted with, after its starting
+image has been uploaded. No clip is made in less, so a task submitted with less
+left would be abandoned and possibly billed."""
+
 
 def _until(deadline: float) -> float:
     """A request's timeout: what is left of the job's deadline, never under a second.
@@ -1003,9 +1008,10 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
         task_input["image_urls"] = [
             await _giky_upload(client, call, call.first_frame, headers, deadline)
         ]
-        # A slow upload can use up the time limit; a task submitted after it would
-        # be billed for a call that has already given up.
-        if asyncio.get_running_loop().time() >= deadline:
+        # A slow upload can use up the time limit. A task submitted with too
+        # little of it left cannot be finished in time, and once claimed it is
+        # billed for a call that has already given up.
+        if deadline - asyncio.get_running_loop().time() < GIKY_SUBMIT_SECONDS:
             raise VideoProviderError(VideoFailure.TIMED_OUT, provider=call.provider)
     task_id = await _create(
         call,

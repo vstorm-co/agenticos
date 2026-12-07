@@ -1,5 +1,5 @@
 ---
-source_sha: "33b2e12d1502"
+source_sha: "284184687f8e"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1856,9 +1856,9 @@ API.** Ofrece Wan 3.0 (`wan-3-0`), de 2 a 30 segundos en 480p, 720p o 1080p,
 con sonido opcional, desde texto o desde una imagen inicial al mismo precio. Giky
 solo acepta una imagen por dirección, así que la imagen inicial se sube primero al
 almacenamiento temporal de Giky, y la tarea indica la dirección firmada que
-devuelve. Una subida fallida, o una que termina después del límite de tiempo,
-termina la llamada antes de que exista ninguna tarea, así que no se contabiliza
-nada. Cada llamada
+devuelve. Una subida fallida, o una que deja menos de 30 segundos del límite de
+tiempo - demasiado poco para cualquier clip -, termina la llamada antes de que
+exista ninguna tarea, así que no se contabiliza nada. Cada llamada
 envía una tarea con su propia `Idempotency-Key` y nunca la vuelve a enviar. Una
 tarea en `needs_review` está en conciliación, no ha fallado: la llamada la sigue
 consultando y, al llegar al límite de tiempo, se responde y se contabiliza como
