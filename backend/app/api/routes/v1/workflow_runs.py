@@ -16,8 +16,10 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
+from fastapi.exceptions import RequestValidationError
 from pydantic import StringConstraints
+from pydantic import ValidationError as SchemaError
 
 from app.api.deps import (
     Auth,
@@ -28,6 +30,7 @@ from app.api.deps import (
 )
 from app.api.public_api import PUBLIC
 from app.api.routes.v1._stored_bytes import stored_file_response
+from app.core.config import settings
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.field_errors import field_details
 from app.core.permissions import Perm
@@ -56,7 +59,9 @@ from app.schemas.workflow_run import (
     WorkflowRunStart,
     WorkflowStepResolve,
 )
+from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
 from app.services.workflow_execution.resume import read_workflow_body, require_resume_token
+from app.services.workflow_execution.staged_files import Upload
 
 router = APIRouter(dependencies=[PUBLIC])
 resume_router = APIRouter()
@@ -106,6 +111,66 @@ async def start_workflow_run(
         deadline_seconds=data.deadline_seconds,
         step=data.step,
         entry_node_id=data.entry_node_id,
+    )
+
+
+@router.post(
+    "/with-files",
+    response_model=WorkflowRunRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_workflow_run)],
+)
+async def start_workflow_run_with_files(
+    service: WorkflowExecutionSvc,
+    ctx: Auth,
+    start: str = Form(
+        description="The run to start, as `POST /workflow-runs` takes it, as a JSON string"
+    ),
+    files: list[UploadFile] = File(description="The files, each for one file field"),
+    fields: list[Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]] = Form(
+        description="The file field each file is for, in the order of `files`"
+    ),
+) -> Any:
+    """Start a run with files uploaded for the trigger's `file` and `files` fields.
+
+    Each file becomes one of the run's own files, kept as long as the run's files
+    are, and its reference is put in its field: a `file` field takes one, a `files`
+    field up to 20, in the order sent. A file field must not hold a reference written
+    into `start.input`. Files are documents, spreadsheets, text and images of up to
+    `MAX_UPLOAD_SIZE_MB` each; together at most `WORKFLOW_RUN_MAX_FILE_BYTES` (413
+    `FILE_QUOTA_EXCEEDED`). A file for a field that takes none, or more files than a
+    field takes, is 422 `WORKFLOW_RUN_INPUT_INVALID`; otherwise as `POST /workflow-runs`."""
+    try:
+        data = WorkflowRunStart.model_validate_json(start)
+    except SchemaError as exc:
+        problems = [
+            {**problem, "loc": ("body", "start", *problem["loc"])}
+            for problem in exc.errors(include_url=False, include_input=False, include_context=False)
+        ]
+        raise RequestValidationError(problems) from exc
+    if len(fields) != len(files):
+        message = "Name one file field for each file"
+        raise ValidationError(message=message, details=field_details("fields", message))
+    per_file = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024 + 1
+    uploads: list[Upload] = []
+    total = 0
+    for field, file in zip(fields, files, strict=True):
+        content = await file.read(per_file)
+        total += len(content)
+        if total > settings.WORKFLOW_RUN_MAX_FILE_BYTES:
+            raise WorkflowFileQuotaError(
+                scope="run", limit=settings.WORKFLOW_RUN_MAX_FILE_BYTES, stored=0, requested=total
+            )
+        uploads.append(Upload(field=field, filename=file.filename, data=content))
+    return await service.start(
+        ctx,
+        data.workflow_id,
+        mode=data.mode,
+        run_input=data.input,
+        deadline_seconds=data.deadline_seconds,
+        step=data.step,
+        entry_node_id=data.entry_node_id,
+        uploads=uploads,
     )
 
 

@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
 import { DecidedApproval, PendingApproval } from "./approval-cards";
+import type { MarkdownContentProps } from "@/components/chat/markdown-content";
+import { MarkdownContent as RenderMarkdown } from "@/components/chat/markdown-content.impl";
 import { getTable } from "@/lib/tables-api";
 import type { ToolApproval } from "@/types/runs";
 import type { TableRead } from "@/types/tables";
@@ -14,6 +16,9 @@ vi.mock("@/components/dashboard/agent-face", () => ({
   AgentFace: ({ agentId }: { agentId: string }) => <span>{`face ${agentId}`}</span>,
 }));
 vi.mock("@/components/runs/approval-delegate", () => ({ ApprovalDelegate: () => null }));
+vi.mock("@/components/chat/markdown-content", () => ({
+  MarkdownContent: (props: MarkdownContentProps) => <RenderMarkdown {...props} />,
+}));
 vi.mock("@/lib/mobile/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("@/lib/tables-api", () => ({ getTable: vi.fn(), getRecord: vi.fn() }));
 
@@ -46,6 +51,77 @@ function inIntl(node: React.ReactNode) {
 }
 
 describe("PendingApproval - a request a person reads", () => {
+  it("unfolds a channel message and its destination safely under Details", async () => {
+    const onDecide = vi.fn();
+    inIntl(
+      <PendingApproval
+        approval={approval({
+          tool_id: "send_chat_message",
+          capability_tool_id: "send_chat_message",
+          tool_args: {
+            channel_id: "**channel-name**",
+            text: "**Weekly report** · `ready`\n\n[Report](https://example.test/report) ![Preview](https://example.test/preview.png)",
+          },
+        })}
+        deciding={false}
+        onDecide={onDecide}
+      />,
+    );
+
+    const details = screen.getByRole("button", { name: "Details" });
+    expect(details).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/channel-name/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeVisible();
+
+    details.focus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(details).toHaveAttribute("aria-expanded", "true");
+    const panel = document.getElementById(details.getAttribute("aria-controls") ?? "");
+    expect(panel).toBeVisible();
+    expect(await screen.findByText("Weekly report", { selector: "strong" })).toBeVisible();
+    expect(screen.getByText("ready", { selector: "code" })).toBeVisible();
+    expect(screen.getByText("**channel-name**")).toBeVisible();
+    expect(await screen.findByText("https://example.test/report")).toBeVisible();
+    expect(screen.getByText("https://example.test/preview.png")).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    await userEvent.click(details);
+    expect(details).toHaveAttribute("aria-expanded", "false");
+    expect(panel).not.toBeVisible();
+    expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/channel-name/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onDecide).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps a channel message and its destination visible once when details are opened", async () => {
+    inIntl(
+      <PendingApproval
+        approval={approval({
+          tool_id: "send_chat_message",
+          tool_args: {
+            channel_id: "channel-name",
+            text: "**Weekly report**",
+            thread_id: "thread-1",
+          },
+        })}
+        deciding={false}
+        onDecide={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/Weekly report/)).not.toBeInTheDocument();
+    expect(screen.queryByText("channel-name")).not.toBeInTheDocument();
+    expect(screen.queryByText("thread-1")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.getByText("thread-1")).toBeVisible();
+    expect(screen.getAllByText("Weekly report")).toHaveLength(1);
+    expect(screen.getAllByText("channel-name")).toHaveLength(1);
+  });
+
   it("says who wants to do what, and opens the run it belongs to", async () => {
     const onOpenRun = vi.fn();
     inIntl(
@@ -162,6 +238,50 @@ describe("PendingApproval - a call from an MCP server", () => {
       screen.getByText("Asked in Slack by Ana (unverified), through Support"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/^For /)).toBeNull();
+  });
+
+  it("adds the masked number or username a customer is known by", () => {
+    inIntl(
+      <PendingApproval
+        approval={approval({
+          triggered_by_email: null,
+          asked_in_chat: {
+            platform: "whatsapp",
+            name: "Ana",
+            bot_name: "Support",
+            handle: "+48 *** *** 800",
+          },
+        })}
+        deciding={false}
+        onDecide={vi.fn()}
+        onOpenRun={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText("Asked in WhatsApp by Ana (unverified, +48 *** *** 800), through Support"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not repeat a handle the name already is", () => {
+    inIntl(
+      <PendingApproval
+        approval={approval({
+          triggered_by_email: null,
+          asked_in_chat: {
+            platform: "whatsapp",
+            name: "@•••• 1234",
+            bot_name: "Support",
+            handle: "•••• 1234",
+          },
+        })}
+        deciding={false}
+        onDecide={vi.fn()}
+        onOpenRun={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText("Asked in WhatsApp by @•••• 1234 (unverified), through Support"),
+    ).toBeInTheDocument();
   });
 
   it("leaves the bot out when its binding is gone", () => {

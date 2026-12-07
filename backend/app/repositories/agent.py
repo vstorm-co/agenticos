@@ -750,6 +750,29 @@ async def list_current_versions(db: AsyncSession) -> list[tuple[Agent, AgentVers
     return list(result.all())
 
 
+async def pinning_callers(
+    db: AsyncSession, *, agent_id: UUID, organization_id: UUID
+) -> list[tuple[Agent, AgentVersion]]:
+    """Live agents whose current published version pins `agent_id` as a delegate.
+
+    Each is paired with that version. A containment test on the frozen spec's
+    `subagents` list, so a draft that pins it but was never published is not a
+    caller: nothing runs it yet.
+    """
+    result = await db.execute(
+        select(Agent, AgentVersion)
+        .join(AgentVersion, AgentVersion.id == Agent.current_version_id)
+        .where(
+            Agent.organization_id == organization_id,
+            Agent.status != AgentStatus.ARCHIVED.value,
+            Agent.id != agent_id,
+            AgentVersion.spec["subagents"].contains([{"agent_id": str(agent_id)}]),
+        )
+        .order_by(Agent.name, Agent.id)
+    )
+    return list(result.tuples().all())
+
+
 async def list_environment_versions(db: AsyncSession) -> list[tuple[Agent, AgentVersion]]:
     """Every version a named environment of a published agent pins.
 

@@ -21,3 +21,4 @@ export { FileIcon } from "./file-icon";
 export { FileBytesView, FileTextView, FileUnavailable } from "./file-render";
 export { FileViewer, type ViewerFile, type ViewerTab } from "./file-viewer";
 export { PathTree, type PathTreeNode } from "./path-tree";
+export { PresentedFileCard } from "./presented-file-card";

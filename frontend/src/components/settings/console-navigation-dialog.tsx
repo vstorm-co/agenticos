@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
 import { usePermissions } from "@/hooks/use-permissions";
 import { roleNavigation } from "@/lib/onboarding/quick-start";
+import { SETTINGS_NAVIGATION_ENTRY } from "@/lib/nav-sections";
 import { Perm } from "@/types/permissions";
 import {
   Button,
@@ -33,7 +34,9 @@ export function ConsoleNavigationDialog({
   const [dirty, setDirty] = useState(false);
   const presentation = experience.data?.presentation;
   if (!presentation) return null;
-  const allowed = presentation.organization_navigation;
+  const allowed = presentation.organization_navigation.filter(
+    (entry) => entry !== SETTINGS_NAVIGATION_ENTRY,
+  );
   // The roles onboarding asks about, as ready selections, so the choice made on
   // the first run can be made again here and reads the same. Building agents is
   // the organization's default (`null`), which keeps the way back to

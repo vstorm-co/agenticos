@@ -111,6 +111,21 @@ function readQuestion(view: ReturnType<typeof render>) {
   fireEvent.scroll(scrolling);
   card.querySelector<HTMLElement>('[role="group"]')?.focus({ preventScroll: true });
 }
+
+it("keeps the dock on the transcript rail when the scrollbar takes up space", () => {
+  const view = render(<Harness />);
+  const scroller = view.getByTestId("scroll");
+  const dock = view.getByTestId("dock");
+  Object.defineProperties(scroller, {
+    offsetWidth: { configurable: true, value: 800 },
+    clientWidth: { configurable: true, value: 784 },
+  });
+
+  act(() => resized?.());
+
+  expect(dock.style.getPropertyValue("--chat-scroll-gutter")).toBe("8px");
+});
+
 beforeEach(() => {
   bodyHeight = 1200;
   dockSize = 144;

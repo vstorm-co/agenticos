@@ -13,6 +13,8 @@ import { GeneratedSpeechResult, parseGeneratedSpeech } from "./tool-results/gene
 import { GeneratedVideoResult, parseGeneratedVideo } from "./tool-results/generated-video";
 import { DesktopScreenshotResult, parseDesktopScreenshot } from "./tool-results/desktop-screenshot";
 import { WorkspaceFileCard } from "./tool-results/workspace";
+import { PresentedFileCard } from "@/components/files";
+import { parsePresentedFile } from "@/lib/presented-file";
 
 const OUTPUT_TOOLS = new Set([
   "generate_image",
@@ -22,7 +24,19 @@ const OUTPUT_TOOLS = new Set([
   "run_coding_agent",
   "write_file",
   "edit_file",
+  "present_file",
+  "present_project_file",
 ]);
+
+const PRESENT_TOOLS = new Set(["present_file", "present_project_file"]);
+
+function resultText(call: ToolCall): string {
+  return typeof call.result === "string"
+    ? call.result
+    : call.result === undefined
+      ? ""
+      : JSON.stringify(call.result);
+}
 
 /** First completed write owns a path's card; later edits update that same file. */
 export function producedCalls(calls: readonly ToolCall[]): ToolCall[] {
@@ -35,6 +49,14 @@ export function producedCalls(calls: readonly ToolCall[]): ToolCall[] {
       if (path === null || files.has(path)) return false;
       files.add(path);
     }
+    if (PRESENT_TOOLS.has(toolLookupName(call))) {
+      // A refusal is a sentence for the model, not a card; one file is one card.
+      const file = parsePresentedFile(resultText(call));
+      if (file === null) return false;
+      const key = JSON.stringify([file.origin, file.path]);
+      if (files.has(key)) return false;
+      files.add(key);
+    }
     return true;
   });
 }
@@ -43,13 +65,20 @@ export function producedCalls(calls: readonly ToolCall[]): ToolCall[] {
 export function TurnProducedOutputs({
   calls,
   fileSource,
+  live = false,
 }: {
   calls: readonly ToolCall[];
   fileSource?: TurnFileSource;
+  /** The turn is still running, so a workspace may not list what it just wrote. */
+  live?: boolean;
 }) {
   return producedCalls(calls).map((call) => {
     if (["write_file", "edit_file"].includes(toolLookupName(call))) {
       return <ProducedFile key={call.id} path={pathArg(call.args)!} fileSource={fileSource} />;
+    }
+    if (PRESENT_TOOLS.has(toolLookupName(call))) {
+      const file = parsePresentedFile(resultText(call));
+      return file && <PresentedFileCard key={call.id} file={file} live={live} />;
     }
     return <ProducedOutput key={call.id} call={call} fileSource={fileSource} />;
   });
@@ -69,15 +98,7 @@ const ProducedOutput = memo(function ProducedOutput({
   // its address when the selection changes (#3823).
   const organizationId = useOrgStore((state) => state.activeOrgId);
   const name = toolLookupName(call);
-  const result = useMemo(
-    () =>
-      typeof call.result === "string"
-        ? call.result
-        : call.result === undefined
-          ? ""
-          : JSON.stringify(call.result),
-    [call.result],
-  );
+  const result = useMemo(() => resultText(call), [call]);
   if (name === "generate_image") {
     const data = parseGeneratedImage(result, surface, organizationId);
     return data && <GeneratedImageResult key={call.id} data={data} />;

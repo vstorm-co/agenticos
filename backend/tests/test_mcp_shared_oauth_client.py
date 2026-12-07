@@ -160,9 +160,10 @@ async def test_even_fresh_access_token_is_refused_after_source_revocation(ctx, m
         access_token="fresh",
         expires_at=None,
         account_source_organization_id=ctx.organization_id,
+        account_source_secret_id=uuid4(),
+        account_source_generation=uuid4(),
     )
-    conn = _oauth_connection(payload)
-    # No source id: refusal happens before any DB query, even with an unexpired token.
+    conn = _oauth_connection(payload, user_id=ctx.user_id)
     from contextlib import asynccontextmanager
 
     @asynccontextmanager
@@ -170,7 +171,11 @@ async def test_even_fresh_access_token_is_refused_after_source_revocation(ctx, m
         yield AsyncMock()
 
     monkeypatch.setattr(module, "get_worker_db_context", transaction)
+    monkeypatch.setattr(module, "decider_context", AsyncMock(return_value=ctx))
+    revoked_client = AsyncMock(return_value=None)
+    monkeypatch.setattr(organization_secret_repo, "mcp_oauth_client", revoked_client)
     assert await resolve_auth_headers(conn) is None
+    revoked_client.assert_awaited_once()
 
 
 async def test_probe_exposes_only_availability(ctx, discovery, service, monkeypatch):

@@ -9,7 +9,11 @@ import Link from "next/link";
 
 import { BrandIcon, isBrandName } from "@/components/icons/brand-icon";
 import { Monogram } from "@/components/icons/monogram";
+import { IntegrationSetupDialog } from "@/components/vault/integration-setup-dialog";
+import { OdooSetupDialog } from "@/components/vault/odoo-setup-dialog";
+import { ImapSetupDialog } from "@/components/vault/imap-setup-dialog";
 import { AddSecretDialog } from "@/components/vault/secret-dialog";
+import { EventSourceMark } from "@/components/triggers/event-source-mark";
 import { MailboxInterval } from "@/components/triggers/mailbox-interval";
 import { PortalTriggerDialog } from "@/components/triggers/portal-trigger-dialog";
 import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
@@ -111,7 +115,7 @@ function vaultFixable(item: PortalWithState): boolean {
 
 /** Whether this portal's connect flow cannot start yet - see `connect_blocked_by`. */
 function blocked(item: PortalWithState): boolean {
-  return item.portal.connect_blocked_by !== null;
+  return !item.portal.native_provider && item.portal.connect_blocked_by !== null;
 }
 
 export function PortalCatalog({
@@ -123,6 +127,7 @@ export function PortalCatalog({
   const tErrors = useTranslations("errors");
   const { items, isLoading, error } = usePortals();
 
+  const [nativeSetup, setNativeSetup] = useState<PortalCatalogEntry["native_provider"]>(null);
   const [category, setCategory] = useState("all");
   const [installing, setInstalling] = useState<PortalWithState | null>(null);
   const [installationId, setInstallationId] = useState("");
@@ -168,6 +173,10 @@ export function PortalCatalog({
   });
 
   async function connect(item: PortalWithState) {
+    if (item.portal.native_provider) {
+      setNativeSetup(item.portal.native_provider);
+      return;
+    }
     if (item.portal.delivery === "app_webhook") {
       setInstallationId("");
       setInstalling(item);
@@ -348,12 +357,12 @@ export function PortalCatalog({
                           "hover:bg-accent/50 w-full cursor-pointer rounded-xl p-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
                       )}
                     >
-                      {item.portal.icon && isBrandName(item.portal.icon) ? (
-                        // Ink, like every other mark in the product. Brand colours were
-                        // tried here and cannot make this grid consistent: GitHub's own
-                        // colour is `#181717`, so colouring every mark leaves GitHub
-                        // black beside a red Gmail - the same odd-one-out, reached by a
-                        // longer route. Monochrome is what makes a set read as a set.
+                      {item.portal.native_provider ? (
+                        <EventSourceMark
+                          source={item.portal.event_source}
+                          className="mt-0.5 size-6 shrink-0"
+                        />
+                      ) : item.portal.icon && isBrandName(item.portal.icon) ? (
                         <BrandIcon
                           name={item.portal.icon}
                           aria-hidden
@@ -452,7 +461,7 @@ export function PortalCatalog({
                               </Button>
                             )}
                             {item.action === "connect" &&
-                              canManageConnections &&
+                              (canManageConnections || (canRun && item.portal.native_provider)) &&
                               !blocked(item) && (
                                 <Button
                                   size="sm"
@@ -467,7 +476,7 @@ export function PortalCatalog({
                                 </Button>
                               )}
                             {item.action === "reauthorize" &&
-                              canManageConnections &&
+                              (canManageConnections || (canRun && item.portal.native_provider)) &&
                               !blocked(item) && (
                                 <Button
                                   size="sm"
@@ -550,6 +559,17 @@ export function PortalCatalog({
         />
       </ListCard>
 
+      {nativeSetup === "imap" ? (
+        <ImapSetupDialog owner="personal" onClose={() => setNativeSetup(null)} />
+      ) : nativeSetup === "odoo" ? (
+        <OdooSetupDialog owner="personal" onClose={() => setNativeSetup(null)} />
+      ) : nativeSetup ? (
+        <IntegrationSetupDialog
+          provider={nativeSetup}
+          owner="personal"
+          onClose={() => setNativeSetup(null)}
+        />
+      ) : null}
       {dialog !== null && (
         <PortalTriggerDialog
           portal={dialog.portal}

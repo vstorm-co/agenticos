@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.services.channels.base import CHANNEL_COMMANDS, ChannelChoice
+from app.services.channels.i18n import DEFAULT_LOCALE, phrase
 from app.services.file_storage import IMAGE_MIME_TYPES, canonical_mime
 
 API_BASE = "https://discord.com/api/v10"
@@ -157,7 +158,7 @@ COMMENT_PREFIX = "aosfc:"
 _COMMENT_FIELD = "comment"
 
 
-def comment_form(run_id: str) -> dict[str, Any]:
+def comment_form(run_id: str, locale: str = DEFAULT_LOCALE) -> dict[str, Any]:
     """The interaction response that opens the "what was wrong?" form (#2084).
 
     A form can only be the *first* response to a press, so a thumbs-down opens it
@@ -167,7 +168,7 @@ def comment_form(run_id: str) -> dict[str, Any]:
         "type": 9,
         "data": {
             "custom_id": f"{COMMENT_PREFIX}{run_id}",
-            "title": "What was wrong?",
+            "title": phrase("feedback.what_was_wrong", locale),
             "components": [
                 {
                     "type": 1,
@@ -175,7 +176,7 @@ def comment_form(run_id: str) -> dict[str, Any]:
                         {
                             "type": 4,
                             "custom_id": _COMMENT_FIELD,
-                            "label": "Tell the agent's builders",
+                            "label": phrase("feedback.tell_builders", locale),
                             "style": 2,
                             "max_length": 2000,
                             "required": True,

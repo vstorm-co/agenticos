@@ -525,6 +525,7 @@ class TestReading:
                     organization_id=seeded.org.id,
                     workflow_id=uuid.uuid4(),
                     filters=LogFilters(include_test=True, run=run),
+                    task_reader=workflow_run_repo.TaskWorkReader(every=True),
                 )
             assert (rows, total) == ([], 0)
 
@@ -571,6 +572,7 @@ class TestReading:
                 organization_id=other_org.id,
                 workflow_id=seeded.run.workflow_id,
                 filters=LogFilters(include_test=True),
+                task_reader=workflow_run_repo.TaskWorkReader(every=True),
             )
         assert (rows, total) == ([], 0)
 
@@ -652,6 +654,7 @@ class TestWriteOrder:
                     organization_id=seeded.org.id,
                     workflow_id=seeded.run.workflow_id,
                     filters=LogFilters(outcome=list(outcomes)),
+                    task_reader=workflow_run_repo.TaskWorkReader(every=True),
                 )
             return count
 
@@ -685,6 +688,7 @@ class TestWriteOrder:
                 organization_id=seeded.org.id,
                 workflow_id=seeded.run.workflow_id,
                 filters=LogFilters(include_test=True),
+                task_reader=workflow_run_repo.TaskWorkReader(every=True),
             )
         assert [row.message for row in rows] == ["third", "second", "first"]
 

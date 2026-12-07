@@ -655,6 +655,12 @@ class TestAnswering:
                 TOKEN, IncomingAttachment("x", "text/plain", 0, "res/1")
             )
 
+    async def test_the_caller_can_set_a_lower_download_ceiling(self) -> None:
+        with pytest.raises(ValueError, match="larger than 3 bytes"):
+            await _adapter(_Chat()).download_attachment(
+                TOKEN, IncomingAttachment("x", "text/plain", 0, "res/1"), max_bytes=3
+            )
+
 
 class TestNothingToPoll:
     @pytest.mark.security

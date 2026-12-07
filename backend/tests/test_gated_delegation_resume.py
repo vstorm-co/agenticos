@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai import Agent as PydanticAgent
@@ -202,8 +202,8 @@ def _stale_row(tool_id: str, args: dict[str, Any], delegate: str | None) -> Simp
     )
 
 
-def _decision_row(row: _Row) -> SimpleNamespace:
-    """A queue row with the two marks `_decisions` reads off an approved one."""
+def _decision_row(row: _Row, *, decided_by: UUID | None = None) -> SimpleNamespace:
+    """Include the persisted approval authority that the runner reads on resume."""
     return SimpleNamespace(
         id=row.id,
         status=row.status,
@@ -211,6 +211,7 @@ def _decision_row(row: _Row) -> SimpleNamespace:
         note=row.note,
         always_asks=False,
         platform_call=False,
+        decided_by_user_id=decided_by,
     )
 
 
@@ -236,6 +237,7 @@ async def _approve_until_it_answers(
     the run before it starts, as a run parked by an older version of the loop has.
     """
     run = _Run()
+    ctx = _ctx()
     rows: list[SimpleNamespace] = list(earlier or [])
     service = AgentRunnerService(MagicMock())
     stash = DelegationStash()
@@ -257,13 +259,13 @@ async def _approve_until_it_answers(
                 run.asked.append((row.tool_id, row.subagent_name))
                 run.call_ids.append(state.tool_call_ids[str(row.id)])
         queue.decide(approved=True)
-        rows += [_decision_row(row) for row in queue.rows]
+        rows += [_decision_row(row, decided_by=ctx.user_id) for row in queue.rows]
         with patch(
             "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
             new=AsyncMock(return_value=list(rows)),
         ):
             decided, plan = await service._decisions(
-                _ctx(), run=MagicMock(id=uuid4(), user_id=None), state=state
+                ctx, run=MagicMock(id=uuid4(), user_id=None), state=state
             )
         stash = DelegationStash(
             resuming=plan.delegations,

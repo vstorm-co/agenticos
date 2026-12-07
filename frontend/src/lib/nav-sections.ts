@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Network,
   Plug,
+  Settings,
   ShieldCheck,
   UsersRound,
   type LucideIcon,
@@ -203,7 +204,6 @@ export const NAV_GROUPS: NavGroup[] = [
         labelKey: "mcpServers",
         href: ROUTES.MCP_SERVERS,
         icon: Plug,
-        permission: Perm.agentsView,
       },
       {
         // A chat platform an organization is reachable on. Beside the MCP
@@ -262,6 +262,18 @@ export const NAV_GROUPS: NavGroup[] = [
     domain: "admin",
     adminOnly: true,
     items: [{ labelKey: "adminOverview", href: ROUTES.ADMIN, icon: ShieldCheck, tabbed: true }],
+  },
+];
+
+export const SETTINGS_NAVIGATION_ENTRY = "settings";
+
+/** Search Settings belongs to the role and deployment editors, outside the sidebar. */
+export const CONFIGURABLE_NAVIGATION_GROUPS: NavGroup[] = [
+  ...NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly),
+  {
+    labelKey: "search",
+    domain: "use",
+    items: [{ labelKey: SETTINGS_NAVIGATION_ENTRY, href: ROUTES.SETTINGS_PROFILE, icon: Settings }],
   },
 ];
 
