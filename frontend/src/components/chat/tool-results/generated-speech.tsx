@@ -20,13 +20,14 @@ export interface GeneratedSpeechPayload {
 export function parseGeneratedSpeech(
   result: string,
   surface: MediaSurface = SESSION_SURFACE,
+  organizationId?: string | null,
 ): GeneratedSpeechPayload | null {
   try {
     const p = JSON.parse(result);
     if (p && typeof p === "object" && p.kind === "generated_speech") {
       return {
         voice: String(p.voice ?? ""),
-        url: generatedMediaUrl(p, surface),
+        url: generatedMediaUrl(p, surface, organizationId),
       };
     }
   } catch {

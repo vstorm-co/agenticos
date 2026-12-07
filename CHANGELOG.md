@@ -35,6 +35,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Importing a cURL command keeps a short option whose value is attached to it, such as `-XPUT`, `-d'{...}'` or `-HAccept:...`. Before, these were skipped, so the imported request became a GET with no body or headers.
 
+### Fixed
+
+- Signed-in playback of generated speech, images and video names the selected organization, so a member of several organizations can play the file instead of being refused with 400 (#3823).
+
 ## [1.112.0] - 2026-12-07
 
 ### Added
