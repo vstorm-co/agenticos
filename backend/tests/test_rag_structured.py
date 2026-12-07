@@ -408,6 +408,30 @@ class TestSplittingABlockThatDoesNotFit:
         assert all(len(chunk) <= 100 for chunk in texts(page, size=100))
 
 
+class TestRawHtml:
+    def test_an_inline_html_link_in_an_oversized_paragraph_is_not_cut(self):
+        tag = '<a href="http://example.com/' + "x" * 60 + '">'
+        page = " ".join(["word"] * 30) + f" {tag}guide</a> " + " ".join(["word"] * 30)
+
+        chunks = texts(page, size=100)
+
+        assert any(tag in chunk for chunk in chunks)
+
+    def test_a_tag_in_an_oversized_html_block_is_not_cut(self):
+        tag = '<img src="http://example.com/' + "y" * 60 + '">'
+        page = (
+            "<div>\n"
+            + " ".join(["word"] * 30)
+            + f"\n{tag}\n"
+            + " ".join(["word"] * 30)
+            + "\n</div>"
+        )
+
+        chunks = texts(page, size=100)
+
+        assert any(tag in chunk for chunk in chunks)
+
+
 class TestPathologicalInput:
     def test_a_long_dash_run_opening_a_split_code_block_is_chunked_quickly(self):
         import time

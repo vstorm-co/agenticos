@@ -14,7 +14,7 @@ import pymupdf
 import pytest
 
 from app.services.rag.config import PdfParser, RAGSettings
-from app.services.rag.documents import PdfParserFactory, PyMuPDFParser
+from app.services.rag.documents import PdfParserFactory, PyMuPDFParser, _CellIndex
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document
 
@@ -351,3 +351,47 @@ class TestTheFactory:
 
         assert isinstance(parser, PyMuPDFParser)
         assert parser.output_format == "markdown"
+
+
+async def test_prose_grouped_into_a_block_with_cell_text_is_kept_around_the_table(
+    tmp_path: Path,
+) -> None:
+    """PyMuPDF reads these four lines as one block whose centre is inside the table."""
+
+    def build(page: pymupdf.Page) -> None:
+        page.insert_text((50, 60), "Intro", fontsize=10)
+        _grid(page, 50, 100, COLUMNS, [["", ""], ["", ""]], row_height=12.0)
+        page.insert_text((55, 96), "Above note\nName\nAlpha\n# See below", fontsize=10)
+
+    content = (await _parse(_save(tmp_path, build))).pages[0].content
+
+    assert content == (
+        "Intro\n\nAbove note\n\n| Name |  |\n| --- | --- |\n| Alpha |  |\n\n\\# See below"
+    )
+
+
+def test_every_cell_of_a_large_table_is_found_by_its_centre() -> None:
+    rows, columns = 400, 6
+    cells: list[list[tuple[float, float, float, float] | None]] = [
+        [(c * 50.0, r * 10.0, c * 50.0 + 50, r * 10.0 + 10) for c in range(columns)]
+        for r in range(rows)
+    ]
+    cells[3][2] = None
+    index = _CellIndex(cells)
+
+    found = {
+        (r, c): index.at(c * 50.0 + 25, r * 10.0 + 5) for r in range(rows) for c in range(columns)
+    }
+
+    assert all(found[key] == key for key in found if key != (3, 2))
+    assert found[(3, 2)] is None
+    assert index.at(10.0, -5.0) is None
+    assert index.at(10.0, rows * 10.0 + 5) is None
+    assert index.at(columns * 50.0 + 5, 5.0) is None
+
+
+def test_a_row_taller_than_the_next_is_still_searched() -> None:
+    index = _CellIndex([[(0.0, 0.0, 50.0, 30.0), None], [None, (50.0, 10.0, 100.0, 20.0)]])
+
+    assert index.at(25.0, 25.0) == (0, 0)
+    assert index.at(75.0, 15.0) == (1, 1)

@@ -12,6 +12,7 @@ from app.services.rag._blocks import (
     _MARKDOWN,
     Block,
     BlockKind,
+    _is_delimiter_row,
     escape_block_markup,
     read_blocks,
     strip_control_characters,
@@ -334,11 +335,29 @@ class TestAtomicSpans:
 
         assert [cut(text, span) for span in table.atomic] == ["[x](http://x)"]
 
-    def test_code_and_html_blocks_have_no_atomic_spans(self):
-        text = "```md\n[a](http://a)\n```\n\n<div>\n[b](http://b)\n</div>\n"
-        blocks = read_blocks(text, "markdown")
+    def test_a_code_block_has_no_atomic_spans(self):
+        (code,) = read_blocks("```md\n[a](http://a)\n<b>x</b>\n```\n", "markdown")
 
-        assert [b.atomic for b in blocks] == [(), ()]
+        assert code.atomic == ()
+
+    def test_each_tag_of_an_html_block_is_atomic(self):
+        text = '<div class="note">\n[b](http://b)\n<img src="http://a/b.png">\n</div>\n'
+        (html,) = read_blocks(text, "markdown")
+
+        assert [cut(text, span) for span in html.atomic] == [
+            '<div class="note">',
+            '<img src="http://a/b.png">',
+            "</div>",
+        ]
+
+    def test_inline_html_in_a_paragraph_is_atomic(self):
+        text = 'See <a href="http://x.y/long/path">the guide</a> here.\n'
+        (paragraph,) = read_blocks(text, "markdown")
+
+        assert [cut(text, span) for span in paragraph.atomic] == [
+            '<a href="http://x.y/long/path">',
+            "</a>",
+        ]
 
     def test_a_link_inside_a_code_span_is_not_atomic(self):
         text = "Use `[a](http://a)` literally.\n"
@@ -452,6 +471,32 @@ def _only_backslashes_added(escaped: str, original: str) -> bool:
         or any(got[:i] + got[i + 1 :] == want for i, char in enumerate(got) if char == "\\")
         for got, want in pairs
     )
+
+
+class TestTableDelimiterRow:
+    @pytest.mark.parametrize(
+        ("line", "delimiter"),
+        [
+            ("|---|:-:|", True),
+            ("--- | ---", True),
+            (" :-- | --:", True),
+            ("| x |", False),
+            ("    |---|", False),
+        ],
+    )
+    def test_a_delimiter_row_is_recognised(self, line, delimiter):
+        assert _is_delimiter_row(line) is delimiter
+
+    def test_a_delimiter_cell_followed_by_a_long_space_run_is_read_quickly(self):
+        import time
+
+        text = "| a |\n|-" + " " * 60_000 + "!\n"
+
+        started = time.perf_counter()
+        escape_block_markup(text)
+        read_blocks(text, "markdown")
+
+        assert time.perf_counter() - started < 1.0
 
 
 class TestEscapingBlockMarkup:

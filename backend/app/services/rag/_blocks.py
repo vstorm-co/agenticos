@@ -40,7 +40,8 @@ Span = tuple[int, int]
 _SOURCE_KEY = "_atomic_source"
 _SPANS_KEY = "_atomic_spans"
 
-_DELIMITER_ROW = re.compile(r"^ {0,3}\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
+_DELIMITER_CELL = re.compile(r":?-+:?")
+_HTML_TAG = re.compile(r"<[^<>]*>")
 _PIPE_ROW = re.compile(r"^ {0,3}\|")
 
 _BLOCK_OPENERS = (">", "<", "|", "[", "```", "~~~")
@@ -48,6 +49,20 @@ _ATX_HEADING = re.compile(r"#{1,6}(\s|$)")
 _BULLET_ITEM = re.compile(r"[-*+](\s|$)")
 _ORDERED_ITEM = re.compile(r"(\d{1,9})[.)](\s|$)")
 _RULE_LINE = re.compile(r"[-=_*][-=_* \t]*$")
+
+
+def _is_delimiter_row(line: str) -> bool:
+    """Whether a line is a pipe table's delimiter row (`|---|:-:|`), at most 3 spaces in.
+
+    Split on `|` rather than matched by one pattern: a pattern with the cell
+    repeated, whitespace on both sides of it, backtracks quadratically on a long
+    line of dashes that is not a delimiter row - an uploaded page can be one.
+    """
+    if len(line) - len(line.lstrip(" ")) > 3:
+        return False
+    body = line.strip()
+    body = body.removeprefix("|").removesuffix("|")
+    return all(_DELIMITER_CELL.fullmatch(cell.strip()) is not None for cell in body.split("|"))
 
 
 class BlockKind(StrEnum):
@@ -82,8 +97,8 @@ class Block:
         parts: What the block can be split between without cutting a unit: a
             table's body rows, a list's top-level items, a code block's body
             lines. Empty for other kinds.
-        atomic: Links and images inside the block that must not be cut. Empty for
-            code and HTML, whose text is not parsed for them.
+        atomic: Links, images and inline HTML inside the block that must not be
+            cut; for an HTML block, its tags. Empty for code.
         label: A footnote's label; `None` for every other kind.
     """
 
@@ -143,7 +158,7 @@ def _escape_line(line: str) -> str:
         or _ATX_HEADING.match(line)
         or _BULLET_ITEM.match(line)
         or _RULE_LINE.match(line)
-        or (line[:1] in ("|", ":", "-") and _DELIMITER_ROW.match(line))
+        or (line[:1] in ("|", ":", "-") and _is_delimiter_row(line))
     )
     return f"\\{line}" if opens_block else line
 
@@ -175,6 +190,7 @@ for _name, _rule in (
     ("link", rules_inline.link),
     ("image", rules_inline.image),
     ("autolink", rules_inline.autolink),
+    ("html_inline", rules_inline.html_inline),
 ):
     _MARKDOWN.inline.ruler.at(_name, _recording(_rule))
 
@@ -246,9 +262,7 @@ def _is_ragged_table(lines: _Lines, first: int, last: int) -> bool:
     """Whether a paragraph is a pipe table markdown-it rejected for ragged columns."""
     rows = lines.lines[first:last]
     return (
-        len(rows) >= 2
-        and all(_PIPE_ROW.match(row) for row in rows)
-        and _DELIMITER_ROW.match(rows[1]) is not None
+        len(rows) >= 2 and all(_PIPE_ROW.match(row) for row in rows) and _is_delimiter_row(rows[1])
     )
 
 
@@ -363,7 +377,10 @@ def _read_markdown(text: str) -> list[Block]:
             )
         elif kind == "html_block":
             span = lines.span(first, last)
-            blocks.append(Block(kind=BlockKind.HTML, start=span[0], end=span[1]))
+            # Its tags are not parsed as inline markup, so they are found here: a
+            # split through `<a href="...">` would leave half a tag in each chunk.
+            tags = tuple(tag.span() for tag in _HTML_TAG.finditer(text, span[0], span[1]))
+            blocks.append(Block(kind=BlockKind.HTML, start=span[0], end=span[1], atomic=tags))
         elif kind == "blockquote_open":
             blocks.append(_simple(BlockKind.QUOTE, lines, text, first, last, env))
         elif kind == "footnote_reference_open":

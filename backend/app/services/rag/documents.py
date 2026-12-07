@@ -1,4 +1,5 @@
 import asyncio
+import bisect
 import hashlib
 import logging
 import re
@@ -278,13 +279,70 @@ def _cell_text(lines: list[_CellLine]) -> str:
     )
 
 
-def _cell_at(cells: list[list[_Box | None]], x: float, y: float) -> tuple[int, int] | None:
-    """The (row, column) of the cell holding a point, if any."""
-    for row_index, row in enumerate(cells):
-        for column_index, cell in enumerate(row):
-            if cell is not None and cell[0] <= x <= cell[2] and cell[1] <= y <= cell[3]:
-                return row_index, column_index
-    return None
+class _CellIndex:
+    """Finds the cell holding a point without scanning the whole table.
+
+    Rows are kept as vertical bands sorted by their top, with the lowest bottom
+    reached so far beside each, so a point's candidate rows are found by bisection
+    and only those rows' cells are compared.
+    """
+
+    def __init__(self, cells: list[list[_Box | None]]) -> None:
+        self._cells = cells
+        bands = sorted(
+            (min(cell[1] for cell in present), max(cell[3] for cell in present), index)
+            for index, row in enumerate(cells)
+            if (present := [cell for cell in row if cell is not None])
+        )
+        self._bands = bands
+        self._tops = [band[0] for band in bands]
+        self._reach: list[float] = []
+        for _, bottom, _ in bands:
+            self._reach.append(max(bottom, self._reach[-1]) if self._reach else bottom)
+
+    def at(self, x: float, y: float) -> tuple[int, int] | None:
+        """The (row, column) of the cell holding the point, if any."""
+        position = bisect.bisect_right(self._tops, y) - 1
+        while position >= 0 and self._reach[position] >= y:
+            _, bottom, row_index = self._bands[position]
+            if y <= bottom:
+                for column_index, cell in enumerate(self._cells[row_index]):
+                    if cell is not None and cell[0] <= x <= cell[2] and cell[1] <= y <= cell[3]:
+                        return row_index, column_index
+            position -= 1
+        return None
+
+
+def _table_cells(table: PDFTable) -> list[list[_Box | None]]:
+    return [list(row.cells) for row in table.rows]
+
+
+def _outside_cells(page: PDFPage, table: PDFTable, block: _Box) -> list[tuple[float, str]]:
+    """The lines of a text block that lie outside every cell of a table, with their tops.
+
+    PyMuPDF can group a caption or a paragraph with the cell text beside it into one
+    block. The table keeps the characters in its cells; these are the rest.
+    """
+    index = _CellIndex(_table_cells(table))
+    lines: list[tuple[float, str]] = []
+    for raw in page.get_text("rawdict", clip=block)["blocks"]:
+        if raw["type"] != 0:
+            continue
+        for line in raw["lines"]:
+            chars = [
+                char["c"]
+                for span in line["spans"]
+                for char in span["chars"]
+                if _holds_centre(block, _box(char["bbox"]))
+                and index.at(
+                    (char["bbox"][0] + char["bbox"][2]) / 2, (char["bbox"][1] + char["bbox"][3]) / 2
+                )
+                is None
+            ]
+            text = " ".join("".join(chars).split())
+            if text:
+                lines.append((line["bbox"][1], text))
+    return lines
 
 
 def _table_rows(page: PDFPage, table: PDFTable) -> list[list[str]]:
@@ -295,7 +353,8 @@ def _table_rows(page: PDFPage, table: PDFTable) -> list[list[str]]:
     character that overhangs it and misread a value too wide for its cell. A
     merged cell's covered positions come back empty.
     """
-    cells: list[list[_Box | None]] = [list(row.cells) for row in table.rows]
+    cells = _table_cells(table)
+    index = _CellIndex(cells)
     width = max((len(row) for row in cells), default=0)
     found: dict[tuple[int, int], list[_CellLine]] = {}
     for block in page.get_text("rawdict", clip=table.bbox)["blocks"]:
@@ -306,7 +365,7 @@ def _table_rows(page: PDFPage, table: PDFTable) -> list[list[str]]:
             for span in line["spans"]:
                 for char in span["chars"]:
                     x0, y0, x1, y1 = char["bbox"]
-                    cell = _cell_at(cells, (x0 + x1) / 2, (y0 + y1) / 2)
+                    cell = index.at((x0 + x1) / 2, (y0 + y1) / 2)
                     if cell is not None:
                         baseline, chars = chars_by_cell.setdefault(cell, (char["origin"][1], []))
                         chars.append(char["c"])
@@ -443,15 +502,17 @@ class PyMuPDFParser(BaseDocumentParser):
     def _extract_markdown(self, page: PDFPage, repeated: set[str]) -> str:
         """The page as markdown: each table where its text sat, plain text escaped.
 
-        Text blocks whose centre lies inside a table belong to it and are dropped;
-        the table takes the place of the first of them. A block that overlaps the
-        table's box with its centre above the table's is a caption and goes
-        before it. A table covering no block goes after the text.
+        Text blocks whose centre lies inside a table belong to it; the table takes
+        the place of the first of them. Lines of such a block that lie outside the
+        table's cells are kept: those above the table go before it, the rest after.
+        A block that overlaps the table's box with its centre above the table's is
+        a caption and goes before it. A table covering no block goes after the text.
         """
         tables = self._detect_tables(page)
         boxes = [_box(table.bbox) for table, _ in tables]
         flow: list[str | int] = []  # text, or the index of the table that sits there
         captions: dict[int, list[tuple[float, str]]] = {}
+        trailing: dict[int, list[tuple[float, str]]] = {}
         for b in page.get_text("blocks"):
             text = b[4].strip()
             if b[6] != 0 or not text or text in repeated:
@@ -461,6 +522,9 @@ class PyMuPDFParser(BaseDocumentParser):
             if inside is not None:
                 if inside not in flow:
                     flow.append(inside)
+                for top, line in _outside_cells(page, tables[inside][0], box):
+                    side = captions if top < boxes[inside][1] else trailing
+                    side.setdefault(inside, []).append((top, escape_block_markup(line)))
                 continue
             above = next((i for i, other in enumerate(boxes) if _sits_above(other, box)), None)
             if above is None:
@@ -475,6 +539,7 @@ class PyMuPDFParser(BaseDocumentParser):
             else:
                 parts += [text for _, text in sorted(captions.get(item, []))]
                 parts.append(tables[item][1])
+                parts += [text for _, text in sorted(trailing.get(item, []))]
         return "\n\n".join(parts)
 
     async def _ocr_page(self, page: Any, image_describer: BaseImageDescriber | None = None) -> str:
