@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import AlreadyExistsError, NotFoundError
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
@@ -39,6 +39,7 @@ from app.schemas.housekeeping import (
     SnoozeDuration,
     resolve_settings,
 )
+from app.services.access import WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
@@ -539,7 +540,8 @@ class HousekeepingService:
         """What stops working without the resource: named, and a count of those not visible.
 
         An agent's are its routines, whatever else its archive stops and the workflows with a
-        step on it; other members' watches are only counted.
+        step on it; other members' watches and workflows the caller may not view are only
+        counted.
         """
         if resource_type == "knowledge_base":
             agents, hidden = await agents_binding(
@@ -555,9 +557,13 @@ class HousekeepingService:
             self.db, organization_id=ctx.organization_id, agent_id=resource_id
         )
         impact = await AgentArchiveService(self.db).impact(ctx, resource_id)
-        workflows = await workflow_repo.calling_agent(
+        calling = await workflow_repo.calling_agent(
             self.db, organization_id=ctx.organization_id, agent_id=resource_id
         )
+        viewable = await accessible_ids(
+            self.db, ctx, calling, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
+        )
+        workflows = [workflow for workflow in calling if workflow.id in viewable]
         return [
             *(
                 HousekeepingDependant(
@@ -576,7 +582,7 @@ class HousekeepingService:
                 )
                 for workflow in workflows
             ),
-        ], impact.others_watches
+        ], impact.others_watches + len(calling) - len(workflows)
 
     async def _visible(
         self, ctx: AuthContext, findings: list[HousekeepingFinding]

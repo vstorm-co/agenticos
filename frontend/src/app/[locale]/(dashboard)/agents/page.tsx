@@ -390,7 +390,13 @@ export default function AgentsPage() {
         <AgentsCard visible={null} total={total} controls={galleryControls}>
           <ErrorState
             description={getErrorMessage(error ?? suggestions.error, tErrors)}
-            cta={{ label: tc("retry"), onClick: () => void refetch() }}
+            cta={{
+              label: tc("retry"),
+              onClick: () => {
+                void refetch();
+                if (reviewing) suggestions.refetch();
+              },
+            }}
           />
         </AgentsCard>
       ) : (

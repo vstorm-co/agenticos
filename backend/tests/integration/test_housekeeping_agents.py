@@ -19,7 +19,8 @@ from app.db.models.agent import Agent, AgentKind, AgentStatus
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.housekeeping import HousekeepingFinding
 from app.db.models.organization_assistant import OrganizationAssistant
-from app.db.models.workflow import WorkflowVersion
+from app.db.models.resource_grant import Visibility
+from app.db.models.workflow import Workflow, WorkflowVersion
 from app.repositories import agent_run_repo
 from app.schemas.housekeeping import HousekeepingSettingsUpdate
 from app.services.housekeeping import HousekeepingService
@@ -178,6 +179,27 @@ class TestSaving:
         assert not {rid for _, rid, _ in await _open(db, tenant.org)} & {routine.id}
 
 
+async def _calls(tenant: Tenant, workflow: Workflow, agent: Agent) -> None:
+    version = WorkflowVersion(
+        workflow_id=workflow.id,
+        organization_id=tenant.org.id,
+        version=1,
+        graph={
+            "nodes": [
+                {
+                    "id": "n1",
+                    "definition_id": "agent.run",
+                    "config": {"agent": {"agent_id": str(agent.id)}},
+                }
+            ]
+        },
+    )
+    tenant.db.add(version)
+    await tenant.db.flush()
+    workflow.current_version_id = version.id
+    await tenant.db.flush()
+
+
 class TestDependants:
     async def test_an_agents_usage_names_what_runs_for_it_and_the_workflows_that_call_it(
         self, db: AsyncSession, tenant: Tenant
@@ -188,24 +210,7 @@ class TestDependants:
         elsewhere = await tenant.workflow()
         retired = await tenant.workflow(archived_days=10)
         for workflow, target in ((calling, agent), (elsewhere, other), (retired, agent)):
-            version = WorkflowVersion(
-                workflow_id=workflow.id,
-                organization_id=tenant.org.id,
-                version=1,
-                graph={
-                    "nodes": [
-                        {
-                            "id": "n1",
-                            "definition_id": "agent.run",
-                            "config": {"agent": {"agent_id": str(target.id)}},
-                        }
-                    ]
-                },
-            )
-            db.add(version)
-            await db.flush()
-            workflow.current_version_id = version.id
-        await db.flush()
+            await _calls(tenant, workflow, target)
 
         watch = await tenant.watch(
             tenant.owner, agent_id=agent.id, approved_sources={}, is_active=True
@@ -217,3 +222,24 @@ class TestDependants:
             ("watch", watch.id),
             ("workflow", calling.id),
         ]
+
+    async def test_a_workflow_the_caller_may_not_view_is_counted_never_named(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(owner=member, status=AgentStatus.PUBLISHED, published=True)
+        shared = await tenant.workflow()
+        private = await tenant.workflow()
+        private.visibility = Visibility.PRIVATE.value
+        for workflow in (shared, private):
+            await _calls(tenant, workflow, agent)
+
+        usage = await HousekeepingService(db).usage(member, "agent", agent.id)
+
+        assert [(d.resource_type, d.resource_id) for d in usage.dependants] == [
+            ("workflow", shared.id)
+        ]
+        assert usage.hidden_dependants == 1
+        owner_view = await HousekeepingService(db).usage(tenant.owner, "agent", agent.id)
+        assert {d.resource_id for d in owner_view.dependants} == {shared.id, private.id}
+        assert owner_view.hidden_dependants == 0

@@ -201,6 +201,25 @@ describe("housekeeping on the agents gallery", () => {
     expect(await screen.findByText("Nothing to review")).toBeVisible();
   });
 
+  it("reads the suggestions again when their failed read is retried", async () => {
+    search.params = new URLSearchParams("show=review");
+    const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+    let failing = true;
+    vi.mocked(apiClient.get).mockImplementation((path, options) =>
+      path === "/housekeeping/findings" && failing
+        ? Promise.reject(new Error("Suggestions unavailable"))
+        : listed(path, options),
+    );
+    render(<AgentsPage />, { wrapper });
+
+    expect(await screen.findByText("Suggestions unavailable")).toBeVisible();
+    failing = false;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Old")).toBeInTheDocument();
+    expect(screen.queryByText("Live")).toBeNull();
+  });
+
   it("badges an unused agent and offers to archive it", async () => {
     render(<AgentsPage />, { wrapper });
     await screen.findByText("Idle");
