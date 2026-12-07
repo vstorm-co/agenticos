@@ -155,6 +155,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - A synced file is indexed and searched under its own name, not its id, and follows a rename at the source; files indexed earlier take their name the next time a sync skips them as unchanged.
 
+- An organization invitation opened by a signed-in user shows the organization, role and accept action in a table styled like the Members page.
+
 ### Upgrading
 
 - Migration `backend/alembic/versions/0393_sync_source_cred_refused.py` adds
