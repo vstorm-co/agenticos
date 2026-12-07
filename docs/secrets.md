@@ -434,6 +434,9 @@ edits only their own. A secret can also be shared to a specific member or agent
 with a resource grant, which widens access to that one row without promoting
 anybody. See [Permissions](permissions.md).
 
+A key nothing refers to is suggested for deletion once it was stored 30 days
+ago. See [API keys and vault keys](governance.md#housekeeping-keys).
+
 Rotating a vault credential used by a model profile with custom prices also
 requires `budgets:manage`.
 

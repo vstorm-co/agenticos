@@ -1,5 +1,5 @@
 ---
-source_sha: "3540a91e5c3c"
+source_sha: "d83754ccc3c6"
 ---
 
 # La API HTTP { #the-http-api }
@@ -53,7 +53,9 @@ cuerpo de un error. Las listas muestran su prefijo (`aos_1a2b3c4d`), que es
 también como una entrada de auditoría nombra la clave que actuó: cada entrada
 registrada durante una petición autenticada con clave lleva `via_api_key` en sus
 detalles. Una clave puede caducar, y revocarla (`DELETE /api/v1/api-keys/{id}`)
-surte efecto en su siguiente petición.
+surte efecto en su siguiente petición. Una organización también puede revocar
+las claves que nadie usa: consulta
+[Claves de API y claves del vault](governance.md#housekeeping-keys).
 
 La consola muestra las claves antes que la guía de conexión, con las activas
 primero. Busca por nombre, prefijo o emisor; las tarjetas del móvil conservan la

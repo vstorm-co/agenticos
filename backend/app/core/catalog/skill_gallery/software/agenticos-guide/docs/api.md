@@ -46,7 +46,9 @@ is stored, and it never appears in a log line, an audit entry or an error body.
 Lists show its prefix (`aos_1a2b3c4d`), which is also how an audit entry names
 the key that acted — every entry recorded during a key-authenticated request
 carries `via_api_key` in its details. A key can have an expiry, and revoking it
-(`DELETE /api/v1/api-keys/{id}`) takes effect on its next request.
+(`DELETE /api/v1/api-keys/{id}`) takes effect on its next request. An
+organization can also revoke keys nobody uses: see
+[API keys and vault keys](https://vstorm-co.github.io/agenticos/governance/#housekeeping-keys).
 
 The console puts your keys before the connection guide, with active keys first.
 Search by name, prefix or issuer; phone cards keep expiry and last use visible.

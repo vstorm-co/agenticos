@@ -1,5 +1,5 @@
 ---
-source_sha: "9268092e2d4f"
+source_sha: "f94dca291777"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -488,6 +488,10 @@ der Organisation, ein Member nur seine eigenen. Ein Secret kann außerdem über
 einen Resource Grant an ein bestimmtes Mitglied oder einen bestimmten Agent
 freigegeben werden, was den Zugriff auf genau diese eine Zeile erweitert, ohne
 jemanden zu befördern. Siehe [Berechtigungen](permissions.md).
+
+Ein Schlüssel, auf den nichts verweist, wird zum Löschen vorgeschlagen, sobald
+er vor 30 Tagen gespeichert wurde. Siehe
+[API-Schlüssel und Vault-Schlüssel](governance.md#housekeeping-keys).
 
 Wer einen Tresor-Zugangsschlüssel rotiert, den ein Modellprofil mit eigenen
 Preisen verwendet, braucht zusätzlich `budgets:manage`.

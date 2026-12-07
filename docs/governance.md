@@ -2587,6 +2587,7 @@ them read-only. Each type has its own number of days and can be switched off.
 | Channel bot with no messages | 60 days | 7–730 |
 | API key not used | 90 days | 7–730 |
 | API key never used since it was created | 30 days | 7–730 |
+| Revoke an API key unused this long (off by default) | 90 days | 30–365 |
 | Archived, before suggesting to delete it | 180 days | 90–1095 |
 
 Two pattern types have fixed parameters and are only switched on or off:
@@ -2711,6 +2712,40 @@ days are recorded like read days. The estimate for a knowledge base comes from
 the embedding spend linked to its syncs in the last 30 days: what an unsearched
 base spent, or the share of it a less frequent schedule saves. A base whose
 syncs have no linked spend shows no amount.
+
+### API keys and vault keys { #housekeeping-keys }
+
+**Revoke** an API key nobody has used for the *API key not used* threshold, or
+one never used for the *never used* threshold since it was created. Only keys
+people issued are suggested: the platform's own keys, an app's OAuth access
+tokens and keys already revoked or expired never are. A key is personal, so its
+suggestion goes only to the person who issued it, and **API keys → To review**
+lists theirs. Revoking it there is the same revocation as anywhere else.
+
+**Delete** a vault key that nothing refers to, once it was stored 30 days ago.
+Nothing records when a key is used, so this is about references only: a key an
+agent spec, a published version, a workflow, a connection, a model profile, a
+knowledge base or the organization's settings names is never suggested, and
+neither is one a run, a voice call or an ML service call ever used.
+
+Kinds found by kind, URL or name (OAuth app credentials, MCP OAuth clients, the local
+sandbox token) are never suggested. While the organization has an event source,
+`api_key` and webhook credential kinds are not suggested either, because a
+source's sealed configuration may name one. **Vault → To review** lists them for
+whoever may edit them, and a private key's suggestion goes to its owner alone.
+**Delete** asks for the key's name.
+
+An organization can also have unused keys revoked for it. The policy is off by
+default; switch it on in the same settings card and pick 30 to 365 days. A
+week before a key reaches that age its issuer gets an **Unused API keys**
+notification, and the key is revoked only once that warning is a week old,
+even when it was already past the limit when the policy was switched on.
+
+A use after the warning, a **Keep** on the key, or switching the policy off withdraws
+the warning, and a later one starts the week again. The revocation is recorded
+as `api_key.revoked` with no actor and the policy's name and days in its
+details; a change to the policy records its values in
+`housekeeping.settings_updated`.
 
 ### Who sees a suggestion { #housekeeping-visibility }
 

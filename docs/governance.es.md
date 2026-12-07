@@ -1,5 +1,5 @@
 ---
-source_sha: "235e356f26ec"
+source_sha: "3648c3b7c841"
 ---
 
 # Governance { #governance }
@@ -2751,6 +2751,7 @@ desactivar.
 | Bot de canal sin mensajes | 60 días | 7–730 |
 | Clave de API sin uso | 90 días | 7–730 |
 | Clave de API nunca usada desde su creación | 30 días | 7–730 |
+| Revocar una clave de API sin uso durante este tiempo (desactivado por defecto) | 90 días | 30–365 |
 | Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
 
 Dos tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
@@ -2886,6 +2887,46 @@ en embeddings vinculado a sus sincronizaciones en los últimos 30 días: lo que
 gastó una base que nadie consulta, o la parte de ese gasto que ahorra un horario
 menos frecuente. Una base cuyas sincronizaciones no tienen gasto vinculado no
 muestra importe.
+
+### Claves de API y claves del vault { #housekeeping-keys }
+
+**Revocar** una clave de API que nadie ha usado durante el umbral *Clave de API
+sin uso*, o una que no se ha usado desde su creación durante el umbral *nunca
+usada*. Solo se sugieren claves que emitieron personas: las claves propias de
+la plataforma, los tokens de acceso OAuth de una aplicación y las claves ya
+revocadas o caducadas nunca. Una clave es personal, así que su sugerencia va
+solo a quien la emitió, y **Claves de API → Por revisar** muestra las suyas.
+Revocarla allí es la misma revocación que en cualquier otro sitio.
+
+**Eliminar** una clave del vault a la que nada hace referencia, una vez
+guardada hace 30 días. No se registra cuándo se usa una clave, así que solo
+cuentan las referencias: nunca se sugiere una clave que nombra un spec de
+agente, una versión publicada, un workflow, una conexión, un perfil de modelo,
+una base de conocimiento o la configuración de la organización, ni una que
+haya usado alguna vez un run, una llamada de voz o una llamada a un servicio de
+ML.
+
+Los tipos que se encuentran por tipo, URL o nombre (credenciales de
+aplicaciones OAuth, clientes MCP OAuth, el token del sandbox local) nunca se
+sugieren. Mientras la organización tenga una fuente de eventos, tampoco los
+tipos `api_key` ni las credenciales de webhook, porque la configuración sellada
+de una fuente puede nombrar una. **Vault → Por revisar** las muestra a quien
+puede editarlas, y la sugerencia sobre una clave privada va solo a su
+propietario. **Eliminar** pide el nombre de la clave.
+
+Una organización también puede hacer que se revoquen las claves sin uso. La
+política está desactivada por defecto; actívala en la misma tarjeta de
+configuración y elige de 30 a 365 días. Una semana antes de que una clave
+alcance esa edad, quien la emitió recibe la notificación **Claves de API sin
+uso**, y la clave solo se revoca cuando ese aviso tiene una semana, aunque ya
+hubiera superado el límite al activar la política.
+
+Un uso después del aviso,
+**Conservar** en la clave o desactivar la política retira el aviso, y uno
+posterior empieza la semana de nuevo. La revocación se registra como
+`api_key.revoked` sin actor, con el nombre de la política y los días en sus
+detalles; un cambio en la política registra sus valores en
+`housekeeping.settings_updated`.
 
 ### Quién ve una sugerencia { #housekeeping-visibility }
 
