@@ -81,6 +81,13 @@
     "icon": "byteplus"
   },
   {
+    "id": "giky",
+    "label": "Giky API",
+    "category": "other",
+    "kind": "api_key",
+    "description": "Alibaba's Wan video model, billed to a Giky API account."
+  },
+  {
     "id": "sandboxd",
     "label": "Sandbox service",
     "category": "other",

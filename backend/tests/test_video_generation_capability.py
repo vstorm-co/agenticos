@@ -68,6 +68,7 @@ class _FakeGeneration:
         self.calls: list[dict[str, Any]] = []
         self.error: VideoProviderError | None = None
         self.seconds: float | None = 5.0
+        self.billed_usd: Decimal | None = None
         # How far the job gets before `error` or a hang: what the client reports.
         self.stages: tuple[str, ...] = ("submitted",)
         self.hang = False
@@ -80,7 +81,7 @@ class _FakeGeneration:
             await anyio.sleep_forever()
         if self.error is not None:
             raise self.error
-        return Clip(data=MP4, seconds=self.seconds)
+        return Clip(data=MP4, seconds=self.seconds, billed_usd=self.billed_usd)
 
 
 @pytest.fixture
@@ -484,6 +485,26 @@ class TestMaking:
             ledger.entries[0].cost_usd
             == _price("byteplus", "dreamina-seedance-2-0-260128", "720p") * 5
         )
+
+    async def test_a_settled_bill_is_booked_instead_of_the_estimate(self, generation):
+        generation.seconds = None
+        generation.billed_usd = Decimal("0.690000")
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        [entry] = ledger.entries
+        assert entry.model_name == "giky:wan-3-0"
+        assert entry.cost_usd == Decimal("0.690000")
+
+    async def test_a_bill_not_yet_settled_is_booked_at_the_clips_price(self, generation):
+        """An unknown settlement is not a free clip."""
+        generation.seconds = None
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        assert ledger.entries[0].cost_usd == _price("giky", "wan-3-0", "720p") * 5
 
     @pytest.mark.parametrize("reported", [-30.0, float("nan"), float("inf"), 0.0])
     async def test_a_length_that_cannot_be_true_is_booked_as_asked(self, generation, reported):

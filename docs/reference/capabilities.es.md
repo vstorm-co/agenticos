@@ -1,5 +1,5 @@
 ---
-source_sha: "b4a0c97a0554"
+source_sha: "51b5fea95ffa"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1786,7 +1786,7 @@ haber hecho la imagen.
 
 | Configuración | Por defecto | Valores |
 | --- | --- | --- |
-| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba` |
+| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba`, `giky` |
 | `model` | `gemini-omni-1.1-flash` | Los modelos de ese provider, de `app/core/catalog/video_models.json` |
 | `resolution` | la primera del modelo | La de por defecto; el agente puede pedir otra en cada clip, hasta `max_resolution` |
 | `max_resolution` | ninguna: cualquiera que renderice el modelo | La más alta que el agente puede pedir; al menos `resolution` |
@@ -1801,7 +1801,7 @@ haber hecho la imagen.
 **Lo que puede hacer cada modelo son datos.** El catálogo indica el rango de
 duración de cada modelo, sus proporciones, sus resoluciones, si sus clips llevan
 sonido y si puede empezar desde una imagen, y el Builder solo ofrece eso. BytePlus
-es un [propósito de secreto](../secrets.md) en el vault; Google, xAI y Alibaba
+y Giky son [propósitos de secreto](../secrets.md) en el vault; Google, xAI y Alibaba
 Cloud ya son providers de modelos. Falta OpenAI: su API de vídeo se cerró el
 24-09-2026.
 
@@ -1816,10 +1816,10 @@ la resolución llegan al modelo como un `enum` con la habitual por defecto, y el
 sonido solo se ofrece donde el modelo lo hace opcional.
 
 **Un clip es un trabajo que se espera como una imagen.** Gemini responde en la
-propia petición; BytePlus, xAI y Alibaba aceptan un trabajo que se consulta. En
-ambos casos la llamada espera uno o varios minutos, como mucho `timeout_seconds`.
-Un trabajo que lo supera se cancela donde el provider lo permite - en BytePlus,
-mientras sigue en cola - y la llamada recibe una respuesta en vez de reintentarse,
+propia petición; BytePlus, xAI, Alibaba y Giky aceptan un trabajo que se consulta.
+En ambos casos la llamada espera uno o varios minutos, como mucho
+`timeout_seconds`. Un trabajo que lo supera se cancela donde el provider lo
+permite - en BytePlus y Giky, mientras sigue en cola - y la llamada recibe una respuesta en vez de reintentarse,
 porque xAI y Alibaba no documentan la cancelación y pueden terminar y facturar el
 trabajo. El clip se descarga antes de que caduque la dirección del provider, y la
 clave nunca va a un host de almacenamiento.
@@ -1846,6 +1846,20 @@ porque el provider aún puede
 terminarlo y cobrarlo. Un clip hecho que no se pudo descargar también se
 contabiliza, y se responde como resultado en lugar de devolverse al modelo: un
 segundo intento se cobraría de nuevo.
+
+**Giky es opcional, para un equipo que ya factura vídeo a una cuenta de Giky
+API.** Ofrece Wan 3.0 de texto a vídeo (`wan-3-0`), de 2 a 30 segundos en 480p,
+720p o 1080p, con sonido opcional, y nunca empieza desde una imagen. Cada llamada
+envía una tarea con su propia `Idempotency-Key` y nunca la vuelve a enviar. Una
+tarea en `needs_review` está en conciliación, no ha fallado: la llamada la sigue
+consultando y, al llegar al límite de tiempo, se responde y se contabiliza como
+cualquier otro trabajo que pasa su límite. Un 503 al enviarla puede haber creado
+la tarea igualmente, así que se contabiliza y se responde como una solicitud cuya
+respuesta se perdió. Las salidas solo se leen de una tarea `succeeded` y se
+descargan sin la clave. El precio del catálogo para la resolución y la duración es
+la estimación con la que se consulta el presupuesto. Cuando la tarea indica un
+`billed_usd` liquidado, se contabiliza esa cifra en lugar de la estimación.
+Mientras es null, la factura es desconocida y se mantiene la estimación.
 
 ## Coding agent { #coding-agent }
 

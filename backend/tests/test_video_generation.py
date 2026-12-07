@@ -11,9 +11,11 @@ import asyncio
 import base64
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
+from decimal import Decimal
 from typing import Any
 from unittest.mock import patch
 
@@ -570,6 +572,227 @@ class TestAlibaba:
             pytest.raises(VideoProviderError),
         ):
             await _make("alibaba", "wan3.0-video")
+
+
+class TestGiky:
+    TASKS = "/v1/tasks"
+    ID = "6f1c2a1e-8d3b-4c55-9a77-0b4e2d9c1f00"
+    MODEL = "wan-3-0"
+
+    def _task(self, status: str, **fields: object) -> dict[str, object]:
+        return {
+            "id": self.ID,
+            "status": status,
+            "outputs": [],
+            "error_code": None,
+            "billed_usd": None,
+            **fields,
+        }
+
+    def _routes(self, *answers: dict[str, object]) -> dict[tuple[str, str], Route | list[Route]]:
+        return {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): [_json(answer) for answer in answers],
+            ("GET", "/out/v.mp4"): _bytes(),
+        }
+
+    def _done(self, **fields: object) -> dict[str, object]:
+        return self._task("succeeded", outputs=["https://cdn.giky.example/out/v.mp4"], **fields)
+
+    async def test_one_keyed_task_is_polled_through_review_and_its_output_fetched_bare(self):
+        routes = self._routes(
+            self._task("submitting"),
+            self._task("running"),
+            self._task("needs_review"),
+            self._done(billed_usd="0.714290", duration_ms=93000),
+        )
+        stages: list[str] = []
+        with _answering(routes) as seen:
+            clip = await _make("giky", self.MODEL, duration=5, audio=True, reached=stages.append)
+
+        submit = seen[0]
+        assert submit.url == httpx.URL(f"https://gikyapi.com{self.TASKS}")
+        assert submit.headers["authorization"] == f"Bearer {KEY}"
+        assert re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", submit.headers["idempotency-key"])
+        assert _body(submit) == {
+            "model": self.MODEL,
+            "operation": "text-to-video",
+            "input": {
+                "prompt": "A red bicycle in the rain.",
+                "resolution": "720p",
+                "aspect_ratio": "16:9",
+                "duration_seconds": 5,
+                "generate_audio": True,
+            },
+        }
+        assert sum(1 for request in seen if request.method == "POST") == 1
+        download = seen[-1]
+        assert download.url.host == "cdn.giky.example"
+        assert "authorization" not in download.headers
+        assert stages == ["submitted", "made"]
+        # `duration_ms` is how long the task took, not how long the clip runs.
+        assert (clip.data, clip.seconds, clip.billed_usd) == (MP4, None, Decimal("0.714290"))
+
+    async def test_a_length_or_sound_left_unset_is_left_out_of_the_input(self):
+        """Giky refuses an `input` field its schema does not list, null included."""
+        with _answering(self._routes(self._done())) as seen:
+            await _make("giky", self.MODEL)
+
+        assert set(_body(seen[0])["input"]) == {"prompt", "resolution", "aspect_ratio"}
+
+    async def test_every_call_is_its_own_operation(self):
+        keys = []
+        for _ in range(2):
+            with _answering(self._routes(self._done())) as seen:
+                await _make("giky", self.MODEL, duration=5)
+            keys.append(seen[0].headers["idempotency-key"])
+
+        assert keys[0] != keys[1]
+
+    @pytest.mark.parametrize("billed", [None, "0.71", "-0.714290", "0.714290 ", 0.71429, "1e-6"])
+    async def test_a_bill_not_in_the_settled_format_leaves_it_unknown(self, billed):
+        with _answering(self._routes(self._done(billed_usd=billed))):
+            clip = await _make("giky", self.MODEL, duration=5)
+
+        assert clip.billed_usd is None
+
+    @pytest.mark.parametrize(
+        ("task", "failure"),
+        [
+            ({"status": "failed", "error_code": "content_rejected"}, VideoFailure.POLICY),
+            ({"status": "failed", "error_code": "insufficient_balance"}, VideoFailure.RATE_LIMITED),
+            ({"status": "failed", "error_code": "invalid_input"}, VideoFailure.REJECTED),
+            ({"status": "failed", "error_code": None}, VideoFailure.UNAVAILABLE),
+            ({"status": "succeeded", "outputs": []}, VideoFailure.UNAVAILABLE),
+            (
+                {"status": "succeeded", "outputs": "https://cdn.example/v.mp4"},
+                VideoFailure.UNAVAILABLE,
+            ),
+            (
+                {"status": "succeeded", "outputs": ["http://cdn.example/v.mp4"]},
+                VideoFailure.UNAVAILABLE,
+            ),
+        ],
+        ids=["policy", "balance", "input", "no code", "no outputs", "not a list", "not https"],
+    )
+    async def test_a_settled_task_that_is_not_a_clip(self, task, failure):
+        with (
+            _answering(self._routes({**self._task("queued"), **task})),
+            pytest.raises(VideoProviderError) as caught,
+        ):
+            await _make("giky", self.MODEL, duration=5)
+
+        assert caught.value.failure is failure
+
+    @pytest.mark.parametrize("status", ["needs_review", "cancelled", None, ["failed"]])
+    async def test_an_unresolved_task_is_held_and_never_resubmitted(self, status):
+        """Review, or a status this client does not know, settles nothing: the
+        task is held until the deadline, then cancelled if still unclaimed."""
+        routes = {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): _json({**self._task("queued"), "status": status}),
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): lambda _r: httpx.Response(
+                409, json={"error": {"code": "conflict"}}
+            ),
+        }
+        stages: list[str] = []
+        with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, timeout_seconds=1.0, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert stages == ["submitted"]
+        posts = [request for request in seen if request.method == "POST"]
+        assert [request.url.path for request in posts] == [
+            self.TASKS,
+            f"{self.TASKS}/{self.ID}/cancel",
+        ]
+        assert _body(posts[1]) == {}
+        assert posts[1].headers["authorization"] == f"Bearer {KEY}"
+
+    async def test_a_call_cancelled_mid_job_cancels_the_task_too(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(clients_module, "_pause", lambda _seconds: anyio.sleep(0.01))
+        routes = {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): _json(self._task("queued")),
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): _json(
+                {"id": self.ID, "status": "failed", "error_code": "cancelled_before_submit"}
+            ),
+        }
+        with _answering(routes) as seen, anyio.move_on_after(0.2):
+            await _make("giky", self.MODEL, duration=5)
+
+        assert seen[-1].url.path == f"{self.TASKS}/{self.ID}/cancel"
+
+    async def test_a_cancel_that_fails_still_times_out(self):
+        def unreachable(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("down", request=request)
+
+        routes = {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): _json(self._task("running")),
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): unreachable,
+        }
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, timeout_seconds=1.0)
+
+        assert caught.value.failure is VideoFailure.TIMED_OUT
+
+    @pytest.mark.parametrize(
+        ("status", "failure", "stages"),
+        [
+            (503, VideoFailure.UNAVAILABLE, ["sent"]),
+            (502, VideoFailure.UNAVAILABLE, ["sent"]),
+            (429, VideoFailure.RATE_LIMITED, []),
+            (402, VideoFailure.RATE_LIMITED, []),
+            (400, VideoFailure.REJECTED, []),
+            (409, VideoFailure.REJECTED, []),
+        ],
+    )
+    async def test_only_a_submission_left_uncertain_may_have_made_a_task(
+        self, status, failure, stages
+    ):
+        """A 503 may have created the task; a refusal did not."""
+        seen: list[str] = []
+        routes = {
+            ("POST", self.TASKS): _json({"error": {"code": "x", "retryable": True}}, status=status)
+        }
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, reached=seen.append)
+
+        assert caught.value.failure is failure
+        assert seen == stages
+
+    @pytest.mark.parametrize(
+        ("status", "code", "failure"),
+        [
+            (403, "key_quota_exhausted", VideoFailure.RATE_LIMITED),
+            (403, "forbidden", VideoFailure.CREDENTIALS),
+            (401, "unauthorized", VideoFailure.CREDENTIALS),
+        ],
+    )
+    async def test_a_spent_key_quota_is_not_a_key_to_replace(self, status, code, failure):
+        routes = {("POST", self.TASKS): _json({"error": {"code": code}}, status=status)}
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5)
+
+        assert caught.value.failure is failure
+
+    @pytest.mark.parametrize("task_id", [None, "../balance", "t-1"])
+    async def test_an_id_that_is_no_uuid_is_never_put_in_a_url(self, task_id):
+        seen: list[str] = []
+        routes = {("POST", self.TASKS): _json({"id": task_id, "status": "queued"}, status=202)}
+        with _answering(routes) as requests, pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, reached=seen.append)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert seen == ["sent"]
+        assert len(requests) == 1
+
+    async def test_it_is_never_sent_an_image(self):
+        with pytest.raises(ValueError, match="does not start from an image"):
+            await _make("giky", self.MODEL, duration=5, first_frame=PNG)
 
 
 class TestARefusedOrBrokenAnswer:

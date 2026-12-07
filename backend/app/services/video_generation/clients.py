@@ -1,14 +1,14 @@
 """One function per API shape, each turning one request into the bytes of a video.
 
-Gemini answers in the call itself; BytePlus, xAI and Alibaba each take a job,
-are polled until it settles, and hand back an address the clip is downloaded
+Gemini answers in the call itself; BytePlus, xAI, Alibaba and Giky each take a
+job, are polled until it settles, and hand back an address the clip is downloaded
 from. Every address they hand back expires - within a day for most of them - so
 the bytes are fetched here, before the call returns, and the platform keeps its
 own copy (:mod:`app.agents.capabilities._generated`).
 
 **Time is the binding's.** A job is polled until it settles or the deadline the
 caller set passes. Past it, a job the provider can cancel is cancelled - BytePlus
-cancels one still queued - and the call fails as timed out. xAI and Alibaba
+and Giky cancel one still queued - and the call fails as timed out. xAI and Alibaba
 document no cancel, so a job there may still finish and be billed; that is said
 in the capability's documentation rather than hidden.
 
@@ -23,8 +23,10 @@ import base64
 import binascii
 import logging
 import re
-from collections.abc import Awaitable, Callable
+import uuid
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any, Literal
 
 import anyio
@@ -44,11 +46,13 @@ POLL_SECONDS = {
     "byteplus_tasks": 5.0,
     "xai_videos": 5.0,
     "dashscope_tasks": 15.0,
+    "giky_tasks": 5.0,
     "gemini_files": 3.0,
     "download": 3.0,
 }
 """How long to wait between polls, per API. Alibaba asks for no more than one
-poll in fifteen seconds of a long job; the others take a status read every few."""
+poll in fifteen seconds of a long job, Giky for at least five seconds between two;
+the others take a status read every few."""
 
 POLL_REQUEST_SECONDS = 30.0
 """The longest one status read, or one wait for a downloaded chunk, may take -
@@ -80,8 +84,14 @@ _POLICY_MARKERS = (
     "datainspection",
     "ipinfringement",
     "moderation",
+    "content_rejected",
 )
 """Fragments of a provider's error code that mean its content policy refused."""
+
+_QUOTA_MARKERS = ("insufficient_balance", "key_quota_exhausted")
+"""Fragments that mean the account's credit or the key's quota is spent. Giky
+answers a spent key quota with 403, which by status alone reads as a key to
+replace."""
 
 _KEY_MARKERS = ("api_key_invalid", "invalid api key", "invalidapikey")
 """Fragments that mean the key was refused, whatever the status. Gemini answers a
@@ -128,10 +138,13 @@ class VideoCall:
 
 @dataclass(frozen=True)
 class Clip:
-    """A finished video, and how long the provider says it is."""
+    """A finished video, how long the provider says it is, and what it billed."""
 
     data: bytes
     seconds: float | None
+    billed_usd: Decimal | None = None
+    """What the provider's own ledger settled the job at, where it says so. `None`
+    leaves the settlement unknown - not free - and the clip is booked at its price."""
 
 
 JobStage = Literal["sent", "submitted", "made"]
@@ -176,6 +189,8 @@ def _failure_for(status: int, body: str) -> VideoFailure:
         return VideoFailure.RATE_LIMITED
     if status == 408 or status >= 500:
         return VideoFailure.UNAVAILABLE
+    if status >= 400 and any(marker in lowered for marker in _QUOTA_MARKERS):
+        return VideoFailure.RATE_LIMITED
     if status in (401, 403) or (status == 400 and any(m in lowered for m in _KEY_MARKERS)):
         return VideoFailure.CREDENTIALS
     if status >= 400:
@@ -221,13 +236,17 @@ async def _create(
     call: VideoCall,
     request: Awaitable[httpx.Response],
     job_id: Callable[[dict[str, Any]], object],
+    *,
+    uncertain: Collection[int] = (),
 ) -> str:
     """Send a job's creation request and read the id of the job it made.
 
     A request lost after it may have left - a read timeout, a dropped connection,
     the run cancelled mid-flight - or an accepted one whose answer names no job is
     reported `sent`: the provider may have the job and bill it, and nothing here
-    can follow it, so a retry could be a second bill.
+    can follow it, so a retry could be a second bill. So is a refusal whose status
+    is in `uncertain`: one the provider documents as leaving the submission
+    undecided.
 
     Raises:
         VideoProviderError: When the provider refused the request or its answer
@@ -240,6 +259,8 @@ async def _create(
     except httpx.HTTPError, asyncio.CancelledError:
         call.reached("sent")
         raise
+    if response.status_code in uncertain:
+        call.reached("sent")
     _raise_for(call, response)
     try:
         found = job_id(_json(call, response))
@@ -286,6 +307,8 @@ def _job_failure(call: VideoCall, code: object) -> VideoProviderError:
     lowered = str(code or "").lower()
     if any(marker in lowered for marker in _POLICY_MARKERS):
         return VideoProviderError(VideoFailure.POLICY, provider=call.provider)
+    if any(marker in lowered for marker in _QUOTA_MARKERS):
+        return VideoProviderError(VideoFailure.RATE_LIMITED, provider=call.provider)
     if lowered in {"permission_denied", "invalidapikey"}:
         return VideoProviderError(VideoFailure.CREDENTIALS, provider=call.provider)
     if lowered in {"service_unavailable", "internal_error", ""}:
@@ -764,10 +787,118 @@ async def dashscope_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: 
     )
 
 
+_GIKY_SETTLED = ("succeeded", "failed")
+"""The Giky task statuses that settle a task; every other one is polled again.
+`needs_review` is a task under reconciliation whose outcome - made, failed,
+refunded - is still open, and a status this client does not know says no more: it
+is held like a running one rather than read as a failure, which would invite a
+second, billed job. A tuple, so a status that is no string is compared rather than
+hashed."""
+
+_GIKY_UNCERTAIN = frozenset({500, 502, 503, 504})
+"""Answers to a Giky submission after which the task may exist: its contract says
+a 503 leaves the submission uncertain, and a gateway's 5xx says no more."""
+
+_BILLED = re.compile(r"[0-9]+\.[0-9]{6}")
+
+
+def _billed_usd(value: object) -> Decimal | None:
+    """A settlement in Giky's format - six decimal places, never negative - or `None`.
+
+    Anything else is no settlement, so the clip keeps the price it was asked for.
+    """
+    if not isinstance(value, str) or _BILLED.fullmatch(value) is None:
+        return None
+    return Decimal(value)
+
+
+def _giky_task_id(call: VideoCall, value: object) -> str:
+    """The task's id, which must be a UUID: it becomes part of the next URL."""
+    try:
+        return str(uuid.UUID(str(value)))
+    except ValueError:
+        raise _unusable(call) from None
+
+
+async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float) -> Clip:
+    """`POST /tasks` with an `Idempotency-Key`, polled at `GET /tasks/{id}`.
+
+    Giky checks `input` against its catalog's schema for the operation and refuses
+    a field it does not list, so only what the model takes is sent. The key is
+    made here, once, before the one creation request, and is never reused: there
+    is no resubmission in this call, so it only marks the operation as one on
+    Giky's side. A 202 is acceptance, not completion.
+
+    Only `succeeded` delivers, and only then are `outputs` read; `failed` is
+    refused by its `error_code`, and every other status - `needs_review` included
+    - is polled until the deadline. Past it, a task still queued and not yet
+    claimed is cancelled; one already submitted may still be made and billed.
+
+    `billed_usd`, where the settlement is in, is carried on the clip; it is null
+    until then, which leaves the bill unknown. `duration_ms` is how long the task
+    took, not how long the clip runs, so it is not read.
+    """
+    headers = {"Authorization": f"Bearer {call.api_key}"}
+    task_input: dict[str, object] = {
+        "prompt": call.prompt,
+        "resolution": call.resolution,
+        "aspect_ratio": call.aspect_ratio,
+    }
+    if call.duration is not None:
+        task_input["duration_seconds"] = call.duration
+    if call.audio is not None:
+        task_input["generate_audio"] = call.audio
+    task_id = await _create(
+        call,
+        client.post(
+            f"{call.base_url}/tasks",
+            headers={**headers, "Idempotency-Key": f"agenticos-{uuid.uuid4().hex}"},
+            json={"model": call.model, "operation": "text-to-video", "input": task_input},
+            timeout=_until(deadline),
+        ),
+        lambda answer: _giky_task_id(call, answer.get("id")),
+        uncertain=_GIKY_UNCERTAIN,
+    )
+    task_url = f"{call.base_url}/tasks/{task_id}"
+
+    async def cancel() -> None:
+        # Only a task not yet claimed can be cancelled; any other is refused with
+        # a 409, and either way the timeout is what the caller hears about.
+        try:
+            await client.post(
+                f"{task_url}/cancel", headers=headers, json={}, timeout=CANCEL_SECONDS
+            )
+        except httpx.HTTPError:
+            logger.info("Cancelling video task at %s failed", call.provider, exc_info=True)
+
+    task = await _poll(
+        client,
+        call,
+        deadline,
+        url=task_url,
+        headers=headers,
+        every=POLL_SECONDS["giky_tasks"],
+        settled=lambda job: job.get("status") in _GIKY_SETTLED,
+        cancel=cancel,
+    )
+    if task.get("status") != "succeeded":
+        raise _job_failure(call, task.get("error_code"))
+    call.reached("made")
+    outputs = task.get("outputs")
+    if not isinstance(outputs, list) or not outputs:
+        raise _unusable(call)
+    return Clip(
+        data=await _download(client, call, _storage_url(call, outputs[0]), deadline),
+        seconds=None,
+        billed_usd=_billed_usd(task.get("billed_usd")),
+    )
+
+
 CLIENTS: dict[str, Client] = {
     "gemini_interactions": gemini_interactions,
     "byteplus_tasks": byteplus_tasks,
     "xai_videos": xai_videos,
     "dashscope_tasks": dashscope_tasks,
+    "giky_tasks": giky_tasks,
 }
 """The client for each API shape the catalog may name."""

@@ -20,8 +20,11 @@ parameter with nothing to choose is not offered at all.
 **The budget is asked before the job is submitted, with the clip's price.** Video
 is sold per second at a rate set by the resolution, so a clip's cost is known in
 advance - at the model's longest where the model decides its own length - and a
-run is refused one that would carry it past a cap. What it cost is booked after,
-by the length the provider reports where it reports one.
+run is refused one that would carry it past a cap. What it cost is booked after:
+the provider's own settled bill where it states one (Giky's `billed_usd`), else
+the price by the length the provider reports where it reports one. An estimate is
+never taken for a settlement: a provider that has not settled leaves the bill
+unknown, and the clip is booked at its price.
 
 **Whose mistake decides the shape of a failure** (`_failures.py`). A prompt, a
 length, a ratio or an image the model can fix is steered, as is a provider that
@@ -382,9 +385,11 @@ def build_video_toolset(
                 if clip.seconds is not None and math.isfinite(clip.seconds) and clip.seconds > 0
                 else priced_seconds
             )
-            record_ambient_cost(
-                ledger_name, None if price is None else price * Decimal(str(made_seconds))
-            )
+            if clip.billed_usd is not None:
+                cost = clip.billed_usd
+            else:
+                cost = None if price is None else price * Decimal(str(made_seconds))
+            record_ambient_cost(ledger_name, cost)
             stored = await store_generated(ctx, clip.data, filename="video.mp4", slot=slot)
             return GeneratedVideo(
                 filename=stored.filename,
