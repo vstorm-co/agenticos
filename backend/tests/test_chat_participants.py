@@ -19,6 +19,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app.agents.deps import AgentDeps
 from app.agents.pass_turn import PASS_TURN, Participant, PassTurn
+from app.agents.steering import STEER_PREFIX
 from app.agents.tool_names import PLATFORM_TOOL_NAMES
 from app.core.exceptions import (
     AuthorizationError,
@@ -265,6 +266,43 @@ class TestReplayingOtherAgents:
         assert history == [
             {"role": "user", "content": "How is Q4?", "context_used_tokens": None},
             {"role": "user", "content": voices[theirs.id]},
+        ]
+
+    def test_what_the_person_told_another_agent_stays_in_the_thread(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        theirs = _row(
+            "assistant",
+            "Drafted, not sent.",
+            agent_id=FINANCE.agent_id,
+            parts=[
+                {"type": "text", "text": "Drafting the email."},
+                {"type": "steer", "text": "Do not email the client."},
+                {"type": "ask_user", "question": "Which quarter?", "answer": "Q4"},
+                {"type": "ask_user", "question": "Anything else?", "answer": " "},
+                {"type": "tool", "tool_call_id": "asked"},
+            ],
+        )
+        refused = _row("assistant", "", agent_id=FINANCE.agent_id, guardrail_refused=True)
+        monkeypatch.setattr(
+            "app.services.conversation._answered_questions",
+            lambda row: (
+                {"asked": ["Region? EU"], "unplaced": ["Currency? EUR"]} if row is theirs else {}
+            ),
+        )
+        voice = "[Finance Analyst, another agent in this chat, said:]\nDrafted, not sent."
+
+        history = _as_history([theirs, refused], None, None, {theirs.id: voice, refused.id: ""})
+
+        # The agent's own words and calls stay out; the person's steer and answers
+        # reach whoever answers next, before what the agent said.
+        assert history == [
+            {"role": "user", "content": f"{STEER_PREFIX}\n\nDo not email the client."},
+            {"role": "user", "content": "Question: Which quarter?\nAnswer: Q4"},
+            {"role": "user", "content": "Region? EU"},
+            {"role": "user", "content": "Currency? EUR"},
+            {"role": "user", "content": voice},
+            {"role": "user", "content": ""},
         ]
 
     async def test_voices_name_every_agent_but_the_one_answering(self) -> None:

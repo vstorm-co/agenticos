@@ -271,6 +271,33 @@ def _tool_history_note(row: Message, replayed: Collection[str] = ()) -> str:
     )
 
 
+def _human_inputs(row: Message) -> list[str]:
+    """What the person said inside an assistant turn - steers and answers - in order."""
+    if row.guardrail_refused:
+        return []
+    answered = _answered_questions(row)
+    said: list[str] = []
+    for part in row.parts or []:
+        kind = part.get("type")
+        if kind == "steer" and isinstance(text := part.get("text"), str):
+            said.append(f"{STEER_PREFIX}\n\n{text}")
+        elif (
+            kind == "ask_user"
+            and isinstance(question := part.get("question"), str)
+            and isinstance(answer := part.get("answer"), str)
+            and answer.strip()
+        ):
+            said.append(f"Question: {question}\nAnswer: {answer}")
+        elif (
+            kind == "tool"
+            and isinstance(call_id := part.get("tool_call_id"), str)
+            and call_id in answered
+        ):
+            said.extend(answered.pop(call_id))
+    said.extend(text for lines in answered.values() for text in lines)
+    return said
+
+
 def _as_history(
     rows: Sequence[Message],
     exclude_message_id: UUID | None,
@@ -294,6 +321,9 @@ def _as_history(
         if row.id == exclude_message_id:
             continue
         if (voice := voices.get(row.id)) is not None:
+            # What the person told that agent - a steer, an answer - is theirs and
+            # stays in the thread; only the agent's own calls are left out.
+            history.extend({"role": "user", "content": text} for text in _human_inputs(row))
             history.append({"role": "user", "content": voice})
             continue
         # Rebuild the assistant's spoken sequence around human answers, instead
