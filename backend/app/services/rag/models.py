@@ -76,6 +76,7 @@ class DocumentMetadata(BaseModel):
     filetype: str
     source_path: str = ""  # original path: local path, s3://bucket/key, gdrive://file_id
     content_hash: str = ""  # SHA256 hash for deduplication
+    source_revision: str = ""  # a synced source's own revision of the file, when it has one
     organization_id: str | None = None
     # Trusted worker correlation, excluded from public chunk metadata.
     rag_document_id: uuid.UUID | None = Field(default=None, exclude=True)

@@ -1,5 +1,5 @@
 ---
-source_sha: "125a69f31f11"
+source_sha: "98e879557684"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -112,6 +112,7 @@ secreto tiene un **kind**, y el kind decide qué campos existen.
 | `github_oauth_app` | El client id público de una GitHub OAuth App y su secreto |
 | `git_token` | Un access token para git sobre HTTPS, y el único host al que puede enviarse |
 | `entra_app` | El tenant id, el client id y el client secret de un registro de aplicación de Microsoft Entra |
+| `dropbox_app` | La clave y el secreto de una app de Dropbox, y el refresh token que una cuenta de Dropbox le concedió |
 | `http_credential` | Un token que envía un paso HTTP de un workflow, un nombre de usuario opcional y los orígenes a los que puede enviarse |
 | `webhook_credentials` | Nombre de usuario y contraseña de solo escritura para Basic Auth de webhooks entrantes, sin pista del valor; no sirve para solicitudes HTTP salientes |
 | `smtp_account` | Servidor SMTP, puerto, TLS, remitente y credenciales sellados juntos para el correo de workflows |
@@ -164,6 +165,16 @@ lee la fuente — consulta [Configurar SharePoint y
 OneDrive](howto/configure-sync-sources.md#sharepoint-and-onedrive-setup). Su pista
 son los cuatro últimos caracteres del client id, que es público, y no del secreto.
 
+`dropbox_app` es la identidad con la que inicia sesión una fuente de
+sincronización de Dropbox. Su alcance lo fijan la Dropbox App Console y la cuenta
+que la autorizó: una app App folder solo lee su propia carpeta, y una app Full
+Dropbox lee todo lo que esa cuenta puede abrir. Consulta [Configurar
+Dropbox](howto/configure-sync-sources.md#dropbox-setup). Los tres campos se sellan
+juntos, porque un refresh token no sirve de nada sin la app para la que se emitió.
+Su pista son los cuatro últimos caracteres del app key, que es público. Se guarda
+[autorizando la app](#authorizing-a-dropbox-app), o pegando un refresh token. Un
+access token de corta duración, que empieza por `sl.`, se rechaza.
+
 `microsoft_oauth_app` tiene los mismos campos y se gasta de otra manera: el flujo
 de conexión del trigger de Outlook inicia sesión de una persona a través de él, con
 el `Mail.Read` delegado de quien consiente - su propio buzón y los compartidos que
@@ -196,6 +207,74 @@ secret — debe tener al menos ocho caracteres. El listado muestra los últimos
 cuatro caracteres de una credencial como pista, así que un valor más corto
 quedaría publicado entero por su propia pista; el mínimo también atrapa un pegado
 truncado mientras el formulario sigue abierto.
+
+### Autorizar una app de Dropbox { #authorizing-a-dropbox-app }
+
+Una credencial `dropbox_app` se añade autorizando la app en Dropbox, no copiando un
+token. El diálogo del vault pide un nombre, la clave de la app y su secreto, y
+muestra la redirect URI que hay que registrar en la app. **Authorize with Dropbox**
+lleva el navegador a Dropbox, que pide a la cuenta que permita a la app leer los
+metadatos de los archivos, su contenido y la información de la cuenta
+(`files.metadata.read`, `files.content.read`, `account_info.read`). Añadir una
+necesita `secrets:edit`. La app tiene que existir antes: [Configurar
+Dropbox](howto/configure-sync-sources.md#dropbox-setup) explica cómo crearla.
+
+Cuando Dropbox devuelve el navegador, todavía no se ha guardado nada. El diálogo
+dice **Authorized with Dropbox**, y la concesión espera, sellada, durante 15
+minutos:
+
+- **Save** guarda la credencial, con el nombre y el acceso elegidos en el diálogo.
+  La credencial solo existe a partir de ese momento.
+- **Cancel**, o cerrar el diálogo, descarta la concesión y pide a Dropbox que la
+  revoque.
+- Una pestaña cerrada deja la concesión sin usar. Pasados 15 minutos, AgenticOS la
+  olvida y unos 5 minutos después la revoca en Dropbox, así que una autorización
+  que nadie guardó no sigue siendo válida. Empezar otra autorización reemplaza y
+  revoca una concesión que siga esperando.
+
+Una autorización que falla, o que la persona rechaza en Dropbox, no guarda nada.
+El diálogo vuelve a abrirse con el nombre, la nota, el acceso y la clave de la app
+ya rellenados. El secreto de la app nunca se guarda en el navegador, así que hay
+que volver a escribirlo.
+
+**Authorize again** en la fila de una credencial de Dropbox la renueva en el mismo
+sitio, cuando Dropbox deja de aceptarla o después de añadir un permiso a la app.
+Necesita `secrets:edit` sobre esa credencial, y tiene que aprobarla la misma
+cuenta de Dropbox: una autorización de otra cuenta se rechaza y no guarda nada.
+
+Reemplazar el refresh token de una credencial - volviendo a autorizarla o
+rotándolo - o borrar la credencial revoca la autorización anterior en Dropbox. La
+petición en sí no llama a Dropbox: pone en cola un job en segundo plano dentro de
+la misma transacción, así que el job solo existe si el cambio se guarda. El job
+revoca la autorización anterior después del guardado, funcione o no el token
+nuevo, para que una credencial cambiada por algo erróneo no deje viva la
+autorización anterior. Lo intenta hasta 5 veces a lo largo de varios minutos.
+
+La
+única excepción es un token que otra credencial de esta organización también
+tiene: se conserva, porque revocarlo rompería esa credencial.
+
+El vault indica cuál de las dos cosas ocurrió: **revoking** (revocando) o
+**kept** (conservada). Si el job falla en su último intento, los administradores
+de la organización reciben una notificación de seguridad y una entrada de
+auditoría, `secret.dropbox_revocation_failed`. Entonces la autorización anterior
+puede seguir siendo válida en Dropbox. Para terminarla, desconecta la app en
+**Connected apps** de Dropbox y vuelve a autorizar aquí.
+
+Hasta que el job termina, el vault guarda el token anterior sellado en el job. El
+job lo borra al terminar. Una rotación de la clave maestra vuelve a envolver los
+jobs en cola.
+
+No guardes el mismo refresh token de Dropbox como credencial en dos
+organizaciones. Cada organización compara tokens solo dentro de sí misma, así que
+reemplazar o borrar el token en una lo revoca para ambas. Usa una autorización
+por organización.
+
+La autorización queda ligada a la persona que la empezó: un state de un solo uso
+que caduca a los 15 minutos, un nonce que guarda el navegador y un verificador
+PKCE que se queda en el servidor, sellado junto con el secreto de la app. No se
+registra en los logs ningún state, código, verificador ni token, y una
+autorización no se puede empezar ni terminar mientras se suplanta a un miembro.
 
 ## Adónde se puede enviar una clave { #where-a-key-may-be-sent }
 
@@ -295,7 +374,7 @@ cuenta y los scopes concedidos, nunca un token.
 del bot bajo una misma `key_version`: el token del bot, el signing secret y el app
 token de una app de Slack, y el secreto compartido contra el que se autentica un
 webhook entrante — el `X-Telegram-Bot-Api-Secret-Token` de Telegram, el token de
-un webhook saliente de Mattermost. Mira [Canales](channels.md).
+un webhook saliente de Mattermost, y el app secret y el verify token de un bot de WhatsApp. Mira [Canales](channels.md).
 
 **Triggers de eventos.** El secreto contra el que se verifica el webhook entrante
 de un trigger de evento - la clave HMAC de GitHub, o el signing secret que envía
@@ -337,6 +416,7 @@ organización puede traer su propia clave:
 | Docling Serve (propósito `docling`) | Parseo de documentos en un Docling Serve que aloja la organización; la clave es opcional, pertenece a una conexión de la organización y se envía como `X-Api-Key` |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — voz con las voces de la cuenta de ElevenLabs de la organización |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — los modelos de vídeo Seedance de ByteDance |
+| Giky API | [`video_generation`](reference/capabilities.md#video-generation) — el modelo de vídeo Wan de Alibaba, facturado a una cuenta de Giky API |
 
 ## Lo que nunca ocurre { #what-never-happens }
 

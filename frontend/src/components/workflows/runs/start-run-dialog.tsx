@@ -60,10 +60,14 @@ interface StartRunDialogProps {
   liveFields?: readonly InputField[];
   testInputSchema?: JsonSchema | null;
   liveInputSchema?: JsonSchema | null;
+  /** Whether file fields take files uploaded with the run (#3712), rather than none. */
+  uploads?: boolean;
   onStart: (start: {
     mode: "real" | "test";
     input: Record<string, unknown>;
     entry_node_id?: string;
+    /** The files chosen for file fields, by field name, when the dialog uploads them. */
+    files?: Record<string, File[]>;
   }) => void;
 }
 
@@ -103,6 +107,7 @@ export function StartRunDialog({
   liveFields = [],
   testInputSchema = null,
   liveInputSchema = null,
+  uploads = false,
   onStart,
 }: StartRunDialogProps) {
   const t = useTranslations("pages.workflows");
@@ -112,6 +117,7 @@ export function StartRunDialog({
     return JSON.stringify(sample, null, 2);
   });
   const [values, setValues] = useState<Record<string, FormValue>>({});
+  const [files, setFiles] = useState<Record<string, File[]>>({});
   const [tried, setTried] = useState(false);
   const entries = mode === "test" ? testEntries : liveEntries;
   const [entryId, setEntryId] = useState(entries[0]?.id);
@@ -126,7 +132,7 @@ export function StartRunDialog({
   const typed = fields.length > 0;
   const parsed = parseRunInput(text);
   const invalid = !typed && typeof parsed === "string";
-  const fromForm = runInputFrom(fields, values);
+  const fromForm = runInputFrom(fields, values, uploads ? files : undefined);
   const problems = tried && "problems" in fromForm ? fromForm.problems : {};
   const refused = fieldProblems(error).filter(
     ({ field }) => field === "input" || field.startsWith("input."),
@@ -141,7 +147,12 @@ export function StartRunDialog({
     if (typed) {
       setTried(true);
       if ("input" in fromForm)
-        onStart({ mode, input: fromForm.input, ...(entry ? { entry_node_id: entry.id } : {}) });
+        onStart({
+          mode,
+          input: fromForm.input,
+          ...(entry ? { entry_node_id: entry.id } : {}),
+          ...(uploads ? { files } : {}),
+        });
     } else if (typeof parsed !== "string") {
       onStart({ mode, input: parsed, ...(entry ? { entry_node_id: entry.id } : {}) });
     }
@@ -167,6 +178,7 @@ export function StartRunDialog({
                 setMode(nextMode);
                 setEntryId(first?.id);
                 setValues({});
+                setFiles({});
                 setTried(false);
                 setText(
                   JSON.stringify(
@@ -199,6 +211,7 @@ export function StartRunDialog({
                   onInputChange?.();
                   setEntryId(id);
                   setValues({});
+                  setFiles({});
                   setTried(false);
                   setText(
                     JSON.stringify(
@@ -226,7 +239,7 @@ export function StartRunDialog({
             <div className="space-y-3">
               {fields.map((field) => (
                 <RunField
-                  key={field.name}
+                  key={`${mode}:${entry?.id ?? ""}:${field.name}`}
                   field={field}
                   value={values[field.name]}
                   problem={problems[field.name]}
@@ -234,6 +247,14 @@ export function StartRunDialog({
                     onInputChange?.();
                     setValues({ ...values, [field.name]: value });
                   }}
+                  onFiles={
+                    uploads
+                      ? (chosen) => {
+                          onInputChange?.();
+                          setFiles({ ...files, [field.name]: chosen });
+                        }
+                      : undefined
+                  }
                 />
               ))}
             </div>

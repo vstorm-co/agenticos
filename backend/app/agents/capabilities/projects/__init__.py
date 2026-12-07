@@ -53,6 +53,12 @@ PROJECTS_CAPABILITY_ID = "projects"
             side_effecting=True,
             read_only=False,
         ),
+        CapabilityToolInfo(
+            id="present_project_file",
+            description="Show an existing file of the selected project under your answer as a card.",
+            side_effecting=False,
+            read_only=True,
+        ),
     ),
 )
 def _build(ctx: CapabilityBuildContext) -> Toolset[AgentDeps]:

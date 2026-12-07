@@ -1,8 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SidebarShell } from "./sidebar-shell";
 import { version } from "../../../package.json";
+
+const auth = vi.hoisted(() => ({ user: { is_app_admin: false } }));
+vi.mock("@/stores/auth-store", () => ({
+  useAuthStore: (select: (store: typeof auth) => unknown) => select(auth),
+}));
+beforeEach(() => {
+  auth.user.is_app_admin = false;
+});
+
 vi.mock("@/components/settings/console-navigation-dialog", () => ({
   ConsoleNavigationDialog: () => <button type="button">Customize sidebar</button>,
 }));
@@ -173,11 +182,17 @@ describe("SidebarShell", () => {
   });
 });
 
-it("shows the running console version in the column, and leaves it off the rail", () => {
+it("shows the running console version to a deployment administrator in the column", () => {
+  auth.user.is_app_admin = true;
   const { unmount } = renderShell();
   expect(screen.getByLabelText(`Console version ${version}`)).toHaveTextContent(`v${version}`);
   unmount();
   renderShell({ collapsed: true });
+  expect(screen.queryByLabelText(`Console version ${version}`)).toBeNull();
+});
+
+it("leaves the running console version out of a member's column", () => {
+  renderShell();
   expect(screen.queryByLabelText(`Console version ${version}`)).toBeNull();
 });
 

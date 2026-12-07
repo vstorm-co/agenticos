@@ -1,4 +1,13 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render as renderView,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type { PropsWithChildren, ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +34,14 @@ import type {
  * whether a control that changes the artifact is drawn - a reader sees the page
  * and, behind Share, who else can, and has nothing to press.
  */
+
+function render(view: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  function Wrapper({ children }: PropsWithChildren) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  return renderView(view, { wrapper: Wrapper });
+}
 
 const useArtifactMock = vi.fn();
 const useArtifactViewMock = vi.fn();
@@ -59,6 +76,14 @@ vi.mock("@/hooks/use-artifact-actions", async (importActual) => ({
   useArtifactActions: () => useArtifactActionsMock(),
   useAskingGate: (await importActual<typeof import("@/hooks/use-artifact-actions")>())
     .useAskingGate,
+}));
+// The App task bar and bridge have their own tests; here no task is open.
+const useOpenAppTaskMock = vi.fn(() => ({ open: null, missing: false }));
+vi.mock("@/hooks/use-app-tasks", () => ({
+  useOpenAppTask: () => useOpenAppTaskMock(),
+  useRefreshAppTask: () => () => {},
+  useAppTasks: () => ({ tasks: [], total: 0, isLoading: false, error: null }),
+  useAppTaskActions: () => ({}),
 }));
 const requestsMock = vi.fn();
 const reviewMock = vi.fn();
@@ -354,7 +379,7 @@ describe("ArtifactViewer", () => {
     ] as const) {
       useArtifactMock.mockReturnValue(state(detail(overrides)));
       rerender(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: label })).toHaveAttribute("title", label);
     }
   });
 
@@ -1893,16 +1918,17 @@ describe("what a page can run, in the viewer", () => {
     useAuthStore.setState({ user: { id: "u1" } as User });
   });
 
-  it("names the workflows in the strip and links each to its runs", async () => {
+  it("keeps the strip compact and links each workflow to its runs", async () => {
     useArtifactViewMock.mockReturnValue({
       ...STATIC_VIEW,
       data: { ...STATIC_VIEW.data, actions_enabled: true, actions: ACTIONS },
     });
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "This page can run: Send report, Archive deals" }),
-    );
+    const trigger = screen.getByRole("button", { name: "Workflows" });
+    expect(trigger).toHaveAttribute("title", "This page can run: Send report, Archive deals");
+    expect(screen.queryByText("Send report")).not.toBeInTheDocument();
+    await userEvent.click(trigger);
     expect(screen.getByRole("menuitem", { name: "Send report" })).toHaveAttribute(
       "href",
       "/workflows/w1/runs",
@@ -1916,7 +1942,7 @@ describe("what a page can run, in the viewer", () => {
   it("draws nothing for a page that offers none", () => {
     useArtifactViewMock.mockReturnValue(STATIC_VIEW);
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-    expect(screen.queryByRole("button", { name: /This page can run/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Workflows" })).not.toBeInTheDocument();
   });
 
   it("points at a run that waits on someone", () => {

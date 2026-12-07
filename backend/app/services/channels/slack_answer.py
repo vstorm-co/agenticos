@@ -15,6 +15,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from app.services.channels.base import AnswerStep, NativeAnswer, feedback_value
+from app.services.channels.i18n import DEFAULT_LOCALE, phrase
 
 if TYPE_CHECKING:
     from slack_sdk.web.async_client import AsyncWebClient
@@ -58,7 +59,7 @@ def split_first_table(text: str) -> tuple[str, list[list[str]], str] | None:
     return None
 
 
-def feedback_block(run_id: str) -> dict[str, Any]:
+def feedback_block(run_id: str, locale: str = DEFAULT_LOCALE) -> dict[str, Any]:
     """Thumbs up and down under an answer, each naming the run it rates."""
     return {
         "type": "context_actions",
@@ -67,13 +68,13 @@ def feedback_block(run_id: str) -> dict[str, Any]:
                 "type": "feedback_buttons",
                 "action_id": FEEDBACK_ACTION,
                 "positive_button": {
-                    "text": {"type": "plain_text", "text": "Helpful"},
-                    "accessibility_label": "This answer was helpful",
+                    "text": {"type": "plain_text", "text": phrase("feedback.helpful", locale)},
+                    "accessibility_label": phrase("feedback.helpful.label", locale),
                     "value": feedback_value(run_id, helpful=True),
                 },
                 "negative_button": {
-                    "text": {"type": "plain_text", "text": "Not helpful"},
-                    "accessibility_label": "This answer was not helpful",
+                    "text": {"type": "plain_text", "text": phrase("feedback.not_helpful", locale)},
+                    "accessibility_label": phrase("feedback.not_helpful.label", locale),
                     "value": feedback_value(run_id, helpful=False),
                 },
             }
@@ -81,7 +82,9 @@ def feedback_block(run_id: str) -> dict[str, Any]:
     }
 
 
-def answer_blocks(text: str, run_id: str | None) -> list[dict[str, Any]] | None:
+def answer_blocks(
+    text: str, run_id: str | None, locale: str = DEFAULT_LOCALE
+) -> list[dict[str, Any]] | None:
     """The finished answer as blocks, or `None` when plain text says it all.
 
     Blocks only when they add something: a table drawn as one, or the thumbs.
@@ -101,7 +104,7 @@ def answer_blocks(text: str, run_id: str | None) -> list[dict[str, Any]] | None:
         if after:
             blocks.append({"type": "markdown", "text": after})
     if run_id is not None:
-        blocks.append(feedback_block(run_id))
+        blocks.append(feedback_block(run_id, locale))
     return blocks or None
 
 
@@ -115,9 +118,11 @@ class SlackNativeAnswer(NativeAnswer):
         channel: str,
         handle: str,
         plan_title: str | None = None,
+        locale: str = DEFAULT_LOCALE,
     ) -> None:
         self._client = client
         self._channel = channel
+        self._locale = locale
         self.handle = handle
         self._text = ""
         # Sent with the first step, which is when there starts to be a plan.
@@ -148,7 +153,7 @@ class SlackNativeAnswer(NativeAnswer):
 
     async def finish(self, text: str, *, failed: bool, feedback_run_id: str | None) -> None:
         whole = self._text + text
-        blocks = answer_blocks(whole, None if failed else feedback_run_id)
+        blocks = answer_blocks(whole, None if failed else feedback_run_id, self._locale)
         has_table = blocks is not None and any(block["type"] == "table" for block in blocks)
         # A table replaces the text it came from, so the streamed text cannot
         # stay as it is: the message is ended, then rewritten as blocks.
