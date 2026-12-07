@@ -296,7 +296,7 @@
       {
         "id": "wan-3-0",
         "name": "Wan 3.0 (Giky)",
-        "description": "Alibaba's Wan 3.0 billed to a Giky API account: text to video, 2 to 30 seconds, with optional sound.",
+        "description": "Alibaba's Wan 3.0 billed to a Giky API account: 2 to 30 seconds from text or a starting image, with optional sound.",
         "min_seconds": 2,
         "max_seconds": 30,
         "aspect_ratios": [
@@ -312,7 +312,7 @@
           "1080p"
         ],
         "audio": "optional",
-        "first_frame": false,
+        "first_frame": true,
         "prices": [
           {
             "since": "2026-12-06",
