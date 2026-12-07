@@ -33,6 +33,7 @@ async def test_runner_build_keeps_delegate_policy_and_does_not_mutate_parent_res
     checked = AsyncMock(wraps=authority.action_policy)
     delegation = MagicMock(spec=runners._Delegation)
     delegation.ctx = world.ctx
+    delegation.runs_as_agent = world.ctx.acts_as_agent
     delegation.run = AgentRun(id=uuid4(), conversation_id=uuid4())
     delegation.render_variables = lambda spec: spec
     delegation.computer_resources = {}
