@@ -1,5 +1,5 @@
 ---
-source_sha: "828eb10a1dfe"
+source_sha: "72f8628c8ccb"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -353,6 +353,34 @@ migawkę, którą chciałeś zachować.
     Zapisany układ może zmieniać kolejność i ukrywać, ale nie może odsłaniać.
     Filtrowanie po uprawnieniach dzieje się po rozwiązaniu układu — niezależnie
     od tego, czy układ pochodzi z domyślnego, czy z twojego zapisanego.
+
+## Twoi agenci w pasku bocznym { #agents-sidebar }
+
+Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
+
+Pierścień wokół twarzy pokazuje stan: obracający się zielony łuk, gdy agent myśli lub używa narzędzia, bursztynowy, gdy czeka na twoją akceptację lub odpowiedź, czerwony, gdy się zatrzymał, i kropka, dopóki gotowa odpowiedź jest nieotwarta. Linia pod nazwą mówi, o co run cię prosi albo co z niego wyszło:
+
+| Stan | Linia mówi |
+|---|---|
+| Pracuje | Krok, na którym jest, i jak długo trwa |
+| Czeka na akceptację | Akcję, na przykład **Do akceptacji: Send email** |
+| Czeka na odpowiedź | Jego pytanie |
+| Odpowiedź gotowa | Pierwszą linię odpowiedzi |
+| Zatrzymany | Pierwszą linię powodu |
+
+Run w czacie projektu podaje nazwę projektu. Znak monitora obok nazwy oznacza, że run ma otwartą przeglądarkę lub pulpit.
+
+Kliknięcie wiersza otwiera miejsce pracy: rozmowę najpilniejszego runu, sam run, gdy nie ma rozmowy, albo nowy czat z bezczynnym agentem. Zatrzymaj kursor na wierszu lub użyj jego strzałki, aby zobaczyć każdy run. Z tej listy możesz:
+
+- **Zatwierdź** lub **Odrzuć** wywołanie, na którym run się zatrzymał, na tych samych zasadach co kolejka akceptacji. Po decyzji w sprawie ostatniego wywołania run kontynuuje w swoim czacie.
+- Odpowiedzieć na pytanie runu: wybierz jedną z opcji albo wpisz odpowiedź i **Wyślij**. Run, który zadaje kilka pytań lub prosi o kilka wyborów, proponuje zamiast tego **Odpowiedz w czacie**.
+- **Podejrzyj ekran** runu z otwartą przeglądarką lub pulpitem. Widok na żywo pozwala osobie, w której imieniu działa run, przejąć sterowanie.
+
+Każdy wiersz zaczyna też **Nowy czat** ze swoim agentem i ma pinezkę. Przypięcia są osobiste. Otwarcie gotowej odpowiedzi zdejmuje ją z listy, a zakończony run znika po siedmiu dniach.
+
+### Zakładka W tle agenta { #background-tab }
+
+Strona agenta ma zakładkę **W tle** z pracą, którą wykonuje bez nikogo przy klawiaturze: jego rutyny i obserwacje oraz ostatnie runy bez nadzoru, każdy z nazwą rutyny, która go uruchomiła. **Wymaga uwagi** na górze pokazuje, czemu się przyjrzeć: rutynę, która sama się zatrzymała, wymaga konfiguracji, wydała miesięczny budżet lub przy ostatnim runie zawiodła; obserwację, która się zatrzymała lub stale zawodzi; oraz runy rutyn zakończone problemem w tym tygodniu.
 
 ## Rutyny i obserwacje { #routines-and-watches }
 

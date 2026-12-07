@@ -343,6 +343,34 @@ snapshot you meant to keep.
     filtering runs after the layout is resolved, whether the layout came from
     the default or from your own saved one.
 
+## Your agents in the sidebar { #agents-sidebar }
+
+The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
+
+A ring round each face shows the state: a turning green arc while the agent thinks or runs a tool, amber while it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. The line under the name says what the run asks of you or what came of it:
+
+| State | The line says |
+|---|---|
+| Working | The step it is on, and for how long |
+| Waiting for an approval | The action, for example **Approve: Send email** |
+| Waiting for an answer | Its question |
+| Answer ready | The first line of the answer |
+| Stopped | The first line of the reason |
+
+A run in a project chat names the project. A monitor mark beside the name means a run has its browser or desktop open.
+
+Clicking a row opens where the work is: the conversation of its most demanding run, the run itself when it has no conversation, or a new chat with an idle agent. Rest the pointer on a row, or use its arrow, to list each run behind it. From that list you can:
+
+- **Approve** or **Reject** the call a run parked, under the same rules as the approval queue. Once its last call is decided, the run continues in its chat.
+- Answer a run's question: pick one of its choices, or type an answer and **Send**. A run that asks several questions, or for several picks, offers **Answer in chat** instead.
+- **Watch the screen** of a run with its browser or desktop open. The live view lets the person the run acts for take it over.
+
+Every row also starts a **New chat** with its agent and has a pin. Pins are per person. Opening a finished answer takes it off the list, and an ended run leaves after seven days.
+
+### An agent's Background tab { #background-tab }
+
+An agent's page has a **Background** tab for the work it does with nobody at the keyboard: its routines and watches, and its latest unattended runs, each naming the routine that started it. **Needs attention** at the top lists what to look at: a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run; a watch that stopped or keeps failing; and routine runs that ended on a problem this week.
+
 ## Routines and watches
 
 New routines automatically use the agent's available configuration at creation, within an approved access and behavior ceiling. No initial access review is required; missing optional MCP accounts do not block unrelated work. Later source or tool expansions and changes to instructions, skills, context or delegates require the creator's review before running. Model-only updates and safe removals stay within the ceiling. Agent approvals, mandatory platform approvals and native folder consent still apply. The access dialog can instead keep a reviewed snapshot; existing restricted routines retain that policy until the owner changes it.

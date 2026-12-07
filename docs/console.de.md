@@ -1,5 +1,5 @@
 ---
-source_sha: "828eb10a1dfe"
+source_sha: "72f8628c8ccb"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -363,6 +363,34 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
     nichts sichtbar machen. Die Berechtigungsprüfung läuft, nachdem das Layout
     aufgelöst wurde, ganz gleich ob es aus der Voreinstellung oder aus Ihrer
     eigenen gespeicherten Anordnung stammt.
+
+## Ihre Agents in der Seitenleiste { #agents-sidebar }
+
+Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
+
+Ein Ring um jedes Gesicht zeigt den Zustand: ein drehender grüner Bogen, während der Agent denkt oder ein Werkzeug ausführt, Bernstein, während er auf Ihre Freigabe oder Antwort wartet, Rot, wenn er angehalten hat, und ein Punkt, solange eine fertige Antwort ungeöffnet ist. Die Zeile unter dem Namen sagt, worum der Run Sie bittet oder was dabei herauskam:
+
+| Zustand | Die Zeile sagt |
+|---|---|
+| Arbeitet | Den Schritt, an dem er ist, und wie lange schon |
+| Wartet auf eine Freigabe | Die Aktion, zum Beispiel **Freigeben: Send email** |
+| Wartet auf eine Antwort | Seine Frage |
+| Antwort bereit | Die erste Zeile der Antwort |
+| Angehalten | Die erste Zeile des Grundes |
+
+Ein Run in einem Projekt-Chat nennt das Projekt. Ein Monitorsymbol neben dem Namen bedeutet, dass ein Run seinen Browser oder Desktop offen hat.
+
+Ein Klick auf eine Zeile öffnet, wo die Arbeit ist: die Unterhaltung des dringendsten Runs, den Run selbst, wenn er keine Unterhaltung hat, oder einen neuen Chat mit einem untätigen Agent. Lassen Sie den Zeiger auf einer Zeile ruhen oder nutzen Sie ihren Pfeil, um jeden Run dahinter zu sehen. In dieser Liste können Sie:
+
+- Den Aufruf, auf dem ein Run wartet, **Freigeben** oder **Ablehnen**, nach denselben Regeln wie in der Freigabe-Warteschlange. Ist sein letzter Aufruf entschieden, setzt der Run in seinem Chat fort.
+- Die Frage eines Runs beantworten: eine der Auswahlen wählen oder eine Antwort eintippen und **Senden**. Ein Run mit mehreren Fragen oder mehreren Auswahlen bietet stattdessen **Im Chat antworten**.
+- Den **Bildschirm ansehen** eines Runs mit offenem Browser oder Desktop. In der Live-Ansicht kann die Person, für die der Run handelt, übernehmen.
+
+Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine Stecknadel. Anheftungen gelten pro Person. Das Öffnen einer fertigen Antwort nimmt sie aus der Liste, und ein beendeter Run verschwindet nach sieben Tagen.
+
+### Der Tab Hintergrund eines Agents { #background-tab }
+
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs, jeweils mit der Routine, die sie gestartet hat. **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
 
 ## Routinen und Beobachtungen { #routines-and-watches }
 
