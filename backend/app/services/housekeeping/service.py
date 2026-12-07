@@ -449,7 +449,7 @@ class HousekeepingService:
                 since=now - COST_WINDOW,
                 knowledge_base_id=resource_id,
             )
-            cost = sum(spend.values(), Decimal(0))
+            cost = sum(spend.values(), Decimal(0)) if spend else None
         elif may_see_money(ctx) and resource_type == "workflow":
             cost = await workflow_run_repo.spent_since(
                 self.db,

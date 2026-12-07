@@ -663,6 +663,17 @@ class TestReadDaysAndUsage:
         assert [dependant.resource_type for dependant in usage.dependants] == ["agent"]
         assert usage.hidden_dependants == 0
 
+    async def test_the_usage_card_leaves_the_cost_unknown_without_linked_spend(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        await _sync(tenant, await _source(tenant, base), days_ago=1)
+
+        usage = await HousekeepingService(db).usage(tenant.owner, "knowledge_base", base.id)
+
+        assert usage.syncs_30d == 1
+        assert usage.cost_30d_usd is None
+
 
 class TestSearchesRecorded:
     async def test_a_recorded_search_only_moves_the_last_use_forward(
