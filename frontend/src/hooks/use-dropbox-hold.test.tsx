@@ -135,6 +135,14 @@ describe("a Dropbox grant that waits to be saved", () => {
     );
   });
 
+  it("does not ask the server to discard a grant when none is displayed", () => {
+    const { result } = renderHook(() => useDropboxHold(), { wrapper });
+
+    act(() => result.current.discard());
+
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
   it("drops it locally without a request when the server no longer has it", async () => {
     vi.mocked(apiClient.get).mockResolvedValue(HELD);
     const { result } = renderHook(() => useDropboxHold(), { wrapper });

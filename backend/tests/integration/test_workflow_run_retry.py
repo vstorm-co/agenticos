@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.artifact import Artifact
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import Visibility
@@ -199,20 +199,19 @@ class TestRetryingARun:
                 await WorkflowExecutionService(db).retry(seeded.ctx, seeded.run.id)
 
     @pytest.mark.security
-    async def test_a_member_who_may_not_run_it_cannot_retry_it(self, engine: AsyncEngine, kinds):
+    @pytest.mark.parametrize("denied", [Perm.WORKFLOWS_RUN, Perm.WORKFLOWS_EDIT])
+    async def test_retrying_a_test_run_requires_run_and_edit_permissions(
+        self, engine: AsyncEngine, kinds, denied: Perm
+    ):
         seeded, _nodes = await _failed_run(engine, kinds)
+        access = AsyncMock(side_effect=lambda _db, _ctx, _resource, perm, **_kwargs: perm != denied)
 
         async with seeded.factory() as db:
-            for allowed in ([True, False], [True, True, False]):
-                with (
-                    patch(
-                        "app.services.workflow_execution.facade.resolve_access",
-                        new=AsyncMock(side_effect=allowed),
-                    ),
-                    pytest.raises(AuthorizationError),
-                ):
-                    # The second: a test run's retry also needs `workflows:edit`.
-                    await WorkflowExecutionService(db).retry(seeded.ctx, seeded.run.id)
+            with (
+                patch("app.services.workflow_execution.facade.resolve_access", new=access),
+                pytest.raises(AuthorizationError, match="You may not retry this run"),
+            ):
+                await WorkflowExecutionService(db).retry(seeded.ctx, seeded.run.id)
 
     @staticmethod
     async def _cancelled_real_run(engine: AsyncEngine, kinds) -> tuple[SeededRun, AuthContext]:

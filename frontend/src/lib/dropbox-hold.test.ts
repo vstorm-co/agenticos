@@ -164,11 +164,12 @@ describe("discarding the held grant", () => {
     expect(clears(response)).toBe(false);
   });
 
-  it("requires the displayed hold before asking the backend to revoke a grant", async () => {
+  it.each(["not json", {}, { hold_id: 1 }])("refuses an invalid discard body %j", async (body) => {
     const upstream = stub(204);
-    const response = await discard(request(`${DROPBOX_HELD_PATH}/discard`, "POST", { body: {} }));
+    const response = await discard(request(`${DROPBOX_HELD_PATH}/discard`, "POST", { body }));
 
     expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ code: "AUTHORIZATION_FAILED" });
     expect(upstream).not.toHaveBeenCalled();
   });
 
