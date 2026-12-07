@@ -19,6 +19,21 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Housekeeping suggests what nobody uses any more, and archiving keeps it instead of deleting it.**
+  - Routines, watches, knowledge bases, skills and MCP connections can now be archived as well as deleted. An archived item keeps its history and settings and comes back as it was when restored.
+  - Archiving an agent stops its routines, watches, eval suites, channel bindings, embeds and planned tasks. The confirmation lists what will stop. After a restore, the agent's page offers to turn back on only what the archive turned off.
+  - A nightly pass suggests:
+    - pausing or archiving a routine or watch whose results nobody reads, archiving one that has stayed paused, and running a routine less often or switching it to a watch;
+    - pausing or archiving a knowledge base nobody searches, or syncing it less often;
+    - deleting an agent draft that was never published or used;
+    - deleting what has stayed archived for 180 days.
+  - It only suggests; a person archives or deletes. Each suggestion is shown to whoever may act on the item. Members with `runs:view` or `budgets:manage` also see an estimated monthly saving.
+  - **Keep it** records for the whole organization that an item is needed. **Remind me later** hides a suggestion for one person.
+  - The Routines and Knowledge pages get a **To review** filter, and the dashboard gets a **Housekeeping** card.
+  - Thresholds are set per type under **Organization settings → Budget and approvals → Housekeeping**. See [Housekeeping](docs/governance.md#housekeeping).
+
 ### Changed
 
 - Otari models now run on Pydantic AI's built-in Otari provider. Saved vault credentials, endpoints, model identifiers and pricing are carried over.
@@ -29,6 +44,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- Housekeeping adds migrations `0414_routine_archive` to `0423_housekeeping_knowledge`. `0415_resource_last_uses` backfills each resource's last use by reading the run, search, tool-call and channel history once. It adds no index to those tables, so on a large database the upgrade can take a while. Plan it outside busy hours.
+- Unused time is counted from the upgrade, never from before it. A routine that was already paused gets the upgrade time as its pause date.
+- An agent or workflow that is already archived takes its archive date from the audit log, or else the upgrade time. One archived long ago can therefore be suggested for deletion on the first night.
+- Read days, search days, answer comparisons and the scheduled-sync record start with the upgrade. Each rule waits until it has enough of them: 30 days for reads, searches and syncs, and five runs for repeated answers.
+- Agents archived before the upgrade have no record of what their archive turned off, so restoring one offers nothing to turn back on.
+- The nightly pass runs in the existing worker, after the daily usage aggregation. It needs no new setting or service.
 - Otari routing aliases and selectors that only identify a multi-vendor host use Chat Completions defaults. If a saved profile relies on native JSON schema output or reasoning support, check the selection and use an explicit model-family selector supported by the gateway when needed.
 
 ## [1.111.0] - 2026-12-06
