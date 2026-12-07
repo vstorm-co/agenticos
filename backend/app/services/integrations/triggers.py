@@ -15,6 +15,7 @@ from app.core.exceptions import AppException, BadRequestError
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import agent_trigger_repo
+from app.services import trigger_dedupe
 from app.services.integrations.feeds import changes_since
 from app.services.integrations.sheets_feed import rows_since, sheet_key
 from app.services.portals import PolledEvent, PolledEvents, PortalError, get_adapter
@@ -102,7 +103,9 @@ async def poll_account(db: AsyncSession, account: McpConnection) -> int:
     ):
         if trigger.is_active and trigger.portal_key:
             groups[trigger.portal_key].append(trigger)
-    positions = _CURSOR.validate_python((account.poll_cursor or {}).get("products") or {})
+    stored = account.poll_cursor or {}
+    positions = _CURSOR.validate_python(stored.get("products") or {})
+    receipts = _CURSOR.validate_python(stored.get("pending_delivery_receipts") or {})
     queued = 0
     failed = False
     polled = False
@@ -251,22 +254,26 @@ async def poll_account(db: AsyncSession, account: McpConnection) -> int:
                             access_token=token.get_secret_value(), cursor=cursor, places=places
                         )
                 group_queued = 0
+                throttled = False
+                seen = trigger_dedupe.read_poll_receipts(receipts.get(key))
                 for part, admissions in [(read, admitted)] if partitions is None else partitions:
-                    decisions = await triggers.prepare_polled_fires(
+                    batch = await triggers.prepare_polled_fires(
                         organization_id=organization_id,
                         event_source=portal.event_source,
                         events=part.events,
                         announced={},
                         source_admissions=admissions,
+                        seen_deliveries=seen,
                     )
-                    for decision in decisions:
+                    for decision in batch.decisions:
                         await triggers.queue_fire(
                             decision.trigger_id,
                             organization_id=organization_id,
                             event_context=decision.event_context,
                             source_policy_id=decision.source_policy_id,
                         )
-                    group_queued += len(decisions)
+                    group_queued += len(batch.decisions)
+                    throttled = throttled or batch.throttled
                 next_cursor = _CURSOR.validate_python(read.cursor)
         except (AppException, PortalError) as exc:
             failed = True
@@ -280,9 +287,18 @@ async def poll_account(db: AsyncSession, account: McpConnection) -> int:
             )
             continue
         queued += group_queued
-        positions[key] = next_cursor
+        if throttled:
+            retained: list[JsonValue] = []
+            retained.extend(sorted(seen))
+            receipts[key] = retained
+        else:
+            positions[key] = next_cursor
+            receipts.pop(key, None)
         polled = True
-    await connections.store_poll_cursor(account, cursor={"products": positions})
+    cursor_state: dict[str, JsonValue] = {"products": positions}
+    if receipts:
+        cursor_state["pending_delivery_receipts"] = receipts
+    await connections.store_poll_cursor(account, cursor=cursor_state)
     if polled or failed:
         await connections.record_native_poll_status(account, failed=failed)
     return queued

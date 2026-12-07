@@ -177,6 +177,10 @@ class AppTaskService:
             raise missing from exc
         return task, project
 
+    async def require_continuation(self, ctx: AuthContext, task_id: UUID) -> None:
+        """Authorize and lock the task before retrying one of its workflow runs."""
+        await self._task(ctx, task_id, act=True)
+
     async def _acting_member(self, ctx: AuthContext) -> None:
         if (
             not as_themselves(ctx)
@@ -735,8 +739,8 @@ class AppTaskService:
         access, budget and credentials - recorded against the task and its Project.
 
         Not started twice: the same `idempotency_key`, or the same input to the same
-        workflow on the same revision while that run is still under way, answers the
-        run already started. A run again after one ended is a retry, and says so.
+        workflow on the same revision while that caller's run is still under way,
+        answers the run already started. A run again after one ended is a retry.
 
         Raises:
             NotFoundError: No such task in this App, or not the caller's to read.
@@ -758,8 +762,10 @@ class AppTaskService:
         for event in await task_repo.events(self.db, task.id):
             if event.kind != AppTaskEventKind.SUBMITTED.value or event.workflow_run_id is None:
                 continue
-            same_work = event.details.get("workflow_id") == str(workflow_id) and (
-                event.revision == task.revision
+            same_work = (
+                event.details.get("workflow_id") == str(workflow_id)
+                and event.revision == task.revision
+                and event.actor_user_id == ctx.user_id
             )
             run = await workflow_run_repo.get_run(
                 self.db, event.workflow_run_id, organization_id=ctx.organization_id
@@ -767,6 +773,7 @@ class AppTaskService:
             if (
                 event.details.get("input_digest") == digest
                 and run is not None
+                and run.execution_principal_user_id == ctx.user_id
                 and not WorkflowRunStatus(run.status).is_terminal
             ):
                 if idempotency_key is not None:
@@ -813,7 +820,7 @@ class AppTaskService:
             if run_id is not None
             else None
         )
-        if run is None:
+        if run is None or run.execution_principal_user_id != ctx.user_id:
             raise ConflictError(
                 message="The workflow run for this submission is no longer available"
             )

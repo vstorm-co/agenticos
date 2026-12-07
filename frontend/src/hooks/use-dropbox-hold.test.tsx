@@ -129,7 +129,9 @@ describe("a Dropbox grant that waits to be saved", () => {
 
     expect(result.current.held).toBeNull();
     await waitFor(() =>
-      expect(apiClient.post).toHaveBeenCalledWith("/secrets/dropbox/held/discard", {}),
+      expect(apiClient.post).toHaveBeenCalledWith("/secrets/dropbox/held/discard", {
+        hold_id: HELD.hold_id,
+      }),
     );
   });
 

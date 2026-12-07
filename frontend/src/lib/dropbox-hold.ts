@@ -74,12 +74,21 @@ export async function saveDropboxHold(request: NextRequest): Promise<Response> {
   return upstream.ok ? clearHeld(upstream) : upstream;
 }
 
-/** Drop the held grant and have the backend revoke it; always forgets the cookie. */
+/** Ask the backend to revoke the grant the dialog displayed. */
 export async function discardDropboxHold(request: NextRequest): Promise<Response> {
   const hold = request.cookies.get(DROPBOX_HELD_COOKIE)?.value;
   if (!hold) {
     return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   }
-  const upstream = rewrap(await forward(request, { hold }));
-  return clearHeld(upstream);
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return bffRefusal("AUTHORIZATION_FAILED", 400);
+  }
+  if (!isRecord(body) || typeof body.hold_id !== "string") {
+    return bffRefusal("AUTHORIZATION_FAILED", 400);
+  }
+  // A second tab may have replaced the cookie by the time this response arrives.
+  return forward(request, { hold, hold_id: body.hold_id });
 }

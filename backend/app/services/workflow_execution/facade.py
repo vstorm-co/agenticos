@@ -1204,7 +1204,14 @@ class WorkflowExecutionService:
             WorkflowArchivedError: The workflow is archived.
             WorkflowNotRunnableError: The version the run ran no longer resolves.
             WorkflowAdmissionQuotaError: As `start`.
+            NotFoundError: The linked App task is missing or cannot be continued.
         """
+        original = await self._load(ctx, run_id, Perm.WORKFLOWS_VIEW)
+        if original.app_task_id is not None:
+            from app.services.app_task import AppTaskService
+
+            # Submitting a task locks the task before taking the file-byte lock.
+            await AppTaskService(self.db).require_continuation(ctx, original.app_task_id)
         await hold_subject(self.db, LockScope.WORKFLOW_FILE_BYTES, ctx.organization_id)
         original = await self._load(ctx, run_id, Perm.WORKFLOWS_VIEW)
         if original.status not in _RETRYABLE:

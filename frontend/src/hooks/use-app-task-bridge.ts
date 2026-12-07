@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type { AskingGate, OpenTask } from "@/hooks/use-artifact-actions";
 import { useAppTaskActions } from "@/hooks/use-app-tasks";
@@ -21,6 +22,7 @@ import {
   type TaskRequest,
 } from "@/lib/app-task-bridge";
 import { presentedFileAccess } from "@/lib/presented-file";
+import { qk } from "@/lib/query-keys";
 import type { AppTask, AppTaskFile } from "@/types/app-task";
 
 /** The page asked the person for files for one field; the dialog answers it. */
@@ -68,11 +70,12 @@ function pageFile(file: AppTaskFile): PageTaskFile & { field: string | null } {
  * - A reply to a page that loaded again since it asked is dropped: its ids restart.
  */
 export function useAppTaskBridge({ frame, nonce, enabled, open, fileFields, asking }: Options) {
+  const queryClient = useQueryClient();
   const actions = useAppTaskActions();
   const [choosing, setChoosing] = useState<ChooseRequest | null>(null);
   const [opening, setOpening] = useState<AppTaskFile | null>(null);
   const load = useRef({ generation: 0, listening: false });
-  const waiting = useRef<{ id: string; generation: number } | null>(null);
+  const waiting = useRef<{ id: string; generation: number; choice: ChooseRequest } | null>(null);
   const current = useRef({ open, nonce, actions, fileFields });
   useEffect(() => {
     current.current = { open, nonce, actions, fileFields };
@@ -113,8 +116,9 @@ export function useAppTaskBridge({ frame, nonce, enabled, open, fileFields, aski
 
   const handle = useCallback(
     async (request: TaskRequest, generation: number) => {
-      const task = current.current.open?.task ?? null;
-      if (task === null) return refuse(generation, request.id, "no_task");
+      const displayed = current.current.open?.task;
+      if (!displayed) return refuse(generation, request.id, "no_task");
+      const task = queryClient.getQueryData<AppTask>(qk.appTasks.detail(displayed.id)) ?? displayed;
       if (request.op === "open") {
         const file = taskFile(task, request.file);
         if (file === null || !file.available || file.presented === null) {
@@ -166,10 +170,11 @@ export function useAppTaskBridge({ frame, nonce, enabled, open, fileFields, aski
         return refuse(generation, request.id, "invalid");
       }
       if (!asking.take("file")) return refuse(generation, request.id, "busy");
-      waiting.current = { id: request.id, generation };
-      setChoosing({ field: request.field, multiple: request.multiple, task });
+      const choice = { field: request.field, multiple: request.multiple, task };
+      waiting.current = { id: request.id, generation, choice };
+      setChoosing(choice);
     },
-    [asking, reply, refuse],
+    [asking, reply, refuse, queryClient],
   );
 
   useEffect(() => {
@@ -190,15 +195,14 @@ export function useAppTaskBridge({ frame, nonce, enabled, open, fileFields, aski
 
   /** The person chose files, or closed the dialog (`null`): the page hears which. */
   const finishChoosing = useCallback(
-    (files: AppTaskFile[] | null) => {
+    (choice: ChooseRequest, files: AppTaskFile[] | null) => {
       const asked = waiting.current;
+      if (asked === null || asked.choice !== choice) return;
       waiting.current = null;
       setChoosing(null);
       asking.release("file");
-      if (asked !== null && files === null) refuse(asked.generation, asked.id, "cancelled");
-      else if (asked !== null && files !== null) {
-        reply(asked.generation, asked.id, files.map(pageFile));
-      }
+      if (files === null) refuse(asked.generation, asked.id, "cancelled");
+      else reply(asked.generation, asked.id, files.map(pageFile));
     },
     [asking, reply, refuse],
   );
@@ -212,7 +216,8 @@ export function useAppTaskBridge({ frame, nonce, enabled, open, fileFields, aski
   const onLoad = useCallback(() => {
     load.current = { generation: load.current.generation + 1, listening: false };
     told.current = null;
-    if (waiting.current !== null) finishChoosing(null);
+    const asked = waiting.current;
+    if (asked !== null) finishChoosing(asked.choice, null);
   }, [finishChoosing]);
 
   return { choosing, finishChoosing, opening, closeOpening, onLoad };

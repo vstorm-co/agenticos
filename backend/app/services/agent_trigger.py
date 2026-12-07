@@ -161,6 +161,7 @@ from app.services.routine_sources import (
     read_policy,
 )
 from app.services.spend import month_start
+from app.services.trigger_dedupe import poll_receipt
 from app.worker.jobs import FIRE_TRIGGER, ROUTINE_CHAT_ANSWER, FireTrigger, RoutineChatAnswer
 
 logger = logging.getLogger(__name__)
@@ -250,6 +251,12 @@ class EventFireDecision:
     """The trigger's own organization, which the queued job carries: a job without
     one is deployment-wide, so a fire that kept killing its worker would pause
     `fire-trigger` for every tenant rather than for this one."""
+
+
+@dataclass(frozen=True, slots=True)
+class PolledFireBatch:
+    decisions: list[EventFireDecision]
+    throttled: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -2526,7 +2533,8 @@ class AgentTriggerService:
         events: Sequence[portals.PolledEvent],
         announced: dict[str, str] | None = None,
         source_admissions: Mapping[UUID, UUID] | None = None,
-    ) -> list[EventFireDecision]:
+        seen_deliveries: set[str] | None = None,
+    ) -> PolledFireBatch:
         """Which triggers one poll's events should fire, in the order they arrived.
 
         The polled counterpart of :meth:`prepare_event_fire`, and deliberately the
@@ -2545,13 +2553,18 @@ class AgentTriggerService:
         exactly one: "any message" and "marked important" on the same mailbox is
         the shape the presets invite. Each gets its own claim, so one trigger
         already having seen a message does not stop another firing on it.
+        A throttled match keeps the provider cursor behind this batch so a
+        later poll can deliver it. The caller commits seen_deliveries with the
+        queued fires if it needs to keep reading the same window.
         """
         triggers = await agent_trigger_repo.list_active_for_event_source(
             self.db, organization_id=organization_id, event_source=event_source
         )
         if not triggers:
-            return []
+            return PolledFireBatch(decisions=[])
         decisions: list[EventFireDecision] = []
+        seen = seen_deliveries if seen_deliveries is not None else set()
+        throttled = False
         triggers = [trigger for trigger in triggers if await self._polled_source_current(trigger)]
         for event in events:
             for trigger in triggers:
@@ -2583,9 +2596,11 @@ class AgentTriggerService:
                             and datetime.now(UTC) - recent < timedelta(minutes=30)
                         ):
                             continue
-                if not await self._claim(trigger.id, event.delivery_id):
+                receipt = poll_receipt(trigger.id, event.delivery_id)
+                if receipt in seen or not await self._claim(trigger.id, event.delivery_id):
                     continue
                 if not (await rate_limit.trigger_delivery_allowed(trigger.id)).allowed:
+                    throttled = True
                     spawn_after_commit(
                         self.db,
                         trigger_dedupe.release_event_delivery(
@@ -2609,7 +2624,8 @@ class AgentTriggerService:
                         organization_id=trigger.organization_id,
                     )
                 )
-        return decisions
+                seen.add(receipt)
+        return PolledFireBatch(decisions=decisions, throttled=throttled)
 
     async def polled_places(
         self,

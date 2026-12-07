@@ -100,14 +100,15 @@ export function useProjectTasks(projectId: string, filters: ProjectTaskFilters) 
 export function useAppTaskActions() {
   const queryClient = useQueryClient();
   const settled = (task: Pick<AppTask, "id" | "artifact_id" | "project_id"> | null) => {
-    void queryClient.invalidateQueries({ queryKey: qk.appTasks.all() });
+    const refresh = queryClient.invalidateQueries({ queryKey: qk.appTasks.all() });
     if (task?.project_id) {
       void queryClient.invalidateQueries({ queryKey: qk.projects.files(task.project_id) });
     }
+    return refresh;
   };
   const store = (task: AppTask) => {
     queryClient.setQueryData(qk.appTasks.detail(task.id), task);
-    settled(task);
+    void settled(task);
   };
 
   const create = useMutation({
@@ -148,7 +149,7 @@ export function useAppTaskActions() {
     mutationFn: (task: AppTask) => deleteAppTask(task.id),
     onSuccess: (_none, task) => {
       queryClient.removeQueries({ queryKey: qk.appTasks.detail(task.id) });
-      settled(task);
+      void settled(task);
     },
   });
   const redeliver = useMutation({

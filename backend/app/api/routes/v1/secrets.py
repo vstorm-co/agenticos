@@ -47,9 +47,10 @@ from app.schemas.secret import (
     DropboxAuthorizationStart,
     DropboxAuthorizeCreate,
     DropboxAuthorizeReconnect,
-    DropboxHeldDiscard,
     DropboxHeldRead,
+    DropboxHeldReference,
     DropboxHeldSave,
+    DropboxHeldSelection,
     DropboxRedirectUri,
     OpenAICodexDevicePoll,
     OpenAICodexDeviceSignIn,
@@ -242,7 +243,7 @@ async def finish_dropbox_authorization(
 
 @router.post("/dropbox/held/read", response_model=DropboxHeldRead)
 async def read_held_dropbox_authorization(
-    data: DropboxHeldDiscard, service: DropboxAuthorizationSvc, ctx: Auth
+    data: DropboxHeldReference, service: DropboxAuthorizationSvc, ctx: Auth
 ) -> Any:
     """What the caller typed before authorizing at Dropbox, while the grant waits to be saved.
 
@@ -287,14 +288,14 @@ async def save_held_dropbox_authorization(
 
 @router.post("/dropbox/held/discard", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def discard_held_dropbox_authorization(
-    data: DropboxHeldDiscard, service: DropboxAuthorizationSvc, ctx: Auth
+    data: DropboxHeldSelection, service: DropboxAuthorizationSvc, ctx: Auth
 ) -> None:
     """Drop the grant on hold and ask Dropbox to revoke it.
 
     Not gated: it only touches the caller's own hold, and must work for someone who
-    lost `secrets:edit` so the grant can still be revoked. Silent for a wrong handle.
+    lost `secrets:edit` so the grant can still be revoked. Silent for a stale selection.
     """
-    await service.discard_hold(ctx, handle=data.hold)
+    await service.discard_hold(ctx, handle=data.hold, hold_id=data.hold_id)
 
 
 @router.post("/{secret_id}/dropbox/authorize", response_model=DropboxAuthorizationStart)

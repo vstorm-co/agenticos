@@ -1,13 +1,16 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ArtifactFrame } from "./artifact-frame";
 import type { OpenTask } from "@/hooks/use-artifact-actions";
 import { apiClient } from "@/lib/api-client";
+import { getAppTask } from "@/lib/app-tasks-api";
 import * as presentedFile from "@/lib/presented-file";
 import { ApiError } from "@/lib/api-error";
+import { qk } from "@/lib/query-keys";
 import { appTaskFileFixture, appTaskFixture } from "@/test-utils/app-task";
+import type { AppTask, AppTaskFile } from "@/types/app-task";
 import type { ArtifactActionView, ArtifactVersion } from "@/types/artifact";
 
 /**
@@ -78,10 +81,21 @@ const RESULT = appTaskFileFixture({
 const TASK = appTaskFixture({ state: { step: 1 }, inputs: [CONTRACT], deliverables: [RESULT] });
 const OPEN: OpenTask = { task: TASK, projectName: "Legal" };
 
-function page(task: OpenTask | null = OPEN, onTaskRun?: (taskId: string) => void) {
+function ObserveTask({ task }: { task: AppTask }) {
+  useQuery({
+    queryKey: qk.appTasks.detail(task.id),
+    queryFn: () => getAppTask(task.id),
+    initialData: task,
+    staleTime: Infinity,
+  });
+  return null;
+}
+
+function page(task: OpenTask | null = OPEN, onTaskRun?: (taskId: string) => void, observe = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const tree = (open: OpenTask | null) => (
     <QueryClientProvider client={client}>
+      {observe && open && <ObserveTask task={open.task} />}
       <ArtifactFrame
         artifactId="a1"
         versionId={null}
@@ -275,6 +289,57 @@ describe("the App task beside a page", () => {
           },
         ],
       });
+    });
+
+    it("finishes file selection after the task cache can accept the new input", async () => {
+      const added = appTaskFileFixture({ id: "f2", filename: "annex.pdf" });
+      vi.spyOn(apiClient, "upload").mockResolvedValue(added);
+      const refresh = Promise.withResolvers<AppTask>();
+      vi.spyOn(apiClient, "get").mockReturnValue(refresh.promise);
+      const { frame, replies } = page(OPEN, undefined, true);
+      await ask(frame, { op: "choose", field: "contract", multiple: false });
+      const picker = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      const file = new File(["%PDF"], "annex.pdf", { type: "application/pdf" });
+      fireEvent.change(picker, { target: { files: [file] } });
+      fireEvent.click(screen.getByRole("button", { name: "Add 1 file" }));
+      await settle();
+      expect(replies()).toEqual([]);
+
+      refresh.resolve({ ...TASK, inputs: [added] });
+      await settle();
+      expect(replies().at(-1)).toMatchObject({ ok: true, value: [{ id: "f2" }] });
+
+      say(frame, {
+        type: "agenticos:run",
+        n: "n1",
+        id: "run-after-file",
+        action: "w1",
+        input: { contract: "f2" },
+      });
+      await settle();
+      expect(screen.getByRole("dialog")).toHaveTextContent("annex.pdf");
+    });
+
+    it("ignores an upload that finishes after its picker has been replaced", async () => {
+      const late = Promise.withResolvers<AppTaskFile>();
+      vi.spyOn(apiClient, "upload").mockReturnValue(late.promise);
+      const { frame, replies } = page();
+      await ask(frame, { id: "first", op: "choose", field: "contract", multiple: false });
+      const picker = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      const file = new File(["%PDF"], "late.pdf", { type: "application/pdf" });
+      fireEvent.change(picker, { target: { files: [file] } });
+      fireEvent.click(screen.getByRole("button", { name: "Add 1 file" }));
+      await settle();
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+      await settle();
+      expect(replies().at(-1)).toMatchObject({ id: "first", ok: false, reason: "cancelled" });
+
+      await ask(frame, { id: "second", op: "choose", field: "contract", multiple: false });
+      late.resolve(appTaskFileFixture({ id: "f2", filename: "late.pdf" }));
+      await settle();
+
+      expect(screen.getByRole("dialog", { name: "Choose a file" })).toBeVisible();
+      expect(replies()).toHaveLength(1);
     });
 
     it("drops the answer to a page that loaded again since it asked", async () => {

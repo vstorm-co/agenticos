@@ -571,7 +571,12 @@ export function ArtifactFrame({
         onCancel={run.cancel}
         onConfirm={() => void run.confirm()}
       />
-      <AppTaskFileDialog request={taskBridge.choosing} onDone={taskBridge.finishChoosing} />
+      <AppTaskFileDialog
+        request={taskBridge.choosing}
+        onDone={(files) => {
+          if (taskBridge.choosing !== null) taskBridge.finishChoosing(taskBridge.choosing, files);
+        }}
+      />
       {taskBridge.opening?.presented && (
         <FileViewer
           file={{

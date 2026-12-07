@@ -139,7 +139,13 @@ export function RoutineAccessDialog({
     (!data.current ||
       mode !== data.mode ||
       (data.has_delegates && delegates !== data.delegates) ||
-      data.tools.some((tool) => valueOf(tool) !== (tool.setting ?? modeDefault(tool, data.mode))));
+      data.tools.some(
+        (tool) =>
+          valueOf(tool) !== (tool.setting ?? modeDefault(tool, data.mode)) ||
+          (tool.agent !== "ask" &&
+            tool.setting !== "ask" &&
+            settings.get(identity(tool)) === "ask"),
+      ));
   const counts = { allow: 0, ask: 0, off: 0 };
   for (const tool of data?.tools ?? []) counts[valueOf(tool)] += 1;
   const blocked = !data || data.required_unavailable_sources.length > 0;

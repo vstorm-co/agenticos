@@ -5265,7 +5265,7 @@ class TestPortalReviewRegressions:
                 ],
                 announced=record,
             )
-            assert skipped == [] and record == {}
+            assert skipped.decisions == [] and record == {}
             accepted = await service.prepare_polled_fires(
                 organization_id=_ORG,
                 event_source="google_drive",
@@ -5277,7 +5277,7 @@ class TestPortalReviewRegressions:
                 ],
                 announced=record,
             )
-            assert len(accepted) == 1
+            assert len(accepted.decisions) == 1
             repeated = await service.prepare_polled_fires(
                 organization_id=_ORG,
                 event_source="google_drive",
@@ -5289,7 +5289,7 @@ class TestPortalReviewRegressions:
                 ],
                 announced=record,
             )
-            assert repeated == []
+            assert repeated.decisions == []
 
 
 @pytest.mark.anyio
@@ -5334,7 +5334,7 @@ async def test_a_file_debounce_record_from_an_old_cursor_can_be_recovered(stamp:
             ],
             announced={f"{trigger.id}::doc": stamp},
         )
-    assert len(decisions) == 1
+    assert len(decisions.decisions) == 1
 
 
 @pytest.mark.parametrize("explicit_primary", [False, True])
@@ -5588,11 +5588,49 @@ async def test_polled_deliveries_enforce_the_trigger_allowance_and_release_throt
             event_source="gmail",
             events=[PolledEvent(delivery_id="busy-inbox", payload={})],
         )
-        assert decisions == []
+        assert decisions.decisions == [] and decisions.throttled
         allowance.assert_awaited_once_with(trigger.id)
         background.start_deferred(service.db)
         await background.drain()
         release.assert_awaited_once_with(trigger_id=trigger.id, delivery_id="busy-inbox")
+
+
+async def test_retained_poll_receipts_skip_queued_events_after_the_redis_claim_expires() -> None:
+    from app.services.portals import PolledEvent
+    from app.services.rate_limit import Decision
+
+    trigger = _event_trigger(event_source="gmail", event_config={})
+    service = _service()
+    claim = AsyncMock(return_value=True)
+    service._claim = claim
+    events = [
+        PolledEvent(delivery_id="first", payload={}),
+        PolledEvent(delivery_id="second", payload={}),
+    ]
+    seen: set[str] = set()
+    allowed = Decision(allowed=True, retry_after_seconds=0, metered=True)
+    denied = Decision(allowed=False, retry_after_seconds=60, metered=True)
+    with (
+        patch(
+            "app.services.agent_trigger.agent_trigger_repo.list_active_for_event_source",
+            AsyncMock(return_value=[trigger]),
+        ),
+        patch(
+            "app.services.agent_trigger.rate_limit.trigger_delivery_allowed",
+            AsyncMock(side_effect=[allowed, denied, allowed]),
+        ),
+    ):
+        first = await service.prepare_polled_fires(
+            organization_id=_ORG, event_source="gmail", events=events, seen_deliveries=seen
+        )
+        assert len(first.decisions) == 1 and first.throttled
+
+        retried = await service.prepare_polled_fires(
+            organization_id=_ORG, event_source="gmail", events=events, seen_deliveries=seen
+        )
+
+    assert len(retried.decisions) == 1 and not retried.throttled
+    assert [call.args[1] for call in claim.await_args_list] == ["first", "second", "second"]
 
 
 @pytest.mark.parametrize(

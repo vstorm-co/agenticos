@@ -4297,10 +4297,10 @@ class AgentRegistryService:
         return await self._freeze(ctx, agent, spec, note=note, draft=draft)
 
     async def callers(self, ctx: AuthContext, agent_id: UUID) -> AgentCallerList:
-        """The agents whose published version pins this one, as far as the caller may see.
+        """Published agents pinning this agent, with pins visible to configuration readers.
 
         What the publish dialog offers to move along with a publish. A caller the
-        person may not view is counted in `hidden` and never named.
+        person may not inspect is counted in `hidden` and never named.
         """
         agent = await self.get(ctx, agent_id)
         pairs = await agent_repo.pinning_callers(
@@ -4343,7 +4343,7 @@ class AgentRegistryService:
             self.db,
             ctx,
             [caller for caller in callers if caller.workflow_id is None],
-            Perm.AGENTS_VIEW,
+            Perm.AGENTS_CONFIGURATION,
             resource_type=AGENT,
         )
         # A workflow step's agent inherits the workflow's visibility.

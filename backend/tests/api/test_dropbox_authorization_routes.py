@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import ANY, AsyncMock, MagicMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -304,11 +304,13 @@ async def test_a_malformed_save_never_reaches_the_service(
 
 async def test_discarding_a_hold_answers_no_content(client: Any, service: MagicMock) -> None:
     async with client() as opened:
-        response = await opened.post(_url("/dropbox/held/discard"), json={"hold": "h" * 43})
-        malformed = await opened.post(_url("/dropbox/held/discard"), json={"hold": "x"})
+        response = await opened.post(
+            _url("/dropbox/held/discard"), json={"hold": "h" * 43, "hold_id": "x" * 16}
+        )
+        malformed = await opened.post(_url("/dropbox/held/discard"), json={"hold": "h" * 43})
 
     assert response.status_code == 204
-    assert service.discard_hold.call_args.kwargs == {"handle": "h" * 43}
+    service.discard_hold.assert_awaited_once_with(ANY, handle="h" * 43, hold_id="x" * 16)
     assert malformed.status_code == 422
 
 

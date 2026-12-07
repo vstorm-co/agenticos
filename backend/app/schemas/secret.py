@@ -351,20 +351,24 @@ class DropboxHeldRead(BaseSchema):
     expires_at: datetime
 
 
-class DropboxHeldSave(BaseSchema):
-    """Store the grant on hold as a new credential, named and shared as chosen now."""
+class DropboxHeldReference(BaseSchema):
+    """The browser's reference to a held authorization."""
 
     hold: str = Field(pattern=_HOLD_PATTERN)
+
+
+class DropboxHeldSelection(DropboxHeldReference):
+    """The reference and the authorization displayed by the dialog."""
+
     hold_id: str = Field(pattern=r"^[A-Za-z0-9_-]{16,64}$")
+
+
+class DropboxHeldSave(DropboxHeldSelection):
+    """Store the grant on hold as a new credential, named and shared as chosen now."""
+
     name: str = Field(min_length=1, max_length=128)
     description: str | None = Field(default=None, max_length=1000)
     visibility: VisibilityLiteral = Field(default="private")
-
-
-class DropboxHeldDiscard(BaseSchema):
-    """The reference to the grant on hold, to read what was typed or to drop it."""
-
-    hold: str = Field(pattern=_HOLD_PATTERN)
 
 
 class SecretSummary(SecretRead):

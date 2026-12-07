@@ -241,6 +241,7 @@ export function useArtifactActions({
 }: Options) {
   const t = useTranslations("artifacts");
   const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
   const api = useArtifactActionApi(artifactId);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [paused, setPaused] = useState<PausedRun[]>([]);
@@ -369,7 +370,16 @@ export function useArtifactActions({
       if (session.current.cancels >= MAX_CANCELS) return refuse(request, "too_many_cancels", nonce);
       const action = resolveAction(actions, request.action);
       if (action === null) return refuse(request, "unknown_action", nonce);
-      const open = current.current.task ?? null;
+      const displayed = current.current.task;
+      const open =
+        displayed === null
+          ? null
+          : {
+              ...displayed,
+              task:
+                queryClient.getQueryData<AppTask>(qk.appTasks.detail(displayed.task.id)) ??
+                displayed.task,
+            };
       const asksForFiles = action.fields.some(
         (field) =>
           (field.type === "file" || field.type === "files") &&
@@ -392,7 +402,7 @@ export function useArtifactActions({
     };
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
-  }, [enabled, frame, nonce, actions, asking, refuse, ask]);
+  }, [enabled, frame, nonce, actions, asking, refuse, ask, queryClient]);
 
   const cancel = useCallback(() => {
     const asked = pendingRef.current;

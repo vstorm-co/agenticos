@@ -182,6 +182,21 @@ it("shows a tool without a setting of its own as its mode's default, and saving 
   expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
 });
 
+it("saves an explicit Ask first choice even when the current default already asks", async () => {
+  state.data = review({ tools: [tool({ tool_id: "send", setting: null, effective: "ask" })] });
+  render(<RoutineAccessDialog trigger={trigger} onClose={vi.fn()} />);
+  const save = screen.getByRole("button", { name: "Save changes" });
+  expect(save).toBeDisabled();
+  await userEvent.click(option("send", "Off"));
+  await userEvent.click(option("send", "Ask first"));
+  await userEvent.click(save);
+  expect(state.save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      tools: [{ capability_id: "mail", tool_id: "send", setting: "ask" }],
+    }),
+  );
+});
+
 it("lets a trusting routine follow the agent without standing consent, and hides delegates", async () => {
   state.data = review({
     mode: "trust_agent",

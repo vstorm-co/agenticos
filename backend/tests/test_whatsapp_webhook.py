@@ -432,7 +432,13 @@ class TestMessages:
             patch(f"{router}.member_repo.get_active", AsyncMock(return_value=MagicMock())),
         ):
             await ChannelMessageRouter()._route_inner(
-                incoming, MagicMock(commit=AsyncMock(), flush=AsyncMock(), refresh=AsyncMock())
+                incoming,
+                MagicMock(
+                    commit=AsyncMock(),
+                    flush=AsyncMock(),
+                    refresh=AsyncMock(),
+                    get=AsyncMock(return_value=None),
+                ),
             )
         await adapter.aclose()
 

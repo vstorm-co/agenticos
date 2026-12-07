@@ -15,6 +15,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.mcp_connection import McpConnection
 from app.schemas.watch_sources import WatchSources
+from app.services.agent_trigger import EventFireDecision, PolledFireBatch
 from app.services.integrations import build_watch_toolset, feeds, poll_account, triggers, watch
 from app.services.integrations.service import AccountSelection, IntegrationService
 from app.services.mcp_connection import McpConnectionService
@@ -203,7 +204,7 @@ def poller(monkeypatch):
     rows = []
     service = SimpleNamespace(
         polled_source_admissions=AsyncMock(return_value={}),
-        prepare_polled_fires=AsyncMock(return_value=[]),
+        prepare_polled_fires=AsyncMock(return_value=PolledFireBatch(decisions=[])),
         queue_fire=AsyncMock(),
         polled_places=AsyncMock(return_value={"|inbox": datetime.min.replace(tzinfo=UTC)}),
     )
@@ -255,11 +256,16 @@ async def test_native_polling_queues_before_recording_the_consumed_position(
         else {"channels": ["C1"]}
     )
     trigger = add(key, config)
-    service.prepare_polled_fires.return_value = [
-        SimpleNamespace(
-            trigger_id=trigger.id, event_context="matched event", source_policy_id=uuid4()
-        )
-    ]
+    service.prepare_polled_fires.return_value = PolledFireBatch(
+        decisions=[
+            EventFireDecision(
+                trigger_id=trigger.id,
+                event_context="matched event",
+                source_policy_id=uuid4(),
+                organization_id=row.account_source_organization_id,
+            )
+        ]
+    )
     read = AsyncMock(
         return_value=feeds.Changes(
             events=[feeds.Change(id="one", payload={})], cursor={"resume": "here"}
@@ -287,7 +293,7 @@ async def test_native_polling_queues_before_recording_the_consumed_position(
     assert queued == 1
     assert (
         service.queue_fire.await_args.kwargs["source_policy_id"]
-        == service.prepare_polled_fires.return_value[0].source_policy_id
+        == service.prepare_polled_fires.return_value.decisions[0].source_policy_id
     )
     cursor = store.await_args.kwargs["cursor"]
     assert list(cursor["products"]) == [key]
@@ -312,9 +318,16 @@ async def test_a_failed_queue_leaves_the_source_position_unwritten(poller, monke
     monkeypatch.setattr(
         triggers, "changes_since", AsyncMock(return_value=feeds.Changes(cursor={"resume": "new"}))
     )
-    service.prepare_polled_fires.return_value = [
-        SimpleNamespace(trigger_id=trigger.id, event_context="event", source_policy_id=uuid4())
-    ]
+    service.prepare_polled_fires.return_value = PolledFireBatch(
+        decisions=[
+            EventFireDecision(
+                trigger_id=trigger.id,
+                event_context="event",
+                source_policy_id=uuid4(),
+                organization_id=row.account_source_organization_id,
+            )
+        ]
+    )
     service.queue_fire.side_effect = RuntimeError("transaction failed")
     with pytest.raises(RuntimeError):
         await triggers.poll_account(AsyncMock(info={}), row)
@@ -616,8 +629,15 @@ async def test_one_broken_product_does_not_rollback_a_healthy_products_jobs_or_c
     row, rows, service, store, add = poller
     healthy = add("google", {})
     add("google_sheets", {"spreadsheet_id": "deleted-book", "sheet_name": "Sheet1"})
-    service.prepare_polled_fires.side_effect = lambda *args, **kwargs: (
-        [SimpleNamespace(trigger_id=healthy.id, event_context="new mail", source_policy_id=uuid4())]
+    service.prepare_polled_fires.side_effect = lambda *args, **kwargs: PolledFireBatch(
+        decisions=[
+            EventFireDecision(
+                trigger_id=healthy.id,
+                event_context="new mail",
+                source_policy_id=uuid4(),
+                organization_id=row.account_source_organization_id,
+            )
+        ]
         if kwargs["events"]
         else []
     )
@@ -718,9 +738,16 @@ async def test_one_inaccessible_conversation_selection_does_not_stop_another(
             ]
         ),
     )
-    service.prepare_polled_fires.return_value = [
-        SimpleNamespace(trigger_id=healthy.id, event_context="event", source_policy_id=uuid4())
-    ]
+    service.prepare_polled_fires.return_value = PolledFireBatch(
+        decisions=[
+            EventFireDecision(
+                trigger_id=healthy.id,
+                event_context="event",
+                source_policy_id=uuid4(),
+                organization_id=row.account_source_organization_id,
+            )
+        ]
+    )
     assert await triggers.poll_account(AsyncMock(info={}), row) == 1
     assert set(service.prepare_polled_fires.await_args.kwargs["source_admissions"]) == {healthy.id}
     positions = store.await_args.kwargs["cursor"]["products"]["slack"]["feeds"]
@@ -754,9 +781,16 @@ async def test_one_inaccessible_sheet_keeps_its_cursor_while_healthy_sheets_cont
         )
 
     monkeypatch.setattr(triggers, "rows_since", read)
-    service.prepare_polled_fires.return_value = [
-        SimpleNamespace(trigger_id=good.id, event_context="new row", source_policy_id=uuid4())
-    ]
+    service.prepare_polled_fires.return_value = PolledFireBatch(
+        decisions=[
+            EventFireDecision(
+                trigger_id=good.id,
+                event_context="new row",
+                source_policy_id=uuid4(),
+                organization_id=row.account_source_organization_id,
+            )
+        ]
+    )
     assert await triggers.poll_account(AsyncMock(info={}), row) == 1
     assert store.await_args.kwargs["cursor"]["products"]["google_sheets"] == {
         good_key: {"last_row": 5},
@@ -770,3 +804,54 @@ async def test_one_inaccessible_sheet_keeps_its_cursor_while_healthy_sheets_cont
     )
     await triggers.poll_account(AsyncMock(info={}), row)
     assert row.last_status == "ok" and row.last_error is None
+
+
+async def test_a_throttled_sheet_poll_retries_the_unqueued_rows_before_advancing(
+    poller, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    row, _, service, store, add = poller
+    config = {"spreadsheet_id": "book", "sheet_name": "Sheet1"}
+    trigger = add("google_sheets", config)
+    key = triggers.sheet_key("book", "Sheet1")
+    previous = {"last_row": 10}
+    row.poll_cursor = {"products": {"google_sheets": {key: previous}}}
+    read = AsyncMock(
+        return_value=feeds.Changes(
+            events=[feeds.Change(id="11", payload={}), feeds.Change(id="12", payload={})],
+            cursor={"last_row": 12},
+        )
+    )
+    monkeypatch.setattr(triggers, "rows_since", read)
+    admission = service.polled_source_admissions.return_value[trigger.id]
+    first, second = [
+        EventFireDecision(
+            trigger_id=trigger.id,
+            source_policy_id=admission,
+            event_context=row_number,
+            organization_id=row.account_source_organization_id,
+        )
+        for row_number in ("11", "12")
+    ]
+
+    async def prepare(*, seen_deliveries: set[str], **_unused: object) -> PolledFireBatch:
+        if "first" in seen_deliveries:
+            return PolledFireBatch(decisions=[second])
+        seen_deliveries.add("first")
+        return PolledFireBatch(decisions=[first], throttled=True)
+
+    service.prepare_polled_fires.side_effect = prepare
+
+    assert await triggers.poll_account(AsyncMock(info={}), row) == 1
+    assert store.await_args.kwargs["cursor"]["products"]["google_sheets"] == {key: previous}
+    assert store.await_args.kwargs["cursor"]["pending_delivery_receipts"] == {
+        "google_sheets": ["first"]
+    }
+    row.poll_cursor = store.await_args.kwargs["cursor"]
+    assert await triggers.poll_account(AsyncMock(info={}), row) == 1
+    assert [call.args[1] for call in read.await_args_list] == [previous, previous]
+    assert [call.kwargs["event_context"] for call in service.queue_fire.await_args_list] == [
+        "11",
+        "12",
+    ]
+    assert store.await_args.kwargs["cursor"]["products"]["google_sheets"] == {key: {"last_row": 12}}
+    assert "pending_delivery_receipts" not in store.await_args.kwargs["cursor"]

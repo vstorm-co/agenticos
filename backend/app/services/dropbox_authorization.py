@@ -455,10 +455,10 @@ class DropboxAuthorizationService:
         spawn_after_rollback(self.db, self._discard(value), name="dropbox-held-revoke")
         return secret
 
-    async def discard_hold(self, ctx: AuthContext, *, handle: str) -> None:
+    async def discard_hold(self, ctx: AuthContext, *, handle: str, hold_id: str) -> None:
         """Drop the grant on hold and ask Dropbox to revoke it.
 
-        Silent for a wrong handle or nothing held: which holds exist is not the
+        Silent for a stale selection or nothing held: which holds exist is not the
         caller's to learn.
         """
         key = self._held_key(ctx)
@@ -466,7 +466,9 @@ class DropboxAuthorizationService:
         if waiting is None:
             return
         raw, held = waiting
-        if await self.redis.delete_if_equals(key, raw):
+        if secrets.compare_digest(held.hold_id, hold_id) and await self.redis.delete_if_equals(
+            key, raw
+        ):
             await self._revoke_held(ctx, held)
 
     async def _waiting(self, key: str, handle: str) -> tuple[str, _Held] | None:

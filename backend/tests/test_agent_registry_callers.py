@@ -127,7 +127,8 @@ class _World:
     async def _access(self, _db: Any, _ctx: Any, rows: Any, perm: Perm, *, resource_type: Any):
         ids = {row.id for row in rows}
         allowed = {
-            Perm.AGENTS_VIEW: self.visible,
+            Perm.AGENTS_VIEW: None,
+            Perm.AGENTS_CONFIGURATION: self.visible,
             Perm.WORKFLOWS_VIEW: self.visible_workflows,
             Perm.AGENTS_PUBLISH: self.publishable,
         }[perm]
@@ -175,7 +176,8 @@ class TestListingCallers:
         assert all(item.can_publish for item in listed.items)
         assert listed.hidden == 0
 
-    async def test_a_caller_the_person_may_not_see_is_counted_and_never_named(self, world):
+    @pytest.mark.security
+    async def test_a_discoverable_callers_pin_requires_configuration_access(self, world):
         seen = world.caller("Lead")
         world.caller("Secret team")
         world.visible = {seen.id}

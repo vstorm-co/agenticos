@@ -144,21 +144,22 @@ function bare(path: string): string {
 }
 
 /**
- * The listing's entry for this file. A backend may spell a path with or without
- * a leading slash or its mount root (`/workspace/x`), so an exact match wins, then
- * the same path with the root removed - never a different file that only shares
- * its name.
+ * The listing's entry for this file. Project and task paths are relative to
+ * their own roots. A sandbox listing may also include its /workspace mount.
  */
-export function listedEntry(items: readonly WorkspaceFile[], path: string): WorkspaceFile | null {
+export function listedEntry(
+  items: readonly WorkspaceFile[],
+  path: string,
+  kind: PresentedFileOrigin["kind"],
+): WorkspaceFile | null {
   const files = items.filter((item) => !item.is_dir);
   const exact = files.find((item) => item.path === path);
   if (exact) return exact;
   const wanted = bare(path);
-  return (
-    files.find((item) => bare(item.path) === wanted) ??
-    files.find(
-      (item) => wanted.endsWith(`/${bare(item.path)}`) || bare(item.path).endsWith(`/${wanted}`),
-    ) ??
-    null
-  );
+  const relative = files.find((item) => bare(item.path) === wanted);
+  if (relative || kind !== "agent") return relative ?? null;
+
+  const workspacePath = (value: string) => bare(value).replace(/^workspace\//, "");
+  const workspaceWanted = workspacePath(path);
+  return files.find((item) => workspacePath(item.path) === workspaceWanted) ?? null;
 }

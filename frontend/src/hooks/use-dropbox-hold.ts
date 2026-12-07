@@ -16,7 +16,7 @@ export interface DropboxHeld {
   description: string | null;
   visibility: SecretVisibility;
   app_key: string;
-  /** Names this hold: sent back with Save so a form filled from one cannot store another. */
+  /** Names the hold the dialog may save or discard. */
   hold_id: string;
   expires_at: string;
 }
@@ -44,7 +44,7 @@ export interface DropboxHoldControl {
  * Dropbox's redirect ends on the callback route, which keeps the grant on the server
  * and sends the browser back with `?dropbox=held`. `load` then reads what was typed
  * before leaving, so the dialog can reopen on it. The reference to the grant is in an
- * HttpOnly cookie and never reaches this code: Save and discard only name the action.
+ * HttpOnly cookie and never reaches this code. Save and discard name the displayed hold.
  * `generation` changes when a grant is loaded, which is when the dialog should be
  * made again from what was typed.
  */
@@ -87,13 +87,15 @@ export function useDropboxHold(): DropboxHoldControl & {
   });
 
   const revoke = useMutation({
-    mutationFn: () => apiClient.post("/secrets/dropbox/held/discard", {}),
+    mutationFn: (holdId: string) =>
+      apiClient.post("/secrets/dropbox/held/discard", { hold_id: holdId }),
   });
 
   const discard = useCallback(() => {
+    if (held === null) return;
     setHeld(null);
-    revoke.mutate();
-  }, [revoke]);
+    revoke.mutate(held.hold_id);
+  }, [held, revoke]);
 
   const drop = useCallback(() => setHeld(null), []);
 

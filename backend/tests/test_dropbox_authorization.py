@@ -589,11 +589,16 @@ async def test_save_is_refused_under_an_impersonation(
     assert _held_key(ctx) in redis.values
 
 
+async def _discard(service: DropboxAuthorizationService, ctx: AuthContext, handle: str) -> None:
+    held = await service.held(ctx, handle=handle)
+    await service.discard_hold(ctx, handle=handle, hold_id=held.hold_id)
+
+
 async def test_discarding_revokes_the_grant_and_drops_the_hold() -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service, handle = await _held(redis, account, ctx)
 
-    await service.discard_hold(ctx, handle=handle)
+    await _discard(service, ctx, handle)
 
     assert _revokes(account) == 1
     assert redis.values == {}
@@ -602,14 +607,26 @@ async def test_discarding_revokes_the_grant_and_drops_the_hold() -> None:
 async def test_discarding_with_a_wrong_handle_or_nothing_held_does_nothing() -> None:
     redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
     service = _service(redis, account)
-    await service.discard_hold(ctx, handle="h" * 43)
+    await service.discard_hold(ctx, handle="h" * 43, hold_id="x" * 16)
     service, _ = await _held(redis, account, ctx)
 
-    await service.discard_hold(ctx, handle="w" * 43)
-    await service.discard_hold(_ctx(ctx.organization_id), handle="w" * 43)
+    await service.discard_hold(ctx, handle="w" * 43, hold_id="x" * 16)
+    await service.discard_hold(_ctx(ctx.organization_id), handle="w" * 43, hold_id="x" * 16)
 
     assert _held_key(ctx) in redis.values
     assert _revokes(account) == 0
+
+
+async def test_a_stale_dialog_cannot_discard_the_current_hold_using_its_cookie() -> None:
+    redis, account, ctx = _Redis(), DropboxAccount(), _ctx()
+    service, first = await _held(redis, account, ctx)
+    stale = await service.held(ctx, handle=first)
+    service, current = await _held(redis, account, ctx)
+
+    await service.discard_hold(ctx, handle=current, hold_id=stale.hold_id)
+
+    assert (await service.held(ctx, handle=current)).hold_id != stale.hold_id
+    assert _revokes(account) == 1
 
 
 async def test_a_discard_that_lost_the_claim_revokes_nothing() -> None:
@@ -617,7 +634,7 @@ async def test_a_discard_that_lost_the_claim_revokes_nothing() -> None:
     service, handle = await _held(redis, account, ctx)
     redis.lose_claims = True
 
-    await service.discard_hold(ctx, handle=handle)
+    await _discard(service, ctx, handle)
 
     assert _revokes(account) == 0
 
@@ -759,7 +776,7 @@ async def test_nothing_secret_reaches_a_log_across_hold_save_and_discard(
         service, handle = await _held(redis, account, ctx)
         await _save(service, ctx, handle)
         service, handle = await _held(redis, account, ctx)
-        await service.discard_hold(ctx, handle=handle)
+        await _discard(service, ctx, handle)
 
     for secret in (APP_SECRET, handle, "issued-refresh", "sl."):
         assert secret not in caplog.text
@@ -1120,7 +1137,7 @@ async def test_a_failing_inline_revoke_of_an_unsaved_grant_does_not_raise() -> N
     service, handle = await _held(redis, account, ctx)
     account.queue("oauth2/token", server_error())
 
-    await service.discard_hold(ctx, handle=handle)
+    await _discard(service, ctx, handle)
 
     assert _held_key(ctx) not in redis.values
 

@@ -419,15 +419,13 @@ async def test_polled_event_cannot_reuse_a_source_admission_from_an_older_review
     monkeypatch.setattr(
         module.agent_trigger_repo, "list_active_for_event_source", AsyncMock(return_value=[trigger])
     )
-    assert (
-        await service.prepare_polled_fires(
-            organization_id=trigger.organization_id,
-            event_source="gmail",
-            events=[PolledEvent(delivery_id="mail-1", payload={})],
-            source_admissions={trigger.id: uuid4()},
-        )
-        == []
+    batch = await service.prepare_polled_fires(
+        organization_id=trigger.organization_id,
+        event_source="gmail",
+        events=[PolledEvent(delivery_id="mail-1", payload={})],
+        source_admissions={trigger.id: uuid4()},
     )
+    assert batch.decisions == [] and not batch.throttled
 
 
 @pytest.mark.parametrize(

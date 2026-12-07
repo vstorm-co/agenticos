@@ -74,7 +74,7 @@ it("says a file the reader may no longer open is unavailable, with no actions", 
 });
 
 it("says a deleted file is gone once its turn has finished", async () => {
-  vi.mocked(apiClient.get).mockResolvedValue(listing(["Other.pdf"]));
+  vi.mocked(apiClient.get).mockResolvedValue(listing(["proposal.xlsx"]));
   show();
   expect(await screen.findByText(/deleted or moved/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Open" })).not.toBeInTheDocument();
@@ -132,9 +132,9 @@ it("parses only the server's reference, never a refusal sentence", () => {
 
 it("matches a listing that spells the path with its mount root", () => {
   const items = listing(["/workspace/out/report.pdf", "/workspace/report.pdf"]).items;
-  expect(listedEntry(items, "out/report.pdf")?.path).toBe("/workspace/out/report.pdf");
-  expect(listedEntry(items, "/workspace/report.pdf")?.path).toBe("/workspace/report.pdf");
-  expect(listedEntry(items, "missing.pdf")).toBeNull();
+  expect(listedEntry(items, "out/report.pdf", "agent")?.path).toBe("/workspace/out/report.pdf");
+  expect(listedEntry(items, "/workspace/report.pdf", "agent")?.path).toBe("/workspace/report.pdf");
+  expect(listedEntry(items, "missing.pdf", "agent")).toBeNull();
 });
 
 it("opens the file in the console's viewer, and closes it", async () => {

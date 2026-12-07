@@ -139,20 +139,25 @@ describe("finding the file in its listing", () => {
 
   it("prefers the exact path, then the same path however its root is spelled", () => {
     const items = [entry("reports", true), entry("/workspace/reports/q3.xlsx"), entry("q3.xlsx")];
-    expect(listedEntry(items, "q3.xlsx")?.path).toBe("q3.xlsx");
-    expect(listedEntry(items, "./workspace/reports/q3.xlsx")?.path).toBe(
+    expect(listedEntry(items, "q3.xlsx", "agent")?.path).toBe("q3.xlsx");
+    expect(listedEntry(items, "./workspace/reports/q3.xlsx", "agent")?.path).toBe(
       "/workspace/reports/q3.xlsx",
     );
-    expect(listedEntry([entry("/workspace/reports/q3.xlsx")], "reports/q3.xlsx")?.path).toBe(
-      "/workspace/reports/q3.xlsx",
-    );
-    expect(listedEntry([entry("reports/q3.xlsx")], "/workspace/reports/q3.xlsx")?.path).toBe(
-      "reports/q3.xlsx",
-    );
+    expect(
+      listedEntry([entry("/workspace/reports/q3.xlsx")], "reports/q3.xlsx", "agent")?.path,
+    ).toBe("/workspace/reports/q3.xlsx");
+    expect(
+      listedEntry([entry("reports/q3.xlsx")], "/workspace/reports/q3.xlsx", "agent")?.path,
+    ).toBe("reports/q3.xlsx");
   });
 
   it("never takes a folder or a file that only shares the name", () => {
-    expect(listedEntry([entry("reports", true)], "reports")).toBeNull();
-    expect(listedEntry([entry("other/q3.xlsx")], "reports/q3.xlsx")).toBeNull();
+    expect(listedEntry([entry("reports", true)], "reports", "project")).toBeNull();
+    expect(listedEntry([entry("other/q3.xlsx")], "reports/q3.xlsx", "project")).toBeNull();
+    expect(listedEntry([entry("q3.xlsx")], "reports/q3.xlsx", "project")).toBeNull();
+    expect(listedEntry([entry("other/q3.xlsx")], "q3.xlsx", "project")).toBeNull();
+    expect(listedEntry([entry("workspace/q3.xlsx")], "q3.xlsx", "project")).toBeNull();
+    expect(listedEntry([entry("other/q3.xlsx")], "q3.xlsx", "agent")).toBeNull();
+    expect(listedEntry([entry("other/q3.xlsx")], "q3.xlsx", "task")).toBeNull();
   });
 });

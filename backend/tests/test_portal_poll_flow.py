@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.services.agent_trigger import PolledFireBatch
 from app.services.portals import PolledEvent, PolledEvents, PortalUnreachable
 
 pytestmark = pytest.mark.anyio
@@ -85,10 +86,16 @@ def _service(
     triggers.polled_source_admissions = AsyncMock(return_value={uuid.uuid4(): uuid.uuid4()})
 
     async def prepare(
-        *, organization_id, event_source, events, announced=None, source_admissions=None
+        *,
+        organization_id,
+        event_source,
+        events,
+        announced=None,
+        source_admissions=None,
+        seen_deliveries=None,
     ):
         recorder.steps.append(f"match:{event_source}:{len(events)}")
-        return decisions
+        return PolledFireBatch(decisions=decisions)
 
     async def disable(*, organization_id, event_source, reason, places=None, connection_id=None):
         recorder.steps.append(f"disable:{reason}:{sorted(places) if places else 'all'}")
@@ -456,7 +463,7 @@ class TestOneMailboxIsOneTenant:
         connections.store_poll_cursor = store_cursor
         triggers = MagicMock()
         triggers.polled_source_admissions = AsyncMock(return_value={uuid.uuid4(): uuid.uuid4()})
-        triggers.prepare_polled_fires = AsyncMock(return_value=[])
+        triggers.prepare_polled_fires = AsyncMock(return_value=PolledFireBatch(decisions=[]))
         triggers.polled_places = AsyncMock(return_value={})
 
         session = MagicMock()
@@ -552,9 +559,10 @@ class TestMatchingAPollAgainstTriggers:
         ):
             repo.list_active_for_event_source = AsyncMock(return_value=triggers)
             dedupe.claim_event_delivery = AsyncMock(return_value=True)
-            return await service.prepare_polled_fires(
+            batch = await service.prepare_polled_fires(
                 organization_id=uuid.uuid4(), event_source="gmail", events=events
             )
+            return batch.decisions
 
     def _trigger(self, config):
         from app.schemas.routine_sources import RoutineSourcePolicy
@@ -875,7 +883,7 @@ class TestTheRefusalsAroundIt:
                 organization_id=uuid.uuid4(), event_source="gmail", events=[_event()]
             )
 
-        assert decisions == []
+        assert decisions.decisions == []
 
     async def test_the_base_adapter_has_no_poll_at_all(self):
         """A portal is correct as manual the day it is added: the base raises rather
@@ -1003,7 +1011,7 @@ async def test_file_debounce_history_is_pruned_before_matching() -> None:
     triggers = MagicMock(
         polled_source_admissions=AsyncMock(return_value={uuid.uuid4(): uuid.uuid4()}),
         polled_places=AsyncMock(return_value={}),
-        prepare_polled_fires=AsyncMock(return_value=[]),
+        prepare_polled_fires=AsyncMock(return_value=PolledFireBatch(decisions=[])),
     )
     read = PolledEvents(events=(), cursor={})
     connections = MagicMock(poll_grant=AsyncMock(return_value=read), store_poll_cursor=AsyncMock())

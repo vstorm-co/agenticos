@@ -24,9 +24,11 @@ from app.db.models.app_task import AppTask, AppTaskEvent, AppTaskFile
 from app.db.models.artifact import ArtifactMediaType
 from app.db.models.background_job import BackgroundJob
 from app.db.models.project import Project
+from app.db.models.resource_grant import GrantLevel
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
+from app.repositories import resource_grant as resource_grant_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories import workflow_log_entry as workflow_log_repo
 from app.schemas.app_task import AppTaskCreate, AppTaskDestination
@@ -166,6 +168,33 @@ async def _finish(
 
 
 class TestTheAcceptancePath:
+    @pytest.mark.security
+    async def test_collaborators_submitting_the_same_inputs_each_get_their_own_run(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, project = await _setup(db)
+        task_id = await _task(db, world.olga, page_id, project)
+        upload = await AppTaskService(db).add_upload(
+            world.olga, task_id, field="source", filename="quote.pdf", data=PDF
+        )
+        inputs = {"source": str(upload.id)}
+        first = await _submit(db, world.olga, page_id, workflow, task_id, inputs, key="first")
+        with pytest.raises(ConflictError, match="The workflow run for this submission"):
+            await _submit(db, world.boss, page_id, workflow, task_id, inputs, key="first")
+
+        second = await _submit(db, world.boss, page_id, workflow, task_id, inputs, key="second")
+
+        assert second != first
+        artifact = await ArtifactService(db).get(world.boss, page_id)
+        state = await artifact_actions.run_state(db, world.boss, artifact, second)
+        assert state.task_id == task_id
+        with pytest.raises(NotFoundError, match="Run not found"):
+            await artifact_actions.run_state(db, world.boss, artifact, first)
+        assert (
+            await _submit(db, world.boss, page_id, workflow, task_id, inputs, key="second")
+            == second
+        )
+
     async def test_inputs_answers_a_run_and_its_results_are_one_task_in_the_project(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
@@ -1191,6 +1220,40 @@ class TestTheEdges:
 
 class TestATasksRunsAreReadAsTheTask:
     """A task's run carries its inputs, so seeing the workflow is not enough to read it."""
+
+    @pytest.mark.security
+    async def test_read_only_project_access_does_not_allow_retrying_a_tasks_run(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world, workflow, page_id, project = await _setup(db)
+        project.visibility = "private"
+        assert world.olga.user_id is not None
+        await resource_grant_repo.upsert(
+            db,
+            organization_id=world.org.id,
+            subject_user_id=world.olga.user_id,
+            resource_type="project",
+            resource_id=project.id,
+            level=GrantLevel.READ,
+        )
+        task_id = await _task(db, world.boss, page_id, project)
+        upload = await AppTaskService(db).add_upload(
+            world.boss, task_id, field="source", filename="quote.pdf", data=PDF
+        )
+        run_id = await _submit(
+            db, world.boss, page_id, workflow, task_id, {"source": str(upload.id)}
+        )
+        run = await db.get(WorkflowRun, run_id)
+        assert run is not None
+        run.status = WorkflowRunStatus.FAILED.value
+        await db.flush()
+        runs = WorkflowExecutionService(db)
+        assert (await runs.get(world.olga, run_id)).id == run_id
+
+        with pytest.raises(AuthorizationError, match="You can see this project but not work in it"):
+            await runs.retry(world.olga, run_id)
+
+        assert (await AppTaskService(db).read(world.boss, task_id)).run_count == 1
 
     async def test_a_private_projects_run_is_not_its_workflows_audiences(
         self, db: AsyncSession, storage: LocalFileStorage

@@ -137,23 +137,39 @@ describe("saving the held grant", () => {
 });
 
 describe("discarding the held grant", () => {
-  it("has the backend revoke it and always forgets the cookie", async () => {
+  const holdId = "displayed-hold-id";
+
+  it("sends the displayed grant and leaves a possibly newer cookie untouched", async () => {
     const upstream = stub(204);
 
-    const response = await discard(request(`${DROPBOX_HELD_PATH}/discard`, "POST", { body: {} }));
+    const response = await discard(
+      request(`${DROPBOX_HELD_PATH}/discard`, "POST", {
+        body: { hold_id: holdId, hold: "script-supplied-handle" },
+      }),
+    );
 
     expect(response.status).toBe(204);
     expect(upstream.mock.calls[0]?.[0]).toMatch(/\/api\/v1\/secrets\/dropbox\/held\/discard$/);
-    expect(sent(upstream)).toEqual({ hold: HOLD });
-    expect(clears(response)).toBe(true);
+    expect(sent(upstream)).toEqual({ hold: HOLD, hold_id: holdId });
+    expect(clears(response)).toBe(false);
   });
 
-  it("forgets the cookie even when the backend fails", async () => {
+  it("leaves the cookie untouched when the backend fails", async () => {
     stub(500);
 
+    const response = await discard(
+      request(`${DROPBOX_HELD_PATH}/discard`, "POST", { body: { hold_id: holdId } }),
+    );
+
+    expect(clears(response)).toBe(false);
+  });
+
+  it("requires the displayed hold before asking the backend to revoke a grant", async () => {
+    const upstream = stub(204);
     const response = await discard(request(`${DROPBOX_HELD_PATH}/discard`, "POST", { body: {} }));
 
-    expect(clears(response)).toBe(true);
+    expect(response.status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
   });
 
   it("is a quiet 204 without asking when nothing is held", async () => {

@@ -40,7 +40,7 @@ export function PresentedFileCard({ file, live = false }: { file: PresentedFile;
     if (wasLive.current && !live) void refetch();
     wasLive.current = live;
   }, [live, refetch]);
-  const entry = listing.data ? listedEntry(listing.data.items, file.path) : null;
+  const entry = listing.data ? listedEntry(listing.data.items, file.path, file.origin.kind) : null;
   const unavailable = listing.isError;
   const missing =
     !live &&
