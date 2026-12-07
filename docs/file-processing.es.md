@@ -1,5 +1,5 @@
 ---
-source_sha: "a87d1da23529"
+source_sha: "978cd4f290f4"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1277,7 +1277,8 @@ configuración se conservan. Mientras está archivada:
   la base, sus documentos y sus fuentes pueden seguir borrándose;
 - sus sincronizaciones programadas y la agrupación de lagunas de conocimiento no
   se ejecutan. Una sincronización encolada antes de archivar termina sin
-  sincronizar; un documento subido y aceptado antes se sigue leyendo;
+  sincronizar, y también un documento subido y aceptado antes: falla con un
+  motivo, y reintentarlo tras restaurar la base lo lee;
 - los agents que la vinculan conservan el vínculo y la omiten al ejecutarse,
   igual que omiten una base que ya no existe. Sus specs no cambian, y publicar
   con el vínculo está permitido. El Builder y la página del agent dicen que la

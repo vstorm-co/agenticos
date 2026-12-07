@@ -1173,8 +1173,9 @@ it is archived:
   and downloadable, and the base, its documents and its sources can still be
   deleted;
 - its scheduled syncs and knowledge-gap grouping do not run. A sync queued
-  before the archive ends without syncing; a document upload accepted before it
-  is still read;
+  before the archive ends without syncing, and so does a document upload
+  accepted before it: the document fails with a reason, and retrying it after
+  a restore reads it;
 - agents that bind it keep the binding and skip it at run time, as they skip a
   base that is gone. Their specs are not changed, and publishing with the
   binding is allowed. The Builder and the agent page say the base is archived

@@ -7,6 +7,7 @@ The lock itself, against a real delete, is `TestAnIngestRacingItsBasesDelete` in
 import logging
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -416,6 +417,26 @@ class TestTheWorkerEndsARefusal:
         assert outcome["status"] == "refused"
         worker["documents"].fail_ingestion.assert_not_awaited()
         assert max(r.levelno for r in caplog.records) == logging.INFO
+
+    async def test_an_upload_whose_base_was_archived_in_the_queue_is_not_indexed(
+        self, worker: dict[str, Any]
+    ) -> None:
+        record = await worker["documents"].get_document()
+        record.knowledge_base_id = uuid4()
+        base = MagicMock(archived_at=datetime.now(UTC))
+
+        with (
+            running(Attempt(number=1, of=2)),
+            patch.object(knowledge_base_repo, "get_by_id", AsyncMock(return_value=base)),
+            patch.object(rag_tasks, "_ingestion_service") as ingestion_service,
+        ):
+            outcome = await rag_tasks.ingest_document(_job())
+
+        assert outcome["status"] == "refused"
+        ingestion_service.assert_not_called()
+        assert worker["documents"].fail_ingestion.await_args.kwargs["error_message"] == (
+            rag_tasks.ARCHIVED_UPLOAD
+        )
 
     async def test_a_failure_that_is_not_a_refusal_is_still_retried(
         self, worker: dict[str, Any]

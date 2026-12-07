@@ -1,5 +1,5 @@
 ---
-source_sha: "a87d1da23529"
+source_sha: "978cd4f290f4"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1330,8 +1330,9 @@ bleiben erhalten. Solange sie archiviert ist:
   abgelehnt. Dokumente bleiben les- und herunterladbar, und die Datenbank, ihre
   Dokumente und ihre Quellen lassen sich weiterhin löschen;
 - laufen ihre geplanten Syncs und die Gruppierung von Wissenslücken nicht. Ein
-  vor dem Archivieren eingereihter Sync endet ohne zu synchronisieren; ein vorher
-  angenommener Dokument-Upload wird noch gelesen;
+  vor dem Archivieren eingereihter Sync endet ohne zu synchronisieren, ebenso ein
+  vorher angenommener Dokument-Upload: Das Dokument schlägt mit einem Grund fehl,
+  und ein erneuter Versuch nach dem Wiederherstellen liest es;
 - behalten Agents, die sie binden, die Bindung und überspringen sie zur
   Laufzeit, wie sie eine gelöschte Datenbank überspringen. Ihre Specs werden
   nicht geändert, und eine Veröffentlichung mit der Bindung ist erlaubt. Der
