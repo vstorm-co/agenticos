@@ -529,6 +529,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.agentsEdit,
     inTour: true,
   },
+  // Only while housekeeping has agents to review and the banner was not dismissed.
+  {
+    id: "agents-review-banner",
+    page: ROUTES.AGENTS,
+    target: "agents-review-banner",
+    optional: true,
+  },
   { id: "agents-filters", page: ROUTES.AGENTS, target: "agents-filters" },
   // The band's toggle rather than its cards: it renders only while the
   // organization holds a system agent, and folded it is one bounded line.

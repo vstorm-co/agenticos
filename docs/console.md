@@ -365,6 +365,11 @@ The Routines list shows [housekeeping](triggers.md#housekeeping) suggestions: a 
 menu on each routine concerned, a banner counting them, and a **To review** filter beside **All** and
 **Archived** (`/routines?show=review`).
 
+The Agents gallery shows [housekeeping](governance.md#housekeeping) suggestions the same way: a
+badge and a **Review** menu on each agent concerned, a banner counting them, and **To review** in the
+status filter (`/agents?show=review`). An agent's **Availability** tab shows when it last ran. The
+adoption card counts the agents to review and links there.
+
 Organization → AI & services shows individual cards with switches and expandable settings. Daily briefing & suggestions uses one model, budget and delivery schedule; monitoring and welcome messages have their own cards. Changes in any of them wait for the page's save bar, which saves or discards them together.
 
 Scheduled, event and monitoring routines use the same dialog frame, with a fixed header and navigation and a scrolling form. Creating a watch walks through Configure, Message and Schedule; Back preserves your draft. Agent pickers show the same avatars as chat. Watch execution and delivery settings live together under one Advanced options panel.

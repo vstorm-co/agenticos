@@ -3242,10 +3242,9 @@
           "description": "Nothing has been published in this organization yet.",
           "title": "No published agents"
         },
-        "idle": "Published but idle this period:",
         "title": "Agents: adopted and forgotten",
         "description": "Which agents are adopted, and which are forgotten.",
-        "archiveIdle": "Archive {name}"
+        "toReview": "{count, plural, one {# agent} other {# agents}} to review"
       },
       "approvals": {
         "empty": {
@@ -6261,6 +6260,10 @@
         "title": "System agents",
         "body": "The agents the platform runs itself, grouped by what they do: the judges that grade eval answers, the case generator, the gap drafter and classifier, and the authoring assistant. Open one to change its instructions, model or budget; a dataset picks its judge on its Grading tab, and New agent adds another judge."
       },
+      "agents-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the agents nobody has run for a while, drafts never published and agents archived long ago. Review shows them; nothing changes until you act."
+      },
       "dataset-judge": {
         "title": "The judge",
         "body": "Choose a saved model with search, or add a model if you have permission. Set the criteria and reference comparison. Older scores keep the grading configuration they used."
@@ -8126,7 +8129,11 @@
       "draftDiscarded": "Draft reset to the latest published version.",
       "discardVersionChanged": "A newer version was published. Review it before discarding the draft.",
       "speechUseOrganizationDefaults": "Use organization defaults",
-      "speechOrganizationDefaultsHint": "Inherit the organization’s provider, model, voice and key together. Turn off to configure this agent’s own voice."
+      "speechOrganizationDefaultsHint": "Inherit the organization’s provider, model, voice and key together. Turn off to configure this agent’s own voice.",
+      "filterToReview": "To review",
+      "nothingToReview": "Nothing to review",
+      "nothingToReviewDescription": "Housekeeping suggests no agent to archive or delete right now.",
+      "deleteDraftDescription": "This removes the draft, which was never published, and every share pointing at it. Its test runs are kept for the record."
     },
     "auth": {
       "backSign": "Back to sign in",
@@ -23759,7 +23766,8 @@
       "other": "To review",
       "not_searched": "Not searched in {days, plural, one {# day} other {# days}}",
       "synced_more_than_searched": "Synced more often than searched",
-      "syncs_change_nothing": "Syncs change nothing"
+      "syncs_change_nothing": "Syncs change nothing",
+      "no_real_run": "No real run in {days, plural, one {# day} other {# days}}"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -23770,7 +23778,8 @@
       "never_published": "Created and never published.",
       "not_searched": "Nobody has searched it for {days, plural, one {# day} other {# days}}, and its scheduled syncs keep running.",
       "synced_more_than_searched": "Synced {syncs, plural, one {# time} other {# times}} in 30 days and searched on {searchDays, plural, one {# day} other {# days}}. Syncing {proposed, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {less often}} avoids about {avoided, plural, one {# sync} other {# syncs}}.",
-      "syncs_change_nothing": "{unchanged} of {syncs, plural, one {# sync} other {# syncs}} in 30 days changed nothing. Syncing {proposed, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {less often}} avoids about {avoided, plural, one {# sync} other {# syncs}}."
+      "syncs_change_nothing": "{unchanged} of {syncs, plural, one {# sync} other {# syncs}} in 30 days changed nothing. Syncing {proposed, select, hourly {every hour} sixHours {every six hours} daily {daily} weekly {weekly} other {less often}} avoids about {avoided, plural, one {# sync} other {# syncs}}.",
+      "no_real_run": "Nobody has run it for {days, plural, one {# day} other {# days}}. Builder tests and evals do not count."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -23844,7 +23853,10 @@
       "syncs": "{count, plural, one {# sync} other {# syncs}} in 30 days",
       "searchDays": "searched on {count, plural, one {# day} other {# days}} in 60",
       "noAgents": "No agent uses it",
-      "agents": "{named, plural, =0 {{hidden, plural, one {Used by # agent you cannot see} other {Used by # agents you cannot see}}} other {Used by {names}{hidden, plural, =0 {} one { and # agent you cannot see} other { and # agents you cannot see}}}}"
+      "agents": "{named, plural, =0 {{hidden, plural, one {Used by # agent you cannot see} other {Used by # agents you cannot see}}} other {Used by {names}{hidden, plural, =0 {} one { and # agent you cannot see} other { and # agents you cannot see}}}}",
+      "neverRun": "Nobody has run it since {since}",
+      "lastRun": "Last run {when}",
+      "lastRunBy": "Last run {when} by {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
@@ -23853,7 +23865,8 @@
       "review": "Review",
       "dismiss": "Dismiss",
       "hint": "Suggestions come from a nightly look at what is used and read. Nothing changes until you act; Keep it or Remind me later hides one.",
-      "hintDismiss": "Got it"
+      "hintDismiss": "Got it",
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} to review since {since}"
     }
   },
   "accountActivity": {

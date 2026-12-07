@@ -1,5 +1,5 @@
 ---
-source_sha: "388d05c2f340"
+source_sha: "074855b0aedb"
 ---
 
 # Koncepcje { #concepts }
@@ -228,6 +228,11 @@ kartę **Wyłączone przy archiwizacji**: zaznacz, co jest nadal potrzebne, i w�
 to albo włącz wszystko. Każdy element przechodzi własne sprawdzenia, więc rutyna
 działająca jako jej twórca czeka na niego, a powiązanie lub embed wymaga
 uprawnienia do publikowania agenta.
+
+[Porządki](governance.md#housekeeping) proponują zarchiwizowanie opublikowanego
+agenta, którego nikt nie uruchomił od 60 dni, oraz usunięcie nigdy
+nieopublikowanego szkicu albo agenta dawno zarchiwizowanego i nigdy nieużytego.
+Strona Agentów pokazuje je pod **Do przejrzenia**.
 
 ## Trigger { #trigger }
 

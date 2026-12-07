@@ -17,6 +17,7 @@ const REASONS = [
   "not_searched",
   "synced_more_than_searched",
   "syncs_change_nothing",
+  "no_real_run",
 ] as const;
 
 type Reason = (typeof REASONS)[number];

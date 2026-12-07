@@ -3242,10 +3242,9 @@
           "description": "Er is in deze organisatie nog niets gepubliceerd.",
           "title": "Geen gepubliceerde agents"
         },
-        "idle": "Gepubliceerd maar deze periode ongebruikt:",
         "title": "Agents: in gebruik en vergeten",
         "description": "Welke agents in gebruik zijn en welke vergeten.",
-        "archiveIdle": "{name} archiveren"
+        "toReview": "{count, plural, one {# agent} other {# agents}} te bekijken"
       },
       "approvals": {
         "empty": {
@@ -6145,6 +6144,10 @@
         "title": "Systeemagents",
         "body": "De agents die het platform zelf draait, gegroepeerd naar wat ze doen: de beoordelaars die eval-antwoorden beoordelen, de testgevalgenerator, de lacune-opsteller en -classificator, en de schrijfassistent. Open er een om de instructies, het model of het budget te wijzigen; een dataset kiest zijn beoordelaar op het tabblad Beoordeling, en Nieuwe agent voegt nog een beoordelaar toe."
       },
+      "agents-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de agents die lang niemand heeft gedraaid, concepten die nooit zijn gepubliceerd en agents die al lang gearchiveerd zijn. Bekijken toont ze; er verandert niets tot jij iets doet."
+      },
       "dataset-judge": {
         "title": "De beoordelaar",
         "body": "Kies een opgeslagen model met zoeken, of voeg een model toe als je daartoe het recht hebt. Stel de criteria en de vergelijking met de referentie in. Oudere scores houden de beoordelingsconfiguratie die ze gebruikten."
@@ -8010,7 +8013,11 @@
       "draftDiscarded": "Concept teruggezet naar de laatst gepubliceerde versie.",
       "discardVersionChanged": "Er is een nieuwere versie gepubliceerd. Bekijk die voordat je het concept verwerpt.",
       "speechUseOrganizationDefaults": "Standaarden van de organisatie gebruiken",
-      "speechOrganizationDefaultsHint": "Neem de provider, het model, de stem en de sleutel van de organisatie samen over. Schakel uit om de eigen stem van deze agent in te stellen."
+      "speechOrganizationDefaultsHint": "Neem de provider, het model, de stem en de sleutel van de organisatie samen over. Schakel uit om de eigen stem van deze agent in te stellen.",
+      "filterToReview": "Te bekijken",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDescription": "Opruimen stelt nu geen agent voor om te archiveren of te verwijderen.",
+      "deleteDraftDescription": "Dit verwijdert het concept, dat nooit is gepubliceerd, en elke deling die ernaar verwijst. De testruns blijven bewaard voor het verslag."
     },
     "auth": {
       "backSign": "Terug naar inloggen",
@@ -23643,7 +23650,8 @@
       "other": "Te bekijken",
       "not_searched": "Al {days, plural, one {# dag} other {# dagen}} niet doorzocht",
       "synced_more_than_searched": "Vaker gesynchroniseerd dan doorzocht",
-      "syncs_change_nothing": "Synchronisaties veranderen niets"
+      "syncs_change_nothing": "Synchronisaties veranderen niets",
+      "no_real_run": "Geen echte run in {days, plural, one {# dag} other {# dagen}}"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -23654,7 +23662,8 @@
       "never_published": "Aangemaakt en nooit gepubliceerd.",
       "not_searched": "Al {days, plural, one {# dag} other {# dagen}} heeft niemand de kennisbank doorzocht, en de geplande synchronisaties blijven lopen.",
       "synced_more_than_searched": "In 30 dagen {syncs, plural, one {# keer} other {# keer}} gesynchroniseerd en op {searchDays, plural, one {# dag} other {# dagen}} doorzocht. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}.",
-      "syncs_change_nothing": "{unchanged} van {syncs, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen veranderden niets. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}."
+      "syncs_change_nothing": "{unchanged} van {syncs, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen veranderden niets. {proposed, select, hourly {Elk uur} sixHours {Elke zes uur} daily {Dagelijks} weekly {Wekelijks} other {Minder vaak}} synchroniseren scheelt ongeveer {avoided, plural, one {# synchronisatie} other {# synchronisaties}}.",
+      "no_real_run": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} gedraaid. Tests in de Builder en evals tellen niet mee."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -23728,7 +23737,10 @@
       "syncs": "{count, plural, one {# synchronisatie} other {# synchronisaties}} in 30 dagen",
       "searchDays": "doorzocht op {count, plural, one {# dag} other {# dagen}} van 60",
       "noAgents": "Geen agent gebruikt de kennisbank",
-      "agents": "{named, plural, =0 {{hidden, plural, one {Gebruikt door # agent die je niet kunt zien} other {Gebruikt door # agents die je niet kunt zien}}} other {Gebruikt door {names}{hidden, plural, =0 {} one { en # agent die je niet kunt zien} other { en # agents die je niet kunt zien}}}}"
+      "agents": "{named, plural, =0 {{hidden, plural, one {Gebruikt door # agent die je niet kunt zien} other {Gebruikt door # agents die je niet kunt zien}}} other {Gebruikt door {names}{hidden, plural, =0 {} one { en # agent die je niet kunt zien} other { en # agents die je niet kunt zien}}}}",
+      "neverRun": "Niemand heeft hem gedraaid sinds {since}",
+      "lastRun": "Laatste run {when}",
+      "lastRunBy": "Laatste run {when} door {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
@@ -23737,7 +23749,8 @@
       "review": "Bekijken",
       "dismiss": "Sluiten",
       "hint": "Suggesties komen uit een nachtelijke blik op wat gebruikt en gelezen wordt. Er verandert niets tot jij iets doet; Behouden of Herinner me later verbergt er een.",
-      "hintDismiss": "Begrepen"
+      "hintDismiss": "Begrepen",
+      "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}"
     }
   },
   "accountActivity": {

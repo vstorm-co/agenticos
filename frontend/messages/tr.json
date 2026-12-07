@@ -3713,7 +3713,11 @@
       "goToModel": "Modele git",
       "speechUseOrganizationDefaults": "Organizasyon varsayılanlarını kullan",
       "speechOrganizationDefaultsHint": "Organizasyonun sağlayıcı, model, ses ve anahtarını birlikte kullanın. Bu ajanın kendi sesini yapılandırmak için kapatın.",
-      "improveFromGaps": "İyileştir"
+      "improveFromGaps": "İyileştir",
+      "filterToReview": "İncelenecek",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir agent önermiyor.",
+      "deleteDraftDescription": "Bu işlem hiç yayımlanmamış taslağı ve ona yönlendiren bütün paylaşımları kaldırır. Test runları kayıt olarak saklanır."
     },
     "tables": {
       "title": "Tablolar",
@@ -7945,10 +7949,9 @@
           "description": "Bu kuruluşta henüz hiçbir şey yayımlanmadı.",
           "title": "Yayımlanmış agent yok"
         },
-        "idle": "Yayımlandı ancak bu dönemde kullanılmadı:",
         "title": "Agentlar: kullanılanlar ve unutulanlar",
         "description": "Hangi agentların kullanıldığı, hangilerinin unutulduğu.",
-        "archiveIdle": "{name} arşivle"
+        "toReview": "İncelenecek {count, plural, other {# agent}}"
       },
       "approvals": {
         "empty": {
@@ -9704,6 +9707,10 @@
       "skills-archived": {
         "title": "Kaldırıldı, silinmedi",
         "body": "Kimsenin kullanmadığı bir skill arşivlenebilir: her şeyini korur, agent’lar onu yüklemeyi bırakır ve açık oturumları ile denetimleri iptal edilir. Arşivlenenler onları yeniden gösterir, Geri yükle birini geri getirir."
+      },
+      "agents-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, uzun süredir kimsenin çalıştırmadığı agentları, hiç yayımlanmamış taslakları ve uzun süredir arşivde duran agentları sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
       }
     }
   },
@@ -20761,7 +20768,8 @@
       "other": "İncelenecek",
       "not_searched": "{days, plural, other {# gündür}} aranmadı",
       "synced_more_than_searched": "Arandığından sık eşitleniyor",
-      "syncs_change_nothing": "Eşitlemeler hiçbir şey değiştirmiyor"
+      "syncs_change_nothing": "Eşitlemeler hiçbir şey değiştirmiyor",
+      "no_real_run": "{days, plural, other {# gündür}} gerçek run yok"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -20772,7 +20780,8 @@
       "never_published": "Oluşturuldu ve hiç yayımlanmadı.",
       "not_searched": "{days, plural, other {# gündür}} kimse içinde arama yapmadı; zamanlanmış eşitlemeleri ise çalışmaya devam ediyor.",
       "synced_more_than_searched": "30 günde {syncs, plural, other {# kez}} eşitlendi ve {searchDays, plural, other {# gün}} arandı. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler.",
-      "syncs_change_nothing": "30 gündeki {syncs, plural, other {# eşitlemenin}} {unchanged} tanesi hiçbir şey değiştirmedi. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler."
+      "syncs_change_nothing": "30 gündeki {syncs, plural, other {# eşitlemenin}} {unchanged} tanesi hiçbir şey değiştirmedi. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler.",
+      "no_real_run": "{days, plural, other {# gündür}} kimse çalıştırmadı. Builder testleri ve evals sayılmaz."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -20846,7 +20855,10 @@
       "syncs": "30 günde {count, plural, other {# eşitleme}}",
       "searchDays": "60 günün {count, plural, other {# gününde}} arandı",
       "noAgents": "Hiçbir agent kullanmıyor",
-      "agents": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent tarafından kullanılıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # agent}} tarafından kullanılıyor}}"
+      "agents": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent tarafından kullanılıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # agent}} tarafından kullanılıyor}}",
+      "neverRun": "{since} tarihinden beri kimse çalıştırmadı",
+      "lastRun": "Son run {when}",
+      "lastRunBy": "Son run {when}, {name} tarafından"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
@@ -20855,7 +20867,8 @@
       "review": "İncele",
       "dismiss": "Kapat",
       "hint": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Siz bir şey yapana kadar hiçbir şey değişmez; Sakla veya Daha sonra hatırlat birini gizler.",
-      "hintDismiss": "Anladım"
+      "hintDismiss": "Anladım",
+      "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}"
     }
   },
   "accountActivity": {

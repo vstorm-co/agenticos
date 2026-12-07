@@ -3,6 +3,7 @@
 import { AgentAccessPage } from "@/components/agents/agent-access-page";
 import { ArchiveImpactLine } from "@/components/agents/archive-impact";
 import { ArchiveStopsCard } from "@/components/agents/archive-stops-card";
+import { UsageCard } from "@/components/housekeeping";
 
 import { MonetaryInput } from "@/components/money/monetary-input";
 import { useMonetaryInputs } from "@/hooks/use-monetary-inputs";
@@ -2384,6 +2385,7 @@ function AgentBuilderPage({ params }: PageProps) {
           </TabsContent>
 
           <TabsContent value="availability" className="mt-4 space-y-4">
+            <UsageCard resourceType="agent" resourceId={id} />
             {spec.model_credential_mode === "personal" && (
               <p role="status" className="bg-muted text-muted-foreground rounded-xl p-4 text-sm">
                 {t("personalModelLimits")}

@@ -32,8 +32,8 @@ WATCH_MINUTES = (15, 30, 60, 180, 360, 720, 1440, 10080)
 _DAY = 86400
 
 
-def _belongs_to(routine: LiveRoutine) -> tuple[str, UUID] | None:
-    return None if routine.agent_id is None else ("agent", routine.agent_id)
+def _belongs_to(routine: LiveRoutine) -> tuple[tuple[str, UUID], ...]:
+    return () if routine.agent_id is None else (("agent", routine.agent_id),)
 
 
 def _fires_every_days(fires: RoutineFires) -> Decimal:

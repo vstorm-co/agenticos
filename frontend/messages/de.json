@@ -3228,10 +3228,9 @@
           "description": "In dieser Organisation wurde noch nichts veröffentlicht.",
           "title": "Keine veröffentlichten Agents"
         },
-        "idle": "Veröffentlicht, aber in diesem Zeitraum ungenutzt:",
         "title": "Agents: genutzt und vergessen",
         "description": "Welche Agents genutzt werden und welche vergessen sind.",
-        "archiveIdle": "{name} archivieren"
+        "toReview": "{count, plural, one {# Agent} other {# Agents}} zu prüfen"
       },
       "approvals": {
         "empty": {
@@ -6075,6 +6074,10 @@
         "title": "System-Agents",
         "body": "Die Agents, die die Plattform selbst ausführt, nach Aufgabe gruppiert: die Bewerter für Eval-Antworten, der Fallgenerator, Lückenentwurf und Lückenklassifizierer sowie der Autorenassistent. Öffnen Sie einen, um Anweisungen, Modell oder Budget zu ändern; ein Dataset wählt seinen Bewerter auf dem Grading-Tab, und New agent fügt einen weiteren Bewerter hinzu."
       },
+      "agents-review-banner": {
+        "title": "Einen Blick wert",
+        "body": "Aufräumen zählt die Agents, die lange niemand ausgeführt hat, nie veröffentlichte Entwürfe und lange archivierte Agents. Prüfen zeigt sie; nichts ändert sich, bis du handelst."
+      },
       "dataset-judge": {
         "title": "Der Bewerter",
         "body": "Suche ein gespeichertes Modell oder füge mit entsprechender Berechtigung eines hinzu. Lege Kriterien und Referenzvergleich fest. Ältere Ergebnisse behalten ihre ursprüngliche Bewertungskonfiguration."
@@ -7329,7 +7332,11 @@
       "discardVersionChanged": "Eine neuere Version wurde veröffentlicht. Prüfe sie, bevor du den Entwurf verwirfst.",
       "reloadDraft": "Neuesten Entwurf laden",
       "speechUseOrganizationDefaults": "Organisationsvorgaben verwenden",
-      "speechOrganizationDefaultsHint": "Anbieter, Modell, Stimme und Schlüssel der Organisation gemeinsam übernehmen. Ausschalten, um die eigene Stimme dieses Agents zu konfigurieren."
+      "speechOrganizationDefaultsHint": "Anbieter, Modell, Stimme und Schlüssel der Organisation gemeinsam übernehmen. Ausschalten, um die eigene Stimme dieses Agents zu konfigurieren.",
+      "filterToReview": "Zu prüfen",
+      "nothingToReview": "Nichts zu prüfen",
+      "nothingToReviewDescription": "Aufräumen schlägt gerade keinen Agent zum Archivieren oder Löschen vor.",
+      "deleteDraftDescription": "Das entfernt den nie veröffentlichten Entwurf und jede Freigabe, die auf ihn zeigt. Seine Test-Runs bleiben fürs Protokoll erhalten."
     },
     "auth": {
       "backSign": "Zurück zur Anmeldung",
@@ -23153,7 +23160,8 @@
       "other": "Zu prüfen",
       "not_searched": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht durchsucht",
       "synced_more_than_searched": "Öfter synchronisiert als durchsucht",
-      "syncs_change_nothing": "Syncs ändern nichts"
+      "syncs_change_nothing": "Syncs ändern nichts",
+      "no_real_run": "Kein echter Run seit {days, plural, one {# Tag} other {# Tagen}}"
     },
     "details": {
       "output_unread": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand die Ergebnisse geöffnet.",
@@ -23164,7 +23172,8 @@
       "never_published": "Angelegt und nie veröffentlicht.",
       "not_searched": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand sie durchsucht, und ihre geplanten Syncs laufen weiter.",
       "synced_more_than_searched": "In 30 Tagen {syncs, plural, one {# Mal} other {# Mal}} synchronisiert und an {searchDays, plural, one {# Tag} other {# Tagen}} durchsucht. Wer {proposed, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {seltener}} synchronisiert, spart etwa {avoided, plural, one {# Sync} other {# Syncs}}.",
-      "syncs_change_nothing": "{unchanged} von {syncs, plural, one {# Sync} other {# Syncs}} in 30 Tagen haben nichts geändert. Wer {proposed, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {seltener}} synchronisiert, spart etwa {avoided, plural, one {# Sync} other {# Syncs}}."
+      "syncs_change_nothing": "{unchanged} von {syncs, plural, one {# Sync} other {# Syncs}} in 30 Tagen haben nichts geändert. Wer {proposed, select, hourly {stündlich} sixHours {alle sechs Stunden} daily {täglich} weekly {wöchentlich} other {seltener}} synchronisiert, spart etwa {avoided, plural, one {# Sync} other {# Syncs}}.",
+      "no_real_run": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihn niemand ausgeführt. Tests im Builder und Evals zählen nicht."
     },
     "saving": "Spart etwa {amount} im Monat",
     "spends": "Kostet etwa {amount} im Monat",
@@ -23238,7 +23247,10 @@
       "syncs": "{count, plural, one {# Sync} other {# Syncs}} in 30 Tagen",
       "searchDays": "an {count, plural, one {# Tag} other {# Tagen}} von 60 durchsucht",
       "noAgents": "Kein Agent nutzt sie",
-      "agents": "{named, plural, =0 {{hidden, plural, one {Genutzt von # Agent, den du nicht sehen kannst} other {Genutzt von # Agents, die du nicht sehen kannst}}} other {Genutzt von {names}{hidden, plural, =0 {} one { und # Agent, den du nicht sehen kannst} other { und # Agents, die du nicht sehen kannst}}}}"
+      "agents": "{named, plural, =0 {{hidden, plural, one {Genutzt von # Agent, den du nicht sehen kannst} other {Genutzt von # Agents, die du nicht sehen kannst}}} other {Genutzt von {names}{hidden, plural, =0 {} one { und # Agent, den du nicht sehen kannst} other { und # Agents, die du nicht sehen kannst}}}}",
+      "neverRun": "Seit {since} hat ihn niemand ausgeführt",
+      "lastRun": "Zuletzt ausgeführt {when}",
+      "lastRunBy": "Zuletzt ausgeführt {when} von {name}"
     },
     "banner": {
       "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",
@@ -23247,7 +23259,8 @@
       "review": "Prüfen",
       "dismiss": "Schließen",
       "hint": "Vorschläge kommen aus einem nächtlichen Blick darauf, was genutzt und gelesen wird. Nichts ändert sich, bis du handelst; Behalten oder Später erinnern blendet einen aus.",
-      "hintDismiss": "Verstanden"
+      "hintDismiss": "Verstanden",
+      "agentsToReview": "{count, plural, one {# Agent} other {# Agents}} zu prüfen seit {since}"
     }
   },
   "accountActivity": {

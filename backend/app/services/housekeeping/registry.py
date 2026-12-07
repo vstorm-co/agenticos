@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 
+from app.services.housekeeping.agent_rules import AgentUnused
 from app.services.housekeeping.knowledge_rules import (
     KnowledgeNoopSync,
     KnowledgeSyncCadence,
@@ -18,6 +19,7 @@ from app.services.housekeeping.rules import ArchivedLong, Rule, UnpublishedAgent
 RULES: Sequence[Rule] = (
     ArchivedLong(),
     UnpublishedAgentDraft(),
+    AgentUnused(),
     RoutineUnread(),
     RoutinePaused(),
     RoutineCadence(),

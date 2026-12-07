@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.permissions import AuthContext
-from app.db.models.agent import AgentVersion
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingReadDay
 from app.db.models.ingestion_spend import IngestionSpend
@@ -159,12 +159,15 @@ async def _search_days(tenant: Tenant, base: KnowledgeBase, *days: int) -> None:
     await tenant.db.flush()
 
 
-async def _bind(tenant: Tenant, base: KnowledgeBase, *, archived: bool = False) -> None:
-    agent = await tenant.agent(archived_days=10 if archived else None)
+async def _bind(
+    tenant: Tenant, base: KnowledgeBase, *, archived: bool = False, created_days: int = 0
+) -> Agent:
+    agent = await tenant.agent(archived_days=10 if archived else None, created_days=created_days)
     agent.draft_spec = {"collection_ids": [str(base.id)]}
     if archived:
         agent.status = "archived"
     await tenant.db.flush()
+    return agent
 
 
 def _spec(*bases: KnowledgeBase) -> dict[str, object]:
@@ -173,7 +176,7 @@ def _spec(*bases: KnowledgeBase) -> dict[str, object]:
     }
 
 
-async def _serve(tenant: Tenant, spec: dict[str, object]) -> None:
+async def _serve(tenant: Tenant, spec: dict[str, object]) -> Agent:
     """An agent whose draft binds nothing and whose served version holds `spec`."""
     agent = await tenant.agent()
     agent.draft_spec = _spec()
@@ -190,6 +193,7 @@ async def _serve(tenant: Tenant, spec: dict[str, object]) -> None:
         )
     )
     await tenant.db.flush()
+    return agent
 
 
 async def _finding(db: AsyncSession, rid: uuid.UUID, rule: str) -> HousekeepingFinding:
@@ -249,31 +253,42 @@ class TestUnsearched:
         assert found == set()
         assert {by_hand.id, paused.id, filled.id}.isdisjoint({rid for _, rid, _ in found})
 
-    async def test_a_base_a_live_agent_binds_is_left_to_the_agent(
+    async def test_a_base_waits_behind_any_flagged_agent_that_binds_it(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
-        bound = await _base(tenant)
-        await _source(tenant, bound)
-        await _bind(tenant, bound)
-        bound_to_archived = await _base(tenant)
-        await _source(tenant, bound_to_archived)
+        behind, shared, in_use, bound_to_archived, served_by_archived = [
+            await _base(tenant) for _ in range(5)
+        ]
+        for base in (behind, shared, in_use, bound_to_archived, served_by_archived):
+            await _source(tenant, base)
+        forgotten = await _bind(tenant, behind, created_days=200)
+        await _bind(tenant, shared, created_days=200)
+        await _bind(tenant, shared)
+        await _bind(tenant, in_use)
         await _bind(tenant, bound_to_archived, archived=True)
+        retired = await _serve(tenant, _spec(served_by_archived))
+        retired.status = "archived"
+        retired.archived_at = _days_ago(10)
+        await tenant.db.flush()
 
         found = await _compute(db, tenant)
 
-        assert ("knowledge_base", bound.id, "knowledge_unsearched") not in found
-        assert ("knowledge_base", bound_to_archived.id, "knowledge_unsearched") in found
+        assert ("agent", forgotten.id, "no_history") in found
+        flagged = {rid for _, rid, rule in found if rule == "knowledge_unsearched"}
+        assert flagged.isdisjoint({behind.id, shared.id})
+        assert {in_use.id, bound_to_archived.id, served_by_archived.id} <= flagged
 
-    async def test_a_base_bound_by_a_valid_draft_or_a_served_version_is_left_alone(
+    async def test_a_binding_through_a_valid_draft_a_served_version_or_a_broken_spec_counts(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         drafted, served, named_by_broken, unbound = [await _base(tenant) for _ in range(4)]
         for base in (drafted, served, named_by_broken, unbound):
             await _source(tenant, base)
-        drafting = await tenant.agent()
+        drafting = await tenant.agent(created_days=200)
         drafting.draft_spec = _spec(drafted)
-        await _serve(tenant, _spec(served))
-        broken = await tenant.agent()
+        serving = await _serve(tenant, _spec(served))
+        serving.created_at = _days_ago(200)
+        broken = await tenant.agent(created_days=200)
         broken.draft_spec = {"collection_ids": [str(named_by_broken.id)], "name": 7}
         await tenant.db.flush()
 

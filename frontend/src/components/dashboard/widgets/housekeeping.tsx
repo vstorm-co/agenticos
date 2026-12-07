@@ -28,7 +28,7 @@ const SHOWN = 3;
 
 /** The tab whose To review filter lists a type, for the types that have one. */
 const TYPE_HREF: Record<HousekeepingResourceType, string | null> = {
-  agent: null,
+  agent: `${ROUTES.AGENTS}?show=review`,
   workflow: null,
   routine: `${ROUTES.ROUTINES}?show=review`,
   watch: `${ROUTES.ROUTINES}?show=review`,

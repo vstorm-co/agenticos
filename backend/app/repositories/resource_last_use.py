@@ -40,12 +40,12 @@ RESOURCE_TABLES: dict[str, type[Resource]] = {
     "watch": Watch,
 }
 
-_NOT_A_USE = (RunSurface.EVAL.value, RunSurface.FOLLOW_UPS.value, RunSurface.PROACTIVE.value)
+_NOT_A_USE = (RunSurface.EVAL.value, RunSurface.FOLLOW_UPS.value)
 
 COUNTED_RUN = (
     "r.is_test = false AND r.improvement_run_id IS NULL AND r.surface NOT IN ("
     + ", ".join(f"'{surface}'" for surface in _NOT_A_USE)
-    + ")"
+    + f") AND (r.surface <> '{RunSurface.PROACTIVE.value}' OR r.routine_kind = 'watch')"
 )
 """Whether run `r` is somebody using what it touched.
 
@@ -53,7 +53,8 @@ The one filter every resource type applies. A Builder test, an eval, an Improve
 candidate and an isolated run are the platform exercising an agent, not a person
 or a routine relying on it: every isolated run is started with `surface=eval`
 (eval runs, Improve search and system-agent grading), so the surface excludes
-them. Follow-up suggestions and proactive work are the platform's own initiative.
+them. Follow-up suggestions and proactive work are the platform's own initiative,
+except a watch's run: somebody set the watch up, as they would a routine.
 """
 
 _UPSERT = """

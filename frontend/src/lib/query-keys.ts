@@ -234,6 +234,7 @@ export const qk = {
     // moves the list refreshes it.
     ceiling: () => ["agents", "ceiling"] as const,
     archive: () => ["agents", "archive"] as const,
+    remove: () => ["agents", "remove"] as const,
     create: () => ["agents", "create"] as const,
     detail: (id: string) => ["agents", id] as const,
     shippedUpdate: (id: string) => ["agents", id, "shipped-update"] as const,

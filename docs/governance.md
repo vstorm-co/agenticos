@@ -967,7 +967,7 @@ Two aggregates take the other side, and both are asked about one agent:
 
 | Ask                                            | Child rows                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `by_agent` — the adoption card                 | **included.** Excluded, an agent that runs four hundred times a day as somebody's delegate has no row, and the card names every published agent without one as forgotten and offers whoever may edit it to archive it, behind a confirmation naming what the archive stops. Its bars can therefore exceed the run total beside them; nothing sums them |
+| `by_agent` — the adoption card                 | **included.** Excluded, an agent that runs four hundred times a day as somebody's delegate has no row and looks unused. Its bars can therefore exceed the run total beside them; nothing sums them |
 | `?group_by=version` — the version-compare card | **included.** A specialist that only ever executes as a delegate would otherwise have nothing to compare across its versions                                                                                                                                                  |
 
 The invariant that survives either way: the outcomes donut's segments still sum
@@ -2533,7 +2533,16 @@ These suggestions are raised today:
   only when it was never used; an agent with a history stays archived. The
   default knowledge base cannot be deleted and is never suggested.
 - **Delete** an agent draft that was never published and never used, once it
-  is older than the agent threshold.
+  is older than the agent threshold. Only whoever created the draft is offered
+  **Delete**; anybody else who may edit it is offered **Archive**.
+- **Archive** a published agent nobody has run for the agent threshold,
+  counted from its first publication at the earliest. Only a real run counts: a
+  test in the Builder, an eval, an Improve run, a follow-up suggestion or a
+  proactive check does not, while a delegated run and a routine's or a watch's
+  run do. System agents, the AI Architect and an agent that belongs to a
+  workflow step are never suggested. The amount is what evaluating the agent cost in the last 30 days,
+  which its archive stops. The agent's routines are not suggested separately
+  while it is, because archiving it archives them.
 - An agent created before this deployment began to record uses is never
   suggested for deletion, archived or a draft: whether it was used is not known.
 - **Pause or archive** a running routine or watch whose results nobody has read
@@ -2551,8 +2560,10 @@ These suggestions are raised today:
   runs all gave the same answer.
 - **Pause its scheduled syncs, or archive it,** when a knowledge base with an
   active scheduled sync source has not been searched for the knowledge base
-  threshold. A base that a live agent uses is not suggested, even when that
-  agent is idle: review the agent instead. The default knowledge base is never
+  threshold. While an agent that uses the base is itself suggested for review,
+  the base's suggestions wait behind it: decide on the agent first. A base used
+  only by agents in use is suggested on its own, and archiving it keeps their
+  binding while they skip the base. The default knowledge base is never
   suggested for archiving.
 - **Sync less often** when, over 30 days, a source that syncs more often than
   daily ran more scheduled syncs than there were days the base was searched.

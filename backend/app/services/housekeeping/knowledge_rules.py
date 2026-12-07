@@ -5,6 +5,10 @@ by hand costs nothing while nobody searches it. The idle threshold comes from th
 organization's settings; the two sync patterns have fixed parameters and are
 only switched on or off. A saving is estimated from embedding spend linked to
 the base's syncs, and is left unknown when none is.
+
+A base belongs to the live agents that bind it: while any of them is suggested
+for review, the base's own suggestions wait, because archiving the agent is what
+to decide first. A base bound only to agents in use is judged on its own.
 """
 
 from dataclasses import dataclass
@@ -19,7 +23,7 @@ from pydantic import JsonValue
 from app.repositories import housekeeping_repo
 from app.repositories.housekeeping import ScheduledSource, SyncedBase, SyncRun
 from app.services.housekeeping.rules import Candidate, RuleInput
-from app.services.resource_usage import bound_by_live_agents
+from app.services.resource_usage import live_agents_binding_each
 from app.services.usage import UsageService
 
 WINDOW_DAYS = 30
@@ -48,6 +52,21 @@ async def _spend(rule_input: RuleInput) -> dict[tuple[UUID, UUID | None], Decima
         organization_id=rule_input.organization_id,
         since=rule_input.now - timedelta(days=WINDOW_DAYS),
     )
+
+
+async def _binders(
+    rule_input: RuleInput, bases: list[SyncedBase]
+) -> dict[UUID, tuple[tuple[str, UUID], ...]]:
+    binding = await live_agents_binding_each(
+        rule_input.db,
+        organization_id=rule_input.organization_id,
+        kind="knowledge_base",
+        resource_ids=[base.knowledge_base_id for base in bases],
+    )
+    return {
+        base_id: tuple(("agent", agent_id) for agent_id in sorted(agents))
+        for base_id, agents in binding.items()
+    }
 
 
 async def _syncs(rule_input: RuleInput, bases: list[SyncedBase]) -> dict[UUID, list[SyncRun]]:
@@ -99,6 +118,7 @@ def _candidate(
     base: SyncedBase,
     proposal: _Proposal,
     spend: dict[tuple[UUID, UUID | None], Decimal],
+    binders: dict[UUID, tuple[tuple[str, UUID], ...]],
     *,
     reason_key: str,
     extra: dict[str, JsonValue],
@@ -111,15 +131,12 @@ def _candidate(
         params={**proposal.params(cost), **extra},
         owner_user_id=base.owner_user_id,
         estimated_monthly_usd=proposal.saving(cost),
+        belongs_to=binders.get(base.knowledge_base_id, ()),
     )
 
 
 class KnowledgeUnsearched:
-    """Synced on a schedule, and not searched for the threshold → suggest pausing or archiving.
-
-    A base a live agent binds is never raised, even when the agent is idle: the
-    agent is what to review, and the base goes with it.
-    """
+    """Synced on a schedule, and not searched for the threshold → suggest pausing or archiving."""
 
     key = "knowledge_unsearched"
     money_params: tuple[str, ...] = ()
@@ -136,16 +153,11 @@ class KnowledgeUnsearched:
         )
         cutoff = rule_input.now - timedelta(days=threshold.days)
         spend = await _spend(rule_input)
-        bound = await bound_by_live_agents(
-            rule_input.db,
-            organization_id=rule_input.organization_id,
-            kind="knowledge_base",
-            resource_ids=[base.knowledge_base_id for base in bases],
-        )
+        binders = await _binders(rule_input, bases)
         found: list[Candidate] = []
         for base in bases:
             use = uses.get(base.knowledge_base_id)
-            if use is None or use.unused_since > cutoff or base.knowledge_base_id in bound:
+            if use is None or use.unused_since > cutoff:
                 continue
             cost = _spent(spend, base.knowledge_base_id)
             found.append(
@@ -164,6 +176,7 @@ class KnowledgeUnsearched:
                     },
                     owner_user_id=base.owner_user_id,
                     estimated_monthly_usd=cost if cost > 0 else None,
+                    belongs_to=binders.get(base.knowledge_base_id, ()),
                 )
             )
         return found
@@ -204,6 +217,7 @@ class KnowledgeSyncCadence:
             since=(rule_input.now - timedelta(days=WINDOW_DAYS)).date(),
         )
         spend = await _spend(rule_input)
+        binders = await _binders(rule_input, bases)
         found: list[Candidate] = []
         for base in bases:
             days = searched.get(base.knowledge_base_id, 0)
@@ -222,6 +236,7 @@ class KnowledgeSyncCadence:
                         base,
                         best,
                         spend,
+                        binders,
                         reason_key="synced_more_than_searched",
                         extra={"search_days": days},
                     )
@@ -259,6 +274,7 @@ class KnowledgeNoopSync:
         )
         syncs = await _syncs(rule_input, bases)
         spend = await _spend(rule_input)
+        binders = await _binders(rule_input, bases)
         found: list[Candidate] = []
         for base in bases:
             proposals: list[_Proposal] = []
@@ -280,6 +296,7 @@ class KnowledgeNoopSync:
                         base,
                         best,
                         spend,
+                        binders,
                         reason_key="syncs_change_nothing",
                         extra={"unchanged": noop_runs},
                     )
