@@ -316,6 +316,14 @@ export const qk = {
     // every fetch, and renaming a bot is no reason to ask Discord again (#2569).
     discordRoleMappings: (botId: string) => ["discord-role-mappings", botId] as const,
     discordServers: (botId: string) => ["discord-servers", botId] as const,
+    /** The templates Meta lists for one WhatsApp bot's account (#2076). */
+    whatsappTemplates: (botId: string) => ["channel-bots", botId, "whatsapp-templates"] as const,
+    /** What a public line reaches; under the bot, so a bot update refreshes the warning. */
+    publicLine: (botId: string) => ["channel-bots", botId, "public-line"] as const,
+    /** Requests waiting for somebody with `channels:manage`. */
+    bindingRequests: () => ["channel-bots", "binding-requests"] as const,
+    /** The people who wrote to one WhatsApp bot with no account. */
+    whatsappCustomers: (botId: string) => ["channel-bots", botId, "whatsapp-customers"] as const,
   },
   dictation: {
     // Whether the composer can dictate to one agent, and on which provider. Its
@@ -346,6 +354,8 @@ export const qk = {
     all: () => ["exposures"] as const,
     list: (agentId: string) => ["exposures", agentId] as const,
     targets: (agentId: string) => ["exposures", agentId, "targets"] as const,
+    /** One agent's requests to bind, re-environment or resume a public line. */
+    requests: (agentId: string) => ["exposures", agentId, "requests"] as const,
   },
   triggers: {
     filteredEvent: (agentId: string, triggerId: string) =>
@@ -427,6 +437,7 @@ export const qk = {
     // The shapes a secret can take, with the schema each form is generated
     // from. Deployment-wide and immutable at runtime, so no mutation touches it.
     kinds: () => ["secrets", "kinds"] as const,
+    dropboxRedirectUri: () => ["secrets", "dropbox", "redirect-uri"] as const,
     // What a secret can be for. Generated from the provider table server-side,
     // so it changes on redeploy and never on a mutation.
     purposes: () => ["secrets", "purposes"] as const,
@@ -833,6 +844,10 @@ export const qk = {
     syncSources: (id: string) => ["kb", id, "sync-sources"] as const,
     orgIntegrations: (id: string) => ["kb", id, "org-integrations"] as const,
     connectors: (id: string) => ["kb", id, "connectors"] as const,
+    // One source's run history, beneath `syncSources` so whatever refreshes the
+    // sources - the page's Refresh, an ingest poll - refreshes an open history too.
+    syncLogs: (id: string, sourceId: string) =>
+      ["kb", id, "sync-sources", sourceId, "logs"] as const,
     // Whether the KB's documents are still indexing, from `/kb/{id}/ingestion`.
     ingestion: (id: string) => ["kb", id, "ingestion"] as const,
     // One document's stored file, as the viewer reads it. Text and bytes keyed
@@ -887,6 +902,7 @@ export const qk = {
   },
   // What the platform proposed to the signed-in person overnight (#2301).
   watches: {
+    connections: () => ["watches", "connections"] as const,
     mine: () => ["watches"] as const,
     presets: () => ["watches", "presets"] as const,
   },
@@ -910,6 +926,7 @@ export const qk = {
     unreadCount: () => ["notifications", "unread-count"] as const,
   },
   connectedAccounts: {
+    setup: (provider: string) => ["connected-accounts", "setup", provider] as const,
     all: () => ["connected-accounts"] as const,
     // A person's own, and the organization's: two owners, two lists.
     mine: () => ["connected-accounts", "mine"] as const,
@@ -979,6 +996,18 @@ export const qk = {
   wikiGraph: {
     source: (source: import("./workspace-files").FileSource) => ["wiki-graph", source] as const,
   },
+  appTasks: {
+    all: () => ["app-tasks"] as const,
+    ofApp: (artifactId: string, search: { q: string; limit: number }) =>
+      ["app-tasks", "app", artifactId, search] as const,
+    ofProject: (projectId: string, filters: object) =>
+      ["app-tasks", "project", projectId, filters] as const,
+    projectAll: (projectId: string) => ["app-tasks", "project", projectId] as const,
+    detail: (taskId: string) => ["app-tasks", taskId] as const,
+    files: (taskId: string) => ["app-tasks", taskId, "files"] as const,
+    file: (taskId: string, path: string) => ["app-tasks", taskId, "file", path] as const,
+    bytes: (taskId: string, path: string) => ["app-tasks", taskId, "bytes", path] as const,
+  },
   projects: {
     executionReadiness: (
       projectId: string | null,
@@ -1042,8 +1071,14 @@ export const qk = {
     // Keyed on the query and the page: the list is a request now, so each page
     // of each query is its own resource rather than a filter over one blob.
     lists: () => ["mcp-servers", "list"] as const,
-    listPage: (query: string, category: string, auth: string, page: number, state = "all") =>
-      ["mcp-servers", "list", query, category, auth, page, state] as const,
+    listPage: (
+      query: string,
+      category: string,
+      auth: string,
+      skip: number,
+      limit: number,
+      state = "all",
+    ) => ["mcp-servers", "list", query, category, auth, skip, limit, state] as const,
     // One server by its key, curated or mirrored - what a chat's connection card shows.
     entries: () => ["mcp-servers", "entry"] as const,
     entry: (key: string) => ["mcp-servers", "entry", key] as const,

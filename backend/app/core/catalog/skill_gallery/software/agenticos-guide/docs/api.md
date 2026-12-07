@@ -515,6 +515,26 @@ The contract comes from the current published version, or from the draft for
 `"mode": "test"`. It applies equally over WebSocket and MCP and when another
 workflow calls it.
 
+A trigger's **file** and **files** fields take files uploaded with the start.
+`POST /api/v1/workflow-runs/with-files` is multipart: `start` is the JSON body above,
+as a string, and each `files` part has a `fields` part naming its field, in the same
+order.
+
+A `file` field takes one, a `files` field up to 20. Each file is a document,
+spreadsheet, text or image of up to `MAX_UPLOAD_SIZE_MB`, together at most
+`WORKFLOW_RUN_MAX_FILE_BYTES` (`413 FILE_QUOTA_EXCEEDED`), and becomes one of the
+run's own files, removed with them by run retention. A file for a field that takes
+none, or one too many, answers `422 WORKFLOW_RUN_INPUT_INVALID`; a reference written
+into `input` for a file field is refused with `file_not_supplied`.
+
+```bash
+curl -X POST "$BASE/api/v1/workflow-runs/with-files" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Organization-Id: $ORG_ID" \
+  -F "start={\"workflow_id\": \"$WORKFLOW_ID\", \"input\": {\"brief\": \"Quote it\"}}" \
+  -F "fields=contract" -F "files=@contract.pdf"
+```
+
 `deadline_seconds` (up to thirty days) sets
 a deadline that is checked each time a node is about to be dispatched: the
 first node due after it passes fails the run with `DEADLINE_EXCEEDED`, while a

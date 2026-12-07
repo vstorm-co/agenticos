@@ -55,8 +55,8 @@ function done<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-function open(indexedDB: IDBFactory): Promise<IDBDatabase> {
-  const request = indexedDB.open(DATABASE, 1);
+function open(indexedDB: IDBFactory, name: string): Promise<IDBDatabase> {
+  const request = indexedDB.open(name, 1);
   request.onupgradeneeded = () => {
     request.result.createObjectStore(META);
     request.result.createObjectStore(SEALED);
@@ -69,14 +69,21 @@ function open(indexedDB: IDBFactory): Promise<IDBDatabase> {
   });
 }
 
-function remove(indexedDB: IDBFactory): Promise<void> {
+function remove(indexedDB: IDBFactory, name: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.deleteDatabase(DATABASE);
+    const request = indexedDB.deleteDatabase(name);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
     // Another tab still holds it open; the deletion completes when that tab
     // lets go, and nothing can open it in between.
     request.onblocked = () => resolve();
+  });
+}
+
+function committed(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error);
   });
 }
 
@@ -103,27 +110,37 @@ export class SealedStore<Records extends object> {
   static async open<Records extends object>(
     owner: string,
     apis: DeviceApis = browserApis(),
+    name = DATABASE,
   ): Promise<SealedStore<Records>> {
-    let db = await open(apis.indexedDB);
+    let db = await open(apis.indexedDB, name);
     const seal = await done<Seal | undefined>(db.transaction(META).objectStore(META).get("seal"));
     if (seal && seal.owner === owner && seal.schema === SCHEMA) {
       return new SealedStore(db, seal.key, apis.subtle);
     }
     if (seal) {
       db.close();
-      await remove(apis.indexedDB);
-      db = await open(apis.indexedDB);
+      await remove(apis.indexedDB, name);
+      db = await open(apis.indexedDB, name);
     }
     const key = await apis.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
       "encrypt",
       "decrypt",
     ]);
-    await done(
-      db
-        .transaction(META, "readwrite")
+    try {
+      const transaction = db.transaction(META, "readwrite");
+      const add = transaction
         .objectStore(META)
-        .put({ owner, schema: SCHEMA, key } satisfies Seal, "seal"),
-    );
+        .add({ owner, schema: SCHEMA, key } satisfies Seal, "seal");
+      await Promise.all([done(add), committed(transaction)]);
+    } catch (error) {
+      db.close();
+      // Another tab may have created the key while this tab generated its own.
+      // Reopen with the committed key so both tabs can read what they save.
+      if (error instanceof DOMException && error.name === "ConstraintError") {
+        return SealedStore.open<Records>(owner, apis, name);
+      }
+      throw error;
+    }
     return new SealedStore(db, key, apis.subtle);
   }
 
@@ -131,12 +148,11 @@ export class SealedStore<Records extends object> {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const plain = new TextEncoder().encode(JSON.stringify(value));
     const data = await this.subtle.encrypt({ name: "AES-GCM", iv }, this.key, plain);
-    await done(
-      this.db
-        .transaction(SEALED, "readwrite")
-        .objectStore(SEALED)
-        .put({ iv, data, savedAt: Date.now() } satisfies SealedRecord, name),
-    );
+    const transaction = this.db.transaction(SEALED, "readwrite");
+    transaction
+      .objectStore(SEALED)
+      .put({ iv, data, savedAt: Date.now() } satisfies SealedRecord, name);
+    await committed(transaction);
   }
 
   /** The record, or null when there is none or it is older than `maxAgeMs`. */
@@ -152,18 +168,53 @@ export class SealedStore<Records extends object> {
       await this.delete(name);
       return null;
     }
+    return this.decrypt<Records[K]>(record);
+  }
+
+  /** Remove and return one record in a single transaction, even across tabs. */
+  async take<K extends keyof Records & string>(
+    name: K,
+    maxAgeMs: number,
+  ): Promise<Kept<Records[K]> | null> {
+    const transaction = this.db.transaction(SEALED, "readwrite");
+    const store = transaction.objectStore(SEALED);
+    const pending = done<SealedRecord | undefined>(store.get(name));
+    store.delete(name);
+    const [record] = await Promise.all([pending, committed(transaction)]);
+    return record && Date.now() - record.savedAt < maxAgeMs
+      ? this.decrypt<Records[K]>(record)
+      : null;
+  }
+
+  /** Clean up records whose tabs closed without consuming them. */
+  async prune(maxAgeMs: number): Promise<void> {
+    const cutoff = Date.now() - maxAgeMs;
+    const transaction = this.db.transaction(SEALED, "readwrite");
+    const scan = transaction.objectStore(SEALED).openCursor();
+    scan.onsuccess = () => {
+      const entry = scan.result;
+      if (!entry) return;
+      if ((entry.value as SealedRecord).savedAt <= cutoff) entry.delete();
+      entry.continue();
+    };
+    await committed(transaction);
+  }
+
+  private async decrypt<T>(record: SealedRecord): Promise<Kept<T>> {
     const plain = await this.subtle.decrypt(
       { name: "AES-GCM", iv: record.iv },
       this.key,
       record.data,
     );
     // See the class: only `put` writes, typed by the same map.
-    const value = JSON.parse(new TextDecoder().decode(plain)) as Records[K];
+    const value = JSON.parse(new TextDecoder().decode(plain)) as T;
     return { value, savedAt: new Date(record.savedAt) };
   }
 
   async delete(name: keyof Records & string): Promise<void> {
-    await done(this.db.transaction(SEALED, "readwrite").objectStore(SEALED).delete(name));
+    const transaction = this.db.transaction(SEALED, "readwrite");
+    transaction.objectStore(SEALED).delete(name);
+    await committed(transaction);
   }
 
   /** The names of the records kept under `prefix`. */
@@ -179,5 +230,5 @@ export class SealedStore<Records extends object> {
 
 /** Delete everything kept, key and all. */
 export function wipeSealedStore(apis: DeviceApis = browserApis()): Promise<void> {
-  return remove(apis.indexedDB);
+  return remove(apis.indexedDB, DATABASE);
 }

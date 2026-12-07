@@ -169,7 +169,8 @@ describe("RunButton", () => {
     fireEvent.change(screen.getByLabelText("email"), { target: { value: "ada@example.com" } });
     await userEvent.click(screen.getByRole("button", { name: "Start a run" }));
     expect(mutate).toHaveBeenCalledWith(
-      { workflow_id: "wf", mode: "test", input: { email: "ada@example.com" } },
+      // No file field, so no file goes with it.
+      { workflow_id: "wf", mode: "test", input: { email: "ada@example.com" }, files: {} },
       expect.anything(),
     );
   });

@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "a1cbd89eb487"
+source_sha: "abc23bedee41"
 ---
 
 # Projekte { #projects }
@@ -254,8 +254,9 @@ geschrieben wird.
 Ein Projekt öffnet sich auf **Dateien**. Dateien lassen sich auch irgendwo auf
 dem Tab ablegen, und jede zeigt beim Hochladen ihren Fortschritt; ein leeres
 Projekt ist ein Ort, die ersten abzulegen. **Chats** ist eine Tabelle der Chats
-des Projekts, und **Apps** die Apps, die ein Run in einem davon veröffentlicht
-hat - die, die der Leser öffnen darf. **Anweisungen** werden in Markdown mit
+des Projekts, **Apps** die Apps, die ein Run in einem davon veröffentlicht
+hat - die, die der Leser öffnen darf -, und [**Workflow runs**](#workflow-runs)
+die Arbeit, die über eine App für dieses Projekt getan wurde. **Anweisungen** werden in Markdown mit
 Quelltext und Vorschau bearbeitet, wie die eines Agents im Agent Builder, über
 Name, Beschreibung und Standard-Agent des Projekts.
 
@@ -265,6 +266,30 @@ Die Desktop-Konsole leitet Datei-Drags an dieselben Ziele wie die Web-App weiter
 Drop auf eine Datei verwendet deren Ordner; freie Flächen beider Bereiche verwenden
 das Projektverzeichnis. Blobby und das Dock behalten ihre eigene Übergabe an den
 Chat.
+
+## Workflow runs { #workflow-runs }
+
+Arbeit, die über eine App in einer Aufgabe dieses Projekts getan wurde - einer
+[App-Aufgabe](artifacts.md#app-tasks) -, steht unter **Workflow runs**, die neueste
+Aktivität zuerst, mit der App, der Person, die die Aufgabe begonnen hat, und ihrem
+Status. Eingrenzen lässt sich nach Status, nach Workflow und nach den Tagen, an denen
+die Aufgabe aktiv war.
+
+Öffnen Sie eine Aufgabe, um jeden ihrer Runs zu sehen, mit Workflow, Status, wer ihn
+wann gestartet hat, einer Wiederholung als solcher markiert und der ersten Zeile eines
+Fehlers.
+
+Ein Run, dessen Ergebnisse nicht gespeichert werden konnten, sagt warum, und
+**Save again** speichert sie als die Person, die es drückt, wenn sie das Projekt nutzen
+darf. Darunter stehen die Dateien, die sie bekam, wie viele Antworten die Seite
+gespeichert hat, und was die Runs geliefert haben, jeweils als eigene Datei des Projekts
+geöffnet. **Open in** führt zurück zur App mit der offenen Aufgabe. Ihr Ersteller oder
+wer das Projekt bearbeiten darf, kann sie löschen: Verlauf und Antworten verschwinden,
+die Dateien im Projektordner bleiben.
+
+Nur Aufgaben dieses Projekts werden aufgeführt: nie die persönliche Aufgabe eines
+Mitglieds und nie Arbeit für ein anderes Projekt, die dieselbe App oder denselben
+Workflow nutzte. Wer das Projekt ansehen darf, liest den Tab.
 
 ## Graphansicht { #graph-view }
 

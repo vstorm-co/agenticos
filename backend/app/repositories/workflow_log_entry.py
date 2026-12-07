@@ -14,6 +14,7 @@ from app.db.models.workflow_log_entry import WorkflowLogEntry
 from app.db.models.workflow_run import WorkflowRun
 from app.repositories import workflow as workflow_repo
 from app.repositories._search import contains_ci
+from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.workflow_log_entry import LogFilters
 
 
@@ -88,6 +89,15 @@ def _public_runs_only() -> ColumnElement[bool]:
     )
 
 
+def _readable_runs_only(task_reader: TaskWorkReader) -> ColumnElement[bool]:
+    """No line of an App task's run `task_reader` may not read: the runs list's rule."""
+    return ~(
+        select(WorkflowRun.id)
+        .where(WorkflowRun.id == WorkflowLogEntry.run_id, ~task_reader.readable())
+        .exists()
+    )
+
+
 def _scope(
     organization_id: UUID, workflow_id: UUID, filters: LogFilters, *, public_only: bool = False
 ) -> list[ColumnElement[bool]]:
@@ -121,12 +131,16 @@ async def list_for_workflow(
     organization_id: UUID,
     workflow_id: UUID,
     filters: LogFilters,
+    task_reader: TaskWorkReader,
     public_only: bool = False,
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[WorkflowLogEntry], int]:
-    """One workflow's entries, newest first, narrowed by `filters`."""
+    """One workflow's entries, newest first, narrowed by `filters`, leaving out the lines
+    of App task runs `task_reader` may not read."""
     where = _scope(organization_id, workflow_id, filters, public_only=public_only)
+    if not task_reader.every:
+        where.append(_readable_runs_only(task_reader))
     total = await db.scalar(select(func.count()).select_from(WorkflowLogEntry).where(*where)) or 0
     result = await db.execute(
         select(WorkflowLogEntry)
@@ -214,15 +228,19 @@ async def list_recent(
     organization_id: UUID,
     visible_to_user_id: UUID | None,
     shared_workflow_ids: list[UUID] | None,
+    task_reader: TaskWorkReader,
     public_only: bool = False,
     skip: int = 0,
     limit: int = 50,
 ) -> list[tuple[WorkflowLogEntry, str]]:
-    """The newest real-run entries across the visible workflows, each with its workflow's name.
+    """The newest real-run entries across the visible workflows, each with its workflow's name,
+    leaving out the lines of App task runs `task_reader` may not read.
 
     No total: counting every entry of a busy organization is the cost a card of the newest
     few never needs."""
     where = _recent_scope(organization_id, visible_to_user_id, shared_workflow_ids, public_only)
+    if not task_reader.every:
+        where.append(_readable_runs_only(task_reader))
     result = await db.execute(
         select(WorkflowLogEntry, Workflow.name)
         .join(Workflow, Workflow.id == WorkflowLogEntry.workflow_id)

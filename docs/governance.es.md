@@ -1,5 +1,5 @@
 ---
-source_sha: "6bb06e5e46e2"
+source_sha: "6e4f84862b63"
 ---
 
 # Governance { #governance }
@@ -2778,7 +2778,7 @@ Una rutina que [confía en su agent](#routine-access) sigue en cambio las fuente
 
 Cada ejecución admitida conserva su propia instantánea de fuentes y cuentas. Una ejecución aparcada no puede tomar una cuenta, autorización o revisión posterior. La titularidad, revocación y listas de herramientas permitidas se comprueban de nuevo antes de las llamadas. Las herramientas opcionales ausentes se comunican, no se tratan como trabajo completado.
 
-La migración `0414_routine_access_review.py` convierte cada rutina existente en su sitio, de modo que ninguna gana autoridad y ninguna se detiene. Una rutina que ejecutaba sus herramientas como permite el agent (**Run eligible tools automatically**, o ninguna opción de aprobación con **Follow agent**) sigue haciéndolo, delegados incluidos, sin la comprobación de permisos, hasta que su creador vuelva a guardar la revisión; desde entonces se aplican las reglas anteriores. Su diálogo lo indica y muestra los ajustes que aplicará el guardado.
+La migración `0416_routine_access_review.py` convierte cada rutina existente en su sitio, de modo que ninguna gana autoridad y ninguna se detiene. Una rutina que ejecutaba sus herramientas como permite el agent (**Run eligible tools automatically**, o ninguna opción de aprobación con **Follow agent**) sigue haciéndolo, delegados incluidos, sin la comprobación de permisos, hasta que su creador vuelva a guardar la revisión; desde entonces se aplican las reglas anteriores. Su diálogo lo indica y muestra los ajustes que aplicará el guardado.
 
 Los consentimientos por herramienta vinculados a la versión revisada pasan a **Ask first**, porque la migración no puede verificar las huellas para las que se dieron; el creador vuelve a revisarlos para que esas herramientas se ejecuten sin preguntar. **Ask before actions** no conserva ninguno. Los runs aparcados se convierten para que puedan reanudarse.
 
@@ -2834,6 +2834,9 @@ Las herramientas MCP de Inbox sirven a sesiones iniciadas y credenciales de
 confianza de un chat privado; estas últimas solo acceden a casos de ese chat.
 Las claves API ordinarias, ejecuciones desatendidas e identidades de respaldo del
 publicador no pueden leer ni resolver casos privados de Inbox.
+
+
+Las conexiones incorporadas de Google, Microsoft, Slack e IMAP también funcionan aquí. [Integraciones incorporadas](integrations.md) explica configuración, selección de cuenta, capabilities, operaciones workflow, sincronización de conocimiento y cursores persistentes.
 
 ## Grupos de aprobación { #approval-groups }
 

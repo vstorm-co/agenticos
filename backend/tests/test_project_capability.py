@@ -100,3 +100,42 @@ def test_registry_declares_every_tool_and_write_policy_and_requires_scopes(
         granted_scopes=frozenset({"projects:read", "projects:write"}),
         resources={},
     )
+
+
+async def test_a_project_file_is_presented_through_a_port_that_can_present(
+    port: SimpleNamespace,
+) -> None:
+    port.present = AsyncMock(return_value="card")
+    answer = await project_tools(port).tools["present_project_file"].function("out/a.xlsx")
+    assert answer == "card"
+    port.present.assert_awaited_once_with("out/a.xlsx", project=True)
+
+
+@pytest.mark.parametrize("location,project", [("workspace", False), ("project", True)])
+async def test_present_file_names_where_the_file_is_kept(location: str, project: bool) -> None:
+    from app.agents.capabilities.sandbox._present import present_tools
+
+    presenter = SimpleNamespace(present=AsyncMock(return_value="card"))
+    answer = await present_tools(presenter).tools["present_file"].function("a.pdf", location)
+    assert answer == "card"
+    presenter.present.assert_awaited_once_with("a.pdf", project=project)
+
+
+@pytest.mark.parametrize(
+    "error,message",
+    [
+        (FileNotFoundError("/srv/x"), "No file exists"),
+        (NotADirectoryError("/srv/x"), "No file exists"),
+        (PermissionError("Denied"), "Denied"),
+        (WorkspaceUnavailableError("Not retained"), "Not retained"),
+    ],
+)
+async def test_presenting_refusals_are_sentences_without_the_provider_path(
+    error: Exception, message: str
+) -> None:
+    from app.agents.capabilities.sandbox._present import presented
+
+    presenter = SimpleNamespace(present=AsyncMock(side_effect=error))
+    answer = await presented(presenter, "a.pdf", project=False)
+    assert message in answer
+    assert "/srv/x" not in answer
