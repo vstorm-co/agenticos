@@ -1,5 +1,5 @@
 ---
-source_sha: "b4a0c97a0554"
+source_sha: "2633b51d2079"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2314,9 +2314,12 @@ publicación, la exportación a YAML y el modelo de permisos.
 | `max_fanout` | 3 | 1–10 |
 | `max_result_chars` | 2000 | 200–20000 |
 | `allow_any_agent` | false | Usar otros agentes accesibles |
+| `delegate_without_asking` | false | Delegar trabajo rutinario sin preguntar |
 | `share_with_delegates` | ninguna | ids de capability a las que este agent está vinculado, salvo `subagents` |
 
-`allow_any_agent` resuelve opcionalmente otros agentes publicados de esta organización que la persona puede ejecutar, al inicio de cada ejecución interactiva, con nombres `agent-<slug>`. Conserva las fijaciones explícitas, excluye ancestros y respeta permisos use y límites de claves API. No amplía ejecuciones anónimas ni desatendidas. Está desactivado por defecto; los catálogos grandes aumentan preparación y contexto.
+`allow_any_agent` resuelve opcionalmente otros agentes publicados de esta organización que la persona puede ejecutar, al inicio de cada ejecución, con nombres `agent-<slug>`. Conserva las fijaciones explícitas, excluye ancestros y respeta permisos use y límites de claves API. La ejecución de una rutina o vigilancia ofrece los agentes que su autor puede ejecutar ahora; su acceso se comprueba de nuevo en cada delegación y cada ejecución delegada queda registrada bajo la ejecución de la rutina. Las ejecuciones anónimas y en nombre del publicador no reciben catálogo. Está desactivado por defecto; los catálogos grandes aumentan preparación y contexto.
+
+`delegate_without_asking` permite al agente pasar trabajo rutinario a un delegado adecuado sin preguntar antes a la persona; su respuesta dice quién hizo qué. Las decisiones que corresponden a la persona siguen volviendo a ella, y una acción que necesita aprobación sigue esperándola. El agente AgenticOS integrado viene con esta opción activada, lo que lo convierte en un jefe de gabinete; desactívala en su tarjeta de Delegación para que pregunte antes de cada traspaso.
 
 **El modo es decisión del autor, no del modelo.**
 

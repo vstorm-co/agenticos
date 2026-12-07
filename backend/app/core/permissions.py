@@ -649,6 +649,20 @@ class AuthContext:
         return cls(user_id=None, organization_id=organization_id, role=_NO_ROLE)
 
     @property
+    def runs_for_member(self) -> bool:
+        """Whether `user_id` is a member whose own current authority this run carries.
+
+        A person at the keyboard, and the author of a fired routine or watch: an
+        unattended run is admitted under its creator's membership, checked again
+        at every tool (`app.services.routine_authority`), even when it may not
+        act *as* them. Not a publisher standing in for a visitor nobody can name,
+        whose `user_id` lends authority nobody chose to lend to this asker.
+        """
+        return self.user_id is not None and (
+            not self.subject_is_publisher_fallback or self.routine_id is not None
+        )
+
+    @property
     def acts_in_person(self) -> bool:
         """Whether this caller is the person themselves, deciding for themselves.
 

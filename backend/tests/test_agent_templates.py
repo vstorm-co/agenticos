@@ -645,10 +645,23 @@ def test_a_missing_container_disables_the_desktop_without_losing_other_tools(mon
     assert "runtime" not in common["sandbox"]["config"]
 
 
-def test_agenticos_delegates_only_at_the_users_explicit_request() -> None:
+def test_agenticos_delegates_routine_work_unasked_only_where_its_card_allows() -> None:
+    """Chief of staff: routine work goes to specialists, decisions stay the person's.
+
+    The permission is the Delegation card's `delegate_without_asking`, so turning
+    it off on an organization's copy brings back the ask-first rule.
+    """
     template = agent_templates.get("general/agenticos")
     assert template is not None
-    assert "Use subagents only when the user explicitly asks" in template.instructions
+    delegation = next(
+        binding
+        for binding in template.capabilities
+        if isinstance(binding, dict) and binding.get("id") == "subagents"
+    )
+    assert delegation["config"]["delegate_without_asking"] is True
+    assert "When your Delegation section lets you delegate without asking" in template.instructions
+    assert "Ask the person only for a decision that is theirs" in template.instructions
+    assert "use subagents only when the user explicitly asks" in template.instructions
     assert "research or review alone is not a request for subagents" in template.instructions
 
 

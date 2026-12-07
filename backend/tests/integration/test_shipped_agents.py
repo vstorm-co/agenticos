@@ -545,6 +545,11 @@ async def test_other_agent_catalog_obeys_use_grants_tenant_and_lifecycle(db: Asy
         == []
     )
     assert await service.accessible_delegates(replace(ctx, user_id=None), exclude=frozenset()) == []
+    # A routine's fire runs under its author: their agents, checked the same way.
+    routine = replace(ctx, subject_is_publisher_fallback=True, routine_id=uuid4())
+    assert [
+        ref.agent_id for ref in await service.accessible_delegates(routine, exclude=frozenset())
+    ] == [rows[0].id]
 
 
 async def test_new_console_agent_gets_common_work_tools_without_agenticos_only_access(

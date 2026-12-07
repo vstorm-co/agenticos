@@ -1643,8 +1643,13 @@ class AgentRegistryService:
     async def accessible_delegates(
         self, ctx: AuthContext, *, exclude: frozenset[UUID]
     ) -> list[SubagentRef]:
-        """Current published pins for a caller-opted-in interactive delegation catalog."""
-        if ctx.user_id is None or ctx.subject_is_publisher_fallback:
+        """Current published pins for a caller-opted-in delegation catalog.
+
+        A person's own agents to run, or a routine author's: a fired routine
+        offers what its creator may run now, and nothing for a publisher
+        standing in for a visitor.
+        """
+        if not ctx.runs_for_member:
             return []
         grants = await visible_resource_ids(self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_RUN)
         cursor: UUID | None = None
