@@ -60,6 +60,7 @@ from app.services.channels.base import (
     thread_key,
 )
 from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
+from app.services.channels.i18n import DEFAULT_LOCALE, phrase
 from app.services.channels.teams_auth import TeamsAuth, TeamsCredentials, is_connector_url
 from app.services.transcription import MAX_BYTES as TRANSCRIPTION_MAX_BYTES
 
@@ -265,7 +266,7 @@ def _card(text: str, choices: list[ChannelChoice]) -> dict[str, Any]:
     }
 
 
-def _feedback_card(run_id: str) -> dict[str, Any]:
+def _feedback_card(run_id: str, locale: str) -> dict[str, Any]:
     """Thumbs-up and thumbs-down for the answer a run gave (#2084).
 
     A card of its own under the answer rather than one on it: replacing an
@@ -279,7 +280,7 @@ def _feedback_card(run_id: str) -> dict[str, Any]:
         "body": [
             {
                 "type": "TextBlock",
-                "text": "Was this answer helpful? A linked AgenticOS account is required to rate.",
+                "text": phrase("feedback.question", locale),
                 "wrap": True,
                 "isSubtle": True,
                 "size": "Small",
@@ -288,37 +289,45 @@ def _feedback_card(run_id: str) -> dict[str, Any]:
         "actions": [
             {
                 "type": "Action.Execute",
-                "title": title,
+                "title": f"{thumb} {phrase(key, locale)}",
                 "verb": PRESS_VERB,
                 "data": {PRESS_VERB: feedback_value(run_id, helpful=helpful)},
             }
-            for title, helpful in (("👍 Helpful", True), ("👎 Not helpful", False))
+            for thumb, key, helpful in (
+                ("👍", "feedback.helpful", True),
+                ("👎", "feedback.not_helpful", False),
+            )
         ],
     }
 
 
-def _comment_card(run_id: str) -> dict[str, Any]:
+def _comment_card(run_id: str, locale: str) -> dict[str, Any]:
     """Ask what was wrong with an answer, in the card that was just rated down."""
     return {
         "type": "AdaptiveCard",
         "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
         "version": "1.5",
         "body": [
-            {"type": "TextBlock", "text": "What was wrong?", "wrap": True, "weight": "Bolder"},
+            {
+                "type": "TextBlock",
+                "text": phrase("feedback.what_was_wrong", locale),
+                "wrap": True,
+                "weight": "Bolder",
+            },
             {
                 "type": "Input.Text",
                 "id": COMMENT_INPUT,
                 "isMultiline": True,
                 "maxLength": COMMENT_MAX_CHARS,
-                "placeholder": "Tell the agent's builders",
+                "placeholder": phrase("feedback.tell_builders", locale),
                 "isRequired": True,
-                "errorMessage": "Say what was wrong, or leave the card as it is.",
+                "errorMessage": phrase("feedback.comment_required", locale),
             },
         ],
         "actions": [
             {
                 "type": "Action.Execute",
-                "title": "Send",
+                "title": phrase("feedback.send", locale),
                 "verb": PRESS_VERB,
                 "data": {PRESS_VERB: f"{FEEDBACK_COMMENT_PREFIX}{run_id}"},
             }
@@ -641,7 +650,9 @@ class TeamsAdapter(ChannelAdapter):
             msg.platform_chat_id,
             {
                 "type": "message",
-                "attachments": [{"contentType": ADAPTIVE_CARD, "content": _feedback_card(run_id)}],
+                "attachments": [
+                    {"contentType": ADAPTIVE_CARD, "content": _feedback_card(run_id, msg.locale)}
+                ],
             },
         )
 
@@ -657,7 +668,7 @@ class TeamsAdapter(ChannelAdapter):
                 bot_token,
                 press.platform_chat_id,
                 press.message_id,
-                "👍 Thanks for rating this answer.",
+                f"👍 {phrase('feedback.thanks', press.locale)}",
             )
 
     async def ask_feedback_comment(
@@ -668,7 +679,9 @@ class TeamsAdapter(ChannelAdapter):
             return
         activity = {
             "type": "message",
-            "attachments": [{"contentType": ADAPTIVE_CARD, "content": _comment_card(run_id)}],
+            "attachments": [
+                {"contentType": ADAPTIVE_CARD, "content": _comment_card(run_id, press.locale)}
+            ],
         }
         credentials = TeamsCredentials.decode(bot_token)
         if press.message_id:
@@ -679,13 +692,19 @@ class TeamsAdapter(ChannelAdapter):
             await self._post_activity(credentials, press.platform_chat_id, activity)
 
     async def settle_feedback_comment(
-        self, bot_token: str, platform_chat_id: str, message_id: str | None, *, saved: bool
+        self,
+        bot_token: str,
+        platform_chat_id: str,
+        message_id: str | None,
+        *,
+        saved: bool,
+        locale: str = DEFAULT_LOCALE,
     ) -> None:
         """Replace the "what was wrong?" card with whether the comment was kept."""
         text = (
-            "👎 Thanks - that goes to the agent's builders."
+            f"👎 {phrase('feedback.comment_kept', locale)}"
             if saved
-            else "Your comment was not saved. A current thumbs-down is required."
+            else phrase("feedback.comment_not_saved", locale)
         )
         await self._settle_card(bot_token, platform_chat_id, message_id, text)
 
@@ -874,7 +893,9 @@ class TeamsAdapter(ChannelAdapter):
         response.raise_for_status()
         return True
 
-    async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
+    async def download_attachment(
+        self, bot_token: str, attachment: IncomingAttachment, *, max_bytes: int | None = None
+    ) -> bytes:
         """Fetch a file somebody sent.
 
         A file in a personal chat arrives with a pre-authorised download URL; a

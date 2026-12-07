@@ -10,6 +10,7 @@ import io
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -708,6 +709,24 @@ class TestRatingAnAnswer:
         assert (box["type"], box["id"], box["isRequired"]) == ("Input.Text", "comment", True)
         (send,) = card["actions"]
         assert send["data"] == {"aos": f"aosfbc:{self.RUN}"}
+
+    async def test_a_french_speaker_rates_in_french(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = f"{conversation_key(CHANNEL)}:1700000000001"
+        message = OutgoingMessage(platform_chat_id=chat, text="la réponse", locale="fr")
+        await adapter.offer_feedback(TOKEN, message, "answer-1", self.RUN, bot_id="bot-1")
+        await adapter.ask_feedback_comment(
+            TOKEN, replace(self._press(), locale="fr"), self.RUN, bot_id="bot-1"
+        )
+
+        offered, asked = connector.posts()
+        rating = connector.body(offered)["attachments"][0]["content"]
+        assert rating["body"][0]["text"].startswith("Cette réponse vous a-t-elle aidé ?")
+        assert [action["title"] for action in rating["actions"]] == ["👍 Utile", "👎 Pas utile"]
+        comment = connector.body(asked)["attachments"][0]["content"]
+        assert comment["body"][0]["text"] == "Quel était le problème ?"
+        assert comment["actions"][0]["title"] == "Envoyer"
 
     async def test_with_no_card_to_turn_the_box_is_posted(
         self, adapter: TeamsAdapter, connector: _Connector

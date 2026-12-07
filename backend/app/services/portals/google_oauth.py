@@ -152,13 +152,7 @@ async def exchange_code(
     )
 
 
-async def account_email(access_token: str) -> str | None:
-    """The address of the account a token was granted on, or `None` if Google will not say.
-
-    It is the account's label: a person with two Google accounts tells them apart
-    by it, and a re-consent on the same address replaces the grant rather than
-    adding a second.
-    """
+async def _account_profile(access_token: str) -> dict[str, object] | None:
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             response = await client.get(
@@ -174,13 +168,27 @@ async def account_email(access_token: str) -> str | None:
         payload = response.json()
     except ValueError:
         return None
-    email = payload.get("email") if isinstance(payload, dict) else None
+    return payload if isinstance(payload, dict) else None
+
+
+async def account_email(access_token: str) -> str | None:
+    """The verified address Google supplies as the account's display label."""
+    payload = await _account_profile(access_token)
+    if payload is None:
+        return None
+    email = payload.get("email")
     return (
         email.lower()
         if isinstance(email, str)
         and "@" in email
         and len(email) <= 254
-        and isinstance(payload, dict)
         and payload.get("email_verified") is True
         else None
     )
+
+
+async def account_subject(access_token: str) -> str | None:
+    """The stable Google Account identifier for this authenticated access token."""
+    payload = await _account_profile(access_token)
+    subject = payload.get("sub") if payload is not None else None
+    return subject if isinstance(subject, str) and subject else None

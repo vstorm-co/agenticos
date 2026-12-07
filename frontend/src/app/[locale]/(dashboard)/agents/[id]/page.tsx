@@ -18,6 +18,7 @@ import { useResourceCreation, mergeResourceChoices } from "@/components/agents/r
 import { use, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useMcpOAuthOutcome } from "@/hooks/use-mcp-oauth-outcome";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import {
   SlidersHorizontal,
@@ -260,6 +261,7 @@ function toolChoice(
 
 export default function AgentPage({ params }: PageProps) {
   const { id } = use(params);
+  useMcpOAuthOutcome();
   return (
     <AgentAccessPage agentId={id}>
       <AgentBuilderPage params={params} />

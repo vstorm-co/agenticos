@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import {
   FIELD_NAME,
+  FILE_FIELD_TYPES,
   INPUT_FIELD_TYPES,
   type InputField,
   type InputFieldType,
@@ -113,7 +114,11 @@ export function InputFieldsForm({ node, disabled, updateNodeConfig }: InputField
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {INPUT_FIELD_TYPES.map((type) => (
+                    {INPUT_FIELD_TYPES.filter(
+                      // A public form has nowhere to keep a file; only an App supplies one.
+                      (type) =>
+                        node.definition_id !== "trigger.form" || !FILE_FIELD_TYPES.includes(type),
+                    ).map((type) => (
                       <SelectItem key={type} value={type}>
                         {t(`types.${type}`)}
                       </SelectItem>

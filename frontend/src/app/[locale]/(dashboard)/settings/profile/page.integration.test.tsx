@@ -8,6 +8,7 @@ import type { User } from "@/types";
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import ProfileSettingsPage from "./page";
 
+vi.mock("@/hooks/use-mcp-oauth-outcome", () => ({ useMcpOAuthOutcome: vi.fn() }));
 vi.mock("@/hooks", () => ({ useAuth: () => ({ user: useAuthStore((state) => state.user) }) }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { patch: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -40,6 +41,12 @@ const USER: User = {
 beforeEach(() => {
   vi.mocked(apiClient.patch).mockReset();
   useAuthStore.setState({ user: USER });
+});
+
+it("keeps personal service accounts out of the profile", () => {
+  render(<ProfileSettingsPage />);
+  expect(screen.queryByText("Your connected accounts")).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Connected accounts" })).toBeVisible();
 });
 
 it("offers saving only when the profile differs from the stored values", async () => {

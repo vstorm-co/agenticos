@@ -35,6 +35,7 @@ const SECURITY_ACTIONS: Record<string, string> = {
   "secret.rotated": "secret_rotated",
   "secret.updated": "secret_updated",
   "secret.deleted": "secret_deleted",
+  "secret.dropbox_revocation_failed": "secret_dropbox_revocation_failed",
   "sandbox_connection.created": "sandbox_connection_created",
   "sandbox_connection.deleted": "sandbox_connection_deleted",
 };
@@ -181,6 +182,12 @@ export function wordedSummary(
         }),
       });
     }
+    case "routine_access_expanded":
+      return t("kind.routineAccessExpanded", {
+        named: named(v("routine_name")),
+        routine: v("routine_name"),
+        sources: v("sources"),
+      });
     case "capability_requested":
       return t("kind.capabilityRequested", {
         requester: v("requester_name"),
