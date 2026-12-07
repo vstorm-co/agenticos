@@ -69,6 +69,7 @@ from app.services.video_generation import (
     VideoFailure,
     VideoProviderError,
     generate_video,
+    prompt_sendable,
 )
 from app.services.video_models import by_provider, price_per_second
 
@@ -253,6 +254,10 @@ def build_video_toolset(
             return steer(ctx, "Video generation has no API key configured.")
         if not prompt.strip():
             return steer(ctx, "`prompt` is empty. Describe the shot to make.")
+        if not prompt_sendable(prompt):
+            return steer(
+                ctx, "`prompt` holds a character that cannot be sent. Write it again in plain text."
+            )
         entry = by_provider(settings.provider)
         model = entry.model(settings.model) if entry is not None else None
         if entry is None or model is None:

@@ -30,6 +30,15 @@ def _unheard(_news: object) -> None:
     """What a caller that asked for no reports is told."""
 
 
+def prompt_sendable(prompt: str) -> bool:
+    """Whether a prompt can be sent: a lone surrogate, which JSON can escape, has no UTF-8 form."""
+    try:
+        prompt.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 async def generate_video(
     provider: VideoProvider,
     *,
@@ -85,6 +94,10 @@ async def generate_video(
         raise ValueError(f"{model} does not start from an image")
     if not prompt.strip():
         raise ValueError("There is no prompt")
+    if not prompt_sendable(prompt):
+        # It fails as the request body is encoded, which would read as a request
+        # that left and be booked as one.
+        raise ValueError("The prompt holds a character UTF-8 cannot carry")
     if not re.fullmatch(r"[\x21-\x7e]+", api_key):
         # No header can carry it - a character outside ASCII, a control or a
         # space pasted at either end - and it fails as the request is built,

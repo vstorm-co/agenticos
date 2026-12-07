@@ -396,6 +396,24 @@ class TestBytePlus:
 
         assert caught.value.failure is VideoFailure.UNAVAILABLE
 
+    async def test_a_length_past_a_floats_range_is_no_length(self):
+        """JSON holds integers of any size; the clip, made and paid for, still arrives."""
+        routes = {
+            ("POST", self.TASKS): _json({"id": "cgt-1"}),
+            ("GET", f"{self.TASKS}/cgt-1"): _json(
+                {
+                    "status": "succeeded",
+                    "content": {"video_url": "https://tos.example/v.mp4"},
+                    "duration": 10**400,
+                }
+            ),
+            ("GET", "/v.mp4"): _bytes(),
+        }
+        with _answering(routes):
+            clip = await _make("byteplus", "dreamina-seedance-2-0-260128", duration=5)
+
+        assert clip.seconds is None
+
 
 class TestXai:
     async def test_a_text_clip_takes_the_ratio_and_an_image_clip_does_not(self):
@@ -1260,8 +1278,16 @@ class TestWhatTheCallerMustRefuseFirst:
             ("xai", "grok-imagine-video-1.5", {"aspect_ratio": "5:4"}),
             ("byteplus", "dreamina-seedance-2-0-260128", {"duration": 16}),
             ("xai", "grok-imagine-video-1.5", {"prompt": "   "}),
+            ("giky", "wan-3-0", {"prompt": "A bike \ud800 in the rain"}),
         ],
-        ids=["unknown model", "resolution", "aspect ratio", "too long", "blank prompt"],
+        ids=[
+            "unknown model",
+            "resolution",
+            "aspect ratio",
+            "too long",
+            "blank prompt",
+            "lone surrogate",
+        ],
     )
     async def test_a_request_the_model_cannot_make_is_refused_before_any_call(
         self, provider, model, overrides

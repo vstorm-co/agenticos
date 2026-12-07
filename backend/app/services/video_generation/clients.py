@@ -741,8 +741,20 @@ async def byteplus_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: f
     duration = task.get("duration")
     return Clip(
         data=await _download(client, call, url, deadline),
-        seconds=float(duration) if isinstance(duration, int | float) else None,
+        seconds=_seconds(duration),
     )
+
+
+def _seconds(value: object) -> float | None:
+    """A clip's length as the provider states it, or None where it states none usable."""
+    if not isinstance(value, int | float):
+        return None
+    try:
+        return float(value)
+    except OverflowError:
+        # JSON holds integers of any size, and one past a float's range would
+        # fail the call after the clip was made and paid for.
+        return None
 
 
 async def xai_videos(client: httpx.AsyncClient, call: VideoCall, deadline: float) -> Clip:
@@ -805,7 +817,7 @@ async def xai_videos(client: httpx.AsyncClient, call: VideoCall, deadline: float
     duration = video.get("duration")
     return Clip(
         data=await _download(client, call, url, deadline),
-        seconds=float(duration) if isinstance(duration, int | float) else None,
+        seconds=_seconds(duration),
     )
 
 
@@ -862,7 +874,7 @@ async def dashscope_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: 
     seconds = _dict(call, task.get("usage")).get("output_video_duration")
     return Clip(
         data=await _download(client, call, url, deadline),
-        seconds=float(seconds) if isinstance(seconds, int | float) else None,
+        seconds=_seconds(seconds),
     )
 
 

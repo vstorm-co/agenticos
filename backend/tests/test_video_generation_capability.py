@@ -975,6 +975,11 @@ class TestRefusingBeforeSubmitting:
         with pytest.raises(ModelRetry, match="empty"):
             await _make(_toolset(), _ctx(uuid4()), "  ")
 
+    async def test_a_prompt_no_request_can_carry(self, generation):
+        with pytest.raises(ModelRetry, match="cannot be sent"):
+            await _make(_toolset(), _ctx(uuid4()), "A bike \ud800 in the rain")
+        assert generation.calls == []
+
     async def test_a_length_of_zero_is_refused_rather_than_read_as_none(self, generation):
         with pytest.raises(ModelRetry, match="must be 4 to 10"):
             await _make(_toolset(), _ctx(uuid4()), seconds=0)
