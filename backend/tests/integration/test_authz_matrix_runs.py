@@ -32,6 +32,7 @@ from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelResponse, ToolCa
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import set_impersonator
 from app.core.exceptions import NotFoundError
 from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import SecretKind
@@ -647,6 +648,15 @@ async def _(w: World) -> Outcome:
 @case("M-RUN-042")
 async def _(w: World) -> Outcome:
     return await _lent_conversation(w, "P-MEMBER", public_origin=True)
+
+
+@case("M-RUN-095")
+async def _(w: World) -> Outcome:
+    set_impersonator(w.users["P-APP-ADMIN-NON-MEMBER"].id)
+    try:
+        return await _lent_conversation(w, "P-MEMBER")
+    finally:
+        set_impersonator(None)
 
 
 async def _task(w: World, principal: str, *, other_agent: bool = False) -> Outcome:

@@ -739,7 +739,7 @@ entries:
       - R-091
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-041]
-    note: 'Only the surface differs from M-RUN-040. The key, routine and creator-fired branches cannot be reached on a web or channel surface (the chat runner builds a member context). The impersonated, publisher-fallback, memory-room and audience branches are reachable in production (a websocket chat under an impersonation token) and no case pins them.'
+    note: 'Only the surface differs from M-RUN-040. The key, routine and creator-fired branches cannot be reached on a web or channel surface (the chat runner builds a member context). The impersonated branch is pinned by M-RUN-095. The publisher-fallback, memory-room and audience branches are reachable in production (a websocket chat under an impersonation token) and no case pins them.'
     filled_by: agent:runs-matrix-filler-2
     status: verified
     verified_by: agent:runs-matrix-verifier
@@ -1740,3 +1740,22 @@ entries:
         shows: A run with a conversation is shown only when ConversationService.readable returns it.
       - ref: backend/app/services/conversation.py:779
         shows: Otherwise only conversations get_conversation opens for the caller are readable.
+  - id: M-RUN-095
+    principal: P-MEMBER
+    resource: web chat of P-MEMBER's, private, on an org-visible agent bound to the platform, prepared while an app admin impersonates P-MEMBER
+    action: is the chat lent as a routine source
+    entry_point: AgentRunnerService.prepare
+    expected: filtered_out
+    source:
+      - R-091
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-095]
+    note: Only the impersonation differs from M-RUN-040, the allowed partner.
+    filled_by: agent:runs-round2-filler
+    status: verified
+    verified_by: agent:runs-round2-verifier-b
+    evidence:
+      - ref: backend/app/services/agent_runner.py:2714
+        shows: An impersonated run gets no routine source.
+      - ref: backend/app/services/agent_runner.py:5051
+        shows: prepare marks the run impersonated whenever an impersonator is bound.

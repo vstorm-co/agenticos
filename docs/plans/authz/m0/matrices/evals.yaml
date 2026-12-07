@@ -8,8 +8,6 @@ meta:
   not_pinned:
     - id: R-409
       reason: Not reachable today. The filter refuses a runs:view scope below ALL, but the role catalog only grants runs:view at ALL or not at all and a key scope never narrows a scope, so the only way below ALL is no runs:view, and every caller (knowledge_sources through ensure_current, and the _knowledge_sources callers after _inputs) refuses a caller without runs:view before the filter runs.
-    - id: R-222
-      reason: REJECTED by verifier, to be settled by the coordinator. Not pinned, but reachable today - an OAuth token or run key (the ASSISTANT routes admit them) issued with runs:view and skills:view but without datasets:view has datasets:view at NONE, below ALL, so the filter applies to a skill session's evidence (problems, changes). Pinning needs a skill session whose analysis report quotes an eval answer.
 
 entries:
   - id: M-EVL-001
@@ -1042,3 +1040,36 @@ entries:
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1351
         shows: With members:view the actors are looked up and named.
+  - id: M-EVL-061
+    principal: P-KEY-OAUTH-SCOPED
+    resource: skill session whose analysis report quotes a chat answer and an eval answer of an org-visible agent; read through an OAuth token holding agents:view, skills:view and runs:view only
+    action: GET /skills/{id}/improvements/{run}/evidence (the quoted examples)
+    entry_point: SkillImprovementService.problems
+    expected: filtered_out
+    source:
+      - R-222
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-061]
+    note: The chat answer is still quoted. The same case reads the evidence through a token that also holds datasets:view as the control that the eval answer exists and is shown to it; M-EVL-062 is the allowed partner.
+    filled_by: agent:evals-round2-filler
+    status: verified
+    verified_by: agent:evals-round2-verifier-b
+    evidence:
+      - ref: backend/app/services/skill_improvement.py:2761
+        shows: Without datasets:view at scope ALL the runs that answered an eval case are dropped from the shown set.
+  - id: M-EVL-062
+    principal: P-KEY-OAUTH-SCOPED
+    resource: the same session, read through an OAuth token that also holds datasets:view
+    action: GET /skills/{id}/improvements/{run}/evidence (the quoted examples)
+    entry_point: SkillImprovementService.problems
+    expected: allowed
+    source:
+      - R-222
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-062]
+    filled_by: agent:evals-round2-filler
+    status: verified
+    verified_by: agent:evals-round2-verifier-b
+    evidence:
+      - ref: backend/app/services/skill_improvement.py:2761
+        shows: With datasets:view at scope ALL the eval answer stays among the shown runs.

@@ -1357,12 +1357,15 @@ entries:
       - R-039
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-078]
-    note: 'Control for M-PLT-065: the route is not public, so a key is refused before the inbox service runs.'
+    note: 'Control for M-PLT-065: the route is not public, so a key is refused before the inbox service runs. The case pins that key gate, which is not a catalogued rule and answers before the service rule cited as source; it is two checks, deps.py:631 before authentication and :641 after, so deleting one leaves the refusal in place. The test asserts the gate''s own message, because the service would refuse a key too.'
     filled_by: agent:platform-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-round2-verifier
     evidence:
       - ref: backend/app/api/deps.py:631
         shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
+      - ref: backend/app/api/deps.py:641
+        shows: The same refusal repeats after the key authenticates, for a key whose surface is not an assistant one.
   - id: M-PLT-079
     principal: P-KEY-NARROW
     resource: organization setup progress, over a key issued by P-ADMIN for org:settings
@@ -1373,9 +1376,12 @@ entries:
       - R-330
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-079]
-    note: 'Control for M-PLT-051: the route is not public, so a key is refused before the onboarding service runs.'
+    note: 'Control for M-PLT-051: the route is not public, so a key is refused before the onboarding service runs. The case pins that key gate, which is not a catalogued rule and answers before the service rule cited as source; it is two checks, deps.py:631 before authentication and :641 after, so deleting one leaves the refusal in place. The test asserts the gate''s own message, because the service would refuse a key too.'
     filled_by: agent:platform-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-round2-verifier
     evidence:
       - ref: backend/app/api/deps.py:631
         shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
+      - ref: backend/app/api/deps.py:641
+        shows: The same refusal repeats after the key authenticates, for a key whose surface is not an assistant one.

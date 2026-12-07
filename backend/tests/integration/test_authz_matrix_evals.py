@@ -1162,15 +1162,8 @@ async def _(w: World) -> Outcome:
 # R-321 ImprovementPipelineService._read: who acted is named only for a reader of the member directory
 
 
-async def _timeline(w: World, scopes: list[Perm]) -> Outcome:
-    """Whether the session timeline names the person who stopped it, read through an OAuth access token.
-
-    The token (the MCP surface, admitted on this assistant route) holds exactly `scopes`
-    of P-BUILDER's permissions, so members:view is the one thing that differs.
-    """
-    session = await _session(w)
-    builder = await w.setup_ctx("P-BUILDER")
-    await ImprovementPipelineService(w.db).cancel(builder, session.agent_id, session.id)
+async def _oauth_token(w: World, scopes: list[Perm]) -> str:
+    """An OAuth access token for P-BUILDER holding exactly `scopes` (the MCP surface)."""
     client = await oauth_repo.create_client(
         w.db, client_id=f"client-{uuid.uuid4().hex[:6]}", info={"client_name": "Claude"}
     )
@@ -1181,7 +1174,7 @@ async def _timeline(w: World, scopes: list[Perm]) -> Outcome:
         organization_id=w.org_a.id,
         scopes=[scope.value for scope in scopes],
     )
-    raw = await ApiKeyService(w.db).issue_for_grant(
+    return await ApiKeyService(w.db).issue_for_grant(
         grant_id=grant.id,
         organization_id=w.org_a.id,
         user_id=w.user("P-BUILDER").id,
@@ -1189,6 +1182,18 @@ async def _timeline(w: World, scopes: list[Perm]) -> Outcome:
         scopes=[scope.value for scope in scopes],
         expires_at=datetime.now(UTC) + timedelta(hours=1),
     )
+
+
+async def _timeline(w: World, scopes: list[Perm]) -> Outcome:
+    """Whether the session timeline names the person who stopped it, read through an OAuth access token.
+
+    The token (the MCP surface, admitted on this assistant route) holds exactly `scopes`
+    of P-BUILDER's permissions, so members:view is the one thing that differs.
+    """
+    session = await _session(w)
+    builder = await w.setup_ctx("P-BUILDER")
+    await ImprovementPipelineService(w.db).cancel(builder, session.agent_id, session.id)
+    raw = await _oauth_token(w, scopes)
 
     async def read() -> object:
         response = await w.present(
@@ -1213,6 +1218,107 @@ async def _(w: World) -> Outcome:
 @case("M-EVL-060")
 async def _(w: World) -> Outcome:
     return await _timeline(w, [*_SESSION_READER, Perm.MEMBERS_VIEW])
+
+
+# R-222 SkillImprovementService._without_eval_answers: eval answers need datasets:view at scope ALL
+
+
+async def _skill_evidence(w: World, scopes: list[Perm]) -> Outcome:
+    """Whether a skill session's evidence quotes an eval answer, read through an OAuth token.
+
+    The session's analysis report quotes two runs of an org-visible agent, one chat answer
+    and one eval answer. The token (admitted on this assistant route) holds exactly `scopes`,
+    so datasets:view is the one thing that differs between the cases.
+    """
+    skill = await _skill(w)
+    assert skill.latest_version_id is not None
+    session = await skill_improvement_repo.create_run(
+        w.db,
+        organization_id=w.org_a.id,
+        skill_id=skill.id,
+        fork_id=None,
+        base_version_id=skill.latest_version_id,
+        created_by_user_id=w.user("P-BUILDER").id,
+        created_by_api_key_id=None,
+        window_days=30,
+        max_iterations=1,
+        estimate_usd=Decimal(1),
+        budget_usd=Decimal(5),
+        seed=None,
+    )
+    agent = await w.agent("P-OWNER", ORG)
+    runs = {}
+    for surface in (RunSurface.WEB, RunSurface.EVAL):
+        runs[surface] = await agent_run_repo.create_run(
+            w.db,
+            organization_id=w.org_a.id,
+            agent_id=agent.id,
+            agent_version_id=None,
+            user_id=w.user("P-OWNER").id,
+            conversation_id=None,
+            surface=surface.value,
+            model_label="gpt-test",
+            started_at=datetime.now(UTC),
+        )
+    request = await authoring_repo.create_request(
+        w.db,
+        organization_id=w.org_a.id,
+        kind="improve",
+        target="skill",
+        agent_id=None,
+        skill_id=skill.id,
+        created_by_user_id=w.user("P-BUILDER").id,
+        estimate_usd=Decimal(0),
+        window_days=30,
+        skill_improvement_run_id=session.id,
+    )
+    request.report = {
+        "problems": [
+            {
+                "cause": "skill",
+                "title": "Refund window",
+                "summary": "The answer misstates the window.",
+                "run_ids": [str(run.id) for run in runs.values()],
+                "evidence": [
+                    {"run_id": str(runs[RunSurface.WEB].id), "quote": "chat answer"},
+                    {"run_id": str(runs[RunSurface.EVAL].id), "quote": "eval answer"},
+                ],
+            }
+        ]
+    }
+    session.analysis_request_id = request.id
+    await w.db.flush()
+    path = f"/skills/{skill.id}/improvements/{session.id}/evidence"
+    token = await _oauth_token(w, scopes)
+    control = await _oauth_token(w, [*_SKILL_EVIDENCE_READER, Perm.DATASETS_VIEW])
+
+    async def quoted(raw: str) -> list[str]:
+        response = await w.present("P-KEY-OAUTH-SCOPED", raw, "GET", path, org=None)
+        assert response.is_success, response.text
+        return [e["quote"] for p in response.json()["problems"] for e in p["examples"]]
+
+    async def read() -> object:
+        assert "eval answer" in await quoted(control), (
+            "the eval answer is not shown to a dataset reader"
+        )
+        shown = await quoted(token)
+        assert "chat answer" in shown, "the chat answer was filtered with the eval answer"
+        return shown if "eval answer" in shown else FILTERED_OUT
+
+    return await outcome(read)
+
+
+_SKILL_EVIDENCE_READER = [Perm.AGENTS_VIEW, Perm.SKILLS_VIEW, Perm.RUNS_VIEW]
+
+
+@case("M-EVL-061")
+async def _(w: World) -> Outcome:
+    return await _skill_evidence(w, _SKILL_EVIDENCE_READER)
+
+
+@case("M-EVL-062")
+async def _(w: World) -> Outcome:
+    return await _skill_evidence(w, [*_SKILL_EVIDENCE_READER, Perm.DATASETS_VIEW])
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

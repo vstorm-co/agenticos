@@ -1429,7 +1429,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-063]
     note: "Refusal partner for M-RTN-061: the same review, the same owner's key, but without personal:consent, so acts_in_person is false. Asked at the service for the reason M-RTN-061 gives. The test asserts the refusal is the source review's own message."
     filled_by: agent:routines-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:routines-matrix-round2-verifier
     evidence:
       - ref: backend/app/services/routine_sources.py:447
         shows: "The source review needs acts_in_person."

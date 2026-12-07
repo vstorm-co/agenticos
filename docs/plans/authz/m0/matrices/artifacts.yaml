@@ -988,11 +988,12 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-046]
     note: 'The listing form of M-ART-038, an edit grant served the latest version.'
     filled_by: agent:artifacts-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/artifact_consent.py:261
+      - ref: backend/app/services/artifact_consent.py:264
         shows: 'served_many: the listing form gives the latest version to the owner and to a page an edit grant reaches.'
-      - ref: backend/app/services/artifact_consent.py:236
+      - ref: backend/app/services/artifact_consent.py:233
         shows: 'served: the owner, an editor or a reader of every table gets the latest version.'
   - id: M-ART-047
     principal: P-VIEWER
@@ -1007,9 +1008,10 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-047]
     note: A Viewer holds no artifacts:edit, so only ownership serves it the latest version.
     filled_by: agent:artifacts-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/artifact_consent.py:236
+      - ref: backend/app/services/artifact_consent.py:233
         shows: 'served: the owner, an editor or a reader of every table gets the latest version.'
   - id: M-ART-048
     principal: P-VIEWER
@@ -1024,9 +1026,10 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-048]
     note: 'The listing form of M-ART-047, ownership alone serving the latest version.'
     filled_by: agent:artifacts-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/artifact_consent.py:261
+      - ref: backend/app/services/artifact_consent.py:267
         shows: 'served_many: the listing form gives the latest version to the owner and to a page an edit grant reaches.'
-      - ref: backend/app/services/artifact_consent.py:236
+      - ref: backend/app/services/artifact_consent.py:233
         shows: 'served: the owner, an editor or a reader of every table gets the latest version.'

@@ -523,12 +523,6 @@ async def _(w: World) -> Outcome:
     return await _claim_shown(w, "P-OPERATOR", approval)
 
 
-@case("M-APPR-048")
-async def _(w: World) -> Outcome:
-    approval = await _parked_share_memory(w, "P-OPERATOR")
-    return await _claim_shown(w, "P-OPERATOR", approval)
-
-
 @case("M-APPR-049")
 async def _(w: World) -> Outcome:
     approval = await _parked_share_memory(w, "P-MEMBER")
@@ -536,11 +530,12 @@ async def _(w: World) -> Outcome:
 
 
 async def _approvals_only_key(w: World) -> AuthContext:
-    """The context of a key P-ADMIN issues for `approvals:decide` alone: it decides, but views no run."""
+    """The context of a key P-ADMIN issues for `approvals:decide` and `agents:view`: it decides and
+    views the agent, but views no run, so only the runs:view scope hides the claim from it."""
     keys = ApiKeyService(w.db)
     created = await keys.create(
         await w.setup_ctx("P-ADMIN"),
-        ApiKeyCreate(name="P-KEY-NARROW", scopes=[Perm.APPROVALS_DECIDE]),
+        ApiKeyCreate(name="P-KEY-NARROW", scopes=[Perm.APPROVALS_DECIDE, Perm.AGENTS_VIEW]),
     )
     w.acted_as.add("P-KEY-NARROW")
     return (await keys.authenticate(created.key)).context

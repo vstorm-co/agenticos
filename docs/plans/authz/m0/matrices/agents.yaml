@@ -4,9 +4,6 @@ meta:
   commit: ec18eab3cf
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
-  not_pinned:
-    - id: R-090
-      reason: "Every refusing condition needs an API-key context and a live impersonation, a non-API surface or a publisher-fallback subject together with a personal MCP key id. A key id is read from the context only on the API surface (AgentRunnerService.prepare passes it only for a fresh run on a key that may_delegate_personal_mcp), and a key's bearer and an impersonation token are different credentials, so no request carries both. The key id otherwise reaches _assemble only on a resume from a parked run's stored terms, and every admitted run then re-checks the key in _personal_mcp_check on a session of its own (get_db_context), which cannot see the matrix's uncommitted key. The admitted side (a key holding mcp:personal_use, an agent with no personal MCP server) has no observable effect, since the delegation is retained only when the assembled agents reach a personal server."
 # Read README.md before adding a case.
 entries:
   - id: M-AGT-001
@@ -1441,3 +1438,39 @@ entries:
         shows: Builder holds skills:edit (and runs:view for _editable), so the create is allowed.
       - ref: backend/app/core/permissions.py:336
         shows: Builder's role holds skills:edit at SHARED.
+  - id: M-AGT-068
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's parked API run, admitted with a delegated personal MCP key
+    action: resume the parked run while an app admin impersonates P-MEMBER
+    entry_point: AgentRunnerService.resume
+    expected: authorization_error
+    source:
+      - R-090
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-068]
+    note: The refusal comes from _assemble before the stored key is looked up, so the case needs no committed key. M-AGT-069 is the partner.
+    filled_by: agent:agents-round2-filler
+    status: verified
+    verified_by: agent:agents-round2-verifier-b
+    evidence:
+      - ref: backend/app/services/agent_runner.py:4980
+        shows: A run carrying a delegated personal MCP key is refused while an impersonation is bound.
+      - ref: backend/app/services/agent_runner.py:8895
+        shows: A resume passes the parked run's stored key id back into assembly.
+  - id: M-AGT-069
+    principal: P-MEMBER
+    resource: the same parked API run
+    action: resume the parked run without an impersonation
+    entry_point: AgentRunnerService.resume
+    expected: allowed
+    source:
+      - R-090
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-069]
+    note: Allowed means the resume does not hit the delegated-personal-MCP refusal; it is stopped before its model call.
+    filled_by: agent:agents-round2-filler
+    status: verified
+    verified_by: agent:agents-round2-verifier-b
+    evidence:
+      - ref: backend/app/services/agent_runner.py:4980
+        shows: With no impersonation, an API run by a person who is not a publisher stand-in passes this check.

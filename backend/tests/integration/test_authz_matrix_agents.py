@@ -21,6 +21,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.audit import current_impersonator, set_impersonator
+from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, Perm
 from app.core.security import verify_token
 from app.db.models.agent import AgentKind
@@ -773,6 +774,70 @@ async def _(w: World) -> Outcome:
 @case("M-AGT-066")
 async def _(w: World) -> Outcome:
     return await _accept_new_skill(w, "P-BUILDER", "P-BUILDER", grant=False)
+
+
+class _StoppedBeforeModel(Exception):
+    """Raised in place of the first step after assembly, so a resume never reaches a model."""
+
+
+_NO_DELEGATED_PERSONAL_MCP = "This run cannot use delegated personal MCP"
+
+
+async def _resume_with_personal_key(w: World, ctx: AuthContext) -> Outcome:
+    """Resume P-MEMBER's parked API run, which was admitted with a delegated personal MCP key.
+
+    The stored key id goes back into `_assemble` as it is; the refusal under test comes
+    before the key is looked up, so no committed key row is needed. A resume that gets
+    past assembly is stopped before its model call, and counts as allowed; any other
+    refusal fails the case.
+    """
+    agent = await w.agent("P-MEMBER", PRIVATE)
+    run = AgentRun(
+        id=uuid4(),
+        organization_id=w.org_a.id,
+        agent_id=agent.id,
+        agent_version_id=agent.current_version_id,
+        user_id=w.users["P-MEMBER"].id,
+        status=RunStatus.AWAITING_APPROVAL.value,
+        surface=RunSurface.API.value,
+        started_at=datetime.now(UTC),
+        paused_state={
+            "messages": [],
+            "tool_call_ids": {},
+            "admitted_as": {"personal_mcp_key_id": str(uuid4()), "acts_for_sender": True},
+        },
+    )
+    w.db.add(run)
+    await w.db.flush()
+
+    async def resume() -> object:
+        with patch.object(
+            AgentRunnerService, "_routine_budget_spent", side_effect=_StoppedBeforeModel
+        ):
+            try:
+                await AgentRunnerService(w.db).resume(ctx, run.id)
+            except AuthorizationError as exc:
+                assert exc.message == _NO_DELEGATED_PERSONAL_MCP, "refused for another reason"
+                raise
+            except _StoppedBeforeModel:
+                return None
+        raise AssertionError("the resume ran past the point where a model is called")
+
+    return await outcome(resume)
+
+
+@case("M-AGT-068")
+async def _(w: World) -> Outcome:
+    ctx = await _impersonated_ctx(w)
+    try:
+        return await _resume_with_personal_key(w, ctx)
+    finally:
+        set_impersonator(None)
+
+
+@case("M-AGT-069")
+async def _(w: World) -> Outcome:
+    return await _resume_with_personal_key(w, await w.ctx("P-MEMBER"))
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

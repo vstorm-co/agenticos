@@ -1074,33 +1074,6 @@ entries:
         shows: _own_run is the run's person with no API key.
       - ref: backend/app/services/approvals.py:411
         shows: as_read_by withholds the private keys only for agents _agents_whose_runs_are_hidden returns.
-  - id: M-APPR-048
-    principal: P-OPERATOR
-    resource: pending share_memory call that always asks, on P-OPERATOR's own run
-    action: read the call's private claim in the approval queue
-    entry_point: ApprovalService.list_approvals
-    expected: allowed
-    source:
-      - R-401
-    pinned_as: current
-    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-048]
-    note: The run's own person is never withheld from, whatever their scope.
-    filled_by: agent:approvals-matrix-filler-2
-    status: draft
-    disagreements:
-      - by: agent:approvals-matrix-verifier
-        field: test
-        note: 'Pins nothing. Removing the _own_run exemption from as_read_by (approvals.py:424) leaves this case and every other case passing: the run''s own person who may list share_memory calls holds approvals:decide, hence runs:view and agents:view at ALL, so they are never withheld from anyway. The exemption matters only for a session with approvals:decide and a narrower runs:view, which no shipped role has, and a key is never the run''s own person (approvals.py:104). Same situation as an R-401 not_pinned entry for the exemption; the case is correct but not a pin.'
-        resolved: false
-    evidence:
-      - ref: backend/app/services/approvals.py:464
-        shows: Below runs:view ALL every agent counts as hidden.
-      - ref: backend/app/services/approvals.py:473
-        shows: At ALL, an agent is still hidden when resolve_access refuses agents:view.
-      - ref: backend/app/services/approvals.py:104
-        shows: _own_run is the run's person with no API key.
-      - ref: backend/app/services/approvals.py:424
-        shows: as_read_by skips the withholding for the run's own person.
   - id: M-APPR-049
     principal: P-OPERATOR
     resource: pending share_memory call that always asks, on P-MEMBER's run of P-MEMBER's private agent
@@ -1134,9 +1107,10 @@ entries:
       - R-401
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-050]
-    note: 'Refusal partner of M-APPR-047: P-ADMIN holds runs:view at ALL, but the key was issued for approvals:decide alone, so the queue lists the call with its claim withheld and content_hidden set.'
+    note: 'Refusal partner of M-APPR-047: P-ADMIN holds runs:view at ALL, but the key was issued for approvals:decide and agents:view, so the queue lists the call with its claim withheld and content_hidden set. agents:view is in the scope so that resolve_access would admit the agent: only the runs:view check at line 464 hides the claim.'
     filled_by: agent:approvals-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-round2-verifier
     evidence:
       - ref: backend/app/services/approvals.py:464
         shows: A context whose runs:view scope is not ALL (the key carries no runs:view) makes every agent count as hidden.
@@ -1154,9 +1128,10 @@ entries:
       - R-401
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-051]
-    note: 'Refusal partner of M-APPR-049: the key holds approvals:decide so may_decide passes, and only hidden_fields refuses the approval.'
+    note: 'Refusal partner of M-APPR-049: the key holds approvals:decide so may_decide passes, and only hidden_fields refuses the approval; with agents:view in its scope, the runs:view check at line 464 is what refuses.'
     filled_by: agent:approvals-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-round2-verifier
     evidence:
       - ref: backend/app/services/approvals.py:574
         shows: An approval of an always-asking call is refused when hidden_fields is not empty.

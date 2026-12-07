@@ -953,20 +953,33 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: MemoryService(w.db).forget_person(ctx, other))
 
 
+async def _refused_as_key(request: Awaitable[httpx.Response]) -> Outcome:
+    """The outcome of a request a key makes to a route outside the public API.
+
+    The key gate in `deps.py` answers it. The refusal message is asserted because the service
+    behind the route would refuse a key too, so the status alone could not tell the two apart.
+    """
+    response = await request
+    assert "API keys are not accepted on this endpoint" in response.text, response.text
+
+    async def answered() -> httpx.Response:
+        return response
+
+    return await outcome(answered)
+
+
 @case("M-PLT-078")
 async def _(w: World) -> Outcome:
     raw, _ = await _narrow_key(w, Perm.AGENTS_VIEW)
-    return await outcome(lambda: w.present(NARROW, raw, "GET", "/notifications", org=None))
+    return await _refused_as_key(w.present(NARROW, raw, "GET", "/notifications", org=None))
 
 
 @case("M-PLT-079")
 async def _(w: World) -> Outcome:
     raw, _ = await _narrow_key(w, Perm.ORG_SETTINGS)
     body = {"completed": True}
-    return await outcome(
-        lambda: w.present(
-            NARROW, raw, "PATCH", "/me/onboarding/scopes/organization", json=body, org=None
-        )
+    return await _refused_as_key(
+        w.present(NARROW, raw, "PATCH", "/me/onboarding/scopes/organization", json=body, org=None)
     )
 
 
