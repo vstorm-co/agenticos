@@ -15112,7 +15112,7 @@
       },
       "timeout_seconds": {
         "title": "Limite de temps",
-        "description": "Combien de temps attendre un clip, en secondes. Un job non terminé à ce moment est annulé là où le provider le permet et comptabilisé à son estimation."
+        "description": "Combien de temps attendre un clip, en secondes. Un job non terminé à ce moment est annulé là où le provider le permet et comptabilisé à son estimation, sauf si le provider confirme l'annulation."
       }
     },
     "follow_ups": {

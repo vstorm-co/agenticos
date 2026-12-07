@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from pathlib import Path
 
 import pytest
 from pydantic_ai import Agent, AgentRunResult, RunContext
@@ -220,6 +221,7 @@ class _Script:
         )
         self.tools.add_function(self.read, name="read", takes_ctx=False)
         self.stamped: list[object] = []
+        self.script_calls: dict[str, list[str]] = {}
         self.tools.add_function(
             self.stamp, name="stamp", takes_ctx=False, metadata={NEEDS_APPROVAL: True}
         )
@@ -315,6 +317,10 @@ class _Script:
         self.saved = {
             key: CodeCheckpoint.model_validate_json(value.model_dump_json())
             for key, value in deps.code_continuations.checkpoints.items()
+        }
+        self.script_calls = {
+            key: [made.call.tool_call_id for made in calls]
+            for key, calls in deps.code_continuations.script_calls.items()
         }
         return result
 
@@ -1132,3 +1138,109 @@ async def test_a_continuation_approved_with_a_typed_argument_receives_it_typed()
     assert (await script.step()).output == "done"
 
     assert script.stamped == [approved]
+
+
+_PARKED_ON_0_76 = Path(__file__).parent / "fixtures" / "code_checkpoint_harness_0_76.json"
+_PARKED_SCRIPT = "data = await read(i=0)\nawait write(i=1)\nlen(data)"
+
+
+async def _parked_state() -> dict[str, object]:
+    """Park `_PARKED_SCRIPT` at its gated write and return the state a run stores.
+
+    The binary `read` settles before the park, so the history holds a bytes
+    result. `_PARKED_ON_0_76` is this, written by Harness 0.76.0 and Monty 1.7.0;
+    regenerate it from a checkout on that lock with:
+
+        uv run python -c "import anyio, json; from tests.test_code_continuation
+        import _parked_state; print(json.dumps(anyio.run(_parked_state), indent=1))"
+    """
+    script = _Script(_PARKED_SCRIPT)
+    assert isinstance((await script.step()).output, DeferredToolRequests)
+    assert script.reads == [0]
+    assert script.script_calls == {"script": ["script__1"]}
+    return {
+        "history": json.loads(ModelMessagesTypeAdapter.dump_json(script.history)),
+        "checkpoints": {
+            key: json.loads(saved.model_dump_json()) for key, saved in script.saved.items()
+        },
+    }
+
+
+def _resume(state: dict[str, object]) -> _Script:
+    script = _Script(_PARKED_SCRIPT)
+    script.history = ModelMessagesTypeAdapter.validate_python(state["history"])
+    checkpoints = state["checkpoints"]
+    assert isinstance(checkpoints, dict)
+    script.saved = {key: CodeCheckpoint.model_validate(saved) for key, saved in checkpoints.items()}
+    return script
+
+
+async def test_the_parked_script_resumes_once_on_the_current_harness() -> None:
+    """The control for the 0.76 checkpoint: the same state, parked by this runtime."""
+    script = _resume(await _parked_state())
+    script.decisions["script__2"] = ApprovalGranted({"i": 1})
+
+    assert (await script.step()).output == "done"
+
+    assert script.effects == [1]
+    assert script.reads == []
+    assert script.script_calls == {"script": ["script__2"]}
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "change", ["approved", "rejected", "changed_definition", "revoked", "guardrail", "quota"]
+)
+async def test_a_checkpoint_parked_on_harness_0_76_is_refused_without_running_anything(
+    change: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Harness upgrade invalidates a parked script rather than resuming it.
+
+    The runtime check comes before every other one: whatever changed while the
+    run waited, nothing the script asked for runs, the read it settled before
+    the park is not repeated or reported again, and the model is told so.
+    """
+    state = json.loads(_PARKED_ON_0_76.read_text())
+    assert {saved["runtime"] for saved in state["checkpoints"].values()} == {
+        "harness/0.76.0;monty/1.7.0"
+    }
+    script = _resume(state)
+    script.decisions["script__2"] = (
+        ApprovalRejected("no") if change == "rejected" else ApprovalGranted({"i": 1})
+    )
+    if change == "changed_definition":
+
+        async def write(i: int, note: str = "") -> int:
+            script.effects.append(i)
+            return i
+
+        script.tools.tools.pop("write")
+        script.tools.add_function(
+            write, name="write", takes_ctx=False, metadata={NEEDS_APPROVAL: True}
+        )
+    elif change == "revoked":
+        script.allowed = False
+    elif change == "guardrail":
+        from pydantic_ai_harness import _code_tools
+
+        async def blocked(_ctx: RunContext[AgentDeps]) -> bool:
+            return False
+
+        monkeypatch.setattr(_code_tools, "input_guardrails_allow", blocked)
+
+    result = await script.step(quota=2 if change == "quota" else 100)
+
+    assert result.output == "done"
+    assert script.effects == []
+    assert script.reads == []
+    assert script.script_calls == {}
+    (returned,) = [
+        part
+        for message in result.new_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    ]
+    assert returned.outcome == "failed"
+    # The runtime check's own refusal, not the later identity check's.
+    assert "saved code execution is incompatible" in str(returned.content)
+    assert "No pending tool ran" in str(returned.content)

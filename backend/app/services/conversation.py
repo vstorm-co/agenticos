@@ -31,7 +31,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.ask_user import native_question_exchanges, parked_status, replayed_exchange
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.capabilities.media import prefix_for, restore_stored_media
-from app.agents.capabilities.media._store import BoundedOrganizationMediaStore, MediaReadLimitError
+from app.agents.capabilities.media._store import (
+    BoundedOrganizationMediaStore,
+    MalformedMediaMarkerError,
+    MediaReadLimitError,
+)
 from app.agents.ephemeral_media import dump_messages
 from app.agents.failures import stored_failure_summary
 from app.agents.model_context import ModelContextCheck
@@ -419,6 +423,66 @@ MAX_ORGANIZATION_FORK_BYTES = 1024 * 1024 * 1024
 MAX_FORK_MEDIA_READS = 100
 FORK_MEDIA_TIMEOUT = 10
 _STORED_MESSAGES = TypeAdapter(list[dict[str, JsonValue]])
+# The stored marker format `pydantic_ai_harness.media.externalize_media` writes.
+# Spelled out here because these keys are data at rest, not the library's API.
+_MEDIA_MARKER = "__harness_external_media__"
+_TEXT_MARKER = "__harness_external_text__"
+_MEDIA_REFERENCE = "__harness_external_uri__"
+_LITERAL_PAYLOAD = "__harness_external_literal__"
+_MARKER_FORMAT = "__harness_external_marker_format__"
+_LITERAL_FORMAT_PREFIX = "literal-v"
+_TEXT_CONTENT_KINDS = ("text-content", "structured-content")
+
+
+def _is_restorable_media_marker(node: dict[str, object]) -> bool:
+    if node[_MEDIA_MARKER] is not True:
+        return False
+    # Markers older than `_MEDIA_REFERENCE` hold the blob reference in `uri`.
+    reference = node[_MEDIA_REFERENCE] if _MEDIA_REFERENCE in node else node.get("uri")
+    if not isinstance(reference, str):
+        return False
+    if node.get("kind") == "binary":
+        return "data" not in node
+    has_text_discriminator = (
+        isinstance(node.get("part_kind"), str) or node.get("kind") in _TEXT_CONTENT_KINDS
+    )
+    return node.get(_TEXT_MARKER) is True and has_text_discriminator and "content" not in node
+
+
+def _require_restorable_media_markers(node: object) -> None:
+    """Refuse a history carrying a media marker `restore_media` would not re-inline.
+
+    Since Harness 0.77, `restore_media` reads a dict as a marker only when it has
+    a marker's shape and passes anything else through as caller data, so a
+    damaged marker no longer raises. A fork must not copy an unresolved
+    reference into a conversation that looks complete, so the shape is checked
+    here instead of relying on the library to refuse it. Caller data the writer
+    escaped into a literal wrapper may carry the marker key; only what is nested
+    inside it is checked.
+
+    Raises:
+        MalformedMediaMarkerError: a dict carries the marker key but is not a
+            marker the library restores. The message names no stored content.
+    """
+    if isinstance(node, list):
+        for item in node:
+            _require_restorable_media_markers(item)
+        return
+    if not isinstance(node, dict):
+        return
+    payload = node.get(_LITERAL_PAYLOAD)
+    stamp = node.get(_MARKER_FORMAT)
+    if (
+        node.keys() == {_LITERAL_PAYLOAD, _MARKER_FORMAT}
+        and isinstance(payload, dict)
+        and isinstance(stamp, str)
+        and stamp.startswith(_LITERAL_FORMAT_PREFIX)
+    ):
+        _require_restorable_media_markers(list(payload.values()))
+        return
+    if _MEDIA_MARKER in node and not _is_restorable_media_marker(node):
+        raise MalformedMediaMarkerError("Media marker cannot be restored")
+    _require_restorable_media_markers(list(node.values()))
 
 
 class ConversationService:
@@ -2090,6 +2154,7 @@ class ConversationService:
         except ValidationError:
             return None, payload_bytes - summary.stored_bytes, False
         try:
+            _require_restorable_media_markers(checkpoint.messages)
             store = BoundedOrganizationMediaStore(
                 source.organization_id,
                 source.id,
