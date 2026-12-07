@@ -1,5 +1,5 @@
 ---
-source_sha: "15af128e62d3"
+source_sha: "98e879557684"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -410,6 +410,7 @@ przynieść własny klucz:
 | Docling Serve (cel `docling`) | Parsowanie dokumentów na Docling Serve hostowanym przez organizację; klucz jest opcjonalny, należy do połączenia należącego do organizacji i jest wysyłany jako `X-Api-Key` |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — mowa głosami z konta ElevenLabs organizacji |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — modele wideo Seedance od ByteDance |
+| Giky API | [`video_generation`](reference/capabilities.md#video-generation) — model wideo Wan od Alibaby, rozliczany na koncie Giky API |
 
 ## Co nigdy się nie zdarza { #what-never-happens }
 

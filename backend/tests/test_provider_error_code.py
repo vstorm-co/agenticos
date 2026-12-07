@@ -30,8 +30,16 @@ def test_each_providers_code_is_read_from_its_own_place(body, code):
         "[1, 2]",
         '{"error":"just a string"}',
         "{}",
+        "[" * 100_000 + "]" * 100_000,
     ],
-    ids=["a sentence for a code", "not json", "not an object", "no container", "nothing"],
+    ids=[
+        "a sentence for a code",
+        "not json",
+        "not an object",
+        "no container",
+        "nothing",
+        "nested too deep",
+    ],
 )
 def test_anything_not_shaped_like_a_code_is_left_out(body):
     assert error_code(body) is None

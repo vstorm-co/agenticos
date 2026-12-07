@@ -15824,7 +15824,7 @@
       },
       "timeout_seconds": {
         "title": "Tijdslimiet",
-        "description": "Hoe lang op een fragment wordt gewacht, in seconden. Een taak die dan niet klaar is, wordt geannuleerd waar de provider het toestaat en tegen de schatting geboekt."
+        "description": "Hoe lang op een fragment wordt gewacht, in seconden. Een taak die dan niet klaar is, wordt geannuleerd waar de provider het toestaat en tegen de schatting geboekt, tenzij de provider de annulering bevestigt."
       }
     },
     "follow_ups": {
