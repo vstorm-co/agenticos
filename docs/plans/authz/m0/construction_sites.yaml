@@ -2030,8 +2030,10 @@ entries:
     used_for: [decision, attribution]
     equivalent_constructor: job_context
     verdict: suspicious
-    rationale: "A queued knowledge gap classification runs as the person who started it, with their current active role, and sets no stand-in flag. The request path refuses an API key or impersonation before queueing (knowledge_gaps.py:1722), but an improvement session queues ClassifyGaps with only ctx.user_id from a job_context that carried the session's API key (improvement_pipeline.py:558, :1726), so a classification started from a narrowed key runs with the issuer's whole role."
+    rationale: "A knowledge gap classification queued by the direct classify request runs as the person who started it, rebuilt with their current active role, no stand-in flag and no is_app_admin. Keys and impersonation are refused before queueing (knowledge_gaps.py:1722), and classifications queued by an improvement session carry improvement_run_id and go through _classify_session, which uses job_context with the run's key (knowledge_gap_tasks.py:97, :212), so no key reaches acting_as. What is suspicious is the member app admin: the request accepts them through the flag, and the classification refuses them at _require_runs_view, which the worker only logs (F-102)."
     evidence:
+      - ref: "backend/app/worker/tasks/knowledge_gap_tasks.py:97"
+        shows: "Session-queued classifications go through _classify_session, not acting_as."
       - ref: "backend/app/services/knowledge_gaps.py:1722"
         shows: "The request path refuses an API key or impersonation before queueing."
       - ref: "backend/app/services/improvement_pipeline.py:558"
@@ -2048,7 +2050,7 @@ entries:
         shows: "The sibling draft job in the same module builds its context with job_context and the job's api_key_id."
       - ref: backend/app/worker/jobs.py:371
         shows: "The ClassifyGaps payload carries user_id but no api_key_id."
-    finding_ids: [F-104]
+    finding_ids: [F-102]
     existing_tests: []
     filled_by: agent:construction_sites-filler
     status: verified
@@ -2061,6 +2063,10 @@ entries:
       - by: agent:construction_sites-verifier
         field: used_for
         note: "[decision, attribution]. The classifier runs as the caller, 'metered, checked against budgets and listed in Activity' (backend/app/services/knowledge_gaps.py:1706)."
+        resolved: true
+      - by: agent:coordinator
+        field: rationale
+        note: "F-104 withdrawn: session-queued classifications keep the key's scopes through _classify_session and job_context (knowledge_gap_tasks.py:97, :212); the site stays suspicious for the member app admin case (F-102)."
         resolved: true
   - id: CS-062
     location:

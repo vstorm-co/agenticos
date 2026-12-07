@@ -1,3 +1,5 @@
+> **Correction (2026-12-07), after the findings were verified:** F-102's evidence is now `coding_tasks.py:66`, `knowledge_gaps.py:1887` and `knowledge_gap_tasks.py:131` (the member case), and CS-061 is a source. Rows citing `coding_tasks.py:62` or `knowledge_gap_tasks.py:128` describe the non-member path, which cannot happen.
+
 # Queued work admitted with the app admin bypass, then refused at run time
 
 ## Proposed fields

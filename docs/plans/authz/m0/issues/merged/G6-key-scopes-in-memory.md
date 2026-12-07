@@ -1,3 +1,5 @@
+> **Correction (2026-12-07), after the findings were verified:** **Path 1 (F-201) is not a live defect.** The memory routes, `/memory/mine*` included, are neither public nor assistant routes, so `deps.py:631` refuses every API key before the service runs. Both F-201 and F-202 are latent; this issue is hardening, and open question 2 about `/memory/mine*` falls away. The `ctx.acts_in_person and not ctx.key_internal` change still matters only if keys are ever admitted.
+
 # Memory: API key scopes are ignored when erasing a person and writing wide claims
 
 - Labels: `bug`, `severity:medium`, `effort:s`, `security`

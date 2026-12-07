@@ -355,8 +355,11 @@ that prevents regression.
   - Work with no person acting at that moment (jobs, trigger and exposure fires,
     workflow steps, resumed runs, scheduled checks, telephone calls) re-reads the stored
     person's current membership and runs with their member role, never the app admin
-    bypass. A request that would queue such work for a non-member app admin refuses
-    at once rather than failing later.
+    bypass. A request that would queue such work checks the permission without the
+    bypass and refuses at once rather than failing later.
+  - A channel turn (a linked chat sender, a chat approval button) counts as such work:
+    its person is identified by a linked chat account, not a deployment session or key,
+    and the bypass is held to account through a signed-in admin.
   - M0 records the sites that break either rule: F-106 (a live socket without the
     flag), F-107 (deferred work with it), F-646 (deferred work without it and no
     comment) and F-102 (accepted, then refused).

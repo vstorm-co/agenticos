@@ -1,3 +1,5 @@
+> **Correction (2026-12-07), after the findings were verified:** F-104 is withdrawn (false). F-201 is latent, not reachable (`deps.py:631`). F-102 and F-206 are about a member app admin, not a non-member. F-239 is reachable through key narrowing, not custom roles. F-240 is security. Prefer the merged drafts in `merged/`.
+
 # M0 authorization inventory: draft issues (not filed)
 
 Source: `docs/plans/authz/m0/findings.yaml` (25 findings, all `issue: pending`), line
