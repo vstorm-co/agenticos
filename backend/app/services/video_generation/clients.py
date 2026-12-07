@@ -1012,7 +1012,11 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
         # little of it left cannot be finished in time, and once claimed it is
         # billed for a call that has already given up.
         if deadline - asyncio.get_running_loop().time() < GIKY_SUBMIT_SECONDS:
-            logger.warning("Video job at %s left too little time after its upload", call.provider)
+            logger.warning(
+                "Video job at %s for model %s left too little time after its upload",
+                call.provider,
+                call.model,
+            )
             raise VideoProviderError(VideoFailure.TIMED_OUT, provider=call.provider)
     task_id = await _create(
         call,
