@@ -2,7 +2,870 @@ meta:
   kind: matrix
   schema_version: 1
   commit: ec18eab3cf
-  scope: "Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)"
+  scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
 # Read README.md before adding a case.
-entries: []
+entries:
+  - id: M-CHN-001
+    principal: P-BUILDER
+    resource: private published agent owned by P-BUILDER
+    action: publish it as a widget
+    entry_point: AgentEmbedService.create
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-001]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:197
+        shows: AgentEmbedService.create fetches the agent through get with agents:publish.
+      - ref: backend/app/services/agent_registry.py:1348
+        shows: get decides agents:publish and agents:run with resolve_access on the row.
+      - ref: backend/app/core/permissions.py:340
+        shows: Builder holds agents:publish at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches the caller's own rows.
+      - ref: backend/app/services/agent_embed.py:213
+        shows: The widget records the caller as owner_user_id, the publisher its turns later run as.
+  - id: M-CHN-002
+    principal: P-BUILDER
+    resource: private published agent owned by P-OWNER, no grant
+    action: publish it as a widget
+    entry_point: AgentEmbedService.create
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-002]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:197
+        shows: AgentEmbedService.create fetches the agent through get with agents:publish.
+      - ref: backend/app/core/permissions.py:340
+        shows: Builder holds agents:publish at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches own and org-visible rows only.
+      - ref: backend/app/services/access.py:94
+        shows: agents:publish needs an edit grant.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-003
+    principal: P-BUILDER
+    resource: org-visible published agent owned by P-OWNER
+    action: publish it as a widget
+    entry_point: AgentEmbedService.create
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-003]
+    note: The widget then runs every visitor's turn under P-BUILDER's role, not the agent owner's.
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:197
+        shows: AgentEmbedService.create fetches the agent through get with agents:publish.
+      - ref: backend/app/core/permissions.py:340
+        shows: Builder holds agents:publish at SHARED.
+      - ref: backend/app/services/access.py:143
+        shows: Scope SHARED reaches org-visible rows, whoever owns them.
+  - id: M-CHN-004
+    principal: P-MEMBER
+    resource: private published agent owned by P-MEMBER
+    action: publish it as a widget
+    entry_point: AgentEmbedService.create
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-004]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:197
+        shows: AgentEmbedService.create fetches the agent through get with agents:publish.
+      - ref: backend/app/core/permissions.py:421
+        shows: The member block holds no agents:publish, so its scope is NONE even on the member's own agent.
+      - ref: backend/app/services/access.py:94
+        shows: agents:publish needs an edit grant, which the member does not hold.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-005
+    principal: P-VIEWER
+    resource: private published agent owned by P-OWNER; edit grant to P-VIEWER
+    action: publish it as a widget
+    entry_point: AgentEmbedService.create
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-005]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:197
+        shows: AgentEmbedService.create fetches the agent through get with agents:publish.
+      - ref: backend/app/services/access.py:94
+        shows: agents:publish needs an edit grant.
+      - ref: backend/app/services/access.py:212
+        shows: Without role scope, resolve_access falls back to the subject's grant level on the row.
+      - ref: backend/app/services/access.py:226
+        shows: A grant allows when its level is at least the permission's minimum.
+  - id: M-CHN-006
+    principal: P-OTHER-ORG-OWNER
+    resource: org-visible published agent in org A owned by P-OWNER
+    action: publish it as a widget from org B
+    entry_point: AgentEmbedService.create
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §2 tenant isolation
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-006]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:197
+        shows: AgentEmbedService.create fetches the agent through get with agents:publish.
+      - ref: backend/app/services/agent_registry.py:1340
+        shows: get reads the agent only inside the caller's organization.
+      - ref: backend/app/services/agent_registry.py:1342
+        shows: An agent of another organization is reported as not found.
+  - id: M-CHN-007
+    principal: P-ADMIN
+    resource: widget published by P-BUILDER on P-BUILDER's private agent
+    action: pause the widget
+    entry_point: AgentEmbedService.update
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-007]
+    note: The widget keeps P-BUILDER as owner_user_id; the admin's edit does not change whose authority its turns run under.
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:1126
+        shows: _owned reads the widget by id inside the caller's organization only, not by publisher.
+      - ref: backend/app/services/agent_embed.py:245
+        shows: update then needs agents:publish on the widget's agent.
+      - ref: backend/app/core/permissions.py:308
+        shows: Admin holds agents:publish at ALL.
+  - id: M-CHN-008
+    principal: P-MEMBER
+    resource: widget published by P-BUILDER on P-OWNER's org-visible agent
+    action: take the widget down
+    entry_point: AgentEmbedService.delete
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-008]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:329
+        shows: delete needs agents:publish on the widget's agent.
+      - ref: backend/app/core/permissions.py:421
+        shows: The member block holds no agents:publish.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-009
+    principal: P-MEMBER
+    resource: org-visible published agent owned by P-OWNER, with one widget
+    action: list the agent's widgets
+    entry_point: AgentEmbedService.list_for_agent
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+    pinned_as: suspicious
+    finding_ids:
+      - F-924
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-009]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:177
+        shows: The docstring says listing needs only agents:view.
+      - ref: backend/app/services/agent_embed.py:181
+        shows: The code calls get with no perm.
+      - ref: backend/app/services/agent_registry.py:1332
+        shows: The default permission of AgentRegistryService.get is agents:configuration.
+      - ref: backend/app/core/permissions.py:423
+        shows: Member holds agents:configuration at OWN only (agents:view at SHARED would reach this org-visible agent).
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-010
+    principal: P-KEY-READONLY
+    resource: private published agent owned by P-OWNER; edit grant to P-MEMBER (the key's issuer)
+    action: publish it as a widget through POST /agents/embeds
+    entry_point: POST /api/v1/agents/embeds
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 key_scopes
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-010]
+    note: Refused at the route, before the grant or the key's scopes are read.
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:631
+        shows: An organization key is accepted only on a route marked public or assistant.
+      - ref: backend/app/api/deps.py:632
+        shows: Any other route refuses the key before it is looked up (API keys are not accepted on this endpoint).
+      - ref: backend/app/api/public_api.py:69
+        shows: A route is public only when marked public_api; the widget management routes are not.
+  - id: M-CHN-011
+    principal: P-APP-ADMIN-MEMBER
+    resource: private published agent owned by P-OWNER, no grant
+    action: publish it as a widget
+    entry_point: AgentEmbedService.create
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-005
+    pinned_as: suspicious
+    finding_ids:
+      - F-923
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-011]
+    note: M-CHN-018 shows the widget this publishes can never answer.
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_embed.py:197
+        shows: AgentEmbedService.create fetches the agent through get with agents:publish.
+      - ref: backend/app/core/permissions.py:748
+        shows: An app admin's context holds every permission at ALL, whatever their role (viewer here).
+      - ref: backend/app/services/agent_embed.py:213
+        shows: The widget records the app admin as owner_user_id.
+  - id: M-CHN-012
+    principal: P-PUBLISHER
+    resource: widget published by P-BUILDER on P-BUILDER's private agent
+    action: a visitor's turn (run decision)
+    entry_point: AgentRegistryService.get_runnable_spec
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - plan §3.2 routing personal data (#788)
+      - CS-005
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-012]
+    note: 'Existing: backend/tests/integration/test_publisher_standing.py::TestWhichRoleAnAnonymousTurnBorrows::test_a_publisher_who_can_still_sign_in_lends_their_role. The setup also asserts the turn has no memory store (#788).'
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/embed_session.py:741
+        shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
+      - ref: backend/app/services/access.py:440
+        shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
+      - ref: backend/app/services/access.py:444
+        shows: An active publisher lends their own role (builder).
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:341
+        shows: Builder holds agents:run at ALL.
+      - ref: backend/app/services/access.py:452
+        shows: The context is flagged as a publisher stand-in.
+      - ref: backend/app/agents/audience.py:167
+        shows: A stand-in gives the run no person, so memory has no personal store (#788).
+      - ref: backend/app/agents/memory_scope.py:56
+        shows: No person and no room means no memory store at all.
+  - id: M-CHN-013
+    principal: P-PUBLISHER
+    resource: widget published by P-BUILDER on P-OWNER's org-visible agent
+    action: a visitor's turn (run decision)
+    entry_point: AgentRegistryService.get_runnable_spec
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - CS-005
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-013]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/embed_session.py:741
+        shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
+      - ref: backend/app/services/access.py:444
+        shows: An active publisher lends their own role (builder).
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:341
+        shows: Builder holds agents:run at ALL.
+  - id: M-CHN-014
+    principal: P-PUBLISHER-DEPARTED
+    resource: widget published by P-BUILDER on P-BUILDER's own private agent; P-BUILDER since removed
+    action: a visitor's turn (run decision)
+    entry_point: AgentRegistryService.get_runnable_spec
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - CS-005
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-014]
+    note: 'Existing: backend/tests/integration/test_publisher_standing.py::TestWhichRoleAnAnonymousTurnBorrows::test_a_publisher_who_left_lends_nothing. Owning the agent does not help: viewer holds no agents:run scope at all.'
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/embed_session.py:741
+        shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
+      - ref: backend/app/services/access.py:438
+        shows: publisher_context starts from viewer and keeps it unless an active membership is found.
+      - ref: backend/app/services/access.py:440
+        shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:458
+        shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-015
+    principal: P-PUBLISHER-DEPARTED
+    resource: hosted page (public link) published by P-BUILDER on P-OWNER's org-visible agent; P-BUILDER since removed
+    action: a visitor's turn (run decision)
+    entry_point: AgentRegistryService.get_runnable_spec
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - CS-005
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-015]
+    note: A hosted page is an AgentEmbed of kind page and is served by the same EmbedSession.
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/embed_session.py:741
+        shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
+      - ref: backend/app/services/access.py:438
+        shows: publisher_context starts from viewer and keeps it unless an active membership is found.
+      - ref: backend/app/services/access.py:440
+        shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:458
+        shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-016
+    principal: P-PUBLISHER-DEPARTED
+    resource: widget published by P-BUILDER on P-OWNER's private agent through a direct edit grant to P-BUILDER; P-BUILDER since removed
+    action: a visitor's turn (run decision)
+    entry_point: AgentRegistryService.get_runnable_spec
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - CS-005
+    pinned_as: suspicious
+    finding_ids:
+      - F-921
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-016]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/embed_session.py:741
+        shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
+      - ref: backend/app/services/access.py:438
+        shows: publisher_context starts from viewer and keeps it unless an active membership is found.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/services/member.py:38
+        shows: end_membership deletes the leaver's group memberships in the organization.
+      - ref: backend/app/services/member.py:67
+        shows: The only grant change on leaving lowers edit_data on the leaver's pages; direct grants are not revoked.
+      - ref: backend/app/repositories/resource_grant.py:44
+        shows: A grant reaches the subject through subject_user_id directly, with no membership join.
+      - ref: backend/app/services/access.py:212
+        shows: Without role scope, resolve_access falls back to the subject's grant level on the row.
+      - ref: backend/app/services/access.py:92
+        shows: agents:run needs a use_only grant, which the surviving edit grant exceeds.
+  - id: M-CHN-017
+    principal: P-PUBLISHER-DEPARTED
+    resource: widget published by P-BUILDER on P-OWNER's private agent through a group edit grant; P-BUILDER since removed
+    action: a visitor's turn (run decision)
+    entry_point: AgentRegistryService.get_runnable_spec
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - CS-005
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-017]
+    note: 'The contrast to M-CHN-016: the same grant made to a group is gone with the group membership.'
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/embed_session.py:741
+        shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
+      - ref: backend/app/services/access.py:438
+        shows: publisher_context starts from viewer and keeps it unless an active membership is found.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/services/member.py:38
+        shows: end_membership deletes the leaver's group memberships in the organization.
+      - ref: backend/app/repositories/resource_grant.py:45
+        shows: A group grant reaches the subject only through a current group membership.
+      - ref: backend/app/core/permissions.py:458
+        shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-018
+    principal: P-PUBLISHER
+    resource: widget published by P-APP-ADMIN-MEMBER (role viewer) on P-OWNER's org-visible agent
+    action: a visitor's turn (run decision)
+    entry_point: AgentRegistryService.get_runnable_spec
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - CS-005
+    pinned_as: suspicious
+    finding_ids:
+      - F-923
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-018]
+    note: Not running as an app admin matches the maintainer decision on work with no person acting (F-107); the inconsistency is M-CHN-011 accepting the widget.
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/embed_session.py:741
+        shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
+      - ref: backend/app/services/access.py:444
+        shows: The publisher lends their membership role, viewer.
+      - ref: backend/app/services/access.py:445
+        shows: publisher_context builds the context without is_app_admin.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:458
+        shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-019
+    principal: P-BUILDER
+    resource: private published agent owned by P-BUILDER; a Slack bot registered in org A
+    action: bind the agent to the bot
+    entry_point: AgentExposureService.create
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-019]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:318
+        shows: create needs agents:publish on the agent.
+      - ref: backend/app/core/permissions.py:340
+        shows: Builder holds agents:publish at SHARED.
+      - ref: backend/app/services/agent_exposure.py:17
+        shows: Binding deliberately needs no channels:manage on the bot.
+      - ref: backend/app/services/agent_exposure.py:364
+        shows: The binding records the caller as created_by_user_id, whose role unlinked senders run under.
+  - id: M-CHN-020
+    principal: P-MEMBER
+    resource: private published agent owned by P-MEMBER; a Slack bot in org A
+    action: bind the agent to the bot
+    entry_point: AgentExposureService.create
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §5 default policy max(role scope, grant)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-020]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:318
+        shows: create needs agents:publish on the agent.
+      - ref: backend/app/core/permissions.py:421
+        shows: The member block holds no agents:publish.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-021
+    principal: P-OTHER-ORG-OWNER
+    resource: private agent of their own in org B; a Slack bot in org A
+    action: bind their agent to org A's bot
+    entry_point: AgentExposureService.create
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §2 tenant isolation
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-021]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:321
+        shows: The bot is read inside the caller's organization only.
+      - ref: backend/app/services/agent_exposure.py:325
+        shows: A bot of another organization is reported as not found.
+  - id: M-CHN-022
+    principal: P-BUILDER
+    resource: P-OWNER's private agent bound to a bot; P-BUILDER's own private agent
+    action: remove P-OWNER's binding through their own agent's path
+    entry_point: AgentExposureService.delete
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-022]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:487
+        shows: _owned needs agents:publish on the agent in the path, which the builder has on their own.
+      - ref: backend/app/services/agent_exposure.py:491
+        shows: A binding that belongs to another agent is refused.
+      - ref: backend/app/services/agent_exposure.py:492
+        shows: It is reported as not found.
+  - id: M-CHN-023
+    principal: P-MEMBER
+    resource: org-visible published agent owned by P-OWNER, bound to a bot
+    action: list where the agent is available
+    entry_point: AgentExposureService.list_for_agent
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+    pinned_as: suspicious
+    finding_ids:
+      - F-924
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-023]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_exposure.py:223
+        shows: The docstring says listing requires only agents:view.
+      - ref: backend/app/services/agent_exposure.py:227
+        shows: The code calls get with no perm.
+      - ref: backend/app/services/agent_registry.py:1332
+        shows: The default permission of AgentRegistryService.get is agents:configuration.
+      - ref: backend/app/core/permissions.py:423
+        shows: Member holds agents:configuration at OWN only.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-024
+    principal: P-BUILDER
+    resource: a Slack bot in org A
+    action: list the organization's channel bots
+    entry_point: GET /api/v1/channels/bots
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-024]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/channels.py:38
+        shows: The route requires channels:manage.
+      - ref: backend/app/core/permissions.py:336
+        shows: The builder block holds no channels:manage (a global permission only owner and admin hold).
+      - ref: backend/app/api/deps.py:1609
+        shows: require refuses a missing permission with AuthorizationError.
+  - id: M-CHN-025
+    principal: P-ADMIN
+    resource: a Slack bot in org A
+    action: list the organization's channel bots
+    entry_point: GET /api/v1/channels/bots
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-025]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/channels.py:38
+        shows: The route requires channels:manage.
+      - ref: backend/app/core/permissions.py:302
+        shows: Admin holds every global permission but org:delete, channels:manage included.
+  - id: M-CHN-026
+    principal: P-OTHER-ORG-OWNER
+    resource: a Slack bot in org A
+    action: read the bot by id from org B
+    entry_point: GET /api/v1/channels/bots/{bot_id}
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §2 tenant isolation
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-026]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/channels.py:78
+        shows: The route reads the bot through the service scoped to the caller's active organization.
+      - ref: backend/app/services/channel_bot.py:652
+        shows: The bot is read inside that organization only.
+      - ref: backend/app/services/channel_bot.py:656
+        shows: A bot of another organization is reported as not found.
+  - id: M-CHN-027
+    principal: P-CHANNEL-IDENTITY
+    resource: P-OWNER's org-visible agent bound by P-OWNER to a Slack bot
+    action: a direct message to the bot (run decision)
+    entry_point: ChannelAgentRouter.answer_default
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-045
+      - plan §3.2 routing personal data (#788)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-027]
+    note: 'Existing: backend/tests/test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role. The setup asserts the run''s context is P-MEMBER''s own, not a stand-in, so memory is theirs (#788).'
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:628
+        shows: answer_default decides the sender's context before the run.
+      - ref: backend/app/services/channels/mentions.py:809
+        shows: _membership_context reads the linked person's membership with member_repo.get_active.
+      - ref: backend/app/services/channels/mentions.py:813
+        shows: An active linked member runs under a context of their own role; is_app_admin is not set.
+      - ref: backend/app/services/channels/mentions.py:635
+        shows: The run's context is the sender's own, else the binding's.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:425
+        shows: Member holds agents:run at SHARED, which reaches org-visible agents.
+  - id: M-CHN-028
+    principal: P-CHANNEL-IDENTITY
+    resource: P-BUILDER's private agent bound by P-BUILDER to a Slack bot
+    action: a direct message to the bot (run decision)
+    entry_point: ChannelAgentRouter.answer_default
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-045
+    pinned_as: suspicious
+    finding_ids:
+      - F-922
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-028]
+    note: 'Compare M-CHN-029: an unlinked stranger in a room is answered by the same bot.'
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:809
+        shows: _membership_context reads the linked person's membership with member_repo.get_active.
+      - ref: backend/app/services/channels/mentions.py:813
+        shows: An active linked member runs under a context of their own role; is_app_admin is not set.
+      - ref: backend/app/services/channels/mentions.py:635
+        shows: The run's context is the sender's own, else the binding's.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:425
+        shows: Member holds agents:run at SHARED, which does not reach another's private agent.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-029
+    principal: P-CHANNEL-UNLINKED
+    resource: P-BUILDER's private agent bound by P-BUILDER to a Slack bot
+    action: a message in a channel (room) to the bot (run decision)
+    entry_point: ChannelAgentRouter.answer_default
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - plan §3.2 routing personal data (#788)
+      - CS-005
+    pinned_as: current
+    finding_ids:
+      - F-922
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-029]
+    note: The setup asserts the run's context is P-BUILDER's, flagged as a publisher stand-in.
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/router.py:1729
+        shows: ChannelMessageRouter admits unlinked senders only outside a private chat (the room flag the case passes).
+      - ref: backend/app/services/channels/mentions.py:820
+        shows: In a room an unlinked sender is not refused.
+      - ref: backend/app/services/channels/mentions.py:834
+        shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
+      - ref: backend/app/services/channels/mentions.py:635
+        shows: The run's context is the sender's own, else the binding's.
+      - ref: backend/app/services/access.py:444
+        shows: The active binder lends their role (builder).
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:341
+        shows: Builder holds agents:run at ALL.
+      - ref: backend/app/services/access.py:452
+        shows: The context is flagged as a stand-in, so no personal memory is written (#788).
+  - id: M-CHN-030
+    principal: P-CHANNEL-UNLINKED
+    resource: P-BUILDER's private agent bound by P-BUILDER to a Slack bot
+    action: a direct message to the bot
+    entry_point: ChannelAgentRouter.answer_default
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-045
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-030]
+    note: 'Existing: backend/tests/test_channel_mentions.py::TestAnswerDefault::test_an_unlinked_sender_is_refused_before_anything_runs.'
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/router.py:1729
+        shows: ChannelMessageRouter admits unlinked senders only outside a private chat (the room flag the case passes).
+      - ref: backend/app/services/channels/mentions.py:821
+        shows: Without a member behind the sender and with admit_unlinked false, the turn is refused (link first).
+  - id: M-CHN-031
+    principal: P-CHANNEL-UNLINKED
+    resource: a Slack bot serving P-BUILDER's agent; the message names a handle no agent has
+    action: a direct message naming @nobody
+    entry_point: ChannelAgentRouter.answer
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-045
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-031]
+    note: 'Existing: backend/tests/test_channel_mentions.py::TestAnswer::test_an_unlinked_sender_is_asked_to_link_before_anything_is_looked_up.'
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:467
+        shows: answer decides the sender before anything is looked up.
+      - ref: backend/app/services/channels/mentions.py:821
+        shows: Without a member behind the sender and with admit_unlinked false, the turn is refused (link first).
+      - ref: backend/app/services/channels/mentions.py:475
+        shows: The handle is resolved only after, so the refusal says nothing about whether it exists.
+  - id: M-CHN-032
+    principal: P-CHANNEL-UNLINKED
+    resource: P-BUILDER's private agent bound by P-BUILDER to a Slack bot; P-BUILDER since removed
+    action: a message in a channel (room) to the bot (run decision)
+    entry_point: ChannelAgentRouter.answer_default
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - plan §3.3 publisher_context (#640)
+      - CS-005
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-032]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:834
+        shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
+      - ref: backend/app/services/access.py:438
+        shows: publisher_context starts from viewer and keeps it unless an active membership is found.
+      - ref: backend/app/services/access.py:440
+        shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:458
+        shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-CHN-033
+    principal: P-CHANNEL-IDENTITY
+    resource: P-BUILDER's private agent bound by P-BUILDER to a Slack bot; P-MEMBER (the linked person) since removed
+    action: a message in a channel (room) to the bot (run decision)
+    entry_point: ChannelAgentRouter.answer_default
+    expected: allowed
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-045
+      - CS-005
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-033]
+    note: Removal leaves the chat link in place; the former member is answered as any stranger in the room, under the binder. The setup asserts the stand-in context.
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:809
+        shows: _membership_context reads the linked person's membership with member_repo.get_active.
+      - ref: backend/app/services/channels/mentions.py:820
+        shows: In a room a sender with no active membership is not refused.
+      - ref: backend/app/services/channels/mentions.py:834
+        shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
+      - ref: backend/app/services/channels/mentions.py:635
+        shows: The run's context is the sender's own, else the binding's.
+      - ref: backend/app/services/access.py:444
+        shows: The active binder lends their role (builder).
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:341
+        shows: Builder holds agents:run at ALL.
+  - id: M-CHN-034
+    principal: P-CHANNEL-IDENTITY
+    resource: P-OWNER's org-visible agent bound by P-OWNER; P-MEMBER (the linked person) since removed
+    action: a direct message to the bot
+    entry_point: ChannelAgentRouter.answer_default
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-045
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-034]
+    note: 'Existing: backend/tests/test_channel_mentions.py::TestAnswer::test_a_linked_sender_who_left_the_organization_is_refused_the_same_way.'
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:809
+        shows: _membership_context reads the linked person's membership with member_repo.get_active.
+      - ref: backend/app/services/channels/mentions.py:821
+        shows: Without a member behind the sender and with admit_unlinked false, the turn is refused (link first).
+  - id: M-CHN-035
+    principal: P-CHANNEL-IDENTITY-APP-ADMIN
+    resource: P-OWNER's org-visible agent bound by P-OWNER to a Slack bot
+    action: a direct message to the bot (run decision)
+    entry_point: ChannelAgentRouter.answer_default
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+      - CS-045
+    pinned_as: suspicious
+    finding_ids:
+      - F-646
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-035]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:809
+        shows: _membership_context reads the linked person's membership with member_repo.get_active.
+      - ref: backend/app/services/channels/mentions.py:813
+        shows: An active linked member runs under a context of their own role; is_app_admin is not set.
+      - ref: backend/app/services/agent_registry.py:5326
+        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
+      - ref: backend/app/core/permissions.py:458
+        shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+      - ref: backend/app/core/permissions.py:748
+        shows: The same person signed in to web chat holds every permission as an app admin.
+  - id: M-CHN-036
+    principal: P-MEMBER
+    resource: a chat account linked to P-OWNER
+    action: disconnect it through DELETE /me/channel-link/{identity_id}
+    entry_point: DELETE /api/v1/me/channel-link/{identity_id}
+    expected: not_found
+    source:
+      - plan §M0 characterization tests (widgets/channels)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-036]
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/channel_link.py:337
+        shows: unlink looks only through the caller's own linked accounts.
+      - ref: backend/app/services/channel_link.py:347
+        shows: An account that is not the caller's answers False.
+      - ref: backend/app/api/routes/v1/me_channel_link.py:79
+        shows: The route turns False into NotFoundError.

@@ -5,4 +5,765 @@ meta:
   scope: "Impersonation: what an app admin acting as a member may and may not do"
   prefix: IMP
 # Read README.md before adding a case.
-entries: []
+entries:
+  - id: M-IMP-001
+    principal: P-APP-ADMIN-NON-MEMBER
+    resource: P-MEMBER's active account
+    action: start impersonating P-MEMBER
+    entry_point: POST /api/v1/admin/users/{user_id}/impersonate
+    expected: allowed
+    source:
+      - R-414
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-001]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/admin_users.py:219
+        shows: The route needs only CurrentAppAdmin, no membership in the target's organization.
+      - ref: backend/app/api/deps.py:2151
+        shows: CurrentAppAdmin passes any account with is_app_admin.
+      - ref: backend/app/services/impersonation.py:152
+        shows: start refuses only a missing target, the admin themselves or a suspended target.
+  - id: M-IMP-002
+    principal: P-OWNER
+    resource: P-MEMBER's active account, a member of the owner's own organization
+    action: start impersonating P-MEMBER
+    entry_point: POST /api/v1/admin/users/{user_id}/impersonate
+    expected: authorization_error
+    source:
+      - R-414
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-002]
+    note: Being the target's organization owner gives no impersonation right; only the deployment flag does.
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/admin_users.py:219
+        shows: The route needs CurrentAppAdmin.
+      - ref: backend/app/api/deps.py:2151
+        shows: An account without is_app_admin is refused with AuthorizationError, whatever its organization role.
+  - id: M-IMP-003
+    principal: P-APP-ADMIN-MEMBER
+    resource: P-MEMBER's active account, in the organization where the app admin is a viewer
+    action: start impersonating P-MEMBER
+    entry_point: POST /api/v1/admin/users/{user_id}/impersonate
+    expected: allowed
+    source:
+      - R-414
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-003]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/admin_users.py:219
+        shows: The route needs only CurrentAppAdmin.
+      - ref: backend/app/api/deps.py:2151
+        shows: The app admin flag passes; the viewer role in org A plays no part.
+  - id: M-IMP-004
+    principal: P-IMPERSONATED
+    resource: P-VIEWER's active account
+    action: start a nested impersonation of P-VIEWER
+    entry_point: POST /api/v1/admin/users/{user_id}/impersonate
+    expected: authorization_error
+    source:
+      - R-414
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-004]
+    note: 'Impersonation does not carry the administrator''s app admin flag: the request is the target''s.'
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:697
+        shows: The impersonation token is accepted and the request's user is the target.
+      - ref: backend/app/api/deps.py:2151
+        shows: CurrentAppAdmin reads is_app_admin from the target P-MEMBER, which is false, so the request is refused.
+      - ref: backend/app/services/impersonation.py:161
+        shows: The nested-chain branch in start is reached only when the impersonated account is itself an app admin.
+  - id: M-IMP-005
+    principal: P-IMPERSONATED
+    resource: the impersonation session row the request runs under
+    action: end the impersonation
+    entry_point: DELETE /api/v1/auth/impersonation
+    expected: allowed
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-005]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/auth.py:363
+        shows: The route ends the impersonation the request runs under.
+      - ref: backend/app/services/impersonation.py:314
+        shows: end refuses only a request that is not an impersonation.
+      - ref: backend/app/services/impersonation.py:316
+        shows: end deactivates the session row named by the token.
+  - id: M-IMP-006
+    principal: P-IMPERSONATED
+    resource: an impersonation already ended with DELETE /auth/impersonation
+    action: read the account with the same token
+    entry_point: GET /api/v1/auth/me
+    expected: principal_revoked
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-006]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/impersonation.py:264
+        shows: verify refuses a token whose session row is no longer active.
+      - ref: backend/app/services/impersonation.py:270
+        shows: The refusal is AuthenticationError (401).
+  - id: M-IMP-007
+    principal: P-IMPERSONATED
+    resource: a live impersonation whose administrator has lost is_app_admin
+    action: read the account
+    entry_point: GET /api/v1/auth/me
+    expected: principal_revoked
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-007]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/impersonation.py:273
+        shows: verify re-reads the administrator on every request and refuses one who is no longer an app admin.
+      - ref: backend/app/services/impersonation.py:274
+        shows: The refusal is AuthenticationError (401).
+  - id: M-IMP-008
+    principal: P-IMPERSONATED
+    resource: a live impersonation whose administrator's account is suspended
+    action: read the account
+    entry_point: GET /api/v1/auth/me
+    expected: principal_revoked
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-008]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/impersonation.py:273
+        shows: verify refuses an administrator whose account is not active.
+      - ref: backend/app/services/impersonation.py:274
+        shows: The refusal is AuthenticationError (401).
+  - id: M-IMP-009
+    principal: P-IMPERSONATED
+    resource: a live impersonation after P-MEMBER signs out everywhere
+    action: read the account
+    entry_point: GET /api/v1/auth/me
+    expected: principal_revoked
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-009]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/session.py:582
+        shows: The impersonation row is a sessions row under the target's user id.
+      - ref: backend/app/services/session.py:594
+        shows: Signing out everywhere deactivates every active session row of the user.
+      - ref: backend/app/repositories/session.py:342
+        shows: The deactivation matches by user_id, so it includes the impersonation row.
+      - ref: backend/app/services/impersonation.py:264
+        shows: verify then refuses the token because its row is inactive.
+  - id: M-IMP-010
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's own account
+    action: read the account and the impersonation banner
+    entry_point: GET /api/v1/auth/me
+    expected: allowed
+    source:
+      - R-414
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-010]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - &id001
+        ref: backend/app/api/deps.py:697
+        shows: get_current_user binds an act token to its session row through ImpersonationService.verify before loading the subject.
+      - &id002
+        ref: backend/app/services/impersonation.py:282
+        shows: verify sets current_impersonator() to the administrator for the rest of the request.
+      - ref: backend/app/api/routes/v1/auth.py:342
+        shows: The answer is the target's account, with the administrator described as the impersonator.
+  - id: M-IMP-011
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's API keys
+    action: list the keys
+    entry_point: GET /api/v1/api-keys
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-011]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - &id003
+        ref: backend/app/api/deps.py:1544
+        shows: get_auth_context takes the role from the target's own membership, so the context is P-MEMBER's.
+      - ref: backend/app/api/routes/v1/api_keys.py:30
+        shows: The listing has no impersonation check and no permission gate beyond the context.
+  - id: M-IMP-012
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's acting credentials (keys, connected applications, linked chats)
+    action: list them
+    entry_point: GET /api/v1/users/me/credentials
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-012]
+    note: Reading is allowed; revoking them all is refused (M-IMP-018).
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:697
+        shows: The impersonation token is accepted and the request's user is the target.
+      - ref: backend/app/api/routes/v1/users.py:134
+        shows: The listing reads the current user's credentials with no impersonation check.
+  - id: M-IMP-013
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's organization, scopes P-MEMBER holds (agents:view)
+    action: issue an API key
+    entry_point: POST /api/v1/api-keys
+    expected: authorization_error
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-013]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:39
+        shows: The route depends on RecentSignIn.
+      - ref: backend/app/services/session.py:309
+        shows: require_recent_sign_in refuses any token carrying act with AuthorizationError.
+  - id: M-IMP-014
+    principal: P-MEMBER
+    resource: their own organization, scopes they hold (agents:view)
+    action: issue an API key
+    entry_point: POST /api/v1/api-keys
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-014]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:39
+        shows: The route needs api_keys:create and RecentSignIn.
+      - ref: backend/app/services/session.py:309
+        shows: Only an act token is refused outright; a fresh sign-in passes.
+      - ref: backend/app/core/permissions.py:450
+        shows: Member holds api_keys:create.
+  - id: M-IMP-015
+    principal: P-IMPERSONATED
+    resource: a key with mcp:personal:use, which P-MEMBER holds
+    action: issue the key through the service
+    entry_point: ApiKeyService.create
+    expected: authorization_error
+    source:
+      - R-068
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-015]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/core/permissions.py:452
+        shows: Member holds mcp:personal:use, so the scope check passes.
+      - ref: backend/app/services/api_key.py:184
+        shows: A key with mcp:personal:use is refused while current_impersonator() is set.
+  - id: M-IMP-016
+    principal: P-IMPERSONATED
+    resource: a key with agents:view only
+    action: issue the key through the service
+    entry_point: ApiKeyService.create
+    expected: allowed
+    source:
+      - R-068
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-016]
+    note: The refusal of ordinary keys under impersonation (M-IMP-013) lives only in the route's RecentSignIn dependency, not in the service.
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/services/api_key.py:184
+        shows: The service's only impersonation check is for mcp:personal:use.
+      - ref: backend/app/services/api_key.py:189
+        shows: Any other key is minted for the context's subject, P-MEMBER.
+  - id: M-IMP-017
+    principal: P-IMPERSONATED
+    resource: an API key P-MEMBER issued
+    action: revoke it
+    entry_point: DELETE /api/v1/api-keys/{api_key_id}
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-017]
+    note: Revoking one key is allowed; revoking every acting credential at once is refused (M-IMP-018).
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/api/routes/v1/api_keys.py:51
+        shows: The route has no RecentSignIn and no impersonation check.
+      - ref: backend/app/services/api_key.py:359
+        shows: revoke allows the key's own issuer, which the context's subject is.
+  - id: M-IMP-018
+    principal: P-IMPERSONATED
+    resource: every credential that acts as P-MEMBER
+    action: revoke them all
+    entry_point: POST /api/v1/users/me/credentials/revoke
+    expected: authorization_error
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-018]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/users.py:146
+        shows: The route refuses with AuthorizationError while an impersonation is active.
+  - id: M-IMP-019
+    principal: P-MEMBER
+    resource: every credential that acts as them
+    action: revoke them all
+    entry_point: POST /api/v1/users/me/credentials/revoke
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-019]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/users.py:146
+        shows: Only an impersonation is refused.
+      - ref: backend/app/api/routes/v1/users.py:150
+        shows: The person's own request revokes them.
+  - id: M-IMP-020
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's account
+    action: create a phone pairing code (a new sign-in as P-MEMBER)
+    entry_point: POST /api/v1/auth/pairing-codes
+    expected: authorization_error
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-020]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/auth.py:91
+        shows: The route depends on RecentSignIn.
+      - ref: backend/app/services/session.py:309
+        shows: require_recent_sign_in refuses any token carrying act.
+  - id: M-IMP-021
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's personal model connections
+    action: list them
+    entry_point: GET /api/v1/personal-model-keys
+    expected: authorization_error
+    source:
+      - R-004
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-021]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/services/personal_model_key.py:72
+        shows: mine resolves the owner through personal_connection_owner.
+      - ref: backend/app/services/personal_model_key.py:37
+        shows: personal_connection_owner refuses while current_impersonator() is set.
+  - id: M-IMP-022
+    principal: P-MEMBER
+    resource: their own personal model connections
+    action: list them
+    entry_point: GET /api/v1/personal-model-keys
+    expected: allowed
+    source:
+      - R-004
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-022]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/personal_model_key.py:37
+        shows: A signed-in session with no impersonator, key, fallback or channel identity passes.
+      - ref: backend/app/services/personal_model_key.py:72
+        shows: The listing is the person's own rows.
+  - id: M-IMP-023
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's personal MCP connections
+    action: add one with an auth token
+    entry_point: POST /api/v1/me/mcp-connections
+    expected: authorization_error
+    source:
+      - R-090
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-023]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/me_mcp_connections.py:63
+        shows: The route creates the connection for the request's user, the target.
+      - ref: backend/app/services/mcp_connection.py:961
+        shows: A non-empty token reaches the impersonation check.
+      - ref: backend/app/services/mcp_connection.py:962
+        shows: refuse_binding_while_impersonating refuses it.
+      - ref: backend/app/services/impersonation.py:116
+        shows: The refusal is AuthorizationError while an impersonation is active.
+  - id: M-IMP-024
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's personal MCP connections
+    action: add one without a token
+    entry_point: POST /api/v1/me/mcp-connections
+    expected: allowed
+    source:
+      - R-090
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-024]
+    note: The service docstring limits the refusal to a supplied token; an untokened server added as the member is allowed.
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/me_mcp_connections.py:63
+        shows: The route creates the connection for the request's user, the target.
+      - ref: backend/app/services/mcp_connection.py:961
+        shows: The impersonation check runs only when a token is supplied.
+      - ref: backend/app/services/mcp_connection.py:965
+        shows: Otherwise the connection is saved under P-MEMBER.
+  - id: M-IMP-025
+    principal: P-MEMBER
+    resource: their own personal MCP connections
+    action: add one with an auth token
+    entry_point: POST /api/v1/me/mcp-connections
+    expected: allowed
+    source:
+      - R-090
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-025]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:962
+        shows: Only an impersonation is refused for a token.
+      - ref: backend/app/services/mcp_connection.py:965
+        shows: The connection is saved.
+  - id: M-IMP-026
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's notification destinations
+    action: list them
+    entry_point: GET /api/v1/notifications/destinations
+    expected: authorization_error
+    source:
+      - R-047
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-026]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/services/notification_routes.py:84
+        shows: list resolves the person through _human.
+      - ref: backend/app/services/notification_routes.py:72
+        shows: _human refuses while current_impersonator() is set.
+  - id: M-IMP-027
+    principal: P-MEMBER
+    resource: their own notification destinations
+    action: list them
+    entry_point: GET /api/v1/notifications/destinations
+    expected: allowed
+    source:
+      - R-047
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-027]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/notification_routes.py:72
+        shows: A session with no impersonator and an active membership passes _human.
+      - ref: backend/app/services/notification_routes.py:84
+        shows: The listing is the person's own.
+  - id: M-IMP-028
+    principal: P-IMPERSONATED
+    resource: a watch id that does not exist
+    action: delete a watch
+    entry_point: DELETE /api/v1/me/watches/{watch_id}
+    expected: authorization_error
+    source:
+      - R-030
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-028]
+    note: The refusal comes before the lookup, so the id need not exist; M-IMP-029 is the same call by P-MEMBER.
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/services/watches.py:325
+        shows: delete checks personal consent before it looks the watch up.
+      - ref: backend/app/services/watches.py:157
+        shows: Personal consent is refused while current_impersonator() is set.
+  - id: M-IMP-029
+    principal: P-MEMBER
+    resource: a watch id that does not exist
+    action: delete a watch
+    entry_point: DELETE /api/v1/me/watches/{watch_id}
+    expected: not_found
+    source:
+      - R-030
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-029]
+    note: 'The control for M-IMP-028: the same call passes the consent check and reaches the lookup.'
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/watches.py:157
+        shows: A signed-in session acts in person and has no impersonator.
+      - ref: backend/app/services/watches.py:349
+        shows: The lookup then answers No such watch.
+  - id: M-IMP-030
+    principal: P-IMPERSONATED
+    resource: a routine P-MEMBER created on their own agent
+    action: review its action consents
+    entry_point: GET /api/v1/agents/{agent_id}/triggers/{trigger_id}/action-consents
+    expected: authorization_error
+    source:
+      - R-023
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-030]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/services/agent_trigger.py:4339
+        shows: '_owned passes: the context''s subject is the routine''s creator.'
+      - ref: backend/app/services/agent_trigger.py:1764
+        shows: action_options hands the routine to RoutineActionService.options.
+      - ref: backend/app/services/routine_actions.py:292
+        shows: options checks _human first.
+      - ref: backend/app/services/routine_actions.py:274
+        shows: _human refuses while current_impersonator() is set.
+  - id: M-IMP-031
+    principal: P-IMPERSONATED
+    resource: a routine P-MEMBER created on their own agent
+    action: review its approved sources
+    entry_point: GET /api/v1/agents/{agent_id}/triggers/{trigger_id}/sources
+    expected: authorization_error
+    source:
+      - R-031
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-031]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/services/agent_trigger.py:1753
+        shows: source_options passes the owned routine to RoutineSourceService.options.
+      - ref: backend/app/services/routine_sources.py:1065
+        shows: The snapshot behind options checks _human first.
+      - ref: backend/app/services/routine_sources.py:448
+        shows: _human refuses while current_impersonator() is set.
+  - id: M-IMP-032
+    principal: P-MEMBER
+    resource: a pending platform call that always asks, parked by P-MEMBER's own run
+    action: see it in the approval queue
+    entry_point: GET /api/v1/approvals
+    expected: allowed
+    source:
+      - R-304
+      - R-302
+      - plan §4.2 Admin impersonating Bartek
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-032]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:356
+        shows: Member lacks approvals:decide, so the queue narrows to the caller's own calls.
+      - ref: backend/app/services/approvals.py:137
+        shows: answers_for holds for the run's person with no impersonator.
+      - ref: backend/app/services/approvals.py:362
+        shows: The queue is narrowed to calls the caller alone may answer.
+      - ref: backend/app/repositories/agent_run.py:2917
+        shows: That narrowing keeps the caller's own always-asking platform calls.
+  - id: M-IMP-033
+    principal: P-IMPERSONATED
+    resource: a pending platform call that always asks, parked by P-MEMBER's own run
+    action: see it in the approval queue
+    entry_point: GET /api/v1/approvals
+    expected: filtered_out
+    source:
+      - R-304
+      - R-302
+      - plan §4.2 Admin impersonating Bartek
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-033]
+    note: The whole queue is empty, so the case has no control row of its own; M-IMP-032 is the control.
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/services/approvals.py:137
+        shows: answers_for is false while current_impersonator() is set.
+      - ref: backend/app/services/approvals.py:357
+        shows: Without approvals:decide and answers_for, the queue is empty.
+  - id: M-IMP-034
+    principal: P-IMPERSONATED
+    resource: an OAuth authorization request id that does not exist
+    action: read the consent request
+    entry_point: GET /api/v1/mcp-oauth/requests/{request_id}
+    expected: authorization_error
+    source:
+      - R-415
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-034]
+    note: M-IMP-035 is the same call by P-MEMBER.
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - *id001
+      - *id002
+      - *id003
+      - ref: backend/app/services/oauth_server.py:168
+        shows: describe refuses impersonation before it looks the request up.
+      - ref: backend/app/services/oauth_server.py:161
+        shows: The refusal is AuthorizationError while current_impersonator() is set.
+  - id: M-IMP-035
+    principal: P-MEMBER
+    resource: an OAuth authorization request id that does not exist
+    action: read the consent request
+    entry_point: GET /api/v1/mcp-oauth/requests/{request_id}
+    expected: not_found
+    source:
+      - R-415
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-035]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/oauth_server.py:161
+        shows: No impersonator, so the check passes.
+      - ref: backend/app/services/oauth_server.py:140
+        shows: The missing request answers NotFoundError.
+  - id: M-IMP-036
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's sidebar invitations
+    action: read them
+    entry_point: GET /api/v1/users/me/sidebar-promotions
+    expected: authorization_error
+    source:
+      - R-412
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-036]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:697
+        shows: The impersonation token is accepted and current_impersonator() is set.
+      - ref: backend/app/services/console_experience.py:52
+        shows: sidebar_promotions refuses while current_impersonator() is set.
+  - id: M-IMP-037
+    principal: P-IMPERSONATED
+    resource: P-VIEWER's membership in org A
+    action: change P-VIEWER's role to builder
+    entry_point: PATCH /api/v1/orgs/{org_id}/members/{target_user_id}
+    expected: authorization_error
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-037]
+    note: 'Refused by the target''s role, not by the impersonation: the administrator''s own authority is not carried.'
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:1597
+        shows: The path-org context takes the role from P-MEMBER's membership.
+      - ref: backend/app/api/routes/v1/members.py:92
+        shows: The route requires roles:manage.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member holds no roles:manage.
+      - ref: backend/app/api/deps.py:1609
+        shows: A missing permission is refused with AuthorizationError.
+  - id: M-IMP-038
+    principal: P-IMPERSONATED
+    resource: P-MEMBER's membership in org A
+    action: leave the organization as P-MEMBER
+    entry_point: POST /api/v1/orgs/{org_id}/leave
+    expected: allowed
+    source:
+      - plan §6 M0 characterization tests (impersonation)
+    pinned_as: suspicious
+    finding_ids:
+      - F-931
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-038]
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/members.py:145
+        shows: The route comment calls leaving a decision about the person themselves.
+      - ref: backend/app/api/routes/v1/members.py:152
+        shows: The route depends only on the path-org context, with no RecentSignIn and no impersonation check.
+      - ref: backend/app/api/routes/v1/members.py:160
+        shows: The leave runs for the request's user, the target.
+      - ref: backend/app/services/member.py:326
+        shows: leave ends P-MEMBER's membership.
+      - ref: backend/app/api/routes/v1/members.py:168
+        shows: Transferring ownership, the other decision the comment names, depends on RecentSignIn, which refuses impersonation.
+  - id: M-IMP-039
+    principal: P-IMPERSONATED
+    resource: the deployment's user directory
+    action: list every account
+    entry_point: GET /api/v1/admin/users
+    expected: authorization_error
+    source:
+      - R-414
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-039]
+    note: An impersonating app admin loses deployment administration for the length of the impersonation.
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/admin_users.py:33
+        shows: The route needs CurrentAppAdmin.
+      - ref: backend/app/api/deps.py:2151
+        shows: is_app_admin is read from the target P-MEMBER, so the request is refused.

@@ -5,4 +5,791 @@ meta:
   scope: "Approvals: approve against reject, by session, API key, owner with approvals:decide and impersonation (plan section 4.2)"
   prefix: APPR
 # Read README.md before adding a case.
-entries: []
+entries:
+  - id: M-APPR-001
+    principal: P-MEMBER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-001]
+    note: 'plan §4.2 row 1: the run''s person in a browser session needs no approvals:decide.'
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:565
+        shows: Approving a platform call that always asks is refused unless answers_for the run's person.
+      - ref: backend/app/services/approvals.py:104
+        shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-002
+    principal: P-MEMBER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: reject
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-002]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:104
+        shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-003
+    principal: P-KEY-FULL
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: approve (through P-MEMBER's own full-access key)
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-003]
+    note: plan §4.2 row 2. Refused already at may_decide, since a Member's key holds no approvals:decide; the person check at approvals.py:565 would refuse it as well.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/runs.py:723
+        shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
+      - ref: backend/app/services/parked_runs.py:91
+        shows: ParkedRunService.decide goes straight to ApprovalService.decide for a run that is not a channel run.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role narrowed to the key's scopes.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:104
+        shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-004
+    principal: P-KEY-FULL
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: reject (through P-MEMBER's own full-access key)
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-004]
+    note: 'plan §4.2 row 2: rejection depends only on approvals:decide, which a Member''s key does not hold.'
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/runs.py:723
+        shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role narrowed to the key's scopes.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:104
+        shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-005
+    principal: P-OWNER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-005]
+    note: 'plan §4.2 row 3; non-monotonic: approvals:decide does not let anybody but the run''s person approve.'
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:268
+        shows: Owner holds every global permission, approvals:decide among them.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:565
+        shows: Approving a platform call that always asks is refused unless answers_for the run's person.
+  - id: M-APPR-006
+    principal: P-OWNER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: reject
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-006]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:268
+        shows: Owner holds every global permission, approvals:decide among them.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-007
+    principal: P-IMPERSONATED
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: approve (as P-MEMBER, through an impersonation)
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-007]
+    note: plan §4.2 row 4. The impersonated context is P-MEMBER's (no approvals:decide, no app admin flag), so may_decide refuses before the person check at approvals.py:565.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:697
+        shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
+      - ref: backend/app/services/impersonation.py:282
+        shows: verify sets the impersonator for the request, which current_impersonator() reads.
+      - ref: backend/app/services/approvals.py:137
+        shows: answers_for is false while an impersonator is set on the request.
+      - ref: backend/app/api/deps.py:1545
+        shows: get_auth_context carries the signed-in user's own is_app_admin flag.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-008
+    principal: P-IMPERSONATED
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: reject (as P-MEMBER, through an impersonation)
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-008]
+    note: 'plan §4.2 row 4: rejection depends only on the target''s approvals:decide, which a Member lacks.'
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:697
+        shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
+      - ref: backend/app/services/approvals.py:137
+        shows: answers_for is false while an impersonator is set on the request.
+      - ref: backend/app/api/deps.py:1545
+        shows: get_auth_context carries the signed-in user's own is_app_admin flag.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-009
+    principal: P-OPERATOR
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-009]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:408
+        shows: Operator holds approvals:decide at ALL.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:565
+        shows: Approving a platform call that always asks is refused unless answers_for the run's person.
+  - id: M-APPR-010
+    principal: P-OPERATOR
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: reject
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-010]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:408
+        shows: Operator holds approvals:decide at ALL.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-011
+    principal: P-APP-ADMIN-MEMBER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-011]
+    note: 'Non-monotonic: the app admin flag does not let anybody but the run''s person approve.'
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:748
+        shows: An app admin context holds every permission at ALL, approvals:decide among them.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:565
+        shows: Approving a platform call that always asks is refused unless answers_for the run's person.
+  - id: M-APPR-012
+    principal: P-APP-ADMIN-MEMBER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: reject
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-012]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:748
+        shows: An app admin context holds every permission at ALL, approvals:decide among them.
+      - ref: backend/app/api/deps.py:1545
+        shows: get_auth_context carries the signed-in user's own is_app_admin flag.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-013
+    principal: P-VIEWER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: reject
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-013]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-014
+    principal: P-KEY-INTERNAL
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run; the key is the one issue_for_run minted for that run
+    action: approve (the run's own platform credential)
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-014]
+    note: The credential the run lends its platform tools cannot release the run's own person-only call.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:317
+        shows: issue_for_run mints the run key with every grantable permission of the run person's context.
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:104
+        shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-015
+    principal: P-OWNER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-OWNER's own web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-015]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:104
+        shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
+      - ref: backend/app/services/approvals.py:565
+        shows: Approving a platform call that always asks is refused unless answers_for the run's person.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-016
+    principal: P-MEMBER
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-016]
+    note: The run's own person may decide only their own platform calls; an ordinary call needs approvals:decide.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:421
+        shows: Member's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-017
+    principal: P-OPERATOR
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-017]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:408
+        shows: Operator holds approvals:decide at ALL.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-018
+    principal: P-ADMIN
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-018]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:301
+        shows: Admin holds every global permission but org:delete, approvals:decide among them.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-019
+    principal: P-BUILDER
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-019]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:336
+        shows: Builder's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-020
+    principal: P-APP-ADMIN-MEMBER
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-020]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:748
+        shows: An app admin context holds every permission at ALL, approvals:decide among them.
+      - ref: backend/app/api/deps.py:1545
+        shows: get_auth_context carries the signed-in user's own is_app_admin flag.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-021
+    principal: P-OTHER-ORG-OWNER
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run in org A; session context in org B
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: not_found
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-021]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:506
+        shows: decide reads the approval scoped to the caller's organization.
+      - ref: backend/app/services/approvals.py:510
+        shows: An approval outside the caller's organization is NotFoundError.
+  - id: M-APPR-022
+    principal: P-OTHER-ORG-OWNER
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run; X-Organization-Id names org A
+    action: approve
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: not_found
+    source:
+      - R-061
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-022]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
+  - id: M-APPR-023
+    principal: P-NON-MEMBER
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run; X-Organization-Id names org A
+    action: approve
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: not_found
+    source:
+      - R-061
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-023]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
+  - id: M-APPR-024
+    principal: P-APP-ADMIN-NON-MEMBER
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run; X-Organization-Id names org A
+    action: approve
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: not_found
+    source:
+      - R-061
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-024]
+    note: get_active_organization refuses before get_auth_context's app admin branch is reached.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
+  - id: M-APPR-025
+    principal: P-DEACTIVATED
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run
+    action: reject
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: principal_revoked
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-025]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:702
+        shows: get_current_user refuses a deactivated account with AuthenticationError (401).
+  - id: M-APPR-026
+    principal: P-KEY-READONLY
+    resource: pending ordinary gated call (send_email) on P-MEMBER's web run
+    action: reject (through P-MEMBER's read-only key)
+    entry_point: POST /api/v1/approvals/{approval_id}
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-026]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/runs.py:723
+        shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role narrowed to the key's scopes.
+      - ref: backend/app/services/approvals.py:544
+        shows: decide refuses with AuthorizationError when may_decide is false.
+  - id: M-APPR-027
+    principal: P-APP-ADMIN-MEMBER
+    resource: pending agenticos_change_deployment call (a platform call that always asks) on P-APP-ADMIN-MEMBER's own web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-027]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:556
+        shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
+      - ref: backend/app/api/deps.py:1545
+        shows: get_auth_context carries the signed-in user's own is_app_admin flag.
+      - ref: backend/app/services/approvals.py:565
+        shows: Approving a platform call that always asks is refused unless answers_for the run's person.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-028
+    principal: P-OWNER
+    resource: pending agenticos_change_deployment call (a platform call that always asks) on P-OWNER's own web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-028]
+    note: The run's own person, signed in, is refused because only an app admin may approve a deployment change.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:268
+        shows: Owner holds every global permission, approvals:decide among them.
+      - ref: backend/app/services/approvals.py:556
+        shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
+  - id: M-APPR-029
+    principal: P-OWNER
+    resource: pending agenticos_change_deployment call (a platform call that always asks) on P-OWNER's own web run
+    action: reject
+    entry_point: ApprovalService.decide
+    expected: allowed
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-029]
+    note: The app admin condition applies to approving only.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:268
+        shows: Owner holds every global permission, approvals:decide among them.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
+      - ref: backend/app/services/approvals.py:602
+        shows: An admitted decision is written with the caller as decider.
+  - id: M-APPR-030
+    principal: P-APP-ADMIN-MEMBER
+    resource: pending agenticos_change_deployment call (a platform call that always asks) on P-MEMBER's web run
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-302
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-030]
+    note: 'Passes the app admin check at approvals.py:556 and is then refused by the person check: not the run''s person.'
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:556
+        shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
+      - ref: backend/app/services/approvals.py:565
+        shows: Approving a platform call that always asks is refused unless answers_for the run's person.
+  - id: M-APPR-031
+    principal: P-MEMBER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: list the approval queue
+    entry_point: ApprovalService.list_approvals
+    expected: allowed
+    source:
+      - R-304
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-031]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:356
+        shows: list_approvals narrows the queue for a caller without approvals:decide.
+      - ref: backend/app/services/approvals.py:362
+        shows: Otherwise the queue is narrowed to calls answerable by the caller.
+      - ref: backend/app/repositories/agent_run.py:2916
+        shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
+  - id: M-APPR-032
+    principal: P-MEMBER
+    resource: 'pending ordinary gated call (send_email) on P-MEMBER''s web run; control: P-MEMBER''s own pending platform call'
+    action: list the approval queue
+    entry_point: ApprovalService.list_approvals
+    expected: filtered_out
+    source:
+      - R-304
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-032]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:356
+        shows: list_approvals narrows the queue for a caller without approvals:decide.
+      - ref: backend/app/services/approvals.py:362
+        shows: Otherwise the queue is narrowed to calls answerable by the caller.
+      - ref: backend/app/repositories/agent_run.py:2916
+        shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
+  - id: M-APPR-033
+    principal: P-OPERATOR
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: list the approval queue (row offered without Approve)
+    entry_point: ApprovalService.list_approvals
+    expected: allowed
+    source:
+      - R-304
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-033]
+    note: The test also asserts the row's may_approve is false, matching M-APPR-009.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:408
+        shows: Operator holds approvals:decide at ALL.
+      - ref: backend/app/services/approvals.py:356
+        shows: list_approvals narrows the queue for a caller without approvals:decide.
+      - ref: backend/app/services/approvals.py:377
+        shows: Each listed row carries may_approve for the reader.
+      - ref: backend/app/services/approvals.py:170
+        shows: may_approve for a person-only platform call is answers_for the run's person.
+  - id: M-APPR-034
+    principal: P-VIEWER
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: list the approval queue
+    entry_point: ApprovalService.list_approvals
+    expected: filtered_out
+    source:
+      - R-304
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-034]
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:458
+        shows: Viewer's permissions do not include approvals:decide.
+      - ref: backend/app/services/approvals.py:356
+        shows: list_approvals narrows the queue for a caller without approvals:decide.
+      - ref: backend/app/services/approvals.py:362
+        shows: Otherwise the queue is narrowed to calls answerable by the caller.
+      - ref: backend/app/repositories/agent_run.py:2916
+        shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
+  - id: M-APPR-035
+    principal: P-KEY-FULL
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: list the approval queue (through P-MEMBER's own full-access key)
+    entry_point: GET /api/v1/approvals
+    expected: filtered_out
+    source:
+      - R-304
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-035]
+    note: The listing answers empty for any key without approvals:decide, so no control row can be shown.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/runs.py:652
+        shows: GET /approvals hands the listing to ApprovalService.list_approvals.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role narrowed to the key's scopes.
+      - ref: backend/app/services/approvals.py:356
+        shows: list_approvals narrows the queue for a caller without approvals:decide.
+      - ref: backend/app/services/approvals.py:104
+        shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
+      - ref: backend/app/services/approvals.py:358
+        shows: Without approvals:decide, a caller answers_for rejects (key, impersonation) gets an empty queue.
+  - id: M-APPR-036
+    principal: P-IMPERSONATED
+    resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's web run
+    action: list the approval queue (as P-MEMBER, through an impersonation)
+    entry_point: GET /api/v1/approvals
+    expected: filtered_out
+    source:
+      - R-304
+      - R-303
+      - plan §4.2
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-036]
+    note: The listing answers empty under an impersonation without approvals:decide, so no control row can be shown.
+    filled_by: agent:approvals-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/runs.py:652
+        shows: GET /approvals hands the listing to ApprovalService.list_approvals.
+      - ref: backend/app/api/deps.py:697
+        shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
+      - ref: backend/app/services/approvals.py:137
+        shows: answers_for is false while an impersonator is set on the request.
+      - ref: backend/app/services/approvals.py:356
+        shows: list_approvals narrows the queue for a caller without approvals:decide.
+      - ref: backend/app/services/approvals.py:358
+        shows: Without approvals:decide, a caller answers_for rejects (key, impersonation) gets an empty queue.

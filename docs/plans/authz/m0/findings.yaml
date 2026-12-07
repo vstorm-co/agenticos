@@ -985,3 +985,287 @@ entries:
         shows: "The docstring says it counts the approvals the caller may see."
       - ref: "backend/app/services/approvals.py:362"
         shows: "Without approvals:decide, list_approvals narrows to the calls the caller may answer, rather than returning nothing."
+  - id: F-941
+    summary: >-
+      A personal knowledge base keeps the organization it was made in (its
+      organization_id, vector tenant and the vault key it embeds on), but
+      readable_kb/writable_kb and the listing decide it on ownership alone,
+      and ending a membership leaves the user's personal bases in place. A
+      member who left org B therefore keeps reading, ingesting into and
+      deleting their personal base from any other organization, and its
+      embeddings keep running on org B's vault key and billing org B. The docs
+      intend the owner to read such a base; writing and spending the former
+      organization's credential is not stated anywhere.
+    source_ids: [M-KB-012, R-201, R-055]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/collection_access.py:96"
+        shows: "writable_kb admits a personal base to its owner (and a key with collections:edit) and reads nothing else."
+      - ref: "backend/app/services/collection_access.py:101"
+        shows: "_owns compares owner_user_id with the caller only, not the base's organization with the caller's."
+      - ref: "backend/app/services/knowledge_base.py:812"
+        shows: "create stamps a personal base with the creator's active organization."
+      - ref: "backend/app/services/embedding_resolution.py:260"
+        shows: "A collection's embedding target, and so whose vault key it embeds on, is resolved in the base's own organization_id."
+      - ref: "backend/app/services/member.py:29"
+        shows: "end_membership revokes keys, grants, MCP accounts and personal coding workspaces, but does nothing to the member's personal knowledge bases."
+      - ref: "docs/file-processing.md:1295"
+        shows: "The docs say the owner may read a personal base made in another organization; they say nothing about writing to it."
+  - id: F-942
+    summary: >-
+      The per-resource /rag routes that write to one collection (DELETE
+      /rag/collections/{name}, DELETE .../documents/{id}, POST .../ingest,
+      DELETE /rag/documents/{id}) carry require(collections:edit), a role
+      gate that cannot see a resource grant. A Viewer (or Operator) holding an
+      edit grant on an org knowledge base is allowed by
+      CollectionAccessService.writable and by every /kb/{id} write route
+      (get_for_write), but refused with 403 by the same writes through /rag,
+      before the service runs.
+    source_ids: [M-KB-027, M-KB-026, R-201]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:knowledge_bases-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/api/routes/v1/rag.py:383"
+        shows: "DELETE /rag/collections/{name}/documents/{id} is gated by require(collections:edit)."
+      - ref: "backend/app/api/routes/v1/rag.py:219"
+        shows: "DELETE /rag/collections/{name} is gated by require(collections:edit)."
+      - ref: "backend/app/api/routes/v1/rag.py:408"
+        shows: "POST /rag/collections/{name}/ingest is gated by require(collections:edit)."
+      - ref: "backend/app/api/deps.py:1609"
+        shows: "require raises AuthorizationError when the role holds the permission at no scope; it does not read grants."
+      - ref: "backend/app/services/collection_access.py:97"
+        shows: "writable_kb decides an org base with resolve_access, which an edit grant satisfies."
+      - ref: "backend/app/api/routes/v1/knowledge_bases.py:286"
+        shows: "The /kb upload route has no require(...) and resolves through get_for_write, which honours the grant."
+  - id: F-901
+    summary: >-
+      An app admin who is a member issues API keys with scopes their role does not
+      hold, and the key can never use them. ApiKeyService.create and scope_catalog
+      check the requested scopes against the session context's permissions, which
+      for an app admin are every permission (permissions.py:747). The key's own
+      context drops the app admin flag unless it is an OAuth grant carrying
+      deployment:admin (api_key.py:481), so at use it is the issuer's role narrowed
+      to the scopes. A Viewer app admin can issue a runs:view key that /runs then
+      refuses (M-KEY-008 allowed, M-KEY-009 refused). The issuer is told the key
+      holds what it does not. No one gets access they should not have.
+    source_ids: [M-KEY-008, M-KEY-009, R-072, CS-006]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/api_key.py:143"
+        shows: "Grantable scopes come from ctx.permissions, which include every permission for an app admin."
+      - ref: "backend/app/core/permissions.py:747"
+        shows: "An app admin's session context holds every permission at Scope.ALL."
+      - ref: "backend/app/services/api_key.py:179"
+        shows: "create refuses only scopes outside those grantable permissions."
+      - ref: "backend/app/services/api_key.py:481"
+        shows: "The key's context carries is_app_admin only for an OAuth grant with deployment:admin, so the key is narrowed to the issuer's role."
+  - id: F-931
+    summary: >-
+      An app admin impersonating a member can make that member leave the
+      organization: POST /orgs/{org_id}/leave depends only on the path-org
+      context and has no RecentSignIn or impersonation check, so it ends the
+      target's membership. The route's own comment calls leaving a decision about
+      the person themselves, and the other decision it names (transfer-ownership)
+      depends on RecentSignIn, which refuses an act token. Comparable
+      person-only actions (revoking all acting credentials, issuing a key,
+      pairing a phone) refuse impersonation; nothing documents why leaving does not.
+    source_ids: [M-IMP-038]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:impersonation-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/api/routes/v1/members.py:145"
+        shows: "The comment says leaving and handing over ownership are decisions about the person themselves."
+      - ref: "backend/app/api/routes/v1/members.py:152"
+        shows: "The leave route depends only on get_path_org_context, with no RecentSignIn and no impersonation check."
+      - ref: "backend/app/services/member.py:326"
+        shows: "leave ends the request user's membership, which under impersonation is the target's."
+      - ref: "backend/app/api/routes/v1/members.py:168"
+        shows: "transfer-ownership depends on RecentSignIn."
+      - ref: "backend/app/services/session.py:309"
+        shows: "require_recent_sign_in refuses any token carrying act."
+      - ref: "backend/app/api/routes/v1/users.py:146"
+        shows: "Revoking all acting credentials refuses an active impersonation."
+  - id: F-921
+    summary: >-
+      Removing a member leaves their direct resource grants in place: end_membership
+      deletes their group memberships and lowers edit_data on their pages, but does not
+      revoke grants made to them by subject_user_id. publisher_context drops a departed
+      publisher to viewer, and resolve_access then falls back to those surviving grants,
+      so a widget, hosted page or channel binding published by someone who has left still
+      runs an agent shared with them directly. docs/channels.md and the publisher_context
+      docstring say a departed publisher lends only viewer; the same grant made to a
+      group is gone with the group membership (M-CHN-017).
+    source_ids: [M-CHN-016, CS-005]
+    severity: security
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/member.py:38"
+        shows: "end_membership deletes the leaver's group memberships."
+      - ref: "backend/app/services/member.py:67"
+        shows: "The only grant change on leaving lowers edit_data on the leaver's pages; direct grants stay."
+      - ref: "backend/app/repositories/resource_grant.py:44"
+        shows: "A direct grant reaches its subject by subject_user_id with no membership join."
+      - ref: "backend/app/services/access.py:438"
+        shows: "publisher_context falls back to viewer for a publisher with no active membership."
+      - ref: "backend/app/services/access.py:212"
+        shows: "With no role scope, resolve_access consults the subject's grant level on the row."
+  - id: F-922
+    summary: >-
+      In a channel, a stranger with no linked account can run an agent that a linked
+      member of the same organization is refused. An unlinked sender in a room runs under
+      the binding creator's role (publisher_context), while a linked active member runs
+      under their own role, so a Builder's private agent bound to a bot answers an
+      anonymous chat account in a room (M-CHN-029) but refuses a linked Member in a
+      direct message (M-CHN-028). Linking an account narrows access; nothing documents
+      this non-monotonic result.
+    source_ids: [M-CHN-028, M-CHN-029, CS-045, CS-005]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/channels/mentions.py:813"
+        shows: "A linked active member runs under a context of their own role."
+      - ref: "backend/app/services/channels/mentions.py:834"
+        shows: "Otherwise the turn runs under publisher_context over the binding's creator."
+      - ref: "backend/app/services/channels/mentions.py:635"
+        shows: "The sender's own context, when there is one, always wins over the binding's."
+  - id: F-923
+    summary: >-
+      A deployment app admin who is a member, but whose role lacks agents:publish and
+      agents:run (viewer, for example), can publish a widget or hosted page, because
+      AgentEmbedService.create decides agents:publish on a context where is_app_admin
+      grants every permission. Every visitor turn then runs under publisher_context,
+      which takes the membership role and drops is_app_admin, so the published widget can
+      never answer (not found). Same pattern as F-206 for channel observation: accepted at
+      configuration, refused at runtime.
+    source_ids: [M-CHN-011, M-CHN-018, CS-005]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/agent_embed.py:197"
+        shows: "create decides agents:publish on the caller's request context."
+      - ref: "backend/app/core/permissions.py:748"
+        shows: "An app admin's context holds every permission at ALL."
+      - ref: "backend/app/services/access.py:445"
+        shows: "publisher_context builds the turn's context from the membership role, without is_app_admin."
+      - ref: "backend/app/core/permissions.py:458"
+        shows: "The viewer role holds no agents:run."
+  - id: F-924
+    summary: >-
+      AgentEmbedService.list_for_agent and AgentExposureService.list_for_agent say in
+      their docstrings that listing where an agent is published needs only agents:view,
+      but both call AgentRegistryService.get with no perm, whose default is
+      agents:configuration. A Member who can view an org-visible agent (agents:view
+      SHARED) is refused its widget and channel listings (agents:configuration OWN), and
+      so is an Operator for any agent they do not own.
+    source_ids: [M-CHN-009, M-CHN-023]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:channels_widgets-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/agent_embed.py:177"
+        shows: "The embed listing docstring says agents:view is enough."
+      - ref: "backend/app/services/agent_exposure.py:223"
+        shows: "The exposure listing docstring says agents:view is enough."
+      - ref: "backend/app/services/agent_registry.py:1332"
+        shows: "The default permission of AgentRegistryService.get is agents:configuration."
+      - ref: "backend/app/core/permissions.py:423"
+        shows: "Member holds agents:configuration at OWN only."
+  - id: F-951
+    summary: >-
+      A fire whose creator can no longer run the agent (their run grant was revoked,
+      they were demoted to a role without agents:run, or an app admin creator's member
+      role lacks it) is refused at the source review, not at the run check meant for
+      this. require_current rebuilds the review as the creator, get_runnable_spec raises
+      NotFoundError, and the fire records a blocked attempt (source_review_required),
+      notifies the owner to "review sources", and leaves the routine active. The
+      creator_cannot_run_agent disable (agent_trigger.py:3298-3306), whose comment says
+      it handles exactly this case, is never reached. Every later cadence fires and is
+      blocked the same way, and the owner is told to review sources when the real cause
+      is lost access to the agent.
+    source_ids: [M-RTN-034, M-RTN-036, M-RTN-037, CS-037]
+    severity: correctness
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:routines-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/agent_trigger.py:3267"
+        shows: "The fire re-reads the source review as the creator before its run check."
+      - ref: "backend/app/services/routine_sources.py:470"
+        shows: "_review fetches the runnable spec as the creator, which checks agents:run and raises NotFoundError when it is lost."
+      - ref: "backend/app/services/agent_trigger.py:3268"
+        shows: "The fire catches that NotFoundError as a source-review refusal."
+      - ref: "backend/app/services/agent_trigger.py:3278"
+        shows: "It records a blocked attempt with reason source_review_required and returns without disabling the routine."
+      - ref: "backend/app/services/agent_trigger.py:3298"
+        shows: "The grants-aware run check, and the creator_cannot_run_agent disable after it, come later and are not reached."
+  - id: F-952
+    summary: >-
+      An app admin who is a member whose role cannot run an agent (for example a
+      Viewer) can create a routine on that agent. create checks agents:run with the
+      request context, which carries is_app_admin and so holds every permission. Every
+      fire then rebuilds the creator from the membership role without the flag and is
+      refused (blocked at source review, see F-951), so the routine is accepted and never
+      runs. The fire is right under the 2026-12-04 maintainer decision (deferred work
+      never carries the bypass). The create should check the authority the fire will
+      have and refuse at once, as G3 proposes for other queueing requests.
+    source_ids: [M-RTN-013, M-RTN-036, CS-037]
+    severity: consistency
+    issue: pending
+    fix_policy: separate_pr
+    filled_by: agent:routines-matrix-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/agent_trigger.py:967"
+        shows: "create checks agents:run on the agent with the request context."
+      - ref: "backend/app/core/permissions.py:748"
+        shows: "An app admin context holds every permission at ALL."
+      - ref: "backend/app/services/agent_trigger.py:3869"
+        shows: "_creator_context builds the fire's context from the membership role, without is_app_admin."
+      - ref: "backend/app/core/permissions.py:458"
+        shows: "The Viewer role holds no agents:run."

@@ -5,4 +5,665 @@ meta:
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.
-entries: []
+entries:
+  - id: M-KEY-001
+    principal: P-MEMBER
+    resource: a new key scoped to agents:view, in org A
+    action: issue a key
+    entry_point: POST /api/v1/api-keys
+    expected: allowed
+    source:
+      - R-068
+      - plan §M0 characterization tests (API keys)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-001]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:39
+        shows: POST /api-keys requires api_keys:create and a recent sign-in.
+      - ref: backend/app/core/permissions.py:450
+        shows: Member holds api_keys:create.
+      - ref: backend/app/services/api_key.py:179
+        shows: create refuses only scopes outside the caller's grantable permissions.
+  - id: M-KEY-002
+    principal: P-VIEWER
+    resource: a new key scoped to agents:view, in org A
+    action: issue a key
+    entry_point: POST /api/v1/api-keys
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (API keys)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-002]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:39
+        shows: POST /api-keys requires api_keys:create and a recent sign-in.
+      - ref: backend/app/core/permissions.py:458
+        shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
+      - ref: backend/app/api/deps.py:1609
+        shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
+  - id: M-KEY-003
+    principal: P-KEY-FULL
+    resource: a new key scoped to agents:view, in org A
+    action: issue a key with a key
+    entry_point: POST /api/v1/api-keys
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (API keys)
+      - R-070
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-003]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:16
+        shows: The api-keys router carries no PUBLIC or ASSISTANT marker, so it is a console-only route.
+      - ref: backend/app/api/deps.py:631
+        shows: A key on a route that is neither public nor an assistant route is refused with AuthorizationError before the key is looked up.
+  - id: M-KEY-004
+    principal: P-NON-MEMBER
+    resource: a new key in org A
+    action: issue a key
+    entry_point: POST /api/v1/api-keys
+    expected: not_found
+    source:
+      - R-061
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-004]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization refuses a caller with no membership in the X-Organization-Id organization as not found, whatever the app admin flag.
+  - id: M-KEY-005
+    principal: P-APP-ADMIN-NON-MEMBER
+    resource: a new key in org A
+    action: issue a key
+    entry_point: POST /api/v1/api-keys
+    expected: not_found
+    source:
+      - R-061
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-005]
+    note: get_active_organization runs before get_auth_context, so the app admin stand-in at deps.py:1536 is never reached on an X-Organization-Id route.
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:888
+        shows: get_active_organization refuses a caller with no membership in the X-Organization-Id organization as not found, whatever the app admin flag.
+  - id: M-KEY-006
+    principal: P-DEACTIVATED
+    resource: a new key in org A
+    action: issue a key
+    entry_point: POST /api/v1/api-keys
+    expected: principal_revoked
+    source:
+      - plan §M0 characterization tests (API keys)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-006]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:701
+        shows: A deactivated account is refused with AuthenticationError before any organization is read.
+  - id: M-KEY-007
+    principal: P-IMPERSONATED
+    resource: a new key scoped to agents:view, issued as P-MEMBER
+    action: issue a key while impersonating
+    entry_point: POST /api/v1/api-keys
+    expected: authorization_error
+    source:
+      - R-068
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-007]
+    note: The step-up dependency refuses before ApiKeyService.create, so R-068's own impersonation check (api_key.py:184) is not what answers here. Also pinned by backend/tests/integration/test_account_sessions.py::TestPairingADevice::test_an_impersonation_cannot_pair_issue_a_key_or_move_the_address.
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:39
+        shows: POST /api-keys requires api_keys:create and a recent sign-in.
+      - ref: backend/app/services/session.py:309
+        shows: require_recent_sign_in refuses an impersonated token (an act claim) with AuthorizationError.
+  - id: M-KEY-008
+    principal: P-APP-ADMIN-MEMBER
+    resource: a new key scoped to runs:view, which the issuer's Viewer role does not hold
+    action: issue a key
+    entry_point: POST /api/v1/api-keys
+    expected: allowed
+    source:
+      - R-072
+      - CS-006
+    pinned_as: suspicious
+    finding_ids:
+      - F-901
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-008]
+    note: The scope is admitted from the app admin flag, which the key itself never carries (M-KEY-009), so the issued key can never use it.
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:39
+        shows: POST /api-keys requires api_keys:create and a recent sign-in.
+      - ref: backend/app/core/permissions.py:747
+        shows: An app admin's session context holds every permission at Scope.ALL.
+      - ref: backend/app/services/api_key.py:143
+        shows: Grantable permissions are the caller's context permissions minus api_keys:create and api_keys:manage.
+      - ref: backend/app/services/api_key.py:179
+        shows: create refuses only scopes outside the caller's grantable permissions.
+      - ref: backend/app/services/api_key.py:481
+        shows: A key context carries is_app_admin only when the issuer is an app admin and the key is an OAuth grant carrying deployment:admin.
+      - ref: backend/app/core/permissions.py:458
+        shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
+  - id: M-KEY-009
+    principal: P-KEY-APP-ADMIN
+    resource: GET /runs, with the key scoped to runs:view
+    action: list runs with an app admin's key
+    entry_point: GET /api/v1/runs
+    expected: authorization_error
+    source:
+      - R-072
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-009]
+    note: The key's own refusal is the documented R-072 behaviour; the mismatch with M-KEY-008 is F-901.
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:481
+        shows: A key context carries is_app_admin only when the issuer is an app admin and the key is an OAuth grant carrying deployment:admin.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
+      - ref: backend/app/core/permissions.py:458
+        shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
+      - ref: backend/app/api/routes/v1/runs.py:64
+        shows: GET /runs requires runs:view.
+      - ref: backend/app/api/deps.py:1609
+        shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
+  - id: M-KEY-010
+    principal: P-MEMBER
+    resource: 'a key P-BUILDER issued (control: P-MEMBER''s own key)'
+    action: list keys
+    entry_point: ApiKeyService.list_keys
+    expected: filtered_out
+    source:
+      - R-070
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-010]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:342
+        shows: Without api_keys:manage the listing is narrowed to the caller's own keys.
+      - ref: backend/app/repositories/api_key.py:89
+        shows: The listing filters on the issuing user when one is given.
+  - id: M-KEY-011
+    principal: P-ADMIN
+    resource: 'a key P-MEMBER issued (control: P-ADMIN''s own key)'
+    action: list keys
+    entry_point: ApiKeyService.list_keys
+    expected: allowed
+    source:
+      - R-070
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-011]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:302
+        shows: Admin holds every global permission but org:delete, api_keys:manage included.
+      - ref: backend/app/services/api_key.py:342
+        shows: Without api_keys:manage the listing is narrowed to the caller's own keys.
+  - id: M-KEY-012
+    principal: P-OTHER-ORG-OWNER
+    resource: 'a key P-MEMBER issued in org A (control: the org B owner''s own key)'
+    action: list keys
+    entry_point: ApiKeyService.list_keys
+    expected: filtered_out
+    source:
+      - R-070
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-012]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:342
+        shows: Without api_keys:manage the listing is narrowed to the caller's own keys.
+      - ref: backend/app/repositories/api_key.py:82
+        shows: The listing reads only the caller's organization's keys.
+  - id: M-KEY-013
+    principal: P-KEY-READONLY
+    resource: the org A key list
+    action: list keys with a key
+    entry_point: GET /api/v1/api-keys
+    expected: authorization_error
+    source:
+      - R-070
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-013]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:16
+        shows: The api-keys router carries no PUBLIC or ASSISTANT marker, so it is a console-only route.
+      - ref: backend/app/api/deps.py:631
+        shows: A key on a route that is neither public nor an assistant route is refused with AuthorizationError before the key is looked up.
+  - id: M-KEY-014
+    principal: P-KEY-INTERNAL
+    resource: the org A key list
+    action: list keys with a run credential
+    entry_point: GET /api/v1/api-keys
+    expected: authorization_error
+    source:
+      - R-070
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-014]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:16
+        shows: The api-keys router carries no PUBLIC or ASSISTANT marker, so it is a console-only route.
+      - ref: backend/app/api/deps.py:631
+        shows: A key on a route that is neither public nor an assistant route is refused with AuthorizationError before the key is looked up.
+  - id: M-KEY-015
+    principal: P-MEMBER
+    resource: P-MEMBER's own key
+    action: revoke a key
+    entry_point: ApiKeyService.revoke
+    expected: allowed
+    source:
+      - R-071
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-015]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:359
+        shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
+  - id: M-KEY-016
+    principal: P-MEMBER
+    resource: a key P-BUILDER issued
+    action: revoke a key
+    entry_point: ApiKeyService.revoke
+    expected: not_found
+    source:
+      - R-071
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-016]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:359
+        shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
+  - id: M-KEY-017
+    principal: P-ADMIN
+    resource: a key P-MEMBER issued
+    action: revoke a key
+    entry_point: ApiKeyService.revoke
+    expected: allowed
+    source:
+      - R-071
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-017]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:302
+        shows: Admin holds every global permission but org:delete, api_keys:manage included.
+      - ref: backend/app/services/api_key.py:359
+        shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
+  - id: M-KEY-018
+    principal: P-OTHER-ORG-OWNER
+    resource: a key P-MEMBER issued in org A
+    action: revoke a key
+    entry_point: ApiKeyService.revoke
+    expected: not_found
+    source:
+      - R-071
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-018]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:358
+        shows: The key is looked up within the caller's organization only.
+      - ref: backend/app/repositories/api_key.py:67
+        shows: api_key_repo.get filters on organization_id.
+      - ref: backend/app/services/api_key.py:359
+        shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
+  - id: M-KEY-019
+    principal: P-KEY-FULL
+    resource: the key itself
+    action: revoke a key with a key
+    entry_point: DELETE /api/v1/api-keys/{api_key_id}
+    expected: authorization_error
+    source:
+      - R-071
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-019]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/api_keys.py:16
+        shows: The api-keys router carries no PUBLIC or ASSISTANT marker, so it is a console-only route.
+      - ref: backend/app/api/deps.py:631
+        shows: A key on a route that is neither public nor an assistant route is refused with AuthorizationError before the key is looked up.
+  - id: M-KEY-020
+    principal: P-APP-ADMIN-MEMBER
+    resource: a key P-MEMBER issued
+    action: revoke a key
+    entry_point: ApiKeyService.revoke
+    expected: allowed
+    source:
+      - R-071
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-020]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/core/permissions.py:747
+        shows: An app admin's session context holds every permission at Scope.ALL.
+      - ref: backend/app/services/api_key.py:359
+        shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
+  - id: M-KEY-021
+    principal: P-KEY-READONLY
+    resource: org A's member list
+    action: list members with a key
+    entry_point: GET /api/v1/orgs/{org_id}/members
+    expected: allowed
+    source:
+      - CS-006
+      - plan §M0 characterization tests (API keys)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-021]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:77
+        shows: The read-only preset includes members:view.
+      - ref: backend/app/core/permissions.py:453
+        shows: Member holds members:view.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
+      - ref: backend/app/api/routes/v1/members.py:31
+        shows: GET /orgs/{org_id}/members requires members:view in the path organization.
+  - id: M-KEY-022
+    principal: P-KEY-READONLY
+    resource: org B's member list
+    action: list members with a key
+    entry_point: GET /api/v1/orgs/{org_id}/members
+    expected: not_found
+    source:
+      - R-061
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-022]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:1582
+        shows: A key whose organization is not the path's organization is answered as not found.
+  - id: M-KEY-023
+    principal: P-KEY-FULL
+    resource: private agent owned by P-MEMBER; P-MEMBER demoted to Viewer after issuing the key
+    action: edit (categories and tags)
+    entry_point: PATCH /api/v1/agents/{agent_id}/metadata
+    expected: not_found
+    source:
+      - CS-006
+      - plan §M0 characterization tests (API keys)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-023]
+    note: Also pinned by backend/tests/integration/test_api_keys.py::TestNarrowing::test_demoting_the_issuer_narrows_every_key_they_hold.
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:457
+        shows: The issuer's active membership, and so their role, is read again on every key authentication.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
+      - ref: backend/app/core/permissions.py:458
+        shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
+      - ref: backend/app/services/agent_registry.py:4550
+        shows: set_metadata fetches the agent through get with agents:edit.
+      - ref: backend/app/services/access.py:205
+        shows: resolve_access allows when the role scope alone reaches the row.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the key allows the permission; otherwise refused.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-KEY-024
+    principal: P-KEY-FULL
+    resource: GET /runs; P-MEMBER promoted to Builder (who holds runs:view) after issuing the key
+    action: list runs
+    entry_point: GET /api/v1/runs
+    expected: authorization_error
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-024]
+    note: The full-access preset is resolved to a scope list when the key is issued, so a promotion widens the role but not the key.
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:168
+        shows: The full-access preset holds the issuer's grantable permissions at issue time, minus personal consent and personal MCP use.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
+      - ref: backend/app/api/routes/v1/runs.py:64
+        shows: GET /runs requires runs:view.
+      - ref: backend/app/api/deps.py:1609
+        shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
+  - id: M-KEY-025
+    principal: P-KEY-FULL
+    resource: P-MEMBER's membership removed after issuing the key
+    action: read own permissions
+    entry_point: GET /api/v1/me/permissions
+    expected: principal_revoked
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-025]
+    note: Also pinned by backend/tests/integration/test_api_keys.py::TestNarrowing::test_a_removed_issuer_takes_their_keys_with_them.
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:457
+        shows: The issuer's active membership, and so their role, is read again on every key authentication.
+      - ref: backend/app/services/api_key.py:462
+        shows: No active membership, a missing or inactive issuer, or a missing organization refuses the key with AuthenticationError.
+  - id: M-KEY-026
+    principal: P-KEY-FULL
+    resource: P-MEMBER's account deactivated after issuing the key
+    action: read own permissions
+    entry_point: GET /api/v1/me/permissions
+    expected: principal_revoked
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-026]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:462
+        shows: No active membership, a missing or inactive issuer, or a missing organization refuses the key with AuthenticationError.
+  - id: M-KEY-027
+    principal: P-KEY-FULL
+    resource: the key revoked by P-MEMBER
+    action: read own permissions
+    entry_point: GET /api/v1/me/permissions
+    expected: principal_revoked
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-027]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:407
+        shows: authenticate builds the caller through _caller with started_earlier false.
+      - ref: backend/app/services/api_key.py:455
+        shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
+  - id: M-KEY-028
+    principal: P-KEY-FULL
+    resource: the key past its expiry
+    action: read own permissions
+    entry_point: GET /api/v1/me/permissions
+    expected: principal_revoked
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-028]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:407
+        shows: authenticate builds the caller through _caller with started_earlier false.
+      - ref: backend/app/services/api_key.py:455
+        shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
+  - id: M-KEY-029
+    principal: P-KEY-FULL
+    resource: private agent owned by P-MEMBER
+    action: list the agent's environments (an assistant route)
+    entry_point: GET /api/v1/agents/{agent_id}/environments
+    expected: authorization_error
+    source:
+      - plan §M0 characterization tests (API keys)
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-029]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/agent_environments.py:33
+        shows: GET /agents/{agent_id}/environments is an ASSISTANT route, not a public one.
+      - ref: backend/app/services/api_key.py:475
+        shows: A run credential's surface is assistant, a person-issued key's is api_key.
+      - ref: backend/app/api/deps.py:641
+        shows: On an assistant route, a key whose surface is not assistant or mcp is refused with AuthorizationError.
+  - id: M-KEY-030
+    principal: P-KEY-INTERNAL
+    resource: private agent owned by P-MEMBER
+    action: list the agent's environments (an assistant route)
+    entry_point: GET /api/v1/agents/{agent_id}/environments
+    expected: allowed
+    source:
+      - CS-006
+      - R-069
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-030]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/api/routes/v1/agent_environments.py:33
+        shows: GET /agents/{agent_id}/environments is an ASSISTANT route, not a public one.
+      - ref: backend/app/services/api_key.py:475
+        shows: A run credential's surface is assistant, a person-issued key's is api_key.
+      - ref: backend/app/api/deps.py:641
+        shows: On an assistant route, a key whose surface is not assistant or mcp is refused with AuthorizationError.
+      - ref: backend/app/services/api_key.py:317
+        shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
+      - ref: backend/app/services/agent_environment.py:103
+        shows: list_for_agent fetches the agent through AgentRegistryService.get with its default agents:configuration.
+      - ref: backend/app/core/permissions.py:423
+        shows: Member holds agents:configuration at OWN.
+  - id: M-KEY-031
+    principal: P-KEY-INTERNAL
+    resource: private agent owned by P-MEMBER; the run credential minted reporting_only
+    action: view the agent's card
+    entry_point: GET /api/v1/agents/{agent_id}/card
+    expected: not_found
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-031]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:317
+        shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
+      - ref: backend/app/services/access.py:209
+        shows: With no role scope, a grant is consulted only when the key allows the permission; otherwise refused.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-KEY-032
+    principal: P-KEY-INTERNAL
+    resource: private agent owned by P-MEMBER; P-MEMBER demoted to Viewer after the run credential was minted
+    action: edit (categories and tags)
+    entry_point: PATCH /api/v1/agents/{agent_id}/metadata
+    expected: not_found
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-032]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:317
+        shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
+      - ref: backend/app/services/api_key.py:457
+        shows: The issuer's active membership, and so their role, is read again on every key authentication.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
+      - ref: backend/app/core/permissions.py:458
+        shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
+      - ref: backend/app/services/agent_registry.py:4550
+        shows: set_metadata fetches the agent through get with agents:edit.
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+  - id: M-KEY-033
+    principal: P-KEY-INTERNAL
+    resource: the run credential past its expiry, for work it started earlier
+    action: rebuild the run's context
+    entry_point: ApiKeyService.context_for_key
+    expected: allowed
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-033]
+    note: Also pinned by backend/tests/integration/test_api_keys.py::test_a_key_that_expired_since_stands_for_work_it_started_and_nothing_new.
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:433
+        shows: context_for_key rebuilds the context through _caller with started_earlier true.
+      - ref: backend/app/services/api_key.py:455
+        shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
+  - id: M-KEY-034
+    principal: P-KEY-INTERNAL
+    resource: the run credential past its expiry, presented anew
+    action: read own permissions
+    entry_point: GET /api/v1/me/permissions
+    expected: principal_revoked
+    source:
+      - CS-006
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-034]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:407
+        shows: authenticate builds the caller through _caller with started_earlier false.
+      - ref: backend/app/services/api_key.py:455
+        shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
+  - id: M-KEY-035
+    principal: P-KEY-FULL
+    resource: a background job started with the key, which was revoked before the job started
+    action: rebuild the job's context
+    entry_point: app.services.api_key.job_context
+    expected: principal_revoked
+    source:
+      - CS-007
+      - B-032
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-035]
+    filled_by: agent:api_keys-matrix-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/api_key.py:526
+        shows: job_context turns a key that no longer stands into AuthenticationError (KEY_GONE).
+      - ref: backend/app/services/api_key.py:433
+        shows: context_for_key rebuilds the context through _caller with started_earlier true.
+      - ref: backend/app/services/api_key.py:455
+        shows: A revoked key, or an expired one for anything but work started earlier, raises AuthenticationError.
