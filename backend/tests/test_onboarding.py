@@ -702,3 +702,34 @@ async def test_member_starter_gets_only_an_available_organization_chat_model(
     agent = Agent(shipped_template={"key": template})
 
     assert await service.member_chat_model(member, agent) == (profile.id if expected else None)
+
+
+async def test_member_can_enter_the_model_independent_starter_with_an_approved_default(
+    start: StartFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.db.models.credential import ModelProfile
+    from app.repositories import credential_repo
+
+    ctx, _, db, service = start
+    org = await organization_repo.get_by_id(db, ctx.organization_id)
+    assert org is not None
+    profile = ModelProfile(
+        id=uuid4(),
+        organization_id=org.id,
+        provider="openai",
+        model="gpt-4.1",
+        secret_id=uuid4(),
+        fallback_profile_ids=[],
+    )
+    org.member_setup = {"hide_models": True, "default_model_profile_id": str(profile.id)}
+    starter = Agent(id=uuid4(), name="AgenticOS", shipped_template={"key": "general/agenticos"})
+    monkeypatch.setattr(ShippedAgentService, "setup_candidate", AsyncMock(return_value=starter))
+    monkeypatch.setattr(credential_repo, "list_profiles", AsyncMock(return_value=[profile]))
+    member = AuthContext(
+        organization_id=ctx.organization_id, user_id=ctx.user_id, role=OrgRoleName.MEMBER
+    )
+
+    state = await service.state(member)
+
+    assert state.member_starter_ready
+    assert state.setup_agent is not None and state.setup_agent.id == starter.id
