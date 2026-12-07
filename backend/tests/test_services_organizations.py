@@ -67,6 +67,7 @@ def _org_row(*, name: str) -> Organization:
         proactive_watch_min_minutes=30,
         welcome_dm_enabled=False,
         dictation_max_seconds=300,
+        max_agents_per_chat=6,
         created_at=datetime(2026, 7, 31, tzinfo=UTC),
         updated_at=None,
     )
@@ -896,6 +897,34 @@ class TestOrganizationService:
             OrganizationUpdate(welcome_dm_enabled=False),
         )
         assert welcome.await_args.kwargs == {"enabled": False, "text": "Kept"}
+
+    @pytest.mark.anyio
+    async def test_how_many_agents_one_chat_holds_is_set_for_the_organization(
+        self, service, mock_db
+    ):
+        org = self._stored()
+        with patch(
+            "app.services.organization.organization_repo.set_max_agents_per_chat",
+            new=AsyncMock(return_value=org),
+        ) as cap:
+            await self._update(service, org, OrganizationUpdate(max_agents_per_chat=3))
+
+        assert cap.await_args.kwargs == {"limit": 3}
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_the_agents_per_chat_needs_the_organization_settings_permission(
+        self, service, mock_db
+    ):
+        with pytest.raises(AuthorizationError):
+            await self._update(
+                service, self._stored(), OrganizationUpdate(max_agents_per_chat=3), role="member"
+            )
+
+    @pytest.mark.parametrize("limit", [0, 21])
+    def test_the_agents_per_chat_stays_within_its_bounds(self, limit):
+        with pytest.raises(ValidationError):
+            OrganizationUpdate(max_agents_per_chat=limit)
 
     @pytest.mark.security
     @pytest.mark.anyio

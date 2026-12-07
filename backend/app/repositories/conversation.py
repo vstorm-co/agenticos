@@ -241,6 +241,28 @@ async def count_by_agent(
     return {agent_id: count for agent_id, count in result.all() if agent_id is not None}
 
 
+async def answering_agents(db: AsyncSession, conversation_id: UUID) -> list[UUID]:
+    """The agents that have answered in a conversation, in the order each first did.
+
+    A conversation is not had with one agent: a person may bring another in with
+    `@`, and one agent may pass the turn to another, so this is who takes part.
+    Unscoped by organization for the reason `get_recent_messages` is: callers pass
+    a conversation they have already resolved inside one.
+    """
+    first = func.min(Message.ordinal).label("first")
+    result = await db.execute(
+        select(Message.agent_id, first)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.role == "assistant",
+            Message.agent_id.is_not(None),
+        )
+        .group_by(Message.agent_id)
+        .order_by(first)
+    )
+    return [agent_id for agent_id, _ in result.all() if agent_id is not None]
+
+
 async def get_conversation_by_id(
     db: AsyncSession,
     conversation_id: UUID,

@@ -764,6 +764,7 @@ include = [
     "app/services/agent_defaults.py",
     "app/services/shipped_agents.py",
     "app/services/agent_session.py",
+    "app/services/chat_participants.py",
     # The turn loop itself, shared by the dashboard chat and the embedded
     # widget since #634. One frame vocabulary for both sockets, and the sink a
     # public surface filters at - so a toggle that fails open sends an agent's
@@ -1807,6 +1808,7 @@ include = [
     # every frame it accepts. It sat outside both gates while `use-chat.ts`
     # switched on its names, which is the drift #144 describes.
     "app/services/agent_session.py",
+    "app/services/chat_participants.py",
     # The turn loop itself, shared by the dashboard chat and the embedded
     # widget since #634. One frame vocabulary for both sockets, and the sink a
     # public surface filters at - so a toggle that fails open sends an agent's

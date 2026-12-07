@@ -250,6 +250,7 @@ def _as_history(
     rows: Sequence[Message],
     exclude_message_id: UUID | None,
     spoken: dict[UUID, str] | None = None,
+    voices: dict[UUID, str] | None = None,
 ) -> list[HistoryMessage]:
     """Transcript rows as the replayer wants them, minus the turn being answered.
 
@@ -258,12 +259,17 @@ def _as_history(
     person's turn reads as `spoken` says where it says anything - who said it
     and what it answers - see `ConversationService._spoken`. A prompt of a turn
     a guardrail stopped reads as `REFUSED_TURN`, with nothing its files added
-    (#2578).
+    (#2578). Another agent's answer reads as `voices` gives it - see
+    `ConversationService._voices` - and never with its tool calls.
     """
     spoken = spoken or {}
+    voices = voices or {}
     history: list[HistoryMessage] = []
     for row in rows:
         if row.id == exclude_message_id:
+            continue
+        if (voice := voices.get(row.id)) is not None:
+            history.append({"role": "user", "content": voice})
             continue
         # Rebuild the assistant's spoken sequence around human answers, instead
         # of moving every answer before the text that originally asked for it.
@@ -388,6 +394,7 @@ class ConversationService:
         limit: int,
         exclude_message_id: UUID | None = None,
         public_transcript_only: bool = False,
+        answering_agent_id: UUID | None = None,
     ) -> ModelHistory:
         """The thread as the model should read it, summary included.
 
@@ -402,6 +409,10 @@ class ConversationService:
         `exclude_message_id` is the turn being answered. The prompt is written
         before the run so a refusal cannot lose it, so it is a row by the time
         this reads - and left in, the model is asked the same question twice.
+
+        `answering_agent_id` is the agent about to answer. In a chat several
+        agents take part in, what the others said reads as theirs, by name, rather
+        than as this agent's own earlier answers - see `_voices`.
         """
         conversation = await conversation_repo.get_conversation_by_id(
             self.db, conversation_id, include_summary=True, fresh=True
@@ -417,7 +428,7 @@ class ConversationService:
             or await self._has_shared_history(conversation)
         ):
             return await self._from_transcript(
-                conversation_id, limit, exclude_message_id, conversation
+                conversation_id, limit, exclude_message_id, conversation, answering_agent_id
             )
         try:
             checkpoint = HistoryCheckpoint.model_validate(summary)
@@ -426,9 +437,10 @@ class ConversationService:
                 self.db, conversation_id, ordinal=conversation.summary_ordinal, limit=limit
             )
             spoken = await self._spoken(since, conversation)
+            voices = await self._voices(since, conversation, answering_agent_id)
             tail = await self._restore_capability_loads(
-                build_message_history(_as_history(since, exclude_message_id, spoken)),
-                since,
+                build_message_history(_as_history(since, exclude_message_id, spoken, voices)),
+                [row for row in since if row.id not in voices],
                 exclude_message_id,
             )
             # Bound stored references, not their expanded bytes. Restoring a valid
@@ -456,14 +468,17 @@ class ConversationService:
                 "conversation_summary_unreadable", extra={"conversation_id": str(conversation_id)}
             )
             return await self._from_transcript(
-                conversation_id, limit, exclude_message_id, conversation
+                conversation_id, limit, exclude_message_id, conversation, answering_agent_id
             )
         return ModelHistory(
             replayed,
             revision=revision,
             provenance=checkpoint.provenance,
             source=HistorySource(
-                conversation_id=conversation_id, limit=limit, exclude_message_id=exclude_message_id
+                conversation_id=conversation_id,
+                limit=limit,
+                exclude_message_id=exclude_message_id,
+                answering_agent_id=answering_agent_id,
             ),
             frontier=HistoryCheckpointFrontier(
                 summary_ordinal=conversation.summary_ordinal,
@@ -490,6 +505,7 @@ class ConversationService:
             limit=history.source.limit,
             exclude_message_id=history.source.exclude_message_id,
             public_transcript_only=True,
+            answering_agent_id=history.source.answering_agent_id,
         )
         visible.extend_public_context(history.public_context)
         return visible
@@ -514,14 +530,18 @@ class ConversationService:
         limit: int,
         exclude_message_id: UUID | None,
         conversation: Conversation | None,
+        answering_agent_id: UUID | None = None,
     ) -> ModelHistory:
         """The recent window, which is what every surface read before #49."""
         rows = await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
         spoken = await self._spoken(rows, conversation)
-        history = build_message_history(_as_history(rows, exclude_message_id, spoken))
+        voices = await self._voices(rows, conversation, answering_agent_id)
+        history = build_message_history(_as_history(rows, exclude_message_id, spoken, voices))
         return ModelHistory(
             bounded_model_history(
-                await self._restore_capability_loads(history, rows, exclude_message_id)
+                await self._restore_capability_loads(
+                    history, [row for row in rows if row.id not in voices], exclude_message_id
+                )
             ),
             revision=None if conversation is None else conversation.guardrail_revision,
             frontier=None
@@ -583,6 +603,48 @@ class ConversationService:
     async def model_text(self, message: Message, conversation: Conversation) -> str:
         """How one person's turn reads to the model - see :meth:`_spoken`."""
         return (await self._spoken([message], conversation)).get(message.id, message.content)
+
+    async def _voices(
+        self,
+        rows: Sequence[Message],
+        conversation: Conversation | None,
+        answering_agent_id: UUID | None,
+    ) -> dict[UUID, str]:
+        """Other agents' answers, as the agent about to answer reads them.
+
+        Several agents may take part in one chat. Replayed as the model's own
+        turns, another agent's answer is something this agent believes it said,
+        and it answers for the wrong one. So each reads as a turn in the room
+        labelled with its author's name - the words only: its tool calls and
+        their results are that agent's, and stay out of this one's history.
+        """
+        if answering_agent_id is None or conversation is None:
+            return {}
+        others = [
+            row
+            for row in rows
+            if row.role == "assistant"
+            and row.agent_id is not None
+            and row.agent_id != answering_agent_id
+        ]
+        if not others:
+            return {}
+        agents = await agent_repo.get_many(
+            self.db,
+            list({row.agent_id for row in others if row.agent_id is not None}),
+            organization_id=conversation.organization_id,
+        )
+        voices: dict[UUID, str] = {}
+        for row in others:
+            agent = agents.get(row.agent_id) if row.agent_id is not None else None
+            name = agent.name if agent is not None else "Another agent"
+            said = _said(row)
+            # Kept as a blank when it said nothing, so its tool calls are still
+            # left out rather than replayed as this agent's.
+            voices[row.id] = (
+                f"[{name}, another agent in this chat, said:]\n{said}" if said.strip() else ""
+            )
+        return voices
 
     async def _spoken(
         self, rows: Sequence[Message], conversation: Conversation | None

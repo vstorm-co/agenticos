@@ -137,6 +137,7 @@ def _org_read(
         speech_to_text_secret_id=org.speech_to_text_secret_id,
         speech_to_text_language=org.speech_to_text_language,
         dictation_max_seconds=org.dictation_max_seconds,
+        max_agents_per_chat=org.max_agents_per_chat,
         created_at=org.created_at,
         updated_at=org.updated_at,
     )
@@ -752,6 +753,11 @@ class OrganizationService:
                     if "welcome_dm_text" in data.model_fields_set
                     else org.welcome_dm_text
                 ),
+            )
+
+        if data.max_agents_per_chat is not None:
+            org = await organization_repo.set_max_agents_per_chat(
+                self.db, org, limit=data.max_agents_per_chat
             )
 
         if wants_color:
