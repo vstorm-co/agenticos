@@ -14,6 +14,8 @@ import { MarkdownContent } from "../markdown-content";
 const ROWS_SHOWN = 8;
 const ENTRIES_SHOWN = 24;
 const ITEMS_SHOWN = 12;
+/** Columns a narrow container keeps; the rest are in each row's details. */
+const NARROW_COLUMNS = 3;
 /** Columns a table of records gets; the rest of a record opens under its row. */
 const TABLE_COLUMNS = 5;
 /** Text longer than this is folded to a few lines until the reader opens it. */
@@ -499,7 +501,10 @@ function RecordTable({ rows }: { rows: readonly Fields[] }) {
   const [all, setAll] = useState(false);
   const columns = tableColumns(rows);
   const shown = all ? rows : rows.slice(0, ROWS_SHOWN);
-  const more = rows.some((row) => Object.keys(row).some((key) => !columns.includes(key)));
+  // A narrow result keeps the first few columns; the rest stay a row's details away.
+  const more =
+    columns.length > NARROW_COLUMNS ||
+    rows.some((row) => Object.keys(row).some((key) => !columns.includes(key)));
   return (
     <div className="min-w-0">
       <div className="border-foreground/10 min-w-0 overflow-x-auto rounded-lg border">
@@ -511,11 +516,14 @@ function RecordTable({ rows }: { rows: readonly Fields[] }) {
                   <span className="sr-only">{t("rowDetails")}</span>
                 </th>
               )}
-              {columns.map((column) => (
+              {columns.map((column, index) => (
                 <th
                   key={column}
                   scope="col"
-                  className="text-muted-foreground px-3 py-1.5 text-xs font-medium whitespace-nowrap"
+                  className={cn(
+                    "text-muted-foreground px-3 py-1.5 text-xs font-medium whitespace-nowrap",
+                    index >= NARROW_COLUMNS && "@max-md:hidden",
+                  )}
                 >
                   {fieldLabel(column)}
                 </th>
@@ -568,8 +576,14 @@ function RecordRow({
             </button>
           </td>
         )}
-        {columns.map((column) => (
-          <td key={column} className="max-w-[22rem] min-w-[6rem] px-3 py-1.5 leading-5">
+        {columns.map((column, index) => (
+          <td
+            key={column}
+            className={cn(
+              "max-w-[22rem] min-w-[6rem] px-3 py-1.5 leading-5",
+              index >= NARROW_COLUMNS && "@max-md:hidden",
+            )}
+          >
             <ScalarValue value={row[column]} inCell />
           </td>
         ))}

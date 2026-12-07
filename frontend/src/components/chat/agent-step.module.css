@@ -8,3 +8,11 @@
   background: color-mix(in srgb, var(--color-border) 70%, transparent);
   pointer-events: none;
 }
+
+/* An opened step's details sit flush with the rail on a phone, so the rail would
+   run through them: there the open step drops its segment. */
+@media (max-width: 639.98px) {
+  .steps > :has([data-step-open])::before {
+    display: none;
+  }
+}
