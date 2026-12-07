@@ -13,7 +13,13 @@ const state = vi.hoisted(() => ({
   archived: false,
   archiveWatch: vi.fn(),
   unarchiveWatch: vi.fn(),
+  updateWatch: vi.fn(),
+  removeWatch: vi.fn(),
   hookArgs: [] as unknown[],
+  findings: {} as Record<string, { id: string; reason_key: string }>,
+  findingsLoading: false,
+  findingsError: null as Error | null,
+  refetchFindings: vi.fn(),
   orgEnabled: vi.fn(),
   agentQuery: vi.fn(),
 }));
@@ -61,6 +67,7 @@ vi.mock("@/hooks/use-watches", () => ({
             agent_id: "sales",
             title: "Client mail",
             instructions: "Find urgent mail",
+            is_active: true,
           },
           ...(state.archived
             ? [{ id: "gone", title: "Old mail", instructions: "x", archived_at: "2026-12-01" }]
@@ -68,12 +75,46 @@ vi.mock("@/hooks/use-watches", () => ({
         ],
     archive: state.archiveWatch,
     unarchive: state.unarchiveWatch,
+    update: state.updateWatch,
+    remove: state.removeWatch,
     refetch: state.refetchWatches,
     isLoading: false,
     error: state.watchError,
   }),
 }));
 vi.mock("@/hooks", () => ({ useMcpConnections: () => ({ connections: [] }) }));
+vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  useRowFindings: () => (_type: string, row: { id: string }) => state.findings[row.id],
+  useHousekeepingFindings: () => ({
+    isLoading: state.findingsLoading,
+    error: state.findingsError,
+    refetch: state.refetchFindings,
+  }),
+}));
+vi.mock("@/components/housekeeping", () => ({
+  HousekeepingBanner: ({ onReview }: { onReview: () => void }) =>
+    Object.keys(state.findings).length > 0 ? (
+      <button type="button" onClick={onReview}>
+        review suggestions
+      </button>
+    ) : null,
+  FindingBadge: ({ finding }: { finding: { reason_key: string } }) => (
+    <span>badge {finding.reason_key}</span>
+  ),
+  FindingActions: ({
+    actions,
+  }: {
+    actions: { key: string; label: string; onSelect: () => void }[];
+  }) => (
+    <>
+      {actions.map((action) => (
+        <button key={action.key} type="button" onClick={action.onSelect}>
+          {action.label}
+        </button>
+      ))}
+    </>
+  ),
+}));
 // One readiness read for the routines shown; the rows themselves are stubbed here.
 const readiness = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-routine-readiness", () => ({
@@ -90,13 +131,16 @@ vi.mock("@/components/watches/watches-card", () => ({
     watch,
     onArchive,
     onRestore,
+    review,
   }: {
     watch: { title: string };
     onArchive: () => void;
     onRestore: () => void;
+    review?: React.ReactNode;
   }) => (
     <li>
       {watch.title}
+      {review}
       <button type="button" onClick={onArchive}>
         archive {watch.title}
       </button>
@@ -115,6 +159,12 @@ beforeEach(() => {
   state.archived = false;
   state.archiveWatch.mockReset();
   state.unarchiveWatch.mockReset();
+  state.updateWatch.mockReset();
+  state.removeWatch.mockReset();
+  state.findings = {};
+  state.findingsLoading = false;
+  state.findingsError = null;
+  state.refetchFindings.mockClear();
   state.refetchTasks.mockClear();
   state.refetchWatches.mockClear();
 });
@@ -283,4 +333,82 @@ it("keeps search mounted and editable through a cold list load", async () => {
   expect(search).toHaveValue("report");
   expect(screen.getByText("Weekly report")).toBeVisible();
   expect(screen.queryByText("Client mail")).not.toBeInTheDocument();
+});
+
+it("shows only what housekeeping suggests reviewing, and keeps the choice in the URL", async () => {
+  state.findings = { task: { id: "f1", reason_key: "output_unread" } };
+  render(<RoutinesList />);
+  expect(screen.getByText("Client mail")).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "review suggestions" }));
+
+  expect(screen.getByText("Weekly report")).toBeVisible();
+  expect(screen.queryByText("Client mail")).toBeNull();
+  expect(new URLSearchParams(window.location.search).get("show")).toBe("review");
+});
+
+it("loads the review view until the suggestions are read", () => {
+  window.history.replaceState(null, "", "/?show=review");
+  state.findingsLoading = true;
+  render(<RoutinesList />);
+
+  expect(screen.getByRole("status", { name: "Loading" })).toBeVisible();
+  expect(screen.queryByText("Nothing to review")).toBeNull();
+});
+
+it("shows a failed suggestions read in the review view, and retries it", async () => {
+  window.history.replaceState(null, "", "/?show=review");
+  state.findingsError = new Error("Unavailable");
+  render(<RoutinesList />);
+
+  expect(screen.queryByText("Nothing to review")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(state.refetchFindings).toHaveBeenCalledOnce();
+});
+
+it("keeps the full list when only the suggestions read fails", () => {
+  state.findingsError = new Error("Unavailable");
+  state.findingsLoading = true;
+  render(<RoutinesList />);
+
+  expect(screen.getByText("Weekly report")).toBeVisible();
+  expect(screen.getByText("Client mail")).toBeVisible();
+});
+
+it("says there is nothing to review when no suggestion is open", async () => {
+  window.history.replaceState(null, "", "/?show=review");
+  render(<RoutinesList emptyAction={{ label: "Run on a schedule", onClick: vi.fn() }} />);
+
+  expect(screen.getByText("Nothing to review")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Run on a schedule" })).toBeNull();
+});
+
+it("pauses and archives a watch from its review menu", async () => {
+  state.findings = { monitor: { id: "f2", reason_key: "output_unread" } };
+  state.updateWatch.mockResolvedValue(undefined);
+  state.archiveWatch.mockResolvedValue(undefined);
+  render(<RoutinesList />);
+
+  expect(screen.getByText("badge output_unread")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+  await userEvent.click(screen.getByRole("button", { name: "Archive" }));
+
+  expect(state.updateWatch).toHaveBeenCalledWith({ id: "monitor", changes: { is_active: false } });
+  expect(state.archiveWatch).toHaveBeenCalledWith("monitor");
+});
+
+it("deletes a long-archived watch only once its name is typed", async () => {
+  state.archived = true;
+  state.findings = { gone: { id: "f3", reason_key: "archived_long" } };
+  state.removeWatch.mockResolvedValue(undefined);
+  window.history.replaceState(null, "", "/?show=archived");
+  render(<RoutinesList />);
+
+  await userEvent.click(screen.getByRole("button", { name: "Delete…" }));
+  const confirm = await screen.findByRole("button", { name: "Delete" });
+  expect(confirm).toBeDisabled();
+  await userEvent.type(screen.getByRole("textbox"), "Old mail");
+  await userEvent.click(confirm);
+
+  expect(state.removeWatch).toHaveBeenCalledWith("gone");
 });

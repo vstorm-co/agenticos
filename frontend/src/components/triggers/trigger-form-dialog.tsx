@@ -174,6 +174,11 @@ interface TriggerFormDialogProps {
   initialTemplate?: TriggerTemplate | null;
   /** Told once a new trigger exists - a suggestion is taken only then, not when the form opens. */
   onCreated?: (trigger: Trigger) => void;
+  /**
+   * A cadence to propose when editing a schedule, in seconds - housekeeping's
+   * suggestion. The form opens on it as an interval, already counted as an edit.
+   */
+  proposedCadence?: number;
 }
 
 /**
@@ -197,6 +202,7 @@ export function TriggerFormDialog({
   reusableSourceOnly = false,
   initialTemplate = null,
   onCreated,
+  proposedCadence,
 }: TriggerFormDialogProps) {
   const t = useTranslations("triggers");
   const tp = useTranslations("portals");
@@ -326,13 +332,17 @@ export function TriggerFormDialog({
     );
   const budgetLimit = budgetRaised ? undefined : parsedBudget;
 
-  const seed = trigger?.interval_seconds
-    ? intervalToUnit(trigger.interval_seconds)
+  const proposing = trigger !== null && proposedCadence !== undefined;
+  const seedSeconds = proposing ? proposedCadence : trigger?.interval_seconds;
+  const seed = seedSeconds
+    ? intervalToUnit(seedSeconds)
     : { unit: "minutes" as IntervalUnit, count: 15 };
   // A new schedule opens on "daily at 09:00" - the cadence most schedules
   // actually want, and the one the DAILY 09:00 preset pill names - so Create
   // is one step away with nothing touched. Editing keeps the row's own kind.
-  const [scheduleKind, setScheduleKind] = useState<ScheduleKind>(trigger?.schedule_kind ?? "cron");
+  const [scheduleKind, setScheduleKind] = useState<ScheduleKind>(
+    proposing ? "interval" : (trigger?.schedule_kind ?? "cron"),
+  );
   const [intervalCount, setIntervalCount] = useState(String(seed.count));
   const [intervalUnit, setIntervalUnit] = useState<IntervalUnit>(seed.unit);
 
@@ -361,7 +371,7 @@ export function TriggerFormDialog({
   // a non-round interval rounds it (`intervalToUnit`), so comparing a rebuilt
   // cadence to the original would report a change on a prompt-only edit and reset
   // the clock; the cadence is sent only when this says it was really edited.
-  const [cadenceTouched, setCadenceTouched] = useState(false);
+  const [cadenceTouched, setCadenceTouched] = useState(proposing);
   // Which seeded template a new schedule started from, or null for "from
   // scratch" (the default). Only tracked to light the picked card; the fields it
   // prefilled stay freely editable below.

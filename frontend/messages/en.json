@@ -6973,11 +6973,15 @@
       },
       "routines-archived": {
         "title": "Put away, not deleted",
-        "body": "A routine nobody needs any more can be archived: it stops, leaves this list and keeps its history. Archived shows them again, and Restore brings one back paused."
+        "body": "A routine nobody needs any more can be archived: it stops, leaves this list and keeps its history. Archived shows them again, and Restore brings one back paused. To review shows what housekeeping suggests looking at."
       },
       "org-housekeeping": {
         "title": "Housekeeping",
         "body": "How many days without use before the console suggests archiving something, and how long it stays archived before it suggests deleting it. Switch off a type you don't want suggested."
+      },
+      "routines-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the routines nobody reads, that sit paused, or that run more often than anyone needs. Review shows them; nothing changes until you act."
       },
       "agent-archive-stops": {
         "title": "What the archive turned off",
@@ -10820,7 +10824,9 @@
         "channel_bot": "Channel bot with no messages",
         "api_access_unused": "API key not used",
         "api_access_never_used": "API key never used since it was created",
-        "delete_after_archived": "Archived, before suggesting to delete it"
+        "delete_after_archived": "Archived, before suggesting to delete it",
+        "routine_cadence": "Routine that runs more often than it is read",
+        "routine_unchanged": "Routine that keeps giving the same answer"
       }
     }
   },
@@ -11538,11 +11544,13 @@
     "listFilter": {
       "label": "Show routines",
       "all": "All",
+      "review": "To review",
       "archived": "Archived"
     },
     "archivedEmptyTitle": "No archived routines",
     "showArchived": "{count, plural, =1 {Show 1 archived routine} other {Show # archived routines}}",
-    "hideArchived": "Hide archived routines"
+    "hideArchived": "Hide archived routines",
+    "reviewEmptyTitle": "Nothing to review"
   },
   "portals": {
     "backToServices": "Back to services",
@@ -23713,6 +23721,89 @@
     "revoked": "{count, plural, =0 {Nothing to revoke} =1 {Revoked 1 credential} other {Revoked # credentials}}",
     "failedRevoke": "Couldn't revoke them. Try again.",
     "failedLoad": "Couldn't load what acts as you."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Nobody reads the output",
+      "paused_long": "Paused {days, plural, one {# day} other {# days}}",
+      "fires_more_than_read": "Runs more often than it is read",
+      "same_answer": "Same answer {runs} times",
+      "archived_long": "Archived {days, plural, one {# day} other {# days}}",
+      "never_published": "Never published",
+      "other": "To review"
+    },
+    "details": {
+      "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
+      "paused_long": "Paused for {days, plural, one {# day} other {# days}}.",
+      "fires_more_than_read": "Ran {fires, plural, one {# time} other {# times}} in 30 days; its results are read about every {readEvery, plural, one {day} other {# days}}.",
+      "same_answer": "The last {runs} runs gave the same answer.",
+      "archived_long": "Archived for {days, plural, one {# day} other {# days}}.",
+      "never_published": "Created and never published."
+    },
+    "saving": "Saves about {amount} a month",
+    "spends": "Costs about {amount} a month",
+    "review": "Review",
+    "snoozed": "Hidden for you until then",
+    "actions": {
+      "changeFrequency": "Change frequency",
+      "runManually": "Run only by hand",
+      "pause": "Pause",
+      "archive": "Archive",
+      "delete": "Delete…",
+      "switchToWatch": "Switch to a watch",
+      "keep": "Keep it…",
+      "remindLater": "Remind me later",
+      "remindWeek": "In a week",
+      "remindMonth": "In a month"
+    },
+    "keep": {
+      "title": "Keep it",
+      "description": "Nobody in the organization is asked about it again until the keep ends.",
+      "reason": "Why",
+      "reasons": {
+        "seasonal": "It is needed at certain times",
+        "used_outside_platform": "It is used outside the console",
+        "other": "Another reason"
+      },
+      "duration": "For how long",
+      "durations": {
+        "3m": "3 months",
+        "6m": "6 months",
+        "never": "Until somebody stops it"
+      },
+      "note": "Note (optional)",
+      "notePlaceholder": "What the next person should know",
+      "save": "Keep",
+      "saved": "Kept"
+    },
+    "delete": {
+      "title": "Delete {name}?",
+      "routineDescription": "The routine and its schedule are deleted. Its past runs and their results stay in the run history. Type its name to confirm.",
+      "watchDescription": "The watch stops for good and is deleted. What it already found stays in the findings. Type its name to confirm.",
+      "confirm": "Delete"
+    },
+    "usage": {
+      "title": "Usage",
+      "you": "you",
+      "lastRead": "Results last read {when}",
+      "lastReadBy": "Results last read {when} by {name}",
+      "neverRead": "Nobody has read its results since {since}",
+      "fires": "{count, plural, one {# run} other {# runs}} in 30 days",
+      "readDays": "read on {count, plural, one {# day} other {# days}} in 60 days",
+      "cost": "{amount} spent in 30 days",
+      "kept": "Kept until {until}",
+      "keptForever": "Kept until somebody stops it",
+      "revoke": "Stop keeping",
+      "revoked": "No longer kept"
+    },
+    "banner": {
+      "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
+      "amount": "about {amount} a month",
+      "review": "Review",
+      "dismiss": "Dismiss",
+      "hint": "Suggestions come from a nightly look at what is used and read. Nothing changes until you act; Keep it or Remind me later hides one.",
+      "hintDismiss": "Got it"
+    }
   },
   "accountActivity": {
     "title": "Recent security activity",

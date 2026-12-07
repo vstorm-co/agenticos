@@ -376,12 +376,14 @@ describe("WatchDialog", () => {
 
 it("starts a proposed watch with a visible cadence that respects a nonstandard floor", async () => {
   state.floor = 90;
+  const onCreated = vi.fn();
   render(
     <WatchDialog
       open
       agentId="a-monitor"
       connectionId="c-gh"
       onOpenChange={vi.fn()}
+      onCreated={onCreated}
       initialTask={{ title: "My reviews", instructions: "Find review requests" }}
     />,
   );
@@ -397,6 +399,7 @@ it("starts a proposed watch with a visible cadence that respects a nonstandard f
       urgent: false,
     }),
   );
+  await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
 });
 
 vi.mock("./watch-agent-fields", async (importOriginal) => {

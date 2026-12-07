@@ -158,6 +158,37 @@ these stopped it.
 Archiving an agent archives its routines and watches too, and restoring it brings them back paused; see
 [Archiving an agent](concepts.md#archiving-an-agent).
 
+## Housekeeping for routines { #housekeeping }
+
+[Housekeeping](governance.md#housekeeping) suggests what to do about a routine nobody seems to need:
+pause or archive one whose results nobody reads, archive one paused for a long time, delete one
+archived for a long time, and run less often one that runs much more often than its results are read
+or that keeps giving the same answer.
+
+A suggestion shows on the routine's row as a badge naming the reason. Its **Review** menu holds the
+row's own actions for that reason - **Change frequency** opens the schedule editor on the proposed
+cadence, **Run only by hand** pauses the routine, **Switch to a watch** opens a new watch with the
+routine's task and a matching interval and pauses the routine once the watch is created, and
+**Delete** asks you to type the name - and two that every suggestion has: **Keep it** and **Remind
+me later**.
+
+The menu shows only to somebody who may act on the routine, and the estimated saving only to
+somebody who may see spending. **Switch to a watch** shows only when the organization has watches on
+and you have a connection of your own to watch.
+
+A banner above the list counts the routines waiting for review and since when, with roughly what
+acting on them is worth a month to somebody who may see spending. **Review** opens the **To review** filter, which lists only them. Closing the banner hides it
+in this browser until the nightly pass raises a new suggestion. The run sheet of each routine has a
+**Usage** card: when its results were last read and by whom, how often they were read in 60 days,
+how many times it ran and what that cost in 30 days, and the keep that holds back its suggestions.
+
+**Run now** works on a paused routine: it runs once and the routine stays paused, so a routine you
+run only by hand stays one click away. It follows the rules for resuming: a paused routine that
+acts as its creator runs by hand for them alone, and one that stopped itself after repeated
+failures, or waits for its sources to be reviewed, runs again only once it is resumed. So does one
+set up before its creator confirmed their address, until they turn it back on in that review. An
+archived routine cannot be run until it is restored.
+
 ## Reusable event sources { #reusable-event-sources }
 
 Open **Event sources** under **Build & manage** in the sidebar. The management page at `/event-sources` is also linked from routine and workflow source pickers.
@@ -889,8 +920,8 @@ Two ways through it:
   schedule fires one extra time with its cadence untouched, and an **event trigger fires
   too**, as a manual test-fire: the agent runs its base prompt with **no delivery context,
   no signature and no webhook involved**. It is the fastest way to confirm the agent, its
-  prompt and its budget behave without any provider set up at all. An inactive (paused)
-  trigger is respected - *Run now* does nothing to one. Its one gap is that it does not
+  prompt and its budget behave without any provider set up at all. A paused trigger runs
+  once and stays paused, under the rules for resuming it; an archived one is refused until it is restored. Its one gap is that it does not
   exercise the signature path or a real payload, so it will not catch a wrong secret or a
   mis-named field.
 

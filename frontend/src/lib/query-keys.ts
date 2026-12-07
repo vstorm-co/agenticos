@@ -187,6 +187,14 @@ export const qk = {
       ["organizations", orgId, "groups", groupId, "quality"] as const,
     directoryMappings: (orgId: string) => ["organizations", orgId, "directory-mappings"] as const,
   },
+  housekeeping: {
+    all: (orgId: string | null) => ["housekeeping", orgId] as const,
+    findings: (orgId: string | null, resourceType: string) =>
+      ["housekeeping", orgId, "findings", resourceType] as const,
+    summary: (orgId: string | null) => ["housekeeping", orgId, "summary"] as const,
+    usage: (orgId: string | null, resourceType: string, resourceId: string) =>
+      ["housekeeping", orgId, "usage", resourceType, resourceId] as const,
+  },
   agents: {
     all: () => ["agents"] as const,
     card: (id: string, organizationId: string | null, subjectId: string | null) =>

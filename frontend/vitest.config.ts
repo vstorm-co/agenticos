@@ -394,6 +394,7 @@ export default defineConfig({
         "src/components/teams/enable-ai-assistance-link.tsx",
         // The housekeeping thresholds card, new and so inside the gate.
         "src/components/teams/org-housekeeping.tsx",
+        "src/components/housekeeping/**/*.{ts,tsx}",
         // The deployment's switch for compressed dictation audio (#1797), new and
         // so inside the gate, like the Voice card above.
         "src/components/admin/dictation-audio-card.tsx",

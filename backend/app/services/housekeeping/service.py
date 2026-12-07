@@ -14,7 +14,12 @@ from app.core.audit import record_audit
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject
-from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingSnooze
+from app.db.models.housekeeping import (
+    READ_DAY_TYPES,
+    HousekeepingFinding,
+    HousekeepingKeep,
+    HousekeepingSnooze,
+)
 from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo, organization_repo
 from app.repositories import workflow_run as workflow_run_repo
@@ -33,11 +38,15 @@ from app.schemas.housekeeping import (
     SnoozeDuration,
     resolve_settings,
 )
-from app.services.housekeeping.rules import RULES, RULES_BY_KEY, Candidate, RuleInput
+from app.services.housekeeping.registry import RULES, RULES_BY_KEY
+from app.services.housekeeping.rules import Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
 from app.services.usage import UsageService
 
 logger = logging.getLogger(__name__)
+
+READ_DAYS_KEPT = 90
+"""Read days older than this are dropped; the read cadence looks back 60 days."""
 
 KEEP_DURATIONS: dict[KeepDuration, timedelta | None] = {
     "3m": timedelta(days=90),
@@ -49,6 +58,7 @@ SNOOZE_DURATIONS: dict[SnoozeDuration, timedelta] = {
     "1m": timedelta(days=30),
 }
 COST_WINDOW = timedelta(days=30)
+READ_WINDOW = timedelta(days=60)
 
 
 @dataclass(frozen=True)
@@ -63,6 +73,14 @@ def _not_found(resource_type: str, resource_id: UUID) -> NotFoundError:
         message="Resource not found",
         details={"resource_type": resource_type, "resource_id": resource_id},
     )
+
+
+def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal:
+    largest: dict[UUID, Decimal] = {}
+    for finding in findings:
+        saving = finding.estimated_monthly_usd or Decimal(0)
+        largest[finding.resource_id] = max(largest.get(finding.resource_id, saving), saving)
+    return sum(largest.values(), Decimal(0))
 
 
 class HousekeepingService:
@@ -135,6 +153,12 @@ class HousekeepingService:
             return ComputeResult(opened=0, refreshed=0, closed=0)
         await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
         evidence_as_of = await UsageService(self.db).as_of() or at
+        await housekeeping_repo.record_read_days(self.db, organization_id=organization_id)
+        await housekeeping_repo.prune_read_days(
+            self.db,
+            organization_id=organization_id,
+            before=(at - timedelta(days=READ_DAYS_KEPT)).date(),
+        )
         rule_input = RuleInput(
             db=self.db,
             organization_id=organization_id,
@@ -152,6 +176,12 @@ class HousekeepingService:
             for candidate in await rule.candidates(rule_input):
                 if (candidate.resource_type, candidate.resource_id) not in kept:
                     wanted[(candidate.resource_type, candidate.resource_id, rule.key)] = candidate
+        flagged = {(resource_type, resource_id) for resource_type, resource_id, _ in wanted}
+        wanted = {
+            key: candidate
+            for key, candidate in wanted.items()
+            if candidate.belongs_to is None or candidate.belongs_to not in flagged
+        }
         opened = refreshed = closed = 0
         for finding in await housekeeping_repo.open_findings(
             self.db, organization_id=organization_id
@@ -224,7 +254,11 @@ class HousekeepingService:
         )
 
     async def summary(self, ctx: AuthContext) -> HousekeepingSummary:
-        """Per resource type, how many findings the caller has to review and since when."""
+        """Per resource type, how many resources the caller has to review and since when.
+
+        One resource with several findings counts once, and its saving is the largest
+        of theirs: the suggestions are alternatives, so their savings do not add up.
+        """
         visible = await self._visible(
             ctx, await housekeeping_repo.open_findings(self.db, organization_id=ctx.organization_id)
         )
@@ -237,16 +271,10 @@ class HousekeepingService:
         items = [
             HousekeepingSummaryItem(
                 resource_type=resource_type,
-                count=len(findings),
+                count=len({finding.resource_id for finding in findings}),
                 oldest_since=min(finding.first_seen_at for finding in findings),
-                estimated_monthly_usd=(
-                    sum(
-                        (finding.estimated_monthly_usd or Decimal(0) for finding in findings),
-                        Decimal(0),
-                    )
-                    if money
-                    else None
-                ),
+                newest_since=max(finding.first_seen_at for finding in findings),
+                estimated_monthly_usd=_largest_saving_each(findings) if money else None,
             )
             for resource_type, findings in sorted(grouped.items())
         ]
@@ -418,6 +446,24 @@ class HousekeepingService:
                 resource_id=resource_id,
                 since=now - COST_WINDOW,
             )
+        fires: int | None = None
+        read_days: int | None = None
+        if resource_type in READ_DAY_TYPES:
+            fires = await housekeeping_repo.fires_since(
+                self.db,
+                organization_id=ctx.organization_id,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                since=now - COST_WINDOW,
+            )
+            read_days = (
+                await housekeeping_repo.read_day_counts(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    resource_type=resource_type,
+                    since=(now - READ_WINDOW).date(),
+                )
+            ).get(resource_id, 0)
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,
@@ -427,6 +473,8 @@ class HousekeepingService:
             as_of=await usage.as_of(),
             keep=None if keep is None else HousekeepingKeepRead.model_validate(keep),
             cost_30d_usd=cost,
+            fires_30d=fires,
+            read_days_60d=read_days,
             dependants=await self._dependants(ctx, resource_type, resource_id),
         )
 

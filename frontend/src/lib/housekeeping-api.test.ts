@@ -1,0 +1,105 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { apiClient } from "@/lib/api-client";
+import {
+  getHousekeepingSummary,
+  getResourceUsage,
+  keepResource,
+  listHousekeepingFindings,
+  revokeKeep,
+  snoozeFinding,
+  stillApplies,
+  type HousekeepingFinding,
+} from "./housekeeping-api";
+
+vi.mock("@/lib/api-client", () => ({
+  apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+}));
+
+function finding(reason_key: string, id = "f"): HousekeepingFinding {
+  return {
+    id,
+    resource_type: "routine",
+    resource_id: "r",
+    rule: reason_key,
+    reason_key,
+    params: {},
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-12-01T00:00:00Z",
+    snoozed_until: null,
+  };
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("listing suggestions", () => {
+  it("reads every page of one resource type", async () => {
+    const first = Array.from({ length: 100 }, (_, index) => finding("output_unread", `a${index}`));
+    vi.mocked(apiClient.get)
+      .mockResolvedValueOnce({ items: first, total: 101, as_of: null })
+      .mockResolvedValueOnce({ items: [finding("paused_long", "last")], total: 101, as_of: null });
+
+    const items = await listHousekeepingFindings("routine");
+
+    expect(items).toHaveLength(101);
+    expect(apiClient.get).toHaveBeenNthCalledWith(2, "/housekeeping/findings", {
+      params: { resource_type: "routine", skip: "100", limit: "100" },
+    });
+  });
+
+  it("stops once it has read as many as the total", async () => {
+    const page = Array.from({ length: 100 }, (_, index) => finding("output_unread", `a${index}`));
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ items: page, total: 100, as_of: null });
+
+    expect(await listHousekeepingFindings("watch")).toHaveLength(100);
+    expect(apiClient.get).toHaveBeenCalledOnce();
+  });
+});
+
+describe("deciding about a suggestion", () => {
+  it("calls each endpoint with what it needs", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({});
+    vi.mocked(apiClient.post).mockResolvedValue({});
+
+    await getHousekeepingSummary();
+    await getResourceUsage("watch", "w1");
+    await keepResource({
+      resource_type: "routine",
+      resource_id: "r1",
+      reason: "other",
+      duration: "3m",
+    });
+    await revokeKeep("k1");
+    await snoozeFinding("f1", "1w");
+
+    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/summary");
+    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/resources/watch/w1/usage");
+    expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/keeps", {
+      resource_type: "routine",
+      resource_id: "r1",
+      reason: "other",
+      duration: "3m",
+    });
+    expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k1");
+    expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze", {
+      duration: "1w",
+    });
+  });
+});
+
+describe("whether a suggestion still fits the row", () => {
+  it.each([
+    ["output_unread", { active: true, archived: false }, true],
+    ["output_unread", { active: false, archived: false }, false],
+    ["fires_more_than_read", { active: false, archived: false }, false],
+    ["paused_long", { active: false, archived: false }, true],
+    ["paused_long", { active: true, archived: false }, false],
+    ["paused_long", { active: false, archived: true }, false],
+    ["archived_long", { active: false, archived: true }, true],
+    ["archived_long", { active: false, archived: false }, false],
+  ])("%s on %o is %s", (reason, state, expected) => {
+    expect(stillApplies(finding(reason), state)).toBe(expected);
+  });
+});

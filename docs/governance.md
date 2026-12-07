@@ -2515,15 +2515,43 @@ them read-only. Each type has its own number of days and can be switched off.
 | API key never used since it was created | 30 days | 7–730 |
 | Archived, before suggesting to delete it | 180 days | 90–1095 |
 
-Two suggestions are raised today:
+Two pattern types have fixed parameters and are only switched on or off:
+
+| Type | Default |
+|---|---|
+| Routine that runs much more often than its results are read | On |
+| Routine that gives the same answer every time | On |
+
+These suggestions are raised today:
 
 - **Delete** an archived routine, watch, workflow or agent once it has been
   archived longer than the last threshold. An agent is suggested only when it
   was never used; an agent with a history stays archived.
 - **Delete** an agent draft that was never published and never used, once it
   is older than the agent threshold.
+- **Pause or archive** a running routine or watch whose results nobody has read
+  for the routine threshold.
+- **Archive** a routine or watch that has been paused longer than its threshold.
+- **Run less often** a scheduled routine that fired at least 8 times in 30 days
+  where at least 75 % of those runs finished after the last time anybody read
+  its results, and whose results were read at least once in 60 days. The
+  proposed cadence is the longest the schedule editor offers (1, 3, 7, 14 or 30
+  days) that is no longer than how often the results are read. That is counted
+  over the days since the routine was created or since reads began to be
+  recorded, at most 60, and a routine with under 30 such days is not judged.
+  **Run only by hand** pauses it instead.
+- **Run less often, or switch to a watch,** when a routine's last 5 completed
+  runs all gave the same answer.
 
-The other thresholds are kept for the suggestions that read them.
+The other thresholds are kept for the suggestions that read them. See
+[Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
+appears on the Routines page.
+
+A routine's results count as read when somebody opens a conversation that
+holds them. Each nightly pass records the day of the latest read, at most one
+per routine per day, and keeps 90 days of them. To compare answers, each
+completed run stores a sha256 digest of its final answer, with whitespace collapsed. The answer itself is not copied, and
+the digest cannot be turned back into it.
 
 ### Who sees a suggestion { #housekeeping-visibility }
 

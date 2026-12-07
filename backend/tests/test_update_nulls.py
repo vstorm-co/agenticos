@@ -106,6 +106,7 @@ from app.schemas.housekeeping import (
     HousekeepingSettingsUpdate,
     _DeleteAfterUpdate,
     _RuleUpdate,
+    _SwitchUpdate,
 )
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
 from app.schemas.mcp_connection import (
@@ -193,6 +194,7 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     HousekeepingSettingsUpdate: None,
     _RuleUpdate: None,
     _DeleteAfterUpdate: None,
+    _SwitchUpdate: None,
     ConversationUpdate: Conversation,
     # Sets `permission` on one share (`conversation_share.change_permission`).
     ConversationShareUpdate: ConversationShare,
@@ -367,6 +369,7 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "HousekeepingSettingsUpdate",
             "_RuleUpdate",
             "_DeleteAfterUpdate",
+            "_SwitchUpdate",
         }
 
 

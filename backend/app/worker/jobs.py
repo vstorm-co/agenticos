@@ -290,6 +290,8 @@ class FireTrigger(Payload):
     )
     claimed_at: datetime | None = None
     """The `fire_in_flight_since` the scheduled claim stamped - its claim ticket."""
+    manual: bool = Field(default=False, exclude_if=lambda manual: not manual)
+    """Run now on a paused routine: it runs once although the routine is not active."""
 
 
 class DeliverRoutineAnswer(Payload):

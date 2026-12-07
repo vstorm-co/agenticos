@@ -1,7 +1,7 @@
 "use client";
 
 import { RoutineAutoPause } from "@/components/triggers/failure-policy-field";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Archive, ArchiveRestore, Pencil, Radar, Trash2 } from "lucide-react";
@@ -184,10 +184,13 @@ export function WatchRow({
   onRemove,
   onArchive,
   onRestore,
+  review,
 }: {
   className?: string;
   watch: Watch;
   lapsed: boolean;
+  /** A housekeeping suggestion about this watch and its review menu, where one is open. */
+  review?: ReactNode;
   onEdit: () => void;
   onToggle: (on: boolean) => void;
   onRemove: () => void;
@@ -295,6 +298,7 @@ export function WatchRow({
       {watch.is_active && !watch.stopped && lapsed && (
         <Badge variant="outline">{t("signInAgain")}</Badge>
       )}
+      {review}
       <TooltipProvider>
         <div className="flex items-center gap-1">
           {archived ? (

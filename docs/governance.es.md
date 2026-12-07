@@ -1,5 +1,5 @@
 ---
-source_sha: "e4f617d3e6e4"
+source_sha: "d02d625c4b47"
 ---
 
 # Governance { #governance }
@@ -2667,15 +2667,45 @@ desactivar.
 | Clave de API nunca usada desde su creación | 30 días | 7–730 |
 | Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
 
-Hoy se generan dos sugerencias:
+Dos tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
+
+| Tipo | Por defecto |
+|---|---|
+| Rutina que se ejecuta mucho más a menudo de lo que se leen sus resultados | Activado |
+| Rutina que da la misma respuesta cada vez | Activado |
+
+Hoy se generan estas sugerencias:
 
 - **Borrar** una rutina, vigilancia, workflow o agent archivado cuando lleva
   archivado más que el último umbral. Un agent solo se sugiere si nunca se usó;
   un agent con historial sigue archivado.
 - **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
   antiguo que el umbral de los agents.
+- **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados
+  nadie ha leído durante el umbral de rutinas.
+- **Archivar** una rutina o vigilancia que lleva en pausa más que su umbral.
+- **Ejecutar con menos frecuencia** una rutina programada que se disparó al
+  menos 8 veces en 30 días, en la que al menos el 75 % de esas ejecuciones
+  terminó después de la última lectura de sus resultados, y cuyos resultados se
+  leyeron al menos una vez en 60 días. La cadencia propuesta es la más larga
+  que ofrece el editor de horarios (1, 3, 7, 14 o 30 días) que no supere el
+  intervalo entre lecturas. Se cuenta sobre los días desde que se creó la
+  rutina o desde que se empezaron a registrar las lecturas, como máximo 60, y
+  una rutina con menos de 30 de esos días no se evalúa. **Ejecutar solo a
+  mano** la pausa en su lugar.
+- **Ejecutar con menos frecuencia, o cambiar a una vigilancia,** cuando las
+  últimas 5 ejecuciones completadas de una rutina dieron la misma respuesta.
 
-Los demás umbrales se guardan para las sugerencias que los leen.
+Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
+una sugerencia en la página Rutinas se describe en
+[Limpieza de rutinas](triggers.md#housekeeping).
+
+Los resultados de una rutina cuentan como leídos cuando alguien abre una
+conversación que los contiene. Cada pasada nocturna registra el día de la
+última lectura, como mucho uno por rutina y día, y los conserva 90 días. Para
+comparar respuestas, cada ejecución completada guarda un resumen sha256 de su
+respuesta final, con los espacios en blanco colapsados. La respuesta en sí no
+se copia, y el resumen no permite reconstruirla.
 
 ### Quién ve una sugerencia { #housekeeping-visibility }
 

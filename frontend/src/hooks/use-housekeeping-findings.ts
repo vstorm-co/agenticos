@@ -1,0 +1,126 @@
+"use client";
+
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { useTenantId } from "@/hooks/use-organizations";
+import {
+  getHousekeepingSummary,
+  getResourceUsage,
+  keepResource,
+  listHousekeepingFindings,
+  revokeKeep,
+  snoozeFinding,
+  stillApplies,
+  type HousekeepingFinding,
+  type HousekeepingKeepCreate,
+  type HousekeepingResourceType,
+  type SnoozeDuration,
+} from "@/lib/housekeeping-api";
+import { qk } from "@/lib/query-keys";
+
+interface UseHousekeepingFindingsResult {
+  findings: HousekeepingFinding[];
+  /** The open suggestion about one resource, if any. */
+  findingFor: (
+    resourceType: HousekeepingResourceType,
+    resourceId: string,
+  ) => HousekeepingFinding | undefined;
+  isLoading: boolean;
+  /** The first failed read; a view that lists only suggestions shows it. */
+  error: Error | null;
+  refetch: () => void;
+}
+
+/**
+ * The open suggestions the caller may act on, for the given resource types.
+ *
+ * A suggestion the caller snoozed is left out: it is theirs to hide until it
+ * comes back. A list the suggestions only decorate shows none on a failed read
+ * and still works; a view of the suggestions themselves reads `error`.
+ */
+export function useHousekeepingFindings(
+  resourceTypes: readonly HousekeepingResourceType[],
+): UseHousekeepingFindingsResult {
+  const orgId = useTenantId();
+  const results = useQueries({
+    queries: resourceTypes.map((resourceType) => ({
+      queryKey: qk.housekeeping.findings(orgId, resourceType),
+      queryFn: () => listHousekeepingFindings(resourceType),
+      enabled: orgId !== null,
+    })),
+  });
+  const findings = results
+    .flatMap((result) => result.data ?? [])
+    .filter((finding) => finding.snoozed_until === null);
+  return {
+    findings,
+    findingFor: (resourceType, resourceId) =>
+      findings.find(
+        (finding) => finding.resource_type === resourceType && finding.resource_id === resourceId,
+      ),
+    isLoading: results.some((result) => result.isLoading),
+    error: results.find((result) => result.error !== null)?.error ?? null,
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
+}
+
+/** A row of a list that housekeeping may suggest reviewing. */
+export interface ReviewableRow {
+  id: string;
+  is_active: boolean;
+  archived_at?: string | null;
+}
+
+/** The open suggestion about a row that still fits how the row stands now. */
+export function useRowFindings(resourceTypes: readonly HousekeepingResourceType[]) {
+  const { findingFor } = useHousekeepingFindings(resourceTypes);
+  return (resourceType: HousekeepingResourceType, row: ReviewableRow) => {
+    const finding = findingFor(resourceType, row.id);
+    return finding &&
+      stillApplies(finding, { active: row.is_active, archived: row.archived_at != null })
+      ? finding
+      : undefined;
+  };
+}
+
+export function useHousekeepingSummary() {
+  const orgId = useTenantId();
+  return useQuery({
+    queryKey: qk.housekeeping.summary(orgId),
+    queryFn: getHousekeepingSummary,
+    enabled: orgId !== null,
+  });
+}
+
+export function useResourceUsage(
+  resourceType: HousekeepingResourceType,
+  resourceId: string,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  const orgId = useTenantId();
+  return useQuery({
+    queryKey: qk.housekeeping.usage(orgId, resourceType, resourceId),
+    queryFn: () => getResourceUsage(resourceType, resourceId),
+    enabled: enabled && orgId !== null,
+  });
+}
+
+/** Keep, revoke and snooze: each refreshes every housekeeping read of the organization. */
+export function useHousekeepingDecisions() {
+  const orgId = useTenantId();
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: qk.housekeeping.all(orgId) });
+  const keep = useMutation({
+    mutationFn: (keep: HousekeepingKeepCreate) => keepResource(keep),
+    onSuccess: refresh,
+  });
+  const revoke = useMutation({ mutationFn: revokeKeep, onSuccess: refresh });
+  const snooze = useMutation({
+    mutationFn: ({ findingId, duration }: { findingId: string; duration: SnoozeDuration }) =>
+      snoozeFinding(findingId, duration),
+    onSuccess: refresh,
+  });
+  return { keep, revoke, snooze };
+}

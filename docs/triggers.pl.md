@@ -1,5 +1,5 @@
 ---
-source_sha: "bfd08ec4c6d5"
+source_sha: "e31876c57494"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -167,6 +167,38 @@ niezależnie od tego, co ją zatrzymało.
 
 Archiwizacja agenta archiwizuje też jego rutyny i obserwacje, a jego przywrócenie sprowadza je
 wstrzymane; zobacz [Archiwizowanie agenta](concepts.md#archiving-an-agent).
+
+## Porządki w rutynach { #housekeeping }
+
+[Porządki](governance.md#housekeeping) podpowiadają, co zrobić z rutyną, której chyba nikt nie
+potrzebuje: wstrzymać albo zarchiwizować taką, której wyników nikt nie czyta, zarchiwizować długo
+wstrzymaną, usunąć długo zarchiwizowaną, a rzadziej uruchamiać taką, która działa znacznie częściej,
+niż ktoś czyta jej wyniki, albo za każdym razem daje tę samą odpowiedź.
+
+Podpowiedź widać na wierszu rutyny jako plakietkę z powodem. Jej menu **Przejrzyj** zawiera akcje
+samego wiersza dla tego powodu - **Zmień częstotliwość** otwiera edytor harmonogramu na proponowanym
+rytmie, **Uruchamiaj tylko ręcznie** wstrzymuje rutynę, **Zamień na obserwację** otwiera nową
+obserwację z zadaniem rutyny i pasującym odstępem i wstrzymuje rutynę, gdy obserwacja powstanie, a
+**Usuń** prosi o wpisanie nazwy - oraz dwie, które ma każda podpowiedź: **Zachowaj** i **Przypomnij
+później**.
+
+Menu widzi tylko ktoś, kto może działać na rutynie, a szacowaną oszczędność tylko ktoś, kto może
+widzieć wydatki. **Zamień na obserwację** pojawia się tylko wtedy, gdy organizacja ma włączone
+obserwacje, a ty masz własne połączenie do obserwowania.
+
+Baner nad listą liczy rutyny czekające na przejrzenie i podaje, od kiedy czekają, a komuś, kto może
+widzieć wydatki, także mniej więcej, ile miesięcznie warte jest zajęcie się nimi. **Przejrzyj**
+otwiera filtr **Do przejrzenia**, który pokazuje tylko je. Zamknięcie banera ukrywa go w tej
+przeglądarce, dopóki nocny przebieg nie zgłosi nowej podpowiedzi. Panel uruchomień każdej rutyny ma
+kartę **Użycie**: kiedy i przez kogo ostatnio przeczytano jej wyniki, ile dni w ciągu 60 je czytano,
+ile razy działała i ile to kosztowało w 30 dni, oraz zachowanie, które wstrzymuje jej podpowiedzi.
+
+**Run now** działa na wstrzymanej rutynie: uruchamia ją raz, a rutyna pozostaje wstrzymana, więc
+rutyna uruchamiana tylko ręcznie jest o jedno kliknięcie. Obowiązują zasady wznawiania: wstrzymaną
+rutynę, która działa jako jej twórca, ręcznie uruchamia tylko on, a rutyna zatrzymana po kolejnych
+porażkach albo czekająca na przegląd źródeł uruchomi się dopiero po wznowieniu. Tak samo rutyna
+utworzona, zanim twórca potwierdził adres, dopóki nie włączy jej z powrotem w tym przeglądzie.
+Zarchiwizowanej rutyny nie można uruchomić, dopóki nie zostanie przywrócona.
 
 ## Źródła zdarzeń wielokrotnego użytku { #reusable-event-sources }
 
@@ -918,7 +950,8 @@ przekaźnika - nie widzą twojej maszyny. Dwa sposoby, żeby to obejść:
   uruchamia swój bazowy prompt **bez kontekstu dostarczenia, bez podpisu i bez udziału
   webhooka**. To najszybszy sposób, żeby potwierdzić, że agent, jego prompt i jego
   budżet zachowują się jak trzeba, bez konfigurowania jakiegokolwiek providera.
-  Nieaktywny (wstrzymany) trigger jest respektowany - _Run now_ nic mu nie robi. Jego
+  Wstrzymany trigger uruchamia się raz i pozostaje wstrzymany, według zasad wznawiania; zarchiwizowany jest
+  odrzucany, dopóki nie zostanie przywrócony. Jego
   jedyną luką jest to, że nie ćwiczy ścieżki podpisu ani prawdziwego payloadu, więc nie
   wyłapie złego sekretu ani źle nazwanego pola.
 

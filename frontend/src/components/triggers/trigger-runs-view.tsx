@@ -1,5 +1,6 @@
 "use client";
 
+import { UsageCard } from "@/components/housekeeping";
 import { FilteredEventDiagnostic } from "./filtered-event-diagnostic";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, CheckCircle2, Loader2, PlayCircle, XCircle } from "lucide-react";
@@ -351,6 +352,11 @@ export function TriggerRunsSheet({
           </SheetTitle>
           <SheetClose onClick={() => onOpenChange(false)} />
         </SheetHeader>
+        {open && (
+          <div className="px-5">
+            <UsageCard resourceType="routine" resourceId={trigger.id} />
+          </div>
+        )}
         {open && <TriggerRunsView trigger={trigger} activationId={activationId} jobId={jobId} />}
       </SheetContent>
     </Sheet>

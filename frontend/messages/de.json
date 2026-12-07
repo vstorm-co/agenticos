@@ -6787,11 +6787,15 @@
       },
       "routines-archived": {
         "title": "Weggelegt, nicht gelöscht",
-        "body": "Eine Routine, die niemand mehr braucht, lässt sich archivieren: Sie hält an, verschwindet aus dieser Liste und behält ihren Verlauf. Archiviert zeigt sie wieder, und Wiederherstellen bringt eine pausiert zurück."
+        "body": "Eine Routine, die niemand mehr braucht, lässt sich archivieren: Sie hält an, verschwindet aus dieser Liste und behält ihren Verlauf. Archiviert zeigt sie wieder, und Wiederherstellen bringt eine pausiert zurück. Zu prüfen zeigt, was Aufräumen zum Ansehen vorschlägt."
       },
       "org-housekeeping": {
         "title": "Aufräumen",
         "body": "Nach wie vielen Tagen ohne Nutzung die Konsole das Archivieren vorschlägt und wie lange etwas archiviert bleibt, bevor sie das Löschen vorschlägt. Schalte eine Art ab, die nicht vorgeschlagen werden soll."
+      },
+      "routines-review-banner": {
+        "title": "Einen Blick wert",
+        "body": "Aufräumen zählt die Routinen, deren Ergebnisse niemand liest, die lange pausieren oder öfter laufen, als jemand braucht. Prüfen zeigt sie; nichts ändert sich, bis du handelst."
       },
       "agent-archive-stops": {
         "title": "Was das Archivieren ausgeschaltet hat",
@@ -10627,7 +10631,9 @@
         "channel_bot": "Kanal-Bot ohne Nachrichten",
         "api_access_unused": "Ungenutzter API-Schlüssel",
         "api_access_never_used": "API-Schlüssel, seit der Erstellung nie genutzt",
-        "delete_after_archived": "Archiviert, bevor das Löschen vorgeschlagen wird"
+        "delete_after_archived": "Archiviert, bevor das Löschen vorgeschlagen wird",
+        "routine_cadence": "Routine, die öfter läuft, als sie gelesen wird",
+        "routine_unchanged": "Routine, die immer dieselbe Antwort gibt"
       }
     }
   },
@@ -11343,11 +11349,13 @@
     "listFilter": {
       "label": "Routinen anzeigen",
       "all": "Alle",
+      "review": "Zu prüfen",
       "archived": "Archiviert"
     },
     "archivedEmptyTitle": "Keine archivierten Routinen",
     "showArchived": "{count, plural, =1 {1 archivierte Routine anzeigen} other {# archivierte Routinen anzeigen}}",
-    "hideArchived": "Archivierte Routinen ausblenden"
+    "hideArchived": "Archivierte Routinen ausblenden",
+    "reviewEmptyTitle": "Nichts zu prüfen"
   },
   "portals": {
     "backToServices": "Zurück zu den Diensten",
@@ -23107,6 +23115,89 @@
     "revoked": "{count, plural, =0 {Nichts zu widerrufen} =1 {1 Zugangsdaten widerrufen} other {# Zugangsdaten widerrufen}}",
     "failedRevoke": "Widerrufen fehlgeschlagen. Versuchen Sie es erneut.",
     "failedLoad": "Konnte nicht laden, was in Ihrem Namen handelt."
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Niemand liest die Ergebnisse",
+      "paused_long": "Seit {days, plural, one {# Tag} other {# Tagen}} pausiert",
+      "fires_more_than_read": "Läuft öfter, als es gelesen wird",
+      "same_answer": "{runs}-mal dieselbe Antwort",
+      "archived_long": "Seit {days, plural, one {# Tag} other {# Tagen}} archiviert",
+      "never_published": "Nie veröffentlicht",
+      "other": "Zu prüfen"
+    },
+    "details": {
+      "output_unread": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand die Ergebnisse geöffnet.",
+      "paused_long": "Seit {days, plural, one {# Tag} other {# Tagen}} pausiert.",
+      "fires_more_than_read": "In 30 Tagen {fires, plural, one {# Mal} other {# Mal}} gelaufen; die Ergebnisse werden etwa {readEvery, plural, one {jeden Tag} other {alle # Tage}} gelesen.",
+      "same_answer": "Die letzten {runs} Ausführungen gaben dieselbe Antwort.",
+      "archived_long": "Seit {days, plural, one {# Tag} other {# Tagen}} archiviert.",
+      "never_published": "Angelegt und nie veröffentlicht."
+    },
+    "saving": "Spart etwa {amount} im Monat",
+    "spends": "Kostet etwa {amount} im Monat",
+    "review": "Prüfen",
+    "snoozed": "Bis dahin für dich ausgeblendet",
+    "actions": {
+      "changeFrequency": "Häufigkeit ändern",
+      "runManually": "Nur von Hand ausführen",
+      "pause": "Pausieren",
+      "archive": "Archivieren",
+      "delete": "Löschen…",
+      "switchToWatch": "In eine Beobachtung umwandeln",
+      "keep": "Behalten…",
+      "remindLater": "Später erinnern",
+      "remindWeek": "In einer Woche",
+      "remindMonth": "In einem Monat"
+    },
+    "keep": {
+      "title": "Behalten",
+      "description": "Niemand in der Organisation wird erneut danach gefragt, solange es behalten wird.",
+      "reason": "Warum",
+      "reasons": {
+        "seasonal": "Wird nur zu bestimmten Zeiten gebraucht",
+        "used_outside_platform": "Wird außerhalb der Konsole genutzt",
+        "other": "Anderer Grund"
+      },
+      "duration": "Wie lange",
+      "durations": {
+        "3m": "3 Monate",
+        "6m": "6 Monate",
+        "never": "Bis jemand es beendet"
+      },
+      "note": "Notiz (optional)",
+      "notePlaceholder": "Was die nächste Person wissen sollte",
+      "save": "Behalten",
+      "saved": "Behalten"
+    },
+    "delete": {
+      "title": "{name} löschen?",
+      "routineDescription": "Die Routine und ihr Zeitplan werden gelöscht. Bisherige Ausführungen und ihre Ergebnisse bleiben im Verlauf. Gib zur Bestätigung ihren Namen ein.",
+      "watchDescription": "Die Beobachtung endet endgültig und wird gelöscht. Was sie schon gefunden hat, bleibt bei den Funden. Gib zur Bestätigung ihren Namen ein.",
+      "confirm": "Löschen"
+    },
+    "usage": {
+      "title": "Nutzung",
+      "you": "dir",
+      "lastRead": "Ergebnisse zuletzt gelesen {when}",
+      "lastReadBy": "Ergebnisse zuletzt gelesen {when} von {name}",
+      "neverRead": "Seit {since} hat niemand die Ergebnisse gelesen",
+      "fires": "{count, plural, one {# Ausführung} other {# Ausführungen}} in 30 Tagen",
+      "readDays": "an {count, plural, one {# Tag} other {# Tagen}} von 60 gelesen",
+      "cost": "{amount} in 30 Tagen ausgegeben",
+      "kept": "Behalten bis {until}",
+      "keptForever": "Behalten, bis jemand es beendet",
+      "revoke": "Nicht mehr behalten",
+      "revoked": "Wird nicht mehr behalten"
+    },
+    "banner": {
+      "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",
+      "amount": "etwa {amount} im Monat",
+      "review": "Prüfen",
+      "dismiss": "Schließen",
+      "hint": "Vorschläge kommen aus einem nächtlichen Blick darauf, was genutzt und gelesen wird. Nichts ändert sich, bis du handelst; Behalten oder Später erinnern blendet einen aus.",
+      "hintDismiss": "Verstanden"
+    }
   },
   "accountActivity": {
     "title": "Letzte Sicherheitsaktivität",

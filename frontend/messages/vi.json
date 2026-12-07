@@ -6942,7 +6942,7 @@
       },
       "routines-archived": {
         "title": "Cất đi, không xoá",
-        "body": "Một tác vụ định kỳ không còn ai cần có thể được lưu trữ: nó dừng lại, rời khỏi danh sách này và giữ nguyên lịch sử. Mục Đã lưu trữ hiện lại chúng, và Khôi phục đưa một tác vụ trở lại ở trạng thái tạm dừng."
+        "body": "Một tác vụ định kỳ không còn ai cần có thể được lưu trữ: nó dừng lại, rời khỏi danh sách này và giữ nguyên lịch sử. Mục Đã lưu trữ hiện lại chúng, và Khôi phục đưa một tác vụ trở lại ở trạng thái tạm dừng. Cần xem lại hiện những gì Dọn dẹp gợi ý nên xem."
       },
       "skills-archived": {
         "title": "Cất đi, không xoá",
@@ -6951,6 +6951,10 @@
       "org-housekeeping": {
         "title": "Dọn dẹp",
         "body": "Sau bao nhiêu ngày không dùng thì bảng điều khiển gợi ý lưu trữ, và một mục nằm trong lưu trữ bao lâu trước khi được gợi ý xóa. Tắt loại mà bạn không muốn được gợi ý."
+      },
+      "routines-review-banner": {
+        "title": "Đáng xem qua",
+        "body": "Dọn dẹp đếm các tác vụ định kỳ không ai đọc kết quả, tạm dừng lâu hoặc chạy nhiều hơn mức cần. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn quyết định."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -10781,7 +10785,9 @@
         "channel_bot": "Bot kênh không có tin nhắn",
         "api_access_unused": "Khóa API không được dùng",
         "api_access_never_used": "Khóa API chưa từng dùng kể từ khi tạo",
-        "delete_after_archived": "Đã lưu trữ, trước khi gợi ý xóa"
+        "delete_after_archived": "Đã lưu trữ, trước khi gợi ý xóa",
+        "routine_cadence": "Tác vụ định kỳ chạy nhiều hơn số lần được đọc",
+        "routine_unchanged": "Tác vụ định kỳ luôn cho cùng một câu trả lời"
       }
     }
   },
@@ -11499,11 +11505,13 @@
     "listFilter": {
       "label": "Hiện tác vụ định kỳ",
       "all": "Tất cả",
+      "review": "Cần xem lại",
       "archived": "Đã lưu trữ"
     },
     "archivedEmptyTitle": "Không có tác vụ định kỳ nào đã lưu trữ",
     "showArchived": "{count, plural, =1 {Hiện 1 tác vụ định kỳ đã lưu trữ} other {Hiện # tác vụ định kỳ đã lưu trữ}}",
-    "hideArchived": "Ẩn tác vụ định kỳ đã lưu trữ"
+    "hideArchived": "Ẩn tác vụ định kỳ đã lưu trữ",
+    "reviewEmptyTitle": "Không có gì cần xem lại"
   },
   "portals": {
     "backToServices": "Quay lại các dịch vụ",
@@ -23713,6 +23721,89 @@
     "desktopPageAlt": "Màn hình hiện tại của agent",
     "desktopWatching": "Màn hình của agent",
     "desktopHolding": "Màn hình của agent — bạn đang điều khiển: nhấp, nhập và cuộn tại đây"
+  },
+  "housekeeping": {
+    "reasons": {
+      "output_unread": "Không ai đọc kết quả",
+      "paused_long": "Đã tạm dừng {days, plural, other {# ngày}}",
+      "fires_more_than_read": "Chạy nhiều hơn số lần được đọc",
+      "same_answer": "Cùng một câu trả lời {runs} lần",
+      "archived_long": "Đã lưu trữ {days, plural, other {# ngày}}",
+      "never_published": "Chưa từng xuất bản",
+      "other": "Cần xem lại"
+    },
+    "details": {
+      "output_unread": "Không ai mở kết quả trong {days, plural, other {# ngày}}.",
+      "paused_long": "Đã tạm dừng {days, plural, other {# ngày}}.",
+      "fires_more_than_read": "Đã chạy {fires, plural, other {# lần}} trong 30 ngày; kết quả được đọc khoảng {readEvery, plural, other {# ngày một lần}}.",
+      "same_answer": "{runs} lần chạy gần nhất cho cùng một câu trả lời.",
+      "archived_long": "Đã lưu trữ {days, plural, other {# ngày}}.",
+      "never_published": "Đã tạo và chưa từng xuất bản."
+    },
+    "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
+    "spends": "Tốn khoảng {amount} mỗi tháng",
+    "review": "Xem lại",
+    "snoozed": "Đã ẩn với bạn đến lúc đó",
+    "actions": {
+      "changeFrequency": "Đổi tần suất",
+      "runManually": "Chỉ chạy thủ công",
+      "pause": "Tạm dừng",
+      "archive": "Lưu trữ",
+      "delete": "Xóa…",
+      "switchToWatch": "Chuyển thành theo dõi",
+      "keep": "Giữ lại…",
+      "remindLater": "Nhắc tôi sau",
+      "remindWeek": "Sau một tuần",
+      "remindMonth": "Sau một tháng"
+    },
+    "keep": {
+      "title": "Giữ lại",
+      "description": "Trong thời gian giữ lại, không ai trong tổ chức nhận thêm gợi ý về mục này.",
+      "reason": "Lý do",
+      "reasons": {
+        "seasonal": "Chỉ cần vào một số thời điểm",
+        "used_outside_platform": "Được dùng ngoài bảng điều khiển",
+        "other": "Lý do khác"
+      },
+      "duration": "Trong bao lâu",
+      "durations": {
+        "3m": "3 tháng",
+        "6m": "6 tháng",
+        "never": "Cho đến khi có người dừng"
+      },
+      "note": "Ghi chú (không bắt buộc)",
+      "notePlaceholder": "Điều người tiếp theo nên biết",
+      "save": "Giữ lại",
+      "saved": "Đã giữ lại"
+    },
+    "delete": {
+      "title": "Xóa {name}?",
+      "routineDescription": "Tác vụ định kỳ và lịch của nó sẽ bị xóa. Các lần chạy trước và kết quả vẫn nằm trong lịch sử. Nhập tên để xác nhận.",
+      "watchDescription": "Mục theo dõi dừng hẳn và bị xóa. Những gì nó đã tìm thấy vẫn nằm trong phát hiện. Nhập tên để xác nhận.",
+      "confirm": "Xóa"
+    },
+    "usage": {
+      "title": "Mức sử dụng",
+      "you": "bạn",
+      "lastRead": "Kết quả được đọc lần cuối {when}",
+      "lastReadBy": "Kết quả được đọc lần cuối {when} bởi {name}",
+      "neverRead": "Không ai đọc kết quả kể từ {since}",
+      "fires": "{count, plural, other {# lần chạy}} trong 30 ngày",
+      "readDays": "được đọc {count, plural, other {# ngày}} trong 60 ngày",
+      "cost": "Đã chi {amount} trong 30 ngày",
+      "kept": "Giữ lại đến {until}",
+      "keptForever": "Giữ lại cho đến khi có người dừng",
+      "revoke": "Thôi giữ lại",
+      "revoked": "Không còn giữ lại"
+    },
+    "banner": {
+      "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",
+      "amount": "khoảng {amount} mỗi tháng",
+      "review": "Xem lại",
+      "dismiss": "Đóng",
+      "hint": "Gợi ý đến từ một lượt xem hằng đêm về những gì được dùng và được đọc. Không có gì thay đổi cho đến khi bạn quyết định; Giữ lại hoặc Nhắc tôi sau sẽ ẩn một gợi ý.",
+      "hintDismiss": "Đã hiểu"
+    }
   },
   "accountActivity": {
     "title": "Hoạt động bảo mật gần đây",

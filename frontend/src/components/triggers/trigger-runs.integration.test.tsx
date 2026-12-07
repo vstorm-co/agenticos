@@ -199,7 +199,7 @@ describe("TriggerRow run list", () => {
     await user.unhover(screen.getByRole("button", { name: "Edit" }));
     fireEvent.focus(screen.getByRole("button", { name: "Pause" }));
     await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Pause"));
-    rerender(<TriggerRow trigger={trigger({ is_active: false })} />);
+    rerender(<TriggerRow trigger={trigger({ is_active: false, setup_required: true })} />);
     expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
     await user.hover(screen.getByRole("button", { name: "Run now" }).parentElement!);
     await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Run now"));

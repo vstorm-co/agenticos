@@ -1,5 +1,5 @@
 ---
-source_sha: "bfd08ec4c6d5"
+source_sha: "e31876c57494"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -172,6 +172,39 @@ La base de datos registra cuándo cada rutina y cada vigilancia dejó de ejecuta
 
 Archivar un agent también archiva sus rutinas y vigilancias, y restaurarlo las devuelve en pausa;
 consulta [Archivar un agent](concepts.md#archiving-an-agent).
+
+## Limpieza de rutinas { #housekeeping }
+
+La [limpieza](governance.md#housekeeping) sugiere qué hacer con una rutina que nadie parece
+necesitar: pausar o archivar una cuyos resultados nadie lee, archivar una que lleva mucho en pausa,
+borrar una que lleva mucho archivada, y ejecutar con menos frecuencia una que se ejecuta mucho más a
+menudo de lo que se leen sus resultados o que da siempre la misma respuesta.
+
+Una sugerencia aparece en la fila de la rutina como una etiqueta con el motivo. Su menú **Revisar**
+reúne las acciones propias de la fila para ese motivo - **Cambiar frecuencia** abre el editor de
+horarios con la cadencia propuesta, **Ejecutar solo a mano** pausa la rutina, **Cambiar a una
+vigilancia** abre una vigilancia nueva con la tarea de la rutina y un intervalo equivalente y pausa
+la rutina en cuanto se crea la vigilancia, y **Borrar** pide escribir el nombre - y dos que tiene
+toda sugerencia: **Conservar** y **Recordar más tarde**.
+
+El menú solo lo ve quien puede actuar sobre la rutina, y el ahorro estimado solo quien puede ver el
+gasto. **Cambiar a una vigilancia** solo aparece cuando la organización tiene las vigilancias
+activadas y tienes una conexión propia que vigilar.
+
+Un aviso sobre la lista cuenta las rutinas pendientes de revisión y desde cuándo, y muestra a quien
+puede ver el gasto aproximadamente cuánto vale al mes ocuparse de ellas. **Revisar** abre el filtro
+**Por revisar**, que solo las lista a ellas. Cerrar el aviso lo oculta en este navegador hasta que la
+pasada nocturna genere una sugerencia nueva. El panel de ejecuciones de cada rutina tiene una tarjeta
+**Uso**: cuándo y quién leyó por última vez sus resultados, en cuántos de los últimos 60 días se
+leyeron, cuántas veces se ejecutó y cuánto costó en 30 días, y la conservación que retiene sus
+sugerencias.
+
+**Run now** funciona con una rutina en pausa: se ejecuta una vez y la rutina sigue en pausa, así que
+una rutina que solo ejecutas a mano queda a un clic. Sigue las reglas de reanudar: una rutina en
+pausa que actúa como quien la creó solo la ejecuta a mano esa persona, y una que se detuvo tras
+fallos repetidos, o que espera la revisión de sus fuentes, vuelve a ejecutarse solo cuando se
+reanuda. Igual una creada antes de que quien la creó confirmara su dirección, hasta que la vuelva a
+activar en esa revisión. Una rutina archivada no se puede ejecutar hasta restaurarla.
 
 ## Fuentes de eventos reutilizables { #reusable-event-sources }
 
@@ -933,7 +966,8 @@ cualquier relé alojado - no pueden ver tu máquina. Dos maneras de salvarlo:
   manual de prueba: el agent ejecuta su prompt base **sin contexto de entrega,
   sin firma y sin webhook de por medio**. Es la forma más rápida de confirmar que
   el agent, su prompt y su budget se comportan sin ningún provider configurado.
-  Un trigger inactivo (en pausa) se respeta - *Run now* no le hace nada. Su única
+  Un trigger en pausa se ejecuta una vez y sigue en pausa, con las reglas de reanudar; uno archivado se rechaza
+  hasta restaurarlo. Su única
   laguna es que no recorre el camino de la firma ni una carga real, así que no
   pillará un secreto equivocado ni un campo mal nombrado.
 

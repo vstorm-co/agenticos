@@ -3252,9 +3252,11 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
                 )
                 for name in ("used", "idle")
             )
+            # A Core insert names only these columns, so a column a later
+            # revision adds to the model is not sent to this older schema.
             for surface, is_test, days in (("web", False, 3), ("web", True, 1), ("eval", False, 1)):
-                db.add(
-                    AgentRun(
+                db.execute(
+                    AgentRun.__table__.insert().values(
                         organization_id=org_id,
                         agent_id=used.id,
                         user_id=user_id,
@@ -3437,6 +3439,43 @@ def test_skill_archive_migration_adds_and_drops_the_column() -> None:
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
     assert "archived_at" in columns()
+
+
+def test_routine_read_days_cascade_with_their_organization_and_refuse_other_types() -> None:
+    assert _alembic("upgrade", "head").returncode == 0
+    assert _alembic("downgrade", "0421_archive_stop_task").returncode == 0
+    result = _alembic("upgrade", "0422_housekeeping_routines")
+    assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    read_day = text(
+        "INSERT INTO housekeeping_read_days (resource_type, resource_id, day, organization_id) "
+        "VALUES (:type, :id, CURRENT_DATE, :org)"
+    )
+    started = text(
+        "SELECT aggregated_through FROM usage_aggregations "
+        "WHERE name = 'housekeeping_read_days_started'"
+    )
+    try:
+        with engine.begin() as db:
+            user_id, org_id = uuid4(), uuid4()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org_id, "name": "Reads", "slug": f"reads-{org_id}", "owner": user_id},
+            )
+            db.execute(read_day, {"type": "routine", "id": uuid4(), "org": org_id})
+        with pytest.raises(IntegrityError), engine.begin() as db:
+            db.execute(read_day, {"type": "agent", "id": uuid4(), "org": org_id})
+        with engine.begin() as db:
+            db.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": org_id})
+            assert db.scalar(text("SELECT count(*) FROM housekeeping_read_days")) == 0
+            assert db.scalar(started) is not None
+        assert _alembic("downgrade", "0421_archive_stop_task").returncode == 0
+        with engine.begin() as db:
+            assert db.scalar(started) is None
+        assert _alembic("upgrade", "head").returncode == 0
+    finally:
+        engine.dispose()
 
 
 def test_currency_settings_upgrade_keeps_existing_prices_and_limits_in_usd() -> None:

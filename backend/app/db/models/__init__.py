@@ -23,7 +23,12 @@ from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.resource_last_use import ResourceLastUse, UsageAggregation
 from app.db.models.agent_archive_stop import AgentArchiveStop
-from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep, HousekeepingSnooze
+from app.db.models.housekeeping import (
+    HousekeepingFinding,
+    HousekeepingKeep,
+    HousekeepingReadDay,
+    HousekeepingSnooze,
+)
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.models.browser_profile import BrowserProfile
 from app.db.models.coding_account import CodingAccount
@@ -313,6 +318,7 @@ __all__ = [
     "UsageAggregation",
     "HousekeepingFinding",
     "HousekeepingKeep",
+    "HousekeepingReadDay",
     "HousekeepingSnooze",
     "ConversationShare",
     "ChannelBot",

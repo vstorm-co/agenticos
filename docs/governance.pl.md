@@ -1,5 +1,5 @@
 ---
-source_sha: "e4f617d3e6e4"
+source_sha: "d02d625c4b47"
 ---
 
 # Governance { #governance }
@@ -2646,15 +2646,44 @@ tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
 | Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
 | W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
 
-Dziś pojawiają się dwie podpowiedzi:
+Dwa typy wzorców mają stałe parametry i można je tylko włączyć albo wyłączyć:
+
+| Typ | Domyślnie |
+|---|---|
+| Rutyna uruchamiana znacznie częściej, niż ktoś czyta jej wyniki | Włączony |
+| Rutyna, która za każdym razem daje tę samą odpowiedź | Włączony |
+
+Dziś pojawiają się te podpowiedzi:
 
 - **Usuń** zarchiwizowaną rutynę, obserwację, workflow albo agenta, gdy leży w
   archiwum dłużej niż ostatni próg. Agent jest podpowiadany tylko wtedy, gdy
   nigdy nie był użyty; agent z historią zostaje w archiwum.
 - **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
   jest starszy niż próg dla agentów.
+- **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której
+  wyników nikt nie czytał przez próg dla rutyn.
+- **Zarchiwizuj** rutynę lub obserwację wstrzymaną dłużej niż jej próg.
+- **Uruchamiaj rzadziej** rutynę z harmonogramem, która w 30 dni odpaliła się
+  co najmniej 8 razy, przy czym co najmniej 75 % tych uruchomień skończyło się
+  po ostatnim odczycie jej wyników, a jej wyniki przeczytano co najmniej raz w
+  60 dni. Proponowany rytm to najdłuższy, jaki oferuje edytor harmonogramu (1,
+  3, 7, 14 albo 30 dni), nie dłuższy niż odstęp między odczytami. Odstęp
+  liczy się z dni od utworzenia rutyny albo od początku zapisywania odczytów,
+  najwyżej 60, a rutyny z mniej niż 30 takimi dniami nie ocenia się.
+  **Uruchamiaj tylko ręcznie** zamiast tego ją wstrzymuje.
+- **Uruchamiaj rzadziej albo zamień na obserwację**, gdy ostatnie 5 ukończonych
+  uruchomień rutyny dało tę samą odpowiedź.
 
-Pozostałe progi czekają na podpowiedzi, które z nich korzystają.
+Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowiedź
+wygląda na stronie Rutyny, opisuje
+[Porządki w rutynach](triggers.md#housekeeping).
+
+Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
+zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
+na rutynę dziennie, i przechowuje je przez 90 dni. Do porównania odpowiedzi
+każde ukończone uruchomienie zapisuje skrót sha256 swojej końcowej odpowiedzi,
+ze zwiniętymi białymi znakami. Sama odpowiedź nie jest kopiowana, a ze skrótu
+nie da się jej odtworzyć.
 
 ### Kto widzi podpowiedź { #housekeeping-visibility }
 

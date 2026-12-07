@@ -15,7 +15,11 @@ import { apiClient } from "@/lib/api-client";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 import { assignableRoles } from "@/lib/assignable-roles";
-import { HOUSEKEEPING_RULES, type HousekeepingSettings } from "@/lib/housekeeping-api";
+import {
+  HOUSEKEEPING_RULES,
+  HOUSEKEEPING_SWITCHES,
+  type HousekeepingSettings,
+} from "@/lib/housekeeping-api";
 import type { MyPermissions } from "@/types/permissions";
 import { Perm } from "@/types/permissions";
 import type { Organization, OrgRole } from "@/types/organization";
@@ -57,9 +61,10 @@ vi.mock("next/navigation", () => ({
   permanentRedirect: vi.fn(),
 }));
 
-const HOUSEKEEPING_SETTINGS = Object.fromEntries(
-  HOUSEKEEPING_RULES.map((key) => [key, { enabled: true, days: 60 }]),
-) as HousekeepingSettings;
+const HOUSEKEEPING_SETTINGS = Object.fromEntries([
+  ...HOUSEKEEPING_RULES.map((key) => [key, { enabled: true, days: 60 }]),
+  ...HOUSEKEEPING_SWITCHES.map((key) => [key, { enabled: true }]),
+]) as HousekeepingSettings;
 
 const CONSOLE_EXPERIENCE: ConsoleExperience = {
   availability: DEFAULT_CHAT_HOME,

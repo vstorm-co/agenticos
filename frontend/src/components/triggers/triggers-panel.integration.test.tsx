@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/stores";
+import { useOrgStore } from "@/stores/org-store";
 import { TriggersPanel } from "./triggers-panel";
 import { apiClient } from "@/lib/api-client";
 import type { Trigger } from "@/types/triggers";
@@ -32,10 +33,21 @@ vi.mock("@/components/watches/watches-card", () => ({
   ),
 }));
 vi.mock("@/components/watches/watch-dialog", () => ({
-  WatchDialog: ({ open, agentId }: { open: boolean; agentId: string }) =>
+  WatchDialog: ({
+    open,
+    agentId,
+    onCreated,
+  }: {
+    open: boolean;
+    agentId: string;
+    onCreated?: () => void;
+  }) =>
     open ? (
       <div role="dialog" aria-label="Monitor and inform">
         {agentId}
+        <button type="button" onClick={onCreated}>
+          Create watch
+        </button>
       </div>
     ) : null,
 }));
@@ -274,12 +286,44 @@ describe("TriggersPanel", () => {
     });
   });
 
-  it("marks a paused trigger and refuses to run it now", async () => {
+  it("runs a paused trigger once by hand, and not one that needs its setup reviewed", async () => {
+    const user = userEvent.setup();
     serve([trigger({ is_active: false })]);
+    vi.mocked(apiClient.post).mockResolvedValue(trigger({ is_active: false }));
     await mount();
 
     await waitFor(() => expect(screen.getByText("Paused")).toBeVisible());
-    expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Run now" }));
+    expect(apiClient.post).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1/run`, {});
+  });
+
+  it("refuses Run now on a paused trigger whose setup needs review", async () => {
+    serve([trigger({ is_active: false, setup_required: true })]);
+    await mount();
+
+    expect(await screen.findByRole("button", { name: "Run now" })).toBeDisabled();
+  });
+
+  it("refuses Run now on a paused routine that acts as somebody else", async () => {
+    serve([
+      trigger({ is_active: false, runs_as_creator: true, created_by_user_id: "someone-else" }),
+    ]);
+    await mount();
+
+    expect(await screen.findByRole("button", { name: "Run now" })).toBeDisabled();
+  });
+
+  it("refuses Run now on a routine that stopped itself after failures", async () => {
+    serve([
+      trigger({
+        is_active: false,
+        auto_stopped_at: "2026-12-01T00:00:00Z",
+        consecutive_failures: 3,
+      }),
+    ]);
+    await mount();
+
+    expect(await screen.findByRole("button", { name: "Run now" })).toBeDisabled();
   });
 
   it("fires a trigger on demand through its row action", async () => {
@@ -1172,4 +1216,134 @@ it("reopens a saved manual policy without showing it as custom permissions", asy
   expect(dialog.getByRole("combobox", { name: "Tool approvals" })).toHaveTextContent(
     "Ask before actions",
   );
+});
+
+describe("TriggersPanel housekeeping", () => {
+  function serveFinding(reason_key: string, params: Record<string, number>, row: Trigger) {
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    serve([row]);
+    const normal = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path === "/housekeeping/findings"
+        ? {
+            items: [
+              {
+                id: "f1",
+                resource_type: "routine",
+                resource_id: row.id,
+                rule: reason_key,
+                reason_key,
+                params,
+                estimated_monthly_usd: null,
+                personal: false,
+                evidence_as_of: "2026-12-01T00:00:00Z",
+                first_seen_at: "2026-12-01T00:00:00Z",
+                snoozed_until: null,
+              },
+            ],
+            total: 1,
+            as_of: "2026-12-01T00:00:00Z",
+          }
+        : normal(path, options),
+    );
+  }
+
+  it("marks a routine nobody reads and pauses it from the review menu", async () => {
+    const user = userEvent.setup();
+    serveFinding("output_unread", { days: 40 }, trigger());
+    vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
+    await mount();
+
+    expect(await screen.findByText("Nobody reads the output")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Review" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Pause" }));
+
+    expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
+      is_active: false,
+    });
+  });
+
+  it("offers running by hand only to whoever may run the paused routine", async () => {
+    const user = userEvent.setup();
+    serveFinding(
+      "fires_more_than_read",
+      { fires: 30, reads: 2, proposed_interval_seconds: 86400 },
+      trigger({ runs_as_creator: true, created_by_user_id: "someone-else" }),
+    );
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    expect(await screen.findByRole("menuitem", { name: "Change frequency" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Run only by hand" })).toBeNull();
+  });
+
+  it("pauses a routine it runs only by hand", async () => {
+    const user = userEvent.setup();
+    serveFinding(
+      "fires_more_than_read",
+      { fires: 30, reads: 2, proposed_interval_seconds: 86400 },
+      trigger({ runs_as_creator: true, created_by_user_id: "me" }),
+    );
+    vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Run only by hand" }));
+
+    expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
+      is_active: false,
+    });
+  });
+
+  it("switches a routine that keeps giving the same answer to a watch, pausing it", async () => {
+    const user = userEvent.setup();
+    watchState.allowed = true;
+    serveFinding("same_answer", { runs: 5, watch_interval_minutes: 1440 }, trigger());
+    vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    expect(screen.queryByRole("menuitem", { name: "Change frequency" })).toBeNull();
+    await user.click(await screen.findByRole("menuitem", { name: "Switch to a watch" }));
+    const dialog = screen.getByRole("dialog", { name: "Monitor and inform" });
+    expect(dialog).toHaveTextContent(AGENT_ID);
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Create watch" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
+        is_active: false,
+      }),
+    );
+  });
+
+  it("offers no watch to somebody who cannot set one up", async () => {
+    const user = userEvent.setup();
+    serveFinding("same_answer", { runs: 5, watch_interval_minutes: 1440 }, trigger());
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    expect(await screen.findByRole("menuitem", { name: "Keep it…" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Switch to a watch" })).toBeNull();
+  });
+
+  it("deletes a long-archived routine only once its name is typed", async () => {
+    const user = userEvent.setup();
+    const archived = trigger({ name: "Old digest", is_active: false, archived_at: "2026-01-01" });
+    serveFinding("archived_long", { days: 200 }, archived);
+    vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Show 1 archived routine" }));
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete…" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Delete Old digest?" }));
+    expect(dialog.getByRole("button", { name: "Delete" })).toBeDisabled();
+    await user.type(dialog.getByRole("textbox"), "Old digest");
+    await user.click(dialog.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() =>
+      expect(apiClient.delete).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`),
+    );
+  });
 });

@@ -1,0 +1,496 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+
+import {
+  FindingActions,
+  FindingBadge,
+  HousekeepingBanner,
+  UsageCard,
+} from "@/components/housekeeping";
+import { useHousekeepingFindings, useRowFindings } from "@/hooks/use-housekeeping-findings";
+import { apiClient } from "@/lib/api-client";
+import type { HousekeepingFinding, ResourceUsage } from "@/lib/housekeeping-api";
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } };
+});
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const tenant = vi.hoisted(() => ({ id: "org-1" as string | null }));
+vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => tenant.id }));
+vi.mock("@/stores", () => ({
+  useAuthStore: (select: (state: { user: { id: string } }) => unknown) =>
+    select({ user: { id: "me" } }),
+}));
+vi.mock("@/hooks/use-members", () => ({
+  useMembers: (orgId: string) => ({
+    members: orgId ? [{ user_id: "ana", full_name: "Ana Nowak" }] : [],
+  }),
+}));
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+function finding(overrides: Partial<HousekeepingFinding> = {}): HousekeepingFinding {
+  return {
+    id: "f1",
+    resource_type: "routine",
+    resource_id: "r1",
+    rule: "routine_cadence",
+    reason_key: "fires_more_than_read",
+    params: { fires: 30, read_every_days: 7 },
+    estimated_monthly_usd: "12.5",
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-12T00:00:00Z",
+    snoozed_until: null,
+    ...overrides,
+  };
+}
+
+function usage(overrides: Partial<ResourceUsage> = {}): ResourceUsage {
+  return {
+    resource_type: "routine",
+    resource_id: "r1",
+    last_used_at: "2026-11-30T12:00:00Z",
+    last_used_by_user_id: "ana",
+    unused_since: "2026-11-30T12:00:00Z",
+    as_of: "2026-12-01T00:00:00Z",
+    keep: null,
+    cost_30d_usd: "3.2",
+    fires_30d: 30,
+    read_days_60d: 4,
+    ...overrides,
+  };
+}
+
+const routes: Record<string, unknown> = {};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  tenant.id = "org-1";
+  for (const key of Object.keys(routes)) delete routes[key];
+  vi.mocked(apiClient.get).mockImplementation(async (path: string, options?: unknown) => {
+    const type = (options as { params?: { resource_type?: string } } | undefined)?.params
+      ?.resource_type;
+    const key = type ? `${path}?${type}` : path;
+    if (!(key in routes)) throw new Error(`unexpected GET ${key}`);
+    return routes[key];
+  });
+  vi.mocked(apiClient.post).mockResolvedValue({});
+  vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+});
+
+afterEach(() => window.localStorage.clear());
+
+describe("the finding badge", () => {
+  it.each([
+    [{ reason_key: "output_unread" }, "Nobody reads the output"],
+    [{ reason_key: "paused_long", params: { days: 41 } }, "Paused 41 days"],
+    [{ reason_key: "same_answer", params: { runs: 5 } }, "Same answer 5 times"],
+    [{ reason_key: "archived_long", params: { days: 1 } }, "Archived 1 day"],
+    [{ reason_key: "never_published" }, "Never published"],
+    [{ reason_key: "something_new" }, "To review"],
+  ])("names %o in a few words", (overrides, text) => {
+    render(<FindingBadge finding={finding(overrides as Partial<HousekeepingFinding>)} />);
+    expect(screen.getByText(text)).toBeVisible();
+  });
+});
+
+describe("the review menu", () => {
+  async function open(subject = finding(), onSelect = vi.fn()) {
+    render(
+      <FindingActions
+        finding={subject}
+        actions={[
+          { key: "frequency", label: "Change frequency", onSelect },
+          { key: "delete", label: "Delete…", onSelect: vi.fn(), destructive: true },
+        ]}
+      />,
+      { wrapper },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    return onSelect;
+  }
+
+  it("states the evidence and the saving, then runs the row's own action", async () => {
+    const onSelect = await open();
+
+    expect(
+      screen.getByText("Ran 30 times in 30 days; its results are read about every 7 days."),
+    ).toBeVisible();
+    expect(screen.getByText(/Saves about/)).toBeVisible();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Change frequency" }));
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("says what an unread routine costs rather than what acting saves", async () => {
+    await open(finding({ reason_key: "output_unread", params: { days: 31 } }));
+
+    expect(screen.getByText("Nobody has opened its results for 31 days.")).toBeVisible();
+    expect(screen.getByText(/Costs about/)).toBeVisible();
+  });
+
+  it("names no reason it does not know, and no amount without money", async () => {
+    await open(finding({ reason_key: "something_new", estimated_monthly_usd: null }));
+
+    expect(screen.queryByText(/about/)).toBeNull();
+  });
+
+  it("hides a suggestion from the caller for a week", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remind me later" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "In a week" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze", {
+        duration: "1w",
+      }),
+    );
+    expect(toast.success).toHaveBeenCalledWith("Hidden for you until then");
+  });
+
+  it("says so when a snooze is refused", async () => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("nope"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remind me later" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "In a month" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/findings/f1/snooze", {
+      duration: "1m",
+    });
+  });
+
+  it("keeps the resource for the organization with a reason, a duration and a note", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    await userEvent.click(await screen.findByRole("combobox", { name: "Why" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: "It is used outside the console" }),
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "For how long" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Until somebody stops it" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Note (optional)" }), "  Quarterly  ");
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/keeps", {
+        resource_type: "routine",
+        resource_id: "r1",
+        reason: "used_outside_platform",
+        duration: "never",
+        note: "Quarterly",
+      }),
+    );
+    expect(toast.success).toHaveBeenCalledWith("Kept");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("leaves the keep dialog open on a refusal, and closes it on cancel", async () => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("nope"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/housekeeping/keeps",
+      expect.objectContaining({ reason: "seasonal", duration: "3m", note: null }),
+    );
+    expect(screen.getByRole("dialog")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("closes the keep dialog on Escape without keeping anything", async () => {
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("the usage card", () => {
+  const PATH = "/housekeeping/resources/routine/r1/usage";
+
+  it("says when the output was last read, by whom, and what it ran and cost", async () => {
+    routes[PATH] = usage();
+    render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+
+    expect(await screen.findByText(/by Ana Nowak/)).toBeVisible();
+    expect(screen.getByText(/30 runs in 30 days/)).toBeVisible();
+    expect(screen.getByText(/read on 4 days in 60 days/)).toBeVisible();
+    expect(screen.getByText(/spent in 30 days/)).toBeVisible();
+  });
+
+  it("names the caller as you, and leaves out a reader it cannot name", async () => {
+    routes[PATH] = usage({ last_used_by_user_id: "me", fires_30d: null, cost_30d_usd: null });
+    const { unmount } = render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+    expect(await screen.findByText(/by you/)).toBeVisible();
+    expect(screen.queryByText(/runs in 30 days/)).toBeNull();
+    expect(screen.queryByText(/spent/)).toBeNull();
+    unmount();
+
+    routes[PATH] = usage({ last_used_by_user_id: "gone", read_days_60d: null });
+    render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+    expect(await screen.findByText(/^Results last read/)).not.toHaveTextContent(" by ");
+    expect(screen.queryByText(/read on/)).toBeNull();
+  });
+
+  it("says since when nobody has read it", async () => {
+    routes[PATH] = usage({ last_used_at: null, last_used_by_user_id: null });
+    const { unmount } = render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+    expect(await screen.findByText(/Nobody has read its results since Nov 30, 2026/)).toBeVisible();
+    unmount();
+
+    routes[PATH] = usage({ last_used_at: null, last_used_by_user_id: null, unused_since: null });
+    render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+    expect(await screen.findByText("Nobody has read its results since —")).toBeVisible();
+  });
+
+  it("shows the keep and withdraws it", async () => {
+    routes[PATH] = usage({
+      keep: {
+        id: "k1",
+        resource_type: "routine",
+        resource_id: "r1",
+        reason: "seasonal",
+        note: null,
+        expires_at: "2027-03-01T00:00:00Z",
+        created_at: "2026-12-01T00:00:00Z",
+        decided_by_user_id: "me",
+      },
+    });
+    render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+
+    expect(await screen.findByText("Kept until Mar 1, 2027")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Stop keeping" }));
+    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k1"));
+    expect(toast.success).toHaveBeenCalledWith("No longer kept");
+  });
+
+  it("says so when withdrawing a keep is refused", async () => {
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
+    routes[PATH] = usage({
+      keep: {
+        id: "k1",
+        resource_type: "routine",
+        resource_id: "r1",
+        reason: "other",
+        note: null,
+        expires_at: null,
+        created_at: "2026-12-01T00:00:00Z",
+        decided_by_user_id: "me",
+      },
+    });
+    render(<UsageCard resourceType="routine" resourceId="r1" />, { wrapper });
+
+    expect(await screen.findByText("Kept until somebody stops it")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Stop keeping" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  });
+});
+
+describe("the review banner", () => {
+  const SUMMARY = "/housekeeping/summary";
+
+  function summary(
+    asOf: string | null = "2026-12-01T00:00:00Z",
+    moneyVisible = true,
+    newest = "2026-11-30T00:00:00Z",
+  ) {
+    return {
+      as_of: asOf,
+      money_visible: moneyVisible,
+      items: [
+        {
+          resource_type: "routine",
+          count: 2,
+          oldest_since: "2026-11-12T00:00:00Z",
+          newest_since: newest,
+          estimated_monthly_usd: "10" as string | null,
+        },
+        {
+          resource_type: "watch",
+          count: 1,
+          oldest_since: "2026-11-20T00:00:00Z",
+          newest_since: "2026-11-25T00:00:00Z",
+          estimated_monthly_usd: null,
+        },
+        {
+          resource_type: "agent",
+          count: 4,
+          oldest_since: "2026-10-01T00:00:00Z",
+          newest_since: "2026-12-01T00:00:00Z",
+          estimated_monthly_usd: "99",
+        },
+      ],
+    };
+  }
+
+  function banner(onReview = vi.fn()) {
+    render(
+      <HousekeepingBanner
+        list="routines"
+        resourceTypes={["routine", "watch"]}
+        onReview={onReview}
+      />,
+      { wrapper },
+    );
+    return onReview;
+  }
+
+  it("counts this list's suggestions, since the oldest, with what they cost", async () => {
+    routes[SUMMARY] = summary();
+    const onReview = banner();
+
+    expect(await screen.findByText(/3 routines to review since Nov 12, 2026/)).toBeVisible();
+    expect(screen.getByText(/about \$10\.00 a month/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(onReview).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the amount out for somebody who may not see spending", async () => {
+    routes[SUMMARY] = summary(undefined, false);
+    banner();
+
+    expect(await screen.findByText(/3 routines to review/)).toBeVisible();
+    expect(screen.queryByText(/a month/)).toBeNull();
+  });
+
+  it("stays dismissed until a new suggestion, and shows its hint once", async () => {
+    routes[SUMMARY] = summary();
+    banner();
+    await userEvent.click(await screen.findByRole("button", { name: "Got it" }));
+    expect(screen.queryByText(/nightly look/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/to review/)).toBeNull();
+    expect(window.localStorage.getItem("housekeeping.banner.org-1.routines")).toBe(
+      "2026-11-30T00:00:00Z",
+    );
+    cleanup();
+
+    routes[SUMMARY] = summary("2026-12-02T00:00:00Z");
+    banner();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("status")).toBeNull();
+    cleanup();
+
+    routes[SUMMARY] = summary("2026-12-03T00:00:00Z", true, "2026-12-03T00:00:00Z");
+    banner();
+    expect(await screen.findByText(/3 routines to review/)).toBeVisible();
+    expect(screen.queryByText(/nightly look/)).toBeNull();
+  });
+
+  it("draws nothing with no suggestion, or before the first nightly pass", async () => {
+    routes[SUMMARY] = { as_of: "2026-12-01T00:00:00Z", money_visible: true, items: [] };
+    const { unmount } = render(
+      <HousekeepingBanner list="routines" resourceTypes={["routine"]} onReview={vi.fn()} />,
+      { wrapper },
+    );
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith(SUMMARY));
+    expect(screen.queryByRole("status")).toBeNull();
+    unmount();
+
+    routes[SUMMARY] = summary(null);
+    banner();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("leaves the amount out when no suggestion carries one", async () => {
+    const withoutMoney = summary();
+    withoutMoney.items[0]!.estimated_monthly_usd = null;
+    routes[SUMMARY] = withoutMoney;
+    banner();
+
+    expect(await screen.findByText(/3 routines to review/)).toBeVisible();
+    expect(screen.queryByText(/a month/)).toBeNull();
+  });
+
+  it("renders nothing on the server, where no dismissal can be read", () => {
+    expect(
+      renderToString(
+        wrapper({
+          children: (
+            <HousekeepingBanner list="routines" resourceTypes={["routine"]} onReview={vi.fn()} />
+          ),
+        }),
+      ),
+    ).toBe("");
+  });
+
+  it("still shows and closes where the browser refuses storage", async () => {
+    routes[SUMMARY] = summary();
+    const getItem = vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const setItem = vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    banner();
+
+    expect(await screen.findByText(/3 routines to review/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(setItem).toHaveBeenCalled();
+    expect(screen.queryByText(/to review/)).toBeNull();
+    getItem.mockRestore();
+    setItem.mockRestore();
+  });
+});
+
+describe("reading suggestions for a list", () => {
+  it("leaves out what the caller snoozed and what no longer fits the row", async () => {
+    routes["/housekeeping/findings?routine"] = {
+      items: [
+        finding({ id: "a", resource_id: "r1", reason_key: "output_unread" }),
+        finding({ id: "b", resource_id: "r2", snoozed_until: "2026-12-09T00:00:00Z" }),
+      ],
+      total: 2,
+      as_of: null,
+    };
+    const { result } = renderHook(
+      () => ({ list: useHousekeepingFindings(["routine"]), row: useRowFindings(["routine"]) }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.list.isLoading).toBe(false));
+    expect(result.current.list.findings.map((item) => item.id)).toEqual(["a"]);
+    expect(result.current.list.findingFor("routine", "r2")).toBeUndefined();
+    expect(result.current.row("routine", { id: "r1", is_active: true })?.id).toBe("a");
+    expect(result.current.row("routine", { id: "r1", is_active: false })).toBeUndefined();
+  });
+
+  it("reports a failed read and reads again on request", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("Unavailable"));
+    const { result } = renderHook(() => useHousekeepingFindings(["routine"]), { wrapper });
+
+    await waitFor(() => expect(result.current.error?.message).toBe("Unavailable"));
+    expect(result.current.findings).toEqual([]);
+    routes["/housekeeping/findings?routine"] = { items: [finding()], total: 1, as_of: null };
+    result.current.refetch();
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(result.current.findings.map((item) => item.id)).toEqual(["f1"]);
+  });
+
+  it("reads nothing without an active organization", () => {
+    tenant.id = null;
+    const { result } = renderHook(() => useHousekeepingFindings(["routine"]), { wrapper });
+
+    expect(result.current.findings).toEqual([]);
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});

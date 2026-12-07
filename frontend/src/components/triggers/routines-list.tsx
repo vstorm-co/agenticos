@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CalendarClock, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { FindingActions, FindingBadge, HousekeepingBanner } from "@/components/housekeeping";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
   Button,
+  ConfirmDialog,
   ListCard,
   ListCardEmpty,
   Pager,
@@ -22,6 +24,12 @@ import {
 import { WatchRow } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { useMcpConnections } from "@/hooks";
+import {
+  useHousekeepingFindings,
+  useRowFindings,
+  type ReviewableRow,
+} from "@/hooks/use-housekeeping-findings";
+import { useUrlState } from "@/hooks/use-url-state";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
 import { useTriggers } from "@/hooks/use-triggers";
@@ -34,8 +42,14 @@ import { TriggerRow } from "./trigger-row";
 
 type Routine = { kind: "task"; row: Trigger } | { kind: "monitor"; row: Watch };
 
-/** What the list shows: what is in use (running or paused), or what was put away. */
-type Shown = "all" | "archived";
+/**
+ * What the list shows: what is in use (running or paused), what housekeeping
+ * suggests reviewing, or what was put away.
+ */
+type Shown = "all" | "review" | "archived";
+
+const SHOWN: readonly Shown[] = ["all", "review", "archived"];
+const ROUTINE_TYPES = ["routine", "watch"] as const;
 
 interface RoutinesListProps {
   /** The way to start a first routine, for a caller who may; offered inside the empty list. */
@@ -66,23 +80,32 @@ function RoutineResults({
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
   const ui = useTranslations("ui");
+  const th = useTranslations("housekeeping");
   const orgTasks = useOrgTriggers(agentId === null, true);
   const agentTasks = useTriggers(agentId);
   const tasks = agentId === null ? orgTasks : agentTasks;
   const monitoring = useWatches({ includeArchived: true, enabled: routineId === null });
   const { connections } = useMcpConnections();
   const [editing, setEditing] = useState<Watch | null>(null);
+  const [deletingWatch, setDeletingWatch] = useState<Watch | null>(null);
   const filtered = routineId !== null || agentId !== null;
-  const [shown, setShown] = useState<Shown>("all");
-  const inView = (row: { archived_at?: string | null }) =>
-    (row.archived_at != null) === (shown === "archived");
+  const [shownParam, setShownParam] = useUrlState("show");
+  const shown: Shown = SHOWN.find((value) => value === shownParam) ?? "all";
+  const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
+  const openFinding = useRowFindings(ROUTINE_TYPES);
+  const suggestions = useHousekeepingFindings(ROUTINE_TYPES);
+  const reviewing = shown === "review" && routineId === null;
+  const inView = (resourceType: "routine" | "watch", row: ReviewableRow) =>
+    shown === "review"
+      ? openFinding(resourceType, row) !== undefined
+      : (row.archived_at != null) === (shown === "archived");
   const taskRows = tasks.triggers.filter((row) =>
-    routineId === null ? inView(row) : row.id === routineId,
+    routineId === null ? inView("routine", row) : row.id === routineId,
   );
   const watchRows =
     routineId === null
       ? monitoring.watches.filter(
-          (row) => inView(row) && (agentId === null || row.agent_id === agentId),
+          (row) => inView("watch", row) && (agentId === null || row.agent_id === agentId),
         )
       : [];
   const items: Routine[] = [
@@ -101,8 +124,14 @@ function RoutineResults({
   const readiness = useRoutinesReadiness(
     list.visible.flatMap((item) => (item.kind === "task" ? [item.row] : [])),
   );
-  const error = tasks.error ?? (routineId === null ? monitoring.error : null);
-  const loading = tasks.isLoading || (routineId === null && monitoring.isLoading);
+  const error =
+    tasks.error ??
+    (routineId === null ? monitoring.error : null) ??
+    (reviewing ? suggestions.error : null);
+  const loading =
+    tasks.isLoading ||
+    (routineId === null && monitoring.isLoading) ||
+    (reviewing && suggestions.isLoading);
   const act = async (work: () => Promise<unknown>, message: string) => {
     try {
       await work();
@@ -111,8 +140,59 @@ function RoutineResults({
       toast.error(getErrorMessage(error, tErrors));
     }
   };
+  const watchReview = (watch: Watch): ReactNode => {
+    const finding = openFinding("watch", watch);
+    if (!finding) return null;
+    const archived = watch.archived_at != null;
+    return (
+      <>
+        <FindingBadge finding={finding} />
+        <FindingActions
+          finding={finding}
+          actions={[
+            ...(watch.is_active && !archived
+              ? [
+                  {
+                    key: "pause",
+                    label: th("actions.pause"),
+                    onSelect: () =>
+                      void act(
+                        () => monitoring.update({ id: watch.id, changes: { is_active: false } }),
+                        tw("paused"),
+                      ),
+                  },
+                ]
+              : []),
+            ...(!archived
+              ? [
+                  {
+                    key: "archive",
+                    label: th("actions.archive"),
+                    onSelect: () => void act(() => monitoring.archive(watch.id), tw("archived")),
+                  },
+                ]
+              : [
+                  {
+                    key: "delete",
+                    label: th("actions.delete"),
+                    destructive: true,
+                    onSelect: () => setDeletingWatch(watch),
+                  },
+                ]),
+          ]}
+        />
+      </>
+    );
+  };
   return (
     <>
+      {routineId === null && (
+        <HousekeepingBanner
+          list="routines"
+          resourceTypes={ROUTINE_TYPES}
+          onReview={() => setShown("review")}
+        />
+      )}
       <ListCard
         fill
         namedByPage
@@ -126,7 +206,7 @@ function RoutineResults({
               <Select value={shown} onValueChange={(value) => setShown(value as Shown)}>
                 <SelectTrigger
                   size="sm"
-                  className="w-32"
+                  className="w-36"
                   aria-label={t("listFilter.label")}
                   data-tour="routines-archived"
                 >
@@ -134,6 +214,7 @@ function RoutineResults({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t("listFilter.all")}</SelectItem>
+                  <SelectItem value="review">{t("listFilter.review")}</SelectItem>
                   <SelectItem value="archived">{t("listFilter.archived")}</SelectItem>
                 </SelectContent>
               </Select>
@@ -166,6 +247,7 @@ function RoutineResults({
               onClick: () => {
                 void tasks.refetch();
                 if (routineId === null) void monitoring.refetch();
+                if (reviewing) suggestions.refetch();
               },
             }}
             className="m-5"
@@ -180,7 +262,9 @@ function RoutineResults({
                 ? "noRoutineMatches"
                 : shown === "archived"
                   ? "archivedEmptyTitle"
-                  : "activityEmptyTitle",
+                  : shown === "review"
+                    ? "reviewEmptyTitle"
+                    : "activityEmptyTitle",
             )}
             description={!filtered && shown === "all" ? t("activityEmptyDescription") : undefined}
             cta={!filtered && shown === "all" ? emptyAction : undefined}
@@ -204,6 +288,7 @@ function RoutineResults({
                         trigger={item.row}
                         showAgent={agentId === null}
                         blockers={readiness(item.row)}
+                        finding={openFinding("routine", item.row)}
                       />
                     </li>
                   ) : (
@@ -211,6 +296,7 @@ function RoutineResults({
                       className="border-foreground/8 bg-card rounded-xl border"
                       key={`monitor:${item.row.id}`}
                       watch={item.row}
+                      review={watchReview(item.row)}
                       lapsed={connections.some(
                         (connection) =>
                           connection.id === item.row.connection_id && !connection.authorized,
@@ -247,6 +333,19 @@ function RoutineResults({
           </div>
         )}
       </ListCard>
+      <ConfirmDialog
+        open={deletingWatch !== null}
+        onOpenChange={(open) => !open && setDeletingWatch(null)}
+        title={th("delete.title", { name: deletingWatch?.title ?? "" })}
+        description={th("delete.watchDescription")}
+        confirmLabel={th("delete.confirm")}
+        confirmText={deletingWatch?.title}
+        destructive
+        onConfirm={() => {
+          const watch = deletingWatch;
+          if (watch) void act(() => monitoring.remove(watch.id), tw("removed"));
+        }}
+      />
       {editing && (
         <WatchDialog
           open

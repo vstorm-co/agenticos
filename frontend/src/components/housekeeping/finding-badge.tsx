@@ -1,0 +1,74 @@
+"use client";
+
+import { Broom } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+
+import { useMoney } from "@/components/providers/currency-provider";
+import { Badge } from "@/components/ui";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+
+const REASONS = [
+  "output_unread",
+  "paused_long",
+  "fires_more_than_read",
+  "same_answer",
+  "archived_long",
+  "never_published",
+] as const;
+
+type Reason = (typeof REASONS)[number];
+
+function knownReason(finding: HousekeepingFinding): Reason | null {
+  return (REASONS as readonly string[]).includes(finding.reason_key)
+    ? (finding.reason_key as Reason)
+    : null;
+}
+
+function count(value: unknown): number {
+  return typeof value === "number" ? value : 0;
+}
+
+/** Why a resource is suggested for review, in a few words. */
+export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
+  const t = useTranslations("housekeeping.reasons");
+  const reason = knownReason(finding);
+  return (
+    <Badge variant="outline" className="border-warning/40 bg-warning/5 gap-1">
+      <Broom aria-hidden className="h-3 w-3" />
+      {reason === null
+        ? t("other")
+        : t(reason, { days: count(finding.params.days), runs: count(finding.params.runs) })}
+    </Badge>
+  );
+}
+
+/** The evidence behind a suggestion and what acting on it would save, for the review menu. */
+export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
+  const t = useTranslations("housekeeping.details");
+  const tHousekeeping = useTranslations("housekeeping");
+  const money = useMoney();
+  const locale = useLocale();
+  const reason = knownReason(finding);
+  const { params } = finding;
+  return (
+    <span className="flex max-w-72 flex-col gap-0.5 text-xs font-normal">
+      {reason !== null && (
+        <span>
+          {t(reason, {
+            days: count(params.days),
+            runs: count(params.runs),
+            fires: count(params.fires),
+            readEvery: count(params.read_every_days),
+          })}
+        </span>
+      )}
+      {finding.estimated_monthly_usd !== null && (
+        <span className="text-muted-foreground">
+          {tHousekeeping(reason === "output_unread" ? "spends" : "saving", {
+            amount: money.format(finding.estimated_monthly_usd, locale),
+          })}
+        </span>
+      )}
+    </span>
+  );
+}

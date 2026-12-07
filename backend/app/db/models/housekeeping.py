@@ -8,12 +8,13 @@ organization, or by snoozing it for themselves.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import JsonValue
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -27,6 +28,15 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+
+READ_DAY_TYPES = ("routine", "watch")
+"""The resources whose output is read, so whose read days are recorded."""
+
+READ_DAYS_STARTED = "housekeeping_read_days_started"
+"""The `usage_aggregations` row holding when read days began to be recorded.
+
+No read day older than this is known, so "read every ~N days" divides by the
+days since then rather than by its whole window."""
 
 KEEP_REASONS = ("seasonal", "used_outside_platform", "other")
 """Why somebody kept a resource the engine flagged; the check below names each one."""
@@ -172,3 +182,39 @@ class HousekeepingSnooze(Base):
 
     def __repr__(self) -> str:
         return f"<HousekeepingSnooze(user={self.user_id}, finding={self.finding_id})>"
+
+
+class HousekeepingReadDay(Base):
+    """A day somebody read a routine's or a watch's output.
+
+    Written by the nightly pass from `resource_last_uses`, so reading a routine
+    costs no write; "read every ~N days" is counted from these rows. No foreign
+    key to the resource: the same pass removes the days of one that is gone.
+    """
+
+    __tablename__ = "housekeeping_read_days"
+    __table_args__ = (
+        CheckConstraint(
+            "resource_type IN (" + ", ".join(f"'{kind}'" for kind in READ_DAY_TYPES) + ")",
+            name="ck_housekeeping_read_day_type",
+        ),
+        Index(
+            "ix_housekeeping_read_days_resource",
+            "organization_id",
+            "resource_type",
+            "resource_id",
+            "day",
+        ),
+    )
+
+    resource_type: Mapped[str] = mapped_column(String(16), primary_key=True)
+    resource_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    def __repr__(self) -> str:
+        return f"<HousekeepingReadDay(type={self.resource_type}, id={self.resource_id}, day={self.day})>"

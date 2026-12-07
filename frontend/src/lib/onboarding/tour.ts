@@ -1760,6 +1760,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // "?"-only, like the workspaces stop: the launch pass is deliberately six steps
   // - welcome, the dashboard, the chat, finish - and a seventh about work nobody
   // has scheduled yet is a page a first login has no reason to visit.
+  // Only while housekeeping has routines to review and the banner was not dismissed.
+  {
+    id: "routines-review-banner",
+    page: ROUTES.ROUTINES,
+    target: "routines-review-banner",
+    optional: true,
+  },
   {
     id: "routines-list",
     page: ROUTES.ROUTINES,
