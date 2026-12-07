@@ -11423,6 +11423,7 @@
     },
     "archiveImpact": {
       "stops": "Zatrzyma też: {list}.",
+      "failed": "Nie udało się odczytać, co zatrzyma archiwizacja. Zamknij to okno i spróbuj ponownie.",
       "routine": "{count, plural, =1 {1 rutynę} few {# rutyny} many {# rutyn} other {# rutyny}}",
       "watch": "{count, plural, =1 {1 obserwację} few {# obserwacje} many {# obserwacji} other {# obserwacji}}",
       "eval_suite": "{count, plural, =1 {1 zestaw ewaluacji} few {# zestawy ewaluacji} many {# zestawów ewaluacji} other {# zestawu ewaluacji}}",

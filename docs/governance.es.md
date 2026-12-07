@@ -1,5 +1,5 @@
 ---
-source_sha: "5ec604e663cc"
+source_sha: "15344b6e4ade"
 ---
 
 # Governance { #governance }
@@ -2694,6 +2694,8 @@ Hoy se generan estas sugerencias:
   Architect y un agent que pertenece a un paso de workflow nunca se sugieren. El importe es lo que costó
   evaluar el agent en los últimos 30 días, que su archivado detiene. Sus rutinas
   no se sugieren por separado mientras lo esté, porque archivarlo las archiva.
+- Un agent creado antes de que este despliegue empezara a registrar usos nunca
+  se sugiere para borrar, ni archivado ni como borrador: no se sabe si se usó.
 - **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados
   nadie ha leído durante el umbral de rutinas.
 - **Archivar** una rutina o vigilancia que lleva en pausa más que su umbral.

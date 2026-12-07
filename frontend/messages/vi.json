@@ -1232,6 +1232,7 @@
     },
     "archiveImpact": {
       "stops": "Đồng thời dừng {list}.",
+      "failed": "Không đọc được những gì việc lưu trữ sẽ dừng. Hãy đóng cửa sổ này và thử lại.",
       "routine": "{count, plural, =1 {1 tác vụ định kỳ} other {# tác vụ định kỳ}}",
       "watch": "{count, plural, =1 {1 mục theo dõi} other {# mục theo dõi}}",
       "eval_suite": "{count, plural, =1 {1 bộ đánh giá} other {# bộ đánh giá}}",

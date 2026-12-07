@@ -18,12 +18,15 @@ vi.mock("@/hooks", () => ({
     return { archive };
   },
 }));
+const impact = vi.hoisted(() => ({ current: true }));
+vi.mock("@/hooks/use-agent-archive", () => ({ useArchiveImpact: () => impact }));
 vi.mock("./archive-impact", () => ({
   ArchiveImpactLine: ({ agentId }: { agentId: string }) => <p>impact of {agentId}</p>,
 }));
 
 beforeEach(() => {
   archive.mutate.mockReset();
+  impact.current = true;
 });
 
 function open() {
@@ -61,4 +64,11 @@ it("stays open when the archive is refused", async () => {
 
   await waitFor(() => expect(archive.mutate).toHaveBeenCalled());
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it("keeps Archive off until what it stops has been read", () => {
+  impact.current = false;
+  open();
+
+  expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
 });

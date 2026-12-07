@@ -10,12 +10,13 @@ const ORDER: ArchiveStopKind[] = ["routine", "watch", "eval_suite", "exposure", 
 /**
  * The archive confirmation's line naming what it will turn off - "Also stops 3
  * routines, 1 eval suite and 2 planned tasks" - read when the dialog opens. Nothing is
- * said while it loads or when nothing runs for the agent.
+ * said while it loads or when nothing runs for the agent; a failed read says so.
  */
 export function ArchiveImpactLine({ agentId }: { agentId: string }) {
   const t = useTranslations("agents.archiveImpact");
   const locale = useLocale();
-  const { impact } = useArchiveImpact(agentId);
+  const { impact, failed } = useArchiveImpact(agentId);
+  if (failed) return <p className="text-destructive text-sm">{t("failed")}</p>;
   if (impact === null) return null;
   const parts = ORDER.filter((kind) => (impact.counts[kind] ?? 0) > 0).map((kind) =>
     t(kind, { count: impact.counts[kind] }),

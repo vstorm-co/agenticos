@@ -1,5 +1,5 @@
 ---
-source_sha: "5ec604e663cc"
+source_sha: "15344b6e4ade"
 ---
 
 # Governance { #governance }
@@ -2845,6 +2845,9 @@ Heute entstehen diese Vorschläge:
   30 Tagen gekostet hat; sein Archivieren stoppt das. Seine Routinen werden
   nicht eigens vorgeschlagen, solange er es ist, denn sein Archivieren
   archiviert sie.
+- Ein Agent, der angelegt wurde, bevor dieses Deployment Nutzungen aufzeichnete,
+  wird nie zum Löschen vorgeschlagen, weder archiviert noch als Entwurf: Ob er
+  genutzt wurde, ist nicht bekannt.
 - **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
   deren Ergebnisse niemand innerhalb der Routinen-Schwelle gelesen hat.
 - **Archivieren** einer Routine oder Beobachtung, die länger als ihre Schwelle

@@ -1259,6 +1259,7 @@
     },
     "archiveImpact": {
       "stops": "Também para {list}.",
+      "failed": "Não foi possível ler o que o arquivamento interromperia. Feche isto e tente novamente.",
       "routine": "{count, plural, =1 {1 rotina} other {# rotinas}}",
       "watch": "{count, plural, =1 {1 monitoramento} other {# monitoramentos}}",
       "eval_suite": "{count, plural, =1 {1 suíte de avaliação} other {# suítes de avaliação}}",

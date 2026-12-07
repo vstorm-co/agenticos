@@ -2543,6 +2543,8 @@ These suggestions are raised today:
   workflow step are never suggested. The amount is what evaluating the agent cost in the last 30 days,
   which its archive stops. The agent's routines are not suggested separately
   while it is, because archiving it archives them.
+- An agent created before this deployment began to record uses is never
+  suggested for deletion, archived or a draft: whether it was used is not known.
 - **Pause or archive** a running routine or watch whose results nobody has read
   for the routine threshold.
 - **Archive** a routine or watch that has been paused longer than its threshold.

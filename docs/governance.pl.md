@@ -1,5 +1,5 @@
 ---
-source_sha: "5ec604e663cc"
+source_sha: "15344b6e4ade"
 ---
 
 # Governance { #governance }
@@ -2674,6 +2674,9 @@ Dziś pojawiają się te podpowiedzi:
   należący do kroku workflow nigdy nie są proponowane. Kwota to koszt ewaluacji agenta w ostatnich 30
   dniach, który jego archiwizacja zatrzymuje. Rutyny takiego agenta nie są
   proponowane osobno, bo archiwizacja agenta archiwizuje je.
+- Agent utworzony, zanim to wdrożenie zaczęło zapisywać użycia, nigdy nie jest
+  podpowiadany do usunięcia, ani zarchiwizowany, ani jako szkic: nie wiadomo,
+  czy był używany.
 - **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której
   wyników nikt nie czytał przez próg dla rutyn.
 - **Zarchiwizuj** rutynę lub obserwację wstrzymaną dłużej niż jej próg.

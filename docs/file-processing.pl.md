@@ -1,5 +1,5 @@
 ---
-source_sha: "a87d1da23529"
+source_sha: "978cd4f290f4"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1248,8 +1248,9 @@ zostają. Dopóki baza jest zarchiwizowana:
   Dokumenty można czytać i pobierać, a bazę, jej dokumenty i źródła nadal można
   usunąć;
 - jej zaplanowane synchronizacje i grupowanie luk wiedzy nie działają.
-  Synchronizacja zakolejkowana przed archiwizacją kończy się bez synchronizacji;
-  dokument przyjęty przed nią jest nadal wczytywany;
+  Synchronizacja zakolejkowana przed archiwizacją kończy się bez synchronizacji,
+  podobnie dokument przyjęty przed nią: kończy się błędem z powodem, a ponowna
+  próba po przywróceniu bazy go wczytuje;
 - agenty, które ją wiążą, zachowują powiązanie i pomijają ją w czasie runu, tak
   jak pomijają bazę usuniętą. Ich spec się nie zmienia, a publikacja z tym
   powiązaniem jest dozwolona. Builder i strona agenta mówią, że baza jest
