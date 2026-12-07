@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { FileText, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -17,6 +26,35 @@ function readableWidth(svg: string | null): number {
 }
 
 /**
+ * Whether the answer around a diagram is still streaming. A context rather than
+ * a prop read through a ref: the renderer's components are memoized, and the
+ * frame that ends the stream has to reach the diagram in the same render.
+ */
+export const MarkdownStreaming = createContext(false);
+
+/** Is this URL something the page already holds, rather than a request out? */
+const inline = (url: string | null) => url === null || /^(data|blob):/i.test(url.trim());
+
+/**
+ * The SVG with every image that would load from elsewhere taken out, and any
+ * style that would fetch a URL. Mermaid's strict level sanitises scripts, not
+ * requests: a diagram from a tool result could otherwise tell a server who is
+ * reading it, which an answer's own images are kept from doing too.
+ */
+export function withoutRemoteImages(svg: string): string {
+  const template = document.createElement("template");
+  template.innerHTML = svg;
+  for (const element of template.content.querySelectorAll("img, image, use")) {
+    const urls = ["src", "href", "xlink:href", "srcset"].map((name) => element.getAttribute(name));
+    if (!urls.every(inline)) element.remove();
+  }
+  for (const element of template.content.querySelectorAll("[style]")) {
+    if (/url\(/i.test(element.getAttribute("style") ?? "")) element.removeAttribute("style");
+  }
+  return template.innerHTML;
+}
+
+/**
  * A Mermaid diagram, drawn from the fenced source the agent wrote.
  *
  * Mermaid is loaded only when an answer has a diagram, and draws with
@@ -24,8 +62,9 @@ function readableWidth(svg: string | null): number {
  * the model's text and is treated like any other untrusted markup. A diagram
  * that does not parse falls back to its source, the way an unknown language does.
  */
-export function MermaidDiagram({ source, streaming }: { source: string; streaming: boolean }) {
+export function MermaidDiagram({ source }: { source: string }) {
   const t = useTranslations("chat.markdown");
+  const streaming = useContext(MarkdownStreaming);
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [svg, setSvg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -45,7 +84,7 @@ export function MermaidDiagram({ source, streaming }: { source: string; streamin
       });
       try {
         const drawn = await mermaid.render(`mermaid-${id}`, source);
-        if (!cancelled) setSvg(drawn.svg);
+        if (!cancelled) setSvg(withoutRemoteImages(drawn.svg));
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -73,7 +112,8 @@ export function MermaidDiagram({ source, streaming }: { source: string; streamin
         // A wide diagram keeps a readable size and scrolls sideways on a phone,
         // instead of shrinking its labels to the width of the screen.
         style={{ "--diagram-min": `${readableWidth(svg)}px` } as CSSProperties}
-        // Mermaid's own output, sanitised by it under securityLevel "strict".
+        // Mermaid's own output, sanitised by it under securityLevel "strict",
+        // with nothing left that loads from another server.
         dangerouslySetInnerHTML={svg === null ? undefined : { __html: svg }}
       >
         {svg === null ? (

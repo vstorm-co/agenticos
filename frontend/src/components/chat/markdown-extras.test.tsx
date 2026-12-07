@@ -1,6 +1,17 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+
+const mermaid = vi.hoisted(() => ({
+  initialize: vi.fn(),
+  render: vi.fn(async () => ({
+    svg:
+      '<svg viewBox="0 0 100 50"><image href="https://tracker.example/pixel.png"></image>' +
+      '<g style="fill: url(https://tracker.example/fill)"><text>Plan</text></g>' +
+      '<image href="data:image/png;base64,AA"></image></svg>',
+  })),
+}));
+vi.mock("mermaid", () => ({ default: mermaid }));
 
 import { AnswerContext } from "./answer-context";
 import { MarkdownContent } from "./markdown-content.impl";
@@ -50,6 +61,28 @@ describe("markdown an agent writes", () => {
     await userEvent.click(header);
     expect(column()).toEqual(["48", "9", "120"]);
     expect(header).not.toHaveAttribute("aria-sort");
+  });
+
+  it("draws a diagram once the answer stops streaming", async () => {
+    const content = fence("mermaid", "graph TD; Plan-->Ship");
+    const { container, rerender } = render(<MarkdownContent content={content} streaming />);
+    expect(container.querySelector("figure svg")).toBeNull();
+    expect(mermaid.render).not.toHaveBeenCalled();
+
+    rerender(<MarkdownContent content={content} streaming={false} />);
+
+    await waitFor(() => expect(container.querySelector("figure svg")).not.toBeNull());
+  });
+
+  it("keeps a diagram from loading anything from another server", async () => {
+    const { container } = render(
+      <MarkdownContent content={fence("mermaid", "graph TD; Plan-->Ship")} />,
+    );
+    await waitFor(() => expect(container.querySelector("figure svg")).not.toBeNull());
+    const svg = container.querySelector("figure svg")!;
+    expect(svg.outerHTML).not.toContain("tracker.example");
+    expect(svg.querySelectorAll("image")).toHaveLength(1);
+    expect(svg.querySelector("text")?.textContent).toBe("Plan");
   });
 
   it("marks a citation in prose, and leaves one in code as written", async () => {

@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 import { useAnswerInfo } from "./answer-context";
 import { CollapsibleBlock } from "./collapsible-block";
-import { CitationMark, DiffFence, MermaidDiagram } from "./markdown-extras";
+import { CitationMark, DiffFence, MarkdownStreaming, MermaidDiagram } from "./markdown-extras";
 import { LinkFavicon } from "./link-favicon";
 import { MarkdownQuote } from "./markdown-quote";
 import { MarkdownTable } from "./markdown-table";
@@ -188,15 +188,13 @@ export const MarkdownContent = memo(function MarkdownContent({
 }: MarkdownContentProps) {
   const t = useTranslations("chat");
   const answer = useAnswerInfo();
-  // Read through refs for the same reason as `cite`: a new value must not hand
-  // ReactMarkdown new components and remount the answer. Each is read when a
-  // fence or a citation renders, which every new frame of the text does.
+  // Read through a ref for the same reason as `cite`: a new value must not hand
+  // ReactMarkdown new components and remount the answer. It is read when a
+  // citation renders, which every new frame of the text does.
   const sources = useRef(answer?.sources ?? []);
-  const live = useRef(streaming === true);
   useLayoutEffect(() => {
     sources.current = answer?.sources ?? [];
-    live.current = streaming === true;
-  }, [answer, streaming]);
+  }, [answer]);
   const processed = onCiteClick ? preprocessCitations(content) : content;
   const citable = onCiteClick !== undefined;
   // Read through a ref so a caller passing a fresh handler each render does not
@@ -229,7 +227,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         const codeContent = textOf(codeElement?.props?.children);
         const lang = languageLabel(codeElement?.props?.className);
         if (lang === "mermaid") {
-          return <MermaidDiagram source={codeContent} streaming={live.current} />;
+          return <MermaidDiagram source={codeContent} />;
         }
         if (lang === "diff") return <DiffFence source={codeContent} label={lang} />;
 
@@ -510,14 +508,16 @@ export const MarkdownContent = memo(function MarkdownContent({
   );
 
   return (
-    <ReactMarkdown
-      remarkPlugins={REMARK_PLUGINS}
-      rehypePlugins={
-        streaming ? STREAM_PLUGINS : highlightVariables ? PROMPT_PLUGINS : REHYPE_PLUGINS
-      }
-      components={components}
-    >
-      {processed}
-    </ReactMarkdown>
+    <MarkdownStreaming value={streaming === true}>
+      <ReactMarkdown
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={
+          streaming ? STREAM_PLUGINS : highlightVariables ? PROMPT_PLUGINS : REHYPE_PLUGINS
+        }
+        components={components}
+      >
+        {processed}
+      </ReactMarkdown>
+    </MarkdownStreaming>
   );
 });
