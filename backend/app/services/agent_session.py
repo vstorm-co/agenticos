@@ -1122,6 +1122,11 @@ class AgentSession:
         except AppException:
             return False
 
+    async def _answering_redacts(self, agent_id: UUID, data: dict[str, Any]) -> bool:
+        """Whether an agent handed the turn clears secrets from the person's answers."""
+        async with get_db_context() as db:
+            return await self._redacts_question_secrets(ChatAgentRunner(db), agent_id, data)
+
     async def process_message(self, data: dict[str, Any]) -> None:
         """Process one user turn: persist input, run the agent, stream events, persist output."""
         self._outcome = None
@@ -1324,10 +1329,19 @@ class AgentSession:
         named = [Handover(to=participant) for participant in also_named]
         handovers = 0
         while answered.finished and handovers < MAX_HANDOVERS:
-            handover = answered.passed or (named.pop(0) if named else None)
-            if handover is None:
+            handover = answered.passed
+            if handover is not None:
+                # A named agent the turn was passed to has had its say: it is
+                # not run a second time for the same message.
+                named = [n for n in named if n.to.agent_id != handover.to.agent_id]
+            elif named:
+                handover = named.pop(0)
+            else:
                 break
             handovers += 1
+            # Each agent clears secrets from the answers it is given by its own
+            # guardrail, not by the one that answered first.
+            self._turn_redacts = await self._answering_redacts(handover.to.agent_id, data)
             answered = await self._answer(
                 data,
                 agent_id=handover.to.agent_id,

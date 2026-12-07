@@ -4466,6 +4466,73 @@ class TestSeveralAgentsInOneChat:
         assert passed[0]["from_agent_id"] == frame["agent_id"]
         assert passed[0]["note"] == "Check clause 4."
 
+    async def test_a_named_agent_handed_the_turn_answers_the_message_once(
+        self, one_agent_per_chat: MagicMock
+    ):
+        session = _session()
+        finance, legal, writer = uuid4(), uuid4(), uuid4()
+        slug = f"agent-{str(legal)[:4]}"
+        one_agent_per_chat.others.return_value = [
+            Participant(agent_id=legal, name="Legal Reviewer", slug=slug)
+        ]
+
+        async def answer(**kwargs: Any) -> ChatTurn:
+            if kwargs["agent_id"] == finance:
+                await kwargs["pass_turn"]._pass(f"@{slug}", "Check clause 4.")
+            return _finished_turn()
+
+        run = AsyncMock(side_effect=answer)
+        frame = _message(
+            "check the renewal",
+            mentions=[
+                {"kind": "participant", "id": str(finance)},
+                {"kind": "participant", "id": str(legal)},
+                {"kind": "participant", "id": str(writer)},
+            ],
+        )
+
+        with (
+            _chat(run),
+            patch(
+                "app.services.agent_session.agent_repo.get",
+                AsyncMock(return_value=SimpleNamespace(name="Finance Analyst")),
+            ),
+        ):
+            await session.process_message(frame)
+
+        # Legal's turn came by the hand-over, so the queue of named agents moves
+        # on to the writer instead of running Legal again.
+        assert [call.kwargs["agent_id"] for call in run.await_args_list] == [
+            finance,
+            legal,
+            writer,
+        ]
+
+    async def test_each_answering_agent_clears_answers_by_its_own_guardrail(self):
+        session = _session()
+        finance, legal = uuid4(), uuid4()
+        seen: list[bool] = []
+
+        async def answer(**_kwargs: Any) -> ChatTurn:
+            seen.append(session._turn_redacts)
+            return _finished_turn()
+
+        run = AsyncMock(side_effect=answer)
+        frame = _message(
+            mentions=[
+                {"kind": "participant", "id": str(finance)},
+                {"kind": "participant", "id": str(legal)},
+            ]
+        )
+
+        with _chat(run) as chat:
+            chat.runner.turn_redacts_question_secrets.side_effect = lambda *, agent_id, **_: (
+                agent_id == legal
+            )
+            await session.process_message(frame)
+
+        assert seen == [False, True]
+
     async def test_handovers_stop_after_the_limit(self, one_agent_per_chat: MagicMock):
         session = _session()
         one = Participant(agent_id=uuid4(), name="One", slug="one")
