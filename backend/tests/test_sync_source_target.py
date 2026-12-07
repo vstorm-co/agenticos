@@ -60,6 +60,7 @@ def _row(**fields: object) -> SimpleNamespace:
         "last_sync_at": None,
         "last_sync_status": None,
         "last_error": None,
+        "credential_refused_at": None,
         "created_at": None,
     }
     values.update(fields)

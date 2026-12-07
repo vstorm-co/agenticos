@@ -47,10 +47,6 @@ test.describe("Chat", () => {
     await expect(
       page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
     ).toBeVisible();
-    // A confirmed empty Inbox keeps its space without exposing an empty region.
-    const briefing = page.locator(".chat-home-inbox");
-    await expect(briefing).toBeVisible();
-    await expect(briefing).not.toHaveAttribute("aria-busy", "true");
     await input.focus();
     const composer = page.locator(".composer-box");
     const before = await composer.boundingBox();

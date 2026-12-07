@@ -27,6 +27,7 @@ interface ConsolePresentationView {
   dashboardDefault: StoredEntry[] | null;
   pending: boolean;
   navigation: readonly string[] | null;
+  settingsInSearch?: boolean;
   /**
    * What the organization offers this person that their own selection hides,
    * for the sidebar's More row. Absent where a context is built without the
@@ -50,6 +51,7 @@ const PENDING_PRESENTATION: ConsolePresentationOptions = {
   ...DEFAULT_PRESENTATION,
   pending: true,
   navigation: [],
+  settingsInSearch: false,
   desktopInstallPrompt: false,
   productNotices: false,
 };
@@ -102,6 +104,7 @@ export function ConsoleExperienceProvider({ children }: { children: ReactNode })
         ? {
             ...DEFAULT_PRESENTATION,
             navigation: data.presentation.navigation,
+            settingsInSearch: data.presentation.settings_in_search ?? true,
             hiddenNavigation: hiddenNavigation(data.presentation),
             dashboardDefault: data.presentation.dashboard_default?.entries ?? null,
             desktopInstallPrompt: data.presentation.desktop_install_prompt,

@@ -5,10 +5,11 @@ and four characters, and there is deliberately no endpoint that returns a
 plaintext - reading one is the runtime's privilege, not a client's.
 """
 
+from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import AfterValidator, Field, model_validator
+from pydantic import AfterValidator, Field, SecretStr, model_validator
 
 from app.core.secret_kinds import (
     MAX_SECRET_ENDPOINTS,
@@ -245,6 +246,129 @@ class SecretRead(BaseSchema, TimestampSchema):
             "nothing binds is one nobody can account for."
         ),
     )
+
+
+class SecretUpdateRead(SecretRead):
+    """A saved secret, plus what the request knows of the authorization a rotation replaced."""
+
+    previous_authorization: Literal["revoking", "kept"] | None = Field(
+        default=None,
+        description=(
+            "Set when a Dropbox credential's refresh token changed: `revoking` - a job "
+            "asks Dropbox to revoke the earlier authorization once this change is saved, "
+            "and the organization's admins are told if Dropbox never confirms; `kept` - "
+            "another credential here holds it"
+        ),
+    )
+
+
+_NONCE_PATTERN = r"^[A-Za-z0-9_-]+$"
+
+
+class DropboxRedirectUri(BaseSchema):
+    """The address Dropbox sends the browser back to, to register on the app."""
+
+    redirect_uri: str = Field(
+        description="Add exactly this under OAuth 2 -> Redirect URIs in the Dropbox App Console"
+    )
+    accepted_by_dropbox: bool = Field(
+        description="False when Dropbox will refuse it: it takes http only for localhost"
+    )
+
+
+class DropboxAuthorizeCreate(BaseSchema):
+    """Start authorizing a new Dropbox credential."""
+
+    browser_nonce: str = Field(
+        min_length=43,
+        max_length=128,
+        pattern=_NONCE_PATTERN,
+        description="Held by the browser in a cookie; the callback must present it again",
+    )
+    app_key: str = Field(pattern=r"^[A-Za-z0-9]{1,64}$")
+    app_secret: SecretStr = Field(min_length=8, max_length=256)
+    name: str = Field(min_length=1, max_length=128)
+    description: str | None = Field(default=None, max_length=1000)
+    visibility: VisibilityLiteral = Field(default="private")
+
+
+class DropboxAuthorizeReconnect(BaseSchema):
+    """Start authorizing an existing Dropbox credential again."""
+
+    browser_nonce: str = Field(min_length=43, max_length=128, pattern=_NONCE_PATTERN)
+
+
+class DropboxAuthorizationStart(BaseSchema):
+    """Where to send the person to approve the app at Dropbox."""
+
+    authorization_url: str
+
+
+class DropboxAuthorizationCallback(BaseSchema):
+    """What Dropbox redirected the browser back with, and the nonce that started it."""
+
+    state: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+    code: str = Field(min_length=1, max_length=512)
+    browser_nonce: str = Field(min_length=43, max_length=128, pattern=_NONCE_PATTERN)
+
+
+_HOLD_PATTERN = r"^[A-Za-z0-9_-]{43}$"
+
+
+class DropboxAuthorizationResult(BaseSchema):
+    """What a finished authorization left."""
+
+    credential: SecretRead | None = Field(
+        default=None, description="The renewed credential; null for a new one, which is on hold"
+    )
+    hold: str | None = Field(
+        default=None,
+        description=(
+            "Set for a new credential: the reference to its grant on hold, which the "
+            "console keeps in an HttpOnly cookie and presents again to save or discard it"
+        ),
+    )
+    previous_authorization: Literal["revoking", "kept"] | None = Field(
+        default=None,
+        description=(
+            "`revoking`: a job asks Dropbox to revoke the earlier authorization once the "
+            "renewal is saved, and the organization's admins are told if Dropbox never "
+            "confirms. `kept`: another credential here holds it"
+        ),
+    )
+
+
+class DropboxHeldRead(BaseSchema):
+    """What was typed before authorizing, to fill the form in again. Nothing secret."""
+
+    name: str
+    description: str | None
+    visibility: VisibilityLiteral
+    app_key: str
+    hold_id: str = Field(
+        description="Names this hold; send it back with the save so the form cannot store another"
+    )
+    expires_at: datetime
+
+
+class DropboxHeldReference(BaseSchema):
+    """The browser's reference to a held authorization."""
+
+    hold: str = Field(pattern=_HOLD_PATTERN)
+
+
+class DropboxHeldSelection(DropboxHeldReference):
+    """The reference and the authorization displayed by the dialog."""
+
+    hold_id: str = Field(pattern=r"^[A-Za-z0-9_-]{16,64}$")
+
+
+class DropboxHeldSave(DropboxHeldSelection):
+    """Store the grant on hold as a new credential, named and shared as chosen now."""
+
+    name: str = Field(min_length=1, max_length=128)
+    description: str | None = Field(default=None, max_length=1000)
+    visibility: VisibilityLiteral = Field(default="private")
 
 
 class SecretSummary(SecretRead):

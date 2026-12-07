@@ -80,7 +80,7 @@ beforeEach(() => {
 });
 
 describe("project loading layout", () => {
-  it.each(["files", "chats", "tasks", "apps", "settings"])(
+  it.each(["files", "chats", "tasks", "apps", "runs", "settings"])(
     "keeps the selected %s tab while the project loads",
     async (selected) => {
       tab = selected;
@@ -88,7 +88,7 @@ describe("project loading layout", () => {
       const active = await screen.findByRole("tab", { selected: true });
       expect(active).toBeDisabled();
       expect(active).toHaveAttribute("data-state", "active");
-      expect(screen.getAllByRole("tab")).toHaveLength(6);
+      expect(screen.getAllByRole("tab")).toHaveLength(7);
     },
   );
 

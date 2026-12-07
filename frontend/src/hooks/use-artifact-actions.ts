@@ -17,28 +17,31 @@ import {
   sameRun,
   settledRun,
   startedRun,
+  stillGoing,
   type InputProblem,
   type RejectReason,
   type RunRequest,
 } from "@/lib/artifact-actions";
+import { currentInputs } from "@/lib/app-task-bridge";
 import { qk } from "@/lib/query-keys";
+import type { AppTask } from "@/types/app-task";
 import type {
   ArtifactActionRun,
   ArtifactActionRunStarted,
   ArtifactActionView,
 } from "@/types/artifact";
 
-/** Who the console is asking right now: one confirmation at a time, of either kind. */
-export type Asking = "link" | "run" | null;
+/** Who the console is asking right now: one question at a time, of any kind. */
+export type Asking = "link" | "run" | "file" | null;
 
-/** The gate link and run dialogs share, so a page cannot stack one question on another. */
+/** The gate the link, run and file dialogs share, so a page cannot stack one question on another. */
 export interface AskingGate {
   /** What is being asked right now, if anything. */
   held: () => Asking;
   /** Takes the gate for `kind`; false, and nothing changes, when it is held. */
-  take: (kind: "link" | "run") => boolean;
+  take: (kind: Exclude<Asking, null>) => boolean;
   /** Lets go, only if `kind` is what holds it. */
-  release: (kind: "link" | "run") => void;
+  release: (kind: Exclude<Asking, null>) => void;
 }
 
 /** One gate for the life of the component that owns both dialogs. */
@@ -90,10 +93,15 @@ export function useArtifactActionApi(artifactId: string) {
   const queryClient = useQueryClient();
   return useMemo(
     () => ({
-      start: (versionId: string, workflowId: string, input: Record<string, unknown>) =>
+      start: (
+        versionId: string,
+        workflowId: string,
+        input: Record<string, unknown>,
+        task: { id: string; key: string } | null = null,
+      ) =>
         apiClient.post<ArtifactActionRunStarted>(
           `/apps/${artifactId}/versions/${versionId}/actions/${workflowId}/runs`,
-          { input },
+          task === null ? { input } : { input, task_id: task.id, idempotency_key: task.key },
         ),
       // Never served from the cache: a run moves, and every read is the point.
       read: (runId: string) =>
@@ -110,10 +118,57 @@ export function useArtifactActionApi(artifactId: string) {
   );
 }
 
+/** The App task a request runs in, as the dialog shows it (#3712). */
+export interface PendingTask {
+  id: string;
+  title: string;
+  /** Where the run's files go: a Project's folder, or the person's own task. */
+  destination: { kind: "project"; project: string | null; folder: string } | { kind: "personal" };
+  /** The names of the files each file field sends, by field. */
+  files: Record<string, string[]>;
+  /**
+   * Sent with the start: the server answers a second start under it with the run
+   * the first one began, so a double click or a retried request starts one run.
+   */
+  key: string;
+}
+
 /** A request waiting on the person, with what the dialog needs to show it. */
 export interface PendingAction {
   request: RunRequest;
   action: ArtifactActionView;
+  /** The App task it runs in, or null when none is open. */
+  task: PendingTask | null;
+}
+
+/** The App task open beside the page, which its runs are submitted for. */
+export interface OpenTask {
+  task: AppTask;
+  /** The name of the task's Project, once read; null while it is or for a personal task. */
+  projectName: string | null;
+}
+
+/** What the dialog shows of the task a request runs in. */
+function pendingTask(open: OpenTask, action: ArtifactActionView, input: Record<string, unknown>) {
+  const { task, projectName } = open;
+  const files: Record<string, string[]> = {};
+  for (const field of action.fields) {
+    if (field.type !== "file" && field.type !== "files") continue;
+    const given = input[field.name];
+    const ids = typeof given === "string" ? [given] : Array.isArray(given) ? given : [];
+    const inputs = currentInputs(task, field.name);
+    files[field.name] = ids.map((id) => inputs.get(String(id))?.filename ?? String(id));
+  }
+  return {
+    id: task.id,
+    title: task.title,
+    destination:
+      task.project_id !== null && task.folder !== null
+        ? { kind: "project" as const, project: projectName, folder: task.folder }
+        : { kind: "personal" as const },
+    files,
+    key: crypto.randomUUID(),
+  } satisfies PendingTask;
 }
 
 /** A run waiting on someone, which the console points at. */
@@ -133,8 +188,12 @@ interface Options {
   /** The view says this is the page viewer's address. Off, nothing is listened for. */
   enabled: boolean;
   actions: readonly ArtifactActionView[];
-  /** Shared with the link dialog: only one of the two may be open. */
+  /** Shared with the link and file dialogs: only one may be open. */
   asking: AskingGate;
+  /** The App task open beside the page: its runs are submitted for it. */
+  task?: OpenTask | null;
+  /** A run of the task moved: what the console shows of the task is read again. */
+  onTaskRun?: (taskId: string) => void;
 }
 
 /**
@@ -177,18 +236,21 @@ export function useArtifactActions({
   enabled,
   actions,
   asking,
+  task = null,
+  onTaskRun,
 }: Options) {
   const t = useTranslations("artifacts");
   const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
   const api = useArtifactActionApi(artifactId);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [paused, setPaused] = useState<PausedRun[]>([]);
   // What a message needs to be decided on at the moment it arrives, kept out of
   // state so two requests in one tick cannot both find the dialog closed.
   const session = useRef({ open: false, cancels: 0, generation: 0, loadedFor: "" });
-  const current = useRef({ nonce, versionId, api });
+  const current = useRef({ nonce, versionId, api, task, onTaskRun });
   useEffect(() => {
-    current.current = { nonce, versionId, api };
+    current.current = { nonce, versionId, api, task, onTaskRun };
   });
 
   // One function for the life of the hook: it reads the frame when called, never while rendering.
@@ -278,13 +340,15 @@ export function useArtifactActions({
         if (!sameRun(last, run)) {
           last = run;
           post(progress(at, request.id, run));
+          if (run.task_id) current.current.onTaskRun?.(run.task_id);
           const path = run.paused ? consolePath(run.run_path) : null;
           setPaused((all) => {
             const rest = all.filter((item) => item.runId !== runId);
             return path === null ? rest : [...rest, { runId, name, path }];
           });
         }
-        if (run.finished) return;
+        // A task's run is followed until its files are saved, so the page hears of them.
+        if (!stillGoing(run)) return;
       }
     },
     [post],
@@ -306,15 +370,39 @@ export function useArtifactActions({
       if (session.current.cancels >= MAX_CANCELS) return refuse(request, "too_many_cancels", nonce);
       const action = resolveAction(actions, request.action);
       if (action === null) return refuse(request, "unknown_action", nonce);
-      const problems = inputProblems(action.fields, request.input);
+      const displayed = current.current.task;
+      const open =
+        displayed === null
+          ? null
+          : {
+              ...displayed,
+              task:
+                queryClient.getQueryData<AppTask>(qk.appTasks.detail(displayed.task.id)) ??
+                displayed.task,
+            };
+      const asksForFiles = action.fields.some(
+        (field) =>
+          (field.type === "file" || field.type === "files") &&
+          request.input[field.name] !== undefined &&
+          request.input[field.name] !== null,
+      );
+      if (asksForFiles && open === null) return refuse(request, "no_task", nonce);
+      const problems = inputProblems(action.fields, request.input, open?.task ?? null);
       if (problems.length > 0) return refuse(request, "invalid_input", nonce, problems);
+      // A task the person may only read is not theirs to run in: the page runs without it.
+      const runsIn = open !== null && open.task.can_continue ? open : null;
+      if (asksForFiles && runsIn === null) return refuse(request, "no_task", nonce);
       session.current.open = true;
       asking.take("run");
-      ask({ request, action });
+      ask({
+        request,
+        action,
+        task: runsIn === null ? null : pendingTask(runsIn, action, request.input),
+      });
     };
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
-  }, [enabled, frame, nonce, actions, asking, refuse, ask]);
+  }, [enabled, frame, nonce, actions, asking, refuse, ask, queryClient]);
 
   const cancel = useCallback(() => {
     const asked = pendingRef.current;
@@ -337,9 +425,11 @@ export function useArtifactActions({
         version,
         asked.action.workflow_id,
         asked.request.input,
+        asked.task === null ? null : { id: asked.task.id, key: asked.task.key },
       );
+      if (asked.task !== null) current.current.onTaskRun?.(asked.task.id);
       if (session.current.generation !== generation) return;
-      post(progress(at, asked.request.id, startedRun(started.status)));
+      post(progress(at, asked.request.id, startedRun(started.status, asked.task?.id ?? null)));
       void follow(asked.request, started.run_id, asked.action.name, at, generation);
     } catch (error) {
       if (session.current.generation !== generation) return;

@@ -1,17 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Crown, Eye, Settings2, Shield, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePermissions, useRoleCatalog } from "@/hooks/use-permissions";
 import { ErrorState, LoadingState } from "@/components/states";
-import {
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui";
 import { widgetCatalog } from "@/lib/dashboard/preference";
 import { OrganizationConsoleDashboard } from "./org-console-dashboard";
 import { ConsoleCatalogControls } from "@/components/settings/console-catalog-controls";
@@ -20,6 +13,15 @@ import { OrganizationConsoleRolePreview } from "./org-console-role-preview";
 import type { ConsolePresentation, ConsoleRoleDefaults } from "@/lib/console-experience-api";
 import type { Permission } from "@/types/permissions";
 import type { OrgRole } from "@/types/organization";
+
+const ROLE_ICONS: Record<OrgRole, LucideIcon> = {
+  owner: Crown,
+  admin: Shield,
+  builder: Wrench,
+  operator: Settings2,
+  member: UserRound,
+  viewer: Eye,
+};
 
 /** A data-free presentation preview, using the catalog and the caller's own ceiling. */
 export function OrganizationConsoleNavigation({
@@ -61,31 +63,45 @@ export function OrganizationConsoleNavigation({
     );
   return (
     <div className="space-y-4">
-      <div className="max-w-sm space-y-2" data-tour="organization-console-navigation">
-        <Label htmlFor={id}>{t("role")}</Label>
-        <Select
-          value={role}
-          disabled={disabled || dirty}
-          onValueChange={(next) => {
-            const found = catalog.roles.find((item) => item.name === next);
-            if (found) setRole(found.name);
-          }}
-        >
-          <SelectTrigger id={id}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {catalog.roles.map((entry) => (
-              <SelectItem key={entry.name} value={entry.name}>
-                {t(`roles.${entry.name}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      {dirty && <p className="text-muted-foreground text-xs">{t("saveBeforeRole")}</p>}
       <ConsoleNavigationControls
-        key={role}
+        presetContext={
+          <div className="min-w-0 space-y-2" data-tour="organization-console-navigation">
+            <fieldset
+              disabled={disabled || dirty}
+              aria-describedby={dirty ? `${id}-hint` : undefined}
+            >
+              <legend className="text-muted-foreground mb-2 text-xs font-medium">
+                {t("role")}
+              </legend>
+              <div className="bg-muted flex flex-wrap gap-1 rounded-lg p-1">
+                {catalog.roles.map(({ name }) => {
+                  const Icon = ROLE_ICONS[name];
+                  return (
+                    <label key={name} className="min-w-0">
+                      <input
+                        type="radio"
+                        name={id}
+                        value={name}
+                        checked={role === name}
+                        onChange={() => setRole(name)}
+                        className="peer sr-only"
+                      />
+                      <span className="text-muted-foreground peer-checked:bg-background peer-checked:text-foreground peer-focus-visible:ring-ring touch:min-h-11 flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium wrap-anywhere peer-checked:shadow-sm peer-focus-visible:ring-2 peer-disabled:cursor-default peer-disabled:opacity-60">
+                        <Icon className="size-3.5 shrink-0" aria-hidden />
+                        {t(`roles.${name}`)}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            {dirty && (
+              <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+                {t("saveBeforeRole")}
+              </p>
+            )}
+          </div>
+        }
         onDirtyChange={setDirty}
         value={defaults?.[role]?.navigation}
         allowed={presentation.navigation_available}

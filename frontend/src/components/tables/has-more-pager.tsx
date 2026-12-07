@@ -20,7 +20,7 @@ export function HasMorePager({
   onPage: (page: number) => void;
 }) {
   return (
-    <div className="flex min-h-9 items-center justify-end">
+    <div className="flex min-h-9 items-center">
       <PageNavigation page={page} hasNext={hasMore} isLoading={isLoading} onPage={onPage} />
     </div>
   );

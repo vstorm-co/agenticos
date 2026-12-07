@@ -50,6 +50,8 @@ class ConnectorInfo(BaseSchema):
     )
     secret_kind: str
     enabled: bool
+    # Whether the connector can test its connection before a source is saved.
+    can_check: bool = False
 
 
 class SyncSourceCreate(BaseSchema):
@@ -82,6 +84,21 @@ class SyncSourceCreate(BaseSchema):
 
     _unit_blank_is_absent = field_validator("organizational_unit")(blank_is_absent)
     _zero_is_manual = field_validator("schedule_minutes")(_manual_when_zero)
+
+
+class SyncSourceCheck(BaseSchema):
+    """What the wizard posts to test a connection before saving: nothing is stored."""
+
+    connector_type: str
+    config: dict[str, object]
+    secret_id: UUID
+
+
+class SyncSourceCheckResult(BaseSchema):
+    """What testing a connection found; `findings` are plain sentences, never a credential."""
+
+    ok: bool
+    findings: list[str]
 
 
 class SyncSourceClone(BaseSchema):
@@ -134,6 +151,14 @@ class SyncSourceRead(BaseSchema):
     last_sync_at: str | None
     last_sync_status: str | None
     last_error: str | None
+    # The newest run's status - `running`, `done`, `error`, `cancelled` - and its
+    # reason, on a knowledge base's source list. `None` elsewhere, with no run,
+    # or for a `running` log nothing settled (`sync_run_live`). The reason is the
+    # run's own: a run refused before it started writes no `last_error`.
+    last_run_status: str | None = None
+    last_run_error: str | None = None
+    # Since when the vault credential has been refused; `None` when it works.
+    credential_refused_at: str | None = None
     created_at: str | None
 
 

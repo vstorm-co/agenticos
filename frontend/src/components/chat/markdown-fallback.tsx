@@ -1,9 +1,17 @@
 import { Fragment, type ReactNode } from "react";
 import { markdownLines, type MdLine, type MdPiece } from "@/lib/markdown-tokens";
 
-/** A piece as text, with its markers and link targets left out. */
-function piece({ text, style }: MdPiece, key: number): ReactNode {
-  if (style === "marker" || style === "url") return null;
+/** A piece as text, with its markers left out. */
+function piece({ text, style }: MdPiece, key: number, showLinkDestinations: boolean): ReactNode {
+  if (style === "marker") return null;
+  if (style === "url")
+    return showLinkDestinations ? (
+      <Fragment key={key}>
+        {" ("}
+        <bdi>{text}</bdi>
+        {")"}
+      </Fragment>
+    ) : null;
   if (style === "strong") return <strong key={key}>{text}</strong>;
   if (style === "code")
     return (
@@ -14,7 +22,8 @@ function piece({ text, style }: MdPiece, key: number): ReactNode {
   return <Fragment key={key}>{text}</Fragment>;
 }
 
-function line(row: MdLine, key: number): ReactNode {
+function line(row: MdLine, key: number, showLinkDestinations: boolean): ReactNode {
+  const render = (part: MdPiece, index: number) => piece(part, index, showLinkDestinations);
   switch (row.kind) {
     case "fence":
       return null;
@@ -31,14 +40,14 @@ function line(row: MdLine, key: number): ReactNode {
       if (cells.every((part) => part.text.trim() === "")) return null;
       return (
         <p key={key} className="flex gap-6">
-          {cells.map(piece)}
+          {cells.map(render)}
         </p>
       );
     }
     case "heading":
       return (
         <p key={key} className="mt-3 mb-1 font-semibold first:mt-0">
-          {row.pieces.map(piece)}
+          {row.pieces.map(render)}
         </p>
       );
     case "list": {
@@ -46,7 +55,7 @@ function line(row: MdLine, key: number): ReactNode {
       return (
         <p key={key} className="pl-5 -indent-3.5">
           {/^\d/.test(marker) ? `${marker} ` : "• "}
-          {row.pieces.slice(1).map(piece)}
+          {row.pieces.slice(1).map(render)}
         </p>
       );
     }
@@ -54,7 +63,7 @@ function line(row: MdLine, key: number): ReactNode {
       return row.pieces.length === 0 || row.pieces.every((part) => part.text.trim() === "") ? (
         <div key={key} className="h-3" aria-hidden />
       ) : (
-        <p key={key}>{row.pieces.map(piece)}</p>
+        <p key={key}>{row.pieces.map(render)}</p>
       );
   }
 }
@@ -64,6 +73,16 @@ function line(row: MdLine, key: number): ReactNode {
  * the syntax left out. Shown raw, a reloaded answer flashed `###` headings and
  * `| --- |` rows for as long as the renderer took to arrive.
  */
-export function MarkdownFallbackText({ content }: { content: string }) {
-  return <div className="leading-relaxed break-words">{markdownLines(content).map(line)}</div>;
+export function MarkdownFallbackText({
+  content,
+  showLinkDestinations = false,
+}: {
+  content: string;
+  showLinkDestinations?: boolean;
+}) {
+  return (
+    <div className="leading-relaxed break-words">
+      {markdownLines(content).map((row, index) => line(row, index, showLinkDestinations))}
+    </div>
+  );
 }

@@ -56,9 +56,13 @@ function AccessBadge({ artifact }: { artifact: ArtifactDetail }) {
         ? [Building2, t("sharedOrg")]
         : [Lock, t("accessRestricted")];
   return (
-    <span className="text-muted-foreground hidden shrink-0 items-center gap-1.5 text-xs md:inline-flex">
-      <Icon className="h-3.5 w-3.5" aria-hidden />
-      {label}
+    <span
+      className="text-muted-foreground hidden shrink-0 items-center sm:inline-flex"
+      role="img"
+      aria-label={label}
+      title={label}
+    >
+      <Icon className="size-3.5" aria-hidden />
     </span>
   );
 }
@@ -71,6 +75,8 @@ interface ArtifactViewerBarProps {
   live?: LiveHealth;
   /** What the page may ask to run for this viewer; the menu is drawn only when there is some. */
   actions?: readonly ArtifactActionView[];
+  /** The task strip needs room below the header on narrow screens. */
+  hasTaskBar?: boolean;
   /** The version picker, which only the loaded page has. */
   children?: React.ReactNode;
   onShare?: () => void;
@@ -99,6 +105,7 @@ export function ArtifactViewerBar({
   artifact,
   live,
   actions = [],
+  hasTaskBar = false,
   children,
   onShare,
   onArchive,
@@ -132,7 +139,12 @@ export function ArtifactViewerBar({
   return (
     <header
       data-tour="artifact-strip"
-      className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border-b px-2 py-2 max-sm:pointer-events-none max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(max(var(--shell-inset-top,0px),env(safe-area-inset-top))+0.75rem)] max-sm:z-40 max-sm:flex max-sm:justify-between max-sm:border-0 max-sm:p-0 sm:flex sm:min-h-12 sm:gap-2 sm:px-3 sm:py-1.5"
+      className={cn(
+        "flex shrink-0 items-center gap-2 border-b max-sm:z-40 max-sm:justify-between sm:min-h-12 sm:px-3 sm:py-1.5",
+        hasTaskBar
+          ? "max-sm:relative max-sm:px-3 max-sm:pt-[calc(max(var(--shell-inset-top,0px),env(safe-area-inset-top))+0.5rem)] max-sm:pb-2"
+          : "max-sm:pointer-events-none max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(max(var(--shell-inset-top,0px),env(safe-area-inset-top))+0.75rem)] max-sm:border-0",
+      )}
     >
       <IconButton
         asChild
@@ -155,7 +167,7 @@ export function ArtifactViewerBar({
       >
         {artifact !== null && (
           <>
-            <h1 className="text-foreground min-w-0 truncate text-sm font-medium">
+            <h1 className="text-foreground min-w-0 truncate text-sm font-semibold">
               {renamable ? (
                 <InlineRename
                   value={artifact.title}
@@ -164,6 +176,7 @@ export function ArtifactViewerBar({
                   editing={renaming}
                   onEditingChange={setRenaming}
                   fieldRef={titleField}
+                  className="mx-0 px-0"
                 />
               ) : (
                 artifact.title
@@ -172,7 +185,7 @@ export function ArtifactViewerBar({
             {artifact.environment_name !== null && (
               <Badge
                 variant="outline"
-                className="hidden shrink-0 md:inline-flex"
+                className="hidden max-w-32 shrink-0 truncate md:inline-block"
                 title={t("environmentBadge")}
               >
                 {artifact.environment_name}
@@ -215,7 +228,8 @@ export function ArtifactViewerBar({
         <div
           id={controlsId}
           className={cn(
-            "max-sm:bg-background col-span-2 flex min-w-0 items-center justify-start gap-1 overflow-x-auto max-sm:pointer-events-auto max-sm:absolute max-sm:top-14 max-sm:right-0 max-sm:left-0 max-sm:flex-wrap max-sm:rounded-xl max-sm:border max-sm:p-2 max-sm:shadow-lg sm:max-w-full sm:shrink-0 sm:flex-wrap sm:justify-end sm:gap-2",
+            "max-sm:bg-background flex min-w-0 items-center justify-start gap-1 overflow-x-auto max-sm:pointer-events-auto max-sm:absolute max-sm:inset-x-0 max-sm:flex-wrap max-sm:rounded-xl max-sm:border max-sm:p-2 max-sm:shadow-lg sm:max-w-full sm:shrink-0 sm:justify-end",
+            hasTaskBar ? "max-sm:inset-x-3 max-sm:top-full" : "max-sm:top-14",
             !controlsOpen && "max-sm:hidden",
           )}
         >

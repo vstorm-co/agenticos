@@ -295,7 +295,9 @@ class GoogleChatAdapter(ChannelAdapter):
             bot_token, press.message_id, {"text": text, "cardsV2": []}, "text,cardsV2"
         )
 
-    async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
+    async def download_attachment(
+        self, bot_token: str, attachment: IncomingAttachment, *, max_bytes: int | None = None
+    ) -> bytes:
         """Fetch a file somebody uploaded into a message to the bot.
 
         Raises:
@@ -305,6 +307,8 @@ class GoogleChatAdapter(ChannelAdapter):
         if not attachment.handle or "://" in attachment.handle or ".." in attachment.handle:
             raise ValueError("Not a Google Chat attachment")
         ceiling = _download_ceiling()
+        if max_bytes is not None:
+            ceiling = min(ceiling, max_bytes)
         received = bytearray()
         async with self._client.stream(
             "GET",
@@ -316,9 +320,7 @@ class GoogleChatAdapter(ChannelAdapter):
             async for chunk in response.aiter_bytes():
                 received.extend(chunk)
                 if len(received) > ceiling:
-                    raise ValueError(
-                        f"A Google Chat attachment is larger than {ceiling // (1024 * 1024)} MB"
-                    )
+                    raise ValueError(f"A Google Chat attachment is larger than {ceiling} bytes")
         return bytes(received)
 
     async def start_polling(self, bot_id: str, bot_token: str) -> None:
