@@ -1,5 +1,5 @@
 ---
-source_sha: "e301324b1762"
+source_sha: "31140eac5bc7"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1042,9 +1042,12 @@ Activity o por `GET /api/v1/workflow-approvals`. `approvers` y
 `approver_groups` nombran quién puede decidir: esas personas y los miembros de
 los grupos que tienen `approvals:decide`
 ([grupos de aprobación](../governance.md#approval-groups)). Reciben un aviso en
-la aplicación. Si ambos están vacíos, puede decidir cualquiera con
-`approvals:decide`, y todas esas personas reciben el aviso. La
-solicitud también encabeza el Inbox de quien puede decidirla. Pasado `timeout_hours` la solicitud caduca y el
+la aplicación. Si ambas listas están vacías, la solicitud llega al miembro
+activo que inició el run o al propietario activo del workflow si fue
+automático. Si ninguno está disponible, la reciben los miembros con
+`approvals:decide`. Cada miembro puede decidir las solicitudes que se le
+asignaron en su sesión iniciada. La solicitud encabeza su Inbox.
+Pasado `timeout_hours` la solicitud caduca y el
 paso sale por `rejected` con `decision: "expired"`. Cancelar el run cancela lo que
 pidió, y también cancelar un workflow que llamó a ese run. Cada ejecución del paso pregunta una vez, así que un reintento o una
 iteración de un bucle nunca preguntan dos veces lo mismo.
@@ -1431,7 +1434,9 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Las vinculaciones de funciones guardadas siguen funcionando. Puedes editar sus ajustes fijos o eliminarlas en el editor. Pasa como argumentos con nombre los campos de entrada y los campos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
+Elige **Bind function** para seleccionar una acción y darle un nombre en Python. Una vez añadida la vinculación, usa los mismos selectores que en el lienzo para configurar opciones fijas, como la tabla o las personas y los grupos que pueden aprobar una llamada a MCP. Puedes editar las vinculaciones o eliminarlas en el editor.
+
+Llama a una función vinculada con argumentos con nombre para los campos de entrada y los campos de datos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
 
 Si guardaste la comparación de textos como `compare`, la expresión `compare(a=args["expected"], b=args["actual"])["score"]` pasa solo la puntuación de similitud al siguiente paso como `result`.
 

@@ -8,6 +8,7 @@ import { accessTokenIdentity, type AccessTokenIdentity } from "@/lib/access-toke
 import { ApiError, SessionChangedError, parseErrorMessage } from "@/lib/api-error";
 import { markRefreshed, refreshedRecently, withAuthLock } from "@/lib/auth-lock";
 import { CONSOLE_TAB, CONSOLE_TAB_HEADER } from "@/lib/console-tab";
+import { EMAIL_CONFIRMATION_REQUIRED } from "@/lib/email-confirmation";
 import { stepUpMethod } from "@/lib/step-up";
 import { useAuthStore, useOrgStore, useStepUpStore } from "@/stores";
 
@@ -28,6 +29,65 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
    * `XMLHttpRequest` rather than `fetch`, which reports none.
    */
   onProgress?: UploadProgress;
+  /**
+   * Give up waiting for the session lock when this aborts. Unlike `signal`, it
+   * never aborts a request that has gone out, so a step that changes the
+   * session can be bounded without losing the cookies it answers with.
+   */
+  lockWaitDeadline?: AbortSignal;
+}
+
+/** How long a sign-out waits for the server before clearing this browser's session itself. */
+export const LOGOUT_DEADLINE_MS = 10_000;
+
+/**
+ * Sign-outs that cleared the cookies without waiting for the session lock.
+ *
+ * A request that replaces the session and was already on its way - a two-step
+ * confirmation, say - answers with new cookies after such a sign-out, and the
+ * browser applies them: reloading would sign the person back in. Each writer
+ * notes this mark when it starts and, finding it moved when it answers, revokes
+ * and clears what it just wrote.
+ *
+ * The cookies are shared by every tab, so the mark is too: a writer in another
+ * tab must see this tab's sign-out. Storage that refuses (a locked-down profile)
+ * leaves the count in this tab, which still fences its own writers.
+ */
+const FORCED_SIGN_OUT_KEY = "agenticos:forced-sign-out";
+let forcedSignOuts = 0;
+
+function storedSignOut(): string | null {
+  try {
+    return window.localStorage.getItem(FORCED_SIGN_OUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function signOutMark(): string {
+  return `${forcedSignOuts}|${storedSignOut() ?? ""}`;
+}
+
+async function postLogout(): Promise<void> {
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      signal: AbortSignal.timeout(LOGOUT_DEADLINE_MS),
+    });
+  } catch {
+    // The local sign-out still runs; the next sign-in replaces the cookies.
+  }
+}
+
+/** Clear the session cookies through the proxy without waiting for the session lock. */
+export async function forceSignOut(): Promise<void> {
+  forcedSignOuts += 1;
+  try {
+    window.localStorage.setItem(FORCED_SIGN_OUT_KEY, `${Date.now()}-${crypto.randomUUID()}`);
+  } catch {
+    // This tab's own count still fences its writers.
+  }
+  await postLogout();
 }
 
 /** Statuses whose response may not carry a body; `new Response` refuses one. */
@@ -244,22 +304,13 @@ type RefreshOutcome = "refreshed" | "refused" | "cancelled";
 
 let refreshFlight: { context: SessionContext; promise: Promise<RefreshOutcome> } | null = null;
 
-/**
- * Whether a refused refresh was refused because the cookie was an impersonation.
- *
- * The one refusal that is not "sign in again": the browser was acting as
- * somebody else and that has ended, so the request that hit the 401 must not be
- * replayed with whatever token a refresh would mint - it would run as the
- * administrator (#1044). Reported to the store, where `useImpersonation` takes
- * the exit.
- */
-async function refusedAsEndedImpersonation(res: Response): Promise<boolean> {
-  if (res.status !== 401) return false;
+/** The code a refused refresh named, or null when its body named none. */
+async function refusalCode(res: Response): Promise<string | null> {
   try {
-    const data = (await res.json()) as { code?: string };
-    return data?.code === "IMPERSONATION_ENDED";
+    const data = (await res.json()) as { code?: unknown };
+    return typeof data?.code === "string" ? data.code : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -288,44 +339,50 @@ function refreshAccessToken(context: SessionContext): Promise<RefreshOutcome> {
       stopObserving();
     }
   });
-  const promise = withAuthLock<RefreshOutcome>(async () => {
-    if (refreshedRecently()) return "refreshed";
-    const res = await fetch(`/api${REFRESH_ENDPOINT}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-    });
-    if (!sameSession(context)) return "cancelled";
-    if (!res.ok) {
-      const impersonationEnded = await refusedAsEndedImpersonation(res);
+  const promise = withAuthLock<RefreshOutcome>(
+    async (requestSignal) => {
+      if (refreshedRecently()) return "refreshed";
+      const res = await fetch(`/api${REFRESH_ENDPOINT}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: requestSignal,
+      });
       if (!sameSession(context)) return "cancelled";
-      if (impersonationEnded) {
-        stopObserving();
-        useAuthStore.getState().setImpersonationRevoked(true);
-      } else if (res.status === 401) {
-        stopObserving();
-        endRefusedSession();
+      if (!res.ok) {
+        const code = await refusalCode(res);
+        if (!sameSession(context)) return "cancelled";
+        requestSignal?.throwIfAborted();
+        if (res.status === 401 && code === "IMPERSONATION_ENDED") {
+          stopObserving();
+          useAuthStore.getState().setImpersonationRevoked(true);
+        } else if (res.status === 401 || code === EMAIL_CONFIRMATION_REQUIRED) {
+          stopObserving();
+          endRefusedSession();
+        }
+        return "refused";
       }
-      return "refused";
-    }
-    let data: unknown;
-    try {
-      data = await res.json();
-    } catch {
-      // Cookies may have rotated even when the response body was not JSON.
-      data = null;
-    }
-    if (!sameSession(context)) return "cancelled";
-    const token = responseToken(data);
-    if (!matchesRefresh(context, token)) {
-      stopObserving();
-      dropMismatchedView(context);
-      return "cancelled";
-    }
-    markRefreshed();
-    if (token) useAuthStore.getState().setAccessToken(token);
-    return "refreshed";
-  }, controller.signal)
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch {
+        // Cookies may have rotated even when the response body was not JSON.
+        data = null;
+      }
+      if (!sameSession(context)) return "cancelled";
+      requestSignal?.throwIfAborted();
+      const token = responseToken(data);
+      if (!matchesRefresh(context, token)) {
+        stopObserving();
+        dropMismatchedView(context);
+        return "cancelled";
+      }
+      markRefreshed();
+      if (token) useAuthStore.getState().setAccessToken(token);
+      return "refreshed";
+    },
+    controller.signal,
+    { cancelOnTimeout: true },
+  )
     .catch((): RefreshOutcome => (sameSession(context) ? "refused" : "cancelled"))
     .finally(() => {
       stopObserving();
@@ -355,7 +412,7 @@ class ApiClient {
       );
     };
     try {
-      const { params, body, onProgress, ...fetchOptions } = options;
+      const { params, body, onProgress, lockWaitDeadline, ...fetchOptions } = options;
 
       let url = `/api${endpoint}`;
 
@@ -397,7 +454,7 @@ class ApiClient {
 
       // A fresh request each time, so the retry after a refresh reports its own
       // progress from zero.
-      const doFetch = () =>
+      const doFetch = (requestSignal = fetchOptions.signal) =>
         onProgress
           ? sendWithProgress(
               url,
@@ -405,29 +462,45 @@ class ApiClient {
                 method: fetchOptions.method,
                 headers,
                 body: payload ?? null,
-                signal: fetchOptions.signal,
+                signal: requestSignal,
               },
               onProgress,
             )
-          : fetch(url, { ...fetchOptions, headers, body: payload });
+          : fetch(url, { ...fetchOptions, headers, body: payload, signal: requestSignal });
 
       const path = endpoint.replace(/\?[\s\S]*/, "");
       const serverRefreshing = SERVER_REFRESHING.has(path);
       const sessionWriter = replacesSession(fetchOptions.method, path);
-      const fetchCurrent = () => {
+      const signOutsBefore = signOutMark();
+      // Signed out while a session writer was in flight: whatever session it
+      // just wrote must not outlive the sign-out.
+      const fenceLateSession = async () => {
+        if (!sessionWriter || signOutMark() === signOutsBefore) return;
+        await postLogout();
+        throw new SessionChangedError();
+      };
+      const lockOptions = { cancelOnTimeout: serverRefreshing, waitDeadline: lockWaitDeadline };
+      const fetchCurrent = (requestSignal?: AbortSignal) => {
         requireSession(context);
-        return doFetch();
+        return doFetch(requestSignal);
       };
       let response = await (serverRefreshing || sessionWriter
-        ? withAuthLock(() => {
-            requireSession(context);
-            if (sessionWriter) {
-              context.generation = useAuthStore.getState().invalidateSessionWork();
-              stepUpGeneration = useStepUpStore.getState().cancellationGeneration;
-            }
-            return doFetch();
-          }, fetchOptions.signal ?? undefined)
+        ? withAuthLock(
+            (requestSignal) => {
+              requireSession(context);
+              if (sessionWriter) {
+                context.generation = useAuthStore.getState().invalidateSessionWork();
+                stepUpGeneration = useStepUpStore.getState().cancellationGeneration;
+              }
+              return doFetch(requestSignal);
+            },
+            fetchOptions.signal ?? undefined,
+            lockOptions,
+          )
         : doFetch());
+      // Before the session check: a sign-out that also cleared this tab's
+      // session would make that check throw and leave the cookies just written.
+      await fenceLateSession();
       if (serverRefreshing || sessionWriter) requireSession(context);
 
       let retriedAfterRefresh = false;
@@ -444,7 +517,11 @@ class ApiClient {
         if (outcome === "refreshed") {
           requireSession(context);
           retriedAfterRefresh = true;
-          response = await withAuthLock(fetchCurrent, fetchOptions.signal ?? undefined);
+          response = await withAuthLock(
+            fetchCurrent,
+            fetchOptions.signal ?? undefined,
+            lockOptions,
+          );
           mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
         }
       }
@@ -460,12 +537,18 @@ class ApiClient {
         (await useStepUpStore.getState().ask(method)) &&
         sameStepUpContext()
       ) {
-        response = await withAuthLock(() => {
-          if (!sameStepUpContext()) throw new SessionChangedError();
-          return fetchCurrent();
-        }, fetchOptions.signal ?? undefined);
+        response = await withAuthLock(
+          (requestSignal) => {
+            if (!sameStepUpContext()) throw new SessionChangedError();
+            return fetchCurrent(requestSignal);
+          },
+          fetchOptions.signal ?? undefined,
+          lockOptions,
+        );
         mfaSubmissionRejected = await rejectedMfaSubmission(path, response);
       }
+
+      await fenceLateSession();
 
       if (!response.ok) {
         let errorData: unknown;
@@ -497,12 +580,23 @@ class ApiClient {
             endRefusedSession();
           }
         }
-        throw new ApiError(
+        const error = new ApiError(
           response.status,
           parseErrorMessage(errorData),
           errorData,
           response.headers?.get("retry-after"),
         );
+        // Every later request would be refused too, so the session ends here and
+        // `AuthGuard` sends the person to sign in with the reason.
+        if (
+          error.code === EMAIL_CONFIRMATION_REQUIRED &&
+          !NO_REFRESH_RETRY.has(path) &&
+          sameSession(context)
+        ) {
+          sessionRefused = true;
+          endRefusedSession();
+        }
+        throw error;
       }
 
       return response;

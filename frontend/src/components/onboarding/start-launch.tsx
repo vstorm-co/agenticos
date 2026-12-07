@@ -32,7 +32,9 @@ export function StartLaunch({ data }: { data: Onboarding }) {
     agents.agents.find((agent) => agent.is_starter) ??
     agents.agents.find((agent) => agent.slug === "agenticos" && agent.status === "published");
   const runnable = starter && data.agents.some((agent) => agent.id === starter.id);
-  const setup = starter && data.setup_agent?.id === starter.id;
+  // Only someone who may publish it is offered to set the draft up; anyone else
+  // would open a chat with an agent that cannot answer them.
+  const setup = starter && data.can_prepare && data.setup_agent?.id === starter.id;
   const existingStarter = starter ?? agents.agents.find((agent) => agent.slug === "agenticos");
   return (
     <div className={styles.launch}>
@@ -49,7 +51,7 @@ export function StartLaunch({ data }: { data: Onboarding }) {
             <p>{t("agenticosBody")}</p>
           </div>
           {agents.isLoading ? (
-            <LoadingState variant="pending" className="min-h-11 w-full justify-start" />
+            <LoadingState variant="pending" className="min-h-10 w-full justify-start" />
           ) : agents.error ? (
             <ErrorState
               title={t("agentsFailed")}
@@ -97,7 +99,7 @@ export function StartLaunch({ data }: { data: Onboarding }) {
             <p>{t("architectBody")}</p>
           </div>
           {assistant.isLoading ? (
-            <LoadingState variant="pending" className="min-h-11 w-full justify-start" />
+            <LoadingState variant="pending" className="min-h-10 w-full justify-start" />
           ) : assistant.error ? (
             <ErrorState
               title={t("agentsFailed")}

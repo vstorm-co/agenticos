@@ -1,5 +1,5 @@
 ---
-source_sha: "e301324b1762"
+source_sha: "31140eac5bc7"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1025,9 +1025,13 @@ Zatwierdzający czyta `title` kroku i powiązane z nim `details` w zakładce
 **Approvals** w Activity albo przez `GET /api/v1/workflow-approvals`.
 `approvers` i `approver_groups` wskazują, kto może zdecydować: te osoby i członkowie
 grup z `approvals:decide` ([grupy akceptujące](../governance.md#approval-groups)).
-Dostają powiadomienie w aplikacji. Gdy obie listy są puste, może każdy z
-`approvals:decide` i wszyscy oni dostają powiadomienie. Prośba trafia też na początek Inboxu każdego, kto może ją
-rozstrzygnąć. Po
+Dostają powiadomienie w aplikacji. Gdy obie listy są puste, prośbę otrzymuje
+aktywny członek, który uruchomił workflow, a przy automatycznym uruchomieniu
+aktywny właściciel workflowu. Gdy żadna z tych osób nie jest dostępna, prośba
+trafia do członków z `approvals:decide`. Członek może rozstrzygnąć przypisaną
+mu prośbę po zalogowaniu. Prośba trafia na początek Inboxu osób, które mogą
+ją rozstrzygnąć.
+Po
 `timeout_hours` prośba wygasa, a krok wychodzi przez `rejected` z
 `decision: "expired"`. Anulowanie runa anuluje jego prośby, tak samo jak anulowanie workflowu, który ten run wywołał. Każdy przebieg kroku
 pyta raz, więc ponowienie ani iteracja pętli nigdy nie pytają dwa razy o to samo.
@@ -1407,7 +1411,9 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Zapisane powiązania funkcji nadal działają. W edytorze możesz zmieniać ich stałe ustawienia lub usuwać powiązania. Przekaż pola wejściowe i pola danych, które można wiązać, np. nazwę pliku lub adres URL, jako argumenty nazwane. Funkcja zwraca taki sam obiekt wyjściowy jak krok na kanwie.
+Wybierz **Powiąż funkcję**, aby wybrać akcję i nadać jej nazwę w Pythonie. Po dodaniu powiązania użyj tych samych pól wyboru co na kanwie, aby ustawić stałe opcje, np. tabelę lub osoby i grupy, które mogą zatwierdzić wywołanie MCP. Powiązania możesz edytować lub usuwać w edytorze.
+
+Wywołaj powiązaną funkcję, przekazując jako argumenty nazwane pola wejściowe akcji i pola danych, które można wiązać, np. nazwę pliku lub adres URL. Funkcja zwraca taki sam obiekt wyjściowy jak krok na kanwie.
 
 Jeśli porównywanie tekstów zapisano pod nazwą `compare`, wyrażenie `compare(a=args["expected"], b=args["actual"])["score"]` przekaże do następnego kroku tylko wynik podobieństwa jako `result`.
 

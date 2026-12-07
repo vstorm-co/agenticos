@@ -1,5 +1,5 @@
 ---
-source_sha: "55bdedc91bc7"
+source_sha: "3bccaa9d016e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -18,7 +18,9 @@ workflow i publiczne API mają te same reguły. Ta strona opisuje serwis i jego 
 HTTP pod `/api/v1/tables`; dokument OpenAPI jest ich kontraktem.
 
 
-Obszar tabeli domyślnie wypełnia dostępne miejsce, bez przycisku rozszerzania. Panel rekordu ma osobny przycisk **Full screen**, który powiększa wszystkie pola bez utraty edycji; **Exit full screen** przywraca panel boczny. Wiersze leżą bezpośrednio pod paskiem, bez drugiej ramki i pustego panelu z marginesami. Katalog wypełnia dostępną wysokość strony, ma własny przycisk pełnego ekranu i pokazuje paginację dopiero przy wielu stronach.
+Obszar tabeli domyślnie wypełnia dostępne miejsce, bez przycisku rozszerzania. Rekord otwiera się w panelu bocznym, który na telefonie wypełnia ekran. Wiersze leżą bezpośrednio pod paskiem, bez drugiej ramki i pustego panelu z marginesami. Katalog wypełnia dostępną wysokość strony, i pokazuje paginację dopiero przy wielu stronach.
+
+Na telefonie tabela otwiera się jako **Lista**, jeśli nie ustawiono domyślnego widoku ani nie wybrano formatu w linku. W menu **Format** wybierz **Tabela**, aby przejść do edytowalnej siatki.
 
 Każda tabela pokazuje zablokowane pola `created_at`, `updated_at`, `created_by` i `updated_by` z rekordu. To te same właściwości, które są nad Markdownem, a nie edytowalne kopie w komórkach. Przed pierwszą aktualizacją `updated_at` pokazuje datę utworzenia. Pola pozostają widoczne po ukryciu kolumn użytkownika. Ich nazwy są zarezerwowane przy dodawaniu i zmianie nazw kolumn; istniejące starsze nazwy pozostają czytelne.
 
@@ -32,7 +34,15 @@ Typy kolumn `user` i `agent` wskazują jednego członka organizacji lub dostępn
 
 **Szablony dokumentów** w polu Markdown otwierają bibliotekę tej kolumny. Zapisz bieżący dokument, dostosuj gotowy szablon, edytuj lub usuń nazwane szablony i wybierz domyślny. Domyślny szablon automatycznie uzupełnia nowe rekordy; jego edycja nie zmienia istniejących dokumentów. Każda kolumna mieści do 10 szablonów o łącznej długości do 100 000 znaków. Zwykłe właściwości rekordu są pokazywane nad treścią dokumentów w panelu rekordu.
 
-Zaznaczanie rekordów pokazuje pływający pasek akcji bez przesuwania tabeli. Przycisk otwierania rekordu pozostaje przypięty obok pola zaznaczenia, także po przewinięciu tabeli w poziomie. Każdy panel rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Panel boczny rozpoczyna w trybie Preview, a dokument na pełnej stronie w Write.
+Zaznaczanie rekordów pokazuje u dołu tabeli pływający pasek, który jej nie przesuwa: liczbę zaznaczonych rekordów, przycisk czyszczący zaznaczenie i **Usuń**. Zaznaczenie czyści też Escape, chyba że wcześniej obsłuży go otwarte menu, okno dialogowe albo pole, w którym piszesz.
+
+Pierwsza kolumna numeruje wiersze; w tabeli, którą możesz edytować, numer wiersza zamienia się w jego pole zaznaczenia, gdy wskażesz wiersz, a gdy zaznaczysz choć jeden, pola widać przy wszystkich. Przycisk otwierania rekordu pozostaje przypięty obok, także po przewinięciu tabeli w poziomie, a na komputerze pojawia się po najechaniu.
+
+Każdy panel rekordu pokazuje daty i autorów utworzenia oraz ostatniej zmiany, wraz z avatarami. Panel boczny rozpoczyna w trybie Preview, a dokument na pełnej stronie w Write. Każdy nagłówek kolumny ma ikonę jej typu, także kolumny systemowe, a wybór widoku pokazuje, ile rekordów widok obejmuje.
+
+Wiersz pod rekordami ma w każdej kolumnie napis **Oblicz**. Z jego menu wybierz, co ma liczyć: **Liczba**, **Puste** i **Wypełnione** dla każdej kolumny, **Zaznaczone** i **Niezaznaczone** dla kolumny tak/nie oraz **Suma**, **Średnia**, **Min** i **Maks** dla liczby, liczby całkowitej albo rollupu, zapisane tak jak komórki tej kolumny.
+
+Tabela wczytuje rekordy stronami w miarę przewijania, więc wynik obejmuje rekordy wczytane do tej pory: dopóki nie wczyta wszystkich pasujących, wynik jest podkreślony kropkami, a jego podpowiedź i menu mówią, ilu rekordów dotyczy. Wybory są zapamiętywane dla każdej tabeli i widoku w tej przeglądarce; nie zapisują się w widoku, a inne osoby korzystające z tego widoku wybierają własne.
 
 ## Klienci zewnętrzni { #external-clients }
 
@@ -82,7 +92,7 @@ pusta.
 | `rich_text` | Źródło Markdown do 100 000 znaków | tak samo jak `text` |
 | `email` | Adres z jednym `@` i kropką w domenie, do 254 znaków | tak samo jak `text` |
 | `url` | Adres `http` lub `https` z hostem, do 2048 znaków | tak samo jak `text` |
-| `phone` | Cyfry, spacje i `+ ( ) - . /`, co najmniej pięć cyfr | tak samo jak `text` |
+| `phone` | Cyfry, spacje i `+ ( ) - . /`, co najmniej pięć cyfr, oraz numer wewnętrzny, np. `x12` albo `ext. 12`, na końcu. Wklejona twarda spacja, myślnik typograficzny albo prefiks `tel:` zapisują się jako spacja, łącznik i nic | tak samo jak `text` |
 | `number` | Skończona liczba | `eq` `ne` `lt` `lte` `gt` `gte` `in` `is_null` |
 | `integer` | Liczba całkowita, co najwyżej 2^53 - 1 | tak samo jak `number` |
 | `rating` | Liczba całkowita od 1 do 5 | tak samo jak `number` |
@@ -100,6 +110,10 @@ końcu, podziały wierszy i wartości złożone z samych spacji to dane użytkow
 nie są przycinane. Obowiązuje tylko limit długości, a znak NUL jest odrzucany, w komórkach i tak samo w nazwach, etykietach, opisach i
 external id, bo PostgreSQL nie potrafi go zapisać.
 
+Odrzucona wartość nazywa swoją kolumnę jej etykietą w komunikacie odmowy, a
+`details.fields` zachowuje ścieżkę `values.<column id>`. W konsoli odrzucona
+wartość zostaje w swojej komórce albo w polu panelu rekordu, z powodem pod spodem.
+
 Porównania pasują tylko do komórek, które mają wartość. Puste znajdziesz przez `is_null`.
 `contains` i `starts_with` przyjmują fragment wartości, więc `@example.com` znajdzie
 w kolumnie `email` adresy w tej domenie.
@@ -111,7 +125,7 @@ odczytują jako etykiety, także opcji zarchiwizowanej. Wartość, która nie ws
 
 ### Tekst formatowany i Markdown { #rich-text }
 
-Wybierz **Rich text (Markdown)** dla notatek z nagłówkami, listami, zadaniami, tabelami, linkami i kodem. Kliknięcie komórki otwiera rekord. **Write** oferuje pole dokumentu i pasek pogrubienia, kursywy, linków, obrazów i filmów. **Preview** używa renderera czatu dla linków i obrazów; bezpośrednie linki HTTP(S) do MP4, WebM lub Ogg stają się filmami z kontrolkami, bez autoodtwarzania. Surowy HTML nie jest wykonywany. **Expand editor** otwiera większy obszar pracy. Zapisane dokumenty zaczynają od podglądu; **Write** przełącza do edycji.
+Wybierz **Rich text (Markdown)** dla notatek z nagłówkami, listami, zadaniami, tabelami, linkami i kodem. Kliknięcie komórki otwiera rekord. **Write** oferuje pole dokumentu i pasek pogrubienia, kursywy, linków, obrazów i filmów. **Preview** używa renderera czatu dla linków i obrazów; bezpośrednie linki HTTP(S) do MP4, WebM lub Ogg stają się filmami z kontrolkami, bez autoodtwarzania. Surowy HTML nie jest wykonywany. Na szerszych ekranach **Expand editor** otwiera większy obszar pracy. Zapisane dokumenty zaczynają od podglądu; **Write** przełącza do edycji.
 
 Kanban pokazuje kartę pod kursorem i docelową kolumnę, animuje przejście i od razu przenosi kartę na czas zapisu. Odmowa zapisu przywraca poprzednią kolumnę i zachowuje obsługę konfliktu. Menu Move to pozostaje dostępne z klawiatury.
 
@@ -271,8 +285,9 @@ pokazuje go jako link. Zapisane widoki i wyzwalacze blokują tylko archiwizację
 Strona zarchiwizowanej tabeli mówi, kiedy ją zarchiwizowano. Dla członka, który może
 edytować tabelę, komunikat zawiera **Restore**, które przywraca ją pod jej nazwą;
 każdy inny czyta jej rekordy i dowiaduje się, kto może ją przywrócić. Katalog pokazuje
-aktywne tabele, dopóki nad nim nie wybierze się **Archived included**, a karta
-zarchiwizowanej tabeli mówi, że jest zarchiwizowana.
+aktywne tabele, dopóki nad nim nie wybierze się **Archived included**. Karta
+zarchiwizowanej tabeli ma przerywaną obwódkę wokół ikony, a aktywnej - zieloną;
+tabela, którą możesz tylko czytać, ma mały znak ołówka z podpowiedzią **Read only**.
 
 | Akcja | Trasa | Kod odmowy |
 |---|---|---|
@@ -328,14 +343,20 @@ kolumny ikoną, liczby są wyrównane do prawej, a daty zapisane tak, jak zapisu
 twój język. Panel rekordu ma w tytule pierwszą kolumnę rekordu i mówi, kiedy go dodano
 i kiedy ostatnio zmieniono.
 
+Kliknięcie nazwy tabeli u góry jej strony zmienia tę nazwę, tak samo jak **Rename** w
+**More actions**: Enter albo kliknięcie obok zapisuje, Escape zostawia nazwę bez zmian, a
+nazwa, którą ma już inna aktywna tabela, zostaje odrzucona pod polem, z wpisaną próbą.
+Obie drogi widzi tylko ktoś, komu pozwala `can_manage` tabeli; na tablicy zadań to
+właściciel lub administrator albo lider zakresu tablicy.
+
 Członek, który może edytować tabelę, dodaje, zmienia i usuwa rekordy z jej strony.
 **Add record** prosi o wartość dla każdej aktywnej kolumny, w typie tej kolumny.
 Kolumna wymagana i bez wartości domyślnej jest oznaczona `*` i trzeba ją wypełnić,
 zanim rekord zostanie zapisany; każda inna pusta kolumna przyjmuje wartość domyślną.
 Kliknięcie komórki edytuje ją w miejscu: Enter lub kliknięcie obok zapisuje, Escape
 zostawia ją bez zmian, a pole tak/nie, które nie może być puste, przełącza się jednym
-kliknięciem. Strzałki przenoszą między komórkami, a przycisk rozwinięcia na końcu
-wiersza otwiera cały rekord.
+kliknięciem. Strzałki przenoszą między komórkami, a przycisk rozwinięcia na początku
+wiersza, obok jego numeru, otwiera cały rekord.
 
 Linia pod siatką dodaje rekordy podczas pisania: to, co wpiszesz, trafia do pierwszej
 kolumny tekstowej, a Enter tworzy rekord i zostawia linię gotową na następny. Tabela z

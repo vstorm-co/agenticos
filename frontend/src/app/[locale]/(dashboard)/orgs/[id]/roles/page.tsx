@@ -1,41 +1,28 @@
 "use client";
 
-import { use, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Search } from "lucide-react";
 
-import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
   Badge,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
   SearchInput,
-  Skeleton,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   ListCardEmpty,
 } from "@/components/ui";
 import { usePermissions, useRoleCatalog } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
 import type { PermissionScope } from "@/types/permissions";
 import { useTranslations } from "next-intl";
-
-interface PageProps {
-  params: Promise<{ id: string }>;
-}
-
-/**
- * How a scope reads in the matrix. A resource permission is never a plain yes:
- * "which agents" is the whole point of the scope, so the cell shows it.
- */
-const SCOPE_LABEL: Record<PermissionScope, string> = {
-  none: "-",
-  own: "own",
-  shared: "shared",
-  team: "team",
-  all: "all",
-};
+import { cn } from "@/lib/utils";
+import { CardHeading } from "@/components/ui/card-heading";
+import { ContextHelp } from "@/components/ui/context-help";
 
 const SCOPE_VARIANT: Record<PermissionScope, "default" | "secondary" | "outline"> = {
   none: "outline",
@@ -45,55 +32,55 @@ const SCOPE_VARIANT: Record<PermissionScope, "default" | "secondary" | "outline"
   all: "default",
 };
 
-export default function RolesPage({ params }: PageProps) {
+export default function RolesPage() {
   const t = useTranslations("pages.orgs");
+  const tc = useTranslations("common");
   const matrixId = useId();
   const [query, setQuery] = useState("");
-  const { id: orgId } = use(params);
+  const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const { catalog, isLoading } = useRoleCatalog();
   const { role: myRole, isAppAdmin } = usePermissions();
-
-  // Nothing here waits on the catalog, so it renders while the matrix loads.
-  const breadcrumbHeader = (
-    <PageHeader
-      title={t("usersRoles")}
-      description={t("whatEachRoleMay")}
-      breadcrumbs={[
-        { label: t("organizations2"), href: ROUTES.ORGS },
-        { label: t("members3"), href: ROUTES.ORG_MEMBERS(orgId) },
-        { label: t("roles") },
-      ]}
-    />
-  );
+  const catalogRoles = catalog?.roles;
+  const focusedRole = catalogRoles?.find((role) => role.name === (roleFilter ?? myRole));
+  const visibleRoles = focusedRole ? [focusedRole] : (catalogRoles ?? []);
 
   const toolbar = (
-    <div className="border-b px-4 py-3 sm:px-5">
+    <search className="flex flex-wrap items-center gap-2 border-b px-4 py-3 sm:px-5">
       <SearchInput
         value={query}
         onChange={setQuery}
         placeholder={t("searchPermissions")}
-        className="w-full sm:max-w-sm"
+        className="w-full sm:w-64"
       />
-    </div>
+      <Select value={focusedRole?.name ?? "all"} onValueChange={setRoleFilter} disabled={isLoading}>
+        <SelectTrigger className="w-auto min-w-36 capitalize" aria-label={t("filterRole")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t("allRoles")}</SelectItem>
+          {catalogRoles?.map((role) => (
+            <SelectItem key={role.name} value={role.name} className="capitalize">
+              {role.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </search>
   );
 
   if (isLoading) {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {breadcrumbHeader}
         <Card className="flex min-h-0 flex-1 flex-col">
-          <CardHeader className="border-b px-5 py-4">
-            <CardTitle className="text-sm">{t("permissionMatrix")}</CardTitle>
-            <CardDescription>
-              <Skeleton className="h-4 w-full" />
-            </CardDescription>
+          <CardHeader className="border-b">
+            <CardHeading title={t("permissionMatrix")} />
           </CardHeader>
           {toolbar}
           <CardContent className="flex-1 p-0">
             {/* The permission name plus one column per role - six roles ship in
                 the catalog. A wrong guess costs a column of width, not the
                 page's height, which is what the reader is waiting on. */}
-            <LoadingState variant="skeleton-table" columns={7} rows={12} />
+            <LoadingState variant="skeleton-table" columns={myRole ? 2 : 7} rows={12} />
           </CardContent>
         </Card>
       </div>
@@ -103,7 +90,6 @@ export default function RolesPage({ params }: PageProps) {
   if (!catalog) {
     return (
       <div className="flex flex-1 flex-col gap-4">
-        {breadcrumbHeader}
         <ErrorState
           title={t("permissionCatalogUnavailable")}
           description={t("serverDidNotReturn")}
@@ -113,43 +99,44 @@ export default function RolesPage({ params }: PageProps) {
   }
 
   const resourcePerms = new Set(catalog.resource_permissions);
-  const scopeFor = (roleName: string, permission: string): PermissionScope =>
-    catalog.roles
-      .find((role) => role.name === roleName)
-      ?.permissions.find((entry) => entry.permission === permission)?.scope ?? "none";
-
+  const scopeLabels = {
+    own: t("own"),
+    shared: t("shared"),
+    team: t("team"),
+    all: t("all"),
+  };
   const shown = catalog.all_permissions.filter((permission) =>
     permission.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {breadcrumbHeader}
-
-      <Card data-tour="org-roles" className="flex min-h-0 flex-1 flex-col">
-        <CardHeader className="border-b px-5 py-4">
-          <CardTitle id={matrixId} className="text-sm">
-            {t("permissionMatrix2")}
-          </CardTitle>
-          <CardDescription className="text-xs">
-            {t.rich("scopeDescription", {
-              strong: (chunks) => <strong>{chunks}</strong>,
-            })}
-            {myRole ? (
-              <>
-                {" "}
-                {t.rich("yourRoleHere", {
-                  role: myRole,
-                  badge: (chunks) => (
-                    <Badge variant="secondary" className="capitalize">
-                      {chunks}
-                    </Badge>
-                  ),
-                })}
-                {isAppAdmin ? t("platformSuperadmin") : null}.
-              </>
-            ) : null}
-          </CardDescription>
+      <Card data-tour="org-roles" className="flex min-h-0 flex-col">
+        <CardHeader className="gap-3 space-y-0 border-b">
+          <CardHeading
+            titleId={matrixId}
+            title={t("permissionMatrix2")}
+            status={
+              <ContextHelp>
+                {t.rich("scopeDescription", { strong: (chunks) => <strong>{chunks}</strong> })}
+              </ContextHelp>
+            }
+            description={
+              myRole ? (
+                <>
+                  {t.rich("yourRoleHere", {
+                    role: myRole,
+                    badge: (chunks) => (
+                      <Badge variant="secondary" className="capitalize">
+                        {chunks}
+                      </Badge>
+                    ),
+                  })}
+                  {isAppAdmin ? t("platformSuperadmin") : null}
+                </>
+              ) : undefined
+            }
+          />
         </CardHeader>
         {toolbar}
         <CardContent className="flex min-h-0 flex-1 flex-col p-0">
@@ -159,22 +146,27 @@ export default function RolesPage({ params }: PageProps) {
             aria-labelledby={matrixId}
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scroll region needs focus for native arrow-key scrolling.
             tabIndex={0}
-            className="focus-visible:outline-ring min-h-64 flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2"
+            className="focus-visible:outline-ring min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2"
           >
-            <table className="w-full min-w-[46rem] border-separate border-spacing-0 text-sm">
+            <table
+              className={cn(
+                "w-full border-separate border-spacing-0 text-sm",
+                !focusedRole && "min-w-[46rem]",
+              )}
+            >
               <thead className="bg-card sticky top-0 z-20">
                 <tr className="border-b">
                   <th
                     scope="col"
-                    className="bg-card text-muted-foreground sticky left-0 z-30 border-b px-5 py-3 text-left text-xs font-medium"
+                    className="bg-card text-muted-foreground sticky start-0 z-30 border-b px-4 py-3 text-start text-xs font-medium sm:px-5"
                   >
                     {t("permission")}
                   </th>
-                  {catalog.roles.map((role) => (
+                  {visibleRoles.map((role) => (
                     <th
                       key={role.name}
                       scope="col"
-                      className="bg-card text-muted-foreground border-b px-3 py-3 text-left text-xs font-medium capitalize"
+                      className="bg-card text-muted-foreground border-b px-3 py-3 text-start text-xs font-medium capitalize"
                     >
                       {role.name}
                     </th>
@@ -186,23 +178,28 @@ export default function RolesPage({ params }: PageProps) {
                   <tr key={permission} className="border-b last:border-0">
                     <th
                       scope="row"
-                      className="bg-card sticky left-0 z-10 border-b px-5 py-3 text-left font-mono text-xs font-normal shadow-[1px_0_0_var(--border)]"
+                      className="bg-card sticky start-0 z-10 border-b px-4 py-3 text-start font-mono text-xs font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)] sm:px-5"
                     >
                       {permission}
                       {resourcePerms.has(permission) ? (
                         <span className="text-muted-foreground"> {t("scoped")}</span>
                       ) : null}
                     </th>
-                    {catalog.roles.map((role) => {
-                      const scope = scopeFor(role.name, permission);
+                    {visibleRoles.map((role) => {
+                      const scope =
+                        role.permissions.find((entry) => entry.permission === permission)?.scope ??
+                        "none";
                       const isResource = resourcePerms.has(permission);
                       return (
                         <td key={role.name} className="border-b px-3 py-3">
                           {scope === "none" ? (
-                            <span className="text-muted-foreground">-</span>
+                            <span className="text-muted-foreground">
+                              <span aria-hidden>—</span>
+                              <span className="sr-only">{tc("no")}</span>
+                            </span>
                           ) : (
                             <Badge variant={SCOPE_VARIANT[scope]}>
-                              {isResource ? SCOPE_LABEL[scope] : "yes"}
+                              {isResource ? scopeLabels[scope] : tc("yes")}
                             </Badge>
                           )}
                         </td>
@@ -212,7 +209,7 @@ export default function RolesPage({ params }: PageProps) {
                 ))}
                 {shown.length === 0 && (
                   <tr>
-                    <td colSpan={catalog.roles.length + 1}>
+                    <td colSpan={visibleRoles.length + 1}>
                       <ListCardEmpty
                         icon={Search}
                         title={t("noPermissionsMatch")}

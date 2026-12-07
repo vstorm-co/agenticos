@@ -156,17 +156,21 @@ export const useAuthStore = create<AuthState>()(
         const generation = get().sessionGeneration;
         try {
           set({ isLoading: true });
-          await withAuthLock(async () => {
-            if (generation !== get().sessionGeneration) return;
-            const response = await fetch("/api/auth/me");
-            if (generation !== get().sessionGeneration) return;
-            if (response.ok) {
-              const user = await response.json();
-              if (generation === get().sessionGeneration) get().setUser(user);
-            } else {
-              get().setUser(null);
-            }
-          });
+          await withAuthLock(
+            async (signal) => {
+              if (generation !== get().sessionGeneration) return;
+              const response = await fetch("/api/auth/me", { signal });
+              if (generation !== get().sessionGeneration) return;
+              if (response.ok) {
+                const user = await response.json();
+                if (generation === get().sessionGeneration) get().setUser(user);
+              } else {
+                get().setUser(null);
+              }
+            },
+            undefined,
+            { cancelOnTimeout: true },
+          );
         } catch {
           if (generation === get().sessionGeneration) get().setUser(null);
         }

@@ -41,18 +41,20 @@ run degrades to a cheaper one rather than to a silent drop.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_ai.capabilities import WrapperCapability
 from pydantic_ai.messages import ToolCallPart
+from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.tools import AgentDepsT, RunContext, ToolDefinition
 from pydantic_ai.toolsets import AgentToolset, FunctionToolset
 from pydantic_ai.workspaces import Workspace
 from pydantic_ai_backends import StateWorkspace
 from pydantic_ai_harness.tool_output_limits import (
     READ_TOOL_NAME,
+    READ_TOOL_RESULT_KIND,
     Action,
     Band,
     Spill,
@@ -70,6 +72,11 @@ from app.agents.capabilities.budget import (
     record_ambient_usage,
     usage_counts,
     usage_delta,
+)
+from app.agents.capabilities.tool_output_limits._pack import (
+    cache_retention,
+    pack_frontier,
+    pack_history,
 )
 from app.agents.capabilities.tool_output_limits._store import WorkspaceOverflowStore
 
@@ -106,11 +113,19 @@ between the prompt they edit and the prompt that runs would be invisible. Buildi
 a throwaway `ToolOutputLimits` is cheap: its default store touches no disk until a
 payload is written."""
 
-ActionName = Literal["spill", "truncate", "summarize"]
+DEFAULT_PACK_THRESHOLD = 10_000
+"""Characters above which `pack` replaces a result from an earlier turn, when a binding names none.
+
+The size a result starts to matter at when it is re-sent on every request of every
+later turn. Packing waits for the provider's cache to have expired, so it moves no
+cached prefix, and a lower threshold costs only the model a `read_tool_result`
+call more often."""
+
+ActionName = Literal["spill", "truncate", "summarize", "pack"]
 """Which reduction a binding picked.
 
 Stored in published specs and exported into a client's git repository, so these
-three strings are as permanent as the capability id. An action that stops making
+four strings are as permanent as the capability id. An action that stops making
 sense is deprecated in the documentation; the value keeps resolving.
 """
 
@@ -137,6 +152,10 @@ class ToolOutputLimitsConfig(BaseModel):
                 "spill": "Keep it in full on the backend; the model reads slices on demand",
                 "truncate": "Clamp it to a character budget - cheap, lossy, no read-back",
                 "summarize": "Replace it with an LLM summary - the expensive option",
+                "pack": (
+                    "Spill it at the limit, and send big results from earlier turns as an "
+                    "excerpt once the cache has expired"
+                ),
             }
         },
     )
@@ -148,6 +167,16 @@ class ToolOutputLimitsConfig(BaseModel):
             "Size at or above which a return is reduced. Characters by default; "
             "estimated tokens when 'over tokens' is set, where it defaults to "
             f"{DEFAULT_TOKEN_THRESHOLD:,}"
+        ),
+    )
+    pack_threshold: int = Field(
+        title="Pack above",
+        default=DEFAULT_PACK_THRESHOLD,
+        ge=2_000,
+        description=(
+            "For 'pack': characters above which a result from an earlier turn is sent as an "
+            "excerpt and a handle the model can read it back with, once the provider's cache "
+            "has expired. Below the size limit"
         ),
     )
     over_tokens: bool = Field(
@@ -214,6 +243,14 @@ class ToolOutputLimitsConfig(BaseModel):
             self.max_chars = min(DEFAULT_MAX_CHARS, in_chars)
         return self
 
+    @model_validator(mode="after")
+    def _packs_below_the_spill(self) -> ToolOutputLimitsConfig:
+        """A pack threshold at or over the size limit would pack nothing: those are spilled."""
+        in_chars = self.threshold * 4 if self.over_tokens else self.threshold
+        if self.action == "pack" and self.pack_threshold >= in_chars:
+            raise ValueError("The pack threshold must be below the size limit")
+        return self
+
     @field_validator("summary_prompt")
     @classmethod
     def _must_carry_the_output(cls, prompt: str) -> str:
@@ -255,12 +292,12 @@ def _action(config: ToolOutputLimitsConfig) -> Action:
     if config.action == "truncate":
         return truncate
     spill = Spill(then=truncate)
-    if config.action == "spill":
+    if config.action in ("spill", "pack"):
         return spill
     return Summarize(then=spill)
 
 
-def _build_store(
+def build_store(
     workspace: Workspace | None, spill_log: list[str] | None = None
 ) -> WorkspaceOverflowStore:
     """Where spills go: the run's own workspace, or an ephemeral one built for it.
@@ -287,19 +324,31 @@ def _build_store(
 
 
 def build_limits(
+    config: ToolOutputLimitsConfig, *, store: WorkspaceOverflowStore
+) -> ToolOutputLimits[object]:
+    """The harness capability this configuration asks for, spilling into `store`."""
+    return ToolOutputLimits(
+        bands=[Band(over=config.threshold, action=_action(config))],
+        over_tokens=config.over_tokens,
+        store=store,
+        strip_ansi=config.strip_ansi,
+        summary_prompt=config.summary_prompt,
+        serializer=readable_return,
+    )
+
+
+def build_capability(
     config: ToolOutputLimitsConfig,
     *,
     workspace: Workspace | None,
     spill_log: list[str] | None = None,
-) -> ToolOutputLimits[object]:
-    """The harness capability this configuration asks for, spilling into `workspace`."""
-    return ToolOutputLimits(
-        bands=[Band(over=config.threshold, action=_action(config))],
-        over_tokens=config.over_tokens,
-        store=_build_store(workspace, spill_log),
-        strip_ansi=config.strip_ansi,
-        summary_prompt=config.summary_prompt,
-        serializer=readable_return,
+) -> MeteredToolOutputLimits[object]:
+    """The configured reduction, metered, packing too when the binding asked for `pack`."""
+    store = build_store(workspace, spill_log)
+    return MeteredToolOutputLimits(
+        wrapped=build_limits(config, store=store),
+        pack_threshold=config.pack_threshold if config.action == "pack" else None,
+        packed=store.packed,
     )
 
 
@@ -329,15 +378,16 @@ def readable_return(value: object) -> str:
 READ_TOOL_RESULT_TEXT = ToolText(
     summary="Read part of a tool result that was too large to return whole.",
     usage=(
-        "The handle comes from a tool return that said it had been spilled. Read "
-        "the part you need rather than the whole payload: narrow with `pattern` "
-        "first, then page with `offset` and `limit`."
+        "The handle comes from a tool return that said it had been spilled, or from "
+        "a result of an earlier turn that says it was packed and shows only its "
+        "first and last lines. Read the part you need rather than the whole "
+        "payload: narrow with `pattern` first, then page with `offset` and `limit`."
     ),
     returns=(
         "The matching lines, under a header saying which slice of how many they "
         "are, so a further call can pick up where this one stopped. A handle this "
-        "run never spilled says so - that result is gone, not elsewhere, and no "
-        "other handle will find it."
+        "run never spilled or packed says so - that result is gone, not elsewhere, "
+        "and no other handle will find it."
     ),
 )
 
@@ -370,7 +420,41 @@ class MeteredToolOutputLimits(WrapperCapability[AgentDepsT]):
     the run's model settings (agenticos#1810) for this summary are the follow-up the
     module docstring names - the harness exposes no clean knob for either here.
     `BudgetGuard` still refuses the next real request the same as for compaction.
+
+    It also carries the `pack` action, which is not a reduction of a return but a
+    rewrite of what each request carries - see :mod:`._pack`. `pack_threshold` is
+    set only for that action; `packed` is the store's own registry, so the handles
+    a request was given are the ones `read_tool_result` can page.
     """
+
+    pack_threshold: int | None = None
+    packed: dict[str, str] = field(default_factory=dict)
+
+    async def before_model_request(
+        self, ctx: RunContext[AgentDepsT], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        """Send large results from before the latest cold turn boundary as placeholders.
+
+        Only the request's own copy of the history is rewritten. The factory orders
+        this after every compaction, which rebuilds the request from the run's
+        history and would otherwise put the whole results back.
+        """
+        request_context = await self.wrapped.before_model_request(ctx, request_context)
+        reader = ctx.tool_name_for_kind(READ_TOOL_RESULT_KIND)
+        if self.pack_threshold is None or reader is None:
+            return request_context
+        retention = cache_retention(request_context.model, request_context.model_settings)
+        packed = pack_history(
+            request_context.messages,
+            frontier=pack_frontier(request_context.messages, retention=retention),
+            threshold=self.pack_threshold,
+            render=readable_return,
+            reader=reader,
+        )
+        if not packed.handles:
+            return request_context
+        self.packed.update(packed.handles)
+        return replace(request_context, messages=packed.messages)
 
     def get_toolset(self) -> AgentToolset[AgentDepsT] | None:
         """The library's toolset, with `read_tool_result` described properly.

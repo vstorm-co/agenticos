@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useDashboardLayout } from "@/hooks/use-dashboard-layout";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { Button } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { ErrorState, LoadingState } from "@/components/states";
 import { sanitizeEntries, toStored, type StoredEntry } from "@/lib/dashboard/preference";
 import type { WidgetDef } from "@/lib/dashboard/registry";
@@ -42,8 +43,10 @@ export function OrganizationConsoleDashboard({
   );
   return (
     <section className="space-y-3 border-t pt-4" aria-label={t("title")}>
-      <h3 className="text-sm font-medium">{t("title")}</h3>
-      <p className="text-muted-foreground text-xs leading-5">{t("hint")}</p>
+      <h3 className="flex items-center gap-1 text-sm font-medium">
+        {t("title")}
+        <ContextHelp>{t("hint")}</ContextHelp>
+      </h3>
       <Link
         href="/dashboard?view=org"
         className="text-primary text-sm underline underline-offset-4"
@@ -57,7 +60,7 @@ export function OrganizationConsoleDashboard({
       ) : (
         <>
           {privateFilters && <p className="text-muted-foreground text-xs">{t("privateFilters")}</p>}
-          <div className="grid gap-2 sm:flex sm:flex-wrap max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
+          <div className="grid gap-2 sm:flex sm:flex-wrap max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
             <Button
               type="button"
               variant="outline"
@@ -109,7 +112,7 @@ export function OrganizationConsoleDashboard({
           {current.entries.length === 0 && <p className="text-sm">{t("empty")}</p>}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
         <Button
           type="button"
           variant="ghost"

@@ -247,6 +247,30 @@ describe("useArtifact", () => {
     expect(toastError).toHaveBeenCalled();
   });
 
+  it("retitles it in place, and leaves a refusal and the confirmation to the field", async () => {
+    const renamed = { ...DETAIL, title: "Monthly report" };
+    vi.mocked(apiClient.patch).mockImplementationOnce(() => {
+      // What the artifact reads as once the new title has landed.
+      vi.mocked(apiClient.get).mockImplementation((path: string) =>
+        Promise.resolve(path.endsWith("/versions") ? { items: [], total: 0 } : renamed),
+      );
+      return Promise.resolve(renamed);
+    });
+    const { result } = renderHook(() => useArtifact("a1"), { wrapper });
+    await waitFor(() => expect(result.current.artifact).not.toBeNull());
+
+    await act(() => result.current.rename.mutateAsync("Monthly report"));
+    expect(apiClient.patch).toHaveBeenCalledWith("/apps/a1", { title: "Monthly report" });
+    await waitFor(() => expect(result.current.artifact?.title).toBe("Monthly report"));
+    expect(toastSuccess).not.toHaveBeenCalled();
+
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(new ApiError(422, "Too long"));
+    await act(async () => {
+      await result.current.rename.mutateAsync("x").catch(() => undefined);
+    });
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("saves the link's settings and leaves a refusal to the form", async () => {
     vi.mocked(apiClient.patch).mockResolvedValueOnce(DETAIL);
     const { result } = renderHook(() => useArtifact("a1"), { wrapper });

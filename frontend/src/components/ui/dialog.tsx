@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { usePortalContainer } from "./portal-container";
+import { prefersTouch } from "@/lib/touch";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -34,7 +35,10 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     /** Keep the operation visible until its write has settled. */
     dismissible?: boolean;
-    /** Contextual edits keep the page visible above a content-sized phone sheet. */
+    /**
+     * On a phone a dialog is a sheet from the bottom edge, the way every phone
+     * presents one; "center" keeps the floating card for the few that must.
+     */
     mobilePresentation?: "center" | "sheet";
   }
 >(
@@ -47,7 +51,7 @@ const DialogContent = React.forwardRef<
       onOpenAutoFocus,
       onCloseAutoFocus,
       dismissible = true,
-      mobilePresentation = "center",
+      mobilePresentation = "sheet",
       ...props
     },
     ref,
@@ -68,6 +72,15 @@ const DialogContent = React.forwardRef<
               document.activeElement instanceof HTMLElement ? document.activeElement : null;
             onOpenAutoFocus?.(event);
             if (event.defaultPrevented || !(event.target instanceof HTMLElement)) return;
+            // On a touch screen focusing a field opens the keyboard over half the
+            // sheet before the person has read it. The dialog itself takes focus,
+            // so a screen reader still starts inside it, and the keyboard waits
+            // for a tap on the field.
+            if (prefersTouch()) {
+              event.preventDefault();
+              event.target.focus({ preventScroll: true });
+              return;
+            }
             const field = event.target.querySelector<HTMLElement>(
               "[data-initial-focus]:not(:disabled)",
             );
@@ -131,8 +144,9 @@ const DialogContent = React.forwardRef<
         >
           {children}
           <DialogPrimitive.Close
+            data-slot="dialog-close"
             disabled={!dismissible}
-            className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring pressable-icon touch:min-h-11 touch:min-w-11 absolute top-2 right-2 flex size-11 touch-manipulation items-center justify-center rounded-lg transition-colors duration-150 focus:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 sm:size-9"
+            className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring pressable-icon touch-hit absolute top-2.5 right-2.5 flex size-9 touch-manipulation items-center justify-center rounded-lg transition-colors duration-150 focus:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50"
           >
             <X className="h-4 w-4" />
             <span className="sr-only">{t("close")}</span>
@@ -147,6 +161,7 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-slot="dialog-header"
       // Clear of the close button in the corner, which a long title ran under.
       // One unprefixed class, so a caller's own padding replaces it whole.
       className={cn(
@@ -162,7 +177,7 @@ function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   return (
     <div
       className={cn(
-        "border-border mt-2 flex min-w-0 shrink-0 flex-row flex-wrap items-center justify-end gap-2 border-t pt-3 sm:pt-4 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:max-w-full max-sm:[&>button]:whitespace-normal",
+        "border-border mt-2 flex min-w-0 shrink-0 flex-row flex-wrap items-center justify-end gap-2 border-t pt-3 sm:pt-4 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-10 max-sm:[&>button]:max-w-full max-sm:[&>button]:whitespace-normal",
         className,
       )}
       {...props}
@@ -176,6 +191,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
+    data-slot="dialog-title"
     className={cn(
       "min-w-0 text-base leading-tight font-semibold tracking-tight break-words sm:text-xl",
       className,
@@ -191,6 +207,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
+    data-slot="dialog-description"
     className={cn("text-muted-foreground text-sm leading-relaxed", className)}
     {...props}
   />

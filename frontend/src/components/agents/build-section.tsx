@@ -1,7 +1,6 @@
 "use client";
 
 import { forwardRef, useState, type HTMLAttributes, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
 
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { useChanged } from "@/hooks/use-changed";
@@ -107,10 +106,6 @@ export const BuildSection = forwardRef<
         >
           {heading}
           {headerEnd}
-          <ChevronRight
-            className="text-muted-foreground size-4 shrink-0 transition-transform group-open/build:rotate-90 motion-reduce:transition-none"
-            aria-hidden
-          />
         </summary>
         {content}
       </NativeDisclosure>

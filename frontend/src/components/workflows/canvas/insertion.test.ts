@@ -215,8 +215,9 @@ describe("planInsertion", () => {
     const g = graph([node("a", STEP), node("b", STEP, RIGHT, 0)], [edge("a", "out", "b")]);
     const planned = plan(g, STEP, { from: { nodeId: "a", portId: "out" } });
     expect(planned.edge).toMatchObject({ source_node_id: "a", source_port: "out" });
-    // Clear of `b`, which already sits where it would have gone.
-    expect(planned.node.layout).toEqual({ x: RIGHT, y: 76 + 24 });
+    // Clear of `b`, which already sits where it would have gone: 97 px and the Add step
+    // row it closes with, since nothing leaves it yet.
+    expect(planned.node.layout).toEqual({ x: RIGHT, y: 97 + 37 + 24 });
   });
 
   it("places a step asked for after a node that is gone after the rightmost one, unwired", () => {
@@ -381,7 +382,7 @@ describe("planInsertion with triggers", () => {
         id: "new",
         definition_id: "trigger.webhook",
         config: { require_source: true },
-        layout: { x: 40, y: 172 },
+        layout: { x: 40, y: 60 + 108 + 24 },
       },
       edge: null,
       bindings: [],
@@ -422,13 +423,14 @@ describe("withLiveScopes", () => {
 
 describe("a step put into a connection", () => {
   const line = () =>
-    graph([node("a", INPUT, 0, 0), node("b", STEP, 640, 0)], [edge("a", "out", "b")]);
+    // Room for a whole column between them, as a tidied flow leaves before an insert.
+    graph([node("a", INPUT, 0, 0), node("b", STEP, 2 * RIGHT, 0)], [edge("a", "out", "b")]);
 
   it("goes halfway along it, fed by its source and feeding where it led", () => {
     const g = line();
     const planned = plan(g, STEP, { between: g.edges[0] });
 
-    expect(planned.node.layout).toEqual({ x: 320, y: 0 });
+    expect(planned.node.layout).toEqual({ x: RIGHT, y: 0 });
     expect(planned.edge).toMatchObject({ source_node_id: "a", target_node_id: "new" });
     expect(planned.split?.edgeId).toBe("a-b");
     expect(planned.split?.tail).toMatchObject({

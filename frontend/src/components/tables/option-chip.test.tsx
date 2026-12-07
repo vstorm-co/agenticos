@@ -25,6 +25,12 @@ it("retains configured colors and visibly retires archived choices", () => {
   render(<OptionChip column={base} optionId="open" />);
   expect(screen.getByText("Open")).toHaveClass("line-through", "text-table-blue-foreground");
 });
+it("leads with a dot in the option's colour, hidden from assistive technology", () => {
+  render(<OptionChip column={base} optionId="open" />);
+  const dot = screen.getByText("Open").firstElementChild;
+  expect(dot).toHaveClass("rounded-full", "bg-current");
+  expect(dot).toHaveAttribute("aria-hidden", "true");
+});
 it("renders unknown and multi-select values without inventing an option", () => {
   render(<>{selectChips({ ...base, type: "multi_select" }, ["open", 4, "unknown"])}</>);
   expect(screen.getByText("unknown")).toBeVisible();

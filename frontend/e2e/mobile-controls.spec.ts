@@ -1,7 +1,80 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, nowListed, submitDialog } from "./helpers";
+import {
+  AUTH_STATE,
+  LIVE_TABLE_NAME,
+  PYTHON_EDITOR_WORKFLOW,
+  SEEDED_AGENT_NAME,
+  SEEDED_CONTEXT_NAME,
+  SEEDED_KB_NAME,
+  SEEDED_SKILL_NAME,
+  nowListed,
+  submitDialog,
+} from "./helpers";
+import { expectTouchTarget } from "./touch-hit";
 
 test.use({ storageState: AUTH_STATE, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+
+test("phone knowledge base shows every section without scrolling the tabs", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/rag");
+  await page.getByRole("link", { name: `Open ${SEEDED_KB_NAME}`, exact: true }).click();
+  await expect(page.getByRole("heading", { name: SEEDED_KB_NAME, exact: true })).toBeVisible();
+  const sections = page.getByRole("tablist").filter({
+    has: page.getByRole("tab", { name: "How documents are read", exact: true }),
+  });
+  const tabs = sections.getByRole("tab");
+  await expect(tabs).toHaveCount(4);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const bounds = await sections.boundingBox();
+    expect(bounds).not.toBeNull();
+    for (const tab of await tabs.all()) {
+      const box = await tab.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(bounds!.x - 1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+  const sources = sections.getByRole("tab", { name: "Sync sources", exact: true });
+  await sources.tap();
+  await expect(sources).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/[?&]tab=sync/);
+});
+
+test("phone browser preview fits the final frame after a browse ends", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 750;
+    canvas.height = 400;
+    return canvas.toDataURL("image/jpeg");
+  });
+  const callId = "mobile-preview";
+  await page.routeWebSocket("**/api/v1/ws/browse/mobile-audit/mobile-preview", (socket) => {
+    socket.send(
+      JSON.stringify({
+        type: "browser_snapshot",
+        task: "Read the handoff",
+        can_control: false,
+        trace: [
+          { kind: "browser_opened", call_id: callId, step: 0 },
+          { kind: "browser_finished", call_id: callId, step: 1, outcome: "done" },
+        ],
+        frame: { kind: "browser_frame", call_id: callId, step: 1, image },
+      }),
+    );
+  });
+  await page.goto("/browse/mobile-audit/mobile-preview");
+  await expect(page.getByText("Read the handoff")).toBeVisible();
+  const frame = page.getByRole("img", { name: "The agent's browser, as it is now" });
+  await expect(frame).toBeVisible();
+  const panel = page.getByRole("region").filter({ has: frame });
+  const [panelBox, frameBox] = await Promise.all([panel.boundingBox(), frame.boundingBox()]);
+  expect(panelBox).not.toBeNull();
+  expect(frameBox).not.toBeNull();
+  expect(panelBox!.y + panelBox!.height).toBeCloseTo(frameBox!.y + frameBox!.height, 0);
+});
 
 test("phone table controls fit, switch formats and persist a default view", async ({ page }) => {
   test.setTimeout(90_000);
@@ -18,15 +91,19 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   await nowListed(page.request, "/api/tables", "name", name);
   await expect(page).toHaveURL(/\/tables\/[^/?]+$/);
   const path = new URL(page.url()).pathname;
+  await page.setViewportSize({ width: 320, height: 844 });
+  const format = page.getByRole("combobox", { name: "Format", exact: true });
+  await expect(format).toHaveText("List");
+  await page.goto(`${path}?view=table`);
+  await expect(format).toHaveText("Table");
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    const format = page.getByRole("combobox", { name: "Format", exact: true });
     const view = page.getByRole("combobox", { name: "Select a table view", exact: true });
     const create = page.getByRole("button", { name: "Save as a new view", exact: true });
     const bounds = await Promise.all([format, view, create].map((item) => item.boundingBox()));
+    for (const control of [format, view, create]) await expectTouchTarget(control);
     for (const box of bounds) {
       expect(box).not.toBeNull();
-      expect(box?.height).toBeGreaterThanOrEqual(43.99);
       expect(box?.y).toBeCloseTo(bounds[0]!.y, 0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     }
@@ -43,18 +120,21 @@ test("phone table controls fit, switch formats and persist a default view", asyn
         .evaluate((element) => element.scrollWidth <= element.clientWidth),
     ).toBe(true);
     const actions = page.locator("[data-table-view-toolbar]");
-    const row = await Promise.all(
-      ["Filter", "Sort", "View settings"].map((action) =>
-        actions.getByRole("button", { name: action, exact: true }).boundingBox(),
-      ),
+    const buttons = ["Filter", "Sort", "View settings"].map((action) =>
+      actions.getByRole("button", { name: action, exact: true }),
     );
+    for (const button of buttons) await expectTouchTarget(button);
+    const row = await Promise.all(buttons.map((button) => button.boundingBox()));
+    const search = actions.getByRole("textbox");
+    const field = await search.boundingBox();
+    expect(field!.height).toBeGreaterThanOrEqual(44);
+    expect(field!.width).toBeGreaterThan(width - 80);
+    expect(field!.y + field!.height).toBeLessThan(row[0]!.y);
     for (const box of row) {
-      expect(box?.height).toBeGreaterThanOrEqual(43.99);
+      expect(box).not.toBeNull();
       expect(box?.y).toBeCloseTo(row[0]!.y, 0);
     }
   }
-  await page.getByRole("combobox", { name: "Format", exact: true }).click();
-  await page.getByRole("option", { name: "List", exact: true }).click();
   await page.getByRole("button", { name: "View settings", exact: true }).click();
   await page
     .getByRole("dialog")
@@ -69,13 +149,18 @@ test("phone table controls fit, switch formats and persist a default view", asyn
     })
     .toBeTruthy();
   await page.goto(path);
-  await expect(page.getByRole("combobox", { name: "Format", exact: true })).toHaveText("List");
+  await expect(format).toHaveText("Table");
+  await format.click();
+  await page.getByRole("option", { name: "List", exact: true }).click();
+  await expect(format).toHaveText("List");
+  await page.goto(path);
+  await expect(format).toHaveText("Table");
   await page.setViewportSize({ width: 320, height: 844 });
-  const format = await page.getByRole("combobox", { name: "Format", exact: true }).boundingBox();
+  const formatBox = await format.boundingBox();
   const picker = await page
-    .getByRole("combobox", { name: "Select a list view", exact: true })
+    .getByRole("combobox", { name: "Select a table view", exact: true })
     .boundingBox();
-  expect(picker?.y).toBeCloseTo(format!.y, 0);
+  expect(picker?.y).toBeCloseTo(formatBox!.y, 0);
   await page.getByRole("button", { name: "Views", exact: true }).click();
   await page.getByRole("menuitem", { name: "Rename", exact: true }).click();
   const rename = page.getByRole("dialog");
@@ -86,9 +171,13 @@ test("phone table controls fit, switch formats and persist a default view", asyn
     path: `/api${path}/views`,
     method: "PATCH",
   });
-  await expect(page.getByRole("combobox", { name: "Select a list view", exact: true })).toHaveText(
-    "Phone view",
-  );
+  // The trigger also carries the view's record count; the name is its first span.
+  await expect(
+    page
+      .getByRole("combobox", { name: "Select a table view", exact: true })
+      .locator("span")
+      .first(),
+  ).toHaveText("Phone view");
   expect((await page.request.post(`/api${path}/archive`)).ok()).toBe(true);
 });
 
@@ -96,46 +185,75 @@ test("phone catalog filters leave room for search and keep their accessible stat
   page,
 }) => {
   test.setTimeout(90_000);
-  for (const path of ["/agents", "/skills", "/context", "/workflows", "/tables"]) {
+  const catalogs = {
+    "/agents": SEEDED_AGENT_NAME,
+    "/skills": SEEDED_SKILL_NAME,
+    "/context": SEEDED_CONTEXT_NAME,
+    "/workflows": PYTHON_EDITOR_WORKFLOW,
+    "/tables": LIVE_TABLE_NAME,
+  };
+  for (const [path, seed] of Object.entries(catalogs)) {
+    await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(path);
-    const response = await page.request.get(`/api${path}`);
-    expect(response.ok(), `${path} must load its real resource`).toBe(true);
+    // Measure after the page has replaced the loading state with the catalog rows.
+    await expect(page.getByRole("main").getByText(seed, { exact: true })).toBeVisible();
     const search = page.locator("[data-search-input]").first();
     await expect(search).toBeVisible();
-    const filters =
-      path === "/agents"
-        ? page.getByRole("combobox", { name: "Filter by status" })
-        : page.getByRole("button", { name: /^Filters/ }).first();
+    const filters = page.getByRole("button", { name: /^Filters/ }).first();
+    const icon = filters.locator("svg").first();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
+      await expectTouchTarget(filters);
       const box = await filters.boundingBox();
       const input = await search.boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(43.99);
-      expect(box?.width).toBeGreaterThanOrEqual(43.99);
       expect(input?.height).toBeCloseTo(box!.height, 0);
-      await expect
-        .poll(async () => {
-          const [field, button] = await Promise.all([search.boundingBox(), filters.boundingBox()]);
-          return Math.abs(field!.y - button!.y);
-        })
-        .toBeLessThan(0.5);
-      expect(input?.width).toBeGreaterThan(path === "/agents" ? 80 : 120);
+      expect(input!.y).toBeCloseTo(box!.y, 0);
+      expect(input!.width).toBeGreaterThan(120);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width - 12);
+      const mark = await icon.boundingBox();
+      expect(mark!.y + mark!.height / 2).toBeCloseTo(box!.y + box!.height / 2, 0);
     }
     await filters.click();
-    if (path === "/agents") {
-      const published = page.getByRole("option", { name: "published", exact: true });
-      await expect(published).toBeVisible();
-      await published.click();
-      await expect(filters).toHaveAttribute("aria-expanded", "false");
-      await expect(filters).toContainText("published");
-      continue;
-    }
     await expect(filters).toHaveAttribute("aria-expanded", "true");
+    if (path === "/agents") {
+      const panel = page.getByRole("dialog", { name: "Filters" });
+      await panel.getByRole("combobox", { name: "Filter by status" }).click();
+      const published = page.getByRole("option", { name: "published", exact: true });
+      await published.click();
+      await expect(filters).toHaveAccessibleName("Filters 1");
+      const [buttonBox, iconBox, countBox] = await Promise.all([
+        filters.boundingBox(),
+        icon.boundingBox(),
+        filters.getByText("1", { exact: true }).boundingBox(),
+      ]);
+      const centerY = buttonBox!.y + buttonBox!.height / 2;
+      expect(iconBox!.y + iconBox!.height / 2).toBeCloseTo(centerY, 0);
+      expect(countBox!.y + countBox!.height / 2).toBeCloseTo(centerY, 0);
+    }
     const panelId = await filters.getAttribute("aria-controls");
     expect(panelId).toBeTruthy();
     await expect(page.locator(`[id="${panelId}"]`)).not.toHaveAttribute("hidden");
     await filters.click();
     await expect(filters).toHaveAttribute("aria-expanded", "false");
   }
+});
+
+test("phone workflow cards and canvas give actions separate touch targets", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/workflows");
+  const card = page
+    .locator('[data-slot="resource-card"]')
+    .filter({ has: page.getByRole("heading", { name: PYTHON_EDITOR_WORKFLOW, exact: true }) });
+  const actions = [
+    card.getByRole("link", { name: `Runs of ${PYTHON_EDITOR_WORKFLOW}` }),
+    card.getByRole("button", { name: `Duplicate ${PYTHON_EDITOR_WORKFLOW}` }),
+    card.getByRole("button", { name: `More for ${PYTHON_EDITOR_WORKFLOW}` }),
+  ];
+  for (const action of actions) await expectTouchTarget(action);
+  const [runs, duplicate, more] = await Promise.all(actions.map((action) => action.boundingBox()));
+  expect(runs!.x + runs!.width).toBeLessThanOrEqual(duplicate!.x);
+  expect(duplicate!.x + duplicate!.width).toBeLessThanOrEqual(more!.x);
+  await card.getByRole("link", { name: `Open ${PYTHON_EDITOR_WORKFLOW}`, exact: true }).click();
+  await expectTouchTarget(page.locator('[data-tour="workflow-add-step"]'));
+  await expectTouchTarget(page.getByRole("button", { name: "Canvas options", exact: true }));
 });

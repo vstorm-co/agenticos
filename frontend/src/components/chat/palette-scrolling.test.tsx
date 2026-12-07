@@ -30,6 +30,7 @@ it.each(["mentions", "commands"] as const)(
         />
       ) : (
         <SlashCommandPalette
+          query="/"
           commands={[
             {
               name: "clear",
@@ -61,7 +62,13 @@ it("offers an empty command search and keeps command picking in the composer", (
   const pick = vi.fn(),
     select = vi.fn();
   const view = render(
-    <SlashCommandPalette commands={[]} selectedIndex={0} onSelectIndex={select} onPick={pick} />,
+    <SlashCommandPalette
+      query="/"
+      commands={[]}
+      selectedIndex={0}
+      onSelectIndex={select}
+      onPick={pick}
+    />,
   );
   expect(screen.getByText(/No matching/)).toBeVisible();
   const command = {
@@ -72,6 +79,7 @@ it("offers an empty command search and keeps command picking in the composer", (
   };
   view.rerender(
     <SlashCommandPalette
+      query="/"
       commands={[command]}
       selectedIndex={0}
       onSelectIndex={select}
@@ -82,4 +90,25 @@ it("offers an empty command search and keeps command picking in the composer", (
   fireEvent.mouseDown(screen.getByText("/clear"));
   expect(select).toHaveBeenCalledWith(0);
   expect(pick).toHaveBeenCalledWith(command);
+});
+
+it("leaves a server's tool prefix out, and says how many capabilities typing would find", () => {
+  render(
+    <MentionPalette
+      items={[
+        { kind: "mcp", id: "a", name: "AgenticOS", detail: "agenticos_*" },
+        { kind: "capability", id: "c", name: "Web research", detail: "Searches the web" },
+      ]}
+      more={{ capability: 14 }}
+      selectedIndex={0}
+      onSelectIndex={vi.fn()}
+      onPick={vi.fn()}
+      isLoading={false}
+      failed={false}
+    />,
+  );
+  expect(screen.queryByText("agenticos_*")).toBeNull();
+  expect(screen.getByText("Searches the web")).toBeVisible();
+  expect(screen.getByText("14 more · type to find")).toBeVisible();
+  expect(screen.getAllByRole("option")).toHaveLength(2);
 });

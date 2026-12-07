@@ -72,7 +72,6 @@ targets:
         # Dictation and voice calls record in the console's web view; iOS ends an
         # app that asks for the microphone without saying why.
         NSMicrophoneUsageDescription: To dictate a message and talk to your agents by voice.
-        NSPhotoLibraryUsageDescription: To offer the photo you just took when you open a chat.
         NSFaceIDUsageDescription: To unlock AgenticOS.
         NSSupportsLiveActivities: true
         CFBundleURLTypes:
@@ -96,7 +95,7 @@ targets:
     entitlements:
       path: agenticos-mobile_iOS/agenticos-mobile_iOS.entitlements
       properties:
-        com.apple.security.application-groups: [group.co.vstorm.agenticos]
+        com.apple.security.application-groups: [group.co.vstorm.agenticos.ios]
         # Push with the organization's own APNs key; `production` in a
         # build signed for the App Store or an MDM.
         aps-environment: development
@@ -153,7 +152,7 @@ targets:
     entitlements:
       path: Widgets/Widgets.entitlements
       properties:
-        com.apple.security.application-groups: [group.co.vstorm.agenticos]
+        com.apple.security.application-groups: [group.co.vstorm.agenticos.ios]
     settings:
       base:
         PRODUCT_NAME: AgenticOSWidgets
@@ -190,7 +189,7 @@ targets:
     entitlements:
       path: Share/Share.entitlements
       properties:
-        com.apple.security.application-groups: [group.co.vstorm.agenticos]
+        com.apple.security.application-groups: [group.co.vstorm.agenticos.ios]
     settings:
       base:
         PRODUCT_NAME: AgenticOSShare

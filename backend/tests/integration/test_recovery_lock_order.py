@@ -24,6 +24,7 @@ from app.db.models.user import User
 from app.repositories import member_repo, session_repo, user_repo
 from app.schemas.event_source import EventSourceCreate, SourceAuth, SourceCredentials
 from app.services import credential_revocation as revocation_module
+from app.services import user as user_module
 from app.services.agent_trigger import AgentTriggerService
 from app.services.channel_link import ChannelLinkService
 from app.services.credential_revocation import CredentialRevocationService
@@ -88,8 +89,12 @@ async def test_recovery_does_not_count_a_discord_unlink_completed_by_another_req
 
 
 @pytest.mark.parametrize("with_sources", [False, True])
+@pytest.mark.parametrize("mode", ["requested", "first_reset", "first_link"])
 async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
-    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, with_sources: bool
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    with_sources: bool,
+    mode: str,
 ) -> None:
     user = await _person(db)
     organizations = [
@@ -160,7 +165,8 @@ async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
             .select_from(EventSource)
             .where(EventSource.id.in_(source_ids), EventSource.is_active.is_(True))
         )
-        order.append(organization_id)
+        if action == "user.credentials_revoked":
+            order.append(organization_id)
         return await record(
             db,
             actor_user_id=actor_user_id,
@@ -172,10 +178,27 @@ async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
         )
 
     monkeypatch.setattr(revocation_module, "record_audit", record_after_mutations)
-    revoked = await CredentialRevocationService(db).revoke_all(
-        user.id, reason="requested", actor_user_id=user.id
-    )
-    assert revoked.chat_accounts == 1 and revoked.event_sources == len(source_ids)
+    monkeypatch.setattr(user_module, "record_audit", record_after_mutations)
+    service = UserService(db)
+    reason = "requested"
+    if mode == "requested":
+        revoked = await CredentialRevocationService(db).revoke_all(
+            user.id, reason="requested", actor_user_id=user.id
+        )
+        assert revoked.chat_accounts == 1 and revoked.event_sources == len(source_ids)
+    elif mode == "first_reset":
+        await service.confirm_password_reset(
+            create_password_reset_token(
+                subject=str(user.id), credential_version=user.credential_version
+            ),
+            "a-replacement-password",
+        )
+        reason = "address_confirmed"
+    else:
+        issued = await service.issue_magic_link_token(user.email)
+        assert issued is not None
+        await service.consume_magic_link_token(issued[1])
+        reason = "address_confirmed"
     expected_orgs = [org.id for org in organizations] if with_sources else []
     assert order == [*sorted([*expected_orgs, elsewhere.id]), None]
     scoped = await db.scalar(
@@ -184,7 +207,7 @@ async def test_discord_and_sources_finish_before_sorted_aggregate_audit(
             AppAdminAuditLog.organization_id == elsewhere.id,
         )
     )
-    assert scoped is not None and scoped.details == {"reason": "requested", "chat_accounts": 1}
+    assert scoped is not None and scoped.details == {"reason": reason, "chat_accounts": 1}
     adapter.assert_not_called()
 
 

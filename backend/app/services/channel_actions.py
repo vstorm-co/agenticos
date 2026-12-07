@@ -38,11 +38,25 @@ from app.repositories import agent_exposure_repo, channel_bot_repo, member_repo
 from app.services.agent_registry import AgentRegistryService
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
-from app.services.channels.base import OutgoingMessage, split_thread
+from app.services.channels.base import REACTION_EMOJI, OutgoingMessage, split_thread
 from app.services.channels.directory import BoundChannelDirectory
+from app.services.channels.matrix_protocol import is_event_id, is_room_key, recipient_of
 
 logger = logging.getLogger(__name__)
 _IDENTIFIER = re.compile(r"[A-Za-z0-9_.-]{1,128}\Z")
+
+
+def _valid_channel(platform: str, channel_id: str) -> bool:
+    # Matrix room keys carry `!`, an encoded colon and the homeserver's fingerprint.
+    if platform == "matrix":
+        return is_room_key(channel_id)
+    return _IDENTIFIER.fullmatch(channel_id) is not None
+
+
+def _valid_message(platform: str, message_id: str) -> bool:
+    if platform == "matrix":
+        return is_event_id(message_id)
+    return _IDENTIFIER.fullmatch(message_id) is not None
 
 
 def grant_fingerprint(exposure: AgentExposure, bot: ChannelBot) -> str:
@@ -256,8 +270,8 @@ class ChannelActionService:
     async def _directory(
         self, bot: ChannelBot, channel_id: str, thread_id: str | None
     ) -> BoundChannelDirectory:
-        if not _IDENTIFIER.fullmatch(channel_id) or (
-            thread_id is not None and not _IDENTIFIER.fullmatch(thread_id)
+        if not _valid_channel(bot.platform, channel_id) or (
+            thread_id is not None and not _valid_message(bot.platform, thread_id)
         ):
             raise BadRequestError(
                 message="Use channel and thread IDs returned by this messaging connection"
@@ -348,7 +362,7 @@ class ChannelActionService:
     ) -> str:
         bot = await self._bot(bot_id, "react_to_chat_message")
         if (
-            not _IDENTIFIER.fullmatch(message_id)
+            not _valid_message(bot.platform, message_id)
             or not 1 <= len(emojis) <= 8
             or any(re.fullmatch(r"[a-z0-9_+-]{1,64}", emoji) is None for emoji in emojis)
         ):
@@ -356,11 +370,27 @@ class ChannelActionService:
                 message="Use a real message id and 1-8 emoji names without colons"
             )
         choices = list(dict.fromkeys(emojis))
+        if bot.platform == "matrix" and any(emoji not in REACTION_EMOJI for emoji in choices):
+            raise BadRequestError(message="Choose supported standard emoji names for Matrix")
         if bot.platform in {"telegram", "imessage"} and len(choices) > 1:
             raise BadRequestError(
                 message="This platform allows one bot reaction per message; choose one emoji"
             )
-        if bot.platform in CROSS_CHANNEL_PLATFORMS and not self.ctx.subject_is_publisher_fallback:
+        destination = self.destination
+        current_private_matrix_message = (
+            bot.platform == "matrix"
+            and destination is not None
+            and destination.private_chat
+            and destination.bot_id == bot.id
+            and destination.message_id == message_id
+            and split_thread(destination.platform_chat_id)[0] == channel_id
+            and recipient_of(channel_id) is not None
+        )
+        if (
+            bot.platform in CROSS_CHANNEL_PLATFORMS
+            and not self.ctx.subject_is_publisher_fallback
+            and not current_private_matrix_message
+        ):
             directory = await self._directory(bot, channel_id, None)
             adapter, token = directory.adapter, directory.bot_token
         else:

@@ -519,10 +519,36 @@ describe("McpServerList", () => {
     const row = within(githubRow());
     expect(row.getByRole("button", { name: "Connect" })).toBeInTheDocument();
     expect(row.getByRole("button", { name: "Configure GitHub before connecting" })).toBeVisible();
-    // Whose accounts it holds, as the foot's one line; its name says what it opens.
+    // Its accounts behind one verb; the name says what it opens.
     expect(row.getByRole("button", { name: "Manage 1 connection on GitHub" })).toHaveTextContent(
-      "The organization's account",
+      "Manage",
     );
+    // Where it stands is the ring round the logo, not a line at the foot.
+    const ring = githubRow().querySelector('[data-status-ring="live"]');
+    expect(ring).not.toBeNull();
+    expect(within(ring as HTMLElement).getByText("Connected")).toHaveClass("status-ring-word");
+    expect(row.queryByText("The organization's account")).toBeNull();
+  });
+
+  it("rings a server whose account needs attention amber, and names the state", async () => {
+    // The worst state wins, so one failing account among working ones shows.
+    await mount({
+      org: [connection(), connection({ id: "o2", name: "gh-2", authorized: false })],
+    });
+
+    const ring = githubRow().querySelector('[data-status-ring="draft"]');
+    expect(ring).not.toBeNull();
+    expect(within(ring as HTMLElement).getByText("Needs authorization")).toHaveClass(
+      "status-ring-word",
+    );
+  });
+
+  it("rings a server whose only account is switched off as put away", async () => {
+    await mount({ org: [connection({ is_enabled: false })] });
+
+    const ring = githubRow().querySelector('[data-status-ring="off"]');
+    expect(ring).not.toBeNull();
+    expect(within(ring as HTMLElement).getByText("Disabled")).toHaveClass("status-ring-word");
   });
 
   it("separates the two owners in the modal, because that is the difference", async () => {
@@ -606,6 +632,9 @@ describe("McpServerList", () => {
     const row = within(githubRow());
     expect(row.getByRole("button", { name: "Connect" })).toBeInTheDocument();
     expect(row.queryByTitle(/^(Organization|You):/)).toBeNull();
+    // No ring and no Manage: most of a catalog is this, and Connect says it.
+    expect(githubRow().querySelector("[data-status-ring]")).toBeNull();
+    expect(row.queryByRole("button", { name: /^Manage/ })).toBeNull();
   });
 
   it("holds an OAuth draft during start and preserves it after refusal", async () => {
@@ -835,7 +864,7 @@ describe("McpServerList", () => {
     await userEvent.click(screen.getByRole("button", { name: "More options" }));
 
     expect(screen.getByRole("radio", { name: "OAuth" })).toBeChecked();
-    expect(screen.getByText(/use an account the organization controls/)).toBeInTheDocument();
+    expect(screen.getByText(/account the organization controls/)).toBeInTheDocument();
   });
 
   it("goes straight to the provider when a catalog server signs in", async () => {
@@ -953,7 +982,9 @@ describe("McpServerList", () => {
 
     expect(screen.getByText("internal-crm")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("group", { name: "internal-crm" })).getByText("Your account"),
+      within(screen.getByRole("group", { name: "internal-crm" })).getByRole("button", {
+        name: "Manage 1 connection on internal-crm",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -1133,7 +1164,7 @@ describe("several accounts on one server", () => {
     expect(screen.getAllByRole("group", { name: "GitHub" })).toHaveLength(1);
     expect(
       within(githubRow()).getByRole("button", { name: "Manage 2 connections on GitHub" }),
-    ).toHaveTextContent("2");
+    ).toBeInTheDocument();
 
     const dialog = await openConnections();
     expect(dialog.getByText("gh-readonly")).toBeInTheDocument();

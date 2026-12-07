@@ -63,14 +63,14 @@ from app.services.project import ProjectService
 _TOOLS = TypeAdapter(list[McpToolRead])
 # A future spec field is conservatively source-bearing unless deliberately
 # excluded here. Publishing instructions or model settings alone may still follow.
-_NON_SOURCE_FIELDS = frozenset(
+_PRESENTATION_FIELDS = frozenset({"show_starters", "skip_document_text_companions"})
+_NON_SOURCE_FIELDS = _PRESENTATION_FIELDS | frozenset(
     {
         "name",
         "description",
         "instructions",
         "variables",
         "starters",
-        "show_starters",
         "time_zone",
         "model_profile_id",
         "model_settings",
@@ -844,7 +844,7 @@ class RoutineSourceService:
         result: dict[str, str] = {}
         compatible: dict[str, frozenset[str]] = {}
         for prefix, spec in zip(namespaces, specs, strict=True):
-            material = spec.model_dump(mode="json", exclude=lists | metadata | {"show_starters"})
+            material = spec.model_dump(mode="json", exclude=lists | metadata | _PRESENTATION_FIELDS)
             key = prefix + ":instructions"
             result[key] = _fingerprint(material)
             compatible[key] = frozenset(

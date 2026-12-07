@@ -27,7 +27,7 @@ function PhoneSettingsContent({ administration }: { administration: boolean }) {
     return <ErrorState cta={{ label: t("refresh"), onClick: () => void query.refetch() }} />;
   const data = query.data;
   return (
-    <SectionCard title={t("title")} description={t("description")}>
+    <SectionCard framed title={t("title")} description={t("description")}>
       <div className="space-y-6">
         {administration && can(Perm.channelsManage) ? (
           <PhoneRouting

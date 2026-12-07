@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { HelpCircle } from "lucide-react";
+import { CircleHelp } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { IconButton } from "@/components/ui";
@@ -68,7 +68,7 @@ export function RestartTourButton({ at }: { at?: "narrow" | "wide" }) {
       className="onboarding-help-hint"
       onClick={openPage}
     >
-      <HelpCircle />
+      <CircleHelp />
     </IconButton>
   );
 }

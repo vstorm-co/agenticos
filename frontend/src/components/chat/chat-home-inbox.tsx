@@ -42,7 +42,7 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
         <Link
           href={pending.decidesAll ? "/runs?tab=approvals" : ROUTES.INBOX}
           aria-label={t("approvals", { count: pending.count })}
-          className="text-muted-foreground hover:text-foreground mb-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs pointer-coarse:min-h-11"
+          className="text-muted-foreground hover:text-foreground touch:min-h-10 mb-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs"
         >
           <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
           {t("approvalsLabel")}

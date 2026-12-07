@@ -7,7 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsDownUp,
-  ChevronsUpDown,
+  ChevronDown,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -207,7 +207,8 @@ export function WidgetEditCard({
       className={cn(
         "dash-editable group relative h-full cursor-grab touch-none rounded-xl transition active:cursor-grabbing",
         dragging && "dash-dragging",
-        dropTarget && "ring-brand ring-2 ring-offset-2",
+        // The console's one neutral focus ring, not the brand blue.
+        dropTarget && "ring-foreground/40 ring-2 ring-offset-2",
       )}
     >
       {/* The live widget, inert while arranging - and drawn with this card's own
@@ -222,13 +223,15 @@ export function WidgetEditCard({
         />
       </div>
 
-      {/* Edit controls, above the widget and revealed on hover. */}
+      {/* Edit controls, above the widget and always shown: revealed on hover,
+          a touch screen showed none of them. Top right, beside remove, so
+          they cover the card's "See all" rather than its title. */}
       <div className="pointer-events-none absolute inset-0 rounded-xl">
         {/* The keyboard's path to what the drag and the grips do for the mouse:
             reorder up/down and a width/height stepper, each a real button. */}
         <div
           data-no-drag
-          className="border-border bg-card/90 pointer-events-auto absolute top-2 left-2 flex items-center gap-0.5 rounded-md border p-0.5 opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+          className="border-border bg-card pointer-events-auto absolute top-2 right-11 flex items-center gap-0.5 rounded-md border p-0.5 shadow-sm"
         >
           <Button
             variant="ghost"
@@ -294,7 +297,7 @@ export function WidgetEditCard({
             aria-label={t("edit.taller", { title })}
             onClick={() => onResize(entry.span, stepRows(rows, 1))}
           >
-            <ChevronsUpDown className="size-3.5" aria-hidden />
+            <ChevronDown className="text-foreground/60 size-3.5 shrink-0 stroke-2" aria-hidden />
           </Button>
         </div>
 
@@ -302,7 +305,7 @@ export function WidgetEditCard({
           variant="outline"
           size="icon"
           data-no-drag
-          className="bg-card/90 text-muted-foreground hover:text-destructive pointer-events-auto absolute top-2 right-2 size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          className="bg-card/90 text-muted-foreground hover:text-destructive pointer-events-auto absolute top-2 right-2 size-7"
           aria-label={t("edit.hide", { title })}
           onClick={onRemove}
         >
@@ -311,7 +314,7 @@ export function WidgetEditCard({
 
         {/* The size a live resize will snap to, shown only while a grip is held. */}
         {resizingTo ? (
-          <span className="bg-brand text-brand-foreground pointer-events-none absolute bottom-2 left-2 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums shadow-sm">
+          <span className="bg-foreground text-background pointer-events-none absolute bottom-2 left-2 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums shadow-sm">
             {t("edit.sizeBadge", {
               cols: spanCols(resizingTo.span),
               rows: rowCount(resizingTo.rows),
@@ -327,15 +330,15 @@ export function WidgetEditCard({
             aria-hidden
             onPointerDown={startResize(handle.hx, handle.hy)}
             className={cn(
-              "pointer-events-auto absolute z-10 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100",
+              "pointer-events-auto absolute z-10 flex items-center justify-center",
               handle.wrap,
             )}
           >
             <span
               className={cn(
                 handle.corner
-                  ? "border-brand bg-card size-2.5 rounded-sm border-2"
-                  : "bg-brand/70 rounded-full",
+                  ? "border-foreground/50 bg-card size-2.5 rounded-sm border-2"
+                  : "bg-foreground/30 rounded-full",
                 !handle.corner && (handle.hx === 0 ? "h-1 w-8" : "h-8 w-1"),
               )}
             />

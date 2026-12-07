@@ -96,7 +96,7 @@ export function NewRecordRow({
           }
           if (event.key === "Escape") setText("");
         }}
-        className="h-11 border-0 px-0 shadow-none focus-visible:ring-0"
+        className="h-10 border-0 px-0 shadow-none focus-visible:ring-0"
       />
     </div>
   );

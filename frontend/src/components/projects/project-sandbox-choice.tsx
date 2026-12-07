@@ -1,5 +1,6 @@
 "use client";
 
+import { ContextHelp } from "@/components/ui/context-help";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useState } from "react";
@@ -12,7 +13,6 @@ import {
   ConfirmDialog,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   FormField,
@@ -108,13 +108,13 @@ export function ProjectSandboxChoice({
           </SelectContent>
         </Select>
       </FormField>
-      <p className="text-muted-foreground text-xs leading-relaxed">
-        {value === "computer"
-          ? t("computerHint")
-          : value === "state"
-            ? t("storedHint")
-            : t("sharedHint")}
-      </p>
+      {/* A line only where the choice limits something - your folder alone, no
+          code - not a restatement of the shared default under every pick. */}
+      {(value === "computer" || value === "state") && (
+        <p className="text-muted-foreground text-xs leading-relaxed">
+          {value === "computer" ? t("computerHint") : t("storedHint")}
+        </p>
+      )}
       {value === "computer" && computer ? (
         <ProjectFolderChoice
           value={computer.target}
@@ -147,14 +147,30 @@ export function ProjectSandboxSummary({ project }: { project: Project }) {
   const Icon = stored ? Folder : Server;
   return (
     <Card data-tour="project-workspace">
-      <CardHeader>
-        <CardTitle>{t("sharedWorkspace")}</CardTitle>
-        <CardDescription>{t("sharedHint")}</CardDescription>
+      {/* The change is the card's own action, in its header, rather than a
+          lone button under an explanation. What the workspace is sits behind
+          the ⓘ. */}
+      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
+        <div className="flex min-w-0 items-center gap-1">
+          <CardTitle className="truncate">{t("sharedWorkspace")}</CardTitle>
+          <ContextHelp>{t("sharedHint")}</ContextHelp>
+        </div>
+        {project.can_edit && !moving && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={() => setChanging(!changing)}
+            aria-expanded={changing}
+          >
+            {t("change")}
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-start gap-3">
           <span className="bg-muted text-muted-foreground grid h-10 w-10 shrink-0 place-items-center rounded-xl">
-            <Icon className="h-5 w-5" strokeWidth={1.6} aria-hidden />
+            <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
           </span>
           <div className="min-w-0 space-y-1">
             <p className="truncate text-sm font-medium">
@@ -168,9 +184,8 @@ export function ProjectSandboxSummary({ project }: { project: Project }) {
             )}
           </div>
         </div>
-        <ProjectSandboxExplanation />
         {moving && transfer && (
-          <div role="status" className="bg-muted/60 space-y-1 rounded-xl p-3 text-sm">
+          <div role="status" className="space-y-1 text-sm">
             <p className="font-medium">{t("moving", { name: transfer.target_name })}</p>
             <p className="text-muted-foreground text-xs">
               {t("progress", { copied: transfer.copied_files, total: transfer.total_files })}
@@ -188,19 +203,8 @@ export function ProjectSandboxSummary({ project }: { project: Project }) {
             {t("moved")}
           </p>
         )}
-        {project.can_edit && !moving && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setChanging(!changing);
-            }}
-            aria-expanded={changing}
-          >
-            {t("change")}
-          </Button>
-        )}
         {changing && !moving && (
+          // What a move copies and pauses is said once, in the confirmation.
           <div className="space-y-3 border-t pt-4">
             <ProjectSandboxChoice
               value={target}
@@ -209,8 +213,7 @@ export function ProjectSandboxSummary({ project }: { project: Project }) {
               allowAutomatic={false}
             />
             {target !== "computer" && (
-              <>
-                <p className="text-muted-foreground text-xs leading-relaxed">{t("transferHint")}</p>
+              <div className="flex justify-end">
                 <Button
                   variant="outline"
                   disabled={
@@ -222,7 +225,7 @@ export function ProjectSandboxSummary({ project }: { project: Project }) {
                 >
                   {t("move")}
                 </Button>
-              </>
+              </div>
             )}
           </div>
         )}
@@ -256,7 +259,7 @@ export function ProjectSandboxExplanation() {
       <summary className="hover:text-foreground cursor-pointer py-1 font-medium">
         {t("howItWorks")}
       </summary>
-      <dl className="bg-muted/40 mt-2 grid gap-3 rounded-xl p-3">
+      <dl className="mt-2 grid gap-3">
         {(["location", "sharing", "execution"] as const).map((topic) => (
           <div key={topic}>
             <dt className="text-foreground font-medium">{t(`${topic}Title`)}</dt>

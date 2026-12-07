@@ -338,6 +338,9 @@ def _modalities(row: dict[str, Any], path: str | None) -> tuple[str, ...]:
     return tuple(entry for entry in node if isinstance(entry, str) and entry)
 
 
+_HEADER_SAFE_KEY = re.compile(r"[!-~]+")
+"""A key a header can carry as it is: printable ASCII, with no whitespace."""
+
 _listing_client: httpx.AsyncClient | None = None
 _listing_loop: asyncio.AbstractEventLoop | None = None
 
@@ -391,6 +394,11 @@ async def _fetch(
     if spec.auth_header is not None:
         if api_key is None:
             raise ValueError("This provider's listing needs a key")
+        if not _HEADER_SAFE_KEY.fullmatch(api_key):
+            # Refused before the request, without repeating it: the HTTP library's
+            # own refusal quotes the whole header value, key and all, and
+            # `models_for` logs that traceback when a listing fails.
+            raise ValueError("The stored key holds characters an HTTP header cannot carry")
         headers[spec.auth_header] = spec.auth_template.format(key=api_key)
     if custom:
         # Enforce the limit on uncompressed wire bytes too: an arbitrary gateway
@@ -442,6 +450,7 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "inception": True,
     "cline": True,
     "martllm": True,
+    "requesty": True,
     "chutes": True,
     "synthetic": True,
     "cliproxyapi": True,
@@ -490,7 +499,7 @@ async def _decision_models_for(
             refresh=refresh,
         )
     except httpx.HTTPError, ValueError:
-        logger.warning("The native decision model catalog could not be reached")
+        logger.warning("The native decision model catalog could not be reached", exc_info=True)
         return _fallback([] if base_url is not None else curated)
     return models, "live"
 
@@ -535,7 +544,9 @@ async def models_for(
         try:
             models = await CopilotAccountClient().models(api_key)
         except BadRequestError, httpx.HTTPError, httpx2.HTTPError:
-            logger.warning("Could not list this Copilot account's supported chat models")
+            logger.warning(
+                "Could not list this Copilot account's supported chat models", exc_info=True
+            )
             return [], "unlisted"
         return [
             CatalogModel(id=model.id, name=model.name or model.id, surfaces=("chat",))
@@ -591,10 +602,14 @@ async def models_for(
         # What is said has to match what is answered: for a provider with no
         # curated entry there is no list to fall back to, and a log line during
         # an outage claiming there was is the opposite account of the response.
+        # The exception goes with it, because the fallback hides the failure
+        # from the picker: an endpoint certificate this deployment does not
+        # trust, a refused key or a wrong path can be read nowhere else.
         logger.warning(
             "Could not list models for %s; %s",
             provider,
             "using the curated list" if curated else "and there is no curated list to fall back to",
+            exc_info=True,
         )
         return _fallback(curated)
 
@@ -629,7 +644,9 @@ async def embedding_models_at(base_url: str) -> tuple[CatalogModel, ...] | None:
         # catalog - the endpoint's problem, and an unanswered question. Anything
         # else is a defect here and propagates: read as "unconfirmed" it would
         # let the validation this answer feeds wave every model through.
-        logger.warning("Could not list the embedding models of a custom OpenRouter endpoint")
+        logger.warning(
+            "Could not list the embedding models of a custom OpenRouter endpoint", exc_info=True
+        )
         return None
     return tuple(models)
 

@@ -7,7 +7,8 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import Link from "next/link";
 import { ROUTES } from "@/lib/constants";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useMoney } from "@/components/providers/currency-provider";
 
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui";
 import type { DelegateRef } from "@/lib/delegations";
@@ -67,6 +68,8 @@ export function DelegationSheet({
   const chat = useTranslations("chat");
   const t = useTranslations("chat.delegation");
   const costsVisible = useChatCostsVisible();
+  const money = useMoney();
+  const locale = useLocale();
   const tTools = useTranslations("chat.tools");
   // Live task frames can be replaced by saved tool calls while the sheet is
   // open. Their keys differ; keep the sheet usable when that transition lands.
@@ -108,7 +111,7 @@ export function DelegationSheet({
             </SheetTitle>
             <p className="text-muted-foreground text-xs">
               {t(STATUS_KEY[item.status])}
-              {costsVisible && item.costUsd != null && <> · ${item.costUsd.toFixed(4)}</>}
+              {costsVisible && item.costUsd != null && <> · {money.cost(item.costUsd, locale)}</>}
               {item.steps && item.steps.length > 0 && (
                 <> · {t("actionCount", { count: item.steps.length })}</>
               )}

@@ -960,7 +960,6 @@ describe("what the page does with the frames it is sent", () => {
 
     expect(screen.queryByText("Checking policy.")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Working/ }));
-    await userEvent.click(screen.getByText("Thought about it"));
     expect(screen.getByText("Checking policy.")).toBeVisible();
   });
 

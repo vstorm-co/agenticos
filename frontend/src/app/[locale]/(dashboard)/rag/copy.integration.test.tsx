@@ -289,11 +289,17 @@ describe("what a collection's own page says", () => {
 
 describe("what the list of collections says", () => {
   it("takes a card's scope word from the catalog", async () => {
+    // Only a deployment-wide collection names its scope on the card: the
+    // audience chip already says personal or organization.
+    const served = vi.mocked(apiClient.get).getMockImplementation();
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path === "/kb" ? { items: [{ ...COLLECTION, scope: "app" }], total: 1 } : served?.(path),
+    );
     await act(async () => {
       render(<KBPage />, { wrapper });
     });
 
-    expect(await screen.findByText(`${MARK}Organization`)).toBeVisible();
+    expect(await screen.findByText(`${MARK}App-wide`)).toBeVisible();
   });
 
   it("draws the card's own class list rather than reading one out of the catalog", async () => {

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import {
+  LOGOUT_DEADLINE_MS,
   SIGN_IN_TIMEOUT_MS,
   readSession,
   useAdoptSession,
@@ -184,23 +185,26 @@ describe("checking the session without a network (#2097)", () => {
     device.keepsCopy = false;
   });
 
-  it("keeps the app signed in as it was, and checks again when the network returns", async () => {
-    device.keepsCopy = true;
-    useAuthStore.setState({ user: user(), isAuthenticated: true, isLoading: true });
-    vi.mocked(apiClient.get).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  it.each([new TypeError("Failed to fetch"), new DOMException(undefined, "TimeoutError")])(
+    "keeps the app signed in after %s and checks again when the network returns",
+    async (failure) => {
+      device.keepsCopy = true;
+      useAuthStore.setState({ user: user(), isAuthenticated: true, isLoading: true });
+      vi.mocked(apiClient.get).mockRejectedValueOnce(failure);
 
-    renderHook(() => useAuth(), { wrapper });
+      renderHook(() => useAuth(), { wrapper });
 
-    await waitFor(() => expect(useAuthStore.getState().isLoading).toBe(false));
-    expect(useAuthStore.getState().isAuthenticated).toBe(true);
-    expect(useAuthStore.getState().user?.id).toBe("u-1");
+      await waitFor(() => expect(useAuthStore.getState().isLoading).toBe(false));
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+      expect(useAuthStore.getState().user?.id).toBe("u-1");
 
-    vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError(401, "Token expired"));
-    act(() => {
-      window.dispatchEvent(new Event("online"));
-    });
-    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(false));
-  });
+      vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError(401, "Token expired"));
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(false));
+    },
+  );
 
   it.each([429, 500, 502, 503])(
     "keeps the desktop account after a %i and restores it on focus",
@@ -527,7 +531,7 @@ describe("signing in", () => {
   });
 
   it.each([null, "/invitations/pending?flow=0123456789abcdef0123456789abcdef"])(
-    "starts a new directory account in onboarding, preserving staged flow %s",
+    "starts a new directory account in onboarding, or first in the invitation %s",
     async (returnTo) => {
       vi.mocked(apiClient.post).mockResolvedValue({
         user: user(),
@@ -540,7 +544,7 @@ describe("signing in", () => {
       });
       expect(push).toHaveBeenLastCalledWith(
         returnTo
-          ? "/onboarding?welcome=1&entry=account&flow=0123456789abcdef0123456789abcdef"
+          ? "/invitations/pending?flow=0123456789abcdef0123456789abcdef"
           : "/onboarding?welcome=1&entry=account",
       );
     },
@@ -646,7 +650,9 @@ describe("signing out", () => {
       await result.current.logout();
     });
 
-    expect(apiClient.post).toHaveBeenCalledWith("/auth/logout");
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/logout", undefined, {
+      signal: expect.any(AbortSignal),
+    });
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(toast.success).toHaveBeenCalledWith("Logged out");
     expect(push).toHaveBeenCalledWith(ROUTES.LOGIN);
@@ -690,6 +696,31 @@ describe("signing out", () => {
       expect(push).toHaveBeenCalledWith(ROUTES.LOGIN);
     },
   );
+
+  it("clears the cookies itself when the server does not answer before the deadline", async () => {
+    // A request holding the session lock that the server never answered - a
+    // stalled two-step setup - left Sign out doing nothing at all.
+    vi.mocked(apiClient.post).mockRejectedValue(new SessionChangedError());
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));
+    const expired = AbortSignal.abort(new DOMException("Timed out", "TimeoutError"));
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(expired);
+    const direct = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    expect(timeout).toHaveBeenCalledWith(LOGOUT_DEADLINE_MS);
+    expect(direct).toHaveBeenCalledWith(
+      "/api/auth/logout",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(push).toHaveBeenCalledWith(ROUTES.LOGIN);
+    timeout.mockRestore();
+    direct.mockRestore();
+  });
 
   it("checks the session again on the next mount", async () => {
     // The once-per-session guard has to be released, or signing in as somebody
@@ -1033,7 +1064,9 @@ it.each([new SessionChangedError(), new TypeError("offline"), new ApiError(401, 
     act(() => {
       leaving = result.current.logout();
     });
-    expect(apiClient.post).toHaveBeenCalledWith("/auth/logout");
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/logout", undefined, {
+      signal: expect.any(AbortSignal),
+    });
     act(() => {
       useAuthStore.getState().setSessionOwnerId("u-2");
       useAuthStore.getState().setUser(user({ id: "u-2", email: "second@example.com" }));

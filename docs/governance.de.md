@@ -1,5 +1,5 @@
 ---
-source_sha: "3e0345777843"
+source_sha: "e4f617d3e6e4"
 ---
 
 # Governance { #governance }
@@ -1376,7 +1376,7 @@ und außerhalb davon nicht, schickt Menschen in die Datenbank.
 
 | Frage | Antwort |
 | --- | --- |
-| `GET /runs/export` | Die Run-Historie, dieselben Filter wie `GET /runs` und dieselbe Voreinstellung nur oberste Ebene. `runs:view` |
+| `GET /runs/export` | Die Run-Historie, dieselben Filter wie `GET /runs` (auch `partial`) und dieselbe Voreinstellung nur oberste Ebene. `runs:view` |
 | `GET /approvals/export` | Der Freigabe-Datensatz, dieselben Filter wie `GET /approvals`. `approvals:decide` |
 | `GET /spend/export` | Die Ausgaben-Aufschlüsselung je Agent, dasselbe Fenster wie `GET /spend`. `runs:view` |
 | `GET /audit/export` | Die Audit-Spur über ein Fenster, CSV oder JSONL (`?fmt=`). `audit:read` |
@@ -1427,6 +1427,7 @@ sechs Fragen, die die Listen-Routen nicht beantworten müssen:
   Tabellensumme überlebt. Ein Run, dessen einziges Modell unbepreist war,
   exportiert seine echten `cost_usd` von `0` neben `cost_is_partial=true` — nie
   eine nackte `0`, die ein Leser für kostenlos hält.
+- **Teilantworten.** Die Run-Filter nehmen `partial`, bei `GET /runs` wie bei `GET /runs/export`. `partial=true` fügt abgeschlossene Runs hinzu, deren Antwort nur teilweise ist — oder liefert ohne `status` nur diese. `partial=false` lässt sie weg. Der Export hat eine Spalte `partial_reason`, die letzte, leer bei einem Run mit vollständiger Antwort.
 - **Delegierte Runs.** Der Run-Export nimmt voreingestellt nur Zeilen der obersten
   Ebene, genau wie die Liste, sodass die Summe von `cost_usd` die Rechnung ergibt
   und nicht das Doppelte. Die Haltung steht in der Datei und nicht nur hier: Jede
@@ -1476,15 +1477,43 @@ wird nie fertig. Ein Budget rechnet dafür nur ab. `max_steps` deckelt, wie viel
 Modellanfragen ein Run stellen darf, und ist das, was sie tatsächlich stoppt.
 
 Der Schleifenwächter stoppt die meisten Schleifen früher und sagt, warum. Jeder
-Agent hat ihn, standardmäßig eingeschaltet. Ruft ein Run ein Tool viermal in
-Folge mit denselben Argumenten auf oder durchläuft er einen Zyklus aus zwei oder
-drei Aufrufen dreimal, wird dem Modell gesagt, dass es in einer Schleife steckt
-und anders vorgehen soll. Laufen die Aufrufe nach dieser Warnung wieder in eine
-Schleife, endet der Run als `loop_stopped`, mit einer Begründung, die die Tools
-nennt - nie ihre Argumente. Aufrufe mit anderen Argumenten sind nie eine
-Schleife, und nur die Aufrufe des Runs selbst zählen. Der Builder setzt beide
-Schwellen oder schaltet den Wächter aus, neben `max_steps` (`loop_guard` im
-Spec).
+Agent hat ihn, standardmäßig eingeschaltet. Er achtet auf drei Muster:
+
+- ein Aufruf, dasselbe Tool mit denselben Argumenten, liefert `repeats`-mal
+  (standardmäßig 4) dasselbe Ergebnis, ohne Fortschritt dazwischen;
+- derselbe Aufruf wird 3 x `repeats`-mal gemacht, auch wenn sich seine Ergebnisse ändern;
+- zwei Aufrufe wechseln sich `cycles`-mal ab (standardmäßig 3).
+
+Passt ein Run auf eines davon, wird dem Modell gesagt, dass es in einer Schleife
+steckt und anders vorgehen soll. Die Warnung bleibt im Verlauf des Runs und wird
+einmal gesendet. Laufen die Aufrufe danach wieder in eine Schleife, endet der Run
+als `loop_stopped`, mit einer Begründung, die die Tools nennt - nie ihre
+Argumente. Aufrufe mit anderen Argumenten sind nie eine Schleife, und nur die
+Aufrufe des Runs selbst zählen. Der Builder setzt beide Schwellen oder schaltet
+den Wächter aus, neben `max_steps` (`loop_guard` im Spec). Ein optionaler
+Schalter, `within_response`, fängt auch eine Schleife innerhalb einer einzigen
+Antwort: derselbe Aufruf vielfach auf einmal oder eine wiederholte Passage.
+
+**Limits gelten über eine Genehmigung hinweg.** Ein Run, der auf eine Genehmigung
+geparkt und danach fortgesetzt wird, behält seine verbrauchten Schritte, seine
+Tool-Budgets, seinen Schleifenzustand und seine Verifikationsversuche; das Warten
+auf eine Person gibt die Limits also nicht zurück. Ein fortgesetzter Run zählt
+auf `max_steps`. Ein Run, der auf seinem letzten erlaubten Schritt parkt, bekommt
+eine letzte Antwort ohne Tools.
+
+Dazu gehört die Capability [Run-Limits](reference/capabilities.md#run-limits).
+Lässt das Schritt- oder Tool-Aufruf-Limit noch Platz für eine weitere Anfrage,
+ist diese die letzte: Tools sind aus, und das Modell antwortet mit dem, was es
+hat. Der Run wird abgeschlossen und als Teilantwort erfasst (`request_limit` oder
+`tool_calls_limit`; siehe [Run-Status](concepts.md#run)). Die Capability sagt dem
+Modell auch, wie viele Schritte übrig sind, und begrenzt die Aufrufe eines Tools
+oder aller Tools zusammen pro Run.
+
+**Eine abgebrochene Modellanfrage wird ohne Preis gebucht.** Wird eine Anfrage
+mitten im Lauf abgebrochen, hat der Anbieter womöglich berechnet, was er bis dahin
+erzeugt hatte, und nichts sagt, wie viel. Sie wird ohne Preis erfasst, die Kosten
+des Runs lesen sich also als Untergrenze, und dieses Geld zählt nicht gegen ein
+Ausgabenlimit. Ein Anbieterfehler bucht nichts.
 
 ### Run-Reviewer { #run-reviewers }
 
@@ -1836,6 +1865,8 @@ Die Auswahl wird auf dem Server gespeichert. **Chat controls → Preferences →
 
 Die Freigabe-Warteschlange gehört der Organisation, aber manche Aufrufe zitieren, was die Person ihres Runs liest - den Fakt, den `share_memory` teilen würde. Dieses Zitat sieht nur, wer den Run sehen darf: die Person, für die er lief, oder ein Mitglied, das jeden Run liest und den Agent sehen darf. Alle anderen sehen das Tool, den Leserkreis und einen Hinweis, dass der Inhalt verborgen ist. Einen Aufruf, der jedes Mal fragt, gibt nur frei, wer lesen kann, was er zitiert: Alle anderen können ihn ablehnen, und ihre Freigabe wird abgewiesen.
 
+Bittet ein Delegat um ein Tool mit Freigabepflicht, nennt die Chat-Karte ihn („Asked by …“), wie der Tab Approvals und die Run-Seite. Ein veröffentlichter Delegat verlinkt auf seinen Agenten, wenn die Person Agenten ansehen darf; ein Inline-Spezialist wird als solcher gekennzeichnet.
+
 Ein Plattform-Aufruf, der jedes Mal fragt - eine Verbesserung annehmen, einen Agent veröffentlichen, ein Mitglied einladen -, läuft mit den Plattform-Rechten der Person, für die sein Run handelt. Deshalb gibt ihn nur diese Person frei, angemeldet als sie selbst: kein anderes Mitglied mit `approvals:decide`, kein API-Schlüssel, auch nicht ihr eigener, und kein Administrator per Impersonierung. Wer `approvals:decide` hat, kann ihn weiterhin ablehnen. Die Person braucht dafür keine Berechtigung außer dieser Person zu sein, also gibt ein Builder oder ein Member die Karte des Architect im eigenen Chat frei und setzt den Run dort fort. Nur sie kann einen Run nach einem freigegebenen Plattform-Aufruf fortsetzen.
 
 Die Karte eines solchen Aufrufs sagt mit Namen, was er tut, gelesen als die Person des Runs, wenn er parkt: der Agent, der Versuch und sein Urteil, der Skill-Fork oder die Agenten, die eine Skill-Änderung verschiebt, das Dataset, auf dem ein Eval läuft, und der genannte Preis. Übernommen wird nur der Versuch, den die Karte nennt. Die rohen Argumente bleiben unter Details, und ein Aufruf, dessen Datensätze die Person nicht lesen kann, zeigt nur diese.
@@ -2093,10 +2124,12 @@ Anfrage, die niemand rechtzeitig entscheidet, läuft ab, und ein abgebrochener R
 bricht seine Anfragen ab.
 
 Ein Schritt, der Freigebende oder [Genehmigungsgruppen](#approval-groups) nennt,
-benachrichtigt diese Freigebenden und die Gruppenmitglieder mit
-`approvals:decide`. Ein Schritt, der keines von beiden nennt, benachrichtigt alle
-mit `approvals:decide`. Die Benachrichtigung kommt an der Glocke, und die Anfrage
-steht oben im Inbox aller, die sie entscheiden dürfen.
+benachrichtigt diese Personen und Gruppenmitglieder mit `approvals:decide`.
+Sind beide Listen leer, erhält das aktive Mitglied, das den Run gestartet hat,
+die Anfrage. Bei einem unbeaufsichtigten Run erhält sie der aktive
+Workflow-Eigentümer. Ist niemand von beiden verfügbar, geht sie an Mitglieder
+mit `approvals:decide`. Wer entscheiden darf, sieht die Benachrichtigung und
+die Anfrage im Inbox.
 
 Ein Schritt mit `editable` zeigt der freigebenden Person auch einen Vorschlag,
 etwa eine vorbereitete Antwort, den sie vor der Freigabe ändern darf. Der
@@ -2350,9 +2383,9 @@ Das Publikum wird also nach der Berechtigung aufgeteilt, statt darauf beschnitte
 
 | Empfänger hält | Bekommt |
 | --- | --- |
-| `approvals:decide` | die Anfrage, mit dem Link zur Queue |
-| nichts, ist aber die Person des Runs, und unter den Aufrufen ist ihr eigener Plattform-Aufruf, der jedes Mal fragt | die Anfrage, mit einem Link zur Unterhaltung, in der danach gefragt wurde, oder zu ihrem Posteingang für einen Run ohne Unterhaltung, solange dieser Aufruf wartet |
-| irgendetwas Geringeres | die _Tatsache_: Der Run ist angehalten, nicht gescheitert, antworten muss jemand, der über Freigaben entscheiden darf, und von ihnen wird nichts verlangt |
+| `approvals:decide` | die Anfrage, mit dem Link zur Queue, wessen Run es ist, und für bis zu drei Aufrufe, was jeder tut, mit Auszügen seiner Argumente ([was zitiert wird](data-protection.md#outside-the-database)) |
+| nichts, ist aber die Person des Runs, und unter den Aufrufen ist ihr eigener Plattform-Aufruf, der jedes Mal fragt | die Anfrage, mit denselben Angaben und einem Link zur Unterhaltung, in der danach gefragt wurde, oder zu ihrem Posteingang für einen Run ohne Unterhaltung, solange dieser Aufruf wartet |
+| irgendetwas Geringeres | die _Tatsache_: Der Run ist angehalten, nicht gescheitert, antworten muss jemand, der über Freigaben entscheiden darf, und von ihnen wird nichts verlangt. Sie nennt, was jeder Aufruf tut, sein Werkzeug und sein Konto, nie seine Argumente oder wessen Run es ist |
 
 Zu beschneiden würde stattdessen die eine Person, die definitiv auf den Run
 wartet — die Person, die ihn gestartet hat —, nichts darüber hören lassen, warum
@@ -2492,6 +2525,24 @@ landen zu lassen.
 
 `audit:read` gatet das Lesen. Die Umgehung eines App-Admins ist genau das, wozu
 die Spur existiert, um sie zur Verantwortung zu ziehen.
+
+**Was mit einem Konto geschieht, wird beim Konto festgehalten.** Diese Einträge
+tragen keine Organisation und landen in der Kette des ganzen Deployments:
+- eine Anmeldung, mit der Art und der Adresse, von der sie kam;
+- das Abmelden einer oder aller Sitzungen und ein erneut verwendetes Refresh-Token;
+- das Ändern oder Zurücksetzen des Passworts und das Bestätigen der E-Mail-Adresse;
+- eine Adressänderung, angefordert, abgebrochen und durchgeführt;
+- ein angezeigter Kopplungscode und ein gekoppeltes Gerät;
+- das Widerrufen von allem, was im Namen der Person handelt;
+- ein verknüpftes oder getrenntes Chat-Konto und eine hinzugefügte, geänderte oder entfernte persönliche MCP-Verbindung.
+
+Die Person liest ihre eigenen unter Einstellungen → Konto
+(`GET /users/me/security-activity`), mit der Adresse jeder Anmeldung. Die Owner
+einer Organisation lesen die ihrer aktuellen Mitglieder auf der Mitgliederseite
+(`GET /audit/member-accounts`). `org:delete` gatet das, weil keine andere Rolle es
+hält. Ein Owner sieht die Aktion, wann und wie, ab dem Beitritt des Mitglieds, nie die Details eines Eintrags oder
+die Adresse einer Anmeldung. Eine fehlgeschlagene Anmeldung wird nicht festgehalten:
+Darauf antwortet das Ratenlimit.
 
 Die Spur hält auch sich selbst ehrlich. Jeder Eintrag reiht sich in eine
 Hash-Kette je Organisation ein — er trägt einen Hash über seinen eigenen Inhalt,

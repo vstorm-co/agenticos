@@ -57,7 +57,7 @@ other supported notification channels, subject to each recipient's preferences
 and private-channel consent. The [awaited-reply step](https://vstorm-co.github.io/agenticos/reference/workflow-nodes/#flow-await-reply)
 keeps matching, pause/correction, cancellation and deadline semantics.
 
-Run history fills the available page area by default, without an expansion control. The catalog fills the available page area and offers its own Full screen control. Pagination appears only when there is another page. File import has a labelled upload area that accepts a file picker or a dropped JSON file.
+Run history fills the available page area by default, without an expansion control. The catalog fills the available page area. Pagination appears only when there is another page. File import has a labelled upload area that accepts a file picker or a dropped JSON file.
 
 Run history keeps pagination at the bottom of its panel. A run detail uses a compact summary, a canvas that fills the workspace and one side panel with Steps, Output and available files. Click a step to inspect its recorded data. File and pasted-JSON imports have separate tabs; pasted JSON has a code field and a format action that reports invalid JSON without discarding it.
 
@@ -69,15 +69,17 @@ The tab can restore a transfer after a page refresh for the same signed-in perso
 
 ### Finding, naming and retiring a workflow { #finding-naming-and-retiring-a-workflow }
 
-Each card says what starts the workflow and how many steps it has, whether it is live
-or a draft, and how its last run went and when - its edit date until it has run.
+Each card says what starts the workflow and how many steps it has, and how its last run
+went and when - its edit date until it has run. The ring round its icon is green when it
+is live, amber for a draft and dashed when it is archived; the status filter shows the
+same colours.
 
 Above the cards, a search finds a workflow by its name, description or tags, a tag
 filter narrows the list to one tag, and the order is the last edit, the name or the
 newest first. All of it is kept in the address, so a reload or a shared link shows
 the same list.
 
-**More → Settings** contains the workflow's name, description, tags and runtime settings, saved automatically. The step editor fills the available window: Input on the left, Parameters and Settings in the middle, Output on the right. Triggers use two panes because they have no incoming data. Each pane scrolls independently on larger screens; phones use one scrolling column. Recorded executions show the parameters read-only beside their data. Record values are fields named after table columns. Notes offer Open note, size presets and resize handles.
+**More → Settings** contains the workflow's name, description, tags and runtime settings, saved automatically. The step editor fills the available window: Input on the left, Parameters and Settings in the middle, Output on the right. Triggers use two panes because they have no incoming data. Each pane scrolls independently on larger screens; phones use one scrolling column. Recorded executions show the parameters read-only beside their data. Record values are fields named after table columns. Notes offer size presets and resize handles, and a long note scrolls inside its card.
 
 The app picker includes catalog MCP servers before they are connected; its generic Call an MCP tool entry is hidden, and those nobody has connected wait under **more apps to connect** at the end of their section. Connect a service in place, then choose one of its discovered tools. The connection's allowlist remains enforced.
 
@@ -118,9 +120,22 @@ After **Test draft**, the canvas shows the run's status and completed-step count
 
 The editor keeps **Runs**, **Test draft** and **Publish** visible. **More** contains **Versions** and the edit/view switch. **Canvas options** holds the minimap, connection style and shortcuts. A step with no incoming connection leaves more room for parameters by omitting the empty Input pane; **Expected output fields** expands the output schema. **Review setup before testing** opens the unfinished setup.
 
-The **canvas** is where a workflow's steps and connections appear, and it has the
-editor's whole width below the header. A **node** is one step; an **edge** is a
+The **canvas** is where a workflow's steps and connections appear, below the
+header. A **node** is one step; an **edge** is a
 connection that sets the order: the step it points to runs after the one it leaves.
+
+On a wide screen a **summary** sits to the right of the canvas while no step is
+selected: the workflow's name and description, a checklist of what stands between
+the draft and a publish, and its details - whether it is a draft or live, what
+starts it, how many steps it has, when it last ran (a test run counts) and how many
+runs it has had. Selecting a step gives the canvas that room back for the step's
+settings. The panel folds to a narrow rail with its button and stays folded in that
+browser. Below 1280 px wide it is not shown.
+
+The canvas opens at a size its cards can be read at. A flow too long to fit at
+that size opens on its start - the trigger and the steps after it that fit - and
+the rest is a pan away; **Fit to view** frames all of it. On a phone the first look
+shows the whole flow and a pinch reads it.
 
 Each node is a card with the step's icon, its name and one line under it: what it
 is set up to do - a condition, a URL, the number of mapped fields - after the
@@ -131,7 +146,7 @@ publish carries a setup mark (red after testing or publishing): hovering lists t
 opens the step.
 
 A trackpad or a mouse wheel moves the canvas, and a
-pinch - or Ctrl or Cmd with the wheel - zooms it; its controls sit in the corner.
+pinch - or Ctrl or Cmd with the wheel - zooms it. The bar at the bottom centre shows the zoom, whose menu zooms in, out, to 100% or to fit; beside it are the hand tool, with which a drag moves the canvas instead of selecting steps, the select tool, **Fit to view** and **Tidy up**.
 
 Steps are chosen in the **step picker**. It lists sections - **Start**, **AI**,
 **Flow**, **Data**, **Apps and the web** - with the groups under each. A group such
@@ -213,61 +228,75 @@ from its corners; selected, its palette button rolls out swatches to tint it - g
 yellow, green, blue, purple or red - so a warning reads apart from a to-do. A note is kept in the graph, so versions, restores and copies of the
 workflow keep it, but nothing runs or checks it. Selecting a connection offers a **+**
 that puts the next step picked into its middle, wired on both sides where the ports fit.
-The toolbar's **Tidy up** lines the steps in view up left to right as one undoable edit,
-the map button shows a minimap, the palette button switches the steps between colour and Simple (see [How a step is drawn](#how-a-step-is-drawn)), and the keyboard button - or **?** - lists every
-shortcut; **Tab** opens the step picker. None of them fires while you type in a field.
+**Tidy up** on the bottom bar lines the steps in view up left to right as one undoable edit.
+**Canvas options**, beside **Add step**, shows a minimap, switches the steps between colour and Simple (see [How a step is drawn](#how-a-step-is-drawn)) and lists every
+shortcut, as **?** does; **Tab** opens the step picker. None of them fires while you type in a field.
 
 ### How a step is drawn { #how-a-step-is-drawn }
 
-A card says what sort of step it is before it says what it does. Above the name a
-small label reads **Family · Kind** - **AI · Classify**, **Data · Save a record** -
-and the icon sits on a tile drawn in the step's family, the same sections the step
-picker uses:
+Every step is the same shape: one card with a header strip over the step's rows. The
+header says what sort of step it is before the rows say what it does - **Family · Kind**
+in small capitals, as in **AI · CLASSIFY** or **DATA · SAVE A RECORD** - and the header is
+tinted in the step's family, the card bordered in the same colour, by the same sections
+the step picker uses. Each output of a step with several, such as an If's **True** and
+**False**, is a row of its own at the bottom of the card, with its handle on the edge:
 
-| Family | Its tile |
+| Family | Its header |
 |---|---|
-| **Start** | In the ink colour - dark in the light theme, light in the dark one - and round, on a card whose left end is rounded to match |
-| **AI** | Solid violet |
+| **Start** | A lightning bolt, in the ink colour - dark in the light theme, light in the dark one |
+| **AI** | Sparkles, in violet |
 | **Flow** | Grey |
-| **Data** | Teal |
-| **Apps** | White with a blue outline, so a brand's mark sits on it unchanged |
+| **Data** | Braces, in teal |
+| **Apps** | Blue |
 | **Error** | Red |
 
-The families differ in lightness and shape as well as colour, so they still tell
-apart for someone who is colour blind and on a canvas zoomed out too far to read.
-The minimap draws each step in its family's colour too. A card's border and ring are
-never a family's: they belong to the run (see below), a change, a selection or a
-step that is switched off.
+Each family has its own icon as well as its colour, so they still tell apart for
+someone who is colour blind.
+The minimap draws each step in its family's colour too. A card's ring is never a
+family's, and its border is the family's only until the run (see below), a change or
+switching the step off draws its own over it. A selected step is outlined, over whatever
+border it has.
+
+The step's own icon sits small and grey beside its name; an app keeps its brand mark
+and an agent shows its face. Pills at the end of the header say what is worth seeing at
+a glance: **Active** or **Paused** on a trigger that starts runs by itself, once a
+version is published; **N rules** on an If or a Filter with more than one rule; a
+loop's step count; and **Added**, **Removed** or **Changed** when you compare versions.
+
+A step whose one output leads nowhere yet ends with an **Add step** row, which opens
+the step picker and wires the step you pick after it. Connections run at right angles
+with rounded corners and end in an arrowhead; a branch's wire is told apart by its
+label.
 
 Under the name, the line starts with what the step works with - the agent, the
 model, the table - and goes on with what it is set to do, as in **gpt-4.1-mini · 3
 categories**.
 
-A step that can park the run carries a band across the top of its card, worded from
-its settings and never from a run:
+A step that can park the run has a row under its name, worded from its settings and
+never from a run:
 
-| Step | The band reads |
+| Step | The row reads |
 |---|---|
 | Approval | **Waits for a person** |
 | Wait | **Waits 2 days** (or hours, minutes, seconds), **Waits until a time** or **Waits a set time** when an earlier step supplies the time or the length, or **Waits for a call** - which wins when both a duration and a call are set |
-| Run a workflow | **Waits for the called workflow**; no band when **Wait for it to finish** is off |
-| MCP call | **Asks before writes** or **Asks before every call**, by its approval setting; no band when it never asks |
+| Run a workflow | **Waits for the called workflow**; no row when **Wait for it to finish** is off |
+| MCP call | **Asks before writes** or **Asks before every call**, by its approval setting; no row when it never asks |
 
-A step that asks a person shows the band in rose; a timer or a call shows it in
+A step that asks a person shows the row in rose; a timer or a call shows it in
 grey. The agent step has none: its approvals come from the agent's own spec, which
 the card cannot see.
 
 On a run's canvas a step waiting for a person is drawn in rose, with an hourglass in
 its pill, whichever way the steps are drawn.
 
-**Simple** draws every tile neutral and the minimap grey, the way the canvas looked
+**Simple** draws every header grey, with a grey icon and label, the card's border plain, and the minimap grey too, the way the canvas looked
 before steps had families. It keeps what does not depend on colour: the label in
-grey, the start's rounded end and a neutral band. Switch it with the palette button
-on the canvas toolbar or under **Settings → Profile → Appearance → Workflow steps**;
+grey and a neutral waiting row. Switch it under **Canvas options**
+on the canvas or under **Settings → Profile → Appearance → Workflow steps**;
 it is remembered per browser, like the theme.
 
 Drag the right edge, the bottom edge or the bottom-right corner of a selected step to
-resize it. A card is 200 to 560 px wide and up to 400 px tall, and never shorter than its
+resize it. A card is 300 px wide to start with, 240 to 560 px wide and up to 400 px tall, and never shorter than its
 own content needs. More width fits more of the name and the summary; more height lets the
 name wrap onto up to three lines and then the summary onto two, and the ports stay at the
 bottom of the card.
@@ -618,7 +647,7 @@ therefore slows other runs on that worker; keep it as wide as the work needs.
 
 ## Validation feedback { #validation-feedback }
 
-The editor checks the graph as you edit. Before testing, incomplete steps carry a neutral setup indicator and the canvas says **Finish setup**. Open the indicator to see the checklist and jump to a step. Testing or publishing reveals errors, and leaving an empty required field shows its message inline. Publishing remains blocked until every validation problem is resolved.
+The editor checks the graph as you edit. Before testing, incomplete steps carry a neutral setup indicator and the canvas says **Finish setup**. Open the indicator to see the checklist and jump to a step. The summary beside the canvas lists the same problems - muted until a test or a publish is tried, amber after - and clicking one opens its step. Testing or publishing reveals errors, and leaving an empty required field shows its message inline. Publishing remains blocked until every validation problem is resolved.
 
 A step's settings stay short. What the step needs, and whatever you already set, show
 at once; optional settings still at their defaults wait behind a button that counts
@@ -711,6 +740,10 @@ changes. **Show this version** goes back to the version alone.
 ## Workflow settings { #workflow-settings }
 
 **Settings** groups timing and error handling, run history and retention, and limits into expandable sections. Sections with non-default values start open. The runs page starts with history; **Live performance** expands statistics for published runs. Runs and Logs keep secondary controls under **Filters**. A refused run filter in a link opens its field and error automatically.
+
+Both the history across all workflows and the history for a single workflow
+show a short run ID. Select it to open the run. Use the copy button in a history
+row or in the run detail header to copy the full UUID.
 
 Retained inline results have shared ceilings: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB per run) and `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB across retained runs). Reservations count compact attempt results, including synthetic loop outputs, and possible run/webhook/error copies. They do not measure physical PostgreSQL storage or replace deployment-wide storage policy. Small terminal failure records can exceed a full allowance so the run can close. `WORKFLOW_INLINE_RESULT_LIMIT` cannot be bypassed by error routing; incurred fees survive and effects are not automatically retried. A handler may already have acted when its result is refused. Use file references or configure history retention to release reservations.
 
@@ -1263,12 +1296,15 @@ logic - enrich a lead, file a ticket - kept in one place. It declares its fields
 workflows published this way, starts it with the input it binds, checked against
 those fields first.
 
-The step waits for the called run and hands on its `output`, or
-goes on at once with **Wait for it to finish** off. The called run is linked to the
-calling run both ways - its page says **Called by** that run, and the step's line on
-the caller's page opens the run it started - and shows on the runs pages like any
-other. A run an error workflow started says which run's failure started it. A call back into a workflow
-already running in the chain, or more than five calls deep, is refused.
+The step waits for the called run and hands on its `output`, or continues at
+once with **Wait for it to finish** off. The step on the caller's page can open the
+run it started. In run history and run detail, **Called by** links back to the
+immediate caller by workflow name and short run ID. A run triggered by a failure
+links to the failed run. These links appear when you can open the source run.
+A retry links separately to the run it retries.
+
+A call back into a workflow already running in the chain, or more than five
+calls deep, is refused.
 
 Called workflows inherit the caller's remaining run budget and the earlier deadline.
 Their spend counts toward the caller's total; `own_cost` exposes the caller's direct

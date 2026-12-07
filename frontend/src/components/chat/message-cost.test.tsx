@@ -34,7 +34,7 @@ describe("MessageCost", () => {
     // a number that lies, which is the whole of #772.
     render(<MessageCost usage={usage({ cost_is_partial: true })} />);
 
-    expect(screen.getByText(/≥ \$0\.0421/)).toBeInTheDocument();
+    expect(screen.getByText(/≥ \$0\.04$/)).toBeInTheDocument();
   });
 
   it("says why in the tooltip, where there is room for a sentence", () => {
@@ -94,6 +94,13 @@ describe("RoundedCost", () => {
       "$0.0421 - a floor: some model in this turn had no price",
     );
   });
+});
+
+it("leaves out a partial cost of nothing, which says only that the price is unknown", () => {
+  const { container } = render(
+    <RoundedCost usage={usage({ cost_usd: "0", cost_is_partial: true })} />,
+  );
+  expect(container).toBeEmptyDOMElement();
 });
 
 describe("RoundedCost and the cache", () => {

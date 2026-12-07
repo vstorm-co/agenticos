@@ -1,12 +1,16 @@
 Subject: [[agent_name]] is held, waiting on an approval
 
-[[agent_name]] parked a tool call and cannot go on until somebody decides:
-[[tools]]. [[asked_by]]
+[[agent_name]] [[#wants_to]]wants to [[wants_to]] and is paused until somebody who may approve it decides.[[/wants_to]][[^wants_to]]parked a tool call and cannot go on until somebody decides.[[/wants_to]][[#asked_by]] [[asked_by]][[/asked_by]]
 
-The run is held, not failed. It resumes from where it stopped once the call is
-approved, and ends there if it is denied.
+Waiting on:[[#calls]]
+- [[action]] ([[tool]])[[#account]]
+  Account: [[account]][[/account]][[/calls]][[#calls_more]]
+- [[calls_more]][[/calls_more]][[^calls]] [[tools]][[/calls]]
 
-Somebody who may decide approvals in this organization has to answer it. Nothing
-is asked of you; this is so you know why the run went quiet.
+The run is held, not failed. It resumes from where it stopped once the call is approved, and ends there if it is denied.
 
-- The [[app_name]] Team
+Somebody who may decide approvals in this organization has to answer it. Nothing is asked of you; this is so you know why the run went quiet.
+
+--
+You received this because you get approval notices for this agent. Approval emails can be turned off in your [[app_name]] notification settings.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

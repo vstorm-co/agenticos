@@ -101,8 +101,9 @@ describe("vault inventory", () => {
     render(<VaultPage />);
     expect(state.hook).toHaveBeenCalledWith("organization", { enabled: false });
     expect(screen.queryByText("organization@example.test")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Connect account" }));
-    expect(screen.queryByRole("menuitem", { name: "Organization account" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Connect your account" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Connect organization account" })).toBeNull();
+    expect(screen.queryByRole("menuitem")).toBeNull();
   });
   it("respects organization management authority while retaining personal actions", () => {
     state.permissions.delete(Perm.mcpManage);
@@ -114,9 +115,10 @@ describe("vault inventory", () => {
   });
   it("connects in the selected owner scope and preserves the return route", async () => {
     render(<VaultPage />);
-    await userEvent.click(screen.getByRole("button", { name: "Connect account" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Your account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Connect your account" }));
     expect(state.connect).toHaveBeenCalledWith("personal", "/en/vault");
+    await userEvent.click(screen.getByRole("button", { name: "Connect organization account" }));
+    expect(state.connect).toHaveBeenCalledWith("organization", "/en/vault");
   });
   it("requires confirmation before disconnecting the selected account", async () => {
     render(<VaultPage />);

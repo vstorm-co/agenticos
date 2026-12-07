@@ -1,6 +1,5 @@
 "use client";
 
-import { ShieldOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -23,13 +22,10 @@ import type { ActingCredential } from "@/types/credentials";
 /** Each thing that acts as the person, with where it lives - what revoking would end. */
 export function ActingCredentialSummary({ items }: { items: ActingCredential[] }) {
   const t = useTranslations("actingCredentials");
-  if (items.length === 0) {
-    return <p className="text-muted-foreground text-sm">{t("none")}</p>;
-  }
   return (
-    <ul className="divide-border divide-y rounded-lg border text-sm">
+    <ul className="divide-border border-border divide-y border-y text-sm">
       {items.map((item) => (
-        <li key={`${item.kind}:${item.id}`} className="flex flex-wrap gap-x-2 px-3 py-2">
+        <li key={`${item.kind}:${item.id}`} className="flex flex-wrap gap-x-2 py-2">
           <span className="text-muted-foreground">{t(`kind.${item.kind}`)}</span>
           <span className="font-medium wrap-anywhere">{item.name}</span>
           {item.organization_name !== null && (
@@ -54,6 +50,8 @@ export function ActingCredentialsSection() {
   const credentials = useActingCredentials();
   const revoke = useRevokeActingCredentials();
   const items = credentials.data?.items ?? [];
+  // Nothing outlives a sign-out: the card would only say so, so it stays away.
+  if (!credentials.isError && !credentials.isLoading && items.length === 0) return null;
 
   const revokeAll = async () => {
     try {
@@ -70,11 +68,11 @@ export function ActingCredentialsSection() {
 
   return (
     <SectionCard
-      icon={ShieldOff}
+      framed
       title={t("title")}
       description={t("description")}
       action={
-        items.length > 0 ? (
+        items.length > 0 && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="sm" loading={revoke.isPending}>
@@ -95,7 +93,7 @@ export function ActingCredentialsSection() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        ) : undefined
+        )
       }
     >
       {credentials.isError ? (

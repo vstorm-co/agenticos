@@ -187,6 +187,8 @@ class DeploymentSettingsRead(BrandingRead):
     announcement_level: NoticeLevel = "info"
     max_organizations_per_user: int | None = None
     max_agents_per_organization: int | None = None
+    email_confirmation_required: bool = False
+    """Whether an account must confirm its address before it can sign in or use the API."""
     notify_impersonated_users: bool = False
     """Whether somebody is emailed when an administrator acts as them.
 
@@ -248,6 +250,7 @@ class DeploymentSettingsUpdate(BaseSchema):
     require_mfa: bool | None = None
     password_sign_in_enabled: bool | None = None
     signup_mode: SignupMode | None = None
+    email_confirmation_required: bool | None = None
     allowed_email_domains: list[str] | None = Field(default=None, max_length=MAX_ALLOWED_DOMAINS)
 
     announcement: str | None = Field(default=None, max_length=500)

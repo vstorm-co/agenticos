@@ -17,6 +17,20 @@ const TABS = [
 ];
 
 describe("PageTabs", () => {
+  it("uses section names in the compact menu and marks the current page", async () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PageTabs overflow="compact" tabs={TABS} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole("navigation")).toHaveClass("hidden", "md:flex");
+    await userEvent.click(screen.getByRole("button", { name: "Section: API" }));
+    const profile = screen.getByRole("menuitem", { name: "Profile" });
+    expect(profile).not.toHaveAccessibleDescription();
+    expect(profile).toHaveAttribute("href", "/settings/profile");
+    expect(screen.getByRole("menuitem", { name: "API" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("keeps every settings section in a visible strip when scrolling is selected", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>

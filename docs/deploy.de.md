@@ -1,5 +1,5 @@
 ---
-source_sha: "f2aed7ebed0e"
+source_sha: "bea7bc691289"
 ---
 
 # Auf einem Server deployen { #deploy-to-a-server }
@@ -590,6 +590,10 @@ oder `0` bei Docker Desktop, wo der eingebundene Socket der VM gehört. Ein expl
 `DOCKER_GID` in der Umgebung oder auf der `make`-Befehlszeile hat Vorrang. Sonst wird nichts in `.env` gebraucht: das Backend erreicht den Daemon
 über eine Sandbox-*Connection*, die jemand in der Konsole anlegt, und
 `http://sandboxd:8080` wird als die eigene dieses Deployments erkannt.
+
+Um aufwendige Builds von diesem Host fernzuhalten, betreiben Sie die Sandbox
+stattdessen oder zusätzlich auf einer eigenen Maschine:
+[Sandboxes auf einer eigenen Maschine betreiben](howto/remote-sandbox.md).
 
 !!! warning "Ein Profil, von dem Compose nichts weiß, ist ein Dienst, den Compose stoppt"
 

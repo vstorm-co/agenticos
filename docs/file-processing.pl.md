@@ -1,5 +1,5 @@
 ---
-source_sha: "6ad77eac1753"
+source_sha: "3b65cf29a85f"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -225,12 +225,23 @@ systemu plików. Na runtimie niosącym `lit` to założenie jest nieaktualne:
 starszych formatów (`sandbox.md`), więc plik obok jest drugą kopią zawartości na
 dysku, żeby oszczędzić jedno wywołanie narzędzia.
 
-Wszędzie indziej nadal jest zapisywany, a warunkiem nie jest rodzaj backendu:
+Domyślnie tekst jest zapisywany w pozostałych przypadkach. Automatyczne pomijanie zależy od środowiska uruchomieniowego:
 workspace typu `state` to pliki bez żadnego shella, sandbox Daytony i własny
 runtime wdrożenia niosą to, co niesie ich obraz, i żadne z nich nie ma `lit`.
 Warunkiem jest to, czy to wdrożenie *opisało* runtime modelowi — tym samym
 briefingiem, który run dokleja do swoich instrukcji. Jeśli powiedziano mu, że ma
 `lit`, pliku obok nie ma; w każdym innym przypadku tekst ląduje obok pliku.
+
+W kreatorze agenta otwórz **Narzędzia → Sandbox → Ustawienia**. W trybie
+**Kontener** lub **Komputer**, pod **Polecenia shella**, włącz **Pomijaj pliki z
+tekstem wyodrębnionym z dokumentów**, jeśli agent potrafi czytać oryginały
+własnymi narzędziami. W YAML ustaw `skip_document_text_companions: true`.
+Następnie opublikuj agenta.
+
+Opcja pomija nowe pliki tekstowe przy zapisywaniu i
+przywracaniu PDF-ów, dokumentów Worda, arkuszy i prezentacji, również w czatach
+projektowych korzystających z `PROJECT_DIR`. Istniejące pliki pozostają na
+miejscu. Załączniki pocztowe nadal otrzymują wyodrębniony tekst.
 
 Parsowanie i tak dzieje się po stronie serwera, bo *tekst* jest tym, co dostaje
 agent bez workspace'u, i tym, z czego pochodzi 20-linijkowy początek w
@@ -747,7 +758,7 @@ przez `app/services/embedding_resolution.py` w oparciu o katalog w
 | | |
 |---|---|
 | **Model i szerokość** | Zapisywane na bazie wiedzy przy tworzeniu (`embedding_model`, `embedding_dim`) i nigdy potem niezmieniane — `PgVectorStore` zapisuje `embedding vector(N)` raz, więc drugi model albo nie da się zapisać, albo jest po cichu porównywany z wektorami z innej przestrzeni. Nowa kolekcja wybiera jeden z modeli, które serwuje jej provider; nie ma wartości domyślnej wdrożenia. |
-| **Provider** | Który endpoint zgodny z OpenAI obsługuje ten model (`embedding_provider`). **Zmienialny**, inaczej niż model: ten sam model o tej samej szerokości produkuje wektory w tej samej przestrzeni niezależnie od tego, skąd jest serwowany, więc `PATCH /kb/{id}` przenosi kolekcję między providerami i zostawia wszystko, co już zaindeksowane, ważne. |
+| **Provider** | Który dostawca obsługuje ten model (`embedding_provider`). **Zmienialny**, inaczej niż model: ten sam model o tej samej szerokości produkuje wektory w tej samej przestrzeni niezależnie od tego, skąd jest serwowany, więc `PATCH /kb/{id}` przenosi kolekcję między providerami i zostawia wszystko, co już zaindeksowane, ważne. |
 | **Poświadczenie** | Klucz z vault wybrany na kolekcji (`embedding_secret_id`), czyli to, za co organizacja jest rozliczana i co musi być kluczem **dla tego providera**. Nie ma klucza embeddingowego na poziomie wdrożenia: nowa kolekcja osobista albo organizacyjna musi wskazać klucz, a kolekcja bez używalnego klucza odmawia indeksowania i wyszukiwania, dopóki go nie dostanie. Provider `ollama` jest **bezkluczowy** — to Ollama w sieci samego wdrożenia — więc kolekcja u niego nie wskazuje żadnego klucza i zostaje odrzucona, jeśli spróbuje; zamiast tego wskazuje **połączenie usługi** (`embedding_endpoint_id`), wiersz w Knowledge → Integrations, który niesie adres, własny organizacji albo ogólnowdrożeniowy, zarejestrowany przez administratora aplikacji. Własny provider `openai_compatible` osiąga się tak samo, a jego klucz mieszka na połączeniu ([niżej](#a-custom-openai-compatible-endpoint-and-the-test)). Kolekcja **app-scoped** nie należy do żadnej organizacji, więc nie ma vaultu, z którego mogłaby wskazać klucz; może embedować wyłącznie przez providera bezkluczowego na połączeniu ogólnowdrożeniowym, a wybór providera z kluczem jest dla niej odrzucany tam, gdzie provider był wybierany. |
 
 #### Własny endpoint zgodny z OpenAI i Test { #a-custom-openai-compatible-endpoint-and-the-test }
@@ -813,12 +824,22 @@ z innymi bazami wiedzy; przeniesienie niesprawdzone jest odrzucane, gdy kolekcja
 współdzielona, a jej ustawienia różniłyby się od ustawień pozostałych.
 
 Płatne embeddingi w runie z limitem oraz własne endpointy z kluczem opłacane przez organizację
-z limitem USD wymagają modelu z ceną w katalogu i poprawnego raportowania zużycia. Jeśli endpoint
+z limitem USD wymagają modelu z ceną i poprawnego raportowania zużycia. Jeśli endpoint
 później pominie lub uszkodzi zużycie, częściowe rozliczenie zostaje zapisane, a zadanie zatrzymuje
 się przed kolejnym batchem lub plikiem; odmowa zasad nie jest automatycznie ponawiana. Endpointy
 bez limitu lub bez klucza nadal mogą zwrócić poprawne wektory z częściową informacją o kosztach.
 Budżety ingestii i synchronizacji nadal dopuszczają całe zadanie lub okno pracy, więc dopuszczona
 wcześniej praca może przekroczyć limit; częściowe rozliczenie nie ujawnia nieznanych opłat providera.
+
+Model, którego katalog nie wycenia - samodzielnie hostowany `bge-m3` albo własna nazwa bramy -
+dostaje cenę na swoim połączeniu: **Cena (USD za 1 mln tokenów)** przy dodawaniu lub edycji serwera,
+`price_per_million_tokens` w API, `0` dla endpointu, który nic nie pobiera. Cena dotyczy tokenów
+wejściowych, ma pierwszeństwo przed ceną z katalogu, obowiązuje dla każdej kolekcji na połączeniu i
+dla Testu, a jej zmiana nie wymaga Testu, bo nie przesuwa żadnego wektora.
+
+Połączenie musi używać
+klucza organizacji z Vault. Ustawienie lub usunięcie stawki, zmiana adresu lub klucza połączenia
+ze stawką oraz test takiej zmiany wymagają `budgets:manage`.
 
 Odpowiedź embeddingowa z indeksami musi wskazać każde wejście dokładnie raz. Przestawione indeksy
 są porządkowane według wejścia; duplikaty, mieszane, puste lub przekroczone indeksy są odrzucane.
@@ -830,7 +851,7 @@ Ograniczenia:
   istniejącego indeksu na inny model.
 - Każde wywołanie Testu z kluczem sprawdza miesięczny limit płacącej organizacji i zapisuje
   zgłoszone zużycie embeddingów przed zwróceniem wyniku lub ponowieniem, również przy
-  nieudanym porównaniu lub anulowaniu żądania. Nieznana cena blokuje Test przy limicie USD;
+  nieudanym porównaniu lub anulowaniu żądania. Model bez ceny w katalogu i bez ceny połączenia blokuje Test przy limicie USD;
   brak zużycia pozostaje jawnie częściowym rozliczeniem i zatrzymuje dalsze płatne wywołania.
   Wcześniej dopuszczone równoległe wywołania mogą przekroczyć limit. Anulowanie czeka na
   ograniczone czasowo rozliczenie; utracona odpowiedź lub awaria procesu nie pozwala ustalić
@@ -902,6 +923,10 @@ jednego dostawcy pod adres drugiego. Tym samym katalogiem odpowiada
 provider faktycznie umie obsłużyć — kiedyś proponował każdy model, dla którego ta
 kompilacja znała *szerokość*, a trzy z nich to były wagi sentence-transformer,
 których nic tutaj nie umie wywołać.
+
+W przypadku hostowanych embeddingów wybierz w sejfie organizacji poświadczenia OpenRouter, OpenAI, Mistral lub Amazon Bedrock. Modele embeddingowe Gemini są dostępne przez OpenRouter. Bedrock korzysta z klucza dostępu AWS, opcjonalnego tokena sesji i regionu zapisanych w poświadczeniach. Wybrany model lub profil wnioskowania musi być dostępny w tym regionie, a poświadczenia muszą mieć uprawnienie `bedrock:InvokeModel`.
+
+Bazy wiedzy wysyłają wyodrębniony tekst do modeli Titan, Cohere Embed, Nova Multimodal i TwelveLabs Marengo. Jeśli model korzysta z wielu regionów, wybierz jawnie profil geograficzny. Na przykład `eu.cohere.embed-v4:0` kieruje żądania z obsługiwanego regionu do regionów UE. Marengo 2.7 wymaga profilu geograficznego do żądań synchronicznych. Dostosuj długość fragmentów do limitu modelu. Cohere Embed v3 przyjmuje do 512 tokenów, a Marengo 2.7 i 3.0 odpowiednio 77 i 500.
 
 Kolekcja na OpenRouter może wskazać własny **endpoint** (`embedding_base_url`),
 na przykład regionalny `https://eu.openrouter.ai/api/v1`. Endpoint regionalny

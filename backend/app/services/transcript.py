@@ -44,6 +44,7 @@ from app.agents.ephemeral_media import describe_binary
 from app.agents.mcp_apps import McpAppRecord, app_record
 from app.agents.tool_errors import controlled_tool_error
 from app.core.tool_identity import PresentationKind, ToolIdentity
+from app.db.models.agent_run import PartialReason
 from app.db.models.conversation import ScriptCallEntry, ScriptCalls
 from app.repositories import chat_file as chat_file_repo
 from app.repositories import conversation as conversation_repo
@@ -673,6 +674,11 @@ class TranscriptService:
             # Not a difference: one unpriced request makes the whole run's figure a
             # floor, and every turn of it is short by an amount nobody can split.
             cost_is_partial=run.cost_is_partial,
+            # Rewritten on each segment: a resumed run writes another answer row, and
+            # the run's reason is the one that segment ended with.
+            partial_reason=(
+                None if run.partial_reason is None else PartialReason(run.partial_reason)
+            ),
             # What the *last* request of the run carried, which is not the sum
             # above and must not be confused with it. It is the anchor the
             # compaction estimator reads when this turn is replayed - one

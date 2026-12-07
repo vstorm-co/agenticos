@@ -115,6 +115,7 @@ async def _bootstrap(
             success(f"Created owner {email}")
         else:
             info(f"Owner {email} already exists")
+        await user_service.prove_address(user, email=user.email, method="operator")
 
         # The bootstrap owner administers the deployment, not just their
         # organization - /admin, bulk /rag and user management all gate on

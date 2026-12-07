@@ -98,6 +98,7 @@ async def _run(
     model_label: str | None = None,
     cost: Decimal = Decimal("0"),
     tool_args_repaired: int = 0,
+    partial_reason: str | None = None,
 ) -> AgentRunModel:
     run = AgentRunModel(
         id=uuid.uuid4(),
@@ -110,6 +111,7 @@ async def _run(
         model_label=model_label,
         cost_usd=cost,
         tool_args_repaired=tool_args_repaired,
+        partial_reason=partial_reason,
         started_at=started_at,
         ended_at=(
             started_at + timedelta(seconds=duration_seconds)
@@ -200,7 +202,9 @@ class TestDayBuckets:
             )
         ).by_day
 
-        assert [(day.isoformat(), count) for day, count, _completed, _cost in buckets] == [
+        assert [
+            (day.isoformat(), count) for day, count, _completed, _cost, _partial in buckets
+        ] == [
             ("2026-07-01", 1),
             ("2026-07-02", 1),
         ]
@@ -229,13 +233,18 @@ class TestTimelineBins:
         """`date_bin` and the service's zero-fill must agree on every bin's instant."""
         organization, owner = await _org_with_owner(db, "Bins")
         agent = await _agent(db, organization, owner)
-        for minute, cost in ((2, "0.10"), (14, "0.20"), (16, "0.40")):
+        for minute, cost, reason in (
+            (2, "0.10", None),
+            (14, "0.20", "unverified"),
+            (16, "0.40", None),
+        ):
             await _run(
                 db,
                 organization=organization,
                 agent=agent,
                 started_at=START + timedelta(hours=9, minutes=minute),
                 cost=Decimal(cost),
+                partial_reason=reason,
             )
 
         bins = await agent_run_repo.runs_by_bin(
@@ -247,8 +256,8 @@ class TestTimelineBins:
         )
 
         assert bins == [
-            (START + timedelta(hours=9), 2, 2, Decimal("0.30")),
-            (START + timedelta(hours=9, minutes=15), 1, 1, Decimal("0.40")),
+            (START + timedelta(hours=9), 2, 2, Decimal("0.30"), 1),
+            (START + timedelta(hours=9, minutes=15), 1, 1, Decimal("0.40"), 0),
         ]
 
     async def test_the_first_run_is_read_inside_the_window_only(self, db) -> None:
@@ -346,7 +355,7 @@ class TestDayMeasures:
         ).by_day
 
         # A failed run cost money and counts as a run; it is not completed.
-        assert buckets == [(date(2026, 7, 3), 2, 1, Decimal("0.50"))]
+        assert buckets == [(date(2026, 7, 3), 2, 1, Decimal("0.50"), 0)]
 
 
 class TestTenantAndScopeBoundaries:
@@ -767,6 +776,31 @@ class TestTheGroupingSetsBreakdown:
     read as a slice of its own.
     """
 
+    async def test_completed_runs_with_a_partial_reason_are_counted_apart(self, db) -> None:
+        organization, owner = await _org_with_owner(db, "Partial")
+        agent = await _agent(db, organization, owner)
+        for reason, status in [
+            ("request_limit", RunStatus.COMPLETED.value),
+            (None, RunStatus.COMPLETED.value),
+            (None, RunStatus.FAILED.value),
+        ]:
+            await _run(
+                db,
+                organization=organization,
+                agent=agent,
+                started_at=START,
+                status=status,
+                partial_reason=reason,
+            )
+
+        breakdown = await agent_run_repo.window_breakdown(
+            db, organization_id=organization.id, start=START, end=END
+        )
+
+        assert breakdown.partial_runs == 1
+        assert [(day[1], day[2], day[4]) for day in breakdown.by_day] == [(3, 2, 1)]
+        assert dict(breakdown.by_status) == {"completed": 2, "failed": 1}
+
     async def test_a_real_null_lands_in_its_own_slice_not_another(self, db) -> None:
         organization, owner = await _org_with_owner(db, "Grouping")
         agent = await _agent(db, organization, owner)
@@ -790,6 +824,7 @@ class TestTheGroupingSetsBreakdown:
             provider="anthropic",
             cost=Decimal("0.70"),
             tool_args_repaired=3,
+            partial_reason="request_limit",
         )
 
         breakdown = await agent_run_repo.window_breakdown(
@@ -808,7 +843,7 @@ class TestTheGroupingSetsBreakdown:
             ("claude-sonnet-5", "anthropic"): (1, 3),
         }
         assert dict(breakdown.by_provider) == {None: Decimal("0.30"), "anthropic": Decimal("0.70")}
-        assert breakdown.by_day == [(START.date(), 2, 2, Decimal("1.00"))]
+        assert breakdown.by_day == [(START.date(), 2, 2, Decimal("1.00"), 1)]
 
     async def test_tied_counts_come_back_in_a_stable_label_order(self, db) -> None:
         """Two surfaces with the same run count are ordered by label, every run.
@@ -1058,7 +1093,7 @@ class TestVersionRows:
             (2, 3, 3),  # v2: three runs, all completed
         ]
         v1_row = rows[1]
-        assert v1_row[4] is not None and round(v1_row[4]) == 3900  # p95 of [2000, 4000]
+        assert v1_row[5] is not None and round(v1_row[5]) == 3900  # p95 of [2000, 4000]
 
     async def test_ratings_land_on_the_version_that_produced_the_words(self, db) -> None:
         organization, owner = await _org_with_owner(db, "Rated")

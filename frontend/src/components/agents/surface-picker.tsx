@@ -56,11 +56,12 @@ export function SurfacePicker({ onPick }: { onPick: (choice: SurfaceChoice) => v
               <Icon className="h-4 w-4 shrink-0" />
               {t(titleKey)}
             </span>
-            <span className="text-muted-foreground mt-1 block text-xs">{t(bodyKey)}</span>
+            <span className="text-muted-foreground mt-1 block text-xs max-sm:line-clamp-2">
+              {t(bodyKey)}
+            </span>
           </button>
         ))}
       </div>
-      <p className="text-muted-foreground text-xs">{t("surfaceDashboardAlways")}</p>
     </div>
   );
 }

@@ -282,6 +282,7 @@ export function VaultTable({
   ];
   return (
     <DataTable
+      // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
       clientPagination
       fillHeight
       columns={columns}

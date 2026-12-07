@@ -346,6 +346,7 @@ async def test_the_worker_runs_as_the_asker_is_now_and_answers_the_synchronous_r
         status="completed",
         cost_usd=Decimal("0.01"),
         cost_is_partial=False,
+        partial_reason=None,
         input_tokens=10,
         output_tokens=5,
         cache_read_tokens=0,

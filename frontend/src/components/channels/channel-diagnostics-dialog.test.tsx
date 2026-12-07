@@ -5,7 +5,10 @@ import messages from "../../../messages/en.json";
 import { ChannelDiagnosticsDialog } from "./channel-diagnostics-dialog";
 import type { ChannelBot } from "@/types/channels";
 const query = vi.fn();
-vi.mock("@tanstack/react-query", () => ({ useQuery: (options: unknown) => query(options) }));
+vi.mock("@tanstack/react-query", async (importActual) => ({
+  ...(await importActual<typeof import("@tanstack/react-query")>()),
+  useQuery: (options: unknown) => query(options),
+}));
 function bot(overrides: Partial<ChannelBot> = {}): ChannelBot {
   return {
     id: "b1",

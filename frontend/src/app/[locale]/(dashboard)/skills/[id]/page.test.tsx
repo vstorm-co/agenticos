@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -188,6 +188,16 @@ async function serveOnce(path: string): Promise<unknown> {
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+/** New fork and Delete wait under the header's More menu, on main as on a fork. */
+async function headerMenu(name: string): Promise<HTMLElement | null> {
+  const more = screen.queryByRole("button", { name: "More actions" });
+  if (more === null) return null;
+  await userEvent.click(more);
+  const item = screen.queryByRole("menuitem", { name });
+  if (item === null) await userEvent.keyboard("{Escape}");
+  return item;
 }
 
 async function mount() {
@@ -391,7 +401,9 @@ describe("SkillPage", () => {
     );
     state.tab = "content";
     await mount();
-    expect(await screen.findByText("served m12")).toBeInTheDocument();
+    // Looked up and asserted in one step: the markdown renderer replaces its
+    // loading fallback's paragraph, so an element found earlier can be detached.
+    await waitFor(() => expect(screen.getByText("served m12")).toBeInTheDocument());
     expect(screen.getByText("v12")).toBeInTheDocument();
   });
 
@@ -651,7 +663,9 @@ describe("SkillPage's lines and writes", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ id: "f2", name: "Marketplace" });
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "New fork" }));
+    await screen.findByRole("button", { name: "More actions" });
+    await waitFor(async () => expect(await headerMenu("New fork")).not.toBeNull());
+    await userEvent.click(screen.getByRole("menuitem", { name: "New fork" }));
     await userEvent.type(screen.getByLabelText("Name"), "Marketplace");
     await userEvent.click(screen.getByRole("button", { name: "Create fork" }));
 
@@ -670,10 +684,11 @@ describe("SkillPage's lines and writes", () => {
     });
     await mount();
     expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New fork" })).toBeNull();
+    expect(await headerMenu("New fork")).toBeNull();
 
     await act(async () => listAgents());
-    await userEvent.click(await screen.findByRole("button", { name: "New fork" }));
+    expect(await headerMenu("New fork")).not.toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "New fork" }));
     expect(screen.getByRole("checkbox", { name: /^Support/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -687,14 +702,14 @@ describe("SkillPage's lines and writes", () => {
     await mount();
 
     expect(await screen.findByText("agents offline")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New fork" })).toBeNull();
+    expect(await headerMenu("New fork")).toBeNull();
   });
 
   it("offers no fork to a reader", async () => {
     skill.canEdit = false;
     await mount();
     await screen.findByText("v12 · main");
-    expect(screen.queryByRole("button", { name: "New fork" })).toBeNull();
+    expect(await headerMenu("New fork")).toBeNull();
   });
 
   it("shows how much the skill is used to a reader of runs", async () => {
@@ -754,7 +769,8 @@ it("switches tabs and deletes a skill from its full-page header", async () => {
   await userEvent.click(await screen.findByRole("tab", { name: "Content" }));
   expect(screen.getByRole("tab", { name: "Content" })).toHaveAttribute("aria-selected", "true");
   await userEvent.click(screen.getByRole("tab", { name: "Agents" }));
-  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
   expect(apiClient.delete).toHaveBeenCalledWith("/skills/s1");
   expect(state.push).toHaveBeenCalledWith("/skills");

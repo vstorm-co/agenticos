@@ -95,6 +95,22 @@ async def test_private_boards_with_the_same_owner_name_get_distinct_titles(
     ] == ["A" * 54 + " Tasks (2)"]
 
 
+async def test_a_project_board_is_named_after_the_project_without_an_id(
+    db: AsyncSession,
+) -> None:
+    from app.db.models.project import Project
+
+    data = await world(db)
+    project = Project(organization_id=data.org.id, owner_user_id=data.users[0].id, name="Q3 launch")
+    db.add(project)
+    await db.flush()
+    board = await TaskService(db).ensure_board(
+        data.contexts[0], BoardEnsure(scope="project", scope_id=project.id)
+    )
+    table = await VirtualTableService(db).describe_table(data.contexts[0], board.table_id)
+    assert table.name == "Q3 launch Tasks"
+
+
 async def test_group_membership_controls_table_and_task_access_live(db: AsyncSession) -> None:
     data = await world(db)
     group = Group(organization_id=data.org.id, name="Support", created_by_user_id=data.users[0].id)

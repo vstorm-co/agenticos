@@ -122,7 +122,9 @@ class ChannelMessage(Payload):
     organization_id: UUID
     bot_id: UUID
     authorization_generation: UUID
-    platform: Literal["slack", "telegram", "mattermost", "teams", "discord", "matrix"]
+    platform: Literal[
+        "slack", "telegram", "mattermost", "teams", "discord", "matrix", "google_chat"
+    ]
     platform_user_id: str
     server_url: str = ""
     platform_chat_id: str
@@ -146,6 +148,27 @@ class EmailDelivery(Payload):
     bot_id: UUID
     body: str = Field(max_length=25 * 1024 * 1024)
     attachment_handles: list[str] = Field(default_factory=list, max_length=10)
+
+
+class AddressProof(Payload):
+    user_id: UUID
+
+
+SecurityEvent = Literal[
+    "password_changed",
+    "password_reset",
+    "api_key_issued",
+    "application_approved",
+    "device_paired",
+    "credentials_revoked",
+    "earlier_access_ended",
+]
+"""Something lasting that changed on an account, which its address is told about."""
+
+
+class SecurityNotice(Payload):
+    user_id: UUID
+    event: SecurityEvent
 
 
 class ChannelHandbackCall(Payload):
@@ -311,6 +334,13 @@ class AdvanceImprovement(Payload):
 
 class SearchImprovement(Payload):
     """One unit of a search attempt: a round of proposals, or scoring one variant."""
+
+    run_id: UUID
+    organization_id: UUID
+
+
+class SearchSkillImprovement(Payload):
+    """One unit of a search over a skill's body: a round of proposals, or scoring one variant."""
 
     run_id: UUID
     organization_id: UUID
@@ -620,6 +650,24 @@ SYNC_SOURCE = Task(
 # and a worker that died under it may already have paid for its model calls and
 # made its tools' side effects. The dead job waits on Admin -> Background jobs,
 # where somebody who knows what the run did can retry it.
+# One sign-in link to the account's own address. It is minted when the job runs, so a
+# link is valid only once the job, not the request that queued it, has committed.
+SEND_ADDRESS_PROOF = Task(
+    kind="send-address-proof",
+    payload_type=AddressProof,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
+SEND_SECURITY_NOTICE = Task(
+    kind="send-security-notice",
+    payload_type=SecurityNotice,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
 WAKE_TASK = Task(
     kind="wake-task",
     payload_type=WakeTask,
@@ -905,6 +953,15 @@ SEARCH_IMPROVEMENT = Task(
     timeout=timedelta(minutes=15),
     priority=Priority.BULK,
 )
+# As an agent's search: one attempt, and one unit per organization across both.
+SEARCH_SKILL_IMPROVEMENT = Task(
+    kind="search-skill-improvement",
+    payload_type=SearchSkillImprovement,
+    pool=Pool.EVAL,
+    max_attempts=1,
+    timeout=timedelta(minutes=15),
+    priority=Priority.BULK,
+)
 ADVANCE_SKILL_IMPROVEMENT = Task(
     kind="advance-skill-improvement",
     payload_type=AdvanceSkillImprovement,
@@ -1141,6 +1198,8 @@ ROUTINE_CHAT_ANSWER = Task(
 TASKS: dict[str, TaskKind] = {
     task.kind: task
     for task in (
+        SEND_ADDRESS_PROOF,
+        SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,
         PROCESS_CHANNEL_MESSAGE,
         PROCESS_CHANNEL_DELIVERY,
@@ -1171,6 +1230,7 @@ TASKS: dict[str, TaskKind] = {
         ADVANCE_IMPROVEMENT,
         SWEEP_IMPROVEMENTS,
         SEARCH_IMPROVEMENT,
+        SEARCH_SKILL_IMPROVEMENT,
         ADVANCE_SKILL_IMPROVEMENT,
         SWEEP_SKILL_IMPROVEMENTS,
         ADVANCE_SKILL_CHECK,

@@ -25,16 +25,23 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.agents.spec import AgentSpec
 from app.core.background import discard_deferred
+from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_name
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization
 from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.user import User
-from app.repositories import organization_repo, user_repo
+from app.repositories import member_repo, organization_repo, user_repo
+from app.schemas.assistant import AssistantRead
 from app.services import rag_document as rag_document_service
+from app.services.agent_registry import AgentRegistryService
+from app.services.assistant import AssistantService
 from app.services.rag_document import RAGDocumentService
 from app.services.user import UserService
+from tests.integration.test_assistant import _model
 from tests.integration.test_deletion_reconciliation import (
     _kb_document,
     _member,
@@ -168,6 +175,131 @@ def _then_let_the_deletion_in[**P, R](
         return result
 
     return written
+
+
+async def test_opening_the_assistant_serializes_with_account_deletion(
+    account: _Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The widget's refresh writes inside the personal organization it is reading."""
+    ctx = AuthContext(
+        user_id=account.user_id, organization_id=account.organization_id, role="owner"
+    )
+    async with account.factory() as setup:
+        await AssistantService(setup).state(ctx)
+        await setup.commit()
+
+    deleting: list[asyncio.Task[None]] = []
+    monkeypatch.setattr(
+        AssistantService,
+        "_installed",
+        _then_let_the_deletion_in(AssistantService._installed, account, deleting),
+    )
+    async with account.factory() as reader:
+        state = await AssistantService(reader).state(ctx)
+        assert state.agent_id is not None
+        await reader.commit()
+    await asyncio.wait_for(deleting[0], timeout=15)
+    assert await account.gone()
+
+
+async def _shared_assistant(account: _Account) -> tuple[AuthContext, uuid.UUID]:
+    async with account.factory() as setup:
+        installer = await setup.get(User, account.user_id)
+        assert installer is not None
+        org = await _org(setup, installer)
+        await setup.commit()
+        viewer = _user()
+        setup.add(viewer)
+        await setup.flush()
+        await _member(setup, org.id, viewer.id, "owner")
+        ctx = AuthContext(user_id=viewer.id, organization_id=org.id, role="owner")
+        draft = await AssistantService(setup).state(ctx)
+        assert draft.agent_id is not None and draft.status == "needs_model"
+        await _model(setup, org)
+        await setup.commit()
+        return ctx, draft.agent_id
+
+
+async def test_opening_a_shared_assistant_serializes_with_its_installers_deletion(
+    account: _Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx, agent_id = await _shared_assistant(account)
+    deleting: list[asyncio.Task[None]] = []
+    real_freeze = AgentRegistryService._freeze
+
+    async def freeze(
+        registry: AgentRegistryService,
+        publisher: AuthContext,
+        agent: Agent,
+        spec: AgentSpec,
+        *,
+        note: str | None,
+        draft: AgentSpec,
+        notify_evals: bool = True,
+    ) -> AgentVersion:
+        if agent.id == agent_id:
+            assert publisher.user_id == account.user_id
+            # The assistant already holds the agent row. The next insert refers
+            # to the installer, who is now being deleted in another transaction.
+            deleting.append(asyncio.create_task(account.delete()))
+            await _until_a_statement_waits_on_a_lock(account.factory)
+        return await real_freeze(
+            registry, publisher, agent, spec, note=note, draft=draft, notify_evals=notify_evals
+        )
+
+    monkeypatch.setattr(AgentRegistryService, "_freeze", freeze)
+    try:
+        async with account.factory() as reader:
+            state = await AssistantService(reader).state(ctx)
+            assert state.status == "ready"
+            await reader.commit()
+    finally:
+        if deleting:
+            await asyncio.wait_for(deleting[0], timeout=15)
+
+    assert len(deleting) == 1
+    assert await account.gone()
+    async with account.factory() as check:
+        assert await member_repo.first_owner_id(check, organization_id=ctx.organization_id) == (
+            ctx.user_id
+        )
+        assert (await AssistantService(check).state(ctx)).agent_id == agent_id
+
+
+@pytest.mark.parametrize("shared", [False, True], ids=["personal", "shared"])
+async def test_opening_the_assistant_after_its_installer_delete_began(
+    account: _Account, shared: bool
+) -> None:
+    if shared:
+        ctx, agent_id = await _shared_assistant(account)
+    else:
+        ctx = AuthContext(
+            user_id=account.user_id, organization_id=account.organization_id, role="owner"
+        )
+        agent_id = None
+
+    async def open_assistant() -> AssistantRead:
+        async with account.factory() as reader:
+            state = await AssistantService(reader).state(ctx)
+            await reader.commit()
+            return state
+
+    async with account.factory() as deleting:
+        await UserService(deleting).delete(account.user_id)
+        opening = asyncio.create_task(open_assistant())
+        await _until_a_statement_waits_on_a_lock(account.factory)
+        await deleting.commit()
+        discard_deferred(deleting)
+    state = await asyncio.wait_for(opening, timeout=15)
+
+    assert state.agent_id == agent_id
+    if not shared:
+        assert state.status == "unavailable"
+        return
+    assert state.status == "ready"
+    async with account.factory() as check:
+        version = await check.scalar(select(AgentVersion).where(AgentVersion.agent_id == agent_id))
+        assert version is not None and version.published_by_user_id == ctx.user_id
 
 
 class _FailedIngest:

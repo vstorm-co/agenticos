@@ -136,13 +136,27 @@ it("does not offer a forbidden or disabled Architect or a lookalike starter", ()
 it("offers the server-authorized starter setup chat before publication", () => {
   render(
     <StartLaunch
-      data={{ ...data, agents: [], setup_agent: { id: "real-agent", name: "AgenticOS" } }}
+      data={{
+        ...data,
+        agents: [],
+        can_prepare: true,
+        setup_agent: { id: "real-agent", name: "AgenticOS" },
+      }}
     />,
   );
   expect(screen.getByRole("link", { name: /Set up AgenticOS/ })).toHaveAttribute(
     "href",
     "/chat?with=real-agent",
   );
+});
+it("offers no setup to someone who may not publish the starter", () => {
+  render(
+    <StartLaunch
+      data={{ ...data, agents: [], setup_agent: { id: "real-agent", name: "AgenticOS" } }}
+    />,
+  );
+  expect(screen.queryByRole("link", { name: /Set up AgenticOS/ })).not.toBeInTheDocument();
+  expect(screen.getByText(/not made this agent available/)).toBeVisible();
 });
 it("reports failed reads explicitly and lets the user retry", async () => {
   env.error = new Error("Read failed");

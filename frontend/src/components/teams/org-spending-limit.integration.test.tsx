@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OrgSpendingLimit } from "./org-spending-limit";
+import { SettingsDrafts } from "@/components/settings/settings-drafts";
 import { CurrencyProvider } from "@/components/providers/currency-provider";
 import type { CurrencyContext } from "@/lib/currency-api";
 import { apiClient } from "@/lib/api-client";
@@ -115,6 +116,31 @@ describe("OrgSpendingLimit", () => {
         monetary_inputs: { monthly_budget_usd: { amount: "500", currency: "USD" } },
       }),
     );
+  });
+
+  it("hands its Save to the settings page's save bar, which keeps a refused cap", async () => {
+    serve("owner");
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(new ApiError(409, "Changed elsewhere"));
+    vi.mocked(apiClient.patch).mockResolvedValueOnce(org({ monthly_budget_usd: "500" }));
+    render(
+      <SettingsDrafts>
+        <OrgSpendingLimit org={org()} />
+      </SettingsDrafts>,
+      { wrapper },
+    );
+    const input = await screen.findByLabelText("Limit (USD)");
+    await userEvent.type(input, "500");
+    const bar = screen.getByRole("region", { name: "Unsaved changes" });
+    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+    await userEvent.click(within(bar).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.getAllByRole("status").at(-1)).toHaveTextContent(
+        "Your changes were not saved. Try again.",
+      ),
+    );
+    expect(input).toHaveValue("500");
+    await userEvent.click(within(bar).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(2));
   });
 
   it("lifts the ceiling by sending null, not by omitting the field", async () => {

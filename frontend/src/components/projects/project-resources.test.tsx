@@ -210,3 +210,12 @@ it("keeps long picker descriptions to two visual lines without losing their acce
   expect(text).toHaveClass("line-clamp-2");
   expect(text).not.toHaveClass("block");
 });
+
+it("clears a search that matched nothing", async () => {
+  state.data = { items: [], total: 0 };
+  render(<ProjectResources project={project} />);
+  const search = screen.getByPlaceholderText("Search resources");
+  await userEvent.type(search, "nothing");
+  await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(search).toHaveValue("");
+});

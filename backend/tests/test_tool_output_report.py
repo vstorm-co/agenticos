@@ -1,22 +1,37 @@
 """The re-sent tool output estimate, computed from rows rather than read from a database."""
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
 import pytest
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.repositories.tool_output_report import CallSize, RecordedRequest, ReportRun
+from app.repositories.tool_output_report import (
+    CallSize,
+    ConversationTurn,
+    LargeResult,
+    RecordedRequest,
+    ReportRun,
+)
 from app.services.tool_output_report import (
+    CacheUsage,
     Distribution,
     LeftOut,
+    Packing,
     ToolOutputReportService,
     as_json,
     bindings_of,
+    cold_boundary,
     distribution,
     estimate_run,
+    in_run_packing,
+    input_cost,
+    packed_before_cold,
+    price_run,
+    project_usage,
     render_text,
 )
 
@@ -149,7 +164,17 @@ def _run(
 
 
 def _assemble(
-    runs, calls, requests, *, turns=None, versions=None, top=20, inherited=None, parked=None
+    runs,
+    calls,
+    requests,
+    *,
+    turns=None,
+    versions=None,
+    top=20,
+    inherited=None,
+    parked=None,
+    history=None,
+    large=None,
 ):
     return ToolOutputReportService._assemble(
         uuid4(),
@@ -165,6 +190,8 @@ def _assemble(
         versions=versions or {},
         inherited=inherited or {},
         parked=parked or set(),
+        history=history or {},
+        large=large or {},
     )
 
 
@@ -359,7 +386,7 @@ class TestRendering:
         text = render_text(report)
 
         assert "characters / 4" in text
-        assert "Not measured: how replacing results would change prompt caching" in text
+        assert "Cost is input only" in text
         assert "Coder !" in text
         assert "Calls placed exactly: 100.0%" in text
 
@@ -469,6 +496,14 @@ class TestBuild:
             patch(
                 "app.services.tool_output_report.report_repo.list_version_capabilities", versions
             ),
+            patch(
+                "app.services.tool_output_report.report_repo.list_conversation_turns",
+                AsyncMock(return_value=[]),
+            ),
+            patch(
+                "app.services.tool_output_report.report_repo.list_large_results",
+                AsyncMock(return_value=[]),
+            ),
         ):
             await ToolOutputReportService(MagicMock()).build(
                 uuid4(), started_from=date(2026, 11, 1), ended=date(2026, 11, 1)
@@ -478,3 +513,285 @@ class TestBuild:
         assert {version for batch in batches for version in batch} == {
             run.agent_version_id for run in runs
         }
+
+
+PRICED = "claude-sonnet-4-5"
+T0 = datetime(2026, 11, 20, 9, tzinfo=UTC)
+
+
+def _priced(
+    index: int, *calls: str, input_tokens: int, read: int = 0, write: int = 0
+) -> RecordedRequest:
+    return RecordedRequest(RUN, index, input_tokens, read, write, list(calls), PRICED)
+
+
+def _turn(minute: int, ended: int | None, conversation=None) -> ConversationTurn:
+    return ConversationTurn(
+        uuid4(),
+        conversation,
+        T0 + timedelta(minutes=minute),
+        None if ended is None else T0 + timedelta(minutes=ended),
+    )
+
+
+class TestCacheUsage:
+    def test_tokens_already_cached_come_off_the_reads_first(self) -> None:
+        usage = CacheUsage(1_000, 800, 100).without(850, written_first=False)
+        assert usage == CacheUsage(150, 0, 50)
+
+    def test_tokens_sent_for_the_first_time_come_off_the_writes_first(self) -> None:
+        usage = CacheUsage(1_000, 800, 100).without(150, written_first=True)
+        assert usage == CacheUsage(850, 750, 0)
+
+    def test_nothing_is_removed_past_what_the_request_carried(self) -> None:
+        assert CacheUsage(100, 60, 40).without(500, written_first=False) == CacheUsage(0, 0, 0)
+
+    def test_a_rewrite_turns_what_was_cached_past_the_prefix_into_writes(self) -> None:
+        assert CacheUsage(1_000, 900, 50).rewritten_after(300) == CacheUsage(1_000, 300, 650)
+        assert CacheUsage(1_000, 200, 50).rewritten_after(300) == CacheUsage(1_000, 200, 50)
+
+
+class TestInRunPacking:
+    def test_a_large_result_packs_after_its_full_sends_with_the_callers_input_as_prefix(
+        self,
+    ) -> None:
+        requests = [
+            _request(0, "read", input_tokens=500),
+            *[_request(index, input_tokens=9_000) for index in range(1, 6)],
+        ]
+        packings = in_run_packing([_call("read", 20_000)], requests, 10_000)
+        assert packings == [Packing(3, (20_000 - 1_300) / 4, 500)]
+
+    def test_small_unmatched_and_late_results_are_not_packed(self) -> None:
+        requests = [_request(0, "read"), _request(1, "late"), _request(2)]
+        calls = [_call("read", 5_000), _call("gone", 40_000), _call("late", 40_000)]
+        assert in_run_packing(calls, requests, 10_000) == []
+
+
+class TestProjectUsage:
+    def test_an_earlier_turns_result_comes_off_the_first_requests_writes_then_the_reads(
+        self,
+    ) -> None:
+        requests = [
+            _priced(0, input_tokens=10_000, read=2_000, write=8_000),
+            _priced(1, input_tokens=11_000, read=10_000, write=1_000),
+        ]
+        assert project_usage(requests, inherited_tokens=3_000) == [
+            CacheUsage(7_000, 2_000, 5_000),
+            CacheUsage(8_000, 7_000, 1_000),
+        ]
+
+    def test_a_result_packed_in_the_run_rewrites_the_cache_from_where_it_sat(self) -> None:
+        requests = [
+            _priced(index, input_tokens=tokens, read=read, write=write)
+            for index, (tokens, read, write) in enumerate(
+                [
+                    (5_000, 0, 5_000),
+                    (10_000, 5_000, 5_000),
+                    (11_000, 10_000, 1_000),
+                    (12_000, 11_000, 1_000),
+                    (13_000, 12_000, 1_000),
+                ]
+            )
+        ]
+        projected = project_usage(requests, packings=[Packing(3, 4_000, 5_000)])
+        assert projected[:3] == [
+            CacheUsage(5_000, 0, 5_000),
+            CacheUsage(10_000, 5_000, 5_000),
+            CacheUsage(11_000, 10_000, 1_000),
+        ]
+        assert projected[3] == CacheUsage(8_000, 5_000, 3_000)
+        assert projected[4] == CacheUsage(9_000, 8_000, 1_000)
+
+
+class TestPricing:
+    def test_an_unknown_or_missing_model_is_unpriced(self) -> None:
+        assert input_cost(None, CacheUsage(100, 0, 0)) is None
+        assert input_cost("no-such-model", CacheUsage(100, 0, 0)) is None
+
+    def test_cache_reads_are_priced_below_input_and_writes_above_it(self) -> None:
+        reads = input_cost(PRICED, CacheUsage(1_000_000, 1_000_000, 0))
+        plain = input_cost(PRICED, CacheUsage(1_000_000, 0, 0))
+        writes = input_cost(PRICED, CacheUsage(1_000_000, 0, 1_000_000))
+        assert reads is not None and plain is not None and writes is not None
+        assert reads < plain < writes
+
+    def test_packing_earlier_turns_after_a_cold_gap_saves_and_an_unpriced_request_is_left_out(
+        self,
+    ) -> None:
+        requests = [
+            _priced(0, input_tokens=20_000, read=0, write=20_000),
+            _priced(1, input_tokens=21_000, read=20_000, write=1_000),
+            RecordedRequest(RUN, 2, 22_000, 21_000, 1_000, [], "no-such-model"),
+            RecordedRequest(RUN, 3, 0, 0, 0, [], None),
+        ]
+        price = price_run([], requests, inherited_sizes=[40_000, 20_000, 9_000])
+        assert price.priced and price.unpriced == 1
+        assert price.cost == sum(
+            (
+                input_cost(
+                    PRICED, CacheUsage(r.input_tokens, r.cache_read_tokens, r.cache_write_tokens)
+                )
+                or Decimal(0)
+                for r in requests[:2]
+            ),
+            Decimal(0),
+        )
+        assert price.savings["cold_turns@10000"] > price.savings["cold_turns@30000"] > 0
+        assert price.savings["in_run@10000"] == 0
+
+    def test_packing_within_a_short_run_can_cost_more_than_it_saves(self) -> None:
+        requests = [
+            _priced(0, "read", input_tokens=6_000, read=6_000, write=0),
+            _priced(1, input_tokens=11_000, read=6_000, write=5_000),
+            _priced(2, input_tokens=19_000, read=11_000, write=8_000),
+            _priced(3, input_tokens=27_000, read=19_000, write=8_000),
+        ]
+        price = price_run([_call("read", 12_000)], requests)
+        assert price.savings["in_run@10000"] < 0
+        assert price.savings["in_run@30000"] == 0
+
+    def test_a_subscription_provider_is_never_priced_at_the_api_rate(self) -> None:
+        requests = [_priced(0, input_tokens=20_000, read=0, write=20_000)]
+        price = price_run([], requests, inherited_sizes=[40_000], provider="github_copilot")
+        assert (price.priced, price.unpriced, price.cost) == (False, 1, Decimal(0))
+        assert price.savings["cold_turns@10000"] == 0
+
+    def test_a_run_with_no_priced_request_is_unpriced(self) -> None:
+        price = price_run([], [_request(0, input_tokens=100)])
+        assert (price.priced, price.unpriced, price.cost) == (False, 1, Decimal(0))
+
+
+class TestColdBoundaries:
+    def test_turns_before_the_latest_cold_gap_are_packed_even_after_a_warm_one(self) -> None:
+        turns = [_turn(0, 1), _turn(120, 121), _turn(123, 124), _turn(125, None)]
+        assert packed_before_cold(turns, 3) == [turns[0].run_id]
+        assert packed_before_cold(turns, 1) == [turns[0].run_id]
+        assert packed_before_cold(turns, 0) == []
+
+    def test_a_gap_a_minutes_cache_outlives_but_packs_assumed_retention_does_not_is_warm(
+        self,
+    ) -> None:
+        turns = [_turn(0, 1), _turn(31, None)]
+        assert cold_boundary(turns[0], turns[1]) is False
+        assert packed_before_cold(turns, 1) == []
+
+    def test_a_gap_without_a_time_is_never_cold(self) -> None:
+        turns = [_turn(0, None), _turn(60, 61)]
+        assert packed_before_cold(turns, 1) == []
+
+
+class TestCostInTheReport:
+    def test_rows_carry_cost_savings_and_the_boundaries_between_turns(self) -> None:
+        conversation = uuid4()
+        run = ReportRun(uuid4(), uuid4(), "Support", None, None, conversation, None, [])
+        earlier = ConversationTurn(uuid4(), conversation, T0, T0 + timedelta(minutes=1))
+        own = ConversationTurn(run.id, conversation, T0 + timedelta(hours=2), None)
+        requests = {
+            run.id: [
+                RecordedRequest(run.id, 0, 20_000, 0, 20_000, [], PRICED),
+                RecordedRequest(run.id, 1, 21_000, 20_000, 1_000, [], PRICED, 2_500),
+            ]
+        }
+        report = _assemble(
+            [run],
+            {},
+            requests,
+            history={conversation: [earlier, own]},
+            large={earlier.run_id: [LargeResult(earlier.run_id, 40_000).size]},
+        )
+        row = report.resend[0]
+        assert row.packed_tokens == 2_500
+        assert row.input_cost_usd is not None and Decimal(row.input_cost_usd) > 0
+        assert Decimal(row.projected_saving_usd["cold_turns@10000"]) > 0
+        assert row.projected_saving_share["cold_turns@10000"] is not None
+        assert (report.boundaries.cold, report.boundaries.warm) == (1, 0)
+        text = render_text(report)
+        assert "Projected input cost with prompt caching" in text
+        assert "save cold_turns@10000" in text
+        data = as_json(report)
+        assert data["boundaries"] == {"cold": 1, "warm": 0, "unknown": 0}
+
+    def test_a_row_on_a_subscription_provider_has_no_cost(self) -> None:
+        run = ReportRun(
+            uuid4(), uuid4(), "Copilot", None, None, uuid4(), None, [], "github_copilot"
+        )
+        report = _assemble(
+            [run], {}, {run.id: [RecordedRequest(run.id, 0, 5_000, 0, 5_000, [], PRICED)]}
+        )
+        row = report.resend[0]
+        assert row.input_cost_usd is None and row.unpriced_requests == 1
+
+    def test_an_unpriced_row_has_no_cost_and_a_loss_prints_signed(self) -> None:
+        unpriced = _run("Unpriced")
+        losing = _run("Short")
+        requests = {
+            unpriced.id: [RecordedRequest(unpriced.id, 0, 100, 0, 0, [], "no-such-model")],
+            losing.id: [
+                RecordedRequest(losing.id, 0, 6_000, 6_000, 0, ["read"], PRICED),
+                RecordedRequest(losing.id, 1, 11_000, 6_000, 5_000, [], PRICED),
+                RecordedRequest(losing.id, 2, 19_000, 11_000, 8_000, [], PRICED),
+                RecordedRequest(losing.id, 3, 27_000, 19_000, 8_000, [], PRICED),
+            ],
+        }
+        report = _assemble(
+            [unpriced, losing],
+            {losing.id: [CallSize(losing.id, "read", None, False, 12_000)]},
+            requests,
+        )
+        rows = {row.agent: row for row in report.resend}
+        assert rows["Unpriced"].input_cost_usd is None
+        assert rows["Unpriced"].projected_saving_share["in_run@10000"] is None
+        assert rows["Unpriced"].unpriced_requests == 1
+        assert Decimal(rows["Short"].projected_saving_usd["in_run@10000"]) < 0
+        assert "-$" in render_text(report)
+
+
+class TestBuildHistory:
+    async def test_conversations_and_their_large_results_are_read_in_bounded_batches(
+        self,
+    ) -> None:
+        runs = [_run("Support") for _ in range(501)]
+        turns = AsyncMock(
+            side_effect=lambda db, *, organization_id, conversation_ids: [
+                ConversationTurn(uuid4(), conversation, T0, T0) for conversation in conversation_ids
+            ]
+        )
+        large = AsyncMock(return_value=[LargeResult(uuid4(), 12_000)])
+        empty = AsyncMock(return_value=[])
+        with (
+            patch(
+                "app.services.tool_output_report.organization_repo.get_by_id",
+                AsyncMock(return_value=object()),
+            ),
+            patch(
+                "app.services.tool_output_report.report_repo.list_runs",
+                AsyncMock(return_value=runs),
+            ),
+            patch("app.services.tool_output_report.report_repo.list_call_sizes", empty),
+            patch("app.services.tool_output_report.report_repo.list_requests", empty),
+            patch(
+                "app.services.tool_output_report.report_repo.count_turns",
+                AsyncMock(return_value={}),
+            ),
+            patch(
+                "app.services.tool_output_report.report_repo.list_inherited_sizes",
+                AsyncMock(return_value={}),
+            ),
+            patch(
+                "app.services.tool_output_report.report_repo.list_parked",
+                AsyncMock(return_value=set()),
+            ),
+            patch(
+                "app.services.tool_output_report.report_repo.list_version_capabilities",
+                AsyncMock(return_value={}),
+            ),
+            patch("app.services.tool_output_report.report_repo.list_conversation_turns", turns),
+            patch("app.services.tool_output_report.report_repo.list_large_results", large),
+        ):
+            await ToolOutputReportService(MagicMock()).build(
+                uuid4(), started_from=date(2026, 11, 1), ended=date(2026, 11, 1)
+            )
+        assert [len(call.kwargs["conversation_ids"]) for call in turns.await_args_list] == [500, 1]
+        assert [len(call.kwargs["run_ids"]) for call in large.await_args_list] == [500, 1]
+        assert {call.kwargs["over"] for call in large.await_args_list} == {10_000}

@@ -18,7 +18,7 @@ built for the run and discarded with it (see `_capability.py`), which keeps the
 store per-run and process-local rather than on shared disk.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from pydantic_ai.workspaces import WorkspaceError
@@ -82,6 +82,13 @@ class WorkspaceOverflowStore:
 
     `None` for the in-memory fallback, which is discarded with the run and leaves
     nothing to delete."""
+    packed: dict[str, str] = field(default_factory=dict)
+    """Results the `pack` action replaced in this run's requests, by handle.
+
+    Never written to the workspace: the text is the result still held whole in the
+    run's history, kept here by reference so `read_tool_result` can page it. The
+    store is built per run, so a handle another run packed is unknown here, and
+    nothing packed outlives the run or lands on a workspace another run shares."""
 
     async def write(self, key: str, data: bytes) -> str:
         try:
@@ -98,6 +105,8 @@ class WorkspaceOverflowStore:
         return handle
 
     async def read(self, handle: str) -> bytes:
+        if (text := self.packed.get(handle)) is not None:
+            return text.encode()
         if isinstance(self.workspace, OverflowWorkspace):
             return await self.workspace.read_overflow(handle)
         return await self.workspace.read_bytes(handle)

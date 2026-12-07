@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import NotFoundError
-from app.repositories import invitation_repo
+from app.repositories import invitation_repo, organization_repo, user_repo
 from app.services.invitation import InvitationService
 from app.services.invitation_staging import InvitationStagingService
 
@@ -28,6 +28,8 @@ def _pending(**over: object) -> SimpleNamespace:
         "used_count": 0,
         "reserved_emails": [],
         "expires_at": datetime.now(UTC) + timedelta(days=7),
+        "organization_id": "org-1",
+        "role": "member",
     }
     base.update(over)
     return SimpleNamespace(**base)
@@ -55,6 +57,7 @@ class TestTheRedisExchange:
     async def test_peek_reads_the_token_without_consuming_it(self) -> None:
         redis = MagicMock()
         redis.get = AsyncMock(return_value="a-live-token")
+        redis.expire = AsyncMock(return_value=True)
         redis.getdel = AsyncMock()
 
         token = await InvitationStagingService(redis).peek("handle-1")
@@ -62,6 +65,25 @@ class TestTheRedisExchange:
         assert token == "a-live-token"
         assert redis.get.await_args.args[0] == "invitation:stage:handle-1"
         redis.getdel.assert_not_awaited()
+
+    async def test_a_peek_starts_a_live_handles_lifetime_again(self) -> None:
+        """Half an hour from the last use, not from the click: a sign-up spread over
+        a form, an email and a two-step setup is several uses, each inside it."""
+        redis = MagicMock()
+        redis.get = AsyncMock(return_value="a-live-token")
+        redis.expire = AsyncMock(return_value=True)
+
+        await InvitationStagingService(redis).peek("handle-1")
+
+        redis.expire.assert_awaited_once_with("invitation:stage:handle-1", 1800)
+
+    async def test_peeking_an_unknown_handle_brings_nothing_back(self) -> None:
+        redis = MagicMock()
+        redis.get = AsyncMock(return_value=None)
+        redis.expire = AsyncMock()
+
+        assert await InvitationStagingService(redis).peek("gone") is None
+        redis.expire.assert_not_awaited()
 
     async def test_redeem_consumes_the_handle_and_a_replay_gets_nothing(self) -> None:
         redis = MagicMock()
@@ -121,3 +143,60 @@ class TestTheStagingGate:
             await InvitationService(mock_db_session).ensure_stageable("real-but-expired")
 
         assert str(unknown.value) == str(expired.value)
+
+
+class TestThePreview:
+    """What the sign-in pages show before the recipient has authenticated."""
+
+    @pytest.fixture(autouse=True)
+    def _organization(self, monkeypatch) -> None:
+        org = SimpleNamespace(name="Acme", avatar_color=3)
+        monkeypatch.setattr(organization_repo, "get_by_id", AsyncMock(return_value=org))
+
+    @pytest.mark.security
+    async def test_an_email_invitation_previews_its_terms_without_looking_up_an_account(
+        self, monkeypatch, mock_db_session
+    ) -> None:
+        monkeypatch.setattr(invitation_repo, "get_by_token", AsyncMock(return_value=_pending()))
+        lookup = AsyncMock()
+        monkeypatch.setattr(user_repo, "get_by_email", lookup)
+
+        preview = await InvitationService(mock_db_session).preview("tok")
+
+        assert preview.organization_name == "Acme"
+        assert preview.organization_avatar_color == 3
+        assert preview.role == "member"
+        assert preview.email == "invitee@example.com"
+        assert "account_exists" not in preview.model_dump()
+        lookup.assert_not_awaited()
+
+    async def test_a_link_names_no_address_and_looks_nobody_up(
+        self, monkeypatch, mock_db_session
+    ) -> None:
+        monkeypatch.setattr(
+            invitation_repo, "get_by_token", AsyncMock(return_value=_pending(email=None))
+        )
+        lookup = AsyncMock()
+        monkeypatch.setattr(user_repo, "get_by_email", lookup)
+
+        preview = await InvitationService(mock_db_session).preview("tok")
+
+        assert preview.email is None
+        lookup.assert_not_awaited()
+
+    async def test_a_dead_invitation_is_refused_like_staging(
+        self, monkeypatch, mock_db_session
+    ) -> None:
+        monkeypatch.setattr(
+            invitation_repo, "get_by_token", AsyncMock(return_value=_pending(status="revoked"))
+        )
+        with pytest.raises(NotFoundError, match="Invitation not found or no longer valid"):
+            await InvitationService(mock_db_session).preview("tok")
+
+    async def test_an_invitation_whose_organization_is_gone_is_refused(
+        self, monkeypatch, mock_db_session
+    ) -> None:
+        monkeypatch.setattr(invitation_repo, "get_by_token", AsyncMock(return_value=_pending()))
+        monkeypatch.setattr(organization_repo, "get_by_id", AsyncMock(return_value=None))
+        with pytest.raises(NotFoundError):
+            await InvitationService(mock_db_session).preview("tok")

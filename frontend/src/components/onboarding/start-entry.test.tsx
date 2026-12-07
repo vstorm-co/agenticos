@@ -171,6 +171,28 @@ it("offers received invitations inline during preferences when no staged flow ex
   expect(screen.queryByText("Staged invitation inline")).not.toBeInTheDocument();
 });
 
+it("does not ask somebody who has just joined from an invitation to prove a mailbox", () => {
+  env.entry = "joined";
+  render(<StartEntry />);
+  expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
+  expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();
+});
+
+it("does not offer the deployment's administrator the received invitations", () => {
+  env.entry = "account";
+  useAuthStore.setState({
+    user: {
+      id: "admin",
+      email: "admin@example.com",
+      is_active: true,
+      is_app_admin: true,
+      created_at: "2026-01-01T00:00:00Z",
+    },
+  });
+  render(<StartEntry />);
+  expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();
+});
+
 it.each(["account", "joined"])(
   "does not restart completed preferences after a %s refresh",
   (entry) => {
@@ -204,7 +226,8 @@ it("keeps a resumed step's layout while data loads without exposing form control
   env.pending = true;
   env.resume = true;
   render(<StartEntry />);
-  expect(screen.getByRole("status")).toHaveAttribute("data-onboarding-skeleton", "context");
+  // The wizard's old member steps resume as the member's conversation.
+  expect(screen.getByRole("status")).toHaveAttribute("data-onboarding-skeleton", "member");
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
@@ -216,7 +239,7 @@ it.each(["pending", "orgPending"] as const)(
     env.resume = true;
     env[pending] = true;
     render(<StartEntry />);
-    expect(screen.getByRole("status")).toHaveAttribute("data-onboarding-skeleton", "context");
+    expect(screen.getByRole("status")).toHaveAttribute("data-onboarding-skeleton", "member");
     expect(screen.queryByRole("heading", { name: "Workspace setup" })).not.toBeInTheDocument();
   },
 );
@@ -248,11 +271,16 @@ it("remembers a safe current step without entry metadata and clears it after com
   );
 });
 
-it.each(["admin.subscriptions", "member.subscriptions"])(
-  "restores the subscription loading view: %s",
+it("restores the administrator's subscription loading view", async () => {
+  const { startLoadingView } = await import("./start-skeleton");
+  expect(startLoadingView("admin.subscriptions", null)).toBe("subscriptions");
+});
+
+it.each(["member.subscriptions", "member.welcome", "member.role", "preferences.language"])(
+  "restores a member's step as their conversation: %s",
   async (step) => {
     const { startLoadingView } = await import("./start-skeleton");
-    expect(startLoadingView(step, null)).toBe("subscriptions");
+    expect(startLoadingView(step, null)).toBe("member");
   },
 );
 

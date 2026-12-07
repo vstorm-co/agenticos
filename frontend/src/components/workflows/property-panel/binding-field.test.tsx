@@ -31,6 +31,7 @@ function mount(
     error: string;
     disabled: boolean;
     required: boolean;
+    configValue: unknown;
   }> = {},
 ) {
   const onUpsert = vi.fn();
@@ -49,10 +50,32 @@ function mount(
       disabled={props.disabled}
       onUpsert={onUpsert}
       onRemove={onRemove}
+      configValue={props.configValue}
     />,
   );
   return { onUpsert, onRemove };
 }
+
+describe("a value set in the node's configuration", () => {
+  it("shows what a run would use while nothing is bound", () => {
+    mount({ configValue: "https://jsonplaceholder.typicode.com/posts/1" });
+    expect(screen.getByRole("textbox")).toHaveValue("https://jsonplaceholder.typicode.com/posts/1");
+  });
+
+  it("gives way to a binding, which is what a run uses instead", () => {
+    mount({
+      configValue: "https://old.example.com",
+      bindings: [
+        {
+          target_node_id: "B",
+          target_field: "message",
+          source: { kind: "literal", value: "https://new.example.com" },
+        },
+      ],
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("https://new.example.com");
+  });
+});
 
 describe("a parameter that is not text", () => {
   it("stores a typed value, and removes it when cleared", async () => {

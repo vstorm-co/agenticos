@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -57,7 +56,6 @@ function WaiverSwitch({ org }: { org: Organization }) {
 
   return (
     <ServiceCard
-      icon={ShieldCheck}
       action={
         <Switch
           checked={org.chat_may_waive_approvals}
@@ -69,7 +67,7 @@ function WaiverSwitch({ org }: { org: Organization }) {
       title={t("approvalWaiver")}
       description={t("approvalWaiverDescription")}
     >
-      <p className="text-muted-foreground text-xs leading-relaxed">{t("approvalWaiverHint")}</p>
+      <p className="text-muted-foreground text-[13px] leading-5">{t("approvalWaiverHint")}</p>
     </ServiceCard>
   );
 }

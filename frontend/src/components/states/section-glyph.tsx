@@ -17,7 +17,7 @@ export function SectionGlyph({ icon: Icon, className }: { icon: LucideIcon; clas
         className,
       )}
     >
-      <Icon className="h-6 w-6" strokeWidth={1.6} />
+      <Icon className="h-6 w-6" strokeWidth={1.5} />
     </div>
   );
 }

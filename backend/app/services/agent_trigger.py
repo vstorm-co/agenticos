@@ -66,7 +66,7 @@ from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import GithubAppSecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent import Agent, AgentStatus
-from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.agent_trigger import (
     AgentTrigger,
     EventSource,
@@ -4378,6 +4378,9 @@ class AgentTriggerService:
                     content=f"**{trigger.name or agent.name}**\n\n{answer}",
                     agent_id=agent.id,
                     run_id=run.id,
+                    partial_reason=(
+                        None if run.partial_reason is None else PartialReason(run.partial_reason)
+                    ),
                 )
                 self._announce_answer(
                     organization_id=trigger.organization_id,

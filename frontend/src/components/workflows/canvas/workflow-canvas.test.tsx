@@ -1,4 +1,5 @@
-import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { NodeDefinition, WorkflowDetail, WorkflowGraph } from "@/lib/workflows/types";
@@ -205,21 +206,6 @@ describe("WorkflowCanvas", () => {
     store.setState({ minimapShown: true });
     const { container } = render(<WorkflowCanvas workflow={workflow()} catalog={CATALOG} />);
     expect(container.querySelector(".react-flow__minimap")).not.toBeNull();
-  });
-
-  it("expands the same canvas and returns without losing its draft", () => {
-    seedTwoActions();
-    const { container, getByRole } = render(
-      <WorkflowCanvas workflow={workflow()} catalog={CATALOG} />,
-    );
-    const original = container.querySelector('[data-node-id="a"]');
-    const before = store.getState().graph;
-    fireEvent.click(getByRole("button", { name: "Full screen" }));
-    expect(container.querySelector("[data-workflow-id]")).toHaveClass("fixed");
-    expect(container.querySelector('[data-node-id="a"]')).toBe(original);
-    fireEvent.click(getByRole("button", { name: "Exit full screen" }));
-    expect(container.querySelector("[data-workflow-id]")).not.toHaveClass("fixed");
-    expect(store.getState().graph).toEqual(before);
   });
 
   it("selects a step on a click and opens it on a double click", () => {
@@ -639,5 +625,62 @@ describe("WorkflowCanvas", () => {
     expect(fireEvent.dragOver(region, { dataTransfer: dragData(ACTION) })).toBe(true);
     fireEvent.drop(region, { dataTransfer: dragData(ACTION) });
     expect(store.getState().graph?.nodes).toHaveLength(2);
+  });
+});
+
+describe("the canvas's zoom bar", () => {
+  beforeEach(() => {
+    store.getState().teardown();
+  });
+
+  const bar = () => screen.getByRole("toolbar", { name: "Canvas view" });
+  const pane = (container: HTMLElement) =>
+    container.querySelector(".react-flow__pane") as HTMLElement;
+
+  it("says how far the canvas is zoomed, and zooms from its menu", async () => {
+    seedTwoActions();
+    render(<WorkflowCanvas workflow={workflow()} catalog={CATALOG} />);
+
+    const zoom = screen.getByRole("button", { name: /^Zoom, \d+%$/ });
+    expect(zoom).toHaveTextContent(/^\d+%$/);
+    await userEvent.click(zoom);
+    for (const item of ["Zoom in", "Zoom out", "Zoom to 100%", "Fit to view"]) {
+      expect(screen.getByRole("menuitem", { name: item })).toBeInTheDocument();
+    }
+  });
+
+  it("switches a left drag between selecting steps and moving the canvas", () => {
+    seedTwoActions();
+    const { container } = render(<WorkflowCanvas workflow={workflow()} catalog={CATALOG} />);
+    const select = screen.getByRole("button", { name: "Select: drag to select steps" });
+    const hand = screen.getByRole("button", { name: "Hand: drag to move the canvas" });
+
+    expect(select).toHaveAttribute("aria-pressed", "true");
+    expect(pane(container)).not.toHaveClass("draggable");
+    fireEvent.click(hand);
+    expect(hand).toHaveAttribute("aria-pressed", "true");
+    expect(select).toHaveAttribute("aria-pressed", "false");
+    // xyflow marks a pane a left drag moves.
+    expect(pane(container)).toHaveClass("draggable");
+  });
+
+  it("keeps only zoom and fit on a canvas that cannot be edited, where a drag always pans", () => {
+    seedTwoActions();
+    const { container } = render(
+      <WorkflowCanvas workflow={workflow()} catalog={CATALOG} readOnly />,
+    );
+
+    expect(bar()).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fit to view" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Hand/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tidy up" })).toBeNull();
+    expect(pane(container)).toHaveClass("draggable");
+  });
+
+  it("replaces xyflow's own zoom controls", () => {
+    seedTwoActions();
+    const { container } = render(<WorkflowCanvas workflow={workflow()} catalog={CATALOG} />);
+    expect(container.querySelector(".react-flow__controls")).toBeNull();
+    expect(screen.getByRole("button", { name: "Tidy up" })).toBeInTheDocument();
   });
 });

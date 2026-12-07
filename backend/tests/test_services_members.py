@@ -3,7 +3,7 @@
 import contextlib
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -727,6 +727,21 @@ class TestInvitationService:
         assert delivered is True
 
     @pytest.mark.anyio
+    async def test_the_email_says_what_the_invitee_joins_as_and_until_when(self, service):
+        """The role and the expiry are the invitation's own, not the email's guess."""
+        accepted = AsyncMock(return_value=SendResult(provider_message_id="1", accepted=True))
+        with contextlib.ExitStack() as stack:
+            for context in self._invited(send=accepted):
+                stack.enter_context(context)
+            invite, _delivered = await service.invite(
+                uuid.uuid4(), "user@example.com", "member", requester_id=uuid.uuid4()
+            )
+
+        sent = accepted.await_args.kwargs
+        assert sent["role"] is invite.role
+        assert sent["expires_at"] is invite.expires_at
+
+    @pytest.mark.anyio
     async def test_a_provider_that_only_logs_has_not_delivered_anything(self, service):
         """`accepted=True` from `LogProvider` means the message was written to the
         application log, which is not a delivery. Reading only `accepted` told a
@@ -791,18 +806,98 @@ class TestInvitationService:
             await service.accept("bad-token", accepting_user_id=uuid.uuid4())
 
     @pytest.mark.anyio
-    async def test_accept_raises_on_non_pending_invite(self, service):
+    @pytest.mark.parametrize(
+        ("status", "code"),
+        [
+            ("accepted", "INVITATION_ALREADY_USED"),
+            ("expired", "INVITATION_EXPIRED"),
+            ("revoked", "INVITATION_REVOKED"),
+            # Declined by its invitee: to whoever holds it, as gone as a withdrawn one.
+            ("rejected", "INVITATION_REVOKED"),
+        ],
+    )
+    async def test_accept_names_why_a_spent_invite_is_refused(self, service, status, code):
         mock_invite = MagicMock()
-        mock_invite.status = "accepted"
+        mock_invite.status = status
 
         with (
             patch(
                 "app.services.invitation.invitation_repo.get_by_token",
                 new=AsyncMock(return_value=mock_invite),
             ),
-            pytest.raises(BadRequestError),
+            patch("app.services.invitation.member_repo.get", new=AsyncMock(return_value=None)),
+            pytest.raises(BadRequestError) as refused,
         ):
             await service.accept("some-token", accepting_user_id=uuid.uuid4())
+
+        assert refused.value.code == code
+        assert refused.value.details == {"status": status}
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("status", ["accepted", "pending"])
+    async def test_a_member_is_pointed_at_the_organization_they_are_in(self, service, status):
+        """Reopening the email after joining: the way on is the organization, not
+        "no longer valid" - whether the invitation was spent by them or is a link."""
+        invite = MagicMock(
+            status=status,
+            organization_id=uuid.uuid4(),
+            email=None,
+            max_uses=None,
+            email_domain=None,
+            reserved_emails=[],
+            expires_at=datetime.now(UTC) + timedelta(days=1),
+        )
+        organization = MagicMock()
+        organization.name = "Acme"
+        with (
+            patch(
+                "app.services.invitation.invitation_repo.get_by_token",
+                new=AsyncMock(return_value=invite),
+            ),
+            patch(
+                "app.services.invitation.user_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(email="me@acme.test")),
+            ),
+            patch(
+                "app.services.invitation.member_repo.get", new=AsyncMock(return_value=MagicMock())
+            ),
+            patch(
+                "app.services.invitation.organization_repo.get_by_id",
+                new=AsyncMock(return_value=organization),
+            ),
+            pytest.raises(AlreadyExistsError) as refused,
+        ):
+            await service.accept("some-token", accepting_user_id=uuid.uuid4())
+
+        assert refused.value.code == "INVITATION_ALREADY_MEMBER"
+        assert refused.value.details == {
+            "organization_id": invite.organization_id,
+            "organization_name": "Acme",
+        }
+
+    @pytest.mark.anyio
+    async def test_a_member_of_an_organization_that_is_gone_is_told_without_a_name(self, service):
+        invite = MagicMock(status="accepted", organization_id=uuid.uuid4())
+        with (
+            patch(
+                "app.services.invitation.invitation_repo.get_by_token",
+                new=AsyncMock(return_value=invite),
+            ),
+            patch(
+                "app.services.invitation.member_repo.get", new=AsyncMock(return_value=MagicMock())
+            ),
+            patch(
+                "app.services.invitation.organization_repo.get_by_id",
+                new=AsyncMock(return_value=None),
+            ),
+            pytest.raises(AlreadyExistsError) as refused,
+        ):
+            await service.accept("some-token", accepting_user_id=uuid.uuid4())
+
+        assert refused.value.details == {
+            "organization_id": invite.organization_id,
+            "organization_name": None,
+        }
 
     @pytest.mark.anyio
     async def test_revoke_raises_if_not_pending(self, service):
