@@ -193,6 +193,50 @@ async def _run(
 
 
 class TestTheOrderOfWork:
+    async def test_throttled_portal_poll_keeps_its_position_and_commits_the_receipts(self) -> None:
+        from app.worker.tasks.trigger_tasks import _poll_one_grant
+
+        recorder = _Recorder()
+        decision = SimpleNamespace(
+            source_policy_id=uuid.uuid4(), trigger_id=uuid.uuid4(), event_context="First message"
+        )
+        connections, triggers = _service(
+            recorder,
+            read=PolledEvents(events=(_event(), _event("gmail:m2")), cursor={"history_id": "604"}),
+            decisions=[decision],
+        )
+        _queueing(triggers, recorder)
+        store = AsyncMock()
+        connections.store_poll_cursor = store
+        grant = connections.claim_grant_to_poll.return_value
+        grant.poll_cursor = {"history_id": "603", "trigger_delivery_receipts": ["earlier"]}
+
+        async def prepare(*, seen_deliveries: set[str], **_unused: object) -> PolledFireBatch:
+            assert seen_deliveries == {"earlier"}
+            seen_deliveries.add("first")
+            return PolledFireBatch(decisions=[decision], throttled=True)
+
+        triggers.prepare_polled_fires = prepare
+        with (
+            patch("app.services.mcp_connection.McpConnectionService", return_value=connections),
+            patch("app.services.agent_trigger.AgentTriggerService", return_value=triggers),
+            patch(
+                "app.services.workflow_exposure.WorkflowExposureService",
+                return_value=_workflows(recorder),
+            ),
+        ):
+            assert await _poll_one_grant(MagicMock(), grant, "gmail") == 1
+
+        assert f"fire:{decision.trigger_id}" in recorder.steps
+        store.assert_awaited_once_with(
+            grant,
+            cursor={
+                "history_id": "603",
+                "trigger_announced": {},
+                "trigger_delivery_receipts": ["earlier", "first"],
+            },
+        )
+
     async def test_the_cursor_advances_after_the_fires_are_queued(self):
         """Fires and cursor are one transaction, and the cursor is written last.
 
