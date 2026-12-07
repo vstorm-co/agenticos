@@ -84,6 +84,19 @@ def _redirect(location: str) -> Route:
     return lambda _request: httpx.Response(302, headers={"location": location})
 
 
+UNBUILDABLE = pytest.mark.parametrize(
+    "location",
+    ["https://xn--/elsewhere", "/" + "a" * 65530],
+    ids=["undecodable host", "too long once resolved"],
+)
+"""Redirect addresses httpx fails to build - it builds one even when it does not
+follow it. The long one parses, and passes the length limit only once resolved
+against the request's address."""
+
+DEEP = "[" * 100_000 + "]" * 100_000
+"""JSON nested past the parser's recursion limit."""
+
+
 def _bytes(body: bytes = MP4, status: int = 200) -> Route:
     return lambda _request: httpx.Response(status, content=body)
 
@@ -356,18 +369,18 @@ class TestBytePlus:
         assert seen[-1].method == "DELETE"
 
     @pytest.mark.parametrize(
-        "redirected", [False, True], ids=["unreachable", "undecodable redirect"]
+        "redirect",
+        [None, "https://xn--/elsewhere", "/" + "a" * 65530],
+        ids=["unreachable", "undecodable host", "too long once resolved"],
     )
-    async def test_a_cancel_that_fails_still_times_out(self, redirected):
+    async def test_a_cancel_that_fails_still_times_out(self, redirect):
         def unreachable(request: httpx.Request) -> httpx.Response:
             raise httpx.ConnectError("down", request=request)
 
         routes = {
             ("POST", self.TASKS): _json({"id": "cgt-6"}),
             ("GET", f"{self.TASKS}/cgt-6"): _json({"status": "running"}),
-            ("DELETE", f"{self.TASKS}/cgt-6"): (
-                _redirect("https://xn--/elsewhere") if redirected else unreachable
-            ),
+            ("DELETE", f"{self.TASKS}/cgt-6"): (_redirect(redirect) if redirect else unreachable),
         }
         with _answering(routes), pytest.raises(VideoProviderError) as caught:
             await _make("byteplus", "dreamina-seedance-2-0-260128", timeout_seconds=1.0)
@@ -847,13 +860,14 @@ class TestGiky:
         assert stages == ["submitted", "withdrawn"]
         assert [request.method for request in seen] == ["POST", "POST"]
 
-    async def test_a_redirect_to_a_host_that_cannot_be_decoded_is_unusable(self):
-        """httpx decodes the address while it answers; the settled bill is told first."""
+    @UNBUILDABLE
+    async def test_a_redirect_that_cannot_be_built_is_unusable(self, location):
+        """httpx builds the address while it answers; the settled bill is told first."""
         bills: list[Decimal] = []
         stages: list[str] = []
         routes = {
             **self._routes(self._done(billed_usd="0.690000")),
-            ("GET", "/out/v.mp4"): _redirect("https://xn--/v.mp4"),
+            ("GET", "/out/v.mp4"): _redirect(location),
         }
         with _answering(routes), pytest.raises(VideoProviderError) as caught:
             await _make("giky", self.MODEL, duration=5, billed=bills.append, reached=stages.append)
@@ -935,11 +949,11 @@ class TestGiky:
         ],
         ids=["submission", "status read"],
     )
-    async def test_a_redirect_to_a_host_that_cannot_be_decoded_loses_the_task(
-        self, redirected, stages
+    @UNBUILDABLE
+    async def test_a_redirect_that_cannot_be_built_loses_the_task(
+        self, redirected, stages, location
     ):
-        """httpx decodes a redirect's address even when it does not follow it."""
-        routes = {**self._routes(self._done()), redirected: _redirect("https://xn--/elsewhere")}
+        routes = {**self._routes(self._done()), redirected: _redirect(location)}
         seen: list[str] = []
         with _answering(routes), pytest.raises(VideoProviderError) as caught:
             await _make("giky", self.MODEL, duration=5, reached=seen.append)
@@ -947,11 +961,14 @@ class TestGiky:
         assert caught.value.failure is VideoFailure.UNAVAILABLE
         assert seen == stages
 
-    async def test_a_cancel_redirected_to_a_host_that_cannot_be_decoded_still_times_out(self):
+    @UNBUILDABLE
+    async def test_a_cancel_redirected_where_no_address_can_be_built_still_times_out(
+        self, location
+    ):
         routes = {
             ("POST", self.TASKS): _json(self._task("queued"), status=202),
             ("GET", f"{self.TASKS}/{self.ID}"): _json(self._task("queued")),
-            ("POST", f"{self.TASKS}/{self.ID}/cancel"): _redirect("https://xn--/elsewhere"),
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): _redirect(location),
         }
         stages: list[str] = []
         with _answering(routes), pytest.raises(VideoProviderError) as caught:
@@ -959,6 +976,48 @@ class TestGiky:
 
         assert caught.value.failure is VideoFailure.TIMED_OUT
         assert stages == ["submitted"]
+
+    async def test_an_acceptance_nested_too_deep_to_read_leaves_the_task_unknown(self):
+        routes = {("POST", self.TASKS): lambda _r: httpx.Response(202, content=DEEP.encode())}
+        stages: list[str] = []
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert stages == ["sent"]
+
+    async def test_a_refusal_nested_too_deep_to_read_is_still_a_refusal(self):
+        routes = {("POST", self.TASKS): lambda _r: httpx.Response(400, content=DEEP.encode())}
+        stages: list[str] = []
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.REJECTED
+        assert stages == []
+
+    async def test_a_status_nested_too_deep_to_read_is_read_again(self):
+        routes = self._routes(self._done())
+        routes[("GET", f"{self.TASKS}/{self.ID}")] = [
+            lambda _r: httpx.Response(200, content=DEEP.encode()),
+            _json(self._done()),
+        ]
+        with _answering(routes):
+            clip = await _make("giky", self.MODEL, duration=5)
+
+        assert clip.data == MP4
+
+    @pytest.mark.parametrize("key", ["sk-kłucz", "sk-key\n"], ids=["not ascii", "control"])
+    async def test_a_key_no_header_can_carry_is_refused_before_anything_is_sent(self, key):
+        """Failing as the request is built would read as a request that left."""
+        stages: list[str] = []
+        with (
+            _answering(self._routes(self._done())) as seen,
+            pytest.raises(VideoProviderError) as caught,
+        ):
+            await _make("giky", self.MODEL, duration=5, api_key=key, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.CREDENTIALS
+        assert (seen, stages) == ([], [])
 
     async def test_a_cancel_that_fails_still_times_out(self):
         def unreachable(request: httpx.Request) -> httpx.Response:

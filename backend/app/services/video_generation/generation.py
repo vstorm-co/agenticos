@@ -84,6 +84,10 @@ async def generate_video(
         raise ValueError(f"{model} does not start from an image")
     if not prompt.strip():
         raise ValueError("There is no prompt")
+    if not (api_key.isascii() and api_key.isprintable()):
+        # No header can carry it, and it fails as the request is built - which
+        # would read as a request that left, and be booked as one.
+        raise VideoProviderError(VideoFailure.CREDENTIALS, provider=provider.provider)
     call = VideoCall(
         provider=provider.provider,
         base_url=base_url or provider.base_url,
@@ -112,8 +116,9 @@ async def generate_video(
             else VideoFailure.UNAVAILABLE
         )
         raise VideoProviderError(failure, provider=provider.provider) from None
-    # httpx decodes a redirect's address even when it does not follow it, so an
-    # answer redirecting to a host that cannot be decoded fails as a UnicodeError.
-    except httpx.HTTPError, UnicodeError:
+    # httpx builds a redirect's address even when it does not follow it, so an
+    # answer redirecting to a host that cannot be decoded, or to an address past
+    # its length limit, fails outside its own errors.
+    except httpx.HTTPError, httpx.InvalidURL, UnicodeError:
         logger.warning("Video request to %s failed in transit", provider.provider, exc_info=True)
         raise VideoProviderError(VideoFailure.UNAVAILABLE, provider=provider.provider) from None

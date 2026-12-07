@@ -266,7 +266,7 @@ async def _create(
         response = await request
     except _NOT_SENT:
         raise
-    except httpx.HTTPError, UnicodeError, asyncio.CancelledError:
+    except httpx.HTTPError, httpx.InvalidURL, UnicodeError, asyncio.CancelledError:
         call.reached("sent")
         raise
     if response.status_code in uncertain:
@@ -422,9 +422,10 @@ async def _download(
                 logger.warning(
                     "Video download from %s failed in transit; trying again", call.provider
                 )
-            # httpx decodes a redirect's address while it answers, so a host that
-            # cannot be decoded, such as `xn--`, fails here rather than below.
-            except UnicodeError:
+            # httpx builds a redirect's address while it answers, so one that
+            # cannot be decoded, such as `xn--`, or that grows past its length
+            # limit once resolved, fails here rather than below.
+            except UnicodeError, httpx.InvalidURL:
                 raise _unusable(call) from None
             remaining = ends - loop.time()
             if remaining <= 0:
@@ -505,7 +506,7 @@ async def _read_until_settled(
         except _TRANSIENT_ERRORS as failed:
             cause = type(failed).__name__
             logger.warning("Status read at %s failed (%s); reading again", call.provider, cause)
-        except httpx.HTTPError, UnicodeError:
+        except httpx.HTTPError, httpx.InvalidURL, UnicodeError:
             _lost(call)
             raise
         else:
@@ -520,7 +521,8 @@ async def _read_until_settled(
                     raise
                 try:
                     payload = response.json()
-                except ValueError:
+                # Nested past the parser's recursion limit is as unreadable.
+                except ValueError, RecursionError:
                     cause = "not JSON"
                     logger.warning("Status read at %s was not JSON; reading again", call.provider)
                 else:
@@ -566,7 +568,8 @@ def _status(call: VideoCall, value: object) -> str:
 def _json(call: VideoCall, response: httpx.Response) -> dict[str, Any]:
     try:
         payload = response.json()
-    except ValueError:
+    # Nested past the parser's recursion limit is as unreadable.
+    except ValueError, RecursionError:
         raise _unusable(call) from None
     if not isinstance(payload, dict):
         raise _unusable(call)
@@ -714,7 +717,7 @@ async def byteplus_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: f
         # and either way the timeout is what the caller hears about.
         try:
             await client.delete(task_url, headers=headers, timeout=CANCEL_SECONDS)
-        except httpx.HTTPError, UnicodeError:
+        except httpx.HTTPError, httpx.InvalidURL, UnicodeError:
             logger.info("Cancelling video task at %s failed", call.provider, exc_info=True)
 
     task = await _poll(
@@ -952,7 +955,7 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
             response = await client.post(
                 f"{task_url}/cancel", headers=headers, json={}, timeout=CANCEL_SECONDS
             )
-        except httpx.HTTPError, UnicodeError:
+        except httpx.HTTPError, httpx.InvalidURL, UnicodeError:
             logger.info("Cancelling video task at %s failed", call.provider, exc_info=True)
         else:
             if response.status_code == 200:
