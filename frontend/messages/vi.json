@@ -15901,7 +15901,7 @@
       },
       "timeout_seconds": {
         "title": "Giới hạn thời gian",
-        "description": "Chờ một đoạn video bao lâu, tính bằng giây. Một công việc chưa xong khi đó sẽ bị huỷ nếu provider cho phép và được ghi theo mức ước tính."
+        "description": "Chờ một đoạn video bao lâu, tính bằng giây. Một công việc chưa xong khi đó sẽ bị huỷ nếu provider cho phép và được ghi theo mức ước tính, trừ khi provider xác nhận đã huỷ."
       }
     },
     "follow_ups": {
