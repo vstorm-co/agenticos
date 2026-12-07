@@ -98,10 +98,12 @@ async def graph_delta(
     window_end = old.get("window_end")
     if not teams and isinstance(window_end, str):
         try:
-            if datetime.fromisoformat(window_end) <= now + timedelta(days=1):
-                old = {}
-        except ValueError, TypeError:
+            end = datetime.fromisoformat(window_end)
+        except ValueError:
             old = {}
+        else:
+            if end.tzinfo is None or end <= now + timedelta(days=1):
+                old = {}
     read = await read_graph_delta(token, old, path=path, first=first)
     if not teams:
         read.cursor["window_end"] = (
