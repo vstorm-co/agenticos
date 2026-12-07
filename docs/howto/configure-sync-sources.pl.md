@@ -1,5 +1,5 @@
 ---
-source_sha: "bacda2820f3d"
+source_sha: "98d7c61bf60b"
 ---
 
 # Konfiguracja źródeł synchronizacji { #configure-sync-sources }
@@ -230,6 +230,14 @@ API zapisuje `0` jako `null` i odrzuca wartość ujemną.
     niego ręczne wyzwolenie (CLI, API lub interfejs) też kolejkuje swoją
     synchronizację, która również czeka na workera. Jedno źródło nigdy nie ma
     dwóch synchronizacji naraz.
+
+Źródło synchronizowane częściej, niż baza potrzebuje, wydaje na embeddingi na
+próżno. [Porządki](../governance.md#housekeeping) podpowiadają rzadszy
+harmonogram, gdy źródło synchronizuje się częściej, niż ktoś przeszukuje bazę,
+albo gdy niemal żadna z jego zaplanowanych synchronizacji nie zmienia pliku.
+Podpowiadają też wstrzymanie zaplanowanych synchronizacji bazy, której nikt nie
+przeszukuje. Podpowiedź pojawia się na stronie bazy wiedzy i nic się nie zmienia,
+dopóki ktoś jej tam nie potwierdzi.
 
 ## Konfiguracja Google Drive { #google-drive-setup }
 

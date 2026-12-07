@@ -1,5 +1,5 @@
 ---
-source_sha: "d02d625c4b47"
+source_sha: "305c84677420"
 ---
 
 # Governance { #governance }
@@ -2819,13 +2819,16 @@ Zwei Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten
 |---|---|
 | Routine, die viel öfter läuft, als ihre Ergebnisse gelesen werden | Ein |
 | Routine, die jedes Mal dieselbe Antwort gibt | Ein |
+| Wissensdatenbank, die nach Zeitplan öfter synchronisiert als durchsucht wird | Ein |
+| Wissensdatenbank, deren geplante Syncs nichts ändern | Ein |
 
 Heute entstehen diese Vorschläge:
 
-- **Löschen** einer archivierten Routine, Beobachtung, eines Workflows oder
-  Agents, sobald sie länger als die letzte Schwelle archiviert sind. Ein Agent
-  wird nur vorgeschlagen, wenn er nie genutzt wurde; ein Agent mit Verlauf
-  bleibt archiviert.
+- **Löschen** einer archivierten Routine, Beobachtung, eines Workflows, Agents
+  oder einer Wissensdatenbank, sobald sie länger als die letzte Schwelle
+  archiviert sind. Ein Agent wird nur vorgeschlagen, wenn er nie genutzt wurde;
+  ein Agent mit Verlauf bleibt archiviert. Die Standard-Wissensdatenbank lässt
+  sich nicht löschen und wird nie vorgeschlagen.
 - **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
   wurde, sobald er älter als die Schwelle für Agents ist.
 - **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
@@ -2843,10 +2846,32 @@ Heute entstehen diese Vorschläge:
   bewertet. **Nur von Hand ausführen** pausiert sie stattdessen.
 - **Seltener ausführen oder in eine Beobachtung umwandeln**, wenn die letzten 5
   abgeschlossenen Läufe einer Routine dieselbe Antwort gaben.
+- **Geplante Syncs pausieren oder archivieren** bei einer Wissensdatenbank mit
+  einer aktiven, geplanten Sync-Quelle, die innerhalb der Schwelle für
+  Wissensdatenbanken niemand durchsucht hat. Eine Datenbank, die ein laufender
+  Agent nutzt, wird nicht vorgeschlagen, auch wenn dieser Agent untätig ist:
+  Prüfe dann den Agent. Die Standard-Wissensdatenbank wird nie zum Archivieren
+  vorgeschlagen.
+- **Seltener synchronisieren**, wenn eine Quelle, die öfter als täglich
+  synchronisiert, in 30 Tagen mehr geplante Syncs lief, als es Tage gab, an
+  denen die Datenbank durchsucht wurde. Vorgeschlagen wird täglich, oder
+  wöchentlich, wenn die Datenbank an 4 Tagen oder weniger durchsucht wurde. Eine
+  Datenbank, die vor weniger als 30 Tagen angelegt wurde oder seit Beginn der
+  Aufzeichnung von Suchen beobachtet wird, wird nicht bewertet.
+- **Seltener synchronisieren**, wenn eine Quelle in 30 Tagen mindestens 10
+  geplante Syncs lief und mindestens 90 % davon ohne Fehler endeten, ohne eine
+  Datei aufzunehmen, zu aktualisieren, zu entfernen oder daran zu scheitern.
+  Vorgeschlagen wird der Zeitplan aus dem Sync-Formular (stündlich, alle 6
+  Stunden, täglich oder wöchentlich), der am nächsten über dem Median des
+  Abstands zwischen den Syncs liegt, die etwas geändert haben, oder wöchentlich
+  bei weniger als zwei solchen. Er wird nur vorgeschlagen, wenn er länger als
+  der aktuelle Zeitplan ist.
 
 Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
 ein Vorschlag auf der Seite Routinen erscheint, beschreibt
-[Aufräumen bei Routinen](triggers.md#housekeeping).
+[Aufräumen bei Routinen](triggers.md#housekeeping). Auf der Seite **Wissen**
+zeigt **Zu prüfen** die Datenbanken mit einem Vorschlag, und die Seite jeder
+Datenbank zeigt ihre Nutzung und die vorgeschlagene Aktion.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
 öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
@@ -2856,14 +2881,27 @@ sha256-Hash seiner Schlussantwort, mit zusammengefassten Leerzeichen. Die
 Antwort selbst wird nicht kopiert, und aus dem Hash lässt sie sich nicht
 zurückgewinnen.
 
+Eine Wissensdatenbank gilt als durchsucht, wenn der Run eines Agents sie
+durchsucht, wenn jemand sie über `POST /api/v1/rag/search` durchsucht (die Suche
+auf der Seite Wissen nutzt es auch) und wenn der Wissenssuche-Schritt eines
+Workflows es tut. Suchtage werden wie Lesetage festgehalten. Die Schätzung für
+eine Wissensdatenbank stammt aus den Embedding-Kosten, die in den letzten 30
+Tagen mit ihren Syncs verknüpft sind: was eine nicht durchsuchte Datenbank
+ausgegeben hat, oder der Anteil davon, den ein seltenerer Zeitplan spart. Eine
+Datenbank, deren Syncs keine verknüpften Kosten haben, zeigt keinen Betrag.
+
 ### Wer einen Vorschlag sieht { #housekeeping-visibility }
 
 Einen Vorschlag sieht, wer mit seiner Ressource etwas tun darf: `agents:edit`
 oder eine Bearbeitungsfreigabe für einen Agent, `workflows:edit` oder eine
 Bearbeitungsfreigabe für einen Workflow, der Eigentümer für eine Beobachtung,
 und für eine Routine ihr Ersteller mit `agents:run` oder jeder mit
-`agents:edit` für ihren Agent. Geschätzte Beträge sehen nur Mitglieder mit
-`runs:view` oder `budgets:manage`; die anderen sehen den Vorschlag ohne sie.
+`agents:edit` für ihren Agent. Für eine Wissensdatenbank ist es, wer in sie
+schreiben darf: `collections:edit` oder eine Bearbeitungsfreigabe für eine
+Datenbank der Organisation, und der Eigentümer für eine persönliche.
+
+Geschätzte Beträge sehen nur Mitglieder mit `runs:view` oder
+`budgets:manage`; die anderen sehen den Vorschlag ohne sie.
 Ein API-Key erreicht den Vorschlag zu einer Beobachtung nur, wenn er sowohl für
 `agents:run` als auch für `personal:consent` ausgestellt wurde, wie es die
 Seiten der Beobachtungen verlangen.

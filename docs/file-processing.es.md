@@ -1,5 +1,5 @@
 ---
-source_sha: "3b65cf29a85f"
+source_sha: "a87d1da23529"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -848,6 +848,13 @@ se detiene antes del siguiente lote o archivo; esta negativa de política no se 
 Los endpoints sin límite o sin clave aún pueden devolver vectores válidos con costes parciales.
 La ingesta y sincronización siguen admitiendo un trabajo o ventana completa, por lo que el trabajo
 ya admitido puede superar el límite; los cargos parciales no revelan tarifas desconocidas.
+
+El gasto en embeddings de una sincronización de conector registra de qué
+sincronización procede, programada o iniciada a mano. La
+[limpieza](governance.md#housekeeping) lee ese vínculo para estimar cuánto
+cuestan las sincronizaciones programadas de una base de conocimiento y cuánto
+ahorraría un horario menos frecuente. Cuando se borra el log de una
+sincronización, su gasto conserva el importe y pierde el vínculo.
 
 Un modelo que el catálogo no tasa - un `bge-m3` autoalojado o el nombre propio de una pasarela -
 recibe su precio en la conexión: **Precio (USD por 1 M de tokens)** al añadir o editar el servidor,

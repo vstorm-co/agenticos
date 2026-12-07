@@ -2521,12 +2521,15 @@ Two pattern types have fixed parameters and are only switched on or off:
 |---|---|
 | Routine that runs much more often than its results are read | On |
 | Routine that gives the same answer every time | On |
+| Knowledge base synced on a schedule more often than it is searched | On |
+| Knowledge base whose scheduled syncs change nothing | On |
 
 These suggestions are raised today:
 
-- **Delete** an archived routine, watch, workflow or agent once it has been
-  archived longer than the last threshold. An agent is suggested only when it
-  was never used; an agent with a history stays archived.
+- **Delete** an archived routine, watch, workflow, agent or knowledge base once
+  it has been archived longer than the last threshold. An agent is suggested
+  only when it was never used; an agent with a history stays archived. The
+  default knowledge base cannot be deleted and is never suggested.
 - **Delete** an agent draft that was never published and never used, once it
   is older than the agent threshold.
 - **Pause or archive** a running routine or watch whose results nobody has read
@@ -2542,10 +2545,28 @@ These suggestions are raised today:
   **Run only by hand** pauses it instead.
 - **Run less often, or switch to a watch,** when a routine's last 5 completed
   runs all gave the same answer.
+- **Pause its scheduled syncs, or archive it,** when a knowledge base with an
+  active scheduled sync source has not been searched for the knowledge base
+  threshold. A base that a live agent uses is not suggested, even when that
+  agent is idle: review the agent instead. The default knowledge base is never
+  suggested for archiving.
+- **Sync less often** when, over 30 days, a source that syncs more often than
+  daily ran more scheduled syncs than there were days the base was searched.
+  The proposal is daily, or weekly when the base was searched on 4 days or
+  fewer. A base created, or observed since searches began to be recorded, less
+  than 30 days ago is not judged.
+- **Sync less often** when a source ran at least 10 scheduled syncs in 30 days
+  and at least 90 % of them finished without an error and without ingesting,
+  updating, removing or failing a file. The proposal is the schedule the sync
+  form offers (hourly, every 6 hours, daily or weekly) nearest above the median
+  gap between the syncs that did change something, or weekly with fewer than
+  two of them. It is made only when it is longer than the current schedule.
 
 The other thresholds are kept for the suggestions that read them. See
 [Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
-appears on the Routines page.
+appears on the Routines page. On the **Knowledge** page, **To review** lists the
+bases with a suggestion, and each base's page shows its usage and the suggested
+action.
 
 A routine's results count as read when somebody opens a conversation that
 holds them. Each nightly pass records the day of the latest read, at most one
@@ -2553,13 +2574,25 @@ per routine per day, and keeps 90 days of them. To compare answers, each
 completed run stores a sha256 digest of its final answer, with whitespace collapsed. The answer itself is not copied, and
 the digest cannot be turned back into it.
 
+A knowledge base counts as searched when an agent's run searches it, when
+somebody searches it through `POST /api/v1/rag/search` (the Knowledge page's
+search uses it too), and when a workflow's knowledge search step does. Search
+days are recorded like read days. The estimate for a knowledge base comes from
+the embedding spend linked to its syncs in the last 30 days: what an unsearched
+base spent, or the share of it a less frequent schedule saves. A base whose
+syncs have no linked spend shows no amount.
+
 ### Who sees a suggestion { #housekeeping-visibility }
 
 A suggestion is shown to whoever may act on its resource: `agents:edit` or an
 edit grant for an agent, `workflows:edit` or an edit grant for a workflow, the
 owner for a watch, and for a routine its creator with `agents:run` or anybody
-with `agents:edit` on its agent. Estimated amounts are shown only to members
-with `runs:view` or `budgets:manage`; others see the suggestion without them.
+with `agents:edit` on its agent. For a knowledge base it is whoever may write to
+it: `collections:edit` or an edit grant for an organization base, and the owner
+for a personal one.
+
+Estimated amounts are shown only to members with `runs:view` or
+`budgets:manage`; others see the suggestion without them.
 An API key reaches a watch's suggestion only when it was issued for both
 `agents:run` and `personal:consent`, as the watch pages require.
 

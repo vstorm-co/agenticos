@@ -1,5 +1,5 @@
 ---
-source_sha: "d02d625c4b47"
+source_sha: "305c84677420"
 ---
 
 # Governance { #governance }
@@ -2673,12 +2673,15 @@ Dos tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
 |---|---|
 | Rutina que se ejecuta mucho más a menudo de lo que se leen sus resultados | Activado |
 | Rutina que da la misma respuesta cada vez | Activado |
+| Base de conocimiento sincronizada según un horario más a menudo de lo que se consulta | Activado |
+| Base de conocimiento cuyas sincronizaciones programadas no cambian nada | Activado |
 
 Hoy se generan estas sugerencias:
 
-- **Borrar** una rutina, vigilancia, workflow o agent archivado cuando lleva
-  archivado más que el último umbral. Un agent solo se sugiere si nunca se usó;
-  un agent con historial sigue archivado.
+- **Borrar** una rutina, vigilancia, workflow, agent o base de conocimiento
+  archivados cuando llevan archivados más que el último umbral. Un agent solo se
+  sugiere si nunca se usó; un agent con historial sigue archivado. La base de
+  conocimiento por defecto no se puede borrar y nunca se sugiere.
 - **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
   antiguo que el umbral de los agents.
 - **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados
@@ -2695,10 +2698,29 @@ Hoy se generan estas sugerencias:
   mano** la pausa en su lugar.
 - **Ejecutar con menos frecuencia, o cambiar a una vigilancia,** cuando las
   últimas 5 ejecuciones completadas de una rutina dieron la misma respuesta.
+- **Pausar sus sincronizaciones programadas, o archivarla,** cuando nadie ha
+  consultado durante el umbral de bases de conocimiento una base con una fuente
+  de sincronización programada activa. Una base que usa un agent en marcha no se
+  sugiere, aunque ese agent esté inactivo: en ese caso, revisa el agent. La base
+  de conocimiento por defecto nunca se sugiere para archivar.
+- **Sincronizar con menos frecuencia** cuando, en 30 días, una fuente que se
+  sincroniza más de una vez al día hizo más sincronizaciones programadas que
+  días en que se consultó la base. La propuesta es diaria, o semanal si la base
+  se consultó 4 días o menos. Una base creada, u observada desde que se
+  empezaron a registrar las búsquedas, hace menos de 30 días no se evalúa.
+- **Sincronizar con menos frecuencia** cuando una fuente hizo al menos 10
+  sincronizaciones programadas en 30 días y al menos el 90 % terminó sin error y
+  sin ingerir, actualizar, eliminar ni fallar ningún archivo. La propuesta es el
+  horario que ofrece el formulario de sincronización (cada hora, cada 6 horas,
+  diario o semanal) más cercano por encima de la mediana del intervalo entre las
+  sincronizaciones que sí cambiaron algo, o semanal si hubo menos de dos. Solo
+  se propone cuando es más largo que el horario actual.
 
 Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
 una sugerencia en la página Rutinas se describe en
-[Limpieza de rutinas](triggers.md#housekeeping).
+[Limpieza de rutinas](triggers.md#housekeeping). En la página **Knowledge**,
+**To review** muestra las bases con una sugerencia, y la página de cada base
+muestra su uso y la acción sugerida.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la
@@ -2707,14 +2729,27 @@ comparar respuestas, cada ejecución completada guarda un resumen sha256 de su
 respuesta final, con los espacios en blanco colapsados. La respuesta en sí no
 se copia, y el resumen no permite reconstruirla.
 
+Una base de conocimiento cuenta como consultada cuando el run de un agent la
+consulta, cuando alguien la consulta a través de `POST /api/v1/rag/search` (la
+búsqueda de la página Knowledge también lo usa) y cuando lo hace el paso de
+búsqueda de conocimiento de un workflow. Los días de búsqueda se registran como
+los días de lectura. La estimación para una base de conocimiento sale del gasto
+en embeddings vinculado a sus sincronizaciones en los últimos 30 días: lo que
+gastó una base que nadie consulta, o la parte de ese gasto que ahorra un horario
+menos frecuente. Una base cuyas sincronizaciones no tienen gasto vinculado no
+muestra importe.
+
 ### Quién ve una sugerencia { #housekeeping-visibility }
 
 Una sugerencia la ve quien puede actuar sobre su recurso: `agents:edit` o un
 permiso de edición para un agent, `workflows:edit` o un permiso de edición para
 un workflow, el propietario para una vigilancia, y para una rutina su creador con
-`agents:run` o cualquiera con `agents:edit` sobre su agent. Los importes
-estimados solo los ven los miembros con `runs:view` o `budgets:manage`; los demás
-ven la sugerencia sin ellos.
+`agents:run` o cualquiera con `agents:edit` sobre su agent. Para una base de
+conocimiento es quien puede escribir en ella: `collections:edit` o un permiso de
+edición para una base de la organización, y el propietario para una personal.
+
+Los importes estimados solo los ven los miembros con `runs:view` o
+`budgets:manage`; los demás ven la sugerencia sin ellos.
 Una API key solo llega a la sugerencia de una vigilancia si se emitió para
 `agents:run` y para `personal:consent`, como exigen las páginas de vigilancias.
 

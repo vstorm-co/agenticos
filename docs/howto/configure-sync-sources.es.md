@@ -1,5 +1,5 @@
 ---
-source_sha: "bacda2820f3d"
+source_sha: "98d7c61bf60b"
 ---
 
 # Configura las fuentes de sincronización { #configure-sync-sources }
@@ -229,6 +229,15 @@ La API guarda `0` como `null` y rechaza un valor negativo.
     manual (CLI, API o la interfaz) también encola su sincronización, que
     igualmente espera a un worker. Una fuente nunca tiene dos sincronizaciones a
     la vez.
+
+Una fuente que se sincroniza más a menudo de lo que la base necesita gasta en
+embeddings para nada. La
+[limpieza](../governance.md#housekeeping) sugiere un horario menos frecuente
+cuando una fuente se sincroniza más a menudo de lo que se consulta la base, o
+cuando casi ninguna de sus sincronizaciones programadas cambia un archivo.
+También sugiere pausar las sincronizaciones programadas de una base que nadie
+consulta. La sugerencia aparece en la página de la base de conocimiento, y nada
+cambia hasta que alguien la confirma allí.
 
 ## Configurar Google Drive { #google-drive-setup }
 
