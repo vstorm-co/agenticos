@@ -1747,8 +1747,8 @@ optional sound, from text or from a starting image at the same price. Giky takes
 an image only by address, so a starting image is first uploaded to Giky's
 temporary storage, and the task names the signed address it returns. A failed
 upload, or one that leaves less than 30 seconds of the time limit - too little
-for any clip - ends the call before any task exists, so nothing is booked. Each call submits
-one task with its own `Idempotency-Key` and never submits it again. A task in
+for any clip - ends the call before any task exists, so nothing is booked. A call submits
+at most one task, with its own `Idempotency-Key` and never submits it again. A task in
 `needs_review` is under reconciliation, not failed: the call keeps polling it,
 and at the time limit it is answered and booked as any other job past its
 limit. A queued task Giky confirms cancelling was never charged and books

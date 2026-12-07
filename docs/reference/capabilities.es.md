@@ -1,5 +1,5 @@
 ---
-source_sha: "284184687f8e"
+source_sha: "752f7bfbb26e"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1858,8 +1858,8 @@ solo acepta una imagen por dirección, así que la imagen inicial se sube primer
 almacenamiento temporal de Giky, y la tarea indica la dirección firmada que
 devuelve. Una subida fallida, o una que deja menos de 30 segundos del límite de
 tiempo - demasiado poco para cualquier clip -, termina la llamada antes de que
-exista ninguna tarea, así que no se contabiliza nada. Cada llamada
-envía una tarea con su propia `Idempotency-Key` y nunca la vuelve a enviar. Una
+exista ninguna tarea, así que no se contabiliza nada. Una llamada
+envía como mucho una tarea, con su propia `Idempotency-Key` y nunca la vuelve a enviar. Una
 tarea en `needs_review` está en conciliación, no ha fallado: la llamada la sigue
 consultando y, al llegar al límite de tiempo, se responde y se contabiliza como
 cualquier otro trabajo que pasa su límite. Una tarea en cola cuya cancelación
