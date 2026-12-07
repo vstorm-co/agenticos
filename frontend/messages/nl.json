@@ -3079,7 +3079,8 @@
         "waiting": "Wacht op jou",
         "stopped": "Gestopt",
         "done": "Antwoord klaar"
-      }
+      },
+      "newChatWith": "Nieuwe chat met {name}"
     }
   },
   "approvalFeedback": {
@@ -15025,6 +15026,10 @@
         "title": "Gedelegeerden vragen laten stellen",
         "description": "Laat een gedelegeerde de wachtende persoon een vraag stellen in plaats van te gokken. Werkt alleen bij een sync-delegatie, en alleen voor de specialisten die deze agent heeft gekregen. Een vraag is geen goedkeuring en kan er geen verlenen."
       },
+      "delegate_without_asking": {
+        "title": "Routinewerk delegeren zonder te vragen",
+        "description": "Laat deze agent routinewerk aan een passende gedelegeerde geven zonder eerst te vragen, en in zijn antwoord zeggen wie wat deed. Beslissingen van de persoon vraagt hij nog steeds, en acties die goedkeuring nodig hebben wachten daar nog steeds op."
+      },
       "allow_dynamic": {
         "title": "De agent specialisten laten aanmaken",
         "description": "Laat deze agent tijdens het draaien zijn eigen specialisten schrijven. Elke specialist bestaat uit instructies en een van je modellen, zonder tools of kennis, geeft uit van het budget van deze run en is na het antwoord weg. Zet `create_agent` achter goedkeuring om ze eerst te zien."
@@ -15047,7 +15052,7 @@
       },
       "allow_any_agent": {
         "title": "Andere toegankelijke agents gebruiken",
-        "description": "Bied de huidige gepubliceerde versies aan van andere agents die deze persoon in deze organisatie mag uitvoeren, onder slug-handles met agent-prefix. Expliciet vastgezette versies blijven behouden. De catalogus wordt bepaald aan het begin van elke interactieve run; werk zonder toezicht blijft beperkt tot gecontroleerde vastgezette versies. Grote catalogi verlengen de opstarttijd en vergroten de context."
+        "description": "Bied de huidige gepubliceerde versies aan van andere agents die deze persoon in deze organisatie mag uitvoeren, onder slug-handles met agent-prefix. Expliciet vastgezette versies blijven behouden. De catalogus wordt bepaald aan het begin van elke run; de run van een routine biedt de agents aan die de maker mag uitvoeren, bij elke delegatie opnieuw gecontroleerd. Grote catalogi verlengen de opstarttijd en vergroten de context."
       }
     },
     "system_reminders": {

@@ -5694,6 +5694,10 @@
         "title": "Delegate'lerin soru sormasına izin ver",
         "description": "Delegate'in tahmin yürütmek yerine bekleyen kişiye soru sormasını sağlar. Yalnızca sync delegation'da ve bu Agent'a verilmiş uzmanlarda çalışır. Soru onay değildir ve onay yetkisi veremez."
       },
+      "delegate_without_asking": {
+        "title": "Rutin işleri sormadan devret",
+        "description": "Bu ajanın rutin işleri önce sormadan uygun bir temsilciye devretmesini ve yanıtında kimin ne yaptığını söylemesini sağlar. Kişiye ait kararları yine sorar; onay gerektiren işlemler yine onayı bekler."
+      },
       "allow_dynamic": {
         "title": "Agent'ın uzman oluşturmasına izin ver",
         "description": "Agent'ın çalışırken kendi uzmanlarını yazmasına izin verir. Her uzman talimatlardan ve modellerinizden birinden oluşur; tool veya bilgiye sahip olmaz, bu run'ın budget'ını kullanır ve yanıt sonrasında silinir. Her birini önce görmek için `create_agent` onayını zorunlu tutun."
@@ -11158,7 +11162,8 @@
         "waiting": "Seni bekliyor",
         "stopped": "Durdu",
         "done": "Yanıt hazır"
-      }
+      },
+      "newChatWith": "{name} ile yeni sohbet"
     }
   },
   "admin": {

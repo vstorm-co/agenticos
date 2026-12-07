@@ -3052,7 +3052,8 @@
         "waiting": "Đang chờ bạn",
         "stopped": "Đã dừng",
         "done": "Đã có câu trả lời"
-      }
+      },
+      "newChatWith": "Cuộc trò chuyện mới với {name}"
     }
   },
   "common": {
@@ -15102,6 +15103,10 @@
         "title": "Cho phép bên được uỷ quyền đặt câu hỏi",
         "description": "Cho phép bên được uỷ quyền hỏi người đang chờ thay vì đoán. Chỉ hoạt động với uỷ quyền sync, và chỉ với các chuyên gia mà agent này được cấp. Một câu hỏi không phải là phê duyệt và không thể cấp phê duyệt."
       },
+      "delegate_without_asking": {
+        "title": "Giao việc thường lệ mà không cần hỏi",
+        "description": "Cho phép tác tử giao việc thường lệ cho một tác tử phù hợp mà không cần hỏi trước, và nói trong câu trả lời ai đã làm gì. Nó vẫn hỏi về những quyết định thuộc về người dùng, và hành động cần phê duyệt vẫn chờ phê duyệt."
+      },
       "allow_dynamic": {
         "title": "Cho agent tạo chuyên gia",
         "description": "Cho phép agent này tự viết các chuyên gia của mình khi đang chạy. Mỗi chuyên gia là hướng dẫn cộng một trong các mô hình của bạn, không có công cụ hay kiến thức, tiêu tốn budget của run này và biến mất sau câu trả lời. Hãy chặn `create_agent` để xem từng cái trước."
@@ -15124,7 +15129,7 @@
       },
       "allow_any_agent": {
         "title": "Dùng các agent khác có thể truy cập",
-        "description": "Đưa ra các phiên bản đã xuất bản hiện tại của những agent khác mà người này được chạy trong tổ chức, dưới các handle slug có tiền tố agent. Các ghim tường minh giữ phiên bản đã chọn. Danh mục được xác định khi bắt đầu mỗi run tương tác; công việc không giám sát chỉ giới hạn ở các ghim đã được xem xét. Danh mục lớn làm tăng thời gian thiết lập và ngữ cảnh."
+        "description": "Đưa ra các phiên bản đã xuất bản hiện tại của những agent khác mà người này được chạy trong tổ chức, dưới các handle slug có tiền tố agent. Các ghim tường minh giữ phiên bản đã chọn. Danh mục được xác định khi bắt đầu mỗi run; run của một quy trình đưa ra các agent mà người tạo được chạy, kiểm tra lại ở mỗi lần giao việc. Danh mục lớn làm tăng thời gian thiết lập và ngữ cảnh."
       }
     },
     "system_reminders": {

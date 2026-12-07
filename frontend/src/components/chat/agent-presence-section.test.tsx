@@ -133,6 +133,43 @@ describe("AgentPresenceSection", () => {
     expect(onStartWith).toHaveBeenCalledWith("a3");
   });
 
+  it("starts a new chat with a busy agent too, beside its running ones", async () => {
+    const user = userEvent.setup();
+    listed.mockReturnValue([agent("a1", "Legal", [run({ conversation_id: "c9" })])]);
+    const { onOpenConversation, onStartWith } = renderSection();
+
+    await user.click(screen.getByRole("button", { name: "New chat with Legal" }));
+
+    expect(onStartWith).toHaveBeenCalledWith("a1");
+    expect(onOpenConversation).not.toHaveBeenCalled();
+  });
+
+  it("opens each routine run in its own chat, whether new per run or shared", async () => {
+    const user = userEvent.setup();
+    listed.mockReturnValue([
+      agent("a1", "Briefing", [
+        run({
+          run_id: "r1",
+          place: "routine",
+          place_label: "Morning briefing",
+          conversation_id: "shared",
+        }),
+        run({
+          run_id: "r2",
+          place: "routine",
+          place_label: "Weekly digest",
+          conversation_id: "c-r2",
+        }),
+      ]),
+    ]);
+    const { onOpenConversation } = renderSection();
+
+    await user.click(screen.getByRole("button", { name: "What Briefing is doing" }));
+    await user.click(await screen.findByText("Weekly digest"));
+
+    expect(onOpenConversation).toHaveBeenCalledWith("c-r2");
+  });
+
   it("pins and unpins", async () => {
     const user = userEvent.setup();
     listed.mockReturnValue([agent("a1", "Legal", []), agent("a2", "Writer", [], true)]);

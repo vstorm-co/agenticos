@@ -3079,7 +3079,8 @@
         "waiting": "Waiting for you",
         "stopped": "Stopped",
         "done": "Answer ready"
-      }
+      },
+      "newChatWith": "New chat with {name}"
     }
   },
   "approvalFeedback": {
@@ -15147,6 +15148,10 @@
         "title": "Let delegates ask questions",
         "description": "Lets a delegate ask the person waiting a question instead of guessing. Works only for a sync delegation, and only for the specialists this agent was given. A question is not an approval and cannot grant one."
       },
+      "delegate_without_asking": {
+        "title": "Delegate routine work without asking",
+        "description": "Lets this agent hand routine work to a fitting delegate without asking first, saying in its reply who did what. It still asks for decisions that are the person's to make, and approval-gated actions still wait for approval."
+      },
       "allow_dynamic": {
         "title": "Let the agent create specialists",
         "description": "Lets this agent write its own specialists while it runs. Each is instructions and one of your models, with no tools or knowledge, spends from this run's budget and is gone after the reply. Gate `create_agent` to see each one first."
@@ -15169,7 +15174,7 @@
       },
       "allow_any_agent": {
         "title": "Use other accessible agents",
-        "description": "Offer the current published versions of other agents this person may run in this organization, under agent-prefixed slug handles. Explicit pins keep their selected versions. The catalog is resolved at the start of each interactive run; unattended work stays limited to reviewed pins. Large catalogs increase setup time and context."
+        "description": "Offer the current published versions of other agents this person may run in this organization, under agent-prefixed slug handles. Explicit pins keep their selected versions. The catalog is resolved at the start of each run; a routine's run offers the agents its author may run, checked again at each delegation. Large catalogs increase setup time and context."
       }
     },
     "system_reminders": {

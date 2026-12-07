@@ -2028,7 +2028,8 @@
         "waiting": "Czeka na Ciebie",
         "stopped": "Zatrzymany",
         "done": "Odpowiedź gotowa"
-      }
+      },
+      "newChatWith": "Nowy czat z {name}"
     }
   },
   "errors": {
@@ -11591,6 +11592,10 @@
         "title": "Pozwól delegatom zadawać pytania",
         "description": "Pozwala delegatowi zadać pytanie osobie, która czeka, zamiast zgadywać. Działa tylko przy delegowaniu sync i tylko dla specjalistów nadanych temu agentowi. Pytanie nie jest zatwierdzeniem i go nie zastępuje."
       },
+      "delegate_without_asking": {
+        "title": "Zlecaj rutynową pracę bez pytania",
+        "description": "Pozwala agentowi przekazać rutynową pracę pasującemu delegatowi bez pytania, mówiąc w odpowiedzi, kto co zrobił. Nadal pyta o decyzje należące do osoby, a działania wymagające zgody nadal na nią czekają."
+      },
       "allow_dynamic": {
         "title": "Pozwól agentowi tworzyć specjalistów",
         "description": "Pozwala temu agentowi tworzyć własnych specjalistów w trakcie runu. Każdy to instrukcje i jeden z waszych modeli, bez narzędzi i wiedzy, wydaje z budżetu tego runu i znika po odpowiedzi. Objęcie bramką `create_agent` pozwala zobaczyć każdego z nich najpierw."
@@ -11613,7 +11618,7 @@
       },
       "allow_any_agent": {
         "title": "Korzystaj z innych dostępnych agentów",
-        "description": "Udostępnia bieżące opublikowane wersje innych agentów, których ta osoba może uruchomić w tej organizacji, pod nazwami ze slugiem poprzedzonym agent-. Jawne przypięcia zachowują wybrane wersje. Katalog jest rozwiązywany na początku każdego interaktywnego runa; praca bez nadzoru korzysta wyłącznie z przejrzanych przypięć. Duży katalog wydłuża przygotowanie i zwiększa kontekst."
+        "description": "Udostępnia bieżące opublikowane wersje innych agentów, których ta osoba może uruchomić w tej organizacji, pod nazwami ze slugiem poprzedzonym agent-. Jawne przypięcia zachowują wybrane wersje. Katalog jest rozwiązywany na początku każdego runa; run rutyny udostępnia agentów, których może uruchomić jej autor, sprawdzanych ponownie przy każdym zleceniu. Duży katalog wydłuża przygotowanie i zwiększa kontekst."
       }
     },
     "system_reminders": {

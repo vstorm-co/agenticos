@@ -3028,7 +3028,8 @@
         "waiting": "Vous attend",
         "stopped": "Arrêté",
         "done": "Réponse prête"
-      }
+      },
+      "newChatWith": "Nouveau chat avec {name}"
     }
   },
   "common": {
@@ -14696,6 +14697,10 @@
         "title": "Laisser les délégués poser des questions",
         "description": "Permet à un délégué de poser une question à la personne qui attend au lieu de deviner. Fonctionne uniquement pour une délégation sync, et uniquement pour les spécialistes donnés à cet agent. Une question n’est pas une approbation et ne peut pas en accorder une."
       },
+      "delegate_without_asking": {
+        "title": "Déléguer le travail courant sans demander",
+        "description": "Permet à cet agent de confier le travail courant à un délégué adapté sans demander d'abord, en indiquant dans sa réponse qui a fait quoi. Il demande toujours les décisions qui reviennent à la personne, et les actions soumises à approbation l'attendent toujours."
+      },
       "allow_dynamic": {
         "title": "Laisser l’agent créer des spécialistes",
         "description": "Permet à cet agent d’écrire ses propres spécialistes pendant son run. Chacun est composé d’instructions et de l’un de vos modèles, sans outils ni connaissances, dépense sur le budget de ce run et disparaît après la réponse. Soumettez `create_agent` à approbation pour voir chacun d’eux d’abord."
@@ -14718,7 +14723,7 @@
       },
       "allow_any_agent": {
         "title": "Utiliser d’autres agents accessibles",
-        "description": "Proposer les versions publiées actuelles des autres agents que cette personne peut exécuter dans cette organisation, sous des identifiants slug préfixés par agent. Les épinglages explicites conservent leurs versions sélectionnées. Le catalogue est résolu au début de chaque run interactif ; le travail sans surveillance reste limité aux épinglages revus. Les grands catalogues augmentent le temps de préparation et le contexte."
+        "description": "Proposer les versions publiées actuelles des autres agents que cette personne peut exécuter dans cette organisation, sous des identifiants slug préfixés par agent. Les épinglages explicites conservent leurs versions sélectionnées. Le catalogue est résolu au début de chaque run ; le run d'une routine propose les agents que son auteur peut exécuter, revérifiés à chaque délégation. Les grands catalogues augmentent le temps de préparation et le contexte."
       }
     },
     "system_reminders": {

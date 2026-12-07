@@ -3065,7 +3065,8 @@
         "waiting": "Wartet auf dich",
         "stopped": "Angehalten",
         "done": "Antwort bereit"
-      }
+      },
+      "newChatWith": "Neuer Chat mit {name}"
     }
   },
   "approvalFeedback": {
@@ -14755,6 +14756,10 @@
         "title": "Delegierte dürfen Fragen stellen",
         "description": "Erlaubt einem Delegierten, der wartenden Person eine Frage zu stellen, statt zu raten. Gilt nur für eine sync-Delegation und nur für die Spezialisten, die dieser Agent bekommen hat. Eine Frage ist keine Freigabe und ersetzt keine."
       },
+      "delegate_without_asking": {
+        "title": "Routinearbeit ohne Rückfrage delegieren",
+        "description": "Lässt diesen Agenten Routinearbeit ohne Rückfrage an einen passenden Delegierten übergeben und in seiner Antwort sagen, wer was getan hat. Entscheidungen der Person erfragt er weiterhin, und freigabepflichtige Aktionen warten weiterhin auf die Freigabe."
+      },
       "allow_dynamic": {
         "title": "Agent darf Spezialisten erstellen",
         "description": "Erlaubt diesem Agent, während des Runs eigene Spezialisten zu schreiben. Jeder besteht aus Anweisungen und einem Ihrer Modelle, ohne Werkzeuge oder Wissen, verbraucht das Budget dieses Runs und ist nach der Antwort weg. Stellen Sie `create_agent` hinter ein Gate, um jeden zuerst zu sehen."
@@ -14777,7 +14782,7 @@
       },
       "allow_any_agent": {
         "title": "Andere zugängliche Agenten verwenden",
-        "description": "Bietet die aktuellen veröffentlichten Versionen anderer Agenten an, die diese Person in dieser Organisation ausführen darf, unter Slug-Namen mit dem Präfix agent-. Explizite Pins behalten ihre gewählten Versionen. Der Katalog wird zu Beginn jedes interaktiven Laufs aufgelöst; unbeaufsichtigte Arbeit bleibt auf geprüfte Pins begrenzt. Große Kataloge erhöhen Vorbereitungszeit und Kontext."
+        "description": "Bietet die aktuellen veröffentlichten Versionen anderer Agenten an, die diese Person in dieser Organisation ausführen darf, unter Slug-Namen mit dem Präfix agent-. Explizite Pins behalten ihre gewählten Versionen. Der Katalog wird zu Beginn jedes Laufs aufgelöst; der Lauf einer Routine bietet die Agenten an, die ihr Autor ausführen darf, bei jeder Delegation erneut geprüft. Große Kataloge erhöhen Vorbereitungszeit und Kontext."
       }
     },
     "system_reminders": {

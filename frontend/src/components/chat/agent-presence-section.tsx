@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Pin, PinOff } from "lucide-react";
+import { ChevronRight, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PresenceRing } from "@/components/agents/presence-ring";
@@ -80,6 +80,11 @@ function where(run: PresenceRun, t: Translate, nameOf: (id: string) => string | 
  * its most demanding run, the run itself when it has no conversation, and a new
  * chat with the agent when it is idle. Resting on a row lists every run it
  * stands for, each opening its own place.
+ *
+ * A person keeps many chats with one agent, and a routine writes either to a
+ * new chat each run or to one shared chat; a run's own `conversation_id` is
+ * whichever it was, so opening a run always lands in its chat. A new chat with
+ * the agent stays one click away on every row, busy or not.
  */
 export function AgentPresenceSection({
   onOpenConversation,
@@ -191,7 +196,7 @@ function AgentRow({
             type="button"
             data-agent-row={agent.agent_id}
             onClick={() => (top ? goTo(top) : onStartWith(agent.agent_id))}
-            className="hover:bg-muted/60 flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 py-1.5 pr-16 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            className="hover:bg-muted/60 flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 py-1.5 pr-24 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
           >
             <PresenceRing state={agent.state} label={t(`state.${agent.state}`)}>
               <AgentAvatar
@@ -232,6 +237,13 @@ function AgentRow({
               : null}
         </span>
         <span className="absolute top-1/2 right-1 hidden -translate-y-1/2 items-center group-focus-within/agent:flex group-hover/agent:flex">
+          <IconButton
+            className="size-7"
+            aria-label={t("newChatWith", { name: agent.name })}
+            onClick={() => onStartWith(agent.agent_id)}
+          >
+            <SquarePen />
+          </IconButton>
           {agent.runs.length > 0 && (
             <IconButton
               className="size-7"

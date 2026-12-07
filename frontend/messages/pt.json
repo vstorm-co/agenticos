@@ -3079,7 +3079,8 @@
         "waiting": "Esperando você",
         "stopped": "Parado",
         "done": "Resposta pronta"
-      }
+      },
+      "newChatWith": "Novo chat com {name}"
     }
   },
   "approvalFeedback": {
@@ -15025,6 +15026,10 @@
         "title": "Permitir que delegados façam perguntas",
         "description": "Permite que um delegado faça uma pergunta à pessoa que aguarda, em vez de adivinhar. Funciona apenas em delegação sync e apenas para os especialistas que este agente recebeu. Uma pergunta não é uma aprovação e não pode conceder uma."
       },
+      "delegate_without_asking": {
+        "title": "Delegar trabalho rotineiro sem perguntar",
+        "description": "Permite que este agente passe trabalho rotineiro a um delegado adequado sem perguntar antes, dizendo na resposta quem fez o quê. Ele ainda pergunta sobre decisões que cabem à pessoa, e ações que exigem aprovação continuam esperando por ela."
+      },
       "allow_dynamic": {
         "title": "Permitir que o agente crie especialistas",
         "description": "Permite que este agente escreva seus próprios especialistas durante a execução. Cada um é formado por instruções e um dos seus modelos, sem ferramentas nem conhecimento, consome o orçamento desta execução e desaparece após a resposta. Aplique um gate em `create_agent` para revisar cada um antes."
@@ -15047,7 +15052,7 @@
       },
       "allow_any_agent": {
         "title": "Usar outros agentes acessíveis",
-        "description": "Oferece as versões publicadas atuais de outros agentes que esta pessoa pode executar nesta organização, sob identificadores com prefixo de agente. Fixações explícitas mantêm as versões selecionadas. O catálogo é resolvido no início de cada execução interativa; trabalhos não supervisionados ficam limitados às fixações revisadas. Catálogos grandes aumentam o tempo de configuração e o contexto."
+        "description": "Oferece as versões publicadas atuais de outros agentes que esta pessoa pode executar nesta organização, sob identificadores com prefixo de agente. Fixações explícitas mantêm as versões selecionadas. O catálogo é resolvido no início de cada execução; a execução de uma rotina oferece os agentes que o autor pode executar, verificados novamente a cada delegação. Catálogos grandes aumentam o tempo de configuração e o contexto."
       }
     },
     "system_reminders": {
