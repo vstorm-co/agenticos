@@ -81,6 +81,13 @@
     "icon": "byteplus"
   },
   {
+    "id": "giky",
+    "label": "Giky API",
+    "category": "other",
+    "kind": "api_key",
+    "description": "Alibaba's Wan video model, billed to a Giky API account."
+  },
+  {
     "id": "sandboxd",
     "label": "Sandbox service",
     "category": "other",
@@ -189,5 +196,14 @@
     "help_url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
     "description": "A Microsoft Entra app registration a SharePoint or OneDrive sync source reads a site with. Grant it Sites.Selected on that site, not Files.Read.All.",
     "icon": "microsoft"
+  },
+  {
+    "id": "dropbox",
+    "label": "Dropbox",
+    "category": "connector",
+    "kind": "dropbox_app",
+    "help_url": "https://www.dropbox.com/developers/apps",
+    "description": "A Dropbox app and the refresh token one account granted it, which a Dropbox sync source reads folders with. Create the app with App folder access unless it must read folders that already exist; reading a team space needs Full Dropbox access.",
+    "icon": "dropbox"
   }
 ]

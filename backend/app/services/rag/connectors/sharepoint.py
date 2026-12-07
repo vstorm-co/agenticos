@@ -38,19 +38,18 @@ Microsoft's national clouds (US Government, China) have other hosts and are not
 supported.
 """
 
-import asyncio
 import logging
 import re
 import time
 from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import aclosing
-from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import ClassVar
 from urllib.parse import quote, urljoin, urlsplit
+from uuid import UUID
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -58,13 +57,22 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 from app.core.config import settings
 from app.core.exceptions import AppException, BadRequestError, ExternalServiceError, NotFoundError
 from app.core.secret_kinds import EntraAppSecret, SecretKind, StorableSecret
+from app.services.integrations import AccountToken
 from app.services.rag.connectors import (
     BaseSyncConnector,
     ConfigRefusal,
+    ConnectionCheck,
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
+    SourceCredentialRefused,
     WithdrawnFile,
+)
+from app.services.rag.connectors._http import (
+    Retry,
+    retry_after_seconds,
+    with_retries,
+    write_capped,
 )
 
 logger = logging.getLogger(__name__)
@@ -103,6 +111,12 @@ class SharePointConfig(BaseModel):
     `secret_id` (#937). `site_url` is the one required field: a library defaults
     to the site's own, the folder to the whole library.
     """
+
+    connection_id: UUID | None = Field(
+        default=None,
+        title="Connected Microsoft account",
+        description="An organization connected account. Leave the vault credential empty when using this.",
+    )
 
     site_url: str = Field(
         title="Site URL",
@@ -247,21 +261,13 @@ class _Token(BaseModel):
     expires_in: int
 
 
-@dataclass(frozen=True)
-class _Retry:
-    """A transient answer: try again after `wait` seconds, or `None` for the local backoff."""
-
-    wait: float | None
-
-
 class _ResyncRequired(Exception):
     """A delta link Graph no longer honours (HTTP 410): the library must be listed again."""
 
 
 def _retry_after(value: str | None) -> float | None:
     """Graph's `Retry-After`, which it sends in seconds, capped; `None` when absent."""
-    stripped = (value or "").strip()
-    return min(float(stripped), _MAX_RETRY_AFTER) if stripped.isdigit() else None
+    return retry_after_seconds(value, cap=_MAX_RETRY_AFTER)
 
 
 def _graph_id(value: str) -> str:
@@ -307,7 +313,7 @@ class _Graph:
     """
 
     def __init__(
-        self, credential: EntraAppSecret, client: httpx.AsyncClient, backoff: float
+        self, credential: EntraAppSecret | AccountToken, client: httpx.AsyncClient, backoff: float
     ) -> None:
         self._credential = credential
         self._client = client
@@ -328,12 +334,12 @@ class _Graph:
             _ResyncRequired: a delta link Graph no longer honours (410).
         """
 
-        async def attempt() -> httpx.Response | _Retry:
+        async def attempt() -> httpx.Response | Retry:
             response = await self._client.get(
                 url, headers={"Authorization": f"Bearer {await self._bearer()}"}
             )
             if response.status_code in _TRANSIENT:
-                return _Retry(_retry_after(response.headers.get("retry-after")))
+                return Retry(_retry_after(response.headers.get("retry-after")))
             return response
 
         response = await self._with_retries(attempt, what=what)
@@ -452,14 +458,14 @@ class _Graph:
 
     async def _download_once(
         self, url: str, dest: Path, *, what: str, limit: int
-    ) -> tuple[int, str | None] | _Retry:
+    ) -> tuple[int, str | None] | Retry:
         """One download attempt: the status and `Location`, with the body written on a 2xx."""
         async with self._client.stream("GET", url) as response:
             if response.status_code in _TRANSIENT:
-                return _Retry(_retry_after(response.headers.get("retry-after")))
+                return Retry(_retry_after(response.headers.get("retry-after")))
             if not 200 <= response.status_code < 300:
                 return response.status_code, response.headers.get("location")
-            await self._write_capped(response, dest, what=what, limit=limit)
+            await write_capped(response, dest, what=what, limit=limit)
             return response.status_code, None
 
     @staticmethod
@@ -471,19 +477,6 @@ class _Graph:
             )
         return url
 
-    @staticmethod
-    async def _write_capped(response: httpx.Response, dest: Path, *, what: str, limit: int) -> None:
-        written = 0
-        with dest.open("wb") as handle:
-            async for chunk in response.aiter_bytes():
-                written += len(chunk)
-                if written > limit:
-                    raise BadRequestError(
-                        message=f"{what} is larger than the {limit // _MIB} MB a synced file may be.",
-                        details={"limit_bytes": limit},
-                    )
-                handle.write(chunk)
-
     async def _bearer(self) -> str:
         """The app's Graph token, signed in for once and renewed shortly before it expires.
 
@@ -491,6 +484,8 @@ class _Graph:
             BadRequestError: Entra refused the tenant, the app or its secret.
             ExternalServiceError: Entra stayed unavailable.
         """
+        if isinstance(self._credential, AccountToken):
+            return (await self._credential.current_token()).get_secret_value()
         if self._token is not None and time.monotonic() < self._token_expires_at:
             return self._token
         credential = self._credential
@@ -501,24 +496,21 @@ class _Graph:
             "scope": _SCOPE,
         }
 
-        async def attempt() -> httpx.Response | _Retry:
+        async def attempt() -> httpx.Response | Retry:
             response = await self._client.post(
                 f"{LOGIN}/{credential.tenant_id}/oauth2/v2.0/token", data=form
             )
             if response.status_code in _TRANSIENT:
-                return _Retry(_retry_after(response.headers.get("retry-after")))
+                return Retry(_retry_after(response.headers.get("retry-after")))
             return response
 
         response = await self._with_retries(attempt, what="signing in to Microsoft Entra")
         if response.status_code in (400, 401):
             code = _error_code(response) or f"HTTP {response.status_code}"
-            raise BadRequestError(
-                message=(
-                    f"Microsoft Entra refused the app registration's credentials ({code}). Check the "
-                    "tenant id, the client id and the client secret in the Vault, and whether the "
-                    "secret has expired."
-                ),
-                details={"code": _error_code(response)},
+            raise SourceCredentialRefused(
+                f"Microsoft Entra refused the app registration's credentials ({code}). Check the "
+                "tenant id, the client id and the client secret in the Vault, and whether the "
+                "secret has expired."
             )
         if response.status_code != 200:
             raise ExternalServiceError(
@@ -536,38 +528,11 @@ class _Graph:
         return self._token
 
     async def _with_retries[T](
-        self, attempt: Callable[[], Awaitable[T | _Retry]], *, what: str
+        self, attempt: Callable[[], Awaitable[T | Retry]], *, what: str
     ) -> T:
-        """Run `attempt` until it answers, a transient failure `_ATTEMPTS` times at most.
-
-        Raises:
-            ExternalServiceError: the last attempt was still transient.
-        """
-        number = 1
-        while True:
-            backoff = self._backoff * 2 ** (number - 1)
-            try:
-                outcome = await attempt()
-            except httpx.TransportError as exc:
-                if number == _ATTEMPTS:
-                    raise ExternalServiceError(
-                        message=f"Microsoft 365 could not be reached for {what} ({type(exc).__name__})."
-                    ) from exc
-                wait = backoff
-            else:
-                if not isinstance(outcome, _Retry):
-                    return outcome
-                if number == _ATTEMPTS:
-                    raise ExternalServiceError(
-                        message=(
-                            f"Microsoft 365 stayed unavailable or kept throttling {what} after "
-                            f"{_ATTEMPTS} attempts."
-                        )
-                    )
-                wait = backoff if outcome.wait is None else outcome.wait
-            logger.info("Retrying %s after a transient failure (attempt %d)", what, number)
-            await asyncio.sleep(wait)
-            number += 1
+        return await with_retries(
+            attempt, attempts=_ATTEMPTS, backoff=self._backoff, service="Microsoft 365", what=what
+        )
 
 
 class SharePointConnector(BaseSyncConnector):
@@ -729,6 +694,23 @@ class SharePointConnector(BaseSyncConnector):
             )
         await graph.download(item.download_url, dest_path, what=file.name, limit=limit)
 
+    async def check(
+        self, config: ConnectorConfig, credential: StorableSecret | None
+    ) -> ConnectionCheck:
+        """Sign in, then find the library and the start folder, as a sync would.
+
+        Each refusal along the way is a finding, so the person sees why before
+        saving rather than in a sync log.
+        """
+        parsed = SharePointConfig.model_validate(config)
+        try:
+            graph = self._session(credential)
+            drive_id = await self._drive_id(graph, parsed)
+            await self._start_folder(graph, drive_id, parsed)
+        except AppException as exc:
+            return ConnectionCheck(ok=False, findings=[exc.message])
+        return ConnectionCheck(ok=True)
+
     async def aclose(self) -> None:
         """End the Graph session. Safe to call twice, and before one was opened."""
         graph, self._graph = self._graph, None
@@ -749,7 +731,9 @@ class SharePointConnector(BaseSyncConnector):
                     "and choose it as the source's credential."
                 )
             )
-        if not isinstance(credential, EntraAppSecret):
+        if not isinstance(credential, EntraAppSecret) and not (
+            isinstance(credential, AccountToken) and credential.provider == "microsoft"
+        ):
             raise BadRequestError(
                 message="A SharePoint source needs a Microsoft Entra app credential, and the one it names is not one."
             )

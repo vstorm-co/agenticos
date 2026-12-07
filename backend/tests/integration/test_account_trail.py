@@ -31,7 +31,7 @@ from app.db.models.background_job import BackgroundJob
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.main import app
-from app.repositories import mcp_connection_repo, session_repo, user_repo
+from app.repositories import audit_log, mcp_connection_repo, session_repo, user_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.mcp_connection import McpConnectionCreate, McpConnectionUpdate
 from app.services.api_key import ApiKeyService
@@ -545,3 +545,39 @@ class TestWhoReadsTheTrail:
         as_admin = await api.get(route, headers={**await _headers(db, admin), **scoped})
 
         assert (as_owner.status_code, as_admin.status_code) == (200, 403)
+
+    async def test_admin_can_only_read_redacted_history_of_one_current_member(
+        self, db: AsyncSession, api: AsyncClient
+    ):
+        _owner, member, org = await self._history(db)
+        admin = await _person(db)
+        outsider = await _person(db)
+        await _member(db, org=org, user=admin, role="admin")
+        await SessionService(db).create_session(outsider.id, "outside", signed_in=True)
+        scoped = {"X-Organization-Id": str(org.id)}
+        admin_headers = {**await _headers(db, admin), **scoped}
+        member_headers = {**await _headers(db, member), **scoped}
+        base = f"{settings.API_V1_STR}/audit/member-accounts"
+
+        response = await api.get(f"{base}/{member.id}", headers=admin_headers)
+        assert response.status_code == 200
+        assert response.json()["total"] == 2
+        assert {item["user_id"] for item in response.json()["items"]} == {str(member.id)}
+        assert all(item["ip_address"] is None for item in response.json()["items"])
+
+        outside = await api.get(f"{base}/{outsider.id}", headers=admin_headers)
+        assert outside.status_code == 200
+        assert outside.json() == {"items": [], "total": 0}
+        assert (await api.get(f"{base}/{member.id}", headers=member_headers)).status_code == 403
+
+        await db.execute(
+            update(OrganizationMember)
+            .where(OrganizationMember.user_id == member.id)
+            .values(joined_at=datetime.now(UTC) + timedelta(hours=1))
+        )
+        before_join = await api.get(f"{base}/{member.id}", headers=admin_headers)
+        assert before_join.json() == {"items": [], "total": 0}
+
+    async def test_account_activity_requires_a_scope(self, db: AsyncSession):
+        with pytest.raises(ValueError, match="An account or organization is required"):
+            await audit_log.list_account_activity(db, actions=("session.signed_in",))

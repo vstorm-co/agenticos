@@ -71,7 +71,9 @@ def tenant() -> Iterator[_Tenant]:
 
     with (
         patch.object(rag_tasks, "VectorStore", side_effect=store_on),
-        patch.object(rag_tasks, "_connector_credential", new=AsyncMock(return_value=CREDENTIAL)),
+        patch.object(
+            rag_tasks, "_connector_credential", new=AsyncMock(return_value=(CREDENTIAL, None))
+        ),
         patch.dict(
             rag_tasks.CONNECTOR_REGISTRY,
             {"sharepoint": lambda: _Fast(transport=httpx.MockTransport(library.handler))},

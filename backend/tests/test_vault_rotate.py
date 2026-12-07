@@ -59,6 +59,7 @@ def _bot(org_id: uuid.UUID, **overrides) -> ChannelBot:
         "webhook_secret_encrypted": None,
         "slack_signing_secret_encrypted": None,
         "slack_app_token_encrypted": None,
+        "whatsapp_verify_token_encrypted": None,
         "secret_key_version": 1,
     }
     return ChannelBot(**{**defaults, **overrides})
@@ -75,6 +76,7 @@ class TestRotateTable:
             org_id,
             token_encrypted=seal("bot-token", scope=scope).ciphertext,
             webhook_secret_encrypted=seal("hook-secret", scope=scope).ciphertext,
+            whatsapp_verify_token_encrypted=seal("verify-token", scope=scope).ciphertext,
         )
 
         monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
@@ -87,6 +89,10 @@ class TestRotateTable:
         assert bot.secret_key_version == 2
         assert unseal(bot.token_encrypted, scope=scope, key_version=2) == "bot-token"
         assert unseal(bot.webhook_secret_encrypted, scope=scope, key_version=2) == "hook-secret"
+        assert (
+            unseal(bot.whatsapp_verify_token_encrypted, scope=scope, key_version=2)
+            == "verify-token"
+        )
 
     async def test_a_dry_run_unseals_every_envelope_and_writes_nothing(self, monkeypatch):
         monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
@@ -441,12 +447,12 @@ class TestRun:
             hint="abcd",
             key_version=1,
         )
-        db = _db_returning([secret], *[[] for _ in SEALED_TABLES[1:]], [])
+        db = _db_returning([secret], *[[] for _ in SEALED_TABLES[1:]], [], [])
 
         with patch.object(sweep, "get_db_context", self._db_context(db)):
             report = await _run(dry_run=False)
 
-        assert db.execute.await_count == len(SEALED_TABLES) + 1
+        assert db.execute.await_count == len(SEALED_TABLES) + 2
         assert report.rotated == 1 and secret.key_version == 2
 
 
@@ -722,3 +728,91 @@ async def test_private_browser_profile_key_rotates_under_original_person_after_d
     assert report.rotated == 1 and not report.failures
     monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {2: KEY_B})
     assert unseal(row.sealed_state, scope=scope, key_version=2) == "private-browser-profile-key"
+
+
+def _retire_row(org: uuid.UUID, *, sealed: str, key_version: int = 1, status: str = "queued"):
+    from types import SimpleNamespace
+
+    from app.worker.jobs import RetireDropboxGrant
+
+    payload = RetireDropboxGrant(
+        organization_id=org,
+        sealed=sealed,
+        key_version=key_version,
+        reason="replaced",
+        name="Dropbox",
+    ).model_dump(mode="json")
+    return SimpleNamespace(id=uuid.uuid4(), organization_id=org, status=status, payload=payload)
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+async def test_a_queued_dropbox_grant_is_rewrapped_with_the_vault(monkeypatch, dry_run):
+    from app.worker.jobs import RetireDropboxGrant
+
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+    org = uuid.uuid4()
+    scope = VaultScope.organization(org)
+    row = _retire_row(org, sealed=seal("grant", scope=scope).ciphertext)
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+    report = Report()
+    await sweep._rotate_dropbox_grants(
+        _db_returning([row]), target=2, dry_run=dry_run, report=report
+    )
+
+    payload = RetireDropboxGrant.model_validate(row.payload)
+    assert report.rotated == 1 and not report.failures
+    assert payload.key_version == (1 if dry_run else 2)
+    if not dry_run:
+        monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {2: KEY_B})
+    assert unseal(payload.sealed, scope=scope, key_version=payload.key_version) == "grant"
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+async def test_a_current_dropbox_grant_is_counted_without_rewrapping(
+    monkeypatch: pytest.MonkeyPatch, dry_run: bool
+) -> None:
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A, 2: KEY_B})
+    org = uuid.uuid4()
+    sealed = seal("grant", scope=VaultScope.organization(org))
+    row = _retire_row(org, sealed=sealed.ciphertext, key_version=sealed.key_version)
+    original_payload = row.payload.copy()
+    report = Report()
+
+    await sweep._rotate_dropbox_grants(
+        _db_returning([row]), target=2, dry_run=dry_run, report=report
+    )
+
+    assert report.current == 1
+    assert report.rotated == 0
+    assert not report.failures
+    assert row.payload == original_payload
+
+
+async def test_a_blanked_dropbox_grant_is_skipped_and_a_broken_one_is_reported(monkeypatch):
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+    org = uuid.uuid4()
+    blank = _retire_row(org, sealed="", status="succeeded")
+    broken = _retire_row(org, sealed="not-an-envelope")
+    report = Report()
+    await sweep._rotate_dropbox_grants(
+        _db_returning([blank, broken]), target=1, dry_run=True, report=report
+    )
+
+    assert report.rotated == 0 and report.current == 0
+    assert len(report.failures) == 1 and "not-an-envelope" not in str(report.failures)
+
+
+async def test_a_dropbox_grant_job_owned_by_another_organization_is_reported_and_untouched(
+    monkeypatch,
+):
+    monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {1: KEY_A})
+    org = uuid.uuid4()
+    row = _retire_row(org, sealed=seal("grant", scope=VaultScope.organization(org)).ciphertext)
+    row.organization_id = uuid.uuid4()
+    before = dict(row.payload)
+    report = Report()
+    await sweep._rotate_dropbox_grants(_db_returning([row]), target=1, dry_run=False, report=report)
+
+    assert report.failures == [f"background_jobs {row.id}: invalid Dropbox grant owner"]
+    assert report.rotated == 0 and report.current == 0
+    assert row.payload == before

@@ -1,5 +1,5 @@
 ---
-source_sha: "416796ddf3b9"
+source_sha: "d511904b1c59"
 ---
 
 # Polecenia { #commands }
@@ -538,6 +538,14 @@ uv run agenticos cmd channel-add-bot \
     --api-base-url https://mattermost.acme.internal \
     --webhook-secret <token-from-mattermost>
 
+# WhatsApp: --token to stały token dostępu, a --webhook-secret to app secret
+# Mety. Verify token wybierasz sam; wklej go razem z callback URL, który pokazuje
+# bot, do aplikacji Mety.
+uv run agenticos cmd channel-add-bot \
+    --platform whatsapp --name "Support" --token <access-token> \
+    --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
+    --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -545,12 +553,23 @@ uv run agenticos cmd channel-list-bots --platform telegram
 # address are right. --chat-id is a Telegram chat id or a Mattermost channel id.
 uv run agenticos cmd channel-test-message --bot-id <uuid> --chat-id <chat> --text "ping"
 
+# Sprawdź, czy Meta pozwala botowi WhatsApp wysyłać wiadomości, bez wysyłania.
+uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
+
 # Webhook delivery, or delete the webhook to fall back to polling. Telegram is
 # the only platform with an API for this; for Slack and Mattermost the command
 # prints the URL to paste into their own settings.
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+W WhatsApp udana próba oznacza, że Meta przyjęła żądanie wysyłki.
+Dostarczenie sprawdzisz na urządzeniu odbiorcy. Gdy podpisany webhook zgłosi
+`failed`, odczytaj numeryczne kody ze zdarzenia `whatsapp_status_failed` w logach.
+Polecenie `channel-whatsapp-health` używa tokena bota do sprawdzenia numeru,
+konta WhatsApp Business, portfolio firmowego i aplikacji. Token musi mieć
+uprawnienie `whatsapp_business_management`. Poprawny stan nie wyklucza
+ograniczeń dotyczących konkretnego odbiorcy.
 
 Rejestracja bota z CLI to jedyna droga na wdrożeniu, na które nie jest skierowana
 żadna przeglądarka, a tym zwykle jest serwer Mattermosta za VPN-em.

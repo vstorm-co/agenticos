@@ -9,7 +9,9 @@ import {
   sameRun,
   showValue,
   startedRun,
+  stillGoing,
 } from "./artifact-actions";
+import { appTaskFileFixture, appTaskFixture } from "@/test-utils/app-task";
 import type { ActionFieldType, ArtifactActionField, ArtifactActionView } from "@/types/artifact";
 
 function field(
@@ -185,6 +187,10 @@ describe("what is posted to the page", () => {
       id: "r1",
       event: "progress",
       ...run,
+      task_id: null,
+      files: [],
+      delivering: false,
+      delivery_error: null,
     });
     expect(progress("n1", "r1", startedRun("pending"))).toMatchObject({
       status: "pending",
@@ -197,6 +203,73 @@ describe("what is posted to the page", () => {
     expect(sameRun(null, run)).toBe(false);
     expect(sameRun(run, { ...run })).toBe(true);
     expect(sameRun(run, { ...run, status: "failed" })).toBe(false);
+  });
+});
+
+describe("a run in an App task", () => {
+  const run = startedRun("completed");
+  run.finished = true;
+  const file = { id: "r1", name: "summary.md", content_type: "text/markdown", size: 12 };
+
+  it("carries its task, its delivered files and whether they are still being saved", () => {
+    const delivering = { ...run, task_id: "t1", files: [file], delivering: true };
+    expect(progress("n1", "r1", delivering)).toMatchObject({
+      task_id: "t1",
+      files: [file],
+      delivering: true,
+      delivery_error: null,
+    });
+    expect(startedRun("queued", "t1")).toMatchObject({
+      task_id: "t1",
+      files: [],
+      delivering: false,
+    });
+  });
+
+  it("is waited on until it finishes and its files are saved", () => {
+    expect(stillGoing(startedRun("running"))).toBe(true);
+    expect(stillGoing({ ...run, delivering: true })).toBe(true);
+    expect(stillGoing(run)).toBe(false);
+    expect(sameRun({ ...run, delivering: true }, run)).toBe(false);
+  });
+});
+
+describe("file fields", () => {
+  const one = field("file", { name: "contract" });
+  const many = field("files", { name: "contract" });
+  const current = appTaskFileFixture({ id: "f1" });
+  const second = appTaskFileFixture({ id: "f2" });
+  const replaced = appTaskFileFixture({ id: "f0", superseded_in: 2 });
+  const elsewhere = appTaskFileFixture({ id: "f9", field: "other" });
+  const task = appTaskFixture({ inputs: [replaced, current, second, elsewhere] });
+  const kinds = (target: ArtifactActionField, value: unknown, open = task) =>
+    inputProblems([target], { contract: value }, open).map((problem) => problem.kind);
+
+  it("takes the open task's current inputs for that field", () => {
+    expect(kinds(one, "f1")).toEqual([]);
+    expect(kinds(many, ["f1", "f2"])).toEqual([]);
+  });
+
+  it("refuses a file of another field, a replaced one, or one the task does not have", () => {
+    expect(kinds(one, "f9")).toEqual(["file"]);
+    expect(kinds(one, "f0")).toEqual(["file"]);
+    expect(kinds(one, "nope")).toEqual(["file"]);
+    expect(kinds(one, ["f1"])).toEqual(["file"]);
+    expect(kinds(many, "f1")).toEqual(["file"]);
+    expect(kinds(many, [])).toEqual(["file"]);
+    expect(kinds(many, ["f1", "f1"])).toEqual(["file"]);
+    expect(kinds(many, ["f1", 2])).toEqual(["file"]);
+    expect(kinds(many, [, "f1"])).toEqual(["file"]);
+    expect(
+      kinds(
+        many,
+        Array.from({ length: 21 }, () => "f1"),
+      ),
+    ).toEqual(["file"]);
+  });
+
+  it("fits nothing with no task open", () => {
+    expect(inputProblems([one], { contract: "f1" })).toEqual([{ field: "contract", kind: "file" }]);
   });
 });
 

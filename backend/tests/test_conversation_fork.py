@@ -436,6 +436,105 @@ async def test_externalized_summary_failure_refuses_before_creating_rows(
     copy.assert_not_awaited()
 
 
+def _summary_with(messages: list[dict[str, object]]) -> conversation_repo.ForkSummary:
+    checkpoint = HistoryCheckpoint(
+        version=1,
+        provenance=HistoryProvenance(agent_id=uuid4(), configuration_digest="a" * 64),
+        messages=messages,
+    ).model_dump(mode="json")
+    return conversation_repo.ForkSummary(checkpoint, 50)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "marker",
+    [
+        {"__harness_external_media__": True, "kind": "binary", "media_type": "image/png"},
+        {"__harness_external_media__": True, "kind": "binary", "__harness_external_uri__": 5},
+        {"__harness_external_media__": True, "__harness_external_uri__": "media://blob"},
+        {"__harness_external_media__": True, "uri": "media://blob", "content": "inline"},
+        {"__harness_external_media__": "yes", "kind": "binary", "uri": "media://blob"},
+    ],
+    ids=["no_reference", "reference_not_text", "no_shape", "unknown_shape", "flag_not_true"],
+)
+@pytest.mark.parametrize("nested", [False, True], ids=["top_level", "nested"])
+async def test_a_media_marker_the_harness_cannot_restore_refuses_the_fork(
+    service: ConversationService,
+    monkeypatch: pytest.MonkeyPatch,
+    marker: dict[str, object],
+    nested: bool,
+) -> None:
+    """Harness 0.77 passes a marker it does not recognise through as caller data.
+
+    The fork must still refuse it rather than copy an unresolved reference into
+    a conversation that looks complete.
+    """
+    monkeypatch.setattr(conversation_repo, "fork_payload_bytes", AsyncMock(return_value=50))
+    monkeypatch.setattr(conversation_repo, "fork_summary_bytes", AsyncMock(return_value=500))
+    source = _conversation()
+    answer = _message(source)
+    copy = _forkable(monkeypatch, service, source, answer)
+    message = (
+        {"part_kind": "user-prompt", "content": [{"kind": "text", "items": [marker]}]}
+        if nested
+        else marker
+    )
+    monkeypatch.setattr(
+        conversation_repo, "fork_summary", AsyncMock(return_value=_summary_with([message]))
+    )
+    with pytest.raises(BadRequestError, match="summary cannot be copied") as refused:
+        await _fork(service, source, answer.id)
+    assert "media://blob" not in str(refused.value.details)
+    copy.assert_not_awaited()
+
+
+@pytest.mark.parametrize("variant", ["binary", "text", "legacy_uri", "literal_caller_data"])
+async def test_a_media_marker_the_harness_restores_still_forks_inline(
+    service: ConversationService, monkeypatch: pytest.MonkeyPatch, tmp_path, variant: str
+) -> None:
+    import base64
+
+    from pydantic_ai_harness.media import externalize_media
+
+    from app.agents.capabilities.media import OrganizationMediaStore
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "MEDIA_DIR", tmp_path)
+    monkeypatch.setattr(conversation_repo, "fork_payload_bytes", AsyncMock(return_value=50))
+    monkeypatch.setattr(conversation_repo, "fork_summary_bytes", AsyncMock(return_value=500))
+    source = _conversation()
+    answer = _message(source)
+    copy = _forkable(monkeypatch, service, source, answer)
+    image = base64.b64encode(b"\x89PNG" + b"\x00" * 200).decode("ascii")
+    original: list[dict[str, object]] = {
+        "binary": [
+            {
+                "part_kind": "user-prompt",
+                "content": [{"kind": "binary", "data": image, "media_type": "image/png"}],
+            }
+        ],
+        "literal_caller_data": [
+            {"part_kind": "text", "content": "x" * 200},
+            {"__harness_external_media__": "caller data", "note": "kept"},
+        ],
+    }.get(variant, [{"part_kind": "text", "content": "x" * 200}])
+    stored = await externalize_media(
+        original, media_store=OrganizationMediaStore(ORG_ID, source.id), threshold_bytes=100
+    )
+    assert stored != original
+    if variant == "legacy_uri":
+        marker = stored[0]
+        marker["uri"] = marker.pop("__harness_external_uri__")
+    monkeypatch.setattr(
+        conversation_repo, "fork_summary", AsyncMock(return_value=_summary_with(stored))
+    )
+    await _fork(service, source, answer.id)
+    restored = copy.await_args.kwargs["restored_summary"]["messages"]
+    assert restored[0] == original[0]
+    if variant == "literal_caller_data":
+        assert restored[1] == stored[1]
+
+
 @pytest.mark.parametrize(
     "volume",
     [

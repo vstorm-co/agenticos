@@ -38,6 +38,8 @@ import { useAuth } from "@/hooks";
 import { useProjects } from "@/hooks/use-projects";
 import { useDebounced } from "@/components/ui";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useShell } from "@/hooks/use-shell";
+import { isDesktopShell } from "@/lib/desktop/shell";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { apiClient } from "@/lib/api-client";
 import { DIALOG_COMMAND } from "@/lib/dialog-sizes";
@@ -80,7 +82,8 @@ interface ConversationItem {
 }
 
 export function CommandPalette() {
-  const { navigation } = useConsolePresentation();
+  const { navigation, settingsInSearch = true } = useConsolePresentation();
+  const desktop = isDesktopShell(useShell());
   const router = useRouter();
   const t = useTranslations("nav");
   const common = useTranslations("common");
@@ -346,7 +349,11 @@ export function CommandPalette() {
           </Group>
         )}
 
-        <Group heading={t("settingsSection")}>{sectionItems(SETTINGS_TABS)}</Group>
+        {settingsInSearch && (
+          <Group heading={t("settingsSection")}>
+            {sectionItems(SETTINGS_TABS.filter((tab) => !tab.shellOnly || desktop))}
+          </Group>
+        )}
         {admin && <Group heading={t("admin")}>{sectionItems(ADMIN_TABS)}</Group>}
 
         <Group heading={t("account")}>
