@@ -18,7 +18,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-001]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2622
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
@@ -38,7 +39,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-002]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2622
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
@@ -58,7 +60,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-003]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2622
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
@@ -78,7 +81,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-004]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2622
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
@@ -99,7 +103,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-005]
     note: 'No TEAM arm in the SQL predicate: a team-visible page nobody granted stays hidden from a Member.'
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2622
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
@@ -120,7 +125,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-006]
     note: Operator holds artifacts:view at ALL, so see_all lifts the predicate.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2622
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
@@ -140,7 +146,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-007]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2622
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
@@ -160,7 +167,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-008]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2622
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
@@ -181,7 +189,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-009]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2645
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
@@ -202,7 +211,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-010]
     note: Visible live, but an archived page is listed only to a caller who may edit it.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2645
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
@@ -222,7 +232,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-011]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2645
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
@@ -243,7 +254,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-012]
     note: 'Builder edits at SHARED: own or organization-visible pages.'
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2645
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
@@ -264,7 +276,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-013]
     note: Builder sees every live page (view ALL) but edits only at SHARED, so the archived private page is left out.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2645
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
@@ -284,7 +297,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-014]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2645
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
@@ -305,7 +319,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-015]
     note: Operator holds no artifacts:edit, so no archived page reaches it.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:2645
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
@@ -325,7 +340,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-016]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_ownership.py:53
         shows: A key or impersonated caller is refused first.
@@ -345,7 +361,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-017]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_ownership.py:53
         shows: A key or impersonated caller is refused first.
@@ -366,7 +383,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-018]
     note: Builder edits at SHARED, not ALL; the edit grant is no authority over the owner.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_ownership.py:53
         shows: A key or impersonated caller is refused first.
@@ -386,7 +404,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-019]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_ownership.py:53
         shows: A key or impersonated caller is refused first.
@@ -407,7 +426,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-020]
     note: The owner through a key is refused, which M-ART-016 allows in a session.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_ownership.py:53
         shows: A key or impersonated caller is refused first.
@@ -427,7 +447,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-021]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_ownership.py:53
         shows: A key or impersonated caller is refused first.
@@ -448,7 +469,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-022]
     note: artifacts:edit at ALL reassigns any page, an owner-less one included.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_ownership.py:53
         shows: A key or impersonated caller is refused first.
@@ -468,7 +490,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-023]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:167
         shows: may_confirm refuses a key or an impersonated caller first.
@@ -488,7 +511,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-024]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:167
         shows: may_confirm refuses a key or an impersonated caller first.
@@ -508,7 +532,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-025]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:167
         shows: may_confirm refuses a key or an impersonated caller first.
@@ -528,7 +553,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-026]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:167
         shows: may_confirm refuses a key or an impersonated caller first.
@@ -548,7 +574,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-027]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:167
         shows: may_confirm refuses a key or an impersonated caller first.
@@ -568,7 +595,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-028]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:3478
         shows: Turning on needs the owner as themselves.
@@ -589,7 +617,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-029]
     note: The wording is confirmed, so only the role refuses.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:3478
         shows: Turning on needs the owner as themselves.
@@ -609,7 +638,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-030]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:3478
         shows: Turning on needs the owner as themselves.
@@ -629,7 +659,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-031]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:3478
         shows: Turning on needs the owner as themselves.
@@ -649,7 +680,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-032]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:3478
         shows: Turning on needs the owner as themselves.
@@ -669,7 +701,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-033]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:3478
         shows: Turning on needs the owner as themselves.
@@ -690,7 +723,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-034]
     note: Only turning it on needs the owner as themselves; the owner's key may turn it off.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:3478
         shows: Turning on needs the owner as themselves.
@@ -710,7 +744,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-035]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -729,9 +764,10 @@ entries:
     pinned_as: current
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-036]
-    note: A non-owner without edit is served the last consented version (1); filtered_out here means version 2 is withheld.
+    note: 'A non-owner without edit is served the last consented version (1); filtered_out here means version 2 is withheld. Control: the owner is served version 2 in the same case; the caller is served version 1.'
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -752,7 +788,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-037]
     note: Operator views every table and every workflow.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -773,7 +810,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-038]
     note: An editor is served the latest version.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -792,8 +830,10 @@ entries:
     pinned_as: current
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-039]
+    note: 'Withheld, not missing: the owner is served version 2 in the same case, the caller is served version 1.'
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -813,7 +853,8 @@ entries:
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-040]
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -832,8 +873,10 @@ entries:
     pinned_as: current
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-041]
+    note: 'Withheld, not missing: the owner is served version 2 in the same case, the caller is served version 1.'
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -853,9 +896,10 @@ entries:
     finding_ids:
       - F-239
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-042]
-    note: The page read downgrades a key that reads every table but not every workflow to the consented version; M-ART-043 shows the listing disagreeing.
+    note: 'The page read downgrades a key that reads every table but not every workflow to the consented version; M-ART-043 shows the listing disagreeing. Control: the owner is served version 2 in the same case; the caller is served version 1.'
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -877,7 +921,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-043]
     note: served_many checks tables:view at ALL only, so the listing reports version 2 (metadata of the unconsented version) where the page read serves version 1.
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact_consent.py:236
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
@@ -897,9 +942,10 @@ entries:
     finding_ids:
       - F-240
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-044]
-    note: 'A departed owner''s run still lists its page as editable: the owner shortcut precedes the membership read, against _may''s docstring.'
+    note: 'A departed owner''s run still lists its page as editable: the owner shortcut precedes the membership read. list_for_run_with''s own docstring says such a reader keeps their own pages, as _may lets them open, while _may''s docstring says a departed member keeps no reach.'
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:1735
         shows: list_for_run_with reads the reader as an active member now; a departed one yields None.
@@ -918,9 +964,10 @@ entries:
     pinned_as: current
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-045]
-    note: A departed person keeps only their own pages; M-ART-044 is that rule bending for the owner.
+    note: 'A departed person keeps only their own pages: the listing leaves out an organization-visible page, whatever may_edit says. M-ART-044 is the owner shortcut.'
     filled_by: agent:artifacts-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:artifacts-matrix-verifier
     evidence:
       - ref: backend/app/services/artifact.py:1735
         shows: list_for_run_with reads the reader as an active member now; a departed one yields None.
@@ -928,3 +975,58 @@ entries:
         shows: may_edit takes the owner shortcut before any membership or role.
       - ref: backend/app/services/artifact.py:2035
         shows: _may returns True for the owner before reading the membership.
+  - id: M-ART-046
+    principal: P-MEMBER
+    resource: organization-visible page owned by P-OWNER, edit grant to P-MEMBER; version 2 pending
+    action: 'list pages: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-046]
+    note: 'The listing form of M-ART-038, an edit grant served the latest version.'
+    filled_by: agent:artifacts-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form gives the latest version to the owner and to a page an edit grant reaches.'
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table gets the latest version.'
+  - id: M-ART-047
+    principal: P-VIEWER
+    resource: organization-visible page owned by P-VIEWER; version 2 pending
+    action: 'open the page: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.read
+    expected: allowed
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-047]
+    note: A Viewer holds no artifacts:edit, so only ownership serves it the latest version.
+    filled_by: agent:artifacts-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table gets the latest version.'
+  - id: M-ART-048
+    principal: P-VIEWER
+    resource: organization-visible page owned by P-VIEWER; version 2 pending
+    action: 'list pages: whether the caller is served version 2 (latest, unconsented) rather than version 1'
+    entry_point: ArtifactService.list_readable
+    expected: allowed
+    source:
+      - R-227
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-048]
+    note: 'The listing form of M-ART-047, ownership alone serving the latest version.'
+    filled_by: agent:artifacts-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/artifact_consent.py:261
+        shows: 'served_many: the listing form gives the latest version to the owner and to a page an edit grant reaches.'
+      - ref: backend/app/services/artifact_consent.py:236
+        shows: 'served: the owner, an editor or a reader of every table gets the latest version.'

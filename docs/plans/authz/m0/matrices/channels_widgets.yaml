@@ -230,15 +230,18 @@ entries:
       - plan §3.3 key_scopes
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-010]
-    note: "Refused at the route, before the grant or the key's scopes are read: deps.py:631-632 refuses any organization key on a route not marked public_api or assistant, so neither the key's scopes nor the edit grant is what decides. Changed (filler-2): note extended with that cause; no change to expected."
+    note: "Refused at the route, before the grant or the key's scopes are read: an organization key on a route not marked public_api or assistant is refused by deps.py:631-632, and again by deps.py:641 once the key is looked up, with the same message. The setup asserts that message, so neither the key's scopes nor the edit grant is what decides; removing both checks makes the case fail, removing one does not."
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:631
         shows: An organization key is accepted only on a route marked public or assistant.
       - ref: backend/app/api/deps.py:632
         shows: Any other route refuses the key before it is looked up (API keys are not accepted on this endpoint).
-      - ref: backend/app/api/public_api.py:69
+      - ref: backend/app/api/deps.py:641
+        shows: After the lookup, a valid key held on a surface the route does not admit is refused with the same message.
+      - ref: backend/app/api/public_api.py:71
         shows: A route is public only when marked public_api; the widget management routes are not.
   - id: M-CHN-011
     principal: P-APP-ADMIN-MEMBER
@@ -922,7 +925,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-037]
     note: "The service is called directly, so the routes' channels:manage gate is not what refuses. M-CHN-038 is the allowed control."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/discord_role_mapping.py:133
         shows: "list_mappings reads the bot through _bot first."
@@ -942,7 +946,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-038]
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/discord_role_mapping.py:63
         shows: "An Admin holds members:manage, so the check passes."
@@ -961,7 +966,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-039]
     note: "Refused by the ceiling (the message names a role the caller's own does not outrank), not by members:manage or roles:manage. M-CHN-040 and M-CHN-041 are the allowed controls."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/discord_role_mapping.py:272
         shows: "delete applies _may_assign with removing=True to the mapping's role."
@@ -983,7 +989,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-040]
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/discord_role_mapping.py:272
         shows: "delete applies _may_assign to the mapping's role."
@@ -1004,7 +1011,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-041]
     note: "Same mapping as M-CHN-039: only the caller's own role differs."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/discord_role_mapping.py:272
         shows: "delete applies _may_assign to the mapping's role."
@@ -1027,7 +1035,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-042]
     note: "Asserts today's answer. M-CHN-043 is the console socket control, which does end the call."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/voice/session.py:154
         shows: "is_app_admin is copied from the context the call was claimed with."
@@ -1050,7 +1059,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-043]
     note: "The same call as M-CHN-042 with a session token. The setup maps a None answer to principal_revoked (the call may not go on)."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/voice/session.py:155
         shows: "A caller with an auth_token has the session re-read."
@@ -1074,7 +1084,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-044]
     note: "Called directly because AgentExposureService.update cannot complete today: its audit details carry UUIDs (F-331). M-CHN-045 shows what happens to the stored account later; M-CHN-046 and M-CHN-047 are the controls."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/observation.py:84
         shows: "validate_configuration asks ctx.has(CHANNELS_MANAGE) on the request context."
@@ -1100,9 +1111,10 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-045]
     note: "The refusal comes before any model call, so nothing is reached. Same app admin as M-CHN-044. The stored state is written with the repository, as update would write it (see F-331); the refusal message is asserted."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/observation.py:235
+      - ref: backend/app/services/channels/observation.py:240
         shows: "_authority rebuilds the stored execution account with publisher_context."
       - ref: backend/app/services/access.py:444
         shows: "publisher_context takes the role from the membership and sets no is_app_admin."
@@ -1123,7 +1135,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-046]
     note: "The refusal message is asserted, so no other gate can stand in for the rule."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/observation.py:84
         shows: "A Builder holds no channels:manage, and without the app-admin flag the check refuses."
@@ -1139,7 +1152,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-047]
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/observation.py:84
         shows: "An Admin holds channels:manage, so the check passes."
@@ -1158,7 +1172,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-048]
     note: "The link and the membership row outlive a deactivation. The chat account is linked to the P-DEACTIVATED seat (a member) before the case runs; see M-CHN-034 for a removed member."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/mentions.py:809
         shows: "_membership_context reads the linked person's membership with member_repo.get_active."
@@ -1179,7 +1194,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-049]
     note: "The chat is told NOT_YOURS (asserted), so no later refusal passes for this rule."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/prompts.py:746
         shows: "Without approvals:decide the press goes on to the run's-person rule."
@@ -1199,7 +1215,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-050]
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/prompts.py:746
         shows: "A Member holds no approvals:decide."
@@ -1220,7 +1237,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-051]
     note: "Same person and chat account as M-CHN-050; only the call differs."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/prompts.py:746
         shows: "A Member holds no approvals:decide, so the run's-person rule decides."
@@ -1241,7 +1259,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-052]
     note: "The chat account is linked to P-OWNER; new principal P-CHANNEL-IDENTITY-OWNER."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/prompts.py:746
         shows: "An Owner holds approvals:decide, which passes at once."
@@ -1260,7 +1279,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-053]
     note: "A refusal is a notice in the chat, not an exception (on_refusal returns_false): the setup reads the reason given to _refuse and reports it as authorization_error. M-CHN-054 is the control without the demotion."
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/continuation.py:136
         shows: "The decider is rebuilt with decider_context at the time of the continuation, with the role they hold now."
@@ -1280,7 +1300,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-054]
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/continuation.py:179
         shows: "An Operator holds approvals:decide, so the decider is not refused."
@@ -1298,7 +1319,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-055]
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/continuation.py:179
         shows: "A Member holds no approvals:decide; past_own_platform_call lets the run's person continue."

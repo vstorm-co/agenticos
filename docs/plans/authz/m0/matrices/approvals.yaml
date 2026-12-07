@@ -560,8 +560,6 @@ entries:
     entry_point: POST /api/v1/approvals/{approval_id}
     expected: principal_revoked
     source:
-      - R-302
-      - R-303
       - plan §4.2
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-025]
@@ -840,7 +838,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-037]
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/runtime_tool_approvals.py:48
         shows: The deciding member is re-read with member_context at the time of the live card.
@@ -860,9 +859,10 @@ entries:
       - R-111
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-038]
-    note: Same person and run as M-APPR-037, but not a platform call that always asks, and no approvals:decide.
+    note: Same person and run as M-APPR-037, but not a platform call that always asks, and no approvals:decide. The test also asserts the card was never sent, because ApprovalService.decide would refuse the answer later with the same permission and hide a _decider that admitted them.
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/runtime_tool_approvals.py:48
         shows: The deciding member is re-read with member_context at the time of the live card.
@@ -884,7 +884,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-039]
     note: 'Control for M-APPR-038: approvals:decide on the fresh membership admits it.'
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/runtime_tool_approvals.py:48
         shows: The deciding member is re-read with member_context at the time of the live card.
@@ -904,9 +905,10 @@ entries:
       - R-111
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-040]
-    note: 'forbid_condition of R-111: member_context returns None for a non-member, app admin included.'
+    note: 'forbid_condition of R-111: member_context returns None for a non-member, app admin included. The card is never sent.'
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/runtime_tool_approvals.py:48
         shows: The deciding member is re-read with member_context at the time of the live card.
@@ -930,7 +932,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-041]
     note: Organization allows chat to waive approvals (default).
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:594
         shows: A remembered approval needs can_remember_in_run and _may_remember, else AuthorizationError.
@@ -950,7 +953,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-042]
     note: Same row as M-APPR-041; only the organization setting differs.
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:594
         shows: A remembered approval needs can_remember_in_run and _may_remember, else AuthorizationError.
@@ -970,7 +974,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-043]
     note: The stale context still holds approvals:decide; only the fresh member_context read refuses.
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:594
         shows: A remembered approval needs can_remember_in_run and _may_remember, else AuthorizationError.
@@ -992,7 +997,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-044]
     note: The stale context still holds approvals:decide; the re-read membership does not.
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:594
         shows: A remembered approval needs can_remember_in_run and _may_remember, else AuthorizationError.
@@ -1012,7 +1018,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-045]
     note: 'Control for M-APPR-046: a holder of approvals:decide gets a count.'
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/outcome.py:286
         shows: The pending count is computed only when the caller holds approvals:decide.
@@ -1033,7 +1040,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-046]
     note: No count for P-MEMBER, although GET /approvals lists this very call to them and only they may approve it (see M-APPR-031).
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/outcome.py:286
         shows: The pending count is computed only when the caller holds approvals:decide.
@@ -1055,7 +1063,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-047]
     note: 'The hidden side has no principal today: every role holding approvals:decide holds runs:view and agents:view at ALL (permissions.py role table), so nobody who can list the queue is refused the claim by this rule.'
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:464
         shows: Below runs:view ALL every agent counts as hidden.
@@ -1078,6 +1087,11 @@ entries:
     note: The run's own person is never withheld from, whatever their scope.
     filled_by: agent:approvals-matrix-filler-2
     status: draft
+    disagreements:
+      - by: agent:approvals-matrix-verifier
+        field: test
+        note: 'Pins nothing. Removing the _own_run exemption from as_read_by (approvals.py:424) leaves this case and every other case passing: the run''s own person who may list share_memory calls holds approvals:decide, hence runs:view and agents:view at ALL, so they are never withheld from anyway. The exemption matters only for a session with approvals:decide and a narrower runs:view, which no shipped role has, and a key is never the run''s own person (approvals.py:104). Same situation as an R-401 not_pinned entry for the exemption; the case is correct but not a pin.'
+        resolved: false
     evidence:
       - ref: backend/app/services/approvals.py:464
         shows: Below runs:view ALL every agent counts as hidden.
@@ -1099,7 +1113,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-049]
     note: 'decide() reuses hidden_fields: approving an always-asking call is refused only when its content is hidden from the caller.'
     filled_by: agent:approvals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:464
         shows: Below runs:view ALL every agent counts as hidden.
@@ -1109,3 +1124,43 @@ entries:
         shows: _own_run is the run's person with no API key.
       - ref: backend/app/services/approvals.py:574
         shows: An approval of an always-asking call is refused when hidden_fields is not empty.
+  - id: M-APPR-050
+    principal: P-KEY-NARROW
+    resource: pending share_memory call that always asks, on P-MEMBER's run of P-MEMBER's private agent
+    action: read the call's private claim in the approval queue
+    entry_point: ApprovalService.list_approvals
+    expected: filtered_out
+    source:
+      - R-401
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-050]
+    note: 'Refusal partner of M-APPR-047: P-ADMIN holds runs:view at ALL, but the key was issued for approvals:decide alone, so the queue lists the call with its claim withheld and content_hidden set.'
+    filled_by: agent:approvals-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:464
+        shows: A context whose runs:view scope is not ALL (the key carries no runs:view) makes every agent count as hidden.
+      - ref: backend/app/core/permissions.py:752
+        shows: A key's permissions are only those of its role that are also among its scopes.
+      - ref: backend/app/services/approvals.py:411
+        shows: as_read_by withholds the private keys for agents _agents_whose_runs_are_hidden returns.
+  - id: M-APPR-051
+    principal: P-KEY-NARROW
+    resource: pending share_memory call that always asks, on P-MEMBER's run of P-MEMBER's private agent
+    action: approve
+    entry_point: ApprovalService.decide
+    expected: authorization_error
+    source:
+      - R-401
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-051]
+    note: 'Refusal partner of M-APPR-049: the key holds approvals:decide so may_decide passes, and only hidden_fields refuses the approval.'
+    filled_by: agent:approvals-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/approvals.py:574
+        shows: An approval of an always-asking call is refused when hidden_fields is not empty.
+      - ref: backend/app/services/approvals.py:464
+        shows: Below runs:view ALL every agent counts as hidden.
+      - ref: backend/app/services/approvals.py:149
+        shows: may_decide admits the key through approvals:decide, so the refusal does not come from here.

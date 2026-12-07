@@ -27,11 +27,13 @@ import pytest
 
 from app.agents.approval import ApprovalRequest
 from app.agents.runtime_questions import RuntimeAnswer, RuntimeQuestionResponse
-from app.core.permissions import OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent_run import AgentRun, ToolApproval
 from app.db.models.conversation import Conversation
+from app.schemas.api_key import ApiKeyCreate
 from app.services import runtime_tool_approvals
 from app.services.agent_runner import ApprovalChannel
+from app.services.api_key import ApiKeyService
 from app.services.approvals import ApprovalService
 from app.services.outcome import OutcomeService
 from tests.integration import authz_matrix
@@ -80,12 +82,19 @@ def _listed_in(response: httpx.Response, approval: ToolApproval) -> object:
     return response if str(approval.id) in ids else FILTERED_OUT
 
 
-async def _live(w: World, principal: str, approval: ToolApproval, *, platform: bool) -> Outcome:
+async def _live(
+    w: World, principal: str, approval: ToolApproval, *, platform: bool, card_sent: bool = True
+) -> Outcome:
     """`principal` answers a call a desktop run forwards while its RPC stays open.
 
     `decide_live` opens its own sessions; here they are the world's, so the rows the
     case wrote are the ones it reads. The member answers "No", so nothing runs.
+
+    A member `_decider` refuses must not get the card at all: `card_sent=False` asserts
+    that, since `ApprovalService.decide` would refuse the "No" later with the same
+    permission and hide a `_decider` that let them through.
     """
+    shown: list[object] = []
     user = w.as_user(principal)
     channel = ApprovalChannel(
         organization_id=w.org_a.id, agent_id=approval.agent_id, run_id=approval.run_id
@@ -103,12 +112,15 @@ async def _live(w: World, principal: str, approval: ToolApproval, *, platform: b
     async def sessions() -> AsyncGenerator[object]:
         yield w.db
 
-    async def answer_no(_card: object) -> RuntimeQuestionResponse:
+    async def answer_no(card: object) -> RuntimeQuestionResponse:
+        shown.append(card)
         return RuntimeQuestionResponse(answers=[RuntimeAnswer(selected=["No"])])
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(runtime_tool_approvals, "get_db_context", sessions)
-        return await outcome(lambda: channel.live(request, user_id=user.id, questions=answer_no))
+        result = await outcome(lambda: channel.live(request, user_id=user.id, questions=answer_no))
+    assert bool(shown) is card_sent, "the card was sent to a member the rule refuses"
+    return result
 
 
 async def _remembering_run(w: World, person: str) -> ToolApproval:
@@ -417,7 +429,7 @@ async def _(w: World) -> Outcome:
 @case("M-APPR-038")
 async def _(w: World) -> Outcome:
     approval = await w.parked("P-MEMBER", "ordinary")
-    return await _live(w, "P-MEMBER", approval, platform=False)
+    return await _live(w, "P-MEMBER", approval, platform=False, card_sent=False)
 
 
 @case("M-APPR-039")
@@ -429,7 +441,7 @@ async def _(w: World) -> Outcome:
 @case("M-APPR-040")
 async def _(w: World) -> Outcome:
     approval = await w.parked("P-MEMBER", "ordinary")
-    return await _live(w, "P-APP-ADMIN-NON-MEMBER", approval, platform=False)
+    return await _live(w, "P-APP-ADMIN-NON-MEMBER", approval, platform=False, card_sent=False)
 
 
 @case("M-APPR-041")
@@ -521,6 +533,34 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     approval = await _parked_share_memory(w, "P-MEMBER")
     return await _decide(w, "P-OPERATOR", approval, approved=True)
+
+
+async def _approvals_only_key(w: World) -> AuthContext:
+    """The context of a key P-ADMIN issues for `approvals:decide` alone: it decides, but views no run."""
+    keys = ApiKeyService(w.db)
+    created = await keys.create(
+        await w.setup_ctx("P-ADMIN"),
+        ApiKeyCreate(name="P-KEY-NARROW", scopes=[Perm.APPROVALS_DECIDE]),
+    )
+    w.acted_as.add("P-KEY-NARROW")
+    return (await keys.authenticate(created.key)).context
+
+
+@case("M-APPR-050")
+async def _(w: World) -> Outcome:
+    approval = await _parked_share_memory(w, "P-MEMBER")
+    ctx = await _approvals_only_key(w)
+    rows, _ = await ApprovalService(w.db).list_approvals(ctx)
+    row = next((row for row in rows if row.id == approval.id), None)
+    assert row is not None, "the queue left out the call itself"
+    return "filtered_out" if row.content_hidden else "allowed"
+
+
+@case("M-APPR-051")
+async def _(w: World) -> Outcome:
+    approval = await _parked_share_memory(w, "P-MEMBER")
+    ctx = await _approvals_only_key(w)
+    return await outcome(lambda: ApprovalService(w.db).decide(ctx, approval.id, approved=True))
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

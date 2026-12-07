@@ -196,7 +196,11 @@ def _traced(trace: _Trace) -> Generator[None]:
 def _refused_at_the_creators_review(trace: _Trace) -> None:
     """The fire built the creator's context and was refused by re-reading the review as them."""
     assert trace.creator_context_built and trace.review_checked
-    assert trace.review_refusal is not None, "the creator's source review admitted the fire"
+    # The agent lookup with agents:run inside the review refuses with NotFoundError; any
+    # other refusal (a stale policy, an unavailable source) would be another rule's.
+    assert trace.review_refusal == "NotFoundError", (
+        f"the creator's source review answered {trace.review_refusal}, not the agent lookup's 404"
+    )
 
 
 def _refused_at_queue_time(trace: _Trace) -> None:
@@ -1062,6 +1066,18 @@ async def _(w: World) -> Outcome:
 @case("M-RTN-062")
 async def _(w: World) -> Outcome:
     return await _review_as_key(w, "action-consents")
+
+
+@case("M-RTN-063")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    trigger = await _routine(w, "P-MEMBER", agent)
+    caller = await ApiKeyService(w.db).authenticate(w.keys["P-KEY-FULL"])
+    w.acted_as.add("P-KEY-FULL")
+    return await _refused_with(
+        lambda: AgentTriggerService(w.db).source_options(caller.context, agent.id, trigger.id),
+        "owner can review its sources",
+    )
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

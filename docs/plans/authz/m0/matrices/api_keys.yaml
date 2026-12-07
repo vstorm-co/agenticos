@@ -18,7 +18,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-001]
     filled_by: agent:api_keys-matrix-filler
     note: Changed in review - R-068 dropped from source, since an ordinary issue never reaches its impersonation check. Verdict unchanged.
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
@@ -130,7 +131,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-007]
     note: The step-up dependency refuses before ApiKeyService.create, so R-068's own impersonation check (api_key.py:184) is not what answers here; no rule in rules.yaml covers the recent-sign-in dependency itself, which is why R-068 is not in source (changed in review). Also pinned by backend/tests/integration/test_account_sessions.py::TestPairingADevice::test_an_impersonation_cannot_pair_issue_a_key_or_move_the_address.
     filled_by: agent:api_keys-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
@@ -724,7 +726,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-036]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:3469
         shows: Role and app-admin flag equal the run's, so the check goes on.
@@ -742,7 +745,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-037]
     note: 'The case asserts the refusal''s text, so only this rule can pass it. Promotion rather than demotion keeps the later gates from refusing: an unchanged check would let the Admin through.'
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:3469
         shows: A role different from the run's refuses, in either direction; Admin would pass the later agents:run check.
@@ -759,7 +763,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-038]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:3467
         shows: member_context is None for a departed member and the delegate is refused.
@@ -776,7 +781,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-039]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:3478
         shows: A delegate that is not published is refused after access resolves.
@@ -794,7 +800,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-040]
     note: 'Control for M-KEY-041: the same check, same agent, for a key whose issuer is not an app admin.'
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:3469
         shows: A non-app-admin key run has the same role and is_app_admin false as member_context.
@@ -817,7 +824,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-041]
     note: Nothing changed since the run started; the refusal is 'Delegation authority changed'. Without the flag comparison the check would pass (app admin reaches the agent).
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:3469
         shows: The run's is_app_admin (false, from the key) differs from member_context's (true, the user row), so it refuses.
@@ -836,9 +844,10 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-042]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3472
+      - ref: backend/app/services/agent_runner.py:3474
         shows: The re-read context takes the run's key_scopes.
       - ref: backend/app/services/agent_runner.py:3477
         shows: agents:run is resolved on the delegate, narrowed to those scopes, so a read-only key cannot reach it.
@@ -853,7 +862,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-043]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:70
         shows: projects:read is among the run's granted scopes.
@@ -873,7 +883,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-044]
     note: 'Control for M-KEY-045: the same project reach, for a key whose issuer is not an app admin.'
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:77
         shows: A key run re-reads the key's context for the same issuer.
@@ -896,7 +907,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-045]
     note: A Viewer holds no projects:use, so without the overwrite this would be not_found (compare M-KEY-044).
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:88
         shows: The re-read key context has is_app_admin false.
@@ -915,7 +927,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-046]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:98
         shows: member_context is None for a departed member.
@@ -932,7 +945,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-047]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:77
         shows: The key is re-read at every call; a revoked key refuses with an authentication error.
@@ -948,11 +962,12 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-048]
     note: The refusal text is 'connected organization member'.
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:74
         shows: A publisher-fallback subject is refused whatever its role.
-      - ref: backend/app/services/access.py:372
+      - ref: backend/app/services/access.py:452
         shows: publisher_context marks the subject as the publisher fallback.
   - id: M-KEY-049
     principal: P-MEMBER
@@ -965,7 +980,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-049]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:70
         shows: Without projects:read among the granted scopes project access is refused, even for the owner.
@@ -980,7 +996,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-050]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/oauth_server.py:408
         shows: Without api_keys:manage the listing is narrowed to the caller's own grants.
@@ -997,7 +1014,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-051]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/oauth_server.py:408
         shows: With api_keys:manage the listing covers the whole organization.
@@ -1014,7 +1032,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-052]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/oauth_server.py:439
         shows: Somebody else's grant without api_keys:manage is treated as missing.
@@ -1029,7 +1048,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-053]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/oauth_server.py:439
         shows: api_keys:manage lets a holder revoke anybody's grant in the organization.
@@ -1045,7 +1065,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-054]
     note: Control for M-KEY-052.
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/oauth_server.py:439
         shows: The grant's own person may revoke it without api_keys:manage.
@@ -1060,7 +1081,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-055]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/oauth_server.py:197
         shows: A caller who is not an app admin asking for deployment_admin gets AuthorizationError, before any scope is checked.
@@ -1075,7 +1097,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-056]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/oauth_server.py:197
         shows: An app admin passes the check and the grant is created with deployment:admin.
@@ -1090,7 +1113,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-057]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:22
         shows: The route requires api_keys:create.
@@ -1107,7 +1131,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-058]
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:22
         shows: The route requires api_keys:create.
@@ -1127,7 +1152,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-059]
     note: The test asserts the catalog lists runs:view, a permission the Viewer role lacks (the scope-catalog side of F-901; M-KEY-008 and M-KEY-009 show the issue and use sides).
     filled_by: agent:api_keys-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:22
         shows: require(api_keys:create) lets the app admin through although the Viewer role lacks it.

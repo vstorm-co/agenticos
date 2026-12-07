@@ -995,7 +995,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-044]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:2262
         shows: clone reads the source through get, which the edit grant satisfies for view.
@@ -1014,7 +1015,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-045]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:2262
         shows: "The source is read through get with the configuration permission, which its owner holds. (An org-visible agent owned by someone else is not_found for a Member here: configuration is Scope.OWN.)"
@@ -1033,7 +1035,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-046]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4940
         shows: sees_every_agent is agents:view at Scope.ALL, which Builder holds.
@@ -1052,7 +1055,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-047]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4940
         shows: Member's agents:view is Scope.SHARED, so sees_every_agent is false.
@@ -1071,7 +1075,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-048]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4164
         shows: _freeze calls withdraw_creator_consent for the environments the new version reaches.
@@ -1090,7 +1095,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-049]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4235
         shows: P-OWNER acts in person, so kept_for is P-OWNER's id.
@@ -1109,7 +1115,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-050]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4235
         shows: This key has no personal:consent, so acts_in_person is false and in_person is false.
@@ -1128,7 +1135,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-051]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4235
         shows: current_impersonator() is set, so in_person is false whatever the context says.
@@ -1148,7 +1156,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-067]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_registry.py:4235
         shows: A signed-in session acts in person and nobody impersonates.
@@ -1165,7 +1174,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-052]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:6001
         shows: The audience is P-MEMBER's own private one.
@@ -1184,12 +1194,15 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-053]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:6007
         shows: A live impersonation excludes the conversation environment; every other condition holds.
       - ref: backend/app/services/agent_runner.py:6001
         shows: The audience is the caller's own, so impersonation is what refuses.
+      - ref: backend/app/services/agent_runner.py:5802
+        shows: "`impersonated` already carries current_impersonator(), and the gate at line 6006 refuses on it, so line 6007 is redundant: deleting only one of the two leaves the case passing, deleting both fails it."
   - id: M-AGT-054
     principal: P-VIEWER
     resource: org-visible published agent owned by P-OWNER
@@ -1201,7 +1214,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-054]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_test_set.py:252
         shows: estimate_bootstrap refuses a role without datasets:edit before it reads the agent.
@@ -1218,7 +1232,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-055]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_test_set.py:252
         shows: Member holds datasets:edit at OWN, so the floor passes.
@@ -1237,7 +1252,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-056]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_test_set.py:158
         shows: bootstrap_for_agent refuses a role without datasets:edit before any dataset or job is made.
@@ -1254,7 +1270,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-057]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/assistant.py:181
         shows: Operator holds approvals:decide, so the organization's pending approvals are counted.
@@ -1271,7 +1288,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-058]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/assistant.py:181
         shows: Member lacks approvals:decide, so pending stays 0 although an approval is waiting.
@@ -1288,7 +1306,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-059]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/assistant.py:186
         shows: Operator holds runs:view and a user id, so their own recent failed run is reported.
@@ -1305,7 +1324,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-060]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/assistant.py:186
         shows: Viewer lacks runs:view, so failed_run_id stays None for their own failed run.
@@ -1321,8 +1341,10 @@ entries:
       - R-094
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-061]
+    note: Only the visibility arm of has_agents is pinned. Every shipped role holds agents:view, so dropping the ctx.has(Perm.AGENTS_VIEW) clause changes no answer for a session principal.
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/assistant.py:200
         shows: has_agents needs agents:view and at least one agent visible to the caller.
@@ -1338,8 +1360,10 @@ entries:
       - R-094
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-062]
+    note: Only the visibility arm of has_agents is pinned. Every shipped role holds agents:view, so dropping the ctx.has(Perm.AGENTS_VIEW) clause changes no answer for a session principal.
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/assistant.py:200
         shows: Viewer holds agents:view, but no agent is visible to them, so has_agents is false.
@@ -1354,7 +1378,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-063]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/assistant.py:233
         shows: Admin holds org:settings, so the check passes and the refresh answers that nothing is installed.
@@ -1371,7 +1396,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-064]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/assistant.py:233
         shows: Builder lacks org:settings and is refused before anything is read.
@@ -1388,7 +1414,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-065]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring.py:354
         shows: '_editable passes: the edit grant gives agents:edit and Operator holds runs:view.'
@@ -1407,7 +1434,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-066]
     filled_by: agent:agents-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:agents-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring.py:1267
         shows: Builder holds skills:edit (and runs:view for _editable), so the create is allowed.

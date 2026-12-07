@@ -710,9 +710,15 @@ async def _test_set(w: World, principal: str) -> Outcome:
     skill = await _skill(w)
     await w.grant("skill", skill.id, principal, GrantLevel.EDIT)
     ctx = await w.ctx(principal)
-    return await outcome(
+    answer = await outcome(
         lambda: SkillCheckService(w.db).create_test_set(ctx, skill.id, SkillTestSetStart())
     )
+    if answer == "authorization_error":
+        # Later steps refuse the same caller too, but only after the dataset exists: the
+        # explicit datasets:edit check is what leaves nothing behind.
+        made = await w.db.scalar(select(Dataset.id).where(Dataset.skill_id == skill.id))
+        assert made is None, "the refusal came after the test questions were created"
+    return answer
 
 
 @case("M-EVL-034")
@@ -858,8 +864,8 @@ async def _(w: World) -> Outcome:
 async def _eval_verdict(w: World, principal: str) -> Outcome:
     """`principal` decides on the score an eval run gave, over a dataset they own.
 
-    The answering agent is P-OWNER's private one, which every role holding runs:view
-    may view, so runs:view is the one condition a caller can fail.
+    The answering agent is P-OWNER's org-visible one, which every principal here may
+    view, so runs:view is the one condition a caller can fail.
     """
     owner = await w.setup_ctx("P-OWNER")
     ctx_setup = await w.setup_ctx(principal)
@@ -874,7 +880,7 @@ async def _eval_verdict(w: World, principal: str) -> Outcome:
     )
     row = await w.db.get(Dataset, dataset.id)
     assert row is not None
-    agent = await w.agent("P-OWNER", PRIVATE)
+    agent = await w.agent("P-OWNER", ORG)
     conversation = await conversation_repo.create_conversation(
         w.db, organization_id=w.org_a.id, user_id=owner.user_id
     )

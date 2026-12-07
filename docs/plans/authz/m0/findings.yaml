@@ -104,7 +104,8 @@ entries:
       conversation-scoped workspace to ConversationService before the
       connections:manage check, so that holder gets NotFound for the same rows.
       The _may_read docstring says it applies the same predicates as the
-      listing. Either the listing shows operators private conversation titles
+      listing. Either the listing shows members holding connections:manage (the
+      Builder role) private conversation titles
       and workspaces that they cannot open, or the read by id is narrower than
       intended.
     source_ids: [R-010]
@@ -489,7 +490,7 @@ entries:
       is_app_admin, so it is silently ignored and every consented action still
       parks for approval, while the review keeps showing can_waive true
       (routine_actions.py:343).
-    source_ids: [R-024, R-025]
+    source_ids: [R-024, R-025, M-RTN-057, M-RTN-058]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
@@ -527,8 +528,11 @@ entries:
       MCP token issued for personal:consent through acts_in_person, while the action
       consent review (RoutineActionService._human) refuses every API key. Nothing in
       the code says why a personal:consent key may approve which sources a routine
-      reads but not which actions it may take without asking.
-    source_ids: [R-023, R-031]
+      reads but not which actions it may take without asking. The difference is
+      latent today: neither review route carries the PUBLIC or assistant mark, so
+      deps.py refuses every API key before either service runs, and it is reachable
+      only by calling the services directly.
+    source_ids: [R-023, R-031, M-RTN-061, M-RTN-062, M-RTN-063]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
@@ -563,6 +567,9 @@ entries:
       refused ("can no longer manage channels", observation.py:245) while the
       exposure keeps participation stored as enabled (agent_exposure.py:415). An
       app admin who is not a member never reaches the request (deps.py:888).
+      Through AgentExposureService.update this state is unreachable on a real
+      database while F-331 stands; the finding holds once F-331 is fixed, and
+      M-CHN-045 builds the stored state through agent_exposure_repo.update.
     source_ids: [R-034, R-035]
     severity: consistency
     issue: pending
@@ -609,8 +616,10 @@ entries:
       do not narrow them, while the RUNS_VIEW and DEGRADE gates beside them use
       ctx.has. The exposure is small: the inbox lists only the caller's own
       notifications, which the owner or admin who issued the key sees in the
-      console anyway. The defect is the role-name check, which bypasses the
-      permission catalog and key scopes.
+      console anyway. The defect is latent: the notification routes are
+      console-only, so deps.py refuses every API key before the service runs,
+      and the role-name check matters only if a key ever reaches the service.
+      It still bypasses the permission catalog and key scopes.
     source_ids: [R-039, R-042]
     severity: consistency
     issue: pending
@@ -626,6 +635,13 @@ entries:
           role names) and notification_center.py:1498 (the DEGRADE gate uses
           ctx.has). The other refs are exact.
         resolved: true
+      - by: agent:platform-matrix-verifier
+        field: evidence
+        note: >-
+          notifications.py:43 does not let a key reach the inbox: the routes are
+          console-only and deps.py:631 refuses keys first (M-PLT-078). The finding
+          is latent, like F-201; summary reworded and the evidence replaced.
+        resolved: true
     evidence:
       - ref: "backend/app/services/notification_center.py:1568"
         shows: "The deleted-collection fallback reads role names."
@@ -639,8 +655,8 @@ entries:
         shows: "The RUNS_VIEW gate uses ctx.has, which applies key scopes."
       - ref: "backend/app/core/permissions.py:751"
         shows: "Key scopes narrow ctx.has, not ctx.role."
-      - ref: "backend/app/api/routes/v1/notifications.py:43"
-        shows: "The inbox routes take Auth with no require(...), so an API key reaches them."
+      - ref: "backend/app/api/deps.py:631"
+        shows: "A route that is neither public nor an assistant route refuses any API key; the notification routes carry neither mark (M-PLT-078)."
   - id: F-208
     summary: >-
       GroupService decides from the caller's membership row instead of the
@@ -681,7 +697,7 @@ entries:
     evidence:
       - ref: "backend/app/services/group.py:97"
         shows: "_require_manage reads members:manage from the stored role with role_has."
-      - ref: "backend/app/services/group.py:73"
+      - ref: "backend/app/services/group.py:74"
         shows: "_membership raises NotFoundError when the caller has no membership row, whatever the app admin flag."
       - ref: "backend/app/services/group.py:283"
         shows: "delete checks members:manage on membership.role, not on ctx."
@@ -697,7 +713,7 @@ entries:
       and then overwrites is_app_admin with member_context's user-row flag. Within
       the key's scopes (e.g. projects:use, which project_for_workspace checks) the run then reaches every project in
       the organization at Scope.ALL instead of the issuer's role scope.
-    source_ids: [R-112]
+    source_ids: [R-112, M-KEY-045]
     severity: security
     issue: pending
     fix_policy: separate_pr
@@ -731,7 +747,7 @@ entries:
       _catalog_delegate_access compares the run's is_app_admin (false, from the
       key) with member_context's (true, from the user row) and refuses with
       "Delegation authority changed" although nothing changed.
-    source_ids: [R-083]
+    source_ids: [R-083, M-KEY-041]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
@@ -827,9 +843,15 @@ entries:
       active membership, so a run or notification acting for a page's owner who has
       left the organization or been deactivated still views and edits that page,
       although the docstring says a departed or deactivated member's run keeps no
-      reach. The run's page listing reports may_edit the same way. The existing
-      departed-member test covers only a non-owner.
-    source_ids: [R-229]
+      reach. The run's page listing reports may_edit the same way, and _served_to
+      serves the departed owner the latest version with its bound data, so data
+      nobody consented to reaches a non-member through open_for_run. The code is
+      inconsistent about intent: the docstring of list_for_run_with, the one on
+      list_for_agent and the comment at artifact.py:1937 describe the owner
+      shortcut as deliberate, while _may's own docstring says the opposite; the fix
+      has to decide which is right. The existing departed-member test covers only a
+      non-owner, and M-ART-044 pins only the listing copy.
+    source_ids: [R-229, M-ART-044]
     severity: security
     issue: pending
     fix_policy: separate_pr
@@ -844,6 +866,14 @@ entries:
           editing and viewing their page, so a person with no current authority acts
           (same class as F-616). Every claim and ref holds.
         resolved: true
+      - by: agent:artifacts-matrix-verifier
+        field: summary
+        note: >-
+          Behaviour confirmed by M-ART-044. The summary missed that three other
+          places in artifact.py document the owner shortcut as deliberate, and
+          that _served_to (:1438) serves a departed owner the latest version with
+          data through open_for_run (:1406). Both added.
+        resolved: true
     evidence:
       - ref: "backend/app/services/artifact.py:2035"
         shows: "owner_user_id == user_id returns True before any membership read."
@@ -851,6 +881,10 @@ entries:
         shows: "The docstring promises a departed or deactivated member's run keeps no reach."
       - ref: "backend/app/services/artifact.py:1466"
         shows: "Followers are filtered by _may, so a departed owner still passes."
+      - ref: "backend/app/services/artifact.py:1438"
+        shows: "_served_to serves the page's owner the latest version with data=True before any membership read."
+      - ref: "backend/app/services/artifact.py:1937"
+        shows: "A comment calls the owner shortcut in _may deliberate: member or not."
       - ref: "backend/tests/test_artifact_pages.py:370"
         shows: "The departed-member test uses a stranger, not the owner."
   - id: F-616
@@ -859,7 +893,8 @@ entries:
       member_repo.get, which does not check User.is_active. The
       conversation_search capability reaches it during a run (through
       visible_project_ids with no reader), so a member deactivated mid-run still
-      has their project chats searched and quoted to the run. The same gap as
+      has other people's organization-project chats searched and quoted to the
+      run (their own chats stay readable to them regardless). The same gap as
       F-103, on a site that finding does not list; member_context exists for
       this case.
     source_ids: [CS-031]
@@ -1059,7 +1094,7 @@ entries:
       to the scopes. A Viewer app admin can issue a runs:view key that /runs then
       refuses (M-KEY-008 allowed, M-KEY-009 refused). The issuer is told the key
       holds what it does not. No one gets access they should not have.
-    source_ids: [M-KEY-008, M-KEY-009, R-072, CS-006]
+    source_ids: [M-KEY-008, M-KEY-009, M-KEY-059, R-072, CS-006]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
@@ -1286,24 +1321,34 @@ entries:
         shows: "The Viewer role holds no agents:run."
   - id: F-331
     summary: >-
-      Switching on automatic channel participation through AgentExposureService.update
-      cannot complete on a real database. The changes dict holds observation_user_id and
+      Setting automatic channel participation through AgentExposureService.update
+      (switching it on or off) cannot complete on a real database. The changes dict holds observation_user_id and
       observation_generation as UUID objects, and the same dict is written as the audit
       entry's JSONB details, which raises "Object of type UUID is not JSON serializable".
-      Every caller fails, including an admin. The unit tests mock the audit write, so
-      nothing exercised it.
+      Every caller fails, including an admin; an update without observation (for
+      example is_active) is unaffected. No integration test exercised the path.
     source_ids: [R-034, M-CHN-044]
     severity: correctness
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler-2
-    status: draft
-    verified_by: null
-    disagreements: []
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements:
+      - by: agent:channels_widgets-matrix-verifier
+        field: evidence
+        note: >-
+          Reproduced as P-ADMIN (StatementError from audit.py:257 via
+          agent_exposure.py:433); is_active=False is the passing control. The
+          details= line is :442, not :443. Disabling also fails, so the summary
+          should not say only "switching on". The unit-test mock claim is unchecked.
+        resolved: true
     evidence:
       - ref: "backend/app/services/agent_exposure.py:416"
         shows: "The caller's UUID is stored in the changes dict."
       - ref: "backend/app/services/agent_exposure.py:417"
         shows: "A uuid4 generation is stored in the same dict."
-      - ref: "backend/app/services/agent_exposure.py:443"
+      - ref: "backend/app/services/agent_exposure.py:433"
+        shows: "record_audit is called after the exposure row is updated."
+      - ref: "backend/app/services/agent_exposure.py:442"
         shows: "The whole changes dict is passed to record_audit as details, inserted as JSONB."

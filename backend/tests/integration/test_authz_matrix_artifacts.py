@@ -488,10 +488,17 @@ async def _(w: World) -> Outcome:
 # the version served: R-227, F-239
 
 
+def _served(number: int) -> object:
+    """`FILTERED_OUT` for the last consented version (1), which is all a withheld latest leaves."""
+    assert number == 1, f"version {number} is neither the latest nor the consented one"
+    return FILTERED_OUT
+
+
 def _latest_in_detail(response: httpx.Response) -> object:
     if not response.is_success:
         return response
-    return response if response.json()["current_version"]["number"] == LATEST else FILTERED_OUT
+    number = response.json()["current_version"]["number"]
+    return response if number == LATEST else _served(number)
 
 
 def _latest_in_listing(response: httpx.Response, page: Artifact) -> object:
@@ -499,31 +506,58 @@ def _latest_in_listing(response: httpx.Response, page: Artifact) -> object:
         return response
     for item in response.json()["items"]:
         if item["id"] == str(page.id):
-            return response if item["current_version"]["number"] == LATEST else FILTERED_OUT
-    return FILTERED_OUT
+            number = item["current_version"]["number"]
+            return response if number == LATEST else _served(number)
+    raise AssertionError("the page is not listed: the listing says nothing of its version")
 
 
-async def _opens_latest(w: World, principal: str, page: Artifact) -> Outcome:
-    """Whether `principal` opening the page is served its latest, unconsented version."""
+async def _served_to_owner(w: World, owner: str, page: Artifact) -> None:
+    """The control of a withheld latest version: the page's owner is served it."""
+    detail = await ArtifactService(w.db).read(await w.setup_ctx(owner), page.id)
+    assert detail.current_version is not None
+    assert detail.current_version.number == LATEST, "the owner is not served the latest version"
+
+
+async def _opens_latest(
+    w: World, principal: str, page: Artifact, *, owner: str | None = None
+) -> Outcome:
+    """Whether `principal` opening the page is served its latest, unconsented version.
+
+    `owner` is the page's owner, when it is not `principal`: it must be served the latest
+    version, so a withheld one is withheld from `principal` and not missing.
+    """
     ctx = await w.ctx(principal)
 
     async def read() -> object:
         detail = await ArtifactService(w.db).read(ctx, page.id)
         assert detail.current_version is not None
-        return detail if detail.current_version.number == LATEST else FILTERED_OUT
+        if detail.current_version.number == LATEST:
+            return detail
+        if owner is not None:
+            await _served_to_owner(w, owner, page)
+        return _served(detail.current_version.number)
 
     return await outcome(read)
 
 
-async def _lists_latest(w: World, principal: str, page: Artifact) -> Outcome:
-    """Whether `principal`'s page listing reports the page at its latest, unconsented version."""
+async def _lists_latest(
+    w: World, principal: str, page: Artifact, *, owner: str | None = None
+) -> Outcome:
+    """Whether `principal`'s page listing reports the page at its latest, unconsented version.
+
+    `owner` as in :func:`_opens_latest`.
+    """
     ctx = await w.ctx(principal)
 
     async def listing() -> object:
         listed = await ArtifactService(w.db).list_readable(ctx, limit=100)
         [item] = [item for item in listed.items if item.id == page.id]
         assert item.current_version is not None
-        return listed if item.current_version.number == LATEST else FILTERED_OUT
+        if item.current_version.number == LATEST:
+            return listed
+        if owner is not None:
+            await _served_to_owner(w, owner, page)
+        return _served(item.current_version.number)
 
     return await outcome(listing)
 
@@ -535,7 +569,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-ART-036")
 async def _(w: World) -> Outcome:
-    return await _opens_latest(w, "P-MEMBER", await _data_page(w, "P-OWNER"))
+    return await _opens_latest(w, "P-MEMBER", await _data_page(w, "P-OWNER"), owner="P-OWNER")
 
 
 @case("M-ART-037")
@@ -552,7 +586,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-ART-039")
 async def _(w: World) -> Outcome:
-    return await _opens_latest(w, "P-VIEWER", await _data_page(w, "P-MEMBER"))
+    return await _opens_latest(w, "P-VIEWER", await _data_page(w, "P-MEMBER"), owner="P-MEMBER")
 
 
 @case("M-ART-040")
@@ -562,7 +596,24 @@ async def _(w: World) -> Outcome:
 
 @case("M-ART-041")
 async def _(w: World) -> Outcome:
-    return await _lists_latest(w, "P-MEMBER", await _data_page(w, "P-OWNER"))
+    return await _lists_latest(w, "P-MEMBER", await _data_page(w, "P-OWNER"), owner="P-OWNER")
+
+
+@case("M-ART-046")
+async def _(w: World) -> Outcome:
+    page = await _data_page(w, "P-OWNER")
+    await _grant(w, page, "P-MEMBER", GrantLevel.EDIT)
+    return await _lists_latest(w, "P-MEMBER", page)
+
+
+@case("M-ART-047")
+async def _(w: World) -> Outcome:
+    return await _opens_latest(w, "P-VIEWER", await _data_page(w, "P-VIEWER"))
+
+
+@case("M-ART-048")
+async def _(w: World) -> Outcome:
+    return await _lists_latest(w, "P-VIEWER", await _data_page(w, "P-VIEWER"))
 
 
 @case("M-ART-042")
@@ -574,7 +625,10 @@ async def _(w: World) -> Outcome:
         response = await w.present(
             "P-KEY-OPERATOR-NARROW", key, "GET", f"/artifacts/{page.id}", org=None
         )
-        return _latest_in_detail(response)
+        result = _latest_in_detail(response)
+        if result is FILTERED_OUT:
+            await _served_to_owner(w, "P-MEMBER", page)
+        return result
 
     return await outcome(read)
 
@@ -588,7 +642,10 @@ async def _(w: World) -> Outcome:
         response = await w.present(
             "P-KEY-OPERATOR-NARROW", key, "GET", "/artifacts?limit=100", org=None
         )
-        return _latest_in_listing(response, page)
+        result = _latest_in_listing(response, page)
+        if result is FILTERED_OUT:
+            await _served_to_owner(w, "P-MEMBER", page)
+        return result
 
     return await outcome(listing)
 
@@ -603,10 +660,12 @@ async def _run_listing(
     agent_id: uuid.UUID,
     *,
     control: Artifact | None = None,
+    editable: bool = True,
 ) -> Outcome:
-    """Whether the agent's run for `principal` lists `target` as a page it may edit.
+    """Whether the agent's run for `principal` lists `target`, as a page it may edit by default.
 
-    `control` must be listed either way.
+    `control` must be listed either way. With `editable` false a listed page is enough, so
+    the answer is the listing's own and not `may_edit`'s.
     """
     person = w.as_user(principal)
 
@@ -624,7 +683,8 @@ async def _run_listing(
         if control is not None:
             assert control.name in by_name, "the control page is not listed: nothing is proved"
         found = by_name.get(target.name)
-        return listed if found is not None and found.may_edit else FILTERED_OUT
+        listed_to_them = found is not None and (found.may_edit or not editable)
+        return listed if listed_to_them else FILTERED_OUT
 
     return await outcome(listing)
 
@@ -645,7 +705,9 @@ async def _(w: World) -> Outcome:
     control = await _page(w, departed, PRIVATE, agent_id=agent.id)
     other = await _page(w, "P-OWNER", ORG, agent_id=agent.id)
     await w.remove("P-REMOVED-MIDRUN")
-    return await _run_listing(w, "P-REMOVED-MIDRUN", other, agent.id, control=control)
+    return await _run_listing(
+        w, "P-REMOVED-MIDRUN", other, agent.id, control=control, editable=False
+    )
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

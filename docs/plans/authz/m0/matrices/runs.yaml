@@ -21,7 +21,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-001]
     note: A colleague with runs:view reads a run somebody else began.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10288
         shows: The transcript read refuses a caller without runs:view, after the tenant-scoped existence check.
@@ -39,7 +40,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-002]
     note: 'The run''s own starter holds no runs:view as a Member and is refused: reading a run is the lens''s, not the starter''s.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10288
         shows: The transcript read refuses a caller without runs:view, after the tenant-scoped existence check.
@@ -54,7 +56,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-003]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10288
         shows: The transcript read refuses a caller without runs:view, after the tenant-scoped existence check.
@@ -70,7 +73,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-004]
     note: Another tenant's owner holds runs:view in their own organization, but the run reads as absent.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10286
         shows: A run outside the caller's organization reads as not found before the permission is checked.
@@ -85,7 +89,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-005]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10350
         shows: The attachment read applies the same runs:view check.
@@ -100,7 +105,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-006]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10350
         shows: The attachment read applies the same runs:view check.
@@ -115,7 +121,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-007]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10400
         shows: The manifest read applies the same runs:view check.
@@ -130,7 +137,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-008]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10400
         shows: The manifest read applies the same runs:view check.
@@ -146,7 +154,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-009]
     note: 'Builder holds agents:configuration at ALL: the whole payload is returned (the control for M-RUN-010).'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10412
         shows: The manifest's configuration is shown only to a caller who may view the agent's configuration.
@@ -164,7 +173,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-010]
     note: 'Operator reads the run (runs:view) but holds agents:configuration only on their own agents: the instructions and messages are left out, the request timings stay (asserted as the control row). The dataset-text redaction and the deleted-agent branch cannot differ for a shipped role: every runs:view role holds datasets:view at ALL, and a run cannot outlive its agent.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:10412
         shows: The manifest's configuration is shown only to a caller who may view the agent's configuration.
@@ -181,7 +191,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-011]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:8587
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
@@ -201,7 +212,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-012]
     note: Builder holds runs:view and agents:run but not approvals:decide.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:8587
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
@@ -218,7 +230,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-013]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:8587
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
@@ -233,7 +246,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-014]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:8587
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
@@ -251,7 +265,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-015]
     note: The impersonated session carries P-MEMBER's role, which holds no approvals:decide, and answers_for refuses an impersonator.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:8587
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
@@ -268,7 +283,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-016]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9130
         shows: Anyone else but the run's person is refused.
@@ -283,7 +299,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-017]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9126
         shows: A decider may stop only a run waiting on approval (or already cancelled).
@@ -300,7 +317,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-018]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9126
         shows: A decider may stop only a run waiting on approval (or already cancelled).
@@ -314,12 +332,15 @@ entries:
       - R-087
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-019]
-    note: The key is the run's person's own, and still refused.
+    note: 'The key is the run''s person''s own, and still refused. The refusal comes from the console-only route gate (the route is INTERNAL), before the service runs: deleting the service''s own key check (agent_runner.py:9117) changes nothing through HTTP, so that line is defence in depth this case does not pin.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
+      - ref: backend/app/api/deps.py:632
+        shows: A key presented to a console-only (INTERNAL) route is refused before the handler runs.
       - ref: backend/app/services/agent_runner.py:9117
-        shows: Any API key is refused when stopping a parked run.
+        shows: The service refuses any API key too; unreachable over HTTP while the route gate holds.
   - id: M-RUN-020
     principal: P-OPERATOR
     resource: P-MEMBER's run waiting for an answer to a question
@@ -332,7 +353,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-020]
     note: A decider may stop only a run waiting on approval, not one waiting on a person's answer.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9126
         shows: A decider may stop only a run waiting on approval (or already cancelled).
@@ -350,7 +372,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-021]
     note: The bool is false; M-RUN-022 is the person for whom it is true.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9101
         shows: can_stop_parked answers the same question as a bool.
@@ -365,7 +388,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-022]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9101
         shows: can_stop_parked answers the same question as a bool.
@@ -380,7 +404,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-023]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/parked_runs.py:195
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
@@ -398,7 +423,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-024]
     note: Admitted by approvals:decide; the continuation is then refused for the call nobody decided (refused_by 'still awaiting a decision'), which is what keeps the case away from a model call.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/parked_runs.py:195
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
@@ -416,7 +442,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-025]
     note: The run's person with no approvals:decide passes the gate past their own platform call, and stops at the undecided call.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/parked_runs.py:195
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
@@ -436,7 +463,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-026]
     note: 'Their own ordinary call is not enough: only a platform call that always asks releases the person to continue without approvals:decide.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/parked_runs.py:195
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
@@ -444,7 +472,7 @@ entries:
         shows: past_own_platform_call requires answers_for and a parked platform call that always asks.
   - id: M-RUN-027
     principal: P-KEY-FULL
-    resource: P-MEMBER's run parked on their own platform call that always asks, still undecided
+    resource: P-MEMBER's run, started with an API key (key scopes recorded), parked on their own platform call that always asks, still undecided
     action: continue the run (through P-MEMBER's own full-access key)
     entry_point: POST /api/v1/runs/{run_id}/resume
     expected: authorization_error
@@ -452,9 +480,10 @@ entries:
       - R-333
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-027]
-    note: The same row P-MEMBER may continue (M-RUN-025) is refused to their own key.
+    note: 'The same parked call P-MEMBER may continue in a session (M-RUN-025) is refused to their own key. The run is key-started on purpose: a run a person started is refused to any key first, by the key-start rule, which would hide the approvals gate under test.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/parked_runs.py:195
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
@@ -472,7 +501,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-028]
     note: The run's person passes the answerer check and is stopped by the unknown question id (refused_by 'did not ask'), so no continuation starts.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9417
         shows: Answering is refused to anyone but run.user_id.
@@ -492,7 +522,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-029]
     note: Owner holds every permission and is still not the person it asked.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9417
         shows: Answering is refused to anyone but run.user_id.
@@ -507,7 +538,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-030]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9419
         shows: A key cannot answer a run a person started.
@@ -527,7 +559,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-031]
     note: 'A key may answer a run a key started, if it holds agents:run: passes the gate and stops at the unknown question id.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9424
         shows: A key needs agents:run to answer.
@@ -547,7 +580,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-032]
     note: The read-only key lacks agents:run, as a run's continuation needs.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9424
         shows: A key needs agents:run to answer.
@@ -564,7 +598,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-033]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9465
         shows: parked_questions returns [] for anyone but the run's person.
@@ -580,7 +615,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-034]
     note: The answer is an empty list; the run's own person is offered the question in the same setup (the control).
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:9465
         shows: parked_questions returns [] for anyone but the run's person.
@@ -596,7 +632,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-035]
     note: 'Prepared without a model call: prepare assembles the run and opens its row.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:4367
         shows: prepare applies the check to the requested mode.
@@ -616,7 +653,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-036]
     note: Same caller and organization as M-RUN-035; only the surface differs.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:4454
         shows: A surface other than the web chat is refused.
@@ -632,7 +670,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-037]
     note: A Member holds agents:run but not approvals:decide.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:4459
         shows: Without approvals:decide the waiver is refused.
@@ -647,7 +686,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-038]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:4465
         shows: The organization must allow waiving.
@@ -663,7 +703,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-039]
     note: 'Refused whatever the role: an Owner holds approvals:decide and the organization allows waiving.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:4454
         shows: A surface other than the web chat is refused.
@@ -679,7 +720,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-040]
     note: The credential is minted on a session of its own, which cannot see uncommitted rows, so the case replaces the mint with a recorder of what it was asked to carry; nothing reaches a model.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:2732
         shows: A private in-person web interaction is lent as the routine source.
@@ -697,9 +739,10 @@ entries:
       - R-091
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-041]
-    note: 'Only the surface differs from M-RUN-040. The key, impersonated, routine and creator-fired branches of the rule are not reached here: a key or impersonated context cannot call prepare (see the report).'
+    note: 'Only the surface differs from M-RUN-040. The key, routine and creator-fired branches cannot be reached on a web or channel surface (the chat runner builds a member context). The impersonated, publisher-fallback, memory-room and audience branches are reachable in production (a websocket chat under an impersonation token) and no case pins them.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:2711
         shows: A surface that is not the web chat or a channel gets no routine source.
@@ -716,7 +759,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-042]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_runner.py:2713
         shows: A public-origin run gets no routine source.
@@ -734,7 +778,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-043]
     note: Their own run.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/a2a_server.py:301
         shows: The run must belong to the addressed agent and be the caller's own, or the caller must hold runs:view.
@@ -750,7 +795,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-044]
     note: runs:view reads a run somebody else began.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/a2a_server.py:301
         shows: The run must belong to the addressed agent and be the caller's own, or the caller must hold runs:view.
@@ -766,7 +812,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-045]
     note: The JSON-RPC answer is TASK_NOT_FOUND in an HTTP 200 body; mapped to not_found.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/a2a_server.py:301
         shows: The run must belong to the addressed agent and be the caller's own, or the caller must hold runs:view.
@@ -786,7 +833,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-046]
     note: 'runs:view does not reach across agents: the task must belong to the addressed agent.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/a2a_server.py:301
         shows: The run must belong to the addressed agent and be the caller's own, or the caller must hold runs:view.
@@ -804,7 +852,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-047]
     note: Costs are not shown (effective false); M-RUN-048 is the reader to whom they are.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/chat_cost_visibility.py:148
         shows: spend_privileged is budgets:manage or runs:view at any scope.
@@ -822,7 +871,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-048]
     note: Builder holds runs:view, which makes them spend-privileged.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/chat_cost_visibility.py:148
         shows: spend_privileged is budgets:manage or runs:view at any scope.
@@ -840,7 +890,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-049]
     note: 'The control for M-RUN-047: the same Member under the default policy.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/core/chat_costs.py:21
         shows: The spend_privileged policy permits costs only to a spend-privileged reader.
@@ -855,7 +906,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-050]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/console_experience.py:204
         shows: The console's costs setting reads spend_privileged the same way.
@@ -872,7 +924,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-051]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/console_experience.py:204
         shows: The console's costs setting reads spend_privileged the same way.
@@ -890,7 +943,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-052]
     note: An app admin who is no member is eligible.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/chat_cost_visibility.py:124
         shows: A socket reader who is neither an active member nor an app admin sees no costs.
@@ -908,7 +962,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-053]
     note: The same call as M-RUN-052, without the app admin flag. The publisher-fallback and subject-less branches of the forbid condition are not reachable from these principals (the context is built by hand only inside the service).
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/chat_cost_visibility.py:124
         shows: A socket reader who is neither an active member nor an app admin sees no costs.
@@ -925,7 +980,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-054]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:772
         shows: runs:view returns every requested conversation.
@@ -943,7 +999,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-055]
     note: The caller's own chat in the same call is readable (the control).
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:772
         shows: runs:view returns every requested conversation.
@@ -960,7 +1017,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-056]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:772
         shows: runs:view returns every requested conversation.
@@ -977,7 +1035,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-057]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:1094
         shows: A trigger's run-log needs runs:view.
@@ -997,7 +1056,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-058]
     note: A Member sees the agent (org-visible) but holds no runs:view; the log answers not found.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:1094
         shows: A trigger's run-log needs runs:view.
@@ -1013,7 +1073,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-059]
     note: Opening a log is not bound to the creator (unlike listing it, M-RUN-061).
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:1094
         shows: A trigger's run-log needs runs:view.
@@ -1032,7 +1093,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-060]
     note: Listing is asked next to a chat of the caller's own, which must be listed.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:1424
         shows: runs:view is required before routine-log access is built.
@@ -1056,7 +1118,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-061]
     note: Operator holds runs:view and agents:view at ALL, so only the creator condition keeps the log out.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/repositories/conversation.py:455
         shows: Only the routine's creator matches, whatever the scope.
@@ -1076,7 +1139,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-062]
     note: 'No role overrides the creator condition. The OWN, SHARED and TEAM scope branches and the agents:view grant branch cannot be reached: every role holding runs:view holds agents:view at ALL.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/repositories/conversation.py:455
         shows: Only the routine's creator matches, whatever the scope.
@@ -1094,7 +1158,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-063]
     note: 'The creator of the routine, without runs:view: no routine-log reach is built.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:1424
         shows: runs:view is required before routine-log access is built.
@@ -1109,7 +1174,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-064]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/run_export.py:160
         shows: runs:view at ALL gives no floor; anything narrower pins rows to the subject's own id.
@@ -1129,7 +1195,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-065]
     note: 'The service is asked directly: the route refuses a caller without runs:view earlier, and the floor is the rule under test. The narrower scopes (OWN, SHARED) that no shipped role holds cannot be set up.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/run_export.py:160
         shows: runs:view at ALL gives no floor; anything narrower pins rows to the subject's own id.
@@ -1147,7 +1214,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-066]
     note: 'Reached no model: gather only reads the questions.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/case_generation/sources.py:288
         shows: Without runs:view the call raises refused_field for sources.
@@ -1163,7 +1231,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-067]
     note: The refusal is a 400 naming the sources field (refused_by 'needs permission to view runs'), not an authorization error.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/case_generation/sources.py:288
         shows: Without runs:view the call raises refused_field for sources.
@@ -1180,7 +1249,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-068]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:568
         shows: Without runs:view the question is None.
@@ -1200,7 +1270,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-069]
     note: Their own run, and the dataset is listed for them without the narrowing (asserted as the control); with it they get nothing.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:568
         shows: Without runs:view the question is None.
@@ -1218,7 +1289,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-070]
     note: Allowed here means not masked.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:860
         shows: runs:view masks nothing.
@@ -1234,7 +1306,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-071]
     note: Filtered out means masked.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:860
         shows: runs:view masks nothing.
@@ -1252,7 +1325,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-072]
     note: Without runs:view, a case from a conversation they may read is not masked.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:874
         shows: A conversation-sourced case is masked unless its conversation is readable.
@@ -1267,7 +1341,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-073]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:887
         shows: No message, or no runs:view and no subject, is not found.
@@ -1285,7 +1360,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-074]
     note: The subject-less branch of the first condition is not reachable from a session.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:893
         shows: With runs:view the conversation is read with no reader, otherwise as the caller.
@@ -1302,7 +1378,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-075]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:893
         shows: With runs:view the conversation is read with no reader, otherwise as the caller.
@@ -1317,7 +1394,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-076]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:1566
         shows: A caller with runs:view at ALL reads every run's messages.
@@ -1337,7 +1415,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-077]
     note: The caller may edit the dataset; only the conversation is refused.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:1571
         shows: user_id is None for an ALL run reader, so the conversation is fetched with no reader.
@@ -1357,7 +1436,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-078]
     note: Without runs:view at ALL they reach only conversations they may read.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:1571
         shows: user_id is None for an ALL run reader, so the conversation is fetched with no reader.
@@ -1373,7 +1453,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-079]
     note: 'An active member: reached, as intended (the control).'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:1034
         shows: With no reader, visible_project_ids builds the context from _member_ctx.
@@ -1391,7 +1472,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-080]
     note: 'Today a member deactivated mid-run keeps having their project chats searched and quoted to the run: _member_ctx reads member_repo.get, not get_active. The fix expects filtered_out.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:1012
         shows: _member_ctx reads the membership with member_repo.get, which does not check is_active.
@@ -1413,7 +1495,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-081]
     note: 'A removed member has no membership row: no project is reached.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/conversation.py:1012
         shows: _member_ctx reads the membership with member_repo.get, which does not check is_active.
@@ -1429,7 +1512,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-082]
     note: 'An active member: the control.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/organization_secret.py:929
         shows: The vault key export reads the membership with member_repo.get, not get_active.
@@ -1447,7 +1531,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-083]
     note: 'Today a member deactivated mid-run still passes this credential export boundary: member_repo.get, not get_active. The fix expects not_found. The same finding names the personal coding recheck (CS-024, personal_coding.py), which is reached only through a sandbox session and has no case.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/organization_secret.py:929
         shows: The vault key export reads the membership with member_repo.get, not get_active.
@@ -1466,7 +1551,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-084]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/organization_secret.py:933
         shows: A removed member has no membership row and is refused.
@@ -1482,7 +1568,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-085]
     note: 'Returns a bool: true is allowed, false is pinned as filtered_out. The credential source opens a session of its own, so the case lends it the world''s session.'
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/openai_codex.py:156
         shows: The Codex credential check reads the membership with member_repo.get.
@@ -1500,7 +1587,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-086]
     note: Today a deactivated member's tokens are still handed over. The fix expects filtered_out (false).
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/openai_codex.py:156
         shows: The Codex credential check reads the membership with member_repo.get.
@@ -1517,7 +1605,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-087]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/openai_codex.py:156
         shows: The Codex credential check reads the membership with member_repo.get.
@@ -1532,7 +1621,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-088]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/chatgpt_plan.py:318
         shows: The ChatGPT plan check reads the membership with member_repo.get.
@@ -1550,7 +1640,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-089]
     note: Today a deactivated member's sign-in is still visible to their run. The fix expects filtered_out (false).
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/chatgpt_plan.py:318
         shows: The ChatGPT plan check reads the membership with member_repo.get.
@@ -1567,7 +1658,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-090]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/chatgpt_plan.py:318
         shows: The ChatGPT plan check reads the membership with member_repo.get.
@@ -1583,7 +1675,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-091]
     note: Allowed means shown whole; filtered_out means masked.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring_evidence.py:669
         shows: A run with no conversation is shown only with runs:view.
@@ -1603,7 +1696,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-092]
     note: A Member sees the agent and the skill but holds no runs:view; the pack still holds the run (asserted), masked.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring_evidence.py:669
         shows: A run with no conversation is shown only with runs:view.
@@ -1621,7 +1715,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-093]
     note: A conversation they may open is shown without runs:view.
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring_evidence.py:667
         shows: A run with a conversation is shown only when ConversationService.readable returns it.
@@ -1638,7 +1733,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-094]
     filled_by: agent:runs-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring_evidence.py:667
         shows: A run with a conversation is shown only when ConversationService.readable returns it.

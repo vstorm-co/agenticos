@@ -11,22 +11,6 @@ meta:
       reason: Latent and not reachable today. _may_write_wide is private to the agent memory tools (correct and share in app/services/memory/_runtime.py), which open their own get_db_context() session and run only inside an agent run. A key-started run has no audience person, so it never reaches the check; pinning the gap would take a key-started agent run, which means a model call, and no public service method or route exposes the decision.
     - id: F-501
       reason: 'Needs the coding agent harness: the key reaches the harness environment inside coding_agent/_harness.py when a coding run starts in a sandbox. Exercising it needs a sandbox host and a model-facing run, so it cannot be pinned today without a model call or the network, and no public service method returns the hand-off as an allow or refuse answer.'
-      # Read README.md before adding a case.
-  not_pinned:
-    - id: F-101
-      reason: 'A construction-style inconsistency: seven sites build AuthContext(user_id=None, ...) beside the documented AuthContext.anonymous. The finding is about how a context is built, and no principal, resource or action has an allow or refuse answer to pin; every one of the seven reads only organization_id today, so no public service method answers differently depending on it.'
-    - id: F-202
-      reason: Latent and not reachable today. _may_write_wide is private to the agent memory tools (correct and share in app/services/memory/_runtime.py), which open their own get_db_context() session and run only inside an agent run. A key-started run has no audience person, so it never reaches the check; pinning the gap would take a key-started agent run, which means a model call, and no public service method or route exposes the decision.
-    - id: F-501
-      reason: 'Needs the coding agent harness: the key reaches the harness environment inside coding_agent/_harness.py when a coding run starts in a sandbox. Exercising it needs a sandbox host and a model-facing run, so it cannot be pinned today without a model call or the network, and no public service method returns the hand-off as an allow or refuse answer.'
-      # Read README.md before adding a case.
-  not_pinned:
-    - id: F-101
-      reason: 'A construction-style inconsistency: seven sites build AuthContext(user_id=None, ...) beside the documented AuthContext.anonymous. The finding is about how a context is built, and no principal, resource or action has an allow or refuse answer to pin; every one of the seven reads only organization_id today, so no public service method answers differently depending on it.'
-    - id: F-202
-      reason: Latent and not reachable today. _may_write_wide is private to the agent memory tools (correct and share in app/services/memory/_runtime.py), which open their own get_db_context() session and run only inside an agent run. A key-started run has no audience person, so it never reaches the check; pinning the gap would take a key-started agent run, which means a model call, and no public service method or route exposes the decision.
-    - id: F-501
-      reason: 'Needs the coding agent harness: the key reaches the harness environment inside coding_agent/_harness.py when a coding run starts in a sandbox. Exercising it needs a sandbox host and a model-facing run, so it cannot be pinned today without a model call or the network, and no public service method returns the hand-off as an allow or refuse answer.'
 # Read README.md before adding a case.
 entries:
   - id: M-PLT-001
@@ -41,7 +25,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-001]
     note: The answer is allowed when every row carries totp_enabled (not null); M-PLT-002 and M-PLT-004 show the column left out.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/members.py:46
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
@@ -59,7 +44,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-002]
     note: The list answers 200; its rows carry totp_enabled null because a member lacks org:settings.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/members.py:46
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
@@ -76,7 +62,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-003]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/members.py:46
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
@@ -94,7 +81,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-004]
     note: 'Control for M-PLT-001: the key holds org:settings in its scopes and its issuer holds it in the role, and the columns are still left out.'
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/members.py:46
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
@@ -111,7 +99,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-005]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/model_providers.py:512
         shows: A base_url needs connections:manage; the operator holds only connections:view.
@@ -127,7 +116,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-006]
     note: 'Control for M-PLT-005: the builder is past the R-063 gate and is stopped by the next check, so the refusal is not R-063. refused_by names that check.'
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/model_providers.py:512
         shows: The builder passes the connections:manage check.
@@ -144,7 +134,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-007]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/group.py:290
         shows: A directory mapping to a role outside the admin ceiling refuses the delete.
@@ -161,7 +152,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-008]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/group.py:290
         shows: The owner outranks admin, so the mapping role is inside the ceiling.
@@ -176,7 +168,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-009]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/group.py:301
         shows: A Discord mapping on the group needs channels:manage in the effective permissions; the key lacks it.
@@ -191,7 +184,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-010]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/group.py:301
         shows: The owner session holds channels:manage.
@@ -210,13 +204,14 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-011]
     note: The route admits the app admin and the service answers Organization not found.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:1588
         shows: get_path_org_context admits a non-member app admin with the app admin flag set.
       - ref: backend/app/api/routes/v1/groups.py:45
         shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
-      - ref: backend/app/services/group.py:63
+      - ref: backend/app/services/group.py:74
         shows: _membership raises NotFound for a caller with no membership row, app admin or not.
   - id: M-PLT-012
     principal: P-APP-ADMIN-MEMBER
@@ -232,7 +227,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-012]
     note: The route gate admits the app admin; the service reads the stored viewer role and refuses.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/groups.py:45
         shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
@@ -251,7 +247,8 @@ entries:
       - F-208
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-013]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/groups.py:45
         shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
@@ -270,11 +267,12 @@ entries:
       - F-208
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-014]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:1588
         shows: get_path_org_context admits a non-member app admin with the app admin flag set.
-      - ref: backend/app/services/group.py:63
+      - ref: backend/app/services/group.py:74
         shows: _membership raises NotFound for a caller with no membership row, app admin or not.
   - id: M-PLT-015
     principal: P-OWNER
@@ -287,7 +285,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-015]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/organization.py:535
         shows: The owner holds org:settings.
@@ -304,7 +303,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-016]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/organization.py:542
         shows: Changing public_live_data is refused while an impersonator is set.
@@ -320,73 +320,93 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-017]
     note: 'Control for M-PLT-016: the same impersonated owner may save the value it already has.'
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/organization.py:541
         shows: Only a value different from the stored one is a change.
   - id: M-PLT-018
     principal: P-OWNER
-    resource: org A require_mfa false to true, session that passed two-step verification
+    resource: org A require_mfa false to true, token bound to a session that passed two-step verification (mfa_method totp)
     action: change MFA policy
-    entry_point: OrganizationService.update
+    entry_point: PATCH /api/v1/orgs/{org_id}
     expected: allowed
     source:
       - R-076
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-018]
+    note: 'Over the route, so it is the real session that is verified, not an argument.'
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
+      - ref: backend/app/api/routes/v1/organizations.py:101
+        shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
+      - ref: backend/app/api/deps.py:705
+        shows: A session token's mfa_verified comes from its session row's mfa_method.
       - ref: backend/app/services/organization.py:553
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-019
     principal: P-OWNER
-    resource: same change from a session that has not passed two-step verification
+    resource: same change from an ordinary session that has not passed two-step verification
     action: change MFA policy
-    entry_point: OrganizationService.update
+    entry_point: PATCH /api/v1/orgs/{org_id}
     expected: authorization_error
     source:
       - R-076
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-019]
-    note: MfaPolicyError is a 403 (code MFA_REQUIRED) but subclasses AuthenticationError, which outcome() reads as principal_revoked; the setup maps it to AuthorizationError so the case states what the caller sees, a refusal.
+    note: 'The answer is a 403 with code MFA_REQUIRED and details.reason mfa_policy_editor. The harness has no outcome for that code (MfaPolicyError subclasses AuthenticationError, so the service-level outcome() would read principal_revoked, which means a gone account or session); the setup reads it as a refusal, and only for the policy editor reason.'
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization.py:553
-        shows: require_mfa changes need a verified session, no key and no impersonation.
-      - ref: backend/app/services/mfa.py:167
+      - ref: backend/app/api/routes/v1/organizations.py:101
+        shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
+      - ref: backend/app/api/deps.py:705
+        shows: A session token's mfa_verified comes from its session row's mfa_method.
+      - ref: backend/app/services/mfa.py:169
         shows: require_policy_editor raises MfaPolicyError.
   - id: M-PLT-020
     principal: P-KEY-NARROW
-    resource: same change with the key scopes (org:settings) of a key issued by P-ADMIN
+    resource: same change over a key issued by P-ADMIN for org:settings
     action: change MFA policy
-    entry_point: OrganizationService.update
+    entry_point: PATCH /api/v1/orgs/{org_id}
     expected: authorization_error
     source:
       - R-076
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-020]
-    note: The service is called with the key context key_scopes and mfa_verified true. No HTTP request has both, since a key request never sets mfa_verified; the case pins the key_scopes clause alone.
+    note: 'Over the route: the PATCH route is public, so a key reaches it, and the key request never sets mfa_verified, so the refusal comes from mfa_verified being false (403 MFA_REQUIRED, read as in M-PLT-019). The key_scopes clause of the rule is redundant over HTTP: no request carries both a key and mfa_verified true, so it cannot be pinned alone.'
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
+      - ref: backend/app/api/routes/v1/organizations.py:98
+        shows: The route passes the key_scopes of a key's context.
+      - ref: backend/app/api/routes/v1/organizations.py:101
+        shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
       - ref: backend/app/services/organization.py:553
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-021
     principal: P-IMPERSONATED
     resource: same change while P-APP-ADMIN-NON-MEMBER impersonates P-OWNER
     action: change MFA policy
-    entry_point: OrganizationService.update
+    entry_point: PATCH /api/v1/orgs/{org_id}
     expected: authorization_error
     source:
       - R-076
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-021]
-    note: mfa_verified true with the impersonator bound; the HTTP route would pass the token session method, which an impersonation token does not carry, so the case pins the impersonation clause alone.
+    note: 'Over the route, as the impersonation token. An impersonation token has no session method (verify_access_session returns None for a token with act), so mfa_verified is false and the refusal is 403 MFA_REQUIRED, read as in M-PLT-019. The impersonation clause of the rule is redundant over HTTP for the same reason as the key clause in M-PLT-020.'
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
+      - ref: backend/app/services/session.py:258
+        shows: An impersonation token returns no session method, so it is never mfa-verified.
+      - ref: backend/app/api/routes/v1/organizations.py:101
+        shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
       - ref: backend/app/services/organization.py:553
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-022
@@ -401,7 +421,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-022]
     note: filtered_out means the frame was changed (actor and member id removed); the unchanged frame is allowed.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:543
         shows: Without members:view the event loses its actor.
@@ -418,7 +439,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-023]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:543
         shows: Every role holds members:view, so the frame is unchanged.
@@ -433,7 +455,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-024]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:574
         shows: A conversation event is heard by a session caller who can read the conversation.
@@ -448,7 +471,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-025]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:578
         shows: A key never hears conversation events, whatever its scopes.
@@ -463,7 +487,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-026]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:603
         shows: A notification event is heard by its addressee only.
@@ -478,7 +503,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-027]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:603
         shows: The addressee hears it.
@@ -493,7 +519,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-028]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:596
         shows: An invitation event needs members:manage.
@@ -508,7 +535,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-029]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:596
         shows: An admin holds members:manage.
@@ -523,7 +551,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-030]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:615
         shows: A member holds agents:view at scope shared, not all.
@@ -540,7 +569,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-031]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:620
         shows: The person who deleted the row hears it.
@@ -555,7 +585,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-032]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:615
         shows: An admin holds agents:view at scope all.
@@ -570,7 +601,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-033]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:609
         shows: Knowledge gaps need runs:view at scope all.
@@ -585,7 +617,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-034]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:609
         shows: A builder holds runs:view at scope all.
@@ -600,7 +633,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-035]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:601
         shows: A channel event needs channels:manage.
@@ -615,7 +649,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-036]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/change_feed.py:601
         shows: An admin holds channels:manage.
@@ -630,7 +665,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-037]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/skill_versions.py:298
         shows: Names are read when the caller holds members:view.
@@ -646,7 +682,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-038]
     note: filtered_out means the person is missing from the answer.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/skill_versions.py:298
         shows: Without members:view the answer is empty.
@@ -661,7 +698,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-039]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/resource_usage.py:113
         shows: The names are shown to a caller with members:view.
@@ -677,7 +715,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-040]
     note: filtered_out means the group name list for the shared agent is empty.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/resource_usage.py:113
         shows: Without members:view the caller is told of no group.
@@ -692,7 +731,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-041]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/ml/facade.py:667
         shows: An attribution filter needs sees_attribution.
@@ -709,7 +749,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-042]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/ml/facade.py:702
         shows: An operator holds runs:view.
@@ -724,7 +765,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-043]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/model_profile.py:385
         shows: Custom prices need budgets:manage.
@@ -739,7 +781,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-044]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/model_profile.py:385
         shows: An admin holds budgets:manage.
@@ -754,7 +797,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-045]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/model_profile.py:602
         shows: A custom_pricing change needs budgets:manage.
@@ -770,7 +814,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-046]
     note: Control for M-PLT-045.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/model_profile.py:602
         shows: Without custom_pricing in the request the check does not apply.
@@ -785,7 +830,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-047]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:388
         shows: Needs agents:edit and agents:publish; a member lacks publish.
@@ -800,7 +846,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-048]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:388
         shows: A builder holds both at any scope.
@@ -815,7 +862,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-049]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:293
         shows: The re-read membership holds org:settings.
@@ -830,7 +878,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-050]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:293
         shows: A member lacks org:settings.
@@ -844,9 +893,10 @@ entries:
       - R-330
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-051]
-    note: The service is handed the key context directly; the route is not public, so no key reaches it over HTTP.
+    note: The service is handed the key context directly. The route (PATCH /me/onboarding/scopes/{scope}) is not public, so no key reaches it; M-PLT-079 is the answer over HTTP. The refusal here is the service's own _session_scope check, since the key's org:settings scope still passes the permission check after it.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:276
         shows: A key context is refused for shared progress, whatever its scopes.
@@ -863,9 +913,10 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-052]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:199
+      - ref: backend/app/services/onboarding.py:201
         shows: _scope_context re-reads the stored role.
       - ref: backend/app/services/onboarding.py:293
         shows: The stale context still holds org:settings; the fresh role does not.
@@ -880,7 +931,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-053]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:56
         shows: The membership is read again with get_active and is gone.
@@ -895,7 +947,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-054]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:281
         shows: Deployment progress needs the app admin flag.
@@ -910,7 +963,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-055]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:281
         shows: The re-read user is an app admin.
@@ -925,7 +979,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-056]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:354
         shows: An admin holds members:manage.
@@ -940,7 +995,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-057]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/onboarding.py:354
         shows: A builder lacks members:manage.
@@ -955,7 +1011,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-058]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/portability/transfers.py:114
         shows: Needs agents:edit or workflows:create; an operator holds neither.
@@ -970,7 +1027,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-059]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/portability/transfers.py:114
         shows: A member holds agents:edit (own) and workflows:create.
@@ -985,7 +1043,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-060]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/stats.py:188
         shows: scope=org needs runs:view.
@@ -1000,7 +1059,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-061]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/stats.py:188
         shows: An operator holds runs:view.
@@ -1015,7 +1075,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-062]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/stats.py:184
         shows: scope=own needs only a subject.
@@ -1030,13 +1091,14 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-063]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/notification_center.py:1610
         shows: Without the app admin flag the cached workflow visibility decides.
   - id: M-PLT-064
     principal: P-APP-ADMIN-MEMBER
-    resource: workflow log alert naming a private workflow of P-OWNER
+    resource: workflow log alert naming a workflow that no longer exists, beside the same alert for P-MEMBER (hidden)
     action: read inbox
     entry_point: NotificationCenterService.list_inbox
     expected: allowed
@@ -1044,11 +1106,13 @@ entries:
       - R-043
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-064]
+    note: 'A workflow that is gone is in no cached answer, so it is hidden from everyone but an app admin; for an existing private workflow the cached answer is already true for an app admin, so only a gone workflow shows the branch.'
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/notification_center.py:1610
-        shows: An app admin passes without a workflow check.
+        shows: An app admin passes without a workflow check, which is the only way a workflow with no row is shown.
   - id: M-PLT-065
     principal: P-KEY-NARROW
     resource: security event notice for P-ADMIN; key issued by P-ADMIN for agents:view; a usage report notice is hidden from the same key
@@ -1061,9 +1125,10 @@ entries:
     finding_ids:
       - F-207
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-065]
-    note: The service is handed the key context directly; the notification routes are console routes.
+    note: The service is handed the key context directly. The notification routes are not public, so no key reaches them (M-PLT-078 is the answer over HTTP); the case pins the gate's own reading of the role name.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/notification_center.py:1510
         shows: The security gate reads the role name, not a permission or the key scopes.
@@ -1080,7 +1145,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-066]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/notification_center.py:1510
         shows: A member role is not in the escalation roles.
@@ -1096,7 +1162,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-067]
     note: filtered_out means the summary leaves the skill name out.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/notifications.py:1968
         shows: 'Private and owned by someone else: the notice does not name it.'
@@ -1111,7 +1178,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-068]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/notifications.py:1966
         shows: An organization-visible resource is named.
@@ -1126,7 +1194,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-069]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/notifications.py:1968
         shows: A resource owned by the agent owner is named.
@@ -1143,7 +1212,8 @@ entries:
       - F-203
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-070]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/sandbox_workspace.py:2328
         shows: connections:manage lists every non-project workspace in the organization.
@@ -1162,7 +1232,8 @@ entries:
       - F-203
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-071]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/sandbox_workspace.py:2790
         shows: A conversation-scoped workspace goes to ConversationService before the connections:manage check.
@@ -1182,7 +1253,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-072]
     note: The request queues the job and answers allowed (no model call); M-PLT-073 is what the job does.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_gaps.py:1721
         shows: The request check reads the context, where the app admin flag holds runs:view.
@@ -1199,7 +1271,8 @@ entries:
       - F-102
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-073]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_gaps.py:1755
         shows: acting_as rebuilds a context from the membership role alone.
@@ -1216,7 +1289,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-074]
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/memory/facade.py:493
         shows: A person may always erase themselves.
@@ -1228,13 +1302,12 @@ entries:
     expected: authorization_error
     source:
       - R-002
-    pinned_as: suspicious
-    finding_ids:
-      - F-201
+    pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-075]
-    note: The refusal is the route guard, not the service; M-PLT-076 shows what the service itself would allow.
+    note: The refusal is right and is the route guard, not the service; M-PLT-076 is the case that carries F-201 and shows what the service itself would allow.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:631
         shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
@@ -1250,9 +1323,10 @@ entries:
     finding_ids:
       - F-201
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-076]
-    note: The service is handed the key context directly; no route reaches it with a key today.
+    note: The service is handed the key context directly; the route is not public, so no key reaches it (M-PLT-075 is the answer over HTTP).
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/memory/facade.py:493
         shows: The self branch does not consult key_scopes.
@@ -1268,7 +1342,40 @@ entries:
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-077]
     note: Control for M-PLT-076.
     filled_by: agent:platform-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/services/memory/facade.py:493
         shows: Erasing someone else goes through ctx.has(members:manage), which the key scopes narrow.
+  - id: M-PLT-078
+    principal: P-KEY-NARROW
+    resource: the inbox, over a key issued by P-ADMIN for agents:view
+    action: read inbox
+    entry_point: GET /api/v1/notifications
+    expected: authorization_error
+    source:
+      - R-039
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-078]
+    note: 'Control for M-PLT-065: the route is not public, so a key is refused before the inbox service runs.'
+    filled_by: agent:platform-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:631
+        shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
+  - id: M-PLT-079
+    principal: P-KEY-NARROW
+    resource: organization setup progress, over a key issued by P-ADMIN for org:settings
+    action: finish organization setup
+    entry_point: PATCH /api/v1/me/onboarding/scopes/{scope}
+    expected: authorization_error
+    source:
+      - R-330
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-079]
+    note: 'Control for M-PLT-051: the route is not public, so a key is refused before the onboarding service runs.'
+    filled_by: agent:platform-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/api/deps.py:631
+        shows: A key on a route that is neither public nor an assistant route is refused before the service runs.

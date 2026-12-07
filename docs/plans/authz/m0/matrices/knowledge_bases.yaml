@@ -952,7 +952,8 @@ entries:
     note: >-
       The pair of M-KB-042: a Member holds collections:edit and the clone is created, without a provider call.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:692
         shows: The import needs collections:edit on the request context, which a Viewer lacks.
@@ -971,7 +972,8 @@ entries:
     note: >-
       The portability routes are gated on agents:edit or workflows:create; the service adds collections:edit on top, which a Viewer lacks.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:692
         shows: The import needs collections:edit on the request context, which a Viewer lacks.
@@ -990,7 +992,8 @@ entries:
     note: >-
       A Member holds collections:edit but not connections:view. refused_by is the permission named in the message.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:716
         shows: A keyed embedding connection is refused without connections:view.
@@ -1009,7 +1012,8 @@ entries:
     note: >-
       The pair of M-KB-043: a Builder holds both collections:edit and connections:view.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:716
         shows: A keyed embedding connection is refused without connections:view.
@@ -1028,7 +1032,8 @@ entries:
     note: >-
       The control of M-KB-043: the same Member and import with a connection that carries no Vault key is created, so the refusal is about the key.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:716
         shows: A keyed embedding connection is refused without connections:view.
@@ -1047,7 +1052,8 @@ entries:
     note: >-
       A Member holds collections:edit but not connections:manage. The endpoint's model listing is replaced in the setup; the key is stored with the URL, so no other check refuses.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:978
         shows: A custom embedding base URL needs connections:manage.
@@ -1066,7 +1072,8 @@ entries:
     note: >-
       The pair of M-KB-046: a Builder holds connections:manage. The endpoint's model listing is replaced in the setup.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:978
         shows: A custom embedding base URL needs connections:manage.
@@ -1086,7 +1093,8 @@ entries:
     note: >-
       The context is built while the person is a Member, then P-OWNER demotes them; the refresh at call time sees Viewer. The provider call is replaced and must not be reached. The probe session is the world's, because the real one cannot see the rolled-back rows.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/embedding_probe.py:184
         shows: At call time the refreshed context must still hold collections:edit.
@@ -1107,7 +1115,8 @@ entries:
     note: >-
       The pair of M-KB-048: with the role unchanged the Test reaches the (replaced) provider call once.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/embedding_probe.py:184
         shows: At call time the refreshed context must still hold collections:edit.
@@ -1128,7 +1137,8 @@ entries:
     note: >-
       The control: the owner's own session is answered (no tracker).
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/project_tracking.py:155
         shows: get refuses non-console credentials before it reads the project.
@@ -1136,7 +1146,7 @@ entries:
         shows: A request through an API key is refused.
       - ref: backend/app/services/project_tracking.py:88
         shows: An impersonated request is refused.
-      - ref: backend/app/api/routes/v1/projects.py:263
+      - ref: backend/app/api/routes/v1/projects.py:265
         shows: The route hands the context to ProjectTrackingService.get.
   - id: M-KB-051
     principal: P-KEY-FULL
@@ -1151,7 +1161,8 @@ entries:
     note: >-
       The key's issuer owns the project and the key holds projects:use. The setup asserts the answer is the console-session refusal.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/project_tracking.py:155
         shows: get refuses non-console credentials before it reads the project.
@@ -1159,7 +1170,7 @@ entries:
         shows: A request through an API key is refused.
       - ref: backend/app/services/project_tracking.py:88
         shows: An impersonated request is refused.
-      - ref: backend/app/api/routes/v1/projects.py:263
+      - ref: backend/app/api/routes/v1/projects.py:265
         shows: The route hands the context to ProjectTrackingService.get.
   - id: M-KB-052
     principal: P-IMPERSONATED
@@ -1174,7 +1185,8 @@ entries:
     note: >-
       The impersonated owner owns the project. The setup asserts the answer is the console-session refusal.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/project_tracking.py:155
         shows: get refuses non-console credentials before it reads the project.
@@ -1182,7 +1194,7 @@ entries:
         shows: A request through an API key is refused.
       - ref: backend/app/services/project_tracking.py:88
         shows: An impersonated request is refused.
-      - ref: backend/app/api/routes/v1/projects.py:263
+      - ref: backend/app/api/routes/v1/projects.py:265
         shows: The route hands the context to ProjectTrackingService.get.
   - id: M-KB-053
     principal: P-MEMBER
@@ -1197,7 +1209,8 @@ entries:
     note: >-
       A Member lacks connections:manage.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/sync_source.py:301
         shows: Creating a source with no collection needs connections:manage.
@@ -1216,7 +1229,8 @@ entries:
     note: >-
       The pair of M-KB-053: a Builder holds connections:manage.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/sync_source.py:301
         shows: Creating a source with no collection needs connections:manage.
@@ -1235,9 +1249,86 @@ entries:
     note: >-
       The control of M-KB-053: the same Member may create a source that names a collection they own; the template rule applies to unassigned sources only.
     filled_by: agent:knowledge_bases-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
       - ref: backend/app/services/sync_source.py:301
         shows: Creating a source with no collection needs connections:manage.
       - ref: backend/app/services/sync_source.py:317
         shows: A source bound to a collection goes on to the collection's own check instead.
+  - id: M-KB-056
+    principal: P-MEMBER
+    resource: own personal base on OpenRouter with a Vault key
+    action: change its custom embedding base URL
+    entry_point: KnowledgeBaseService.plan_embedding
+    expected: authorization_error
+    source:
+      - R-210
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-056]
+    note: >-
+      The update-path site of R-210: a Member lacks connections:manage. Paired with M-KB-057. The check at line 1156 is repeated by _embedding_url (line 978) a few lines on, so deleting only line 1156 changes no answer; deleting both fails this case.
+    filled_by: agent:knowledge_bases-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1156
+        shows: Changing the URL on update needs connections:manage.
+      - ref: backend/app/services/knowledge_base.py:1084
+        shows: update resolves its embedding rules through plan_embedding.
+  - id: M-KB-057
+    principal: P-BUILDER
+    resource: own personal base on OpenRouter with a Vault key
+    action: change its custom embedding base URL
+    entry_point: KnowledgeBaseService.plan_embedding
+    expected: allowed
+    source:
+      - R-210
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-057]
+    note: >-
+      The pair of M-KB-056: a Builder holds connections:manage; the served-at probe is replaced.
+    filled_by: agent:knowledge_bases-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1156
+        shows: Changing the URL on update needs connections:manage.
+      - ref: backend/app/services/knowledge_base.py:1084
+        shows: update resolves its embedding rules through plan_embedding.
+  - id: M-KB-058
+    principal: P-MEMBER
+    resource: own personal base, moved onto a keyed embedding connection
+    action: name the connection on update
+    entry_point: KnowledgeBaseService.plan_embedding
+    expected: invalid_input
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-058]
+    note: >-
+      The update-path site of R-209 (shared with create at line 861). Paired with M-KB-059.
+    filled_by: agent:knowledge_bases-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1199
+        shows: The update path names the connection through _check_embedding_endpoint.
+      - ref: backend/app/services/knowledge_base.py:1370
+        shows: An embedding connection with a secret is refused without connections:view.
+  - id: M-KB-059
+    principal: P-BUILDER
+    resource: own personal base, moved onto a keyed embedding connection
+    action: name the connection on update
+    entry_point: KnowledgeBaseService.plan_embedding
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-059]
+    note: >-
+      The pair of M-KB-058: a Builder holds connections:view.
+    filled_by: agent:knowledge_bases-matrix-verifier
+    status: draft
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1199
+        shows: The update path names the connection through _check_embedding_endpoint.
+      - ref: backend/app/services/knowledge_base.py:1370
+        shows: An embedding connection with a secret is refused without connections:view.

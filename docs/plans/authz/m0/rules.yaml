@@ -3394,6 +3394,8 @@ entries:
       A parked run may be stopped from a session (never a key) by the person who
       started it, or by an approvals:decide holder when it waits on approval;
       can_stop_parked answers the same question as a bool for the console.
+      The key clause is defence in depth: /runs/{id}/cancel is console-only, so
+      deps.py refuses a key before the service, and no other caller passes one.
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
@@ -3545,7 +3547,10 @@ entries:
       The run's platform credential names the conversation as a routine source
       only for a private, in-person web or channel interaction of the run's own
       person: not impersonated, not a key, publisher fallback, routine or
-      creator-fired run; otherwise it carries no conversation.
+      creator-fired run; otherwise it carries no conversation. Only the surface
+      and public-origin branches are pinned (M-RUN-041, M-RUN-042); the
+      impersonated, publisher-fallback, memory-room and audience branches are
+      reachable but unpinned.
     finding_ids: []
     existing_tests: []
     filled_by: agent:agents-filler
@@ -4364,6 +4369,10 @@ entries:
       ALL who may also view the agent through resolve_access; everyone else gets the
       row with those keys withheld and content_hidden set. decide() reuses the same
       answer to refuse approving an always-asking call whose content is hidden.
+      With shipped roles every holder of approvals:decide has runs:view and
+      agents:view at ALL, so the withholding is reachable only through an API key
+      narrowed below them (approvals:decide alone, M-APPR-050 and M-APPR-051); the
+      own-run exemption matters only for a session no shipped role produces.
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler

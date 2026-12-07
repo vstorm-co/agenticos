@@ -446,6 +446,13 @@ async def _(w: World) -> Outcome:
 @case("M-RUN-027")
 async def _(w: World) -> Outcome:
     run_id = await _parked_with_state(w, "P-MEMBER", "platform")
+    run = await w.db.get(AgentRun, run_id)
+    assert run is not None
+    # A run a person started is refused to any key by its own, separate rule; a
+    # key-started run reaches the approvals gate this case is about.
+    run.key_scopes = ["agents:run"]
+    run.surface = RunSurface.API.value
+    await w.db.flush()
     return await outcome(
         lambda: w.call("P-KEY-FULL", "POST", f"/runs/{run_id}/resume"), refused_by=_UNDECIDED
     )

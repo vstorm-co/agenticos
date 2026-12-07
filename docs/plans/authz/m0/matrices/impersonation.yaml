@@ -97,7 +97,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-004]
     note: 'Relabelled (was "start a nested impersonation"): the request is refused by CurrentAppAdmin before start runs, so the nested-chain branch is not reached here; M-IMP-040 pins that branch. Impersonation does not carry the administrator''s app admin flag: the request is the target''s.'
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     disagreements:
       - by: agent:impersonation-matrix-verifier
         field: source
@@ -868,7 +869,8 @@ entries:
     note: >-
       The nested-chain branch of start: the request's user is P-APP-ADMIN-MEMBER (is_app_admin), so CurrentAppAdmin passes. The new session's act claim, response impersonated_by and row impersonator_user_id all name P-APP-ADMIN-NON-MEMBER, the chain's first human, not P-APP-ADMIN-MEMBER (asserted in the setup). The new principal P-IMPERSONATED-APP-ADMIN is P-APP-ADMIN-NON-MEMBER impersonating P-APP-ADMIN-MEMBER.
     filled_by: agent:impersonation-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     evidence:
       - ref: backend/app/api/deps.py:2151
         shows: "CurrentAppAdmin reads is_app_admin from the impersonated P-APP-ADMIN-MEMBER, which is true."
@@ -891,7 +893,8 @@ entries:
     note: >-
       Control for M-IMP-036: the same read, on the account itself, is allowed; only the impersonation refuses it.
     filled_by: agent:impersonation-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     evidence:
       - ref: backend/app/services/console_experience.py:52
         shows: "sidebar_promotions refuses only an inactive actor or a request with current_impersonator() set; neither holds here."
@@ -908,7 +911,8 @@ entries:
     note: >-
       Comparison for M-IMP-037: a plain P-MEMBER is refused the same way, so impersonation adds nothing to this refusal; it is the target's role (no roles:manage) that decides.
     filled_by: agent:impersonation-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     evidence:
       - ref: backend/app/api/routes/v1/members.py:92
         shows: "The route requires roles:manage."
@@ -929,7 +933,8 @@ entries:
     note: >-
       Comparison for M-IMP-039: a plain P-MEMBER is refused the same way, so impersonation adds nothing to this refusal; the request is the target's and the target is no app admin.
     filled_by: agent:impersonation-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:33
         shows: "The route needs CurrentAppAdmin."
@@ -946,9 +951,10 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-044]
     note: >-
-      Forged through create_access_token (the signing key is the premise: R-414 is the defence when a token is forged or carried onto another row). Only the row's impersonator check can refuse: the named actor is an active app admin.
+      Forged through create_access_token (the signing key is the premise: R-414 is the defence when a token is forged or carried onto another row). The row is rebound to this token's hash in the setup, so the hash check cannot refuse it. Only the row's impersonator check can refuse: the named actor is an active app admin.
     filled_by: agent:impersonation-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     evidence:
       - ref: backend/app/services/impersonation.py:266
         shows: "The row names P-APP-ADMIN-NON-MEMBER, the claim names another account: refused with \"Impersonation has ended\"."
@@ -965,7 +971,8 @@ entries:
     note: >-
       The hash on the row is the only claim that differs, so deleting the compare_digest check would accept this token.
     filled_by: agent:impersonation-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     evidence:
       - ref: backend/app/services/impersonation.py:268
         shows: "The row holds the hash of the token it was issued with; a different token is refused."
@@ -982,7 +989,8 @@ entries:
     note: >-
       The shape of an impersonation token minted before impersonations were sessions.
     filled_by: agent:impersonation-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     evidence:
       - ref: backend/app/services/impersonation.py:259
         shows: "An act token with no sid is refused: it could never be ended."
@@ -997,9 +1005,10 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-047]
     note: >-
-      The row, actor and sid match; only the subject differs, so the row's user check alone refuses it.
+      The row, actor and sid match and the row is rebound to this token's hash in the setup; only the subject differs, so the row's user check alone refuses it.
     filled_by: agent:impersonation-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier-2
     evidence:
       - ref: backend/app/services/impersonation.py:267
         shows: "The row's user_id must equal the token's subject."

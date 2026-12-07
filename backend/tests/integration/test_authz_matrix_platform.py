@@ -23,7 +23,6 @@ No case reaches a model or the network.
 
 import uuid
 from collections.abc import Awaitable, Callable
-from contextlib import contextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal
@@ -33,10 +32,8 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from app.core.audit import set_impersonator
-from app.core.exceptions import AuthorizationError, MfaPolicyError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.core.security import verify_token
+from app.core.security import create_access_token
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.conversation import Conversation
@@ -52,13 +49,11 @@ from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeAction, ChangeEvent, ChangeResource
 from app.schemas.model_profile import ModelProfileUpdate
 from app.schemas.onboarding import OnboardingScopeUpdate
-from app.schemas.organization import OrganizationUpdate
 from app.schemas.portability_operation import BundleUploadStart
 from app.schemas.token_pricing import TokenPricing
 from app.services import change_feed
 from app.services.access import AGENT
 from app.services.api_key import ApiKeyService
-from app.services.impersonation import ImpersonationService
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.memory.facade import MemoryService
 from app.services.ml.facade import MLService
@@ -66,10 +61,10 @@ from app.services.model_profile import ModelProfileService
 from app.services.notification_center import NotificationCenterService
 from app.services.notifications import NotificationService
 from app.services.onboarding import OnboardingService
-from app.services.organization import OrganizationService
 from app.services.portability.transfers import PortableTransferService
 from app.services.resource_usage import groups_sharing
 from app.services.sandbox_workspace import SandboxWorkspaceService
+from app.services.session import SessionService
 from app.services.skill_versions import SkillVersionService
 from app.services.stats import StatsService
 from tests.integration import authz_matrix
@@ -83,9 +78,6 @@ IMPERSONATED = "P-IMPERSONATED"
 
 MATRIX = authz_matrix.load("platform")
 SETUPS, case = authz_matrix.registry()
-
-
-# -- principals and rows -------------------------------------------------------------
 
 
 async def _narrow_key(w: World, *scopes: Perm) -> tuple[str, AuthContext]:
@@ -104,35 +96,6 @@ async def _key_ctx(w: World, principal: str) -> AuthContext:
     caller = await ApiKeyService(w.db).authenticate(w.keys[principal])
     w.acted_as.add(principal)
     return caller.context
-
-
-@contextmanager
-def _impersonation(admin: UUID):
-    """What `ImpersonationService.verify` leaves on a request: the administrator acting."""
-    set_impersonator(admin)
-    try:
-        yield
-    finally:
-        set_impersonator(None)
-
-
-async def _impersonated_owner(w: World) -> tuple[AuthContext, UUID]:
-    """P-OWNER's context under P-APP-ADMIN-NON-MEMBER's impersonation, and the administrator.
-
-    The dependencies run in order: `verify` binds the impersonation, then the
-    context comes from the target's rows. The caller opens `_impersonation`
-    around the entry point.
-    """
-    token = await w.impersonate(target="P-OWNER")
-    payload = verify_token(token)
-    assert payload is not None
-    owner = w.users["P-OWNER"]
-    await ImpersonationService(w.db).verify(payload=payload, token=token, subject=str(owner.id))
-    admin = w.users["P-APP-ADMIN-NON-MEMBER"].id
-    w.acted_as.add(IMPERSONATED)
-    ctx = await w.setup_ctx("P-OWNER")
-    set_impersonator(None)
-    return ctx, admin
 
 
 async def _group(w: World) -> Group:
@@ -290,9 +253,6 @@ async def _hears(w: World, ctx: AuthContext, event: ChangeEvent) -> Outcome:
     return await outcome(heard)
 
 
-# -- R-062: the member list's two-step columns ---------------------------------------
-
-
 @case("M-PLT-001")
 async def _(w: World) -> Outcome:
     return await outcome(lambda: _listed_members(w.call("P-OWNER", "GET", _members_path(w))))
@@ -322,8 +282,6 @@ async def _(w: World) -> Outcome:
     )
 
 
-# -- R-063: a model listing from a caller-supplied endpoint --------------------------
-
 _CUSTOM_LISTING = "/providers/zai/models?base_url=https://8.8.8.8/v1"
 
 
@@ -337,9 +295,6 @@ async def _(w: World) -> Outcome:
     return await outcome(
         lambda: w.call("P-BUILDER", "GET", _CUSTOM_LISTING), refused_by="Choose a vault key"
     )
-
-
-# -- R-065, F-208: deleting and creating groups --------------------------------------
 
 
 @case("M-PLT-007")
@@ -395,9 +350,6 @@ async def _(w: World) -> Outcome:
     )
 
 
-# -- R-075, R-076: organization settings ---------------------------------------------
-
-
 @case("M-PLT-015")
 async def _(w: World) -> Outcome:
     body = {"public_live_data": True}
@@ -418,53 +370,60 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: w.present(IMPERSONATED, token, "PATCH", _org_path(w), json=body))
 
 
-async def _set_mfa_policy(
-    w: World, requester: str, *, key_scopes: frozenset[Perm] | None, mfa_verified: bool
-) -> Outcome:
-    """`OrganizationService.update` asked for `require_mfa`; the policy refusal is a 403."""
-    owner = w.users[requester]
+async def _signed_in_with_second_factor(w: World, principal: str) -> str:
+    """An access token bound to a session that passed two-step verification."""
+    user_id = w.users[principal].id
+    session = await SessionService(w.db).create_session(
+        user_id=user_id, refresh_token=f"rt-{uuid.uuid4().hex}", signed_in=True, mfa_method="totp"
+    )
+    return create_access_token(str(user_id), sid=str(session.id))
 
-    async def update() -> object:
-        try:
-            return await OrganizationService(w.db).update(
-                w.org_a.id,
-                OrganizationUpdate(require_mfa=True),
-                owner.id,
-                key_scopes=key_scopes,
-                mfa_verified=mfa_verified,
-            )
-        except MfaPolicyError as exc:
-            raise AuthorizationError(message=exc.message, details=exc.details) from exc
 
-    return await outcome(update)
+async def _require_mfa(w: World, response: Awaitable[httpx.Response]) -> Outcome:
+    """The policy edit's answer. The refusal for a missing second factor is a 403 with its own
+    code, MFA_REQUIRED, which the harness has no outcome for; it is read as a refusal here,
+    and only when it names the policy editor, so another second-factor demand cannot pass."""
+    reply = await response
+    if reply.status_code == 403 and reply.json()["error"]["code"] == "MFA_REQUIRED":
+        assert reply.json()["error"]["details"]["reason"] == "mfa_policy_editor", reply.text
+        return "authorization_error"
+
+    async def answered() -> httpx.Response:
+        return reply
+
+    return await outcome(answered)
+
+
+_REQUIRE_MFA = {"require_mfa": True}
 
 
 @case("M-PLT-018")
 async def _(w: World) -> Outcome:
-    w.acted_as.add("P-OWNER")
-    return await _set_mfa_policy(w, "P-OWNER", key_scopes=None, mfa_verified=True)
+    token = await _signed_in_with_second_factor(w, "P-OWNER")
+    return await _require_mfa(
+        w, w.present("P-OWNER", token, "PATCH", _org_path(w), json=_REQUIRE_MFA)
+    )
 
 
 @case("M-PLT-019")
 async def _(w: World) -> Outcome:
-    w.acted_as.add("P-OWNER")
-    return await _set_mfa_policy(w, "P-OWNER", key_scopes=None, mfa_verified=False)
+    return await _require_mfa(w, w.call("P-OWNER", "PATCH", _org_path(w), json=_REQUIRE_MFA))
 
 
 @case("M-PLT-020")
 async def _(w: World) -> Outcome:
-    _, ctx = await _narrow_key(w, Perm.ORG_SETTINGS)
-    return await _set_mfa_policy(w, "P-ADMIN", key_scopes=ctx.key_scopes, mfa_verified=True)
+    raw, _ = await _narrow_key(w, Perm.ORG_SETTINGS)
+    return await _require_mfa(
+        w, w.present(NARROW, raw, "PATCH", _org_path(w), json=_REQUIRE_MFA, org=None)
+    )
 
 
 @case("M-PLT-021")
 async def _(w: World) -> Outcome:
-    _, admin = await _impersonated_owner(w)
-    with _impersonation(admin):
-        return await _set_mfa_policy(w, "P-OWNER", key_scopes=None, mfa_verified=True)
-
-
-# -- R-307, R-308: the change feed ----------------------------------------------------
+    token = await w.impersonate(target="P-OWNER")
+    return await _require_mfa(
+        w, w.present(IMPERSONATED, token, "PATCH", _org_path(w), json=_REQUIRE_MFA)
+    )
 
 
 def _heard_with_actor(heard: ChangeEvent, sent: ChangeEvent) -> object:
@@ -570,9 +529,6 @@ async def _(w: World) -> Outcome:
     return await _hears(w, ctx, _event(w, "channel", row_id=uuid.uuid4()))
 
 
-# -- R-221, R-336: names behind members:view -----------------------------------------
-
-
 async def _skill_people(w: World, ctx: AuthContext) -> Outcome:
     owner = w.users["P-OWNER"].id
 
@@ -617,9 +573,6 @@ async def _(w: World) -> Outcome:
     return await _shared_group_names(w, ctx, agent.id)
 
 
-# -- R-324: who an ML service call came from ------------------------------------------
-
-
 async def _filtered_ml_calls(w: World, principal: str) -> Outcome:
     ctx = await w.ctx(principal)
     return await outcome(
@@ -638,8 +591,6 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     return await _filtered_ml_calls(w, "P-OPERATOR")
 
-
-# -- R-325: custom prices on a model profile ------------------------------------------
 
 _PRICES = TokenPricing(input=Decimal(1), output=Decimal(2))
 
@@ -686,9 +637,6 @@ async def _(w: World) -> Outcome:
     ctx = await w.ctx("P-BUILDER")
     changes = ModelProfileUpdate(label=f"Renamed {uuid.uuid4().hex[:6]}")
     return await outcome(lambda: ModelProfileService(w.db).update_profile(ctx, profile_id, changes))
-
-
-# -- R-328, R-330, R-331: onboarding ---------------------------------------------------
 
 
 async def _prepare(w: World, principal: str) -> Outcome:
@@ -773,9 +721,6 @@ async def _(w: World) -> Outcome:
     return await _preview(w, "P-BUILDER")
 
 
-# -- R-334: resource transfers ---------------------------------------------------------
-
-
 async def _start_upload(w: World, principal: str) -> Outcome:
     ctx = await w.ctx(principal)
     ticket = BundleUploadStart(request_id=uuid.uuid4(), filename="agents.zip", size_bytes=10)
@@ -790,9 +735,6 @@ async def _(w: World) -> Outcome:
 @case("M-PLT-059")
 async def _(w: World) -> Outcome:
     return await _start_upload(w, "P-MEMBER")
-
-
-# -- R-338: usage statistics ------------------------------------------------------------
 
 
 async def _usage(w: World, principal: str, scope: Literal["org", "own"]) -> Outcome:
@@ -813,9 +755,6 @@ async def _(w: World) -> Outcome:
 @case("M-PLT-062")
 async def _(w: World) -> Outcome:
     return await _usage(w, "P-MEMBER", "own")
-
-
-# -- R-043, F-207: the notification inbox ------------------------------------------------
 
 
 @case("M-PLT-063")
@@ -840,13 +779,15 @@ async def _(w: World) -> Outcome:
 
 @case("M-PLT-064")
 async def _(w: World) -> Outcome:
-    hidden = await _workflow(w, "P-OWNER", PRIVATE)
+    gone = {"workflow_id": str(uuid.uuid4())}
     notice = await _notice(
-        w,
-        "P-APP-ADMIN-MEMBER",
-        NotificationEventType.WORKFLOW_LOG_ALERT,
-        render_context={"workflow_id": str(hidden.id)},
+        w, "P-APP-ADMIN-MEMBER", NotificationEventType.WORKFLOW_LOG_ALERT, render_context=gone
     )
+    member_notice = await _notice(
+        w, "P-MEMBER", NotificationEventType.WORKFLOW_LOG_ALERT, render_context=gone
+    )
+    member_ctx = await w.setup_ctx("P-MEMBER")
+    assert await outcome(lambda: _inbox_holds(w, member_ctx, member_notice)) == "filtered_out"
     ctx = await w.ctx("P-APP-ADMIN-MEMBER")
     return await outcome(lambda: _inbox_holds(w, ctx, notice))
 
@@ -867,9 +808,6 @@ async def _(w: World) -> Outcome:
     control = await _notice(w, "P-MEMBER", NotificationEventType.BUDGET_EXCEEDED)
     ctx = await w.ctx("P-MEMBER")
     return await outcome(lambda: _inbox_holds(w, ctx, notice, control=control))
-
-
-# -- R-046: the name in a shared-change notice ------------------------------------------
 
 
 async def _skill(w: World, owner: str, visibility: Visibility) -> Skill:
@@ -918,9 +856,6 @@ async def _(w: World) -> Outcome:
     return await _owner_hears_name(w, await _skill(w, "P-MEMBER", PRIVATE))
 
 
-# -- F-203: the sandbox listing against the read by id ----------------------------------
-
-
 async def _private_conversation_workspace(w: World) -> AgentWorkspace:
     """A workspace of P-MEMBER's private conversation, as a run of theirs keeps it."""
     agent = await w.agent("P-MEMBER", PRIVATE)
@@ -959,9 +894,6 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: SandboxWorkspaceService(w.db).files_of(ctx, row.id))
 
 
-# -- F-102: an app admin member's request against the work it queues --------------------
-
-
 @case("M-PLT-072")
 async def _(w: World) -> Outcome:
     kb = KnowledgeBase(
@@ -994,9 +926,6 @@ async def _(w: World) -> Outcome:
     return await outcome(queued_check)
 
 
-# -- F-201: erasing one's own memory ------------------------------------------------------
-
-
 @case("M-PLT-074")
 async def _(w: World) -> Outcome:
     me = w.users["P-MEMBER"].id
@@ -1022,6 +951,23 @@ async def _(w: World) -> Outcome:
     _, ctx = await _narrow_key(w, Perm.AGENTS_VIEW)
     other = w.users["P-MEMBER"].id
     return await outcome(lambda: MemoryService(w.db).forget_person(ctx, other))
+
+
+@case("M-PLT-078")
+async def _(w: World) -> Outcome:
+    raw, _ = await _narrow_key(w, Perm.AGENTS_VIEW)
+    return await outcome(lambda: w.present(NARROW, raw, "GET", "/notifications", org=None))
+
+
+@case("M-PLT-079")
+async def _(w: World) -> Outcome:
+    raw, _ = await _narrow_key(w, Perm.ORG_SETTINGS)
+    body = {"completed": True}
+    return await outcome(
+        lambda: w.present(
+            NARROW, raw, "PATCH", "/me/onboarding/scopes/organization", json=body, org=None
+        )
+    )
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

@@ -9,7 +9,8 @@ meta:
     - id: R-409
       reason: Not reachable today. The filter refuses a runs:view scope below ALL, but the role catalog only grants runs:view at ALL or not at all and a key scope never narrows a scope, so the only way below ALL is no runs:view, and every caller (knowledge_sources through ensure_current, and the _knowledge_sources callers after _inputs) refuses a caller without runs:view before the filter runs.
     - id: R-222
-      reason: Not reachable today. The eval-answer filter applies to a datasets:view scope below ALL, but every role that holds runs:view (owner, admin, builder, operator) holds datasets:view at ALL, and every entry point of the skill session service (_shown_runs, the problems read) calls _require_runs_view first; a caller below ALL has no runs:view and is refused earlier.
+      reason: REJECTED by verifier, to be settled by the coordinator. Not pinned, but reachable today - an OAuth token or run key (the ASSISTANT routes admit them) issued with runs:view and skills:view but without datasets:view has datasets:view at NONE, below ALL, so the filter applies to a skill session's evidence (problems, changes). Pinning needs a skill session whose analysis report quotes an eval answer.
+
 entries:
   - id: M-EVL-001
     principal: P-MEMBER
@@ -22,7 +23,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-001]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring.py:802
         shows: for_agent calls _require_runs_view before resolving the agent.
@@ -39,7 +41,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-002]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring.py:318
         shows: Builder holds runs:view, so the helper passes and the agent is read.
@@ -54,7 +57,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-003]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_run.py:2308
         shows: list_for_agent calls _require_runs_view first.
@@ -71,7 +75,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-004]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_run.py:2286
         shows: Operator holds runs:view, so the read goes on to the agent.
@@ -86,7 +91,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-005]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_suite.py:394
         shows: list_for_agent calls _require_runs_view first.
@@ -103,7 +109,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-006]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_suite.py:603
         shows: Builder holds runs:view and agents:configuration at ALL, so the listing is answered.
@@ -119,7 +126,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-007]
     note: Member holds agents:run and datasets:run on the org-visible rows, so runs:view is the only thing missing.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_run.py:755
         shows: Without runs:view the plan is refused before any grant is read.
@@ -134,7 +142,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-008]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_run.py:761
         shows: Operator holds runs:view, agents:run and datasets:run, so the plan is built.
@@ -150,11 +159,12 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-009]
     note: The viewer holds no skills:edit, so the proposed new skill is not counted; M-EVL-010 is the control that the row is counted for a skills:edit holder. A viewer has nothing the waiting listing could show, so no control row exists for the same principal.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring.py:816
         shows: Skill files and the count of proposed new skills are read only with skills:edit.
-      - ref: backend/app/services/authoring.py:822
+      - ref: backend/app/services/authoring.py:824
         shows: count_pending_new_skills is inside that branch, with no per-file filter behind it.
   - id: M-EVL-010
     principal: P-BUILDER
@@ -167,7 +177,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-010]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring.py:816
         shows: Builder holds skills:edit, so the proposed new skill is counted.
@@ -182,7 +193,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-011]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring_evidence.py:395
         shows: Without runs:view the read raises AuthorizationError before the session is looked up.
@@ -197,7 +209,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-012]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring_evidence.py:405
         shows: Builder passes runs:view and holds datasets:run on the dataset, so the pack is read.
@@ -213,7 +226,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-013]
     note: The request is failed with error code no_runs_view; the model-calling step (_improve_agent) is replaced, so nothing reaches a model.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring_worker.py:687
         shows: A starter without runs:view now stops the request.
@@ -230,7 +244,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-014]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/authoring_worker.py:687
         shows: A starter who still holds runs:view passes and the request goes on to the improve step.
@@ -246,7 +261,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-015]
     note: The run is failed with 'may no longer run its agent or its dataset'; the model call is replaced by a script, so nothing reaches a model.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_run_worker.py:489
         shows: runs:view is the first condition of _may_still_run and the demoted Member lacks it.
@@ -263,7 +279,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-016]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_run_worker.py:489
         shows: Builder still holds runs:view, agents:run and datasets:run, so the run goes on and completes.
@@ -278,7 +295,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-017]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_suite.py:617
         shows: A signed-in person with no key and no impersonation passes the first condition.
@@ -296,7 +314,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-018]
     note: The key's issuer holds every other condition and the key holds all of the issuer's scopes; only the key itself is refused (an internal key is admitted on this ASSISTANT route).
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_suite.py:617
         shows: A request authenticated by an API key is refused whatever its issuer holds.
@@ -312,7 +331,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-019]
     note: The impersonated target is P-BUILDER, not the default P-MEMBER, who would lack runs:view anyway.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/eval_suite.py:617
         shows: current_impersonator() is not None refuses the save.
@@ -327,7 +347,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-020]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/promotion_gate.py:686
         shows: A signed-in person holding promotions:override passes may_override.
@@ -344,9 +365,10 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-021]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/promotion_gate.py:687
+      - ref: backend/app/services/promotion_gate.py:688
         shows: Builder does not hold promotions:override, so may_override is false.
   - id: M-EVL-022
     principal: P-KEY-INTERNAL
@@ -360,7 +382,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-022]
     note: Issuer P-ADMIN rather than the P-KEY-INTERNAL default P-MEMBER, so the permission is held and only the key refuses.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/promotion_gate.py:686
         shows: A context with an API key is refused even when the key carries promotions:override.
@@ -376,7 +399,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-023]
     note: The impersonated target is P-ADMIN, who holds promotions:override.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/promotion_gate.py:687
         shows: An impersonated request is refused even though the target holds promotions:override.
@@ -392,7 +416,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-024]
     note: The coarse notification of the same recipient is the control and is listed.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/criterion_access.py:20
         shows: Without runs:view both sets come back empty, so the criterion notification fails its gate.
@@ -409,7 +434,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-025]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/criterion_access.py:25
         shows: Builder holds runs:view and datasets:view, so the dataset is readable and the row is listed.
@@ -425,7 +451,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-026]
     note: 'The proposal drafted from the agent''s instructions is the control: it is counted, the one from chats is not.'
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:201
         shows: Without runs:view the conversation origin is hidden.
@@ -442,7 +469,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-027]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:201
         shows: Builder holds runs:view, so nothing is hidden and both proposals are counted.
@@ -458,7 +486,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-028]
     note: 'The read refuses nothing; the advisory is what is pinned: run_needs is exactly [''runs:view''].'
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:312
         shows: Missing runs:view is reported in run_needs, not raised.
@@ -474,7 +503,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-029]
     note: run_needs is empty for a caller who holds runs:view and datasets:run.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:312
         shows: Builder holds runs:view and datasets:run, so nothing is reported.
@@ -489,7 +519,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-030]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:523
         shows: The edit scope is passed to the repository when editable is asked.
@@ -506,7 +537,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-031]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/dataset.py:523
         shows: Builder's SHARED edit scope reaches org-visible rows, so the dataset is listed.
@@ -522,7 +554,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-032]
     note: The edit grant lets the viewer past the dataset check (datasets:edit resolves through the grant), so the missing agents:edit is the refusal. Roles that hold datasets:edit all hold agents:edit.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/scoring.py:431
         shows: The dataset is read with datasets:edit first, which the grant satisfies.
@@ -539,7 +572,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-033]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/scoring.py:434
         shows: Builder holds agents:edit, so the judge is created.
@@ -553,9 +587,10 @@ entries:
       - R-224
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-034]
-    note: The grant makes the skill editable for the viewer; datasets:edit is the only thing missing.
+    note: The grant makes the skill editable for the viewer; datasets:edit is the only thing missing. Later steps (judge_by_reference) refuse the same caller too, so the test also asserts no test-question dataset was created; only the explicit check leaves nothing behind.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/skill_check.py:2623
         shows: The skill must be editable first, which the grant satisfies.
@@ -572,7 +607,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-035]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/skill_check.py:2624
         shows: Builder holds datasets:edit, so the dataset is created.
@@ -588,7 +624,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-036]
     note: The agent is the member's own, so agent access is not the refusal.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1097
         shows: read calls _require_runs after the agent is resolved.
@@ -605,7 +642,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-037]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1152
         shows: Builder holds runs:view, so the session is read.
@@ -619,9 +657,10 @@ entries:
       - R-322
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-038]
-    note: The read refuses nothing; the flag is what is pinned. A holder of runs:view who may edit the agent gets can_restart true.
+    note: The read refuses nothing; the flag is what is pinned. A holder of runs:view who may edit the agent gets can_restart true. The runs:view half of _may_continue is not pinned apart from R-319, because read refuses a caller without runs:view first.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1803
         shows: runs:view is held.
@@ -639,7 +678,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-039]
     note: Operator holds runs:view but not agents:edit, so the session reads and can_restart is false.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1804
         shows: registry.may_edit is false for an Operator, who holds no agents:edit.
@@ -655,7 +695,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-040]
     note: The builder may edit the agent and holds runs:view; not being the creator without org:settings is the refusal.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1549
         shows: Anyone but the creator without org:settings gets AuthorizationError.
@@ -670,7 +711,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-041]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1549
         shows: Admin holds org:settings, so not being the creator is no refusal.
@@ -685,7 +727,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-042]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1549
         shows: The creator may stop their own session.
@@ -701,7 +744,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-043]
     note: Stopping succeeds and the answer is the status-only ImprovementStopRead, because Member holds no runs:view (asserted in the setup).
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1560
         shows: Without runs:view the caller gets only id and status.
@@ -717,7 +761,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-044]
     note: Builder holds runs:view and skills:edit (SHARED reaches the org-visible skill); not being the creator without org:settings is the refusal.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/skill_improvement.py:3061
         shows: _may_discard is the creator or org:settings.
@@ -734,7 +779,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-045]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/skill_improvement.py:3061
         shows: Admin holds org:settings.
@@ -749,7 +795,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-046]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/skill_improvement.py:3061
         shows: The creator may stop their own session.
@@ -763,9 +810,10 @@ entries:
       - R-410
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-047]
-    note: Member may edit their own dataset, so runs:view is the only condition they fail.
+    note: Member may edit their own dataset and view the org-visible answering agent, so runs:view is the only condition they fail. The agent-view half of the rule (a hidden answering agent) is not pinned by any case.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/scoring.py:1366
         shows: set_verdict checks answer access after the dataset edit check.
@@ -784,7 +832,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-048]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/scoring.py:1274
         shows: Builder holds runs:view and may view every agent, so the answer is readable and the verdict is recorded.
@@ -800,7 +849,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-049]
     note: Member may view the file (context:view at SHARED), so runs:view is the refusal.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/context_proposal.py:285
         shows: The file is reached with the given permission first.
@@ -817,7 +867,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-050]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/context_proposal.py:286
         shows: Builder holds runs:view, so the proposal is read.
@@ -831,9 +882,10 @@ entries:
       - R-335
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-051]
-    note: 'Pins the first half of the rule only: the reach lists just agents the reader may configure (Operator holds agents:configuration at OWN); P-OPERATOR''s own agent is the control. The other half (suite names only for runs:view) is unreachable, see meta.not_pinned.'
+    note: 'Pins the first half of the rule only: the reach lists just agents the reader may configure (Operator holds agents:configuration at OWN); P-OPERATOR''s own agent is the control. The other half (suite names only for runs:view) is not pinned: every caller reaches reached() only after a runs:view check (ContextProposalService._get and list_read, SkillProposalService.get and list_proposals), so the names branch cannot be taken without it.'
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/proposal_reach.py:123
         shows: Agents are narrowed by accessible_ids with agents:configuration.
@@ -848,7 +900,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-052]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/proposal_reach.py:123
         shows: Builder holds agents:configuration at ALL, so both agents are named.
@@ -864,7 +917,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-053]
     note: Member can read the knowledge base; the missing runs:view is the refusal. The route's gate (any scope) and the service's gate (scope ALL) coincide today, since a role holds runs:view at ALL or not at all.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_gaps.py:837
         shows: The listing calls _require_runs_view first.
@@ -881,7 +935,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-054]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_gaps.py:268
         shows: Builder holds runs:view at ALL.
@@ -897,7 +952,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-055]
     note: The classifier's readiness check is replaced; the job is only queued.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_gaps.py:1722
         shows: A signed-in person who is not impersonated passes.
@@ -913,7 +969,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-056]
     note: 'Pins the impersonation arm of the check only. Not pinned: the draft''s identical impersonation arm and the API-key arm of classify (the classify route is console-only, so a key is refused by the route before the service runs; the draft route admits keys and allows them).'
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/knowledge_gaps.py:1722
         shows: An impersonated request is refused for a check, whatever the role.
@@ -929,7 +986,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-057]
     note: The item whose key a case names is the control and is shown; the other is skipped.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/key_coverage.py:511
         shows: Without runs:view readable is the labels of the caller's unmasked cases.
@@ -946,7 +1004,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-058]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/key_coverage.py:511
         shows: With runs:view readable is None and nothing is filtered.
@@ -962,7 +1021,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-059]
     note: The event's actor_user_id is still shown; its actor_name is withheld without members:view, and M-EVL-060 is the control that the name is there for the same session with members:view.
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1351
         shows: Without members:view no user is fetched, so actor names stay empty.
@@ -977,7 +1037,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-060]
     filled_by: agent:evals-matrix-filler-2
-    status: draft
+    status: verified
+    verified_by: agent:evals-matrix-verifier
     evidence:
       - ref: backend/app/services/improvement_pipeline.py:1351
         shows: With members:view the actors are looked up and named.

@@ -30,6 +30,7 @@ from typing import Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
+import httpx
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -537,7 +538,15 @@ async def _(w: World) -> Outcome:
         "config": {"kind": "widget"},
         "allowed_origins": ["https://shop.example.com"],
     }
-    return await outcome(lambda: w.call("P-KEY-READONLY", "POST", "/agents/embeds", json=body))
+    response = await w.call("P-KEY-READONLY", "POST", "/agents/embeds", json=body)
+    # Named, so the key's own scopes or the edit grant refusing later cannot stand in
+    # for the route's refusal of every key.
+    assert "API keys are not accepted on this endpoint" in response.text, response.text
+
+    async def answered() -> httpx.Response:
+        return response
+
+    return await outcome(answered)
 
 
 @case("M-CHN-011")

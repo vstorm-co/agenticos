@@ -156,7 +156,7 @@ A matrix case:
 | `resource` | text | The row and its state, e.g. "personal KB owned by P-MEMBER". |
 | `action` | text | |
 | `entry_point` | `Class.method` | Always a **public service method** or route, never `resolve_access` directly. The cases must stay valid while M1–M5 change the internals. |
-| `expected` | `allowed`, `authorization_error`, `not_found`, `principal_revoked`, `tool_error`, `filtered_out`, `invalid_input`, `conflict` | What the code does **today**. Find it out from the code; do not guess it from what seems right. `invalid_input`: a 400 (`BadRequestError`, `refused_field`). `conflict`: a 409 (`AlreadyExistsError`). |
+| `expected` | `allowed`, `authorization_error`, `not_found`, `principal_revoked`, `tool_error`, `filtered_out`, `invalid_input`, `conflict` | What the code does **today**. Find it out from the code; do not guess it from what seems right. `invalid_input`: a 400 (`BadRequestError`, `refused_field`). `conflict`: a 409 (`AlreadyExistsError`). `filtered_out` also covers a rule whose `on_refusal` is `returns_false`: an item, flag or stored permission left out of the answer while the call itself succeeds. The setup asserts what was left out, against a control where it is kept. |
 | `source` | list | IDs (`R-004`, `CS-012`) or plan references (`"plan §4.2 row 3"`). At least one. |
 | `pinned_as` | `current`, `suspicious` | `suspicious` needs `finding_ids`. The case still asserts today's behaviour. |
 | `test` | node ID or `null` | `backend/tests/integration/test_authz_matrix_<area>.py::...`. The test file must contain the case ID: use it as the pytest ID. |

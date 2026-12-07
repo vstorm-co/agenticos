@@ -34,7 +34,7 @@ from app.repositories import session_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
 from app.services.impersonation import ImpersonationService
-from app.services.session import SessionService
+from app.services.session import SessionService, hash_token
 from tests.integration import authz_matrix
 from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome, session_context
 
@@ -411,11 +411,22 @@ async def _forged(w: World, *, act: str | None, sid: bool, expires: timedelta | 
     )
 
 
+async def _bind_row_to(w: World, forged: str) -> None:
+    """Make the row hold the forged token's hash, so the hash check cannot be what refuses it."""
+    payload = verify_token(forged)
+    assert payload is not None
+    row = await session_repo.get_by_id(w.db, uuid.UUID(payload["sid"]))
+    assert row is not None
+    row.refresh_token_hash = hash_token(forged)
+    await w.db.flush()
+
+
 @case("M-IMP-044")
 async def _(w: World) -> Outcome:
-    # Another app admin named as the actor: active, an app admin, so only the
-    # row's own impersonator check can refuse.
+    # Another app admin named as the actor: active, an app admin, and the row
+    # holds this token's hash, so only the row's own impersonator check can refuse.
     forged = await _forged(w, act=str(w.users["P-APP-ADMIN-MEMBER"].id), sid=True, expires=None)
+    await _bind_row_to(w, forged)
     return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=forged))
 
 
@@ -434,13 +445,14 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-047")
 async def _(w: World) -> Outcome:
-    # The row names P-MEMBER; the token's subject is P-VIEWER.
+    # The row names P-MEMBER and holds this token's hash; the token's subject is P-VIEWER.
     token = await w.impersonate()
     payload = verify_token(token)
     assert payload is not None
     forged = create_access_token(
         str(w.users["P-VIEWER"].id), act=str(w.users[ADMIN].id), sid=payload["sid"]
     )
+    await _bind_row_to(w, forged)
     return await outcome(lambda: _as_impersonated(w, "GET", "/auth/me", token=forged))
 
 

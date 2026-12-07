@@ -31,7 +31,7 @@ from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.schemas.embedding_probe import NewEmbeddingProbeRequest
-from app.schemas.knowledge_base import KnowledgeBaseCreate
+from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate
 from app.schemas.project import ProjectCreate
 from app.schemas.sync_source import SyncSourceCreate
 from app.services import embedding_probe
@@ -469,6 +469,16 @@ async def _(w: World) -> Outcome:
 ROUTER_URL = "https://router.example/api/v1"
 
 
+async def _router_key(w: World) -> UUID:
+    """An organization A OpenRouter key stored with the custom address `ROUTER_URL`."""
+    secret_id = await provider_key(w.db, w.org_a.id, purpose="openrouter")
+    secret = await w.db.get(OrganizationSecret, secret_id)
+    assert secret is not None
+    secret.endpoints = [ROUTER_URL]
+    await w.db.flush()
+    return secret_id
+
+
 async def _create_on_custom_endpoint(w: World, principal: str) -> Outcome:
     """Create a base that embeds through OpenRouter at a custom address.
 
@@ -477,11 +487,7 @@ async def _create_on_custom_endpoint(w: World, principal: str) -> Outcome:
     endpoint's model listing is the one network call the create makes on this path;
     it is replaced, and a case that reached the provider's own would fail on it.
     """
-    secret_id = await provider_key(w.db, w.org_a.id, purpose="openrouter")
-    secret = await w.db.get(OrganizationSecret, secret_id)
-    assert secret is not None
-    secret.endpoints = [ROUTER_URL]
-    await w.db.flush()
+    secret_id = await _router_key(w)
     data = KnowledgeBaseCreate(
         name="Router handbook",
         embedding_provider="openrouter",
@@ -502,6 +508,58 @@ async def _(w: World) -> Outcome:
 @case("M-KB-047")
 async def _(w: World) -> Outcome:
     return await _create_on_custom_endpoint(w, "P-BUILDER")
+
+
+async def _plan_update(
+    w: World, principal: str, kb: KnowledgeBase, data: KnowledgeBaseUpdate
+) -> Outcome:
+    """The settings an update would save, which refuses what the save would refuse.
+
+    `plan_embedding` is the part of `update` that holds the connection rules; asking
+    it stops short of the probe proof a real move needs and of the write.
+    """
+    ctx = await w.ctx(principal)
+    return await outcome(
+        lambda: KnowledgeBaseService(w.db).plan_embedding(kb, data, ctx=ctx),
+        refused_by="connections permission",
+    )
+
+
+@case("M-KB-056")
+async def _(w: World) -> Outcome:
+    kb = await _personal(w, "P-MEMBER")
+    kb.embedding_secret_id = await _router_key(w)
+    return await _plan_update(w, "P-MEMBER", kb, KnowledgeBaseUpdate(embedding_base_url=ROUTER_URL))
+
+
+@case("M-KB-057")
+async def _(w: World) -> Outcome:
+    kb = await _personal(w, "P-BUILDER")
+    kb.embedding_secret_id = await _router_key(w)
+    with patch.object(embedding_providers, "require_served_at", AsyncMock()):
+        return await _plan_update(
+            w, "P-BUILDER", kb, KnowledgeBaseUpdate(embedding_base_url=ROUTER_URL)
+        )
+
+
+async def _move_to_connection(w: World, principal: str) -> Outcome:
+    """Move the principal's own base onto a keyed embedding connection."""
+    kb = await _personal(w, principal)
+    endpoint = await _connection(w, keyed=True)
+    data = KnowledgeBaseUpdate(
+        embedding_provider="openai_compatible", embedding_endpoint_id=endpoint.id
+    )
+    return await _plan_update(w, principal, kb, data)
+
+
+@case("M-KB-058")
+async def _(w: World) -> Outcome:
+    return await _move_to_connection(w, "P-MEMBER")
+
+
+@case("M-KB-059")
+async def _(w: World) -> Outcome:
+    return await _move_to_connection(w, "P-BUILDER")
 
 
 async def _test_new_collection(w: World, *, demoted: bool) -> Outcome:
