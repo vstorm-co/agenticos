@@ -3098,6 +3098,8 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
+      "showAll": "{count, plural, one {Mais # agente} other {Mais # agentes}}",
+      "showFewer": "Mostrar menos",
       "showRuns": "O que {name} está fazendo",
       "pin": "Fixar {name}",
       "unpin": "Desafixar {name}",

@@ -1,5 +1,5 @@
 ---
-source_sha: "40058669236e"
+source_sha: "39c173cc57b0"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -45,6 +45,8 @@ Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55
 Plegada a su barra de iconos, la navegación conserva abajo la campana, los ajustes y tu avatar y deja la versión de la consola a la columna completa; una actualización sigue apareciendo como una flecha verde. Un grupo plegado es un solo ⋯ que lo abre, y uno abierto, una simple línea.
 
 La lista de conversaciones de /chat empieza plegada en su barra, con el control para desplegarla, el chat nuevo y la búsqueda arriba. Desplegarla se recuerda para tu cuenta en este navegador hasta que vuelvas a plegarla. Al estrechar la ventana, primero se contrae la lista de conversaciones y después la navegación de la aplicación. Una barra contraída automáticamente se abre como panel superpuesto para conservar espacio para el chat y el workspace. Al ampliar la ventana se restaura la distribución sin cambiar las preferencias guardadas.
+
+En una ventana de menos de 1440 píxeles, /chat también empieza con la navegación de la aplicación en iconos y deja el ancho a la conversación. Desplegarla ahí se recuerda solo para el chat; las demás páginas conservan su propio ajuste.
 
 Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
 
@@ -186,7 +188,7 @@ Los botones secundarios y los filtros comparten un relleno más visible, etiquet
 
 Los ajustes personales usan pestañas horizontales en el escritorio y un menú de secciones en el teléfono. Las explicaciones se abren desde los botones de información; los requisitos de los campos, los errores de validación y las advertencias de eliminación siguen visibles. Cuenta contiene los cambios de contraseña y las sesiones activas.
 
-Los títulos encabezan la lista de chats, con los nombres de los agentes y la actividad debajo. Búsqueda, filtros y Nuevo chat comparten la cabecera. Los filtros de la cabecera se abren debajo del botón; los de la barra contraída, a su lado. El saludo del chat principal muestra el agente activo.
+Los títulos encabezan la lista de chats, con los nombres de los agentes y la actividad debajo. Búsqueda, filtros y el tablero comparten la cabecera; un chat nuevo empieza con **Nuevo chat** en la navegación. Las acciones de una fila aparecen sobre su final mientras el puntero está encima o tiene el foco, así que, si no, el título ocupa todo el ancho. Los filtros de la cabecera se abren debajo del botón; los de la barra contraída, a su lado. El saludo del chat principal muestra el agente activo.
 
 Si queda espacio en la lista de conversaciones, se abren grupos de fechas anteriores hasta llenar el panel. Los grupos de proyectos también respetan las decisiones guardadas: un grupo contraído manualmente permanece cerrado hasta que lo abras, incluso al cambiar la conversación activa.
 
@@ -383,7 +385,7 @@ instantánea que querías conservar.
 
 La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
-La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
+Muestra cada agente que trabaja, espera, se detuvo o tiene una respuesta lista, cada agente fijado y, si no, los tres primeros; el resto espera tras **N more agents**. La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
 
 Un punto en la esquina de cada cara muestra el estado: verde mientras el agent piensa o usa una herramienta, ámbar mientras espera tu aprobación o tu respuesta, rojo cuando se detuvo y negro mientras una respuesta terminada siga sin abrir. Nada gira; la línea de un agent que piensa termina en tres puntos en movimiento. Plegada a su barra, la lista de chats conserva estas caras con sus puntos sobre los chats: al señalar una, aparecen el nombre del agent y lo que hace, y un clic abre lo mismo que su fila. La línea bajo el nombre dice qué te pide la ejecución o qué salió de ella:
 

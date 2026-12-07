@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConsolePresentationContext } from "@/components/settings/console-experience-provider";
 import { scrollWithin } from "@/lib/scroll-within";
 import { Perm } from "@/types/permissions";
-import { NAV_GROUPS, SidebarNav, isActive } from "./app-sidebar";
+import { NAV_GROUPS, SidebarNav, isActive, navigationCollapsed } from "./app-sidebar";
 
 vi.mock("@/lib/scroll-within", () => ({ scrollWithin: vi.fn() }));
 
@@ -599,5 +599,26 @@ describe("the More row", () => {
     await userEvent.click(trigger);
     await userEvent.click(await screen.findByRole("menuitem", { name: "agents" }));
     expect(onNavigate).toHaveBeenCalledOnce();
+  });
+});
+
+describe("navigationCollapsed", () => {
+  const base = { automatic: false, preferRail: false, stored: false, chatExpanded: false };
+
+  it("is always a rail where the window is too narrow for the column", () => {
+    expect(navigationCollapsed({ ...base, automatic: true, chatExpanded: true })).toBe(true);
+  });
+
+  it("follows the stored preference away from the chat's laptop default", () => {
+    expect(navigationCollapsed(base)).toBe(false);
+    expect(navigationCollapsed({ ...base, stored: true })).toBe(true);
+  });
+
+  it("starts the chat on the rail and keeps a widening made there, whatever elsewhere says", () => {
+    expect(navigationCollapsed({ ...base, preferRail: true })).toBe(true);
+    expect(navigationCollapsed({ ...base, preferRail: true, chatExpanded: true })).toBe(false);
+    expect(
+      navigationCollapsed({ ...base, preferRail: true, stored: true, chatExpanded: true }),
+    ).toBe(false);
   });
 });

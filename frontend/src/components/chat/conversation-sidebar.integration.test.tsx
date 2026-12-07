@@ -358,9 +358,13 @@ describe("what the sidebar says about the list", () => {
     mount();
     await screen.findAllByText("Busy one");
 
-    const busy = within(list()).getByText("Busy one").closest("[class*='group']") as HTMLElement;
+    const busy = within(list())
+      .getByText("Busy one")
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(busy).getByText(/Working/)).toBeInTheDocument();
-    const quiet = within(list()).getByText("Quiet one").closest("[class*='group']") as HTMLElement;
+    const quiet = within(list())
+      .getByText("Quiet one")
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(quiet).queryByText(/Working/)).toBeNull();
   });
 
@@ -372,9 +376,13 @@ describe("what the sidebar says about the list", () => {
     mount();
     await screen.findAllByText("Just asked");
 
-    const asked = within(list()).getByText("Just asked").closest("[class*='group']") as HTMLElement;
+    const asked = within(list())
+      .getByText("Just asked")
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(asked).getByText(/Working/)).toBeInTheDocument();
-    const other = within(list()).getByText("Other one").closest("[class*='group']") as HTMLElement;
+    const other = within(list())
+      .getByText("Other one")
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(other).queryByText(/Working/)).toBeNull();
 
     act(() => useWorkingStore.getState().setWaiting("c-2", "awaiting_answer"));
@@ -402,7 +410,7 @@ describe("what the sidebar says about the list", () => {
     expect(useWorkingStore.getState().since).toEqual({});
     const row = within(list())
       .getByText("Left mid-answer")
-      .closest("[class*='group']") as HTMLElement;
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(row).getByText(/Working/)).toBeInTheDocument();
   });
 
@@ -418,7 +426,9 @@ describe("what the sidebar says about the list", () => {
     ]);
     const { client } = mount();
     await screen.findAllByText("Queued turns");
-    const row = within(list()).getByText("Queued turns").closest("[class*='group']") as HTMLElement;
+    const row = within(list())
+      .getByText("Queued turns")
+      .closest("[data-conversation-layout]") as HTMLElement;
     act(() => vi.advanceTimersByTime(1000));
     expect(within(row).getByText(/Working for 4s/)).toBeInTheDocument();
     act(() => {
@@ -451,7 +461,7 @@ describe("what the sidebar says about the list", () => {
     await screen.findAllByText("Overlapping work");
     const row = within(list())
       .getByText("Overlapping work")
-      .closest("[class*='group']") as HTMLElement;
+      .closest("[data-conversation-layout]") as HTMLElement;
     act(() => useWorkingStore.getState().finish("c-2", "done"));
     expect(within(row).getByText(/Working/)).toBeInTheDocument();
     serve([
@@ -475,7 +485,9 @@ describe("what the sidebar says about the list", () => {
       serve([conversation("c-2", "Quick one")]);
       mount();
       await screen.findAllByText("Quick one");
-      const row = within(list()).getByText("Quick one").closest("[class*='group']") as HTMLElement;
+      const row = within(list())
+        .getByText("Quick one")
+        .closest("[data-conversation-layout]") as HTMLElement;
       expect(within(row).getByText(/Working/)).toBeInTheDocument();
 
       await act(async () => {
@@ -499,7 +511,7 @@ describe("what the sidebar says about the list", () => {
     await screen.findAllByText("New answer here");
 
     const row = (title: string) =>
-      within(list()).getByText(title).closest("[class*='group']") as HTMLElement;
+      within(list()).getByText(title).closest("[data-conversation-layout]") as HTMLElement;
     expect(within(row("New answer here")).getByRole("status", { name: "New answer" })).toBeTruthy();
     expect(within(row("Open one")).queryByRole("status", { name: "New answer" })).toBeNull();
     expect(within(row("Seen one")).queryByRole("status", { name: "New answer" })).toBeNull();
@@ -893,7 +905,7 @@ describe("the collapsed rail", () => {
     expect(await within(rail).findByRole("button", { name: "New conversation" })).toBeVisible();
   });
 
-  it("keeps search and the board, and leaves filters and new chat to the list", async () => {
+  it("keeps search and the board, and leaves filters to the list", async () => {
     const rail = await collapse();
 
     expect(within(rail).getByRole("link", { name: "Board" })).toBeVisible();
@@ -904,15 +916,12 @@ describe("the collapsed rail", () => {
   });
 });
 
-describe("the three icons over the list", () => {
-  it("starts a chat from the first, with no menu under it", async () => {
+describe("the icons over the list", () => {
+  it("leaves a new chat to the navigation's New chat, beside it on every desk", async () => {
     mount();
     await screen.findAllByText("Quarterly numbers");
 
-    await userEvent.click(within(list()).getByRole("button", { name: "New chat" }));
-
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "New chat" })).toBeNull();
   });
 
   it("searches the server from a window, and opens the pick", async () => {

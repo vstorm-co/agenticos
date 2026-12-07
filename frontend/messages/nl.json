@@ -3098,6 +3098,8 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
+      "showAll": "{count, plural, one {Nog # agent} other {Nog # agents}}",
+      "showFewer": "Minder tonen",
       "showRuns": "Wat {name} doet",
       "pin": "{name} vastzetten",
       "unpin": "{name} losmaken",

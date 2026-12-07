@@ -35,6 +35,20 @@ const MOOD: Partial<Record<PresenceState, AvatarMood>> = {
   done: "done",
 };
 
+/** Rows the section always shows, however quiet the agents in them. */
+const ALWAYS_SHOWN = 3;
+
+/**
+ * The agents the section shows before it is opened in full: every one at work
+ * for the reader, waiting on them, stopped or with an answer ready, every
+ * pinned one, and the first few otherwise. Order is the server's.
+ */
+export function shownAgents(items: AgentPresence[]): AgentPresence[] {
+  return items.filter(
+    (agent, index) => index < ALWAYS_SHOWN || agent.pinned || agent.state !== "idle",
+  );
+}
+
 function inFlight(state: PresenceState): boolean {
   return state === "thinking" || state === "working";
 }
@@ -156,7 +170,9 @@ export function AgentPresenceRail({
   const tTools = useTranslations("chat.tools");
   const action = useActionPhrase();
   const router = useRouter();
-  const items = usePresenceItems(currentConversationId);
+  // The same agents the folded-open list starts with; the quiet rest are a
+  // click away there, and a column of faces nobody is waiting on is noise here.
+  const items = shownAgents(usePresenceItems(currentConversationId));
   if (items.length === 0) return null;
   return (
     <>
@@ -217,10 +233,13 @@ export function AgentPresenceSection({
 
   const folded = useChatBandsStore((state) => state.folded.includes(AGENTS_BAND));
   const toggle = useChatBandsStore((state) => state.toggle);
+  const [all, setAll] = useState(false);
 
   if (items.length === 0) return null;
   const names = new Map(items.map((agent) => [agent.agent_id, agent.name]));
   const nameOf = (id: string) => names.get(id) ?? null;
+  const shown = shownAgents(items);
+  const hidden = items.length - shown.length;
 
   return (
     <section aria-labelledby="agent-presence-heading" className="pb-2" data-agent-presence>
@@ -244,7 +263,7 @@ export function AgentPresenceSection({
         </button>
       </h3>
       <ul className="space-y-0.5" hidden={folded}>
-        {items.map((agent) => (
+        {(all ? items : shown).map((agent) => (
           <AgentRow
             key={agent.agent_id}
             agent={agent}
@@ -254,6 +273,18 @@ export function AgentPresenceSection({
             onStartWith={onStartWith}
           />
         ))}
+        {hidden > 0 && (
+          <li>
+            <button
+              type="button"
+              aria-expanded={all}
+              onClick={() => setAll(!all)}
+              className="text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center rounded-md px-2 py-1 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            >
+              {all ? t("showFewer") : t("showAll", { count: hidden })}
+            </button>
+          </li>
+        )}
       </ul>
     </section>
   );

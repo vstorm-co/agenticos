@@ -12053,6 +12053,8 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
+      "showAll": "{count} ajan daha",
+      "showFewer": "Daha az göster",
       "showRuns": "{name} ne yapıyor",
       "pin": "{name} sabitle",
       "unpin": "{name} sabitlemeyi kaldır",

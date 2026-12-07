@@ -298,7 +298,7 @@ function ConversationItem({
       className={cn(
         // The open row is a fill, as the main sidebar's is - a hairline border
         // and a bar at its edge read as two thin lines around one choice.
-        "group relative flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors",
+        "group relative flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 transition-colors",
         isActive ? "bg-accent" : "hover:bg-foreground/5",
         layout === "compact" && "gap-2 rounded-lg py-2",
         layout === "comfortable" && "my-1 gap-3 rounded-xl py-3",
@@ -321,12 +321,12 @@ function ConversationItem({
             agents={agents}
             codingAgents={conversation.coding_agents}
             showName={false}
-            size="md"
+            size={inSheet ? "md" : "row"}
             compact={inSheet}
             unframed
           />
         ) : (
-          <BrandMark size={36} />
+          <BrandMark size={inSheet ? 36 : 28} />
         )}
         {/* An answer arrived while the reader was elsewhere: a badge on the face,
             as a count sits on an app icon - part of the row's own mark rather
@@ -340,8 +340,17 @@ function ConversationItem({
           />
         )}
       </span>
-      {/* Titles lead scanning; identity and activity share the quieter second line. */}
-      <div className="pointer-events-none relative min-w-0 flex-1">
+      {/* Titles lead scanning; identity and activity share the quieter second line.
+          The actions take no width of their own: they show over the row's end,
+          and the text fades out beneath them while they do. */}
+      <div
+        className={cn(
+          "pointer-events-none relative min-w-0 flex-1",
+          inSheet
+            ? "pr-11"
+            : "touch:row-actions-fade group-focus-within:row-actions-fade group-hover:row-actions-fade group-has-data-[state=open]:row-actions-fade",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-1.5">
           {/* A fork keeps its source's title and agent, so without this the
                 two rows differ only in their time. */}
@@ -423,9 +432,10 @@ function ConversationItem({
             data-conversation-actions={conversation.id}
             aria-label={t("conversationActions")}
             className={cn(
-              // Reserve the action slot so revealing it never reflows the title,
-              // and stack it over the row's own button.
-              "text-muted-foreground hover:text-foreground relative h-7 w-7 shrink-0 p-0 opacity-0 transition-opacity duration-[var(--duration-fast)]",
+              // Over the row's end rather than in a slot of its own, so the
+              // title has the width whenever the actions are not wanted, and
+              // stacked over the row's own button.
+              "text-muted-foreground hover:text-foreground absolute top-1/2 right-1.5 h-7 w-7 -translate-y-1/2 p-0 opacity-0 transition-opacity duration-[var(--duration-fast)]",
               "touch:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100",
               "data-[state=open]:opacity-100",
               inSheet && "size-11",
@@ -1374,18 +1384,6 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           className={HEADER_ICON}
         >
           <RefreshCw />
-        </IconButton>
-      )}
-      {!column && (
-        <IconButton
-          size="icon"
-          data-tour="chat-start"
-          aria-label={ts("newChat")}
-          title={ts("newChat")}
-          onClick={() => startNewChat()}
-          className={HEADER_ICON}
-        >
-          <SquarePen />
         </IconButton>
       )}
     </div>

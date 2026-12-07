@@ -2025,6 +2025,8 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
+      "showAll": "Więcej agentów: {count}",
+      "showFewer": "Pokaż mniej",
       "showRuns": "Co robi {name}",
       "pin": "Przypnij {name}",
       "unpin": "Odepnij {name}",

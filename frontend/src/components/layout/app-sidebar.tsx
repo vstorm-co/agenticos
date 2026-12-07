@@ -300,6 +300,26 @@ function NavGroupBlock({
   );
 }
 
+/**
+ * Whether the column is drawn as icons. Too narrow for it at all, it is always
+ * a rail that opens as a drawer; where the chat prefers the rail, the chat's
+ * own remembered choice decides; everywhere else the stored preference does.
+ */
+export function navigationCollapsed({
+  automatic,
+  preferRail,
+  stored,
+  chatExpanded,
+}: {
+  automatic: boolean;
+  preferRail: boolean;
+  stored: boolean;
+  chatExpanded: boolean;
+}): boolean {
+  if (automatic) return true;
+  return preferRail ? !chatExpanded : stored;
+}
+
 export function AppSidebar() {
   const responsive = useResponsiveChatShell();
   const t = useTranslations("nav");
@@ -312,14 +332,23 @@ export function AppSidebar() {
   // is a jump rather than an animation somebody watches on every reload.
   const mounted = useMounted();
   const stored = useSidebarStore((state) => state.isCollapsed);
+  const chatExpanded = useSidebarStore((state) => state.chatNavigationExpanded);
   const automatic = responsive?.collapseNavigation ?? false;
-  const collapsed = mounted && (stored || automatic);
+  const preferRail = responsive?.preferNavigationRail ?? false;
+  const collapsed = mounted && navigationCollapsed({ automatic, preferRail, stored, chatExpanded });
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
+  const toggleChatNavigation = useSidebarStore((state) => state.toggleChatNavigation);
   useMenuSidebarToggle(automatic);
   const collapseControl = (
     <button
       type="button"
-      onClick={automatic ? useSidebarStore.getState().open : toggleCollapsed}
+      onClick={
+        automatic
+          ? useSidebarStore.getState().open
+          : preferRail
+            ? toggleChatNavigation
+            : toggleCollapsed
+      }
       aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
       aria-expanded={!collapsed}
       title={collapsed ? t("expandSidebar") : t("collapseSidebar")}

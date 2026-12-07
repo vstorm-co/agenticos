@@ -3071,6 +3071,8 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
+      "showAll": "Ще агентів: {count}",
+      "showFewer": "Показати менше",
       "showRuns": "Що робить {name}",
       "pin": "Закріпити {name}",
       "unpin": "Відкріпити {name}",

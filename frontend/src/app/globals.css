@@ -74,6 +74,15 @@
   font-weight: 600;
 }
 
+/* A list row's text fading out under actions that show over its end. */
+@utility row-actions-fade {
+  mask-image: linear-gradient(
+    to right,
+    black calc(100% - 2.75rem),
+    transparent calc(100% - 1.75rem)
+  );
+}
+
 /* Theme changes replace a palette; component color fades must not trail it. */
 .theme-switching *,
 .theme-switching *::before,

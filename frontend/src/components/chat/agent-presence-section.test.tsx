@@ -290,6 +290,36 @@ describe("AgentPresenceSection", () => {
     expect(screen.getByText("Legal")).toBeVisible();
   });
 
+  it("keeps the busy, the pinned and the first few in view, the quiet rest a click away", async () => {
+    listed.mockReturnValue([
+      agent("a1", "Legal", []),
+      agent("a2", "Writer", []),
+      agent("a3", "Sales", []),
+      agent("a4", "Support", []),
+      agent("a5", "Finance", [], true),
+      agent("a6", "Research", [run({ run_id: "r6", state: "waiting", waiting_for: "answer" })]),
+      agent("a7", "Ops", []),
+    ]);
+    renderSection();
+
+    for (const name of ["Legal", "Writer", "Sales", "Finance", "Research"])
+      expect(screen.getByText(name)).toBeVisible();
+    expect(screen.queryByText("Support")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ops")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "2 more agents" }));
+    expect(screen.getByText("Support")).toBeVisible();
+    expect(screen.getByText("Ops")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(screen.queryByText("Ops")).not.toBeInTheDocument();
+  });
+
+  it("offers no more when every agent is already in view", () => {
+    listed.mockReturnValue([agent("a1", "Legal", []), agent("a2", "Writer", [])]);
+    renderSection();
+    expect(screen.queryByRole("button", { name: /more agent/ })).not.toBeInTheDocument();
+  });
+
   it("pins and unpins", async () => {
     const user = userEvent.setup();
     listed.mockReturnValue([agent("a1", "Legal", []), agent("a2", "Writer", [], true)]);
@@ -377,5 +407,22 @@ describe("AgentPresenceRail", () => {
     expect(push).toHaveBeenCalledWith(expect.stringContaining("run=r2"));
     await userEvent.click(faces[2]!);
     expect(onStartWith).toHaveBeenCalledWith("a3");
+  });
+
+  it("leaves the quiet agents the list keeps behind its more to the list", () => {
+    listed.mockReturnValue([
+      agent("a1", "Legal", []),
+      agent("a2", "Writer", []),
+      agent("a3", "Sales", []),
+      agent("a4", "Support", []),
+      agent("a5", "Research", [run({ state: "working" })]),
+    ]);
+    renderRail();
+    expect(screen.getAllByRole("button").map((face) => face.getAttribute("aria-label"))).toEqual([
+      expect.stringMatching(/^Legal/),
+      expect.stringMatching(/^Writer/),
+      expect.stringMatching(/^Sales/),
+      expect.stringMatching(/^Research/),
+    ]);
   });
 });
