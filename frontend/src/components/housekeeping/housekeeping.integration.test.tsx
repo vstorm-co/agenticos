@@ -474,6 +474,18 @@ describe("reading suggestions for a list", () => {
     expect(result.current.row("routine", { id: "r1", is_active: false })).toBeUndefined();
   });
 
+  it("reports a failed read and reads again on request", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("Unavailable"));
+    const { result } = renderHook(() => useHousekeepingFindings(["routine"]), { wrapper });
+
+    await waitFor(() => expect(result.current.error?.message).toBe("Unavailable"));
+    expect(result.current.findings).toEqual([]);
+    routes["/housekeeping/findings?routine"] = { items: [finding()], total: 1, as_of: null };
+    result.current.refetch();
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(result.current.findings.map((item) => item.id)).toEqual(["f1"]);
+  });
+
   it("reads nothing without an active organization", () => {
     tenant.id = null;
     const { result } = renderHook(() => useHousekeepingFindings(["routine"]), { wrapper });

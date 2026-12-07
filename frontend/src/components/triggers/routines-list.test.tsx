@@ -17,6 +17,9 @@ const state = vi.hoisted(() => ({
   removeWatch: vi.fn(),
   hookArgs: [] as unknown[],
   findings: {} as Record<string, { id: string; reason_key: string }>,
+  findingsLoading: false,
+  findingsError: null as Error | null,
+  refetchFindings: vi.fn(),
   orgEnabled: vi.fn(),
   agentQuery: vi.fn(),
 }));
@@ -82,6 +85,11 @@ vi.mock("@/hooks/use-watches", () => ({
 vi.mock("@/hooks", () => ({ useMcpConnections: () => ({ connections: [] }) }));
 vi.mock("@/hooks/use-housekeeping-findings", () => ({
   useRowFindings: () => (_type: string, row: { id: string }) => state.findings[row.id],
+  useHousekeepingFindings: () => ({
+    isLoading: state.findingsLoading,
+    error: state.findingsError,
+    refetch: state.refetchFindings,
+  }),
 }));
 vi.mock("@/components/housekeeping", () => ({
   HousekeepingBanner: ({ onReview }: { onReview: () => void }) =>
@@ -154,6 +162,9 @@ beforeEach(() => {
   state.updateWatch.mockReset();
   state.removeWatch.mockReset();
   state.findings = {};
+  state.findingsLoading = false;
+  state.findingsError = null;
+  state.refetchFindings.mockClear();
   state.refetchTasks.mockClear();
   state.refetchWatches.mockClear();
 });
@@ -334,6 +345,34 @@ it("shows only what housekeeping suggests reviewing, and keeps the choice in the
   expect(screen.getByText("Weekly report")).toBeVisible();
   expect(screen.queryByText("Client mail")).toBeNull();
   expect(new URLSearchParams(window.location.search).get("show")).toBe("review");
+});
+
+it("loads the review view until the suggestions are read", () => {
+  window.history.replaceState(null, "", "/?show=review");
+  state.findingsLoading = true;
+  render(<RoutinesList />);
+
+  expect(screen.getByRole("status", { name: "Loading" })).toBeVisible();
+  expect(screen.queryByText("Nothing to review")).toBeNull();
+});
+
+it("shows a failed suggestions read in the review view, and retries it", async () => {
+  window.history.replaceState(null, "", "/?show=review");
+  state.findingsError = new Error("Unavailable");
+  render(<RoutinesList />);
+
+  expect(screen.queryByText("Nothing to review")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(state.refetchFindings).toHaveBeenCalledOnce();
+});
+
+it("keeps the full list when only the suggestions read fails", () => {
+  state.findingsError = new Error("Unavailable");
+  state.findingsLoading = true;
+  render(<RoutinesList />);
+
+  expect(screen.getByText("Weekly report")).toBeVisible();
+  expect(screen.getByText("Client mail")).toBeVisible();
 });
 
 it("says there is nothing to review when no suggestion is open", async () => {

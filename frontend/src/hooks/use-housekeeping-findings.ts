@@ -26,14 +26,17 @@ interface UseHousekeepingFindingsResult {
     resourceId: string,
   ) => HousekeepingFinding | undefined;
   isLoading: boolean;
+  /** The first failed read; a view that lists only suggestions shows it. */
+  error: Error | null;
+  refetch: () => void;
 }
 
 /**
  * The open suggestions the caller may act on, for the given resource types.
  *
  * A suggestion the caller snoozed is left out: it is theirs to hide until it
- * comes back. A failed read shows no suggestions rather than an error, since the
- * list they decorate still works without them.
+ * comes back. A list the suggestions only decorate shows none on a failed read
+ * and still works; a view of the suggestions themselves reads `error`.
  */
 export function useHousekeepingFindings(
   resourceTypes: readonly HousekeepingResourceType[],
@@ -56,6 +59,10 @@ export function useHousekeepingFindings(
         (finding) => finding.resource_type === resourceType && finding.resource_id === resourceId,
       ),
     isLoading: results.some((result) => result.isLoading),
+    error: results.find((result) => result.error !== null)?.error ?? null,
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
   };
 }
 

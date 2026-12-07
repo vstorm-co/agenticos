@@ -24,7 +24,11 @@ import {
 import { WatchRow } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { useMcpConnections } from "@/hooks";
-import { useRowFindings, type ReviewableRow } from "@/hooks/use-housekeeping-findings";
+import {
+  useHousekeepingFindings,
+  useRowFindings,
+  type ReviewableRow,
+} from "@/hooks/use-housekeeping-findings";
 import { useUrlState } from "@/hooks/use-url-state";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
@@ -89,6 +93,8 @@ function RoutineResults({
   const shown: Shown = SHOWN.find((value) => value === shownParam) ?? "all";
   const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
   const openFinding = useRowFindings(ROUTINE_TYPES);
+  const suggestions = useHousekeepingFindings(ROUTINE_TYPES);
+  const reviewing = shown === "review" && routineId === null;
   const inView = (resourceType: "routine" | "watch", row: ReviewableRow) =>
     shown === "review"
       ? openFinding(resourceType, row) !== undefined
@@ -118,8 +124,14 @@ function RoutineResults({
   const readiness = useRoutinesReadiness(
     list.visible.flatMap((item) => (item.kind === "task" ? [item.row] : [])),
   );
-  const error = tasks.error ?? (routineId === null ? monitoring.error : null);
-  const loading = tasks.isLoading || (routineId === null && monitoring.isLoading);
+  const error =
+    tasks.error ??
+    (routineId === null ? monitoring.error : null) ??
+    (reviewing ? suggestions.error : null);
+  const loading =
+    tasks.isLoading ||
+    (routineId === null && monitoring.isLoading) ||
+    (reviewing && suggestions.isLoading);
   const act = async (work: () => Promise<unknown>, message: string) => {
     try {
       await work();
@@ -235,6 +247,7 @@ function RoutineResults({
               onClick: () => {
                 void tasks.refetch();
                 if (routineId === null) void monitoring.refetch();
+                if (reviewing) suggestions.refetch();
               },
             }}
             className="m-5"
