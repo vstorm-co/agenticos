@@ -1,5 +1,5 @@
 ---
-source_sha: "3e3bb7a61f3d"
+source_sha: "0283b86d15cf"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1020,6 +1020,15 @@ zeigt das.
 Prüfung fehlschlug. `GET /mcp-connections?include_archived=true` listet archivierte
 Konten neben den übrigen; der Zustand **Archiviert** im Filter der Seite der
 MCP-Server listet sie zum Wiederherstellen oder Löschen.
+
+Aufräumen schlägt vor, einen Server der Organisation zu archivieren, den lange
+kein Agent aufgerufen hat, und einen lange archivierten zu löschen; siehe
+[Aufräumen](governance.md#housekeeping). Für Mitglieder mit `mcp:manage` listet
+der Zustand **Zu prüfen** im Filter diese Server. Die Seite hält den
+Zustandsfilter in ihrer Adresse, als `?show=review` oder `?show=archived`. Im
+Verbindungsdialog des Servers sagt ein Konto der Organisation, wann ein Agent
+es zuletzt aufgerufen hat, wie oft die Prüfung es erreicht und wie viele
+Ausfallalarme es in 30 Tagen auslöste.
 
 ## Der Katalog { #the-catalog }
 

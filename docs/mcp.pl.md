@@ -1,5 +1,5 @@
 ---
-source_sha: "3e3bb7a61f3d"
+source_sha: "0283b86d15cf"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -970,6 +970,14 @@ odpowiedzi i ostrzeżenie w konsoli mówią, że sprawdzenie się nie udało.
 `GET /mcp-connections?include_archived=true` pokazuje zarchiwizowane konta obok
 pozostałych; stan **Zarchiwizowane** w filtrze strony serwerów MCP pokazuje je do
 przywrócenia albo usunięcia.
+
+Porządki podpowiadają archiwizację serwera organizacji, którego żaden agent
+dawno nie wywołał, i usunięcie serwera długo leżącego w archiwum; zobacz
+[Porządki](governance.md#housekeeping). Członkom z `mcp:manage` stan **Do
+przejrzenia** w filtrze pokazuje te serwery. Strona trzyma filtr stanu w swoim
+adresie, jako `?show=review` albo `?show=archived`. W oknie połączeń serwera
+konto organizacji mówi, kiedy agent ostatnio go wywołał, jak często sprawdza go
+kontrola stanu i ile alertów o awarii zgłosił w 30 dni.
 
 ## Katalog { #the-catalog }
 

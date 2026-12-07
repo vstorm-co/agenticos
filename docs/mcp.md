@@ -923,6 +923,15 @@ check failed. `GET /mcp-connections?include_archived=true` lists archived accoun
 beside the rest; the MCP servers page's **Archived** state filter lists them to
 restore or delete.
 
+Housekeeping suggests archiving an organization server no agent has called for
+a while, and deleting one archived a long time; see
+[Housekeeping](governance.md#housekeeping). For members with `mcp:manage` the
+state filter's **To review** lists those servers. The page keeps the state
+filter in its address, as `?show=review` or `?show=archived`. In the server's
+connections dialog, an organization account says when an agent last called it,
+how often the health check reaches it and how many outage alerts it raised in
+30 days.
+
 ## The catalog
 
 A picker that starts empty and asks for a URL is a picker nobody uses, so the common

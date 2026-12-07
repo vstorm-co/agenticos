@@ -2528,12 +2528,14 @@ Two pattern types have fixed parameters and are only switched on or off:
 
 These suggestions are raised today:
 
-- **Delete** an archived routine, watch, workflow, agent, knowledge base or
-  skill once it has been archived longer than the last threshold. An agent is
-  suggested only when it was never used; an agent with a history stays
-  archived. The default knowledge base cannot be deleted and is never
-  suggested, nor is a skill a live agent still binds, since deleting it would
-  change that agent.
+- **Delete** an archived routine, watch, workflow, agent, knowledge base,
+  skill or organization MCP server once it has been archived longer than the
+  last threshold. An agent is suggested only when it was never used; an agent
+  with a history stays archived. The default knowledge base cannot be deleted
+  and is never suggested, nor is a skill a live agent still binds, since
+  deleting it would change that agent. The same holds for an MCP server a live
+  agent binds or tests against, or that an active routine, an active watch or a
+  published workflow uses.
 - **Delete** an agent draft that was never published and never used, once it
   is older than the agent threshold. Only whoever created the draft is offered
   **Delete**; anybody else who may edit it is offered **Archive**.
@@ -2582,6 +2584,17 @@ These suggestions are raised today:
   last 30 days and that no agent reads, in a served version or its draft. It
   follows the skill threshold's switch and keeps its own fixed 30 days. A fork
   waits while its skill is suggested, and is never suggested for deletion.
+- **Archive** an organization MCP server no agent has called for the MCP
+  connection threshold. Only a tool call in a run that counts for an agent
+  counts. A server bound to an agent that ran within the threshold, including
+  an agent whose environment uses it as a test system, is never suggested, and
+  neither is one an active routine, an active watch or a published workflow's
+  **MCP call** step uses: those uses make no tool call. While an agent that binds
+  the server is itself suggested, the server waits behind it. There is no
+  amount; the suggestion says how often the health check reaches the server
+  and how many outage alerts it raised in 30 days, which archiving stops. A
+  member's own connections and the mailbox accounts routines and watches read
+  are not suggested.
 - **Sync less often** when a source ran at least 10 scheduled syncs in 30 days
   and at least 90 % of them finished without an error and without ingesting,
   updating, removing or failing a file. The proposal is the schedule the sync
@@ -2594,7 +2607,10 @@ The other thresholds are kept for the suggestions that read them. See
 appears on the Routines page. On the **Knowledge** page, **To review** lists the
 bases with a suggestion, and each base's page shows its usage and the suggested
 action. On the **Skills** page, **To review** lists the skills and forks with a
-suggestion, and a skill's page says when a run last loaded it.
+suggestion, and a skill's page says when a run last loaded it. On the **MCP
+servers** page, **To review** lists the organization's servers with a
+suggestion, and a server's connections dialog says when an agent last called
+it.
 
 A routine's results count as read when somebody opens a conversation that
 holds them. Each nightly pass records the day of the latest read, at most one
@@ -2618,7 +2634,9 @@ owner for a watch, and for a routine its creator with `agents:run` or anybody
 with `agents:edit` on its agent. For a knowledge base it is whoever may write to
 it: `collections:edit` or an edit grant for an organization base, and the owner
 for a personal one. For a skill or one of its forks it is whoever may edit the
-skill: `skills:edit` or an edit grant.
+skill: `skills:edit` or an edit grant. For an organization MCP server it is
+whoever holds `mcp:manage` and may manage that server, as the MCP servers page
+allows.
 
 Estimated amounts are shown only to members with `runs:view` or
 `budgets:manage`; others see the suggestion without them.
@@ -2645,8 +2663,8 @@ the types that changed. The routes are under `/api/v1/housekeeping`.
 ### On the dashboard { #housekeeping-dashboard }
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
-every member, counts the agent, workflow, routine, watch, knowledge base, skill
-and fork suggestions you may see, by type, with the monthly amount they would
+every member, counts the agent, workflow, routine, watch, knowledge base, skill,
+fork and MCP server suggestions you may see, by type, with the monthly amount they would
 save when amounts are shown to you. It lists the three worth acting on first:
 one per resource, the largest saving first and the oldest where amounts are
 hidden or equal.

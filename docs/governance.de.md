@@ -1,5 +1,5 @@
 ---
-source_sha: "0e9300577b6b"
+source_sha: "c6b8c9246b37"
 ---
 
 # Governance { #governance }
@@ -2827,12 +2827,15 @@ Zwei Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten
 Heute entstehen diese Vorschläge:
 
 - **Löschen** einer archivierten Routine, Beobachtung, eines Workflows, Agents,
-  einer Wissensdatenbank oder eines Skills, sobald sie länger als die letzte
-  Schwelle archiviert sind. Ein Agent wird nur vorgeschlagen, wenn er nie
-  genutzt wurde; ein Agent mit Verlauf bleibt archiviert. Die
-  Standard-Wissensdatenbank lässt sich nicht löschen und wird nie vorgeschlagen,
-  ebenso wenig ein Skill, den ein aktiver Agent noch bindet, da das Löschen
-  diesen Agent verändern würde.
+  einer Wissensdatenbank, eines Skills oder eines MCP-Servers der Organisation,
+  sobald sie länger als die letzte Schwelle archiviert sind. Ein Agent wird nur
+  vorgeschlagen, wenn er nie genutzt wurde; ein Agent mit Verlauf bleibt
+  archiviert. Die Standard-Wissensdatenbank lässt sich nicht löschen und wird
+  nie vorgeschlagen, ebenso wenig ein Skill, den ein aktiver Agent noch bindet,
+  da das Löschen diesen Agent verändern würde. Dasselbe gilt für einen
+  MCP-Server, den ein aktiver Agent bindet oder gegen den er testet, oder den
+  eine aktive Routine, eine aktive Beobachtung oder ein veröffentlichter
+  Workflow nutzt.
 - **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
   wurde, sobald er älter als die Schwelle für Agents ist. **Löschen** bekommt
   nur, wer den Entwurf angelegt hat; jeder andere, der ihn bearbeiten darf,
@@ -2892,6 +2895,19 @@ Heute entstehen diese Vorschläge:
   einer bedienten Version noch in seinem Entwurf. Er folgt dem Schalter der
   Skill-Schwelle und behält seine eigenen festen 30 Tage. Ein Fork wartet,
   solange sein Skill vorgeschlagen ist, und wird nie zum Löschen vorgeschlagen.
+- **Archivieren** eines MCP-Servers der Organisation, dessen Tools kein Agent
+  während der Schwelle für MCP-Verbindungen aufgerufen hat. Nur ein Tool-Aufruf
+  in einem Run, der für einen Agent zählt, zählt. Ein Server, der an einen
+  Agent gebunden ist, der innerhalb der Schwelle lief, auch an einen Agent,
+  dessen Umgebung ihn als Testsystem nutzt, wird nie vorgeschlagen, ebenso wenig
+  einer, den eine aktive Routine, eine aktive Beobachtung oder der Schritt
+  **MCP call** eines veröffentlichten Workflows nutzt: Diese Nutzungen rufen
+  keine Tools auf. Solange ein Agent, der den Server bindet, selbst
+  vorgeschlagen ist, wartet der Server hinter ihm. Einen Betrag gibt es nicht;
+  der Vorschlag sagt, wie oft die Prüfung den Server erreicht und wie viele
+  Ausfallalarme er in 30 Tagen auslöste, was das Archivieren beendet. Eigene
+  Verbindungen von Mitgliedern und die Postfachkonten, die Routinen und
+  Beobachtungen lesen, werden nicht vorgeschlagen.
 - **Seltener synchronisieren**, wenn eine Quelle in 30 Tagen mindestens 10
   geplante Syncs lief und mindestens 90 % davon ohne Fehler endeten, ohne eine
   Datei aufzunehmen, zu aktualisieren, zu entfernen oder daran zu scheitern.
@@ -2907,7 +2923,10 @@ ein Vorschlag auf der Seite Routinen erscheint, beschreibt
 zeigt **Zu prüfen** die Datenbanken mit einem Vorschlag, und die Seite jeder
 Datenbank zeigt ihre Nutzung und die vorgeschlagene Aktion. Auf der Seite
 **Skills** zeigt **Zu prüfen** die Skills und Forks mit einem Vorschlag, und die
-Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat.
+Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat. Auf der Seite
+**MCP-Server** zeigt **Zu prüfen** die Server der Organisation mit einem
+Vorschlag, und der Verbindungsdialog eines Servers sagt, wann ein Agent ihn
+zuletzt aufgerufen hat.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
 öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
@@ -2936,7 +2955,9 @@ und für eine Routine ihr Ersteller mit `agents:run` oder jeder mit
 schreiben darf: `collections:edit` oder eine Bearbeitungsfreigabe für eine
 Datenbank der Organisation, und der Eigentümer für eine persönliche. Für einen
 Skill oder einen seiner Forks ist es, wer den Skill bearbeiten darf:
-`skills:edit` oder eine Bearbeitungsfreigabe.
+`skills:edit` oder eine Bearbeitungsfreigabe. Für einen MCP-Server der
+Organisation ist es, wer `mcp:manage` hat und diesen Server verwalten darf, wie
+es die Seite MCP-Server erlaubt.
 
 Geschätzte Beträge sehen nur Mitglieder mit `runs:view` oder
 `budgets:manage`; die anderen sehen den Vorschlag ohne sie.
@@ -2966,7 +2987,7 @@ der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
 Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
-Beobachtungen, Wissensdatenbanken, Skills und Forks, die Sie sehen dürfen, nach Art, mit dem
+Beobachtungen, Wissensdatenbanken, Skills, Forks und MCP-Servern, die Sie sehen dürfen, nach Art, mit dem
 monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
 Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
 Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
