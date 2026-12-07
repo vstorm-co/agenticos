@@ -892,6 +892,25 @@ _GIKY_UNCERTAIN = range(500, 600)
 a 503 leaves the submission uncertain, and any other 5xx, a gateway's included,
 says no more."""
 
+
+def _giky_cancelled(response: httpx.Response, task_id: str) -> bool:
+    """Whether a cancel's answer is Giky's receipt for this task.
+
+    Anything else - an intermediary's 200, a receipt for another task, one that
+    cannot be read - leaves the task possibly running, and so booked.
+    """
+    try:
+        receipt = response.json()
+    except ValueError, RecursionError:
+        return False
+    return (
+        isinstance(receipt, dict)
+        and receipt.get("id") == task_id
+        and receipt.get("status") == "failed"
+        and receipt.get("error_code") == "cancelled_before_submit"
+    )
+
+
 _BILLED = re.compile(r"[0-9]+\.[0-9]{6}")
 
 
@@ -964,9 +983,10 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
     task_url = f"{call.base_url}/tasks/{task_id}"
 
     async def cancel() -> None:
-        # Only a task not yet claimed can be cancelled, and a 200 says it was,
-        # with no financial operation; any other is refused with a 409. Either
-        # way the timeout is what the caller hears about.
+        # Only a task not yet claimed can be cancelled, and a 200 carrying the
+        # task's own cancel receipt says it was, with no financial operation;
+        # any other is refused with a 409. Either way the timeout is what the
+        # caller hears about.
         try:
             response = await client.post(
                 f"{task_url}/cancel", headers=headers, json={}, timeout=CANCEL_SECONDS
@@ -974,7 +994,7 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
         except httpx.HTTPError, httpx.InvalidURL, UnicodeError:
             logger.info("Cancelling video task at %s failed", call.provider, exc_info=True)
         else:
-            if response.status_code == 200:
+            if response.status_code == 200 and _giky_cancelled(response, task_id):
                 call.reached("withdrawn")
 
     task = await _poll(

@@ -878,6 +878,37 @@ class TestGiky:
         assert caught.value.failure is VideoFailure.TIMED_OUT
         assert stages == ["submitted", "withdrawn"]
 
+    @pytest.mark.parametrize(
+        "receipt",
+        [
+            b"{}",
+            b'{"id": "another", "status": "failed", "error_code": "cancelled_before_submit"}',
+            b'{"id": "%s", "status": "queued", "error_code": "cancelled_before_submit"}',
+            b'{"id": "%s", "status": "failed", "error_code": "provider_error"}',
+            b'[{"id": "%s"}]',
+            b"<html>ok</html>",
+            DEEP.encode(),
+        ],
+        ids=["empty", "another task", "not failed", "other code", "list", "not json", "too deep"],
+    )
+    async def test_a_200_that_is_not_the_tasks_cancel_receipt_withdraws_nothing(self, receipt):
+        """An intermediary's 200, or a receipt that is not this task's, leaves
+        the task possibly running - and so booked at its estimate."""
+        body = receipt.replace(b"%s", self.ID.encode())
+        routes = {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): _json(self._task("queued")),
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): lambda _r: httpx.Response(
+                200, content=body, headers={"content-type": "application/json"}
+            ),
+        }
+        stages: list[str] = []
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, timeout_seconds=1.0, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert stages == ["submitted"]
+
     async def test_a_task_accepted_after_the_deadline_is_withdrawn_before_any_read(self):
         """A status read first would give Giky time to claim a task the cancel
         could still withdraw for free."""
