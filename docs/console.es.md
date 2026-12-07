@@ -1,5 +1,5 @@
 ---
-source_sha: "bb35e1861eb7"
+source_sha: "828eb10a1dfe"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -727,7 +727,9 @@ research** -, sus skills y después sus bases de conocimiento y archivos de
 contexto. Lo elegido se queda en tu texto como `@Nombre`, marcado con su logo, y
 al agent se le indica que lo use - las herramientas de un servidor o de una
 capability, la búsqueda de una base de conocimiento, un skill - sin pegar su
-contenido. Nombrar un agent le pasa el trabajo; nunca cambia quién responde.
+contenido. Nombrar un agent al que delega le
+pasa el trabajo y no cambia quién responde; un agent de **Bring into this chat** sí
+lo cambia - consulta [Varios agents en un chat](#several-agents).
 Borra el `@Nombre` y lo elegido desaparece. Un enlace pegado muestra el icono de
 su sitio encima del cuadro y en el mensaje enviado. Una mención nunca amplía lo
 que el agent puede alcanzar: el servidor comprueba cada una de nuevo como tú,
@@ -1152,6 +1154,18 @@ Es delegación explícita, separada de memoria, observaciones y rutinas. Los mod
 ### Referirse a otra conversación { #conversation-references }
 
 Un agente con **Conversaciones anteriores** ofrece las treinta conversaciones accesibles más recientes en el menú `@`. Elige una y plantea una pregunta concreta. La mención identifica el tema, sin copiar su transcripción ni cambiar al agente que responde. El agente lee el fragmento pertinente mediante la herramienta existente, con las mismas comprobaciones de acceso y audiencia. Siguen aplicándose las restricciones de los chats grupales. Para un tema anterior, pega su enlace o identificador y pide al agente que lo lea.
+
+### Varios agents en un chat { #several-agents }
+
+Cualquier chat de la consola puede tener más de un agent. Escribe `@` y elige un agent en **Bring into this chat**: ese agent responde a tu mensaje y desde entonces participa en el chat. Vuelve a nombrarlo, o a otro agent que participe, para elegir quién responde después. Cuando un mensaje nombra a varios, responde el primero y los demás le siguen en el orden en que los nombraste.
+
+Cada agent responde como sí mismo, con sus propias instrucciones, modelo, herramientas, conocimiento y memoria. Lee todo el hilo: tus mensajes y las respuestas de los otros agents, cada una marcada con el agent que la dio. No ve sus llamadas a herramientas ni usa sus herramientas.
+
+Un agent que ve que una petición, o parte de ella, corresponde a otro agent del chat puede pasarle el turno. El paso es una llamada a herramienta, `pass_turn`, que aparece en la transcripción como un traspaso con la nota que dejó el agent, y la respuesta del siguiente agent aparece como un mensaje propio. Tras uno de tus mensajes siguen como máximo tres turnos más, contando los otros agents que nombraste y cada traspaso. Una respuesta que se detiene por una aprobación o una pregunta termina la cadena.
+
+Traer un agent requiere permiso para ejecutarlo. Los agents del sistema no se pueden traer, y una ejecución de prueba en el Builder solo tiene el borrador que estás probando. Cada respuesta es una ejecución de su propio agent, medida y presupuestada a ese agent. Slack, Telegram y los demás canales mantienen un agent por conversación.
+
+La organización limita cuántos agents pueden participar en un chat: **Agents in one chat** en la página **Members** de la organización, para quien tenga `org:settings`, de 1 a 20, 6 por defecto. Un agent cuenta desde que ha respondido en el chat. Cuando un chat está en el límite, nombrar un agent nuevo se rechaza con la sugerencia de empezar otro chat.
 
 ### Mencionar a alguien del equipo { #mention-people }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "bb35e1861eb7"
+source_sha: "828eb10a1dfe"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -734,8 +734,9 @@ er Arbeit übergibt (wenn die Delegations-Capability an ist), seine Capabilities
 Kontextdateien. Die Auswahl bleibt als `@Name` in Ihrem Text, mit ihrem Logo
 markiert, und der Agent wird angewiesen, sie zu nutzen - die Werkzeuge eines
 Servers oder einer Capability, die Suche einer Wissensbasis, einen Skill -, ohne
-dass ihr Inhalt eingefügt wird. Einen Agent zu nennen übergibt ihm die Arbeit; wer
-antwortet, ändert es nie. Löschen Sie `@Name`, und die Auswahl ist weg. Ein
+dass ihr Inhalt eingefügt wird. Einen Agent zu nennen, an den er
+delegiert, übergibt ihm die Arbeit und ändert nicht, wer antwortet; ein Agent unter
+**In diesen Chat holen** tut es - siehe [Mehrere Agents in einem Chat](#several-agents). Löschen Sie `@Name`, und die Auswahl ist weg. Ein
 eingefügter Link zeigt das Symbol seiner Website über dem Feld und in der
 gesendeten Nachricht. Eine Erwähnung erweitert nie, was der Agent erreicht: Der
 Server prüft jede erneut als Sie, gegen das, was der Agent bereits hat. Im
@@ -1181,6 +1182,18 @@ Das ist ausdrückliche Delegation, getrennt von Gedächtnis, Überwachungen und 
 ### Auf ein anderes Gespräch verweisen { #conversation-references }
 
 Ein Agent mit **Frühere Gespräche** bietet im `@`-Menü die dreißig jüngsten zugänglichen Gespräche an. Wähle eines und stelle eine konkrete Frage dazu. Die Erwähnung benennt das Thema, kopiert aber kein Protokoll und wechselt den antwortenden Agenten nicht. Der Agent liest passende Ausschnitte mit dem bestehenden Gesprächswerkzeug und dessen Zugriffs- und Empfängerprüfung. Einschränkungen für Gruppenchats bleiben bestehen. Für ältere Themen füge Link oder ID ein und bitte den Agenten, sie zu lesen.
+
+### Mehrere Agents in einem Chat { #several-agents }
+
+Jeder Chat in der Konsole kann mehr als einen Agent haben. Tippen Sie `@` und wählen Sie einen Agent unter **In diesen Chat holen**: Dieser Agent beantwortet Ihre Nachricht und nimmt von da an am Chat teil. Nennen Sie ihn erneut oder einen anderen teilnehmenden Agent, um zu wählen, wer als Nächstes antwortet. Nennt eine Nachricht mehrere, antwortet der erste, und die anderen folgen in der Reihenfolge, in der Sie sie genannt haben.
+
+Jeder Agent antwortet als er selbst, mit seinen eigenen Anweisungen, seinem Modell, seinen Werkzeugen, seinem Wissen und seinem Gedächtnis. Er liest den ganzen Verlauf: Ihre Nachrichten und die Antworten der anderen Agents, jede mit dem Agent gekennzeichnet, der sie gegeben hat. Ihre Werkzeugaufrufe sieht er nicht, und ihre Werkzeuge nutzt er nicht.
+
+Ein Agent, der erkennt, dass eine Anfrage oder ein Teil davon zu einem anderen Agent im Chat gehört, kann ihm den Zug übergeben. Die Übergabe ist ein Werkzeugaufruf, `pass_turn`, im Transkript als Übergabe mit der Notiz des Agents gezeigt, und die Antwort des nächsten Agents erscheint als eigene Nachricht. Auf eine Ihrer Nachrichten folgen höchstens drei weitere Züge, gezählt werden die anderen genannten Agents und jede Übergabe. Eine Antwort, die für eine Freigabe oder eine Frage anhält, beendet die Kette.
+
+Einen Agent in den Chat zu holen erfordert die Berechtigung, ihn auszuführen. System-Agents können nicht hinzugeholt werden, und ein Testlauf im Builder hat nur den getesteten Entwurf. Jede Antwort ist ein eigener Run ihres Agents und wird diesem Agent gemessen und budgetiert. Slack, Telegram und die anderen Kanäle behalten einen Agent pro Unterhaltung.
+
+Die Organisation begrenzt, wie viele Agents an einem Chat teilnehmen können: **Agenten in einem Chat** auf der Seite **Mitglieder** der Organisation, für jemanden mit `org:settings`, von 1 bis 20, standardmäßig 6. Ein Agent zählt, sobald er im Chat geantwortet hat. Ist ein Chat an der Grenze, wird ein neu genannter Agent abgelehnt, mit dem Vorschlag, einen neuen Chat zu beginnen.
 
 ### Eine Person aus dem Team erwähnen { #mention-people }
 

@@ -684,8 +684,9 @@ delegation capability on), its capabilities - **Sandbox**, **Web research** -
 its skills, then its knowledge bases and context files. The pick stays in your
 text as `@Name`, marked with its logo, and the agent is told to use it - a
 server's tools, a capability's tools, a knowledge base's search, a skill -
-without the thing's content being pasted in. Naming an agent hands it the work;
-it never changes who answers. Delete the `@Name` and the pick is gone. A link you
+without the thing's content being pasted in. Naming an agent it delegates to
+hands it the work and does not change who answers; an agent under **Bring into
+this chat** does - see [Several agents in one chat](#several-agents). Delete the `@Name` and the pick is gone. A link you
 paste shows its site's icon above the box and in the sent message. A mention never
 widens what the agent may reach: the server checks each one again as you, against
 what the agent already has. In the Builder's test panel the menu reads the draft
@@ -1085,6 +1086,18 @@ This is explicit delegation, separate from memory, watches and routines. The exi
 ### Referring to another conversation { #conversation-references }
 
 An agent with **Past conversations** offers your thirty most recent accessible conversations in the `@` menu. Pick one and ask a specific question about it. The mention identifies the topic; it does not copy its transcript or change the answering agent. The agent reads the relevant part through its existing conversation tool, with the same access and audience checks. Group-chat restrictions still apply. For an older topic, paste its link or id and ask the agent to read it.
+
+### Several agents in one chat { #several-agents }
+
+Any console chat can have more than one agent in it. Type `@` and pick an agent under **Bring into this chat**: that agent answers your message, and from then on it takes part in the chat. Name it again, or another agent taking part, to choose who answers next. When one message names several, the first answers and the others follow in the order you named them.
+
+Each agent answers as itself, with its own instructions, model, tools, knowledge and memory. It reads the whole thread: your messages and the other agents' answers, each marked with the agent that gave it. It does not see their tool calls or use their tools.
+
+An agent that sees that a request, or part of it, belongs to another agent in the chat can pass the turn to it. The pass is a tool call, `pass_turn`, shown in the transcript as a hand-over with the note the agent left, and the next agent's answer appears as its own message. At most three more turns follow one of your messages, counting the other agents you named and every hand-over. An answer that stops for an approval or a question ends the chain.
+
+Bringing an agent in needs permission to run it. System agents cannot be brought in, and a test run in the Builder has only the draft you are testing. Each answer is a run of its own agent, metered and budgeted to that agent. Slack, Telegram and the other channels keep one agent per conversation.
+
+The organization caps how many agents can take part in one chat: **Agents in one chat** on the organization's **Members** page, for somebody holding `org:settings`, from 1 to 20, 6 by default. An agent counts once it has answered in the chat. When a chat is at the cap, naming a new agent is refused with a suggestion to start another chat.
 
 ### Mentioning a teammate { #mention-people }
 

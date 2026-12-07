@@ -1,5 +1,5 @@
 ---
-source_sha: "bb35e1861eb7"
+source_sha: "828eb10a1dfe"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -694,8 +694,9 @@ włączonej capability delegowania), jego capabilities - **Sandbox**, **Web
 research** - jego skille, a potem bazy wiedzy i pliki kontekstu. Wybór zostaje w
 twoim tekście jako `@Nazwa`, oznaczony swoim logo, a agent dostaje polecenie, by z
 niego skorzystał - z narzędzi serwera, narzędzi capability, wyszukiwania w bazie
-wiedzy, skilla - bez wklejania samej treści. Wskazanie agenta przekazuje mu pracę;
-nigdy nie zmienia tego, kto odpowiada. Usuń `@Nazwa`, a wybór znika. Wklejony link
+wiedzy, skilla - bez wklejania samej treści. Wskazanie agenta, któremu deleguje,
+przekazuje mu pracę i nie zmienia tego, kto odpowiada; agent z sekcji **Dołącz do
+czatu** zmienia - zobacz [Kilku agentów w jednym czacie](#several-agents). Usuń `@Nazwa`, a wybór znika. Wklejony link
 pokazuje ikonę swojej strony nad polem i w wysłanej wiadomości. Wzmianka nigdy nie
 poszerza tego, do czego agent sięga: serwer sprawdza każdą ponownie jako ty, wobec
 tego, co agent już ma. W panelu testowym Buildera menu czyta testowany szkic. Dopóki rozmowa jest pusta, pole pokazuje po kolei
@@ -1106,6 +1107,18 @@ To jawna delegacja, oddzielona od pamięci, watchów i rutyn. Istniejące tryby 
 ### Odwołanie do innej rozmowy { #conversation-references }
 
 Agent z funkcją **Poprzednie rozmowy** oferuje w menu `@` trzydzieści najnowszych rozmów, do których masz dostęp. Wybierz rozmowę i zadaj konkretne pytanie. Wzmianka wskazuje temat; nie kopiuje transkryptu ani nie zmienia odpowiadającego agenta. Agent czyta odpowiedni fragment przez istniejące narzędzie rozmów, z tymi samymi kontrolami dostępu i odbiorców. Ograniczenia czatów grupowych nadal obowiązują. Przy starszym temacie wklej odnośnik lub identyfikator i poproś agenta o przeczytanie.
+
+### Kilku agentów w jednym czacie { #several-agents }
+
+Każdy czat w konsoli może mieć więcej niż jednego agenta. Wpisz `@` i wybierz agenta w sekcji **Dołącz do czatu**: ten agent odpowiada na twoją wiadomość i od tej chwili bierze udział w czacie. Wskaż go ponownie albo innego uczestniczącego agenta, aby wybrać, kto odpowie następny. Gdy jedna wiadomość wskazuje kilku, pierwszy odpowiada, a pozostali po nim, w kolejności, w jakiej ich wskazałeś.
+
+Każdy agent odpowiada jako on sam, ze swoimi instrukcjami, modelem, narzędziami, wiedzą i pamięcią. Czyta cały wątek: twoje wiadomości i odpowiedzi innych agentów, każdą oznaczoną agentem, który jej udzielił. Nie widzi ich wywołań narzędzi i nie używa ich narzędzi.
+
+Agent, który widzi, że prośba lub jej część należy do innego agenta w czacie, może przekazać mu turę. Przekazanie to wywołanie narzędzia `pass_turn`, pokazane w transkrypcie jako przekazanie z notatką, którą zostawił agent, a odpowiedź następnego agenta pojawia się jako osobna wiadomość. Po jednej twojej wiadomości następują najwyżej trzy kolejne tury, licząc innych wskazanych agentów i każde przekazanie. Odpowiedź, która zatrzymuje się na akceptacji lub pytaniu, kończy łańcuch.
+
+Dodanie agenta wymaga uprawnienia do jego uruchamiania. Agentów systemowych nie można dodać, a przebieg testowy w Builderze ma tylko testowany szkic. Każda odpowiedź to osobny run jej agenta, liczony i budżetowany temu agentowi. Slack, Telegram i inne kanały mają jednego agenta na rozmowę.
+
+Organizacja ogranicza, ilu agentów może brać udział w jednym czacie: **Agenci w jednym czacie** na stronie **Członkowie (Members)** organizacji, dla osoby z `org:settings`, od 1 do 20, domyślnie 6. Agent liczy się, odkąd odpowiedział w czacie. Gdy czat jest na limicie, wskazanie nowego agenta zostaje odrzucone z sugestią, by zacząć nowy czat.
 
 ### Wzmianka o osobie z zespołu { #mention-people }
 
