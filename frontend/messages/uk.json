@@ -3066,7 +3066,11 @@
       "answerPlaceholder": "Ваша відповідь",
       "answerLabel": "Відповісти {name}",
       "send": "Надіслати",
-      "answerSent": "Надіслано. {name} продовжує."
+      "answerSent": "Надіслано. {name} продовжує.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Браузер або екран відкрито",
+      "watchScreen": "Дивитися екран: {name}",
+      "watch": "Дивитися екран"
     }
   },
   "approvalFeedback": {

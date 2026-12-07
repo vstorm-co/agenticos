@@ -3093,7 +3093,11 @@
       "answerPlaceholder": "A sua resposta",
       "answerLabel": "Responder a {name}",
       "send": "Enviar",
-      "answerSent": "Enviado. {name} continua."
+      "answerSent": "Enviado. {name} continua.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "O navegador ou o ecrã está aberto",
+      "watchScreen": "Ver o ecrã de {name}",
+      "watch": "Ver o ecrã"
     }
   },
   "approvalFeedback": {

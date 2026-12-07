@@ -3066,7 +3066,11 @@
       "answerPlaceholder": "Câu trả lời của bạn",
       "answerLabel": "Trả lời {name}",
       "send": "Gửi",
-      "answerSent": "Đã gửi. {name} tiếp tục."
+      "answerSent": "Đã gửi. {name} tiếp tục.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Trình duyệt hoặc màn hình đang mở",
+      "watchScreen": "Xem màn hình của {name}",
+      "watch": "Xem màn hình"
     }
   },
   "common": {

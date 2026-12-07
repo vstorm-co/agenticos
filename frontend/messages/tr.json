@@ -11176,7 +11176,11 @@
       "answerPlaceholder": "Yanıtınız",
       "answerLabel": "{name} adlı ajana yanıt ver",
       "send": "Gönder",
-      "answerSent": "Gönderildi. {name} devam ediyor."
+      "answerSent": "Gönderildi. {name} devam ediyor.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Tarayıcısı veya ekranı açık",
+      "watchScreen": "{name} ekranını izle",
+      "watch": "Ekranı izle"
     }
   },
   "admin": {

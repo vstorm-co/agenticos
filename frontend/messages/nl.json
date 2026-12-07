@@ -3093,7 +3093,11 @@
       "answerPlaceholder": "Je antwoord",
       "answerLabel": "{name} antwoorden",
       "send": "Versturen",
-      "answerSent": "Verstuurd. {name} gaat verder."
+      "answerSent": "Verstuurd. {name} gaat verder.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Browser of scherm staat open",
+      "watchScreen": "Scherm van {name} bekijken",
+      "watch": "Scherm bekijken"
     }
   },
   "approvalFeedback": {

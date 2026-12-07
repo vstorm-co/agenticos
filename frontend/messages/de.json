@@ -3079,7 +3079,11 @@
       "answerPlaceholder": "Ihre Antwort",
       "answerLabel": "{name} antworten",
       "send": "Senden",
-      "answerSent": "Gesendet. {name} macht weiter."
+      "answerSent": "Gesendet. {name} macht weiter.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Sein Browser oder Bildschirm ist offen",
+      "watchScreen": "Bildschirm von {name} ansehen",
+      "watch": "Bildschirm ansehen"
     }
   },
   "approvalFeedback": {

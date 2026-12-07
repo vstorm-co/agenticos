@@ -2042,7 +2042,11 @@
       "answerPlaceholder": "Twoja odpowiedź",
       "answerLabel": "Odpowiedz agentowi {name}",
       "send": "Wyślij",
-      "answerSent": "Wysłano. {name} działa dalej."
+      "answerSent": "Wysłano. {name} działa dalej.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Ma otwartą przeglądarkę lub ekran",
+      "watchScreen": "Podejrzyj ekran: {name}",
+      "watch": "Podejrzyj ekran"
     }
   },
   "errors": {

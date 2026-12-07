@@ -3042,7 +3042,11 @@
       "answerPlaceholder": "Votre réponse",
       "answerLabel": "Répondre à {name}",
       "send": "Envoyer",
-      "answerSent": "Envoyé. {name} continue."
+      "answerSent": "Envoyé. {name} continue.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Son navigateur ou son écran est ouvert",
+      "watchScreen": "Voir l’écran de {name}",
+      "watch": "Voir l’écran"
     }
   },
   "common": {

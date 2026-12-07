@@ -38,10 +38,13 @@ const presenceRunSchema = z.object({
   place: z.enum(["chat", "routine", "channel", "delegation", "api"]),
   place_label: z.string().nullable(),
   conversation_id: z.string().nullable(),
+  project_id: z.string().nullable().default(null),
+  project_name: z.string().nullable().default(null),
   trigger_id: z.string().nullable(),
   for_agent_id: z.string().nullable(),
   approvals: z.array(parkedCallSchema).default([]),
   questions: z.array(parkedQuestionSchema).default([]),
+  live_view: z.string().nullable().default(null),
   headline: z.string().nullable().default(null),
 });
 

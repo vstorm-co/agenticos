@@ -33,10 +33,13 @@ function run(overrides: Partial<PresenceRun> = {}): PresenceRun {
     place: "chat",
     place_label: "Weekly report",
     conversation_id: "c1",
+    project_id: null,
+    project_name: null,
     trigger_id: null,
     for_agent_id: null,
     approvals: [],
     questions: [],
+    live_view: null,
     headline: null,
     ...overrides,
   };
@@ -153,6 +156,38 @@ describe("AgentPresenceSection", () => {
     expect(row("Finance")).toHaveTextContent("Q4 is 6% over");
     expect(row("Ops")).toHaveTextContent("Budget reached");
     expect(row("Writer")).toHaveTextContent("Answer ready");
+  });
+
+  it("offers a run's open screen to watch, from the row and from its runs", async () => {
+    const user = userEvent.setup();
+    listed.mockReturnValue([
+      agent("a1", "Browser", [
+        run({ run_id: "r 1", state: "working", step: "browser_click", live_view: "call/1" }),
+      ]),
+      agent("a2", "Writer", [run({ run_id: "r2" })]),
+    ]);
+    renderSection();
+
+    expect(screen.getByRole("img", { name: "Its browser or screen is open" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Watch Writer's screen" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Watch Browser's screen" }));
+    expect(push).toHaveBeenLastCalledWith("/browse/r%201/call%2F1");
+
+    await user.click(screen.getByRole("button", { name: "What Browser is doing" }));
+    await user.click(await screen.findByRole("button", { name: "Watch the screen" }));
+    expect(push).toHaveBeenCalledTimes(2);
+  });
+
+  it("names the project a run works in", async () => {
+    const user = userEvent.setup();
+    listed.mockReturnValue([
+      agent("a1", "Analyst", [run({ project_id: "p1", project_name: "Q1 launch" })]),
+    ]);
+    renderSection();
+
+    expect(row("Analyst")).toHaveTextContent("Thinking · Q1 launch");
+    await user.click(screen.getByRole("button", { name: "What Analyst is doing" }));
+    expect(await screen.findByText("Q1 launch · Weekly report")).toBeInTheDocument();
   });
 
   it("opens the conversation, the run without one, or a new chat for an idle agent", async () => {

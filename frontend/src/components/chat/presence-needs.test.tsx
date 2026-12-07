@@ -33,10 +33,13 @@ function run(overrides: Partial<PresenceRun>): PresenceRun {
     place: "chat",
     place_label: "Weekly report",
     conversation_id: "c1",
+    project_id: null,
+    project_name: null,
     trigger_id: null,
     for_agent_id: null,
     approvals: [],
     questions: [],
+    live_view: null,
     headline: null,
     ...overrides,
   };

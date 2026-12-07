@@ -3093,7 +3093,11 @@
       "answerPlaceholder": "Your answer",
       "answerLabel": "Answer {name}",
       "send": "Send",
-      "answerSent": "Sent. {name} carries on."
+      "answerSent": "Sent. {name} carries on.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Its browser or screen is open",
+      "watchScreen": "Watch {name}'s screen",
+      "watch": "Watch the screen"
     }
   },
   "approvalFeedback": {

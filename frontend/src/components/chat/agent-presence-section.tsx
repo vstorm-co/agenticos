@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Pin, PinOff, SquarePen } from "lucide-react";
+import { ChevronRight, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PresenceRing } from "@/components/agents/presence-ring";
-import { IconButton, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
+import { Button, IconButton, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
 import type { AvatarMood } from "@/components/ui/avatar-face";
 import { useAgentPresence, useSetAgentPin } from "@/hooks/use-agent-presence";
 import { useActionPhrase } from "@/hooks/use-approval-action";
@@ -84,13 +84,23 @@ function doing(
   }
 }
 
-/** Where one run happens, named for a person. */
+/** Where one run happens, named for a person: in its project, where it has one. */
 function where(run: PresenceRun, t: Translate, nameOf: (id: string) => string | null): string {
+  let place: string;
   if (run.place === "delegation") {
     const name = run.for_agent_id ? nameOf(run.for_agent_id) : null;
-    return name ? t("forAgent", { name }) : t("place.delegation");
+    place = name ? t("forAgent", { name }) : t("place.delegation");
+  } else {
+    place = run.place_label ?? t(`place.${run.place}`);
   }
-  return run.place_label ?? t(`place.${run.place}`);
+  return run.project_name ? t("inProject", { project: run.project_name, place }) : place;
+}
+
+/** The live view of a run's browser or screen, where its person can watch and take over. */
+function liveViewPath(run: PresenceRun): string | null {
+  return run.live_view
+    ? `/browse/${encodeURIComponent(run.run_id)}/${encodeURIComponent(run.live_view)}`
+    : null;
 }
 
 /**
@@ -201,7 +211,14 @@ function AgentRow({
   const elapsed = (run: PresenceRun) =>
     formatElapsed(now - Date.parse(run.step_started_at ?? run.started_at), tSteps);
   const status = top ? doing(top, t, tTools, action) : "";
-  const via = top?.place === "delegation" ? where(top, t, nameOf) : null;
+  const via = top?.place === "delegation" ? where(top, t, nameOf) : (top?.project_name ?? null);
+  const screen = agent.runs.find((run) => run.live_view !== null);
+  const watch = (run: PresenceRun) => {
+    const path = liveViewPath(run);
+    if (path === null) return;
+    setOpen(false);
+    router.push(path);
+  };
 
   return (
     <li
@@ -219,7 +236,11 @@ function AgentRow({
             type="button"
             data-agent-row={agent.agent_id}
             onClick={() => (top ? goTo(top) : onStartWith(agent.agent_id))}
-            className="hover:bg-muted/60 flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 py-1.5 pr-24 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            className={cn(
+              "hover:bg-muted/60 flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+              // Room for the actions that show over the row on hover.
+              screen ? "pr-28" : "pr-24",
+            )}
           >
             <PresenceRing state={agent.state} label={t(`state.${agent.state}`)}>
               <AgentAvatar
@@ -234,7 +255,16 @@ function AgentRow({
               />
             </PresenceRing>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm">{agent.name}</span>
+              <span className="flex items-center gap-1 text-sm">
+                <span className="truncate">{agent.name}</span>
+                {screen && (
+                  <Monitor
+                    className="text-muted-foreground size-3.5 shrink-0"
+                    aria-label={t("screenOpen")}
+                    role="img"
+                  />
+                )}
+              </span>
               {status && (
                 <span
                   className={cn(
@@ -260,6 +290,15 @@ function AgentRow({
               : null}
         </span>
         <span className="absolute top-1/2 right-1 hidden -translate-y-1/2 items-center group-focus-within/agent:flex group-hover/agent:flex">
+          {screen && (
+            <IconButton
+              className="size-7"
+              aria-label={t("watchScreen", { name: agent.name })}
+              onClick={() => watch(screen)}
+            >
+              <Monitor />
+            </IconButton>
+          )}
           <IconButton
             className="size-7"
             aria-label={t("newChatWith", { name: agent.name })}
@@ -319,6 +358,14 @@ function AgentRow({
                       : doing(run, t, tTools, action)}
                   </span>
                 </button>
+                {run.live_view && (
+                  <div className="px-2 pb-2">
+                    <Button size="sm" variant="outline" onClick={() => watch(run)}>
+                      <Monitor />
+                      {t("watch")}
+                    </Button>
+                  </div>
+                )}
                 <PresenceNeeds run={run} agentName={agent.name} onOpen={() => goTo(run)} />
               </li>
             ))}
