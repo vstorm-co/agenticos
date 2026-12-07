@@ -558,13 +558,14 @@ class HousekeepingService:
     ) -> list[HousekeepingFinding]:
         """The findings shown to the caller, in their original order.
 
-        A personal finding goes to its owner and nobody else, whatever their
-        role; the rest to whoever may act on the resource.
+        A finding goes to whoever may act on the resource. A personal one goes
+        only to its owner as well, whatever anyone else's role, and the owner
+        still passes the resource's own rule, so a key or an impersonated
+        session that rule refuses does not see it.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
-            if finding.owner_user_id is None:
-                by_type[finding.resource_type].append(finding.resource_id)
+            by_type[finding.resource_type].append(finding.resource_id)
         allowed: dict[str, set[UUID]] = {
             resource_type: await actionable_ids(self.db, ctx, resource_type, ids)
             for resource_type, ids in by_type.items()
@@ -572,11 +573,8 @@ class HousekeepingService:
         return [
             finding
             for finding in findings
-            if (
-                finding.owner_user_id == ctx.user_id
-                if finding.owner_user_id is not None
-                else finding.resource_id in allowed.get(finding.resource_type, set())
-            )
+            if finding.resource_id in allowed.get(finding.resource_type, set())
+            and finding.owner_user_id in (None, ctx.user_id)
         ]
 
     async def _still_applying(

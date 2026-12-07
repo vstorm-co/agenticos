@@ -8,6 +8,7 @@ personal one only its owner - and that keeps and snoozes hide what they should.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -15,8 +16,9 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core.audit import set_impersonator
 from app.core.exceptions import AlreadyExistsError, NotFoundError
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, try_hold_subject
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_run import RunStatus
@@ -345,6 +347,28 @@ class TestVisibility:
         assert mine.items[0].personal is True
         assert (await service.findings(admin)).total == 0
         assert (await service.summary(admin)).items == []
+
+    async def test_a_personal_finding_follows_the_resources_own_rule_for_its_owner(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        watch = await tenant.watch(member, archived_at=_days_ago(200))
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        finding = (await service.findings(member)).items[0]
+        key = replace(member, api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.AGENTS_VIEW}))
+
+        assert finding.resource_id == watch.id
+        assert (await service.findings(key)).total == 0
+        with pytest.raises(NotFoundError):
+            await service.snooze(key, finding.id, "1w")
+        set_impersonator(uuid.uuid4())
+        try:
+            assert (await service.findings(member)).total == 0
+            with pytest.raises(NotFoundError):
+                await service.snooze(member, finding.id, "1w")
+        finally:
+            set_impersonator(None)
 
     async def test_a_routine_reaches_its_creator_and_the_agents_editors(
         self, db: AsyncSession, tenant: Tenant
