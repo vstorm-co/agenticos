@@ -2522,6 +2522,17 @@ def get_retrieval_service(vector_store: VectorStoreSvc) -> RetrievalService:
 RetrievalSvc = Annotated[RetrievalService, Depends(get_retrieval_service)]
 
 
+from app.services.usage import UsageService
+
+
+def get_usage_service(db: DBSession) -> UsageService:
+    """Create UsageService instance with database session."""
+    return UsageService(db)
+
+
+UsageSvc = Annotated[UsageService, Depends(get_usage_service)]
+
+
 def get_document_processor() -> DocumentProcessor:
     """Create DocumentProcessor instance."""
     return DocumentProcessor(settings=settings.rag)

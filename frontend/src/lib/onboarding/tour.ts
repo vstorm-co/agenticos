@@ -1299,6 +1299,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "knowledge-tabs",
     permission: Perm.collectionsView,
   },
+  // Only while housekeeping has bases to review and the banner was not dismissed.
+  {
+    id: "knowledge-review-banner",
+    page: ROUTES.RAG,
+    target: "knowledge-review-banner",
+    permission: Perm.collectionsView,
+    optional: true,
+  },
   // Grouping by department (#2124): only where the organization has groups.
   {
     id: "knowledge-groups",

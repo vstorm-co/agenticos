@@ -722,6 +722,7 @@ class SyncSourceService:
             organization_id=source.organization_id,
             knowledge_base_id=source.knowledge_base_id,
             triggered_by_user_id=None,
+            scheduled=True,
         )
 
     @staticmethod

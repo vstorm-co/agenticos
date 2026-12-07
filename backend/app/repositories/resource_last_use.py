@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, TextClause, delete, select, text
+from sqlalchemy import ColumnElement, TextClause, delete, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -285,3 +285,46 @@ async def last_uses(
         .where(model.id.in_(list(resource_ids)), _belongs(model, organization_id))
     )
     return [(row[0], row[1], row[2]) for row in result.all()]
+
+
+async def touch(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    resource_type: str,
+    resource_ids: Sequence[UUID],
+    user_id: UUID | None,
+    at: datetime,
+) -> None:
+    """Record a use no source table keeps, in one upsert that only moves forward."""
+    if not resource_ids:
+        return
+    statement = insert(ResourceLastUse).values(
+        [
+            {
+                "organization_id": organization_id,
+                "resource_type": resource_type,
+                "resource_id": resource_id,
+                "last_used_at": at,
+                "last_used_by_user_id": user_id,
+            }
+            for resource_id in sorted(set(resource_ids))
+        ]
+    )
+    await db.execute(
+        statement.on_conflict_do_update(
+            index_elements=[
+                ResourceLastUse.organization_id,
+                ResourceLastUse.resource_type,
+                ResourceLastUse.resource_id,
+            ],
+            set_={
+                "last_used_at": statement.excluded.last_used_at,
+                "last_used_by_user_id": statement.excluded.last_used_by_user_id,
+            },
+            where=or_(
+                ResourceLastUse.last_used_at.is_(None),
+                ResourceLastUse.last_used_at < statement.excluded.last_used_at,
+            ),
+        )
+    )

@@ -3141,10 +3141,12 @@
       "archivedTitle": "Bu bilgi tabanı arşivlendi",
       "archivedDescription": "Salt okunurdur, zamanlanmış eşitlemeleri çalışmaz ve agent’lar onda arama yapmaz. Yeniden kullanmak için geri yükleyin.",
       "noArchivedBases": "Arşivlenmiş bilgi tabanı yok",
+      "noBasesToReview": "İncelenecek bilgi tabanı yok",
       "everyBaseArchived": "Tüm bilgi tabanları arşivlendi",
       "archivedBadge": "Arşivlendi",
       "viewFilterLabel": "Göster",
       "viewFilterAll": "Tümü",
+      "viewFilterReview": "İncelenecekler",
       "viewFilterArchived": "Arşivlenenler"
     },
     "orgs": {
@@ -8586,7 +8588,8 @@
           "agent": "Agent'lar {count}",
           "workflow": "Workflow'lar {count}",
           "routine": "Rutinler {count}",
-          "watch": "İzlemeler {count}"
+          "watch": "İzlemeler {count}",
+          "knowledge_base": "Bilgi tabanları {count}"
         },
         "open": "Aç",
         "unnamed": "Adsız rutin"
@@ -9684,6 +9687,10 @@
       "routines-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, sonuçlarını kimsenin okumadığı, uzun süre duraklatılmış ya da gerekenden sık çalışan rutinleri sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "knowledge-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, kimsenin aramadığı ya da gerekenden sık eşitlenen bilgi tabanlarını sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
       },
       "agent-archive-stops": {
         "title": "Arşivlemenin kapattıkları",
@@ -12539,7 +12546,9 @@
         "api_access_never_used": "Oluşturulduğundan beri hiç kullanılmamış API anahtarı",
         "delete_after_archived": "Silme önerilmeden önce arşivde kalma süresi",
         "routine_cadence": "Okunduğundan daha sık çalışan rutin",
-        "routine_unchanged": "Hep aynı yanıtı veren rutin"
+        "routine_unchanged": "Hep aynı yanıtı veren rutin",
+        "kb_sync_cadence": "Arandığından sık eşitlenen bilgi tabanı",
+        "kb_noop_sync": "Zamanlanmış eşitlemeleri hiçbir şey değiştirmeyen bilgi tabanı"
       }
     }
   },
@@ -20748,7 +20757,10 @@
       "same_answer": "{runs} kez aynı yanıt",
       "archived_long": "{days, plural, other {# gündür}} arşivde",
       "never_published": "Hiç yayımlanmadı",
-      "other": "İncelenecek"
+      "other": "İncelenecek",
+      "not_searched": "{days, plural, other {# gündür}} aranmadı",
+      "synced_more_than_searched": "Arandığından sık eşitleniyor",
+      "syncs_change_nothing": "Eşitlemeler hiçbir şey değiştirmiyor"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -20756,7 +20768,10 @@
       "fires_more_than_read": "30 günde {fires, plural, other {# kez}} çalıştı; sonuçları yaklaşık {readEvery, plural, one {her gün} other {# günde bir}} okunuyor.",
       "same_answer": "Son {runs} çalıştırma aynı yanıtı verdi.",
       "archived_long": "{days, plural, other {# gündür}} arşivde.",
-      "never_published": "Oluşturuldu ve hiç yayımlanmadı."
+      "never_published": "Oluşturuldu ve hiç yayımlanmadı.",
+      "not_searched": "{days, plural, other {# gündür}} kimse içinde arama yapmadı; zamanlanmış eşitlemeleri ise çalışmaya devam ediyor.",
+      "synced_more_than_searched": "30 günde {syncs, plural, other {# kez}} eşitlendi ve {searchDays, plural, other {# gün}} arandı. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler.",
+      "syncs_change_nothing": "30 gündeki {syncs, plural, other {# eşitlemenin}} {unchanged} tanesi hiçbir şey değiştirmedi. {proposed, select, hourly {Saatte bir} sixHours {Altı saatte bir} daily {Günde bir} weekly {Haftada bir} other {Daha seyrek}} eşitlemek yaklaşık {avoided, plural, other {# eşitlemeyi}} önler."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -20772,7 +20787,10 @@
       "keep": "Sakla…",
       "remindLater": "Daha sonra hatırlat",
       "remindWeek": "Bir hafta sonra",
-      "remindMonth": "Bir ay sonra"
+      "remindMonth": "Bir ay sonra",
+      "pauseSync": "Zamanlanmış eşitlemeleri duraklat",
+      "changeSchedule": "Zamanlamayı değiştir",
+      "openToReview": "İncelemek için aç"
     },
     "keep": {
       "title": "Sakla",
@@ -20800,6 +20818,14 @@
       "watchDescription": "İzleme kalıcı olarak durur ve silinir. Şimdiye kadar bulduğu bulgularda kalır. Onaylamak için adını yazın.",
       "confirm": "Sil"
     },
+    "kb": {
+      "scheduleTitle": "{source} kaynağının eşitleme sıklığı değiştirilsin mi?",
+      "scheduleDescription": "Kaynak şu an {current, select, hourly {saatte bir} sixHours {altı saatte bir} daily {günde bir} weekly {haftada bir} other {kendi zamanlamasıyla}} eşitleniyor; bundan sonra {proposed, select, hourly {saatte bir} sixHours {altı saatte bir} daily {günde bir} weekly {haftada bir} other {daha seyrek}} eşitlenecek. Bilgi tabanında zaten olanlar değişmez.",
+      "scheduleConfirm": "Zamanlamayı değiştir",
+      "pauseTitle": "{name} için zamanlanmış eşitlemeler duraklatılsın mı?",
+      "pauseDescription": "{count, plural, other {Zamanlanmış # kaynak}} artık eşitlenmeyecek. Bilgi tabanında zaten olanlar aranabilir kalır; bir kaynağı istediğiniz zaman sürdürebilir ya da elle eşitleyebilirsiniz.",
+      "pauseConfirm": "Eşitlemeleri duraklat"
+    },
     "usage": {
       "title": "Kullanım",
       "you": "siz",
@@ -20812,10 +20838,18 @@
       "kept": "{until} tarihine kadar saklanıyor",
       "keptForever": "Biri durdurana kadar saklanıyor",
       "revoke": "Saklamayı bırak",
-      "revoked": "Artık saklanmıyor"
+      "revoked": "Artık saklanmıyor",
+      "neverSearched": "{since} tarihinden beri kimse arama yapmadı",
+      "lastSearched": "En son {when} arandı",
+      "lastSearchedBy": "En son {when} {name} tarafından arandı",
+      "syncs": "30 günde {count, plural, other {# eşitleme}}",
+      "searchDays": "60 günün {count, plural, other {# gününde}} arandı",
+      "noAgents": "Hiçbir agent kullanmıyor",
+      "agents": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent tarafından kullanılıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # agent}} tarafından kullanılıyor}}"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
+      "basesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# bilgi tabanı}}",
       "amount": "ayda yaklaşık {amount}",
       "review": "İncele",
       "dismiss": "Kapat",

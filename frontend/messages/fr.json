@@ -3960,7 +3960,8 @@
           "agent": "Agents {count}",
           "workflow": "Workflows {count}",
           "routine": "Routines {count}",
-          "watch": "Surveillances {count}"
+          "watch": "Surveillances {count}",
+          "knowledge_base": "Bases de connaissances {count}"
         },
         "open": "Ouvrir",
         "unnamed": "Routine sans nom"
@@ -6702,6 +6703,10 @@
         "title": "À regarder",
         "body": "Le rangement compte les routines dont personne ne lit les résultats, qui restent en pause ou qui s’exécutent plus souvent que nécessaire. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
       },
+      "knowledge-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les bases de connaissances que personne ne consulte ou qui se synchronisent plus souvent que nécessaire. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
+      },
       "agent-archive-stops": {
         "title": "Ce que l’archivage a désactivé",
         "body": "Après une restauration, les routines, veilles, suites, canaux et embeds arrêtés par l’archivage sont listés ici. Réactivez ce qui sert encore."
@@ -8162,10 +8167,12 @@
       "archivedTitle": "Cette base de connaissances est archivée",
       "archivedDescription": "Elle est en lecture seule, ses synchronisations planifiées ne s’exécutent pas et les agents ne la consultent pas. Restaurez-la pour l’utiliser à nouveau.",
       "noArchivedBases": "Aucune base de connaissances archivée",
+      "noBasesToReview": "Aucune base de connaissances à examiner",
       "everyBaseArchived": "Toutes les bases de connaissances sont archivées",
       "archivedBadge": "Archivée",
       "viewFilterLabel": "Afficher",
       "viewFilterAll": "Toutes",
+      "viewFilterReview": "À examiner",
       "viewFilterArchived": "Archivées"
     },
     "mcp-servers": {
@@ -10533,7 +10540,9 @@
         "api_access_never_used": "Clé API jamais utilisée depuis sa création",
         "delete_after_archived": "Archivé, avant de suggérer la suppression",
         "routine_cadence": "Routine qui s’exécute plus souvent qu’on ne la lit",
-        "routine_unchanged": "Routine qui donne toujours la même réponse"
+        "routine_unchanged": "Routine qui donne toujours la même réponse",
+        "kb_sync_cadence": "Base de connaissances synchronisée plus souvent que consultée",
+        "kb_noop_sync": "Base de connaissances dont les synchronisations planifiées ne changent rien"
       }
     }
   },
@@ -22830,7 +22839,10 @@
       "same_answer": "Même réponse {runs} fois",
       "archived_long": "Archivée depuis {days, plural, one {# jour} other {# jours}}",
       "never_published": "Jamais publié",
-      "other": "À examiner"
+      "other": "À examiner",
+      "not_searched": "Non consultée depuis {days, plural, one {# jour} other {# jours}}",
+      "synced_more_than_searched": "Synchronisée plus souvent que consultée",
+      "syncs_change_nothing": "Les synchronisations ne changent rien"
     },
     "details": {
       "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
@@ -22838,7 +22850,10 @@
       "fires_more_than_read": "Exécutée {fires, plural, one {# fois} other {# fois}} en 30 jours ; ses résultats sont lus environ {readEvery, plural, one {chaque jour} other {tous les # jours}}.",
       "same_answer": "Les {runs} dernières exécutions ont donné la même réponse.",
       "archived_long": "Archivée depuis {days, plural, one {# jour} other {# jours}}.",
-      "never_published": "Créé et jamais publié."
+      "never_published": "Créé et jamais publié.",
+      "not_searched": "Personne ne l’a consultée depuis {days, plural, one {# jour} other {# jours}}, et ses synchronisations planifiées continuent.",
+      "synced_more_than_searched": "Synchronisée {syncs, plural, one {# fois} other {# fois}} en 30 jours et consultée {searchDays, plural, one {# jour} other {# jours}}. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}.",
+      "syncs_change_nothing": "Sur {syncs, plural, one {# synchronisation} other {# synchronisations}} en 30 jours, {unchanged} n’ont rien changé. Synchroniser {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}} évite environ {avoided, plural, one {# synchronisation} other {# synchronisations}}."
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -22854,7 +22869,10 @@
       "keep": "Conserver…",
       "remindLater": "Me le rappeler plus tard",
       "remindWeek": "Dans une semaine",
-      "remindMonth": "Dans un mois"
+      "remindMonth": "Dans un mois",
+      "pauseSync": "Mettre en pause les synchronisations planifiées",
+      "changeSchedule": "Changer la planification",
+      "openToReview": "Ouvrir pour examiner"
     },
     "keep": {
       "title": "Conserver",
@@ -22882,6 +22900,14 @@
       "watchDescription": "La veille s’arrête définitivement et est supprimée. Ce qu’elle a déjà trouvé reste dans les constats. Saisissez son nom pour confirmer.",
       "confirm": "Supprimer"
     },
+    "kb": {
+      "scheduleTitle": "Changer la fréquence de synchronisation de {source} ?",
+      "scheduleDescription": "La source se synchronise {current, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {selon son propre calendrier}} et se synchronisera {proposed, select, hourly {toutes les heures} sixHours {toutes les six heures} daily {chaque jour} weekly {chaque semaine} other {moins souvent}}. Ce que contient déjà la base de connaissances ne change pas.",
+      "scheduleConfirm": "Changer la planification",
+      "pauseTitle": "Mettre en pause les synchronisations planifiées de {name} ?",
+      "pauseDescription": "{count, plural, one {Sa source planifiée cesse de se synchroniser} other {Ses # sources planifiées cessent de se synchroniser}}. Ce que contient déjà la base de connaissances reste consultable, et une source peut être reprise ou synchronisée à la main à tout moment.",
+      "pauseConfirm": "Mettre en pause"
+    },
     "usage": {
       "title": "Utilisation",
       "you": "vous",
@@ -22894,10 +22920,18 @@
       "kept": "Conservé jusqu’au {until}",
       "keptForever": "Conservé jusqu’à ce que quelqu’un l’arrête",
       "revoke": "Ne plus conserver",
-      "revoked": "N’est plus conservé"
+      "revoked": "N’est plus conservé",
+      "neverSearched": "Personne ne l’a consultée depuis le {since}",
+      "lastSearched": "Consultée pour la dernière fois {when}",
+      "lastSearchedBy": "Consultée pour la dernière fois {when} par {name}",
+      "syncs": "{count, plural, one {# synchronisation} other {# synchronisations}} en 30 jours",
+      "searchDays": "consultée {count, plural, one {# jour} other {# jours}} sur 60",
+      "noAgents": "Aucun agent ne l’utilise",
+      "agents": "{named, plural, =0 {{hidden, plural, one {Utilisée par # agent que vous ne voyez pas} other {Utilisée par # agents que vous ne voyez pas}}} other {Utilisée par {names}{hidden, plural, =0 {} one { et # agent que vous ne voyez pas} other { et # agents que vous ne voyez pas}}}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
+      "basesToReview": "{count, plural, one {# base de connaissances} other {# bases de connaissances}} à examiner depuis le {since}",
       "amount": "environ {amount} par mois",
       "review": "Examiner",
       "dismiss": "Fermer",

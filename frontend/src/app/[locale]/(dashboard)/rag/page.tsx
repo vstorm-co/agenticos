@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArchiveRestore, ArrowUpRight, Database, Plus, Sparkles, Search, Plug } from "lucide-react";
 
 import { CreateKBDialog, KnowledgeIntegrations } from "@/components/kb";
+import { FindingActions, FindingBadge, HousekeepingBanner } from "@/components/housekeeping";
 import { SearchTab } from "@/components/rag/search-tab";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState } from "@/components/states";
@@ -40,9 +41,14 @@ import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 import { notArchived } from "@/lib/knowledge-bases";
 import { useKBArchive, useKBCanRestore } from "@/hooks/use-kb-archive";
+import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { useHousekeepingFindings, useRowFindings } from "@/hooks/use-housekeeping-findings";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 
 type RagTab = "bases" | "search" | "integrations";
-type View = "all" | "archived";
+type View = "all" | "archived" | "review";
+
+const KB_TYPES = ["knowledge_base"] as const;
 
 export default function RAGPage() {
   const t = useTranslations("pages.kb");
@@ -70,9 +76,25 @@ export default function RAGPage() {
   // Archived bases are a filter of their own: nothing searches them, nothing
   // can be added to them, and they do not count as stored here.
   const [viewParam, setViewParam] = useUrlState("view");
-  const view: View = viewParam === "archived" ? "archived" : "all";
+  const [showParam, setShowParam] = useUrlState("show");
+  const view: View =
+    showParam === "review" ? "review" : viewParam === "archived" ? "archived" : "all";
+  const setView = (next: View) => {
+    setShowParam(next === "review" ? next : null);
+    setViewParam(next === "archived" ? next : null);
+  };
+  const suggestions = useHousekeepingFindings(KB_TYPES);
+  const findingFor = useRowFindings(KB_TYPES);
+  const findingOf = (kb: KnowledgeBase) =>
+    findingFor("knowledge_base", { id: kb.id, is_active: true, archived_at: kb.archived_at });
+  const reviewing = view === "review";
   const live = kbs.filter(notArchived);
-  const listed = view === "archived" ? kbs.filter((kb) => !notArchived(kb)) : live;
+  const listed =
+    view === "archived"
+      ? kbs.filter((kb) => !notArchived(kb))
+      : reviewing
+        ? kbs.filter((kb) => findingOf(kb) !== undefined)
+        : live;
 
   // Default KB first, then newest first.
   const byDefaultThenNewest = (a: KnowledgeBase, b: KnowledgeBase) => {
@@ -94,7 +116,8 @@ export default function RAGPage() {
       ? sorted
       : sorted.filter((kb) => groupName !== undefined && kb.shared_groups?.includes(groupName));
 
-  const loading = isLoading && kbs.length === 0;
+  const loading = (isLoading && kbs.length === 0) || (reviewing && suggestions.isLoading);
+  const failed = listError || (reviewing && suggestions.error !== null);
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
@@ -166,7 +189,12 @@ export default function RAGPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="bases" className="flex-1 flex-col data-[state=active]:flex">
+        <TabsContent value="bases" className="flex-1 flex-col gap-4 data-[state=active]:flex">
+          <HousekeepingBanner
+            list="knowledge"
+            resourceTypes={KB_TYPES}
+            onReview={() => setView("review")}
+          />
           <ListCard
             layout="grid"
             fill
@@ -176,10 +204,7 @@ export default function RAGPage() {
             controls={
               !listError && kbs.length > 0 ? (
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <Select
-                    value={view}
-                    onValueChange={(next) => setViewParam(next === "archived" ? next : null)}
-                  >
+                  <Select value={view} onValueChange={(next) => setView(next as View)}>
                     <SelectTrigger
                       size="sm"
                       className="w-32"
@@ -190,6 +215,7 @@ export default function RAGPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
+                      <SelectItem value="review">{t("viewFilterReview")}</SelectItem>
                       <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
                     </SelectContent>
                   </Select>
@@ -225,20 +251,29 @@ export default function RAGPage() {
                   </ResourceCard>
                 ))}
               </div>
-            ) : listError ? (
+            ) : failed ? (
               // Not the empty state: "you have no bases" and "the request failed"
               // are different facts, and only one of them offers a create button.
               <ErrorState
                 title={t("listFailedTitle")}
                 description={t("listFailedDescription")}
-                cta={{ label: t("retry"), onClick: () => fetchKBs() }}
+                cta={{
+                  label: t("retry"),
+                  onClick: () => (listError ? fetchKBs() : suggestions.refetch()),
+                }}
               />
             ) : groupId !== null && shown.length === 0 ? (
               <NothingSharedWithGroup groupId={groupId} />
             ) : kbs.length > 0 && shown.length === 0 ? (
               <ListCardEmpty
                 icon={Database}
-                title={t(view === "archived" ? "noArchivedBases" : "everyBaseArchived")}
+                title={t(
+                  view === "archived"
+                    ? "noArchivedBases"
+                    : reviewing
+                      ? "noBasesToReview"
+                      : "everyBaseArchived",
+                )}
               />
             ) : kbs.length === 0 ? (
               <ListCardEmpty
@@ -262,7 +297,7 @@ export default function RAGPage() {
             ) : (
               <div className="rise-in grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {shown.map((kb) => (
-                  <KBCard key={kb.id} kb={kb} />
+                  <KBCard key={kb.id} kb={kb} finding={findingOf(kb)} />
                 ))}
               </div>
             )}
@@ -285,8 +320,10 @@ export default function RAGPage() {
   );
 }
 
-function KBCard({ kb }: { kb: KnowledgeBase }) {
+function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFinding }) {
   const t = useTranslations("pages.kb");
+  const th = useTranslations("housekeeping");
+  const router = useRouter();
   const { can } = usePermissions();
   const archived = !notArchived(kb);
   const canAdd = can(Perm.agentsEdit) && !archived;
@@ -336,6 +373,21 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
             <Badge variant="secondary" className="font-normal">
               {t("archivedBadge")}
             </Badge>
+          )}
+          {finding && (
+            <span className="pointer-events-auto relative z-10 flex flex-wrap items-center gap-1.5">
+              <FindingBadge finding={finding} />
+              <FindingActions
+                finding={finding}
+                actions={[
+                  {
+                    key: "open",
+                    label: th("actions.openToReview"),
+                    onSelect: () => router.push(ROUTES.RAG_DETAIL(kb.id)),
+                  },
+                ]}
+              />
+            </span>
           )}
           {/* The audience chip above already says personal or organization; only
               a deployment-wide collection has something to add. */}

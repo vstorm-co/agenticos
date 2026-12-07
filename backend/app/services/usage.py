@@ -11,6 +11,10 @@ path and the voice path), and a write in each would add a query and a failure
 mode to a run, a read and a channel message. The thresholds read from it are
 measured in tens of days, so a day's lag is invisible to them.
 
+The one exception is a knowledge search that leaves no record of its own: the
+search API's and a workflow step's. Those write their use as they happen, one
+upsert that never moves a later use back.
+
 Example:
     ```python
     service = UsageService(db)
@@ -19,12 +23,14 @@ Example:
     ```
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.knowledge_base import KnowledgeBase
 from app.repositories import resource_last_use_repo
 
 AGGREGATION_MARGIN = timedelta(days=1)
@@ -140,6 +146,23 @@ class UsageService:
                 last_used_at=None, last_used_by_user_id=None, unused_since=baseline
             )
         return uses
+
+    async def record_searches(
+        self, organization_id: UUID, bases: Iterable[KnowledgeBase], *, user_id: UUID | None
+    ) -> None:
+        """Record that these bases were searched now, by `user_id` when a person did.
+
+        Only the organization's own bases: an app-wide base, or a personal one
+        held outside it, has no use to record here.
+        """
+        await resource_last_use_repo.touch(
+            self.db,
+            organization_id=organization_id,
+            resource_type="knowledge_base",
+            resource_ids=[base.id for base in bases if base.organization_id == organization_id],
+            user_id=user_id,
+            at=datetime.now(UTC),
+        )
 
     async def _since(self) -> datetime:
         watermark = await resource_last_use_repo.aggregated_through(self.db)

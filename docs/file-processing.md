@@ -791,6 +791,12 @@ not automatically retried. Uncapped and keyless endpoints can still return valid
 cost information. Ingestion and sync budgets still admit a job/window of work, so already admitted
 work can overshoot a cap; partial receipts cannot reveal unknown provider fees.
 
+A connector sync's embedding spend records which sync it came from, scheduled or
+started by hand. [Housekeeping](governance.md#housekeeping) reads that link to
+estimate what a knowledge base's scheduled syncs cost and what a less frequent
+schedule would save. When a sync's log is deleted, its spend keeps the amount
+and loses the link.
+
 A model the catalog does not price - a self-hosted `bge-m3`, or a gateway's own name for one - is
 priced on its connection: **Price (USD per 1M tokens)** when adding or editing the server,
 `price_per_million_tokens` in the API, `0` for an endpoint that charges nothing. The price is

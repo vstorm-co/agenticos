@@ -215,6 +215,13 @@ The API stores `0` as `null` and refuses a negative value.
     API or the UI) queues its sync too, and the sync waits for a worker as well.
     A source never has two syncs running at once.
 
+A source that syncs more often than its base needs spends on embeddings for
+nothing. [Housekeeping](../governance.md#housekeeping) suggests a less frequent
+schedule when a source syncs more often than the base is searched, or when nearly
+all its scheduled syncs change no file. It also suggests pausing the scheduled
+syncs of a base nobody searches. The suggestion appears on the knowledge base's
+page, and nothing changes until somebody confirms it there.
+
 ## Google Drive setup
 
 ### 1. Create a service account

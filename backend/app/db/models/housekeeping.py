@@ -29,8 +29,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
-READ_DAY_TYPES = ("routine", "watch")
-"""The resources whose output is read, so whose read days are recorded."""
+READ_DAY_TYPES = ("routine", "watch", "knowledge_base")
+"""The resources whose output is read or searched, so whose read days are recorded."""
 
 READ_DAYS_STARTED = "housekeeping_read_days_started"
 """The `usage_aggregations` row holding when read days began to be recorded.

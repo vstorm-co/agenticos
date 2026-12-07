@@ -153,7 +153,7 @@ export type SyncSourceUpdate = Partial<
     SyncSourceCreate,
     "name" | "config" | "secret_id" | "organizational_unit" | "sync_mode" | "schedule_minutes"
   >
->;
+> & { is_active?: boolean };
 
 export interface SyncSourceRead {
   id: string;

@@ -1,5 +1,5 @@
 ---
-source_sha: "c10d891370a0"
+source_sha: "f1ca6a7b98de"
 ---
 
 # Governance { #governance }
@@ -2654,12 +2654,15 @@ Dwa typy wzorców mają stałe parametry i można je tylko włączyć albo wył�
 |---|---|
 | Rutyna uruchamiana znacznie częściej, niż ktoś czyta jej wyniki | Włączony |
 | Rutyna, która za każdym razem daje tę samą odpowiedź | Włączony |
+| Baza wiedzy synchronizowana według harmonogramu częściej, niż ktoś ją przeszukuje | Włączony |
+| Baza wiedzy, której zaplanowane synchronizacje nic nie zmieniają | Włączony |
 
 Dziś pojawiają się te podpowiedzi:
 
-- **Usuń** zarchiwizowaną rutynę, obserwację, workflow albo agenta, gdy leży w
-  archiwum dłużej niż ostatni próg. Agent jest podpowiadany tylko wtedy, gdy
-  nigdy nie był użyty; agent z historią zostaje w archiwum.
+- **Usuń** zarchiwizowaną rutynę, obserwację, workflow, agenta albo bazę wiedzy,
+  gdy leży w archiwum dłużej niż ostatni próg. Agent jest podpowiadany tylko
+  wtedy, gdy nigdy nie był użyty; agent z historią zostaje w archiwum. Domyślnej
+  bazy wiedzy nie da się usunąć, więc nigdy nie jest podpowiadana.
 - **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
   jest starszy niż próg dla agentów.
 - **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której
@@ -2675,10 +2678,29 @@ Dziś pojawiają się te podpowiedzi:
   **Uruchamiaj tylko ręcznie** zamiast tego ją wstrzymuje.
 - **Uruchamiaj rzadziej albo zamień na obserwację**, gdy ostatnie 5 ukończonych
   uruchomień rutyny dało tę samą odpowiedź.
+- **Wstrzymaj zaplanowane synchronizacje albo zarchiwizuj** bazę wiedzy z
+  aktywnym źródłem synchronizowanym według harmonogramu, której nikt nie
+  przeszukał przez próg dla baz wiedzy. Baza, której używa działający agent, nie
+  jest podpowiadana, nawet gdy ten agent stoi bezczynnie: wtedy przejrzyj agenta.
+  Domyślna baza wiedzy nigdy nie jest podpowiadana do archiwizacji.
+- **Synchronizuj rzadziej**, gdy w 30 dni źródło synchronizowane częściej niż
+  raz dziennie wykonało więcej zaplanowanych synchronizacji, niż było dni, w
+  których bazę przeszukiwano. Propozycja to raz dziennie, albo raz w tygodniu,
+  gdy bazę przeszukano w 4 dniach lub mniej. Bazy utworzonej, albo obserwowanej
+  od początku zapisywania wyszukiwań, mniej niż 30 dni temu nie ocenia się.
+- **Synchronizuj rzadziej**, gdy źródło wykonało w 30 dni co najmniej 10
+  zaplanowanych synchronizacji, a co najmniej 90 % z nich skończyło się bez błędu
+  i bez pobrania, aktualizacji, usunięcia ani nieudanego pliku. Propozycja to
+  harmonogram z formularza synchronizacji (co godzinę, co 6 godzin, raz dziennie
+  albo raz w tygodniu) najbliższy powyżej mediany odstępu między
+  synchronizacjami, które coś zmieniły, albo raz w tygodniu, gdy były mniej niż
+  dwie takie. Pojawia się tylko wtedy, gdy jest dłuższy niż obecny harmonogram.
 
 Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowiedź
 wygląda na stronie Rutyny, opisuje
-[Porządki w rutynach](triggers.md#housekeeping).
+[Porządki w rutynach](triggers.md#housekeeping). Na stronie **Wiedza** filtr
+**Do przejrzenia** pokazuje bazy z podpowiedzią, a strona każdej bazy pokazuje
+jej użycie i podpowiadane działanie.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
 zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
@@ -2687,13 +2709,26 @@ każde ukończone uruchomienie zapisuje skrót sha256 swojej końcowej odpowiedz
 ze zwiniętymi białymi znakami. Sama odpowiedź nie jest kopiowana, a ze skrótu
 nie da się jej odtworzyć.
 
+Baza wiedzy liczy się jako przeszukana, gdy przeszukuje ją run agenta, gdy ktoś
+przeszukuje ją przez `POST /api/v1/rag/search` (korzysta z niego też
+wyszukiwanie na stronie Wiedza) i gdy robi to krok wyszukiwania w wiedzy w
+workflow. Dni wyszukiwań zapisuje się tak jak dni odczytów. Szacunek dla bazy
+wiedzy pochodzi z wydatków na embeddingi powiązanych z jej synchronizacjami w
+ostatnich 30 dniach: ile wydała baza, której nikt nie przeszukuje, albo jaką
+część tej kwoty oszczędzi rzadszy harmonogram. Baza, której synchronizacje nie
+mają powiązanych wydatków, nie pokazuje kwoty.
+
 ### Kto widzi podpowiedź { #housekeeping-visibility }
 
 Podpowiedź widzi ten, kto może coś zrobić z jej zasobem: `agents:edit` albo
 uprawnienie do edycji dla agenta, `workflows:edit` albo uprawnienie do edycji
 dla workflow, właściciel dla obserwacji, a dla rutyny jej twórca z `agents:run`
-albo każdy z `agents:edit` dla jej agenta. Szacowane kwoty widzą tylko członkowie
-z `runs:view` albo `budgets:manage`; pozostali widzą podpowiedź bez nich.
+albo każdy z `agents:edit` dla jej agenta. Dla bazy wiedzy jest to ten, kto może
+do niej zapisywać: `collections:edit` albo uprawnienie do edycji dla bazy
+organizacji, a właściciel dla bazy osobistej.
+
+Szacowane kwoty widzą tylko członkowie z `runs:view` albo `budgets:manage`;
+pozostali widzą podpowiedź bez nich.
 Klucz API sięga podpowiedzi o obserwacji tylko wtedy, gdy wydano go zarówno na
 `agents:run`, jak i na `personal:consent`, tak jak wymagają strony obserwacji.
 
@@ -2718,10 +2753,10 @@ rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów i obserwacji, które możesz zobaczyć, z miesięczną kwotą, jaką by
-oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi warto
-zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a najstarszą,
-gdy kwoty są ukryte lub równe.
+routine'ów, obserwacji i baz wiedzy, które możesz zobaczyć, z miesięczną kwotą,
+jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
+warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
+najstarszą, gdy kwoty są ukryte lub równe.
 
 Każdy wiersz oferuje **Zachowaj…** i **Przypomnij
 później**, **Archiwizuj** przy agencie, którego nikt nie używa - z tym samym

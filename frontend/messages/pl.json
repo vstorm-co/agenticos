@@ -3368,10 +3368,12 @@
       "archivedTitle": "Ta baza wiedzy jest zarchiwizowana",
       "archivedDescription": "Jest tylko do odczytu, jej zaplanowane synchronizacje nie działają, a agenty jej nie przeszukują. Przywróć ją, aby znów jej używać.",
       "noArchivedBases": "Brak zarchiwizowanych baz wiedzy",
+      "noBasesToReview": "Brak baz wiedzy do przejrzenia",
       "everyBaseArchived": "Wszystkie bazy wiedzy są zarchiwizowane",
       "archivedBadge": "Zarchiwizowana",
       "viewFilterLabel": "Pokaż",
       "viewFilterAll": "Wszystkie",
+      "viewFilterReview": "Do przejrzenia",
       "viewFilterArchived": "Zarchiwizowane"
     },
     "mcp-servers": {
@@ -6182,7 +6184,8 @@
           "agent": "Agenci {count}",
           "workflow": "Workflowy {count}",
           "routine": "Rutyny {count}",
-          "watch": "Obserwacje {count}"
+          "watch": "Obserwacje {count}",
+          "knowledge_base": "Bazy wiedzy {count}"
         },
         "open": "Otwórz",
         "unnamed": "Rutyna bez nazwy"
@@ -6837,7 +6840,9 @@
         "api_access_never_used": "Klucz API nieużyty od utworzenia",
         "delete_after_archived": "W archiwum, zanim pojawi się podpowiedź usunięcia",
         "routine_cadence": "Rutyna uruchamiana częściej, niż ktoś czyta wyniki",
-        "routine_unchanged": "Rutyna, która ciągle daje tę samą odpowiedź"
+        "routine_unchanged": "Rutyna, która ciągle daje tę samą odpowiedź",
+        "kb_sync_cadence": "Baza wiedzy synchronizowana częściej, niż ktoś ją przeszukuje",
+        "kb_noop_sync": "Baza wiedzy, której zaplanowane synchronizacje nic nie zmieniają"
       }
     }
   },
@@ -8594,6 +8599,10 @@
       "routines-review-banner": {
         "title": "Warto zerknąć",
         "body": "Porządki liczą rutyny, których wyników nikt nie czyta, które długo stoją wstrzymane albo działają częściej, niż ktoś potrzebuje. Przejrzyj je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
+      },
+      "knowledge-review-banner": {
+        "title": "Warto zerknąć",
+        "body": "Porządki liczą bazy wiedzy, których nikt nie przeszukuje albo które synchronizują się częściej, niż ktoś potrzebuje. Przejrzyj je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
       },
       "agent-archive-stops": {
         "title": "Co wyłączyła archiwizacja",
@@ -23520,7 +23529,10 @@
       "same_answer": "Ta sama odpowiedź {runs} razy",
       "archived_long": "W archiwum od {days, plural, one {# dnia} other {# dni}}",
       "never_published": "Nigdy nieopublikowany",
-      "other": "Do przejrzenia"
+      "other": "Do przejrzenia",
+      "not_searched": "Nieprzeszukiwana od {days, plural, one {# dnia} other {# dni}}",
+      "synced_more_than_searched": "Synchronizowana częściej, niż ktoś ją przeszukuje",
+      "syncs_change_nothing": "Synchronizacje nic nie zmieniają"
     },
     "details": {
       "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
@@ -23528,7 +23540,10 @@
       "fires_more_than_read": "Uruchomiła się {fires, plural, one {# raz} other {# razy}} w 30 dni; wyniki ktoś czyta mniej więcej co {readEvery, plural, one {dzień} other {# dni}}.",
       "same_answer": "Ostatnie {runs} uruchomień dało tę samą odpowiedź.",
       "archived_long": "W archiwum od {days, plural, one {# dnia} other {# dni}}.",
-      "never_published": "Utworzony i nigdy nieopublikowany."
+      "never_published": "Utworzony i nigdy nieopublikowany.",
+      "not_searched": "Nikt jej nie przeszukał od {days, plural, one {# dnia} other {# dni}}, a zaplanowane synchronizacje wciąż działają.",
+      "synced_more_than_searched": "Zsynchronizowana {syncs, plural, one {# raz} other {# razy}} w 30 dni, przeszukiwana w {searchDays, plural, one {# dniu} other {# dniach}}. Synchronizacja {proposed, select, hourly {co godzinę} sixHours {co sześć godzin} daily {raz dziennie} weekly {raz w tygodniu} other {rzadziej}} oszczędzi około {avoided} synchronizacji.",
+      "syncs_change_nothing": "{unchanged} z {syncs} synchronizacji w 30 dni nic nie zmieniło. Synchronizacja {proposed, select, hourly {co godzinę} sixHours {co sześć godzin} daily {raz dziennie} weekly {raz w tygodniu} other {rzadziej}} oszczędzi około {avoided} synchronizacji."
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -23544,7 +23559,10 @@
       "keep": "Zachowaj…",
       "remindLater": "Przypomnij później",
       "remindWeek": "Za tydzień",
-      "remindMonth": "Za miesiąc"
+      "remindMonth": "Za miesiąc",
+      "pauseSync": "Wstrzymaj zaplanowane synchronizacje",
+      "changeSchedule": "Zmień harmonogram",
+      "openToReview": "Otwórz do przejrzenia"
     },
     "keep": {
       "title": "Zachowaj",
@@ -23572,6 +23590,14 @@
       "watchDescription": "Obserwacja zatrzyma się na stałe i zostanie usunięta. To, co już znalazła, zostaje w znaleziskach. Wpisz jej nazwę, aby potwierdzić.",
       "confirm": "Usuń"
     },
+    "kb": {
+      "scheduleTitle": "Zmienić, jak często synchronizuje się {source}?",
+      "scheduleDescription": "Źródło synchronizuje się teraz {current, select, hourly {co godzinę} sixHours {co sześć godzin} daily {raz dziennie} weekly {raz w tygodniu} other {według własnego harmonogramu}}, a będzie {proposed, select, hourly {co godzinę} sixHours {co sześć godzin} daily {raz dziennie} weekly {raz w tygodniu} other {rzadziej}}. To, co baza wiedzy już zawiera, się nie zmienia.",
+      "scheduleConfirm": "Zmień harmonogram",
+      "pauseTitle": "Wstrzymać zaplanowane synchronizacje bazy {name}?",
+      "pauseDescription": "{count, plural, one {Jej zaplanowane źródło przestanie się synchronizować} few {Jej # zaplanowane źródła przestaną się synchronizować} many {Jej # zaplanowanych źródeł przestanie się synchronizować} other {Jej # zaplanowanego źródła przestanie się synchronizować}}. To, co baza wiedzy już zawiera, nadal da się przeszukać, a źródło można w każdej chwili wznowić albo zsynchronizować ręcznie.",
+      "pauseConfirm": "Wstrzymaj synchronizacje"
+    },
     "usage": {
       "title": "Użycie",
       "you": "Ciebie",
@@ -23584,10 +23610,18 @@
       "kept": "Zachowane do {until}",
       "keptForever": "Zachowane, dopóki ktoś tego nie wyłączy",
       "revoke": "Przestań zachowywać",
-      "revoked": "Już nie jest zachowane"
+      "revoked": "Już nie jest zachowane",
+      "neverSearched": "Nikt jej nie przeszukiwał od {since}",
+      "lastSearched": "Ostatnio przeszukiwana {when}",
+      "lastSearchedBy": "Ostatnio przeszukiwana {when} przez: {name}",
+      "syncs": "{count, plural, one {# synchronizacja} few {# synchronizacje} many {# synchronizacji} other {# synchronizacji}} w 30 dni",
+      "searchDays": "przeszukiwana w {count, plural, one {# dniu} other {# dniach}} z 60",
+      "noAgents": "Nie używa jej żaden agent",
+      "agents": "{named, plural, =0 {{hidden, plural, one {Używa jej # agent, którego nie widzisz} few {Używają jej # agenty, których nie widzisz} other {Używa jej # agentów, których nie widzisz}}} other {Używają jej: {names}{hidden, plural, =0 {} one { i # agent, którego nie widzisz} few { i # agenty, których nie widzisz} other { i # agentów, których nie widzisz}}}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}} do przejrzenia od {since}",
+      "basesToReview": "{count, plural, one {# baza wiedzy} few {# bazy wiedzy} many {# baz wiedzy} other {# bazy wiedzy}} do przejrzenia od {since}",
       "amount": "około {amount} miesięcznie",
       "review": "Przejrzyj",
       "dismiss": "Zamknij",

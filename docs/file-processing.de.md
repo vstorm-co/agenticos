@@ -1,5 +1,5 @@
 ---
-source_sha: "3b65cf29a85f"
+source_sha: "a87d1da23529"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -878,6 +878,13 @@ nächsten Batch oder der nächsten Datei; diese Richtlinienablehnung wird nicht 
 Unbegrenzte und schlüssellose Endpunkte dürfen weiterhin gültige Vektoren mit unvollständigen Kosten
 zurückgeben. Ingestion und Sync lassen weiterhin einen Auftrag oder ein Arbeitsfenster zu; bereits
 zugelassene Arbeit kann das Limit überschreiten. Teilabrechnungen ermitteln keine unbekannten Gebühren.
+
+Die Embedding-Kosten eines Connector-Syncs halten fest, aus welchem Sync sie
+stammen, geplant oder von Hand gestartet. [Aufräumen](governance.md#housekeeping)
+liest diese Verknüpfung, um zu schätzen, was die geplanten Syncs einer
+Wissensdatenbank kosten und was ein seltenerer Zeitplan sparen würde. Wird das
+Log eines Syncs gelöscht, behalten seine Kosten den Betrag und verlieren die
+Verknüpfung.
 
 Ein Modell, das der Katalog nicht bepreist - ein selbst gehostetes `bge-m3` oder der eigene Name
 eines Gateways -, erhält seinen Preis an der Verbindung: **Preis (USD pro 1 Mio. Tokens)** beim

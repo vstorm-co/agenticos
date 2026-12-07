@@ -211,6 +211,24 @@ class TestIngestionSpendPersistence:
             assert row["cost_is_partial"] is False
 
     @pytest.mark.anyio
+    async def test_a_sync_window_names_the_sync_log_it_was_spent_in(self):
+        ledger = SpendLedger()
+        ledger.record("text-embedding-3-large", RequestUsage(input_tokens=1_000), "openai")
+        log_id = uuid.uuid4()
+
+        with (
+            patch("app.worker.tasks.rag_tasks.get_worker_db_context", self._worker_db(MagicMock())),
+            patch(
+                "app.worker.tasks.rag_tasks.ingestion_spend_repo.record", new=AsyncMock()
+            ) as record,
+        ):
+            await _record_embedding_spend(
+                ledger, organization_id=None, rag_document_id=None, sync_log_id=str(log_id)
+            )
+
+        assert record.await_args.kwargs["sync_log_id"] == log_id
+
+    @pytest.mark.anyio
     async def test_a_window_that_spent_nothing_writes_nothing(self):
         """A document that never reached the embedder - a parse failure, a
         refused format - must not leave a zero-dollar row for every attempt."""

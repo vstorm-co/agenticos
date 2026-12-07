@@ -1,5 +1,5 @@
 ---
-source_sha: "3b65cf29a85f"
+source_sha: "a87d1da23529"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -830,6 +830,12 @@ się przed kolejnym batchem lub plikiem; odmowa zasad nie jest automatycznie pon
 bez limitu lub bez klucza nadal mogą zwrócić poprawne wektory z częściową informacją o kosztach.
 Budżety ingestii i synchronizacji nadal dopuszczają całe zadanie lub okno pracy, więc dopuszczona
 wcześniej praca może przekroczyć limit; częściowe rozliczenie nie ujawnia nieznanych opłat providera.
+
+Wydatek na embeddingi synchronizacji konektora zapisuje, z której synchronizacji
+pochodzi, zaplanowanej albo uruchomionej ręcznie. [Porządki](governance.md#housekeeping)
+korzystają z tego powiązania, żeby oszacować, ile kosztują zaplanowane
+synchronizacje bazy wiedzy i ile oszczędziłby rzadszy harmonogram. Gdy log
+synchronizacji zostaje usunięty, jej wydatek zachowuje kwotę i traci powiązanie.
 
 Model, którego katalog nie wycenia - samodzielnie hostowany `bge-m3` albo własna nazwa bramy -
 dostaje cenę na swoim połączeniu: **Cena (USD za 1 mln tokenów)** przy dodawaniu lub edycji serwera,

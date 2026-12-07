@@ -675,5 +675,6 @@ async def test_a_scheduled_runs_log_is_opened_with_nothing_queued(session, monke
 
     assert log is created
     assert create.await_args.kwargs["triggered_by_user_id"] is None
+    assert create.await_args.kwargs["scheduled"] is True
     assert create.await_args.kwargs["collection_name"] == "handbooks"
     queued.assert_not_awaited()

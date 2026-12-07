@@ -186,7 +186,11 @@ async def _ingestion_service(
 
 
 async def _record_embedding_spend(
-    ledger: SpendLedger, *, organization_id: UUID | None, rag_document_id: UUID | None
+    ledger: SpendLedger,
+    *,
+    organization_id: UUID | None,
+    rag_document_id: UUID | None,
+    sync_log_id: str | None = None,
 ) -> None:
     """Persist what a metering window spent, if it spent anything.
 
@@ -206,6 +210,7 @@ async def _record_embedding_spend(
                 db,
                 organization_id=organization_id,
                 rag_document_id=rag_document_id,
+                sync_log_id=None if sync_log_id is None else UUID(sync_log_id),
                 model=model_name,
                 input_tokens=sum(entry.input_tokens for entry in entries),
                 output_tokens=sum(entry.output_tokens for entry in entries),
@@ -783,7 +788,10 @@ async def _run_sync(
                 if sync_log_check.status == "cancelled":
                     logger.info("Sync %s cancelled by user", sync_log_id)
                     await _record_embedding_spend(
-                        ledger, organization_id=organization_id, rag_document_id=None
+                        ledger,
+                        organization_id=organization_id,
+                        rag_document_id=None,
+                        sync_log_id=sync_log_id,
                     )
                     return {
                         "status": "cancelled",
@@ -899,7 +907,9 @@ async def _run_sync(
                     )
                     break
 
-        await _record_embedding_spend(ledger, organization_id=organization_id, rag_document_id=None)
+        await _record_embedding_spend(
+            ledger, organization_id=organization_id, rag_document_id=None, sync_log_id=sync_log_id
+        )
 
         async with get_worker_db_context() as db:
             await RAGSyncService(db).complete_sync(
@@ -1926,7 +1936,9 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         finally:
             await connector.aclose()
 
-    await _record_embedding_spend(ledger, organization_id=organization_id, rag_document_id=None)
+    await _record_embedding_spend(
+        ledger, organization_id=organization_id, rag_document_id=None, sync_log_id=log_id
+    )
 
     async with get_worker_db_context() as db:
         sync_svc = RAGSyncService(db)

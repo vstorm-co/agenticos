@@ -73,6 +73,39 @@ def retrieval() -> MagicMock:
     return stub
 
 
+@pytest.fixture(autouse=True)
+def usage() -> MagicMock:
+    stub = MagicMock()
+    stub.record_searches = AsyncMock()
+    app.dependency_overrides[deps.get_usage_service] = lambda: stub
+    return stub
+
+
+class TestUseRecorded:
+    async def test_a_search_that_answers_records_each_base_it_read(
+        self, client: AsyncClient, access: MagicMock, retrieval: MagicMock, usage: MagicMock
+    ) -> None:
+        resp = await client.post(
+            _SEARCH, json={"query": "x", "collection_names": ["handbook", "faq"]}
+        )
+
+        assert resp.status_code == 200
+        organization_id, bases = usage.record_searches.await_args.args
+        assert organization_id == _ORGANIZATION
+        assert [base.collection_name for base in bases] == ["handbook", "faq"]
+        assert usage.record_searches.await_args.kwargs == {"user_id": _CALLER}
+
+    async def test_a_search_that_fails_records_nothing(
+        self, client: AsyncClient, access: MagicMock, retrieval: MagicMock, usage: MagicMock
+    ) -> None:
+        retrieval.retrieve.side_effect = RuntimeError("store down")
+
+        with pytest.raises(RuntimeError):
+            await client.post(_SEARCH, json={"query": "x", "collection_name": "handbook"})
+
+        usage.record_searches.assert_not_awaited()
+
+
 class TestScopeAndFilters:
     async def test_the_scope_is_the_callers_own_tenant(
         self, client: AsyncClient, access: MagicMock, retrieval: MagicMock

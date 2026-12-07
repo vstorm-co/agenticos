@@ -32,6 +32,7 @@ from app.agents.capabilities.budget import (
 from app.agents.capabilities.knowledge._search import get_retrieval_service
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
+from app.db.models.knowledge_base import KnowledgeBase
 from app.db.session import get_worker_db_context
 from app.db.vector_tables import VectorScope
 from app.repositories import knowledge_base_repo
@@ -40,6 +41,7 @@ from app.services.rag.citation import cited_page
 from app.services.rag.filters import RetrievalScope, bind_collection, can_union, scope_for
 from app.services.rag.models import SearchResult
 from app.services.spend import assert_organization_within_budget
+from app.services.usage import UsageService
 from app.services.workflow_execution import budget, context
 from app.services.workflow_execution.errors import workflow_error
 from app.workflows.contracts.io import SourceRef
@@ -91,6 +93,8 @@ class _Collections:
 
     names: list[str] = field(default_factory=list)
     scopes: dict[str, VectorScope] = field(default_factory=dict)
+    bases: list[KnowledgeBase] = field(default_factory=list)
+    """The bases the search reads."""
     refused: list[int] = field(default_factory=list)
     """Indexes of the collections `auth` may not read."""
     clashing: list[int] = field(default_factory=list)
@@ -119,6 +123,7 @@ async def _collections(
             out.clashing.append(index)
             continue
         bind_collection(out.names, out.scopes, kb.collection_name, kb.vector_scope)
+        out.bases.append(kb)
     return out
 
 
@@ -253,6 +258,12 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         )
     finally:
         context.report_cost(ledger.total_usd, partial=ledger.has_unpriced_models)
+    async with get_worker_db_context() as db:
+        await UsageService(db).record_searches(
+            current.organization_id,
+            found.bases,
+            user_id=None if current.public_origin else current.auth.user_id,
+        )
     return Completed[KnowledgeSearchOutput](
         output=KnowledgeSearchOutput(sources=tuple(_source(r, names[0]) for r in results))
     )

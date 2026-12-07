@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.organization import Organization
 from app.db.models.rag_document import RAGDocument
+from app.db.models.sync_log import SyncLog
 
 
 async def record(
@@ -23,6 +24,7 @@ async def record(
     cost_usd: Decimal,
     cost_is_partial: bool,
     improvement_run_id: UUID | None = None,
+    sync_log_id: UUID | None = None,
 ) -> IngestionSpend | None:
     """Write one window's spend, against its document if that is still there.
 
@@ -40,6 +42,9 @@ async def record(
     returns `None`. Its spend rows `CASCADE` with it, so this row would have gone
     had it been written a moment earlier, and the insert would otherwise fail the
     foreign key and the ingest with it.
+
+    The connector sync it came from is held the same way, and a sync log deleted
+    meanwhile leaves the row unattributed rather than refused.
     """
     if organization_id is not None:
         held = await db.scalar(
@@ -55,6 +60,12 @@ async def record(
             .where(RAGDocument.id == rag_document_id)
             .with_for_update(read=True, key_share=True)
         )
+    if sync_log_id is not None:
+        sync_log_id = await db.scalar(
+            select(SyncLog.id)
+            .where(SyncLog.id == sync_log_id)
+            .with_for_update(read=True, key_share=True)
+        )
     spend = IngestionSpend(
         organization_id=organization_id,
         rag_document_id=rag_document_id,
@@ -64,6 +75,7 @@ async def record(
         cost_usd=cost_usd,
         cost_is_partial=cost_is_partial,
         improvement_run_id=improvement_run_id,
+        sync_log_id=sync_log_id,
     )
     db.add(spend)
     await db.flush()

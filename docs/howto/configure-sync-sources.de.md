@@ -1,5 +1,5 @@
 ---
-source_sha: "bacda2820f3d"
+source_sha: "98d7c61bf60b"
 ---
 
 # Sync-Quellen einrichten { #configure-sync-sources }
@@ -231,6 +231,14 @@ Die API speichert `0` als `null` und weist einen negativen Wert zurück.
     auch ein manueller Auslöser (CLI, API oder Oberfläche) seinen Sync ein, und
     der wartet ebenso auf einen Worker. Eine Quelle hat nie zwei Syncs
     gleichzeitig.
+
+Eine Quelle, die öfter synchronisiert, als die Datenbank braucht, gibt umsonst
+Geld für Embeddings aus. [Aufräumen](../governance.md#housekeeping) schlägt einen
+selteneren Zeitplan vor, wenn eine Quelle öfter synchronisiert, als die
+Datenbank durchsucht wird, oder wenn fast keiner ihrer geplanten Syncs eine
+Datei ändert. Es schlägt auch vor, die geplanten Syncs einer Datenbank zu
+pausieren, die niemand durchsucht. Der Vorschlag erscheint auf der Seite der
+Wissensdatenbank, und nichts ändert sich, bis ihn dort jemand bestätigt.
 
 ## Google Drive einrichten { #google-drive-setup }
 

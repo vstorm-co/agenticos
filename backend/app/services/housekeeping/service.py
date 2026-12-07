@@ -41,6 +41,7 @@ from app.schemas.housekeeping import (
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
+from app.services.resource_usage import agents_binding
 from app.services.usage import UsageService
 
 logger = logging.getLogger(__name__)
@@ -441,7 +442,15 @@ class HousekeepingService:
             None,
         )
         cost: Decimal | None = None
-        if may_see_money(ctx) and resource_type == "workflow":
+        if may_see_money(ctx) and resource_type == "knowledge_base":
+            spend = await housekeeping_repo.sync_spend_since(
+                self.db,
+                organization_id=ctx.organization_id,
+                since=now - COST_WINDOW,
+                knowledge_base_id=resource_id,
+            )
+            cost = sum(spend.values(), Decimal(0)) if spend else None
+        elif may_see_money(ctx) and resource_type == "workflow":
             cost = await workflow_run_repo.spent_since(
                 self.db,
                 organization_id=ctx.organization_id,
@@ -458,7 +467,8 @@ class HousekeepingService:
             )
         fires: int | None = None
         read_days: int | None = None
-        if resource_type in READ_DAY_TYPES:
+        syncs: int | None = None
+        if resource_type in ("routine", "watch"):
             fires = await housekeeping_repo.fires_since(
                 self.db,
                 organization_id=ctx.organization_id,
@@ -466,6 +476,14 @@ class HousekeepingService:
                 resource_id=resource_id,
                 since=now - COST_WINDOW,
             )
+        if resource_type == "knowledge_base":
+            syncs = await housekeeping_repo.syncs_since(
+                self.db,
+                organization_id=ctx.organization_id,
+                knowledge_base_id=resource_id,
+                since=now - COST_WINDOW,
+            )
+        if resource_type in READ_DAY_TYPES:
             read_days = (
                 await housekeeping_repo.read_day_counts(
                     self.db,
@@ -474,6 +492,7 @@ class HousekeepingService:
                     since=(now - READ_WINDOW).date(),
                 )
             ).get(resource_id, 0)
+        dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
         return ResourceUsageRead(
             resource_type=resource_type,
             resource_id=resource_id,
@@ -485,7 +504,9 @@ class HousekeepingService:
             cost_30d_usd=cost,
             fires_30d=fires,
             read_days_60d=read_days,
-            dependants=await self._dependants(ctx, resource_type, resource_id),
+            syncs_30d=syncs,
+            dependants=dependants,
+            hidden_dependants=hidden,
         )
 
     async def _workflow_baseline(self, ctx: AuthContext, workflow_id: UUID) -> datetime | None:
@@ -510,9 +531,18 @@ class HousekeepingService:
 
     async def _dependants(
         self, ctx: AuthContext, resource_type: str, resource_id: UUID
-    ) -> list[HousekeepingDependant]:
+    ) -> tuple[list[HousekeepingDependant], int]:
+        """What stops working without the resource: named, and a count of those not visible."""
+        if resource_type == "knowledge_base":
+            agents, hidden = await agents_binding(
+                self.db, ctx, kind="knowledge_base", resource_id=resource_id
+            )
+            return [
+                HousekeepingDependant(resource_type="agent", resource_id=agent.id, name=agent.name)
+                for agent in agents
+            ], hidden
         if resource_type != "agent":
-            return []
+            return [], 0
         routines = await housekeeping_repo.routines_of_agent(
             self.db, organization_id=ctx.organization_id, agent_id=resource_id
         )
@@ -521,7 +551,7 @@ class HousekeepingService:
                 resource_type="routine", resource_id=routine.id, name=routine.name or ""
             )
             for routine in routines
-        ]
+        ], 0
 
     async def _visible(
         self, ctx: AuthContext, findings: list[HousekeepingFinding]

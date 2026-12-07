@@ -3478,6 +3478,45 @@ def test_routine_read_days_cascade_with_their_organization_and_refuse_other_type
         engine.dispose()
 
 
+def test_knowledge_read_days_are_accepted_and_removed_on_downgrade() -> None:
+    assert _alembic("upgrade", "head").returncode == 0
+    assert _alembic("downgrade", "0422_housekeeping_routines").returncode == 0
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    read_day = text(
+        "INSERT INTO housekeeping_read_days (resource_type, resource_id, day, organization_id) "
+        "VALUES (:type, :id, CURRENT_DATE, :org)"
+    )
+    spend_columns = text(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'ingestion_spend'"
+    )
+    try:
+        with engine.begin() as db:
+            user_id, org_id = uuid4(), uuid4()
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org_id, "name": "Kb", "slug": f"kb-{org_id}", "owner": user_id},
+            )
+            assert "sync_log_id" not in set(db.execute(spend_columns).scalars())
+        with pytest.raises(IntegrityError), engine.begin() as db:
+            db.execute(read_day, {"type": "knowledge_base", "id": uuid4(), "org": org_id})
+        result = _alembic("upgrade", "0423_housekeeping_knowledge")
+        assert result.returncode == 0, result.stderr
+        with engine.begin() as db:
+            assert "sync_log_id" in set(db.execute(spend_columns).scalars())
+            db.execute(read_day, {"type": "knowledge_base", "id": uuid4(), "org": org_id})
+            db.execute(read_day, {"type": "routine", "id": uuid4(), "org": org_id})
+        result = _alembic("downgrade", "0422_housekeeping_routines")
+        assert result.returncode == 0, result.stderr
+        with engine.begin() as db:
+            types = db.execute(text("SELECT resource_type FROM housekeeping_read_days"))
+            assert list(types.scalars()) == ["routine"]
+            db.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": org_id})
+        assert _alembic("upgrade", "head").returncode == 0
+    finally:
+        engine.dispose()
+
+
 def test_currency_settings_upgrade_keeps_existing_prices_and_limits_in_usd() -> None:
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr

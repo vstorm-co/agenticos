@@ -14,6 +14,9 @@ const REASONS = [
   "same_answer",
   "archived_long",
   "never_published",
+  "not_searched",
+  "synced_more_than_searched",
+  "syncs_change_nothing",
 ] as const;
 
 type Reason = (typeof REASONS)[number];
@@ -26,6 +29,19 @@ function knownReason(finding: HousekeepingFinding): Reason | null {
 
 function count(value: unknown): number {
   return typeof value === "number" ? value : 0;
+}
+
+/** The schedules the sync form offers, as the copy names them. */
+const SCHEDULES: Record<number, string> = {
+  60: "hourly",
+  360: "sixHours",
+  1440: "daily",
+  10080: "weekly",
+};
+
+/** A sync schedule in minutes as the word the copy selects on. */
+export function scheduleName(minutes: unknown): string {
+  return (typeof minutes === "number" && SCHEDULES[minutes]) || "other";
 }
 
 /** Why a resource is suggested for review, in a few words. */
@@ -59,14 +75,22 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
             runs: count(params.runs),
             fires: count(params.fires),
             readEvery: count(params.read_every_days),
+            syncs: count(params.syncs),
+            searchDays: count(params.search_days),
+            unchanged: count(params.unchanged),
+            avoided: count(params.syncs_avoided),
+            proposed: scheduleName(params.proposed_schedule_minutes),
           })}
         </span>
       )}
       {finding.estimated_monthly_usd !== null && (
         <span className="text-muted-foreground">
-          {tHousekeeping(reason === "output_unread" ? "spends" : "saving", {
-            amount: money.format(finding.estimated_monthly_usd, locale),
-          })}
+          {tHousekeeping(
+            reason === "output_unread" || reason === "not_searched" ? "spends" : "saving",
+            {
+              amount: money.format(finding.estimated_monthly_usd, locale),
+            },
+          )}
         </span>
       )}
     </span>
