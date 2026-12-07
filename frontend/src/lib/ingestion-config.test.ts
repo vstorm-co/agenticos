@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_IMAGE_PROMPT,
   DEFAULT_INGESTION_CONFIG,
+  INGESTION_FORM_FIELDS,
   ingestionOverride,
   ingestionProblems,
   overrideSize,
@@ -365,5 +366,107 @@ describe("the OCR switch under a parser that ignores it", () => {
       );
       expect(settled.ocr).toBe(true);
     }
+  });
+});
+
+describe("PyMuPDF output format and minimum picture size", () => {
+  it("starts with the API's defaults", () => {
+    expect(DEFAULT_INGESTION_CONFIG.pymupdf_output_format).toBe("markdown");
+    expect(DEFAULT_INGESTION_CONFIG.image_description.min_image_area_percent).toBe(0.5);
+  });
+
+  it("carries a changed output format and a changed minimum into an override", () => {
+    expect(
+      ingestionOverride(DEFAULT_INGESTION_CONFIG, config({ pymupdf_output_format: "text" })),
+    ).toEqual({ pymupdf_output_format: "text" });
+    expect(
+      ingestionOverride(
+        DEFAULT_INGESTION_CONFIG,
+        config({
+          image_description: {
+            ...DEFAULT_INGESTION_CONFIG.image_description,
+            min_image_area_percent: 2,
+          },
+        }),
+      ),
+    ).toEqual({ image_description: { min_image_area_percent: 2 } });
+  });
+
+  it("sees both as changes", () => {
+    expect(sameIngestion(DEFAULT_INGESTION_CONFIG, config({ pymupdf_output_format: "text" }))).toBe(
+      false,
+    );
+    expect(
+      sameIngestion(
+        DEFAULT_INGESTION_CONFIG,
+        config({
+          image_description: {
+            ...DEFAULT_INGESTION_CONFIG.image_description,
+            min_image_area_percent: 0,
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it.each([-1, 100.5, Number.NaN])("refuses a minimum of %s", (min_image_area_percent) => {
+    const problems = ingestionProblems(
+      config({
+        describe_images: true,
+        image_description: {
+          ...DEFAULT_INGESTION_CONFIG.image_description,
+          min_image_area_percent,
+        },
+      }),
+      t,
+    );
+    expect(problems).toHaveProperty("min_image_area_percent");
+  });
+
+  it.each([0, 0.5, 100])("accepts a minimum of %s", (min_image_area_percent) => {
+    expect(
+      ingestionProblems(
+        config({
+          image_description: {
+            ...DEFAULT_INGESTION_CONFIG.image_description,
+            min_image_area_percent,
+          },
+        }),
+        t,
+      ),
+    ).toEqual({});
+  });
+
+  it("settles a refused minimum when it is no longer shown", () => {
+    const refused = {
+      ...DEFAULT_INGESTION_CONFIG.image_description,
+      min_image_area_percent: 500,
+    };
+    for (const changes of [
+      { describe_images: false },
+      { describe_images: true, pdf_parser: "liteparse" as const },
+    ]) {
+      const settled = settleHiddenFields(config({ ...changes, image_description: refused }), t);
+      expect(settled.image_description.min_image_area_percent).toBe(0.5);
+    }
+  });
+
+  it("leaves a refused minimum alone while PyMuPDF shows it", () => {
+    const settled = settleHiddenFields(
+      config({
+        describe_images: true,
+        image_description: {
+          ...DEFAULT_INGESTION_CONFIG.image_description,
+          min_image_area_percent: 500,
+        },
+      }),
+      t,
+    );
+    expect(settled.image_description.min_image_area_percent).toBe(500);
+  });
+
+  it("routes a server refusal to the input", () => {
+    expect(INGESTION_FORM_FIELDS).toContain("min_image_area_percent");
+    expect(INGESTION_FORM_FIELDS).toContain("pymupdf_output_format");
   });
 });

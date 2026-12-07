@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
+import { ImageSizePreview } from "@/components/kb/image-size-preview";
 import { InlineServiceConnection } from "@/components/kb/inline-service-connection";
 import {
   Badge,
@@ -30,6 +31,7 @@ import {
   hintOf,
   INGESTION_LIMITS,
   LITEPARSE_OUTPUT_FORMATS,
+  PYMUPDF_OUTPUT_FORMATS,
   LLAMAPARSE_TIERS,
   OCR_APPLIES,
   PDF_PARSERS,
@@ -43,6 +45,7 @@ import type {
   ImageDescriptionConfig,
   IngestionConfig,
   LiteParseOutputFormat,
+  PyMuPDFOutputFormat,
   LlamaParseTier,
   PdfParser,
   ThinkingEffort,
@@ -582,6 +585,33 @@ export function IngestionSettings({
           </div>
         )}
 
+        {value.pdf_parser === "pymupdf" && (
+          <OptionalSetting
+            htmlFor={id("pymupdf-output-format")}
+            label={t("pymupdfOutputFormat")}
+            description={hintOf(PYMUPDF_OUTPUT_FORMATS, value.pymupdf_output_format, t)}
+            error={errors.pymupdf_output_format}
+            disabled={disabled}
+          >
+            <Select
+              value={value.pymupdf_output_format}
+              disabled={disabled}
+              onValueChange={(next) => set("pymupdf_output_format", next as PyMuPDFOutputFormat)}
+            >
+              <SelectTrigger id={id("pymupdf-output-format")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PYMUPDF_OUTPUT_FORMATS.map((choice) => (
+                  <SelectItem key={choice.value} value={choice.value}>
+                    {t(choice.labelKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </OptionalSetting>
+        )}
+
         {value.pdf_parser === "liteparse" && (
           <div className="grid gap-4 sm:grid-cols-2">
             <OptionalSetting
@@ -785,6 +815,50 @@ export function IngestionSettings({
                 onChange={(next) => setImage("prompt", next)}
               />
             </OptionalSetting>
+
+            {value.pdf_parser === "pymupdf" && (
+              <OptionalSetting
+                htmlFor={id("min-image-size")}
+                label={t("minimumPictureSize")}
+                description={t("minimumPictureSizeHint")}
+                error={errors.min_image_area_percent}
+                disabled={disabled}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id={id("min-image-size")}
+                      type="number"
+                      className="w-28"
+                      step="any"
+                      min={INGESTION_LIMITS.minImageAreaPercent.min}
+                      max={INGESTION_LIMITS.minImageAreaPercent.max}
+                      value={
+                        Number.isNaN(value.image_description.min_image_area_percent)
+                          ? ""
+                          : value.image_description.min_image_area_percent
+                      }
+                      disabled={disabled}
+                      aria-invalid={errors.min_image_area_percent !== undefined}
+                      aria-describedby={
+                        errors.min_image_area_percent === undefined
+                          ? undefined
+                          : `${id("min-image-size")}-error`
+                      }
+                      onChange={(event) =>
+                        setImage("min_image_area_percent", toNumber(event.target.value))
+                      }
+                    />
+                    <span className="text-muted-foreground text-sm">
+                      {t("minimumPictureSizeUnit")}
+                    </span>
+                  </div>
+                  {errors.min_image_area_percent === undefined && (
+                    <ImageSizePreview percent={value.image_description.min_image_area_percent} />
+                  )}
+                </div>
+              </OptionalSetting>
+            )}
 
             <div className="grid gap-6 sm:grid-cols-2">
               <OptionalSlider
