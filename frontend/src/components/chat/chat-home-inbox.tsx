@@ -36,19 +36,45 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
   if (!loading && !failed && !hasCachedContent)
     return <div className={INBOX_FRAME} aria-hidden="true" />;
 
+  const approvals = !loading && pending.count > 0 && (
+    <Link
+      href={pending.decidesAll ? "/runs?tab=approvals" : ROUTES.INBOX}
+      aria-label={t("approvals", { count: pending.count })}
+      className="text-muted-foreground hover:text-foreground touch:min-h-10 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs"
+    >
+      <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
+      {t("approvalsLabel")}
+      <span className="tabular-nums">{pending.count}</span>
+    </Link>
+  );
+  const openInbox = (className: string) => (
+    <Link
+      href="/inbox"
+      className={`text-muted-foreground hover:text-brand inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs ${className}`}
+    >
+      {t("openInbox")}
+      <ArrowRight className="size-3.5" aria-hidden />
+    </Link>
+  );
+
+  // Approvals and nothing else: one line, the count and the way to it, rather
+  // than a frame held open for findings that are not there.
+  if (!loading && !failed && items.length === 0) {
+    return (
+      <section
+        className="chat-home-inbox chat-home-hints chat-composer-width flex items-center justify-between gap-2"
+        aria-label={t("title")}
+      >
+        {approvals}
+        {/* Wrapped: the phone styles indent a bare last link under a list. */}
+        <span className="ms-auto">{openInbox("")}</span>
+      </section>
+    );
+  }
+
   return (
     <section className={INBOX_FRAME} aria-label={t("title")} aria-busy={loading}>
-      {!loading && pending.count > 0 && (
-        <Link
-          href={pending.decidesAll ? "/runs?tab=approvals" : ROUTES.INBOX}
-          aria-label={t("approvals", { count: pending.count })}
-          className="text-muted-foreground hover:text-foreground touch:min-h-10 mb-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs"
-        >
-          <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
-          {t("approvalsLabel")}
-          <span className="tabular-nums">{pending.count}</span>
-        </Link>
-      )}
+      {approvals && <div className="mb-2">{approvals}</div>}
       {loading ? (
         <div aria-hidden>
           <Skeleton className="h-14 rounded-md" />
@@ -94,13 +120,7 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
           ) : null}
         </>
       )}
-      <Link
-        href="/inbox"
-        className="text-muted-foreground hover:text-brand mt-auto inline-flex min-h-9 items-center gap-1.5 self-end rounded-md px-2 text-xs"
-      >
-        {t("openInbox")}
-        <ArrowRight className="size-3.5" aria-hidden />
-      </Link>
+      {openInbox("mt-auto self-end")}
     </section>
   );
 }
