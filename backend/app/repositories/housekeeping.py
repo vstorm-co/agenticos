@@ -24,7 +24,7 @@ from app.db.models.housekeeping import (
 from app.db.models.resource_last_use import ResourceLastUse
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus
-from app.db.models.workflow_run import WorkflowRun
+from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
 
 type HousekeepingResource = Agent | Workflow | AgentTrigger | Watch
 
@@ -125,19 +125,12 @@ async def spend_since(
     resource_id: UUID,
     since: datetime,
 ) -> Decimal:
-    """What the runs of one resource have cost since `since`."""
-    if resource_type == "workflow":
-        statement = select(func.coalesce(func.sum(WorkflowRun.spent_cost), 0)).where(
-            WorkflowRun.organization_id == organization_id,
-            WorkflowRun.workflow_id == resource_id,
-            WorkflowRun.started_at >= since,
-        )
-    else:
-        statement = select(func.coalesce(func.sum(AgentRun.cost_usd), 0)).where(
-            AgentRun.organization_id == organization_id,
-            _runs_of(resource_type, resource_id),
-            AgentRun.started_at >= since,
-        )
+    """What the agent runs of one agent, routine or watch have cost since `since`."""
+    statement = select(func.coalesce(func.sum(AgentRun.cost_usd), 0)).where(
+        AgentRun.organization_id == organization_id,
+        _runs_of(resource_type, resource_id),
+        AgentRun.started_at >= since,
+    )
     return Decimal((await db.execute(statement)).scalar_one())
 
 
@@ -172,14 +165,24 @@ async def fires_since(
 async def last_workflow_run(
     db: AsyncSession, *, organization_id: UUID, workflow_id: UUID
 ) -> datetime | None:
-    """When the workflow last started a run that is still on record."""
-    result = await db.execute(
-        select(func.max(WorkflowRun.started_at)).where(
+    """When the workflow last started a run on record, or one retention kept the cost of."""
+    live = (
+        select(func.max(WorkflowRun.started_at))
+        .where(
             WorkflowRun.organization_id == organization_id,
             WorkflowRun.workflow_id == workflow_id,
         )
+        .scalar_subquery()
     )
-    return result.scalar_one()
+    retained = (
+        select(func.max(WorkflowRetainedSpend.admitted_at))
+        .where(
+            WorkflowRetainedSpend.organization_id == organization_id,
+            WorkflowRetainedSpend.workflow_id == workflow_id,
+        )
+        .scalar_subquery()
+    )
+    return await db.scalar(select(func.greatest(live, retained)))
 
 
 async def routines_of_agent(

@@ -85,6 +85,7 @@ from app.schemas.sync_source import (
     SyncSourceRead,
     SyncSourceUpdate,
 )
+from app.services.collection_access import refuse_archived
 from app.services.ingestion_config import IngestionOverride, PdfParserName, parse_override
 from app.services.model_profile import validate_endpoint_url
 from app.services.rag import embedding_providers
@@ -103,7 +104,8 @@ async def list_embedding_models() -> Any:
     another provider, and hardcoding it in the client is how the form and the
     build drift apart. There is no deployment default in it: the model, the
     provider and what pays - a vault key, or a service connection for a keyless
-    provider - are the collection's own choice, every time.
+    provider - are the collection's own choice, every time. `secret_kind` gives
+    the Vault credential type for each provider that takes one directly.
     """
     return {
         "providers": [
@@ -113,6 +115,7 @@ async def list_embedding_models() -> Any:
                 "models": [{"model": model.model, "dim": model.dim} for model in entry.models],
                 "keyless": entry.keyless,
                 "any_model": entry.any_model,
+                "secret_kind": None if entry.via_connection else entry.secret_kind,
             }
             for entry in embedding_providers.providers()
         ],
@@ -545,7 +548,7 @@ async def retry_ingestion(
     absent one means the collection's settings alone. No body keeps the file's
     own.
     """
-    tracked = await access.writable_document(ctx, doc_id)
+    tracked = await access.writable_document(ctx, doc_id, reingest=True)
     override = None if body is None else (body.ingestion_override or IngestionOverride())
     doc = await rag_doc_svc.retry_ingestion(str(tracked.id), override=override)
     return RAGRetryResponse(id=str(doc.id), status="processing", message="Retry queued")
@@ -588,6 +591,7 @@ async def trigger_local_sync(
     still resolved against the caller's organization.
     """
     collection = await access.writable(ctx, request.collection_name)
+    refuse_archived(collection)
     sync_log = await rag_sync_svc.start_local_sync(
         collection_name=collection.collection_name,
         mode=request.mode,

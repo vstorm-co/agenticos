@@ -28,6 +28,7 @@ import { useRowFindings, type ReviewableRow } from "@/hooks/use-housekeeping-fin
 import { useUrlState } from "@/hooks/use-url-state";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
+import { useTriggers } from "@/hooks/use-triggers";
 import { useWatches } from "@/hooks/use-watches";
 import { getErrorMessage } from "@/lib/api-error";
 import { setUrlParam } from "@/lib/utils";
@@ -52,25 +53,38 @@ interface RoutinesListProps {
 }
 
 export function RoutinesList(props: RoutinesListProps) {
-  const routineId = useSearchParams().get("routine") || null;
-  return <RoutineResults key={routineId ?? ""} routineId={routineId} {...props} />;
+  const params = useSearchParams();
+  const routineId = params.get("routine") || null;
+  const agentId = params.get("agent") || null;
+  return (
+    <RoutineResults
+      key={`${routineId ?? ""}:${agentId ?? ""}`}
+      routineId={routineId}
+      agentId={agentId}
+      {...props}
+    />
+  );
 }
 
 function RoutineResults({
   emptyAction,
   routineId,
-}: RoutinesListProps & { routineId: string | null }) {
+  agentId,
+}: RoutinesListProps & { routineId: string | null; agentId: string | null }) {
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
   const ui = useTranslations("ui");
   const th = useTranslations("housekeeping");
-  const tasks = useOrgTriggers(true, true);
-  const monitoring = useWatches({ includeArchived: true });
+  const orgTasks = useOrgTriggers(agentId === null, true);
+  const agentTasks = useTriggers(agentId);
+  const tasks = agentId === null ? orgTasks : agentTasks;
+  const monitoring = useWatches({ includeArchived: true, enabled: routineId === null });
   const { connections } = useMcpConnections();
   const [editing, setEditing] = useState<Watch | null>(null);
   const [deletingWatch, setDeletingWatch] = useState<Watch | null>(null);
+  const filtered = routineId !== null || agentId !== null;
   const [shownParam, setShownParam] = useUrlState("show");
   const shown: Shown = SHOWN.find((value) => value === shownParam) ?? "all";
   const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
@@ -83,7 +97,11 @@ function RoutineResults({
     routineId === null ? inView("routine", row) : row.id === routineId,
   );
   const watchRows =
-    routineId === null ? monitoring.watches.filter((row) => inView("watch", row)) : [];
+    routineId === null
+      ? monitoring.watches.filter(
+          (row) => inView("watch", row) && (agentId === null || row.agent_id === agentId),
+        )
+      : [];
   const items: Routine[] = [
     ...taskRows.map((row): Routine => ({ kind: "task", row })),
     ...watchRows.map((row): Routine => ({ kind: "monitor", row })),
@@ -171,7 +189,7 @@ function RoutineResults({
         contentClassName="p-0"
         counted={loading || error ? null : t("routineCount", { count: items.length })}
         controls={
-          routineId === null ? (
+          !filtered ? (
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Select value={shown} onValueChange={(value) => setShown(value as Shown)}>
                 <SelectTrigger
@@ -196,7 +214,14 @@ function RoutineResults({
               />
             </div>
           ) : (
-            <Button variant="outline" size="sm" onClick={() => setUrlParam("routine", null)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (routineId !== null) setUrlParam("routine", null);
+                if (agentId !== null) setUrlParam("agent", null);
+              }}
+            >
               {ui("clearFilters")}
             </Button>
           )
@@ -220,7 +245,7 @@ function RoutineResults({
           <ListCardEmpty
             icon={CalendarClock}
             title={t(
-              routineId !== null
+              filtered
                 ? "noRoutineMatches"
                 : shown === "archived"
                   ? "archivedEmptyTitle"
@@ -228,10 +253,8 @@ function RoutineResults({
                     ? "reviewEmptyTitle"
                     : "activityEmptyTitle",
             )}
-            description={
-              routineId === null && shown === "all" ? t("activityEmptyDescription") : undefined
-            }
-            cta={routineId === null && shown === "all" ? emptyAction : undefined}
+            description={!filtered && shown === "all" ? t("activityEmptyDescription") : undefined}
+            cta={!filtered && shown === "all" ? emptyAction : undefined}
           />
         ) : (
           <div className="space-y-3">
@@ -250,7 +273,7 @@ function RoutineResults({
                     <li key={`task:${item.row.id}`} className="list-none">
                       <TriggerRow
                         trigger={item.row}
-                        showAgent
+                        showAgent={agentId === null}
                         blockers={readiness(item.row)}
                         finding={openFinding("routine", item.row)}
                       />

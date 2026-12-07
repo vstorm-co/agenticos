@@ -1,5 +1,5 @@
 ---
-source_sha: "a8c087723781"
+source_sha: "776976acf289"
 ---
 
 # Glosario { #glossary }
@@ -50,6 +50,9 @@ tal como se ven en pantalla.
 | Chat | La conversación web con un agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Discord o Matrix, donde las personas hablan con un agent | `channel_bot` |
 | Routine | Un agent que se ejecuta solo, con un horario o un evento | `trigger` |
+| Archivada (base de conocimiento) | Una base de conocimiento apartada sin borrar nada: de solo lectura, con sus sincronizaciones programadas detenidas y omitida por los agents que la vinculan; **Restaurar** la devuelve tal como estaba | `archived_at` |
+| Archivado (skill) | Un skill apartado sin borrar nada: de solo lectura, sin cargarse en los agents que lo vinculan y con sus sesiones de mejora y comprobaciones abiertas canceladas; **Restaurar** lo devuelve tal como estaba | `archived_at` |
+| Archivada (conexión MCP) | Una cuenta MCP apartada sin borrar nada: de solo lectura, con su credencial y sus vínculos conservados y sus herramientas fuera de cada run; **Restaurar** la devuelve encendida o apagada, como estaba | `archived_at` |
 | Archivada (rutina) | Una rutina apartada porque ya no se necesita: detenida, fuera de la lista por defecto, con su webhook eliminado en el proveedor; **Restaurar** la devuelve en pausa | `archived_at` |
 | Suite de evals | Un dataset con el que se mide un agent, ejecutado con un horario, al publicar o promocionar, o tras un cambio | `eval_suite` |
 | Run | Una vez que un agent respondió, con su coste y sus pasos | `agent_run` |
@@ -163,6 +166,9 @@ se describe en [Capabilities](capabilities.md).
 | Text to speech | `text_to_speech` |
 | Thinking | `thinking` |
 | Tool output limits | `tool_output_limits` |
+| Run limits | `run_limits` |
+| Verificación obligatoria | `require_verification` |
+| Comprobación de finalización | `completion_check` |
 | Tool search | `tool_search` |
 | Video generation | `video_generation` |
 | Visuals | `visuals` |

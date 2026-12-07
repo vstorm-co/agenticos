@@ -208,7 +208,7 @@ it("keeps the server's sentence where it kept no values, or for a kind the conso
   );
 });
 
-it("keeps the metered spend precision above a cent", () => {
+it("words a budget's spend in the one money reading, cents above a cent", () => {
   expect(
     notificationSummary(
       worded("budget_exceeded", {
@@ -220,7 +220,7 @@ it("keeps the metered spend precision above a cent", () => {
       t,
       stop,
     ),
-  ).toBe("kind.budgetExceeded(Probe,agent,,$0.0101,$0.01)");
+  ).toBe("kind.budgetExceeded(Probe,agent,,$0.01,$0.01)");
 });
 
 it("words a workflow step's approval request from its title", () => {

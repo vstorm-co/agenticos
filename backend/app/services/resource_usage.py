@@ -8,7 +8,7 @@ card (#2072). The listings ask both once per page.
 """
 
 import json
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -156,18 +156,18 @@ def in_use_by(named: Sequence[Agent], hidden: int) -> str:
     return f"{names} and {hidden} more you cannot see" if hidden else names
 
 
-def _binds_skill(spec: dict[str, Any], skill_id: UUID) -> bool:
-    """Whether a stored spec that names the skill's id binds it, itself or through an
+def _binds(spec: dict[str, Any], kind: DependencyKind, resource_id: UUID) -> bool:
+    """Whether a stored spec that names the resource's id binds it, itself or through an
     inline specialist.
 
     Callers pass only the specs the database found naming the id. One that no longer
-    parses is taken to bind it: the skill is not deleted from under a draft its owner
-    has yet to fix.
+    parses is taken to bind it: nothing is taken from under a draft its owner has yet
+    to fix.
     """
     from app.services.eval_suite import binds
 
     try:
-        return binds(AgentSpec.model_validate(spec), "skill", skill_id)
+        return binds(AgentSpec.model_validate(spec), kind, resource_id)
     except ValidationError:
         return True
 
@@ -181,16 +181,86 @@ async def agents_using_skill(
     the agent itself or an inline specialist it defines. Archived agents use
     nothing; nobody runs them.
     """
-    using: set[UUID] = set()
+    return await live_agents_binding(
+        db, organization_id=organization_id, kind="skill", resource_id=skill_id
+    )
+
+
+async def agents_binding(
+    db: AsyncSession, ctx: AuthContext, *, kind: DependencyKind, resource_id: UUID
+) -> tuple[list[AgentUsage], int]:
+    """The live agents binding a resource that the caller may see, and how many others do."""
+    using = await live_agents_binding(
+        db, organization_id=ctx.organization_id, kind=kind, resource_id=resource_id
+    )
+    visible = await accessible_ids(db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT)
+    named = [_usage(agent) for agent in using if agent.id in visible]
+    return named, len(using) - len(named)
+
+
+async def live_agents_binding(
+    db: AsyncSession, *, organization_id: UUID, kind: DependencyKind, resource_id: UUID
+) -> list[Agent]:
+    """The live agents whose draft or a served version binds a resource, in name order."""
+    return await _live_agents(
+        db,
+        organization_id=organization_id,
+        resource_id=resource_id,
+        binds=lambda spec: _binds(spec, kind, resource_id),
+    )
+
+
+async def agents_binding_mcp(
+    db: AsyncSession, ctx: AuthContext, *, connection_id: UUID
+) -> tuple[list[AgentUsage], int]:
+    """The live agents whose draft or a served version binds an organization MCP
+    connection that the caller may see, and how many others do.
+
+    Only the top-level binding is read: an inline specialist binds no connection
+    of its own. A version stored before `mcp_servers` names it in `mcp_server_ids`.
+    An agent whose environment uses the connection as a test system counts too.
+    """
+    wanted = str(connection_id)
+
+    def binds(spec: dict[str, Any]) -> bool:
+        refs = spec.get("mcp_servers") or []
+        return wanted in (spec.get("mcp_server_ids") or []) or any(
+            isinstance(ref, dict) and ref.get("connection_id") == wanted for ref in refs
+        )
+
+    testing = await agent_environment_repo.agents_testing_with(
+        db, connection_id=connection_id, organization_id=ctx.organization_id
+    )
+    using = await _live_agents(
+        db,
+        organization_id=ctx.organization_id,
+        resource_id=connection_id,
+        binds=binds,
+        also=testing,
+    )
+    visible = await accessible_ids(db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT)
+    named = [_usage(agent) for agent in using if agent.id in visible]
+    return named, len(using) - len(named)
+
+
+async def _live_agents(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    resource_id: UUID,
+    binds: Callable[[dict[str, Any]], bool],
+    also: Collection[UUID] = (),
+) -> list[Agent]:
+    using: set[UUID] = set(also)
     for environment, version in await agent_environment_repo.served_mentioning(
-        db, [str(skill_id)], organization_id=organization_id
+        db, [str(resource_id)], organization_id=organization_id
     ):
-        if environment.agent_id not in using and _binds_skill(version.spec, skill_id):
+        if environment.agent_id not in using and binds(version.spec):
             using.add(environment.agent_id)
     for agent in await agent_repo.drafts_mentioning(
-        db, [str(skill_id)], organization_id=organization_id
+        db, [str(resource_id)], organization_id=organization_id
     ):
-        if agent.id not in using and _binds_skill(agent.draft_spec, skill_id):
+        if agent.id not in using and binds(agent.draft_spec):
             using.add(agent.id)
     agents = await agent_repo.get_many(db, sorted(using), organization_id=organization_id)
     return sorted(

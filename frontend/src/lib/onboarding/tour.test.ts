@@ -48,6 +48,7 @@ const UNGATED_LAUNCH = [
 // Every builder stop, in the order the "?" walks them. The launch pass takes a
 // subset of these (instructions, tools, publish).
 const BUILDER_STEPS = [
+  "agent-archive-stops",
   "agent-assistant-strip",
   "agent-instructions",
   "agent-starters",
@@ -72,7 +73,6 @@ const BUILDER_STEPS = [
   "agent-test",
   "agent-share",
   "agent-publish",
-  "agent-editor-fullscreen",
 ];
 
 // Every collection-detail stop, in the order the "?" walks them. The launch
@@ -108,9 +108,10 @@ const ORG_STEPS = [
 ];
 
 describe("pageKey", () => {
-  it("offers an optional question stop on a workflow's single run", () => {
+  it("describes the run ID and offers an optional question stop on a workflow's single run", () => {
     expect(pageKey("/workflows/wf/runs/run")).toBe(WORKFLOW_RUN_DETAIL);
     expect(stepsForPage("/workflows/wf/runs/run", () => true)).toEqual([
+      expect.objectContaining({ id: "workflow-run-id", target: "workflow-run-id" }),
       expect.objectContaining({ id: "workflow-run-questions", optional: true }),
     ]);
   });
@@ -118,11 +119,25 @@ describe("pageKey", () => {
     expect(pageKey("/workflows/wf-1")).toBe("workflow-detail");
     expect(pageKey("/workflows/runs")).toBe("/workflows/runs");
     expect(stepsForPage("/workflows/wf-1", () => true).map((step) => step.id)).toEqual([
-      "workflow-canvas-fullscreen",
       "workflow-step-view",
       "workflow-python-actions",
+      "workflow-python-bind-function",
       "workflow-input-contract",
     ]);
+  });
+
+  it("explains Python controls from the canvas and highlights them when the step editor is open", () => {
+    const steps = stepsForPage("/workflows/wf", () => true);
+    expect(steps.find((step) => step.id === "workflow-python-actions")).toMatchObject({
+      target: "workflow-add-step",
+      permission: Perm.workflowsEdit,
+      optional: true,
+    });
+    expect(steps.find((step) => step.id === "workflow-python-bind-function")).toMatchObject({
+      target: "workflow-python-bind-function",
+      permission: Perm.workflowsEdit,
+      optional: true,
+    });
   });
   it("collapses every concrete builder route onto the one builder identity", () => {
     expect(pageKey("/agents/abc-123")).toBe(AGENT_BUILDER);
@@ -357,7 +372,6 @@ describe("stepsForPage", () => {
       "agent-history",
       "agent-share",
       "agent-publish",
-      "agent-editor-fullscreen",
     ]);
   });
 
@@ -411,7 +425,6 @@ describe("stepsForPage", () => {
       "settings-connected-apps",
     ]);
     expect(stepsForPage("/documents/some-id", () => true).map((s) => s.id)).toEqual([
-      "workspace-file-fullscreen",
       "workspaces-detail",
       "workspace-graph",
     ]);
@@ -442,6 +455,7 @@ describe("stepsForPage", () => {
       "agents-new",
       "agents-filters",
       "agents-system",
+      "agent-archive-stops",
       "agent-assistant-strip",
       "agent-test",
     ]);
@@ -459,6 +473,7 @@ describe("stepsForPage", () => {
       // the improvement history are runs:view.
       BUILDER_STEPS.filter(
         (id) =>
+          id !== "agent-archive-stops" &&
           id !== "agent-assistant-strip" &&
           id !== "agent-publish" &&
           id !== "agent-test-connections" &&
@@ -486,6 +501,7 @@ describe("stepsForPage", () => {
       "knowledge-new",
       "knowledge-tabs",
       "knowledge-groups",
+      "knowledge-archived",
       "knowledge-integrations",
       "knowledge-add-integration",
       "knowledge-service-connections",
@@ -604,6 +620,7 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.MCP_SERVERS, () => true).map((step) => step.id)).toEqual([
       "mcp-catalog",
       "mcp-filter",
+      "mcp-archived",
       "mcp-add",
       "mcp-connect",
     ]);
@@ -800,6 +817,17 @@ it("describes the start of an improvement on the page that starts one", () => {
     "improvement-question-set",
     "improvement-details",
   ]);
+});
+
+it("offers the mode choice on a skill's Improve start, gated on editing skills", () => {
+  const step = TOUR_STEPS.find((s) => s.id === "skill-improvement-mode");
+
+  expect(step).toMatchObject({
+    page: SKILL_IMPROVEMENT_START,
+    target: "improvement-mode",
+    permission: Perm.skillsEdit,
+    optional: true,
+  });
 });
 
 it("describes every stage of an improvement on its own page", () => {

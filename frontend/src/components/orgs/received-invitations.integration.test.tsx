@@ -1,10 +1,12 @@
 import { toast } from "sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, act } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { apiClient } from "@/lib/api-client";
 import { ReceivedInvitations } from "./received-invitations";
+import { BrandingProvider } from "@/components/branding/branding-provider";
+import { BUILT_IN_BRANDING } from "@/lib/branding";
 import type { ReceivedInvitation } from "@/hooks/use-received-invitations";
 
 const env = vi.hoisted(() => ({
@@ -68,6 +70,18 @@ function mount(props: ComponentProps<typeof ReceivedInvitations> = {}) {
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  // The reset also empties the global matchMedia stub, and the accept dialog's
+  // touch check reads it on open.
+  vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
   env.path = "/chat";
   env.auth = {
     isAuthenticated: true,
@@ -296,4 +310,76 @@ it("ignores a failed acceptance belonging to the account that just signed out", 
   expect(toast.error).not.toHaveBeenCalled();
   expect(env.setOrg).not.toHaveBeenCalled();
   expect(env.push).not.toHaveBeenCalled();
+});
+
+describe("a session that has not proved its address", () => {
+  beforeEach(() => {
+    env.path = "/onboarding";
+    window.history.replaceState(null, "", "/onboarding?step=join");
+    env.auth = {
+      isAuthenticated: true,
+      user: { id: "person", email: "person@example.com", email_verified: false },
+    };
+  });
+
+  it("offers the emailed proof where onboarding would list nothing", async () => {
+    // A password proves nothing about mail, so the list stays closed to this session;
+    // it used to be closed silently, and an invitee signed in with a password saw no
+    // sign of the invitation waiting for them (#3730).
+    mount({ presentation: "inline" });
+
+    const section = screen.getByRole("region", { name: "Invitations sent to your email" });
+    expect(section).toHaveTextContent("Invitations addressed to person@example.com appear here");
+    expect(apiClient.get).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+
+    expect(
+      await screen.findByText(/Check person@example.com for a sign-in link/),
+    ).toBeInTheDocument();
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/magic-link/request", {
+      email: "person@example.com",
+      return_to: "/onboarding?step=join",
+    });
+    expect(screen.queryByRole("button", { name: "Email me a sign-in link" })).toBeNull();
+  });
+
+  it("holds the button while the link is on its way, so one click sends one email", async () => {
+    vi.mocked(apiClient.post).mockReturnValueOnce(new Promise(() => {}));
+    mount({ presentation: "inline" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+
+    expect(await screen.findByRole("button", { name: "Sending…" })).toBeDisabled();
+  });
+
+  it("says so when the link could not be sent, and lets them ask again", async () => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("rate limited"));
+    mount({ presentation: "inline" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not send the link.");
+    expect(screen.getByRole("button", { name: "Email me a sign-in link" })).toBeEnabled();
+  });
+
+  it("offers nothing where email sign-in links are switched off", () => {
+    const client = new QueryClient();
+    const view = render(
+      <QueryClientProvider client={client}>
+        <BrandingProvider branding={{ ...BUILT_IN_BRANDING, passwordSignInEnabled: false }}>
+          <ReceivedInvitations presentation="inline" />
+        </BrandingProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(view.container).toBeEmptyDOMElement();
+  });
+
+  it("keeps the account-wide notice quiet rather than asking on every page", () => {
+    env.path = "/chat";
+    const view = mount();
+
+    expect(view.container).toBeEmptyDOMElement();
+  });
 });

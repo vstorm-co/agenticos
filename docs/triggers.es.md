@@ -1,5 +1,5 @@
 ---
-source_sha: "0575d96bcc2b"
+source_sha: "4ae69b270a46"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -169,6 +169,9 @@ que se pidan con `include_archived=true`.
 
 La base de datos registra cuándo cada rutina y cada vigilancia dejó de ejecutarse por última vez
 (`paused_at`), sea cual sea la causa.
+
+Archivar un agent también archiva sus rutinas y vigilancias, y restaurarlo las devuelve en pausa;
+consulta [Archivar un agent](concepts.md#archiving-an-agent).
 
 ## Limpieza de rutinas { #housekeeping }
 

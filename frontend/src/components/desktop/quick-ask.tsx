@@ -42,9 +42,9 @@ import { MentionPalette } from "@/components/chat/mention-palette";
 import { useMentionables } from "@/hooks/use-mentionables";
 import {
   insertMention,
-  matching,
   MAX_MENTIONS,
   mentionAt,
+  shortlisted,
   stillMentioned,
   type MentionQuery,
 } from "@/lib/mentions";
@@ -278,8 +278,11 @@ export function QuickAsk({
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
   const offered = useMentionables(signedOut ? null : selectedAgentId);
-  const matches =
-    mentionQuery && selectedAgentId ? matching(offered.items, mentionQuery.query) : [];
+  const offer =
+    mentionQuery && selectedAgentId
+      ? shortlisted(offered.items, mentionQuery.query)
+      : { items: [], more: {} };
+  const matches = offer.items;
   const mentions = stillMentioned(question, picked);
   const mentionOpen = active && !signedOut && mentionQuery !== null && selectedAgentId !== null;
   const caretAfterPick = useRef<number | null>(null);
@@ -924,6 +927,7 @@ export function QuickAsk({
             id={mentionMenuId}
             placement="inline"
             items={matches}
+            more={offer.more}
             selectedIndex={mentionIndex}
             onSelectIndex={setMentionIndex}
             onPick={(item) => pickMention(item, mentionQuery)}

@@ -28,7 +28,7 @@ import {
 import type { ProviderModel } from "@/hooks/use-model-providers";
 import type { ModelProfile } from "@/types/providers";
 import { modelIdIsWellFormed } from "@/components/agents/add-model";
-import { catalogModelName, modelName } from "@/lib/model-profiles";
+import { catalogModelName, contextWindowLabel, modelName } from "@/lib/model-profiles";
 import { subscriptionFromChoice } from "@/lib/subscription-accounts-api";
 import { cn } from "@/lib/utils";
 
@@ -96,7 +96,7 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
           onValueChange={props.onProviderChange}
           disabled={props.loadingProviders}
         >
-          <SelectTrigger aria-label={t("provider")} className="min-h-11 w-full">
+          <SelectTrigger aria-label={t("provider")} className="min-h-10 w-full">
             <SelectValue placeholder={t("provider")} />
           </SelectTrigger>
           <SelectContent>
@@ -149,7 +149,7 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
                       }}
                       className={cn(
                         CONTROL_FOCUS,
-                        "touch:min-h-11 flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs",
+                        "touch:min-h-10 flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs",
                         props.providerId === entry.id
                           ? "bg-control-active font-medium [scroll-initial-target:nearest]"
                           : cn("text-muted-foreground", MENU_BUTTON_HOVER),
@@ -185,7 +185,6 @@ export type ChatModelPaneProps = Omit<
 /** The same searchable model list is used for API keys and subscription accounts. */
 export function ChatModelPane(props: ChatModelPaneProps) {
   const t = useTranslations("chat.modelPicker");
-  const vault = useTranslations("vault");
   const [query, setQuery] = useState("");
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
@@ -193,8 +192,12 @@ export function ChatModelPane(props: ChatModelPaneProps) {
   const searchId = useId();
   const infoId = useId();
   const [tab, setTab] = useState("catalog");
-  const hasCredentials = Boolean(props.credentialPicker || props.credentialForm);
-  const activeTab = tab === "key" && !hasCredentials ? "catalog" : tab;
+  // Keys and the catalog's region: what a provider needs set once, kept out
+  // of the way of picking a model.
+  const hasAdvanced = Boolean(
+    props.credentialPicker || props.credentialForm || props.catalogConnection,
+  );
+  const activeTab = tab === "advanced" && !hasAdvanced ? "catalog" : tab;
   useLayoutEffect(() => {
     if (searchExpanded && activeTab === "catalog") searchInput.current?.focus();
   }, [searchExpanded, activeTab]);
@@ -260,9 +263,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
         <Check className="size-3.5 shrink-0" aria-label={t("selected")} />
       ) : context ? (
         <span className="text-muted-foreground shrink-0 text-[10px]">
-          {context >= 1_000_000
-            ? `${Math.round(context / 1_000_000)}M`
-            : `${Math.round(context / 1000)}K`}
+          {contextWindowLabel(context)}
         </span>
       ) : null}
     </Command.Item>
@@ -283,9 +284,9 @@ export function ChatModelPane(props: ChatModelPaneProps) {
               <TabsTrigger value="catalog" aria-describedby={infoId}>
                 {t("allModels")}
               </TabsTrigger>
-              {hasCredentials && (
-                <TabsTrigger value="key" title={props.connectionLabel}>
-                  {props.credentialTabLabel ?? vault("key")}
+              {hasAdvanced && (
+                <TabsTrigger value="advanced" title={props.connectionLabel}>
+                  {props.credentialTabLabel ?? t("advanced")}
                 </TabsTrigger>
               )}
             </TabsList>
@@ -295,15 +296,6 @@ export function ChatModelPane(props: ChatModelPaneProps) {
             </span>
             {activeTab === "catalog" && !props.configurationForm && (
               <div className="flex shrink-0 items-center gap-0.5">
-                {!props.loading && (
-                  <span
-                    aria-hidden
-                    className="text-muted-foreground mr-1 hidden text-[10px] sm:inline"
-                    title={catalogSource}
-                  >
-                    {t("catalogCount", { count: modelRows.length })}
-                  </span>
-                )}
                 <Button
                   ref={searchButton}
                   type="button"
@@ -342,9 +334,10 @@ export function ChatModelPane(props: ChatModelPaneProps) {
               {t("catalogFailed")}
             </p>
           )}
-          <TabsContent value="key" className="mt-0 flex min-h-0 flex-1 flex-col">
+          <TabsContent value="advanced" className="mt-0 flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 scrollbar-thin space-y-3 overflow-y-auto overscroll-contain p-3">
               {props.credentialPicker}
+              {props.catalogConnection}
               {props.credentialForm}
             </div>
           </TabsContent>
@@ -359,11 +352,6 @@ export function ChatModelPane(props: ChatModelPaneProps) {
               </div>
             ) : (
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                {activeTab === "catalog" && props.catalogConnection && (
-                  <div className="border-border shrink-0 border-b px-3 py-3">
-                    {props.catalogConnection}
-                  </div>
-                )}
                 <Command
                   label={t("searchModels")}
                   shouldFilter={false}

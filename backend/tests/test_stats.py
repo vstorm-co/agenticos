@@ -231,7 +231,7 @@ class TestTheScopeDecision:
 
 class TestTheComposedAnswer:
     async def test_days_with_no_runs_are_present_with_zero(self, repos) -> None:
-        repos["runs_by_day"].return_value = [(date(2026, 7, 2), 5, 4, Decimal("1.25"))]
+        repos["runs_by_day"].return_value = [(date(2026, 7, 2), 5, 4, Decimal("1.25"), 1)]
 
         result = await StatsService(MagicMock()).usage(
             _ctx(), from_date=date(2026, 7, 1), to_date=date(2026, 7, 3)
@@ -247,7 +247,7 @@ class TestTheComposedAnswer:
     async def test_a_day_carries_what_completed_and_what_it_cost(self, repos) -> None:
         # Three measures from one scan, so a figure's sparkline is free rather
         # than three more round trips.
-        repos["runs_by_day"].return_value = [(date(2026, 7, 2), 5, 4, Decimal("1.25"))]
+        repos["runs_by_day"].return_value = [(date(2026, 7, 2), 5, 4, Decimal("1.25"), 1)]
 
         result = await StatsService(MagicMock()).usage(
             _ctx(), from_date=date(2026, 7, 1), to_date=date(2026, 7, 2)
@@ -257,6 +257,9 @@ class TestTheComposedAnswer:
         empty, busy = result.by_day
         assert (empty.runs, empty.completed, empty.cost_usd) == (0, 0, Decimal(0))
         assert (busy.runs, busy.completed, busy.cost_usd) == (5, 4, Decimal("1.25"))
+        # One of the four completions is a partial answer; the series says so, so a
+        # chart can leave it out of the clean ones.
+        assert (empty.partial, busy.partial) == (0, 1)
 
     async def test_the_window_costs_models_plus_ingestion(self, repos) -> None:
         # The defect this fixes: the headline was models alone while the
@@ -400,9 +403,9 @@ class TestVersionGrouping:
     async def test_rows_carry_their_ratings_and_a_deleted_version_stays(self, repos) -> None:
         v3, v4 = uuid4(), uuid4()
         repos["usage_by_version"].return_value = [
-            (None, None, 2, 1, None, None),
-            (v3, 3, 10, 9, 16200.0, Decimal("0.048")),
-            (v4, 4, 12, 12, 17100.4, Decimal("0.041")),
+            (None, None, 2, 1, 0, None, None),
+            (v3, 3, 10, 9, 2, 16200.0, Decimal("0.048")),
+            (v4, 4, 12, 12, 0, 17100.4, Decimal("0.041")),
         ]
         repos["rating_counts_by_version"].return_value = {v3: (7, 8), v4: (11, 12)}
 
@@ -413,6 +416,8 @@ class TestVersionGrouping:
         assert (deleted.agent_version_id, deleted.version) == (None, None)
         assert (deleted.like_count, deleted.rating_count) == (0, 0)
         assert (old.version, old.runs, old.completed_runs) == (3, 10, 9)
+        # Of those nine completed runs, two answered only part of the ask.
+        assert (deleted.partial_runs, old.partial_runs, new.partial_runs) == (0, 2, 0)
         assert (old.like_count, old.rating_count) == (7, 8)
         assert new.p95_ms == 17100
         assert new.avg_cost_usd == Decimal("0.041")
@@ -429,7 +434,7 @@ class TestVersionGrouping:
         repos["count_runs"].assert_not_called()
 
     async def test_no_versions_means_no_ratings_query(self, repos) -> None:
-        repos["usage_by_version"].return_value = [(None, None, 2, 2, None, None)]
+        repos["usage_by_version"].return_value = [(None, None, 2, 2, 0, None, None)]
 
         await StatsService(MagicMock()).usage_by_version(_ctx(), agent_id=uuid4())
 
@@ -708,7 +713,7 @@ class TestTheTimeline:
     async def test_it_is_dense_and_carries_each_bins_measures(self, repos) -> None:
         bin_start = datetime(2026, 7, 30, 13, tzinfo=UTC)
         repos["first_started_at"].return_value = bin_start
-        repos["runs_by_bin"].return_value = [(bin_start, 3, 2, Decimal("0.42"))]
+        repos["runs_by_bin"].return_value = [(bin_start, 3, 2, Decimal("0.42"), 1)]
 
         result = await StatsService(MagicMock()).usage(
             _ctx(), from_date=date(2026, 7, 30), to_date=date(2026, 7, 30)
@@ -719,6 +724,7 @@ class TestTheTimeline:
         assert len(buckets) >= 12
         assert any(bucket.start == bin_start and bucket.runs == 3 for bucket in buckets)
         assert sum(bucket.runs for bucket in buckets) == 3
+        assert sum(bucket.partial for bucket in buckets) == 1
         assert result.timeline.step_seconds == int(
             (buckets[1].start - buckets[0].start).total_seconds()
         )
@@ -801,3 +807,20 @@ class TestWhoNeedsAttention:
     async def test_it_is_refused_without_runs_view(self, signals) -> None:
         with pytest.raises(AuthorizationError):
             await StatsService(MagicMock()).attention(_ctx(OrgRoleName.MEMBER.value))
+
+
+class TestPartialRuns:
+    async def test_the_windows_partial_answers_are_reported(self, repos) -> None:
+        repos["window_breakdown"].side_effect = None
+        repos["window_breakdown"].return_value = WindowBreakdown(
+            by_day=[],
+            by_surface=[],
+            by_status=[("completed", 9)],
+            by_model=[],
+            by_provider=[],
+            partial_runs=4,
+        )
+
+        result = await StatsService(MagicMock()).usage(_ctx())
+
+        assert result.partial_runs == 4

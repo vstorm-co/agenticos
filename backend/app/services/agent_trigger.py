@@ -66,7 +66,7 @@ from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import GithubAppSecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent import Agent, AgentStatus
-from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.agent_trigger import (
     AgentTrigger,
     EventSource,
@@ -79,6 +79,7 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
+    agent_archive_stop_repo,
     agent_environment_repo,
     agent_repo,
     agent_run_repo,
@@ -185,7 +186,7 @@ def _connection_state(
     """
     if connection.auth_type == "oauth" and connection.oauth_payload is None:
         return "needs_authorization"
-    if not connection.is_enabled:
+    if not connection.usable:
         return "disabled"
     if connection.last_status == "error":
         return "error"
@@ -988,7 +989,7 @@ class AgentTriggerService:
             return []
         if portal.delivery is DeliveryMode.APP_WEBHOOK:
             grant = await self.connections.get_org_portal_connection(ctx, connection_id)
-            if grant.portal_key != portal.key or not grant.is_enabled:
+            if grant.portal_key != portal.key or not grant.usable:
                 return []
             token = await self.connections.github_app_access_token(grant)
         else:
@@ -1440,7 +1441,10 @@ class AgentTriggerService:
             return False
         try:
             token = await self.connections.webhook_access_token(
-                ctx, cast(UUID, trigger.connection_id), required_scopes=portal.webhook_admin_scopes
+                ctx,
+                cast(UUID, trigger.connection_id),
+                required_scopes=portal.webhook_admin_scopes,
+                deregistering=True,
             )
             if token is None:
                 return False
@@ -1868,6 +1872,10 @@ class AgentTriggerService:
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
         if trigger.archived_at is None:
             await self._archive_row(ctx, trigger)
+            # Archived by hand: restoring the agent must not undo that decision.
+            await agent_archive_stop_repo.forget_item(
+                self.db, organization_id=trigger.organization_id, kind="routine", item_id=trigger.id
+            )
             await record_audit(
                 self.db,
                 actor_user_id=ctx.subject_id,
@@ -1878,6 +1886,31 @@ class AgentTriggerService:
                 details={"trigger_id": str(trigger.id)},
             )
         return await self._managed_read(trigger)
+
+    async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
+        """Archive a routine because its agent is being archived, by whoever archives it.
+
+        The agent's archive has already checked `agents:edit`, the permission that
+        manages anybody's routine on it, so no per-routine check is repeated.
+        """
+        await self._archive_row(ctx, trigger)
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="agent.trigger_archived",
+            target_type="agent",
+            target_id=str(trigger.agent_id),
+            details={"trigger_id": str(trigger.id), "reason": "agent_archived"},
+        )
+
+    async def cancel_task_with_agent(self, trigger: AgentTrigger) -> None:
+        """Turn off a planned task's one-shot routine because its agent is being archived.
+
+        Its task is cancelled, not left planned: the archived agent would refuse the
+        run. The audit entry names `agent_archived` as the reason.
+        """
+        await self._disable(trigger, reason="agent_archived")
 
     async def _archive_row(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
         # A hook the provider did not confirm removing stays recorded: restore then
@@ -4418,6 +4451,9 @@ class AgentTriggerService:
                     content=f"**{trigger.name or agent.name}**\n\n{answer}",
                     agent_id=agent.id,
                     run_id=run.id,
+                    partial_reason=(
+                        None if run.partial_reason is None else PartialReason(run.partial_reason)
+                    ),
                 )
                 self._announce_answer(
                     organization_id=trigger.organization_id,

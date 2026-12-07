@@ -302,6 +302,34 @@ describe("NotificationBell", () => {
     expect(screen.queryByRole("heading", { name: "Notifications" })).toBeNull();
   });
 
+  it("folds back-to-back repeats into one row, read and dismissed together", async () => {
+    const markRead = vi.fn().mockResolvedValue(undefined);
+    const dismiss = vi.fn().mockResolvedValue(undefined);
+    const changed = (id: string) =>
+      notification({
+        id,
+        event_type: "configuration_changed",
+        summary: "The deployment's settings were updated.",
+      });
+    renderBell("row", {
+      notifications: [changed("a"), changed("b"), changed("c"), notification({ id: "d" })],
+      markRead,
+      dismiss,
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: /Notifications/ }));
+
+    expect(await screen.findAllByText("The deployment's settings were updated.")).toHaveLength(1);
+    expect(screen.getByLabelText("Repeated 3 times")).toHaveTextContent("×3");
+    expect(screen.getByText("jarvis's run finished.")).toBeVisible();
+
+    await userEvent.click(screen.getByText("The deployment's settings were updated."));
+    expect(markRead.mock.calls.map(([id]) => id)).toEqual(["a", "b", "c"]);
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Dismiss" })[0]!);
+    expect(dismiss.mock.calls.map(([id]) => id)).toEqual(["a", "b", "c"]);
+  });
+
   it("offers to load more once there is a next page", async () => {
     const loadMore = vi.fn();
     renderBell("row", { notifications: [notification()], hasMore: true, loadMore });

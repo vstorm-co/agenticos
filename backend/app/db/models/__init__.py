@@ -8,6 +8,7 @@ from app.db.models.project_tracking import ProjectTracking
 from app.db.models.routine_delivery import RoutineDelivery
 from app.db.models.personal_context import PersonalContextCache
 from app.db.models.user import User
+from app.db.models.oidc_username import OidcUsername
 from app.db.models.session import Session, SessionRefreshHistory
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.conversation_task import ConversationTask, ConversationTurnClaim
@@ -21,6 +22,7 @@ from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.resource_last_use import ResourceLastUse, UsageAggregation
+from app.db.models.agent_archive_stop import AgentArchiveStop
 from app.db.models.housekeeping import (
     HousekeepingFinding,
     HousekeepingKeep,
@@ -312,6 +314,7 @@ __all__ = [
     "ConversationFavourite",
     "ConversationLastRead",
     "ResourceLastUse",
+    "AgentArchiveStop",
     "UsageAggregation",
     "HousekeepingFinding",
     "HousekeepingKeep",
@@ -322,6 +325,7 @@ __all__ = [
     "ChannelIdentity",
     "ChannelLinkRequest",
     "ChannelSession",
+    "OidcUsername",
     "Organization",
     "OrganizationMember",
     "Invitation",

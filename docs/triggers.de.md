@@ -1,5 +1,5 @@
 ---
-source_sha: "0575d96bcc2b"
+source_sha: "4ae69b270a46"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -171,6 +171,9 @@ außer sie werden mit `include_archived=true` angefragt.
 
 Die Datenbank hält fest, wann jede Routine und jede Beobachtung zuletzt angehalten wurde
 (`paused_at`), gleich was sie angehalten hat.
+
+Das Archivieren eines Agents archiviert auch seine Routinen und Beobachtungen, und sein Wiederherstellen
+bringt sie pausiert zurück; siehe [Einen Agent archivieren](concepts.md#archiving-an-agent).
 
 ## Aufräumen bei Routinen { #housekeeping }
 

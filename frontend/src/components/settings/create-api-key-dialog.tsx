@@ -63,6 +63,7 @@ export function CreateApiKeyDialog({
 }: CreateApiKeyDialogProps) {
   const t = useTranslations("apiKeys");
   const tErrors = useTranslations("errors");
+  const tc = useTranslations("common");
   // The API's own origin, not this console's: a key is sent straight to the
   // backend, and the console's `/api` is a proxy that only carries a session.
   const { apiUrl } = usePublicConfig();
@@ -177,13 +178,18 @@ export function CreateApiKeyDialog({
                 {t("done")}
               </Button>
             ) : (
-              <Button
-                loading={busy}
-                disabled={name.trim() === "" || scopes.length === 0}
-                type="submit"
-              >
-                {t("create")}
-              </Button>
+              <>
+                <Button type="button" variant="outline" onClick={close} disabled={busy}>
+                  {tc("cancel")}
+                </Button>
+                <Button
+                  loading={busy}
+                  disabled={name.trim() === "" || scopes.length === 0}
+                  type="submit"
+                >
+                  {t("create")}
+                </Button>
+              </>
             )}
           </DialogFooter>
         </form>

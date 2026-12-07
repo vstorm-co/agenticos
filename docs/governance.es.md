@@ -1,5 +1,5 @@
 ---
-source_sha: "d931145c4626"
+source_sha: "df33cf7503a9"
 ---
 
 # Governance { #governance }
@@ -1300,7 +1300,7 @@ fuera de ella manda a la gente a la base de datos.
 
 | Pregunta | Respuesta |
 | --- | --- |
-| `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` y el mismo valor por defecto de solo nivel superior. `runs:view` |
+| `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` (también `partial`) y el mismo valor por defecto de solo nivel superior. `runs:view` |
 | `GET /approvals/export` | El registro de aprobaciones, los mismos filtros que `GET /approvals`. `approvals:decide` |
 | `GET /spend/export` | El desglose de gasto por agent, la misma ventana que `GET /spend`. `runs:view` |
 | `GET /audit/export` | El rastro de auditoría sobre una ventana, CSV o JSONL (`?fmt=`). `audit:read` |
@@ -1348,6 +1348,7 @@ las rutas de listado no tienen por qué responder:
   de una hoja de cálculo. Un run cuyo único modelo no estaba tarifado exporta su
   `cost_usd` real de `0` junto a `cost_is_partial=true` — nunca un `0` pelado que
   quien lee toma por gratis.
+- **Respuestas parciales.** Los filtros de runs admiten `partial`, tanto en `GET /runs` como en `GET /runs/export`. `partial=true` añade los runs completados cuya respuesta es solo parcial — o, sin `status`, devuelve solo esos. `partial=false` los deja fuera. La exportación tiene una columna `partial_reason`, la última, vacía en un run con respuesta completa.
 - **Runs delegados.** La exportación de runs toma por defecto solo filas de nivel
   superior, exactamente como la lista, así que sumar `cost_usd` da la factura y no el
   doble. La postura está en el archivo, no solo aquí: cada fila lleva una columna
@@ -1392,16 +1393,44 @@ termina nunca. Un budget solo factura eso. `max_steps` limita cuántas peticione
 modelo puede hacer un run y es lo que de verdad lo detiene.
 
 El guardián de bucles detiene la mayoría antes, y dice por qué. Lo tiene cada
-agente, activado por defecto. Cuando un run llama a una herramienta con los
-mismos argumentos cuatro veces seguidas, o recorre tres veces un ciclo de dos o
-tres llamadas, se le dice al modelo que está en un bucle y que cambie de enfoque.
-Si las llamadas tras ese aviso vuelven a entrar en bucle, el run termina como
-`loop_stopped`, con un motivo que nombra las herramientas - nunca sus
-argumentos.
+agente, activado por defecto. Vigila tres patrones:
 
-Llamadas con argumentos distintos nunca son un bucle, y solo cuentan
-las llamadas del propio run. El Builder fija ambos umbrales, o apaga el
-guardián, junto a `max_steps` (`loop_guard` en el spec).
+- una llamada, la misma herramienta con los mismos argumentos, devuelve el mismo
+  resultado `repeats` veces (4 por defecto), sin progreso entre medias;
+- la misma llamada hecha 3 x `repeats` veces, aunque sus resultados cambien;
+- dos llamadas que se alternan `cycles` veces (3 por defecto).
+
+Cuando un run coincide con alguno, se le dice al modelo que está en un bucle y que
+cambie de enfoque. El aviso queda en el historial del run y se envía una vez. Si
+las llamadas tras él vuelven a entrar en bucle, el run termina como
+`loop_stopped`, con un motivo que nombra las herramientas - nunca sus argumentos.
+
+Llamadas con argumentos distintos nunca son un bucle, y solo cuentan las llamadas
+del propio run. El Builder fija ambos umbrales, o apaga el guardián, junto a
+`max_steps` (`loop_guard` en el spec). Un interruptor opcional, `within_response`,
+detecta también un bucle dentro de una sola respuesta: la misma llamada muchas
+veces a la vez, o un pasaje repetido.
+
+**Los límites se mantienen a través de una aprobación.** Un run que se aparca en
+una aprobación y se continúa después conserva sus pasos usados, sus presupuestos
+de herramientas, su estado de bucle y sus intentos de verificación, así que esperar
+a una persona no devuelve los límites. Un run reanudado cuenta para `max_steps`.
+Un run que se aparca en su último paso permitido recibe una respuesta final con las
+herramientas apagadas.
+
+Con esto va la capability [Límites del run](reference/capabilities.md#run-limits).
+Cuando el límite de pasos o de llamadas a herramientas deja sitio para una petición
+más, esa petición es la última: las herramientas están apagadas y el modelo responde
+con lo que tiene. El run se completa, registrado como respuesta parcial
+(`request_limit` o `tool_calls_limit`; consulta los
+[estados del run](concepts.md#run)). La capability también dice al modelo cuántos
+pasos quedan y limita las llamadas a una herramienta, o a todas juntas, por run.
+
+**Una petición al modelo cancelada se contabiliza sin precio.** Cuando una petición
+se corta a medias, el proveedor puede haber facturado lo que había generado, y nada
+dice cuánto. Se registra sin precio, así que el coste del run se lee como un mínimo,
+y ese dinero no cuenta contra un tope de gasto. Un error del proveedor no contabiliza
+nada.
 
 ### Revisores del run { #run-reviewers }
 
@@ -1745,6 +1774,8 @@ Las elecciones se guardan en el servidor. **Chat controls → Preferences → Re
 
 La cola de aprobaciones es de la organización, pero algunas llamadas citan lo que lee la persona de su run: el hecho que compartiría `share_memory`. Esa cita solo la ve quien puede ver el run: la persona para la que corrió, o un miembro que lee todos los runs y puede ver el agent. Los demás ven la herramienta, la audiencia y un aviso de que el contenido está oculto. Una llamada que pregunta siempre solo la aprueba quien puede leer lo que cita: cualquier otra persona puede rechazarla, y su aprobación se rechaza.
 
+Cuando un delegado pide una herramienta con aprobación, la tarjeta del chat lo nombra («Asked by …»), igual que la pestaña Approvals y la página del run. Un delegado publicado enlaza a su agente si la persona puede ver agentes; un especialista inline se etiqueta como tal.
+
 Una llamada de la plataforma que pregunta siempre - aceptar una mejora, publicar un agent, invitar a un miembro - se ejecuta con la autoridad de plataforma de la persona para la que actúa su run. Por eso solo esa persona, con su propia sesión, puede aprobarla: ni otro miembro con `approvals:decide`, ni una clave de API, aunque sea la suya, ni un administrador mediante suplantación. Quien tiene `approvals:decide` puede seguir rechazándola. Basta con ser esa persona, así que un Builder o un Member aprueba la tarjeta del Architect en su propio chat y continúa allí el run. Solo ella puede continuar un run tras una llamada de la plataforma aprobada.
 
 La tarjeta de una llamada así dice con nombres lo que hace, leído como la persona del run cuando se aparca: el agent, el intento y su veredicto, el fork del skill o los agents que mueve un cambio de skill, el dataset en el que corre un eval y el precio indicado. Solo se acepta el intento que nombra la tarjeta. Los argumentos en bruto siguen en Detalles, y una llamada cuyos registros la persona no puede leer muestra solo esos.
@@ -1984,10 +2015,11 @@ paso que nombra a quienes aprueban solo puede decidirlo esa gente. Una solicitud
 que nadie decide a tiempo caduca, y un run cancelado cancela sus solicitudes.
 
 Un paso que nombra a quienes aprueban o [grupos de aprobación](#approval-groups)
-avisa a esas personas y a los miembros de los grupos que tienen
-`approvals:decide`. Un paso que no nombra ni a unos ni a otros avisa a todos los
-que tienen `approvals:decide`. El aviso llega en la campana, y la solicitud
-encabeza el Inbox de quien puede decidirla.
+avisa a esas personas y a los miembros de los grupos con `approvals:decide`.
+Si ambas listas están vacías, la solicitud llega al miembro activo que inició
+el run o al propietario activo del workflow si fue automático. Si ninguno
+está disponible, la reciben los miembros con `approvals:decide`. Quien puede
+decidir ve el aviso y la solicitud en su Inbox.
 
 Un paso `editable` también muestra a quien aprueba una propuesta, como una
 respuesta redactada, que puede cambiar antes de aprobarla. La entrada de auditoría
@@ -2228,9 +2260,9 @@ Así que la audiencia se divide por el permiso en lugar de recortarse a él:
 
 | Quien recibe tiene | Recibe |
 | --- | --- |
-| `approvals:decide` | la solicitud, con el enlace a la cola |
-| nada, pero es la persona del run y entre las llamadas está su propia llamada de la plataforma que pregunta siempre | la solicitud, con un enlace a la conversación en la que se pidió, o a su bandeja de entrada para un run sin conversación, mientras esa llamada espera |
-| cualquier cosa menor | el _hecho_: el run está retenido y no fallido, tiene que responderlo alguien que pueda decidir aprobaciones, y no se le pide nada |
+| `approvals:decide` | la solicitud, con el enlace a la cola, de quién es el run y, para hasta tres llamadas, qué hace cada una con fragmentos de sus argumentos ([qué se cita](data-protection.md#outside-the-database)) |
+| nada, pero es la persona del run y entre las llamadas está su propia llamada de la plataforma que pregunta siempre | la solicitud, con el mismo detalle y un enlace a la conversación en la que se pidió, o a su bandeja de entrada para un run sin conversación, mientras esa llamada espera |
+| cualquier cosa menor | el _hecho_: el run está retenido y no fallido, tiene que responderlo alguien que pueda decidir aprobaciones, y no se le pide nada. Indica qué hace cada llamada, su herramienta y su cuenta, nunca sus argumentos ni de quién es el run |
 
 Recortarla dejaría a la única persona que seguro espera el run — quien lo inició — sin
 oír nada sobre por qué se detuvo.
@@ -2359,6 +2391,24 @@ aterrizar sin auditar una mutación privilegiada.
 
 `audit:read` protege su lectura. Que un app admin se salte las reglas es exactamente
 lo que el rastro existe para exigir cuentas.
+
+**Lo que le pasa a una cuenta se registra en la cuenta.** Estas entradas no tienen
+organización y van a la cadena de todo el despliegue:
+- un inicio de sesión, con cómo fue y la dirección de la que vino;
+- cerrar una sesión o todas, y un refresh token reutilizado;
+- cambiar o restablecer la contraseña, y confirmar la dirección de correo;
+- un cambio de dirección pedido, cancelado y hecho;
+- un código de emparejamiento mostrado y un dispositivo emparejado;
+- revocar todo lo que actúa en nombre de la persona;
+- una cuenta de chat vinculada o desvinculada, y una conexión MCP personal añadida, cambiada o eliminada.
+
+La persona lee las suyas en Ajustes → Cuenta (`GET /users/me/security-activity`), con
+la dirección de cada inicio de sesión. Los propietarios de una organización leen las
+de sus miembros actuales en la página de miembros (`GET /audit/member-accounts`).
+`org:delete` lo protege, porque ningún otro rol lo tiene. Un propietario ve la
+acción, cuándo y cómo, desde que el miembro se unió, nunca los detalles de una entrada ni la dirección de un inicio
+de sesión. Un inicio de sesión fallido no se registra: lo responde el límite de
+intentos.
 
 El rastro también se mantiene honesto consigo mismo. Cada entrada se suma a una
 cadena de hashes por organización — lleva un hash sobre su propio contenido con el
@@ -2629,8 +2679,8 @@ Hoy se generan estas sugerencias:
 - **Borrar** una rutina, vigilancia, workflow o agent archivado cuando lleva
   archivado más que el último umbral. Un agent solo se sugiere si nunca se usó;
   un agent con historial sigue archivado.
-- **Archivar** un borrador de agent que nunca se publicó y es más antiguo que el
-  umbral de los agents.
+- **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
+  antiguo que el umbral de los agents.
 - **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados
   nadie ha leído durante el umbral de rutinas.
 - **Archivar** una rutina o vigilancia que lleva en pausa más que su umbral.
@@ -2649,7 +2699,7 @@ una sugerencia en la página Rutinas se describe en
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la
-última lectura, como mucho uno por rutina y día, y los conserva 60 días. Para
+última lectura, como mucho uno por rutina y día, y los conserva 90 días. Para
 comparar respuestas, cada ejecución completada guarda un resumen sha256 de su
 respuesta final, con los espacios en blanco colapsados. La respuesta en sí no
 se copia, y el resumen no permite reconstruirla.
@@ -2662,6 +2712,8 @@ un workflow, el propietario para una vigilancia, y para una rutina su creador co
 `agents:run` o cualquiera con `agents:edit` sobre su agent. Los importes
 estimados solo los ven los miembros con `runs:view` o `budgets:manage`; los demás
 ven la sugerencia sin ellos.
+Una API key solo llega a la sugerencia de una vigilancia si se emitió para
+`agents:run` y para `personal:consent`, como exigen las páginas de vigilancias.
 
 ### Conservar o recordar más tarde { #housekeeping-keep }
 

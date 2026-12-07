@@ -22,7 +22,9 @@ async def _world(engine):
         await connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     store = _store(engine)
     embedder, _ = await store._for_collection("unused")
-    embedder.embed_queries = MagicMock(side_effect=lambda texts: [[0.25] * 3 for _ in texts])
+    embedder.embed_query_and_chunks = MagicMock(
+        side_effect=lambda _query, chunks: [[0.25] * 3 for _ in range(1 + len(chunks))]
+    )
     collection = f"overlay_{uuid4().hex[:8]}"
     org = uuid4()
     doc = OverlayDocument(
@@ -107,7 +109,7 @@ async def test_a_draft_ranked_out_of_the_final_response_is_not_credited(engine):
     store, collection, org, doc = await _world(engine)
     await _insert(store, collection, org=org, content="Existing relevant handbook")
     embedder, _ = await store._for_collection(collection)
-    embedder.embed_queries = MagicMock(return_value=[[0.25] * 3, [-0.25] * 3])
+    embedder.embed_query_and_chunks = MagicMock(return_value=[[0.25] * 3, [-0.25] * 3])
     service = RetrievalService(store, RAGSettings())
     service.resolve_scope = AsyncMock(return_value=TenantScope(organization_id=org))
     overlay = KnowledgeOverlay((doc,))

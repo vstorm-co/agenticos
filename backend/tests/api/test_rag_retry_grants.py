@@ -52,7 +52,7 @@ async def test_indexing_delegates_to_the_document_access_decision(
             **({} if override is None else {"json": arguments}),
         )
     assert response.status_code == (200 if allowed else 403)
-    access.writable_document.assert_awaited_once_with(ctx, str(document.id))
+    access.writable_document.assert_awaited_once_with(ctx, str(document.id), reingest=True)
     if allowed:
         service.retry_ingestion.assert_awaited_once_with(str(document.id), override=override)
         assert response.json()["status"] == "processing"

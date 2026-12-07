@@ -136,8 +136,8 @@ test("a call shows captions, an approval with the exact arguments, a warning and
   });
 
   await chatWithSeededAgent(page);
-  const start = page.getByRole("button", { name: "Start a voice call" });
-  await expect(start).not.toHaveAttribute("aria-disabled");
+  const start = page.getByRole("button", { name: `Call ${SEEDED_AGENT_NAME}` });
+  await expect(start).toBeEnabled();
   await start.click();
 
   // The offer: one audio stream, and no data channel either asked for or sent.
@@ -230,7 +230,7 @@ test("a call shows captions, an approval with the exact arguments, a warning and
   await expect(page.getByRole("button", { name: "Start a new call" })).toBeVisible();
   // The composer is back, and the peer connection is gone.
   await expect(bar).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Type a message..." })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /^Message / })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as Probe).__closed)).toBe(true);
 });
 
@@ -263,7 +263,7 @@ test("the end of a call stays above the composer that comes back", async ({ page
   });
 
   await chatWithSeededAgent(page);
-  await page.getByRole("button", { name: "Start a voice call" }).click();
+  await page.getByRole("button", { name: `Call ${SEEDED_AGENT_NAME}` }).click();
   await expect.poll(() => socket !== null).toBe(true);
   const send = (frame: object) => (socket as unknown as WebSocketRoute).send(JSON.stringify(frame));
   send({ type: "answer", sdp: "v=0" });
@@ -308,7 +308,7 @@ test("the end of a call stays above the composer that comes back", async ({ page
     .toBeLessThanOrEqual(1);
 });
 
-test("an agent without a voice offers the button crossed out, and where to turn calls on", async ({
+test("an agent without a voice offers a muted call row that opens where calls are turned on", async ({
   page,
 }) => {
   await readiness(page, {
@@ -321,15 +321,10 @@ test("an agent without a voice offers the button crossed out, and where to turn 
     cap_seconds: 0,
   });
   await chatWithSeededAgent(page);
-  const button = page.getByRole("button", { name: "Start a voice call" });
-  await expect(button).toHaveAttribute("aria-disabled", "true");
-  await button.hover();
-  await expect(
-    page.getByText("Calls aren't turned on for this agent", { exact: true }),
-  ).toBeVisible();
-  // The seeded owner may edit the agent, so the reason links to its Voice card.
-  await expect(page.getByRole("link", { name: "Open in the Agent Builder" })).toHaveAttribute(
-    "href",
-    /\/agents\/[^/]+#agent-voice$/,
-  );
+  // The seeded owner may edit the agent, so the row says how to turn calls on
+  // and opens its Voice card.
+  const row = page.getByRole("button", { name: new RegExp(`^Call ${SEEDED_AGENT_NAME}`) });
+  await expect(row).toContainText("Turn on calls on its Voice card");
+  await row.click();
+  await expect(page).toHaveURL(/\/agents\/[^/]+#agent-voice$/);
 });

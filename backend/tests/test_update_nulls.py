@@ -102,6 +102,11 @@ from app.schemas.deployment_settings import DeploymentSettingsUpdate
 from app.schemas.eval_suite import EvalSuiteUpdate
 from app.schemas.event_source import EventSourceUpdate
 from app.schemas.group import GroupLeadUpdate, GroupUpdate
+from app.schemas.housekeeping import (
+    HousekeepingSettingsUpdate,
+    _DeleteAfterUpdate,
+    _RuleUpdate,
+)
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
 from app.schemas.mcp_connection import (
     McpConnectionUpdate,
@@ -130,7 +135,7 @@ from app.schemas.sync_source import SyncSourceUpdate
 from app.schemas.system_agent import SystemAgentUpdate
 from app.schemas.table_view import TableViewUpdate
 from app.schemas.task import TaskUpdate
-from app.schemas.user import UserUpdate
+from app.schemas.user import AdminAddressConfirmationUpdate, UserUpdate
 from app.schemas.user_slash_command import UserSlashCommandUpdate
 from app.schemas.virtual_table import RecordUpdate, SchemaUpdate, TableUpdate
 from app.schemas.virtual_table_trigger import TableTriggerUpdate
@@ -184,6 +189,10 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     EvalSuiteUpdate: EvalSuite,
     EventSourceUpdate: EventSource,
     JudgeScorerUpdate: None,
+    # Merged per rule type into the organization's `housekeeping_settings` JSONB.
+    HousekeepingSettingsUpdate: None,
+    _RuleUpdate: None,
+    _DeleteAfterUpdate: None,
     ConversationUpdate: Conversation,
     # Sets `permission` on one share (`conversation_share.change_permission`).
     ConversationShareUpdate: ConversationShare,
@@ -233,6 +242,8 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     TriggerUpdate: AgentTrigger,
     UserSlashCommandUpdate: UserSlashCommand,
     UserUpdate: User,
+    # Sets or clears `email_verified_at` from `confirmed`.
+    AdminAddressConfirmationUpdate: User,
     VisibilityUpdate: None,
     WorkflowDraftUpdate: None,
     # Switches whichever trigger row the workflow has: an exposure or a table trigger.
@@ -353,6 +364,9 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "ProjectEntrypointUpdate",
             "OrganizationDashboardUpdate",
             "RoleConsoleUpdate",
+            "HousekeepingSettingsUpdate",
+            "_RuleUpdate",
+            "_DeleteAfterUpdate",
         }
 
 

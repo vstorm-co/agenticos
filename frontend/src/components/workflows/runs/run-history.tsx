@@ -25,9 +25,11 @@ import { formatDateTime, formatRunDuration } from "@/lib/utils";
 import { RUN_HISTORY_PAGE } from "@/lib/workflows/runs-api";
 import type { WorkflowRunRead, WorkflowRunStatus } from "@/lib/workflows/types";
 
+import { RunIdentity, RunSource } from "./run-reference";
 import { WorkflowRunStatusBadge, RUN_DOT } from "./run-status";
 
 const ALL = "all";
+const NARROW_CELL = "@max-md/table:w-1/2 @max-md/table:py-2";
 const STATUSES = Object.keys(RUN_DOT) as WorkflowRunStatus[];
 /** A run's version: a test of the whole draft, a test of one step, or the published one. */
 const MODES = ["test", "step", "real"] as const;
@@ -127,13 +129,21 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
           {
             key: "workflow",
             header: t("runColumns.workflow"),
+            className: NARROW_CELL,
             cell: (run: WorkflowRunRead) => names.get(run.workflow_id) ?? "—",
           },
         ]
       : []),
     {
+      key: "id",
+      header: t("runColumns.id"),
+      className: NARROW_CELL,
+      cell: (run) => <RunIdentity runId={run.id} workflowId={run.workflow_id} />,
+    },
+    {
       key: "status",
       header: t("runColumns.status"),
+      className: NARROW_CELL,
       cell: (run) => (
         <span className="inline-flex items-center gap-1.5">
           <WorkflowRunStatusBadge status={run.status} />
@@ -146,30 +156,32 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
     {
       key: "mode",
       header: t("runColumns.mode"),
+      className: NARROW_CELL,
       cell: modeLabel,
     },
     {
       key: "trigger",
       header: t("runColumns.trigger"),
-      cell: (run) => t(`trigger.${run.triggered_by}`),
-      hideBelow: "md",
+      className: "@max-md/table:order-last @max-md/table:w-full @max-md/table:py-2",
+      cell: (run) => <RunSource run={run} />,
     },
     {
       key: "started",
       header: t("runColumns.started"),
-      className: "whitespace-nowrap",
+      className: `${NARROW_CELL} @md/table:whitespace-nowrap`,
       cell: (run) => (run.started_at ? formatDateTime(run.started_at, locale) : "—"),
     },
     {
       key: "duration",
       header: t("runColumns.duration"),
-      className: "whitespace-nowrap",
+      className: "whitespace-nowrap @max-md/table:hidden",
       cell: (run) => formatRunDuration(run.started_at, run.ended_at, locale),
       hideBelow: "sm",
     },
     {
       key: "cost",
       header: t("runColumns.cost"),
+      className: "@max-md/table:hidden",
       align: "right",
       cell: (run) => money.runCost(run.spent_cost, run.cost_is_partial, locale),
       hideBelow: "md",
@@ -234,6 +246,9 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
     >
       <DataTable
         fillHeight
+        // A phone gave five columns a third of their width each and cut the
+        // start time mid-date; stacked, each run is a labelled block.
+        stackOnNarrow
         columns={columns}
         rows={runs}
         getRowKey={(run) => run.id}

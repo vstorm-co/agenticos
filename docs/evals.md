@@ -257,6 +257,10 @@ That role is read again before each case. When the starter has left the
 organization, lost access to the agent or the dataset, or had their key revoked,
 the run fails before it answers another case.
 
+An agent with a [completion check](reference/capabilities.md#completion-check) is
+checked in its evals too, so a case's run carries the same review rounds and may
+be recorded as partial.
+
 Each case runs **isolated**, as [Environments](environments.md#in-an-eval)
 describes: a tool with a test connection on the run's environment runs against
 it, a read of this deployment's own data runs on the normal connection, and
@@ -664,7 +668,7 @@ Any combination of:
 A suite waiting to check a version absorbs the next trigger for the same
 version, so a publish followed by the promotion of that version is one run. A
 suite runs one eval run at a time; a change that arrives while it runs waits
-for the next one. A paused suite does not run, by any trigger or by hand.
+for the next one. A paused suite does not run, by any trigger or by hand. Archiving its agent pauses a suite too, and restoring the agent leaves it paused for somebody to resume (see [Archiving an agent](concepts.md#archiving-an-agent)).
 
 A suite that **guards an environment** also runs before a promotion onto it -
 on the version about to be promoted, beside the one the environment serves -

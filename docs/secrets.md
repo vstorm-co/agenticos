@@ -253,7 +253,9 @@ existed is, is accepted. See
 [the capability catalog](reference/capabilities.md#what-a-binding-may-change).
 
 **MCP connections.** Bearer tokens and OAuth payloads, sealed to the organization
-or to the member. See [MCP](mcp.md#authentication).
+or to the member. See [MCP](mcp.md#authentication). An
+[archived](mcp.md#archiving-a-connection) connection keeps its sealed credential
+and drops a sign-in in progress; deleting it removes the credential.
 
 <a id="connected-accounts"></a>
 

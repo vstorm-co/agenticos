@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "31140eac5bc7"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -698,7 +698,9 @@ Durchsucht Wissens-Collections nach einer gebundenen `query` und gibt die
 Passagen als typisierte Quellen zurück, die beste zuerst. Ein leeres Ergebnis ist
 eine erfolgreiche Suche. Eine Collection, die nicht mehr existiert oder die der
 Principal des Runs nicht mehr lesen darf, lässt den Schritt mit
-`COLLECTION_NOT_ACCESSIBLE` fehlschlagen. Der Schritt durchsucht nie weniger
+`COLLECTION_NOT_ACCESSIBLE` fehlschlagen. Eine archivierte Collection wird
+übersprungen, wie ein Agent sie überspringt, und ein Schritt, dessen Collections
+alle archiviert sind, findet nichts; sonst durchsucht der Schritt nie weniger
 Collections, als der Graph nennt.
 
 Collections mit demselben Collection-Namen werden gemeinsam durchsucht, jede in
@@ -721,7 +723,8 @@ Organisation und einer Ingestion, die eingereiht statt abgewartet wird. Ein Text
 wird als `<title>.md` gespeichert, und ein Dokument gleichen Namens wird ersetzt
 statt doppelt angelegt, sodass eine Wiederholung es aktualisiert. Eine Sammlung,
 der der Principal nichts hinzufügen darf, lässt den Schritt mit
-`KNOWLEDGE_ADD_REFUSED` fehlschlagen.
+`KNOWLEDGE_ADD_REFUSED` fehlschlagen, eine archivierte mit der Ablehnung, ihr
+etwas hinzuzufügen.
 
 ::: app.workflows.nodes.knowledge_add._handler.KnowledgeAddConfig
 
@@ -1068,9 +1071,12 @@ Tab **Approvals** unter Activity oder über `GET /api/v1/workflow-approvals`.
 `approvers` und `approver_groups` nennen, wer entscheiden darf: diese Personen und
 die Gruppenmitglieder mit `approvals:decide`
 ([Genehmigungsgruppen](../governance.md#approval-groups)). Sie werden in der App
-benachrichtigt. Sind beide leer, darf jeder mit `approvals:decide` entscheiden,
-und alle diese Personen werden benachrichtigt. Die Anfrage steht außerdem oben im Inbox aller, die sie
-entscheiden dürfen. Nach `timeout_hours`
+benachrichtigt. Sind beide Listen leer, erhält das aktive Mitglied, das den Run
+gestartet hat, die Anfrage. Bei einem unbeaufsichtigten Run erhält sie der aktive
+Workflow-Eigentümer. Ist niemand von beiden verfügbar, geht sie an Mitglieder
+mit `approvals:decide`. Persönlich zugewiesene Anfragen können in einer
+angemeldeten Sitzung entschieden werden und stehen oben im Inbox.
+Nach `timeout_hours`
 läuft die Anfrage ab, und der Schritt geht über `rejected` mit
 `decision: "expired"` weiter. Einen Run abzubrechen bricht seine Anfragen ab, ebenso der Abbruch eines Workflows, der diesen Run aufgerufen hat.
 Jeder Lauf des Schritts fragt einmal, sodass eine Wiederholung oder eine
@@ -1473,7 +1479,9 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Gespeicherte Funktionsbindungen bleiben nutzbar. Du kannst ihre festen Einstellungen im Editor ändern oder die Bindungen entfernen. Übergib Eingabefelder und bindbare Datenfelder wie Dateiname oder URL als Schlüsselwortargumente. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
+Wähle **Funktion binden**, um eine Aktion auszuwählen und ihr einen Python-Namen zu geben. Nach dem Hinzufügen der Bindung verwendest du dieselben Auswahlfelder wie auf der Arbeitsfläche, um feste Einstellungen zu setzen. So kannst du etwa eine Tabelle auswählen oder Personen und Gruppen festlegen, die einen MCP-Aufruf freigeben dürfen. Bindungen kannst du im Editor ändern oder entfernen.
+
+Rufe eine gebundene Funktion mit Schlüsselwortargumenten für die Eingabefelder und bindbaren Datenfelder der Aktion auf, etwa für einen Dateinamen oder eine URL. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
 
 Wenn du den Textvergleich als `compare` gespeichert hast, gibt `compare(a=args["expected"], b=args["actual"])["score"]` nur den Ähnlichkeitswert als `result` an den nächsten Schritt weiter.
 

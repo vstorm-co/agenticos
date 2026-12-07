@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "388d05c2f340"
 ---
 
 # Koncepcje { #concepts }
@@ -198,6 +198,37 @@ Kanały mają dwie reguły warte osobnego powiedzenia:
   czatowa jest odrzucana, zamiast uruchamiać run bez roli, bo run, za który
   nikogo nie da się rozliczyć, jest gorszy niż run, który się nie odbył.
 
+### Archiwizowanie agenta { #archiving-an-agent }
+
+Archiwizacja agenta zatrzymuje to, co dla niego działa, bo zarchiwizowany agent
+odrzuca każdy run: jego rutyny i obserwacje są archiwizowane (webhooki u
+dostawców usuwane), zestawy ewaluacji wstrzymywane, a powiązania z kanałami i
+embedy wyłączane. Potwierdzenie pokazuje, co się zatrzyma, zanim je zatwierdzisz.
+Ruszane jest tylko to, co było włączone, i każdy element zostaje zapisany. Inna
+osoba, której rutyna lub obserwacja odeszła razem z agentem, dostaje
+powiadomienie w aplikacji. Obserwacja należy do swojego właściciela, więc
+potwierdzenie i opisana niżej karta liczą obserwacje innych osób, nie podając ich
+nazw.
+
+Dopóki agent jest zarchiwizowany, nie można dla niego utworzyć ani włączyć
+rutyny, powiązania z kanałem, embedu ani zestawu ewaluacji; najpierw trzeba go
+przywrócić.
+
+Jego zaplanowane zadania są anulowane, a nie wstrzymywane, bo agent i tak by je
+odrzucił: potwierdzenie je liczy, każde zadanie ma status **Anulowane**, a
+przywrócenie agenta nie planuje ich ponownie. Opisana niżej karta wymienia je, każde
+z linkiem do tablicy, na której można je zaplanować ponownie. Zadanie z tablicy,
+której nie widzisz, jest tam liczone, ale nie nazwane. Zadanie, które wcześniejsza
+archiwizacja zostawiła zaplanowane, zostaje anulowane w swoim terminie.
+
+Przywrócenie agenta przywraca agenta. Jego rutyny i obserwacje wracają
+wstrzymane - obserwacja, której właściciel ma już maksymalną dozwoloną liczbę,
+zostaje w archiwum - a reszta pozostaje wyłączona. Strona agenta pokazuje wtedy
+kartę **Wyłączone przy archiwizacji**: zaznacz, co jest nadal potrzebne, i włącz
+to albo włącz wszystko. Każdy element przechodzi własne sprawdzenia, więc rutyna
+działająca jako jej twórca czeka na niego, a powiązanie lub embed wymaga
+uprawnienia do publikowania agenta.
+
 ## Trigger { #trigger }
 
 **Kiedy agent uruchamia się, gdy nikt nie siedzi przy klawiaturze.**
@@ -384,6 +415,19 @@ działającą platformę:
 | `cancelled`         | został zatrzymany: przyciskiem stop w kompozytorze, przez zerwany socket, przez delegację anulowaną z góry. Na każdej powierzchni, nie tylko na strumieniowej |
 | `awaiting_approval` | zaparkował na zatwierdzeniu i jest **wznawialny** — jego historia wiadomości jest zapisana, więc decyzja dotyczy rozmowy, do której należy                    |
 
+Run ze statusem `completed` może mimo to nieść **powód częściowości**: jego
+odpowiedź nie jest tym, o co prosiono. Powody, w kolejności pierwszeństwa:
+
+| Powód | Run ukończył się, ale |
+|---|---|
+| `request_limit` | osiągnął limit kroków i odpowiedział tym, co miał |
+| `tool_calls_limit` | osiągnął budżet wywołań narzędzi i odpowiedział tym, co miał |
+| `goal_unmet` | [kontrola ukończenia](reference/capabilities.md#completion-check) nigdy nie przyjęła odpowiedzi |
+| `unverified` | odpowiedź jest niesprawdzona: edycje nie zostały przetestowane albo sędzia nie mógł działać |
+
+Konsola pokazuje to jako plakietkę **Partial**. To oznaczenie ukończonego runa,
+nie osobny status.
+
 Run, który parkuje _wewnątrz delegacji_, zapisuje po jednym poziomie na agenta,
 każdy z własną rozmową, więc zatwierdzenie kontynuuje delegata, który się
 zatrzymał, zamiast zaczynać jego pracę od nowa.
@@ -552,6 +596,10 @@ zastosowanie**, a nie co jest w środku.
 Praktyczna różnica: wyszukiwanie kosztuje jedno wywołanie embedujące na każde
 szukanie i zwraca fragmenty. Skill nie kosztuje nic, dopóki nie zostanie
 otwarty, a wtedy zwraca cały dokument.
+
+Zarchiwizowana baza wiedzy lub zarchiwizowany skill pozostaje podpięty do
+agentów, które go wskazują, a ich runy go pomijają, tak jak pomijają usunięty.
+Przywrócenie działa od następnego runu, bez publikacji.
 
 Zobacz [Skille](skills.md), żeby poznać format i pełne porównanie.
 

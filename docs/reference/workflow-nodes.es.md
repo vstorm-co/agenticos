@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "31140eac5bc7"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -679,8 +679,10 @@ el paso con `CONDITION_FAILED` y nombra la regla.
 Busca en colecciones de conocimiento una `query` enlazada y devuelve los
 fragmentos como fuentes tipadas, la mejor primero. Un resultado vacío es una
 búsqueda correcta. Una colección que ya no existe, o que el principal del run ya
-no puede leer, hace fallar el paso con `COLLECTION_NOT_ACCESSIBLE`. El paso nunca
-busca en menos colecciones de las que nombra el grafo.
+no puede leer, hace fallar el paso con `COLLECTION_NOT_ACCESSIBLE`. Una colección
+archivada se omite, igual que la omite un agent, y un paso cuyas colecciones
+están todas archivadas no encuentra nada; por lo demás, el paso nunca busca en
+menos colecciones de las que nombra el grafo.
 
 Las colecciones que comparten nombre de colección se buscan juntas, cada una
 dentro de su propia base. Una que comparte el nombre con otra de distinto
@@ -701,7 +703,8 @@ presupuesto de la organización y una ingesta encolada en lugar de esperada. Un
 texto se guarda como `<title>.md`, y un documento con el mismo nombre se
 reemplaza en lugar de duplicarse, así que un reintento lo actualiza. Una
 colección a la que el principal no puede añadir hace fallar el paso con
-`KNOWLEDGE_ADD_REFUSED`.
+`KNOWLEDGE_ADD_REFUSED`, y una archivada lo hace fallar con la negativa a añadir
+en ella.
 
 ::: app.workflows.nodes.knowledge_add._handler.KnowledgeAddConfig
 
@@ -1039,9 +1042,12 @@ Activity o por `GET /api/v1/workflow-approvals`. `approvers` y
 `approver_groups` nombran quién puede decidir: esas personas y los miembros de
 los grupos que tienen `approvals:decide`
 ([grupos de aprobación](../governance.md#approval-groups)). Reciben un aviso en
-la aplicación. Si ambos están vacíos, puede decidir cualquiera con
-`approvals:decide`, y todas esas personas reciben el aviso. La
-solicitud también encabeza el Inbox de quien puede decidirla. Pasado `timeout_hours` la solicitud caduca y el
+la aplicación. Si ambas listas están vacías, la solicitud llega al miembro
+activo que inició el run o al propietario activo del workflow si fue
+automático. Si ninguno está disponible, la reciben los miembros con
+`approvals:decide`. Cada miembro puede decidir las solicitudes que se le
+asignaron en su sesión iniciada. La solicitud encabeza su Inbox.
+Pasado `timeout_hours` la solicitud caduca y el
 paso sale por `rejected` con `decision: "expired"`. Cancelar el run cancela lo que
 pidió, y también cancelar un workflow que llamó a ese run. Cada ejecución del paso pregunta una vez, así que un reintento o una
 iteración de un bucle nunca preguntan dos veces lo mismo.
@@ -1428,7 +1434,9 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Las vinculaciones de funciones guardadas siguen funcionando. Puedes editar sus ajustes fijos o eliminarlas en el editor. Pasa como argumentos con nombre los campos de entrada y los campos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
+Elige **Bind function** para seleccionar una acción y darle un nombre en Python. Una vez añadida la vinculación, usa los mismos selectores que en el lienzo para configurar opciones fijas, como la tabla o las personas y los grupos que pueden aprobar una llamada a MCP. Puedes editar las vinculaciones o eliminarlas en el editor.
+
+Llama a una función vinculada con argumentos con nombre para los campos de entrada y los campos de datos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
 
 Si guardaste la comparación de textos como `compare`, la expresión `compare(a=args["expected"], b=args["actual"])["score"]` pasa solo la puntuación de similitud al siguiente paso como `result`.
 

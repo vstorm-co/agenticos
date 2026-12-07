@@ -602,6 +602,31 @@ Accepting is refused once main or the fork has a newer version than the merge
 read, and a session whose lines moved on while it waited ends as stale: start a new
 one to include the newer version.
 
+### Archiving a skill { #archiving-a-skill }
+
+A skill nobody uses can be archived instead of deleted
+(`POST /skills/{id}/archive`, with edit access to it). Nothing is deleted: its
+versions, forks, files and history are kept. While it is archived:
+
+- agents that bind it keep the binding and do not load it, whether they read
+  main, a pinned version or a fork. Their specs are not changed, and publishing
+  with the binding is allowed. The Builder and the agent page say the skill is
+  archived and offer **Restore** and **Unbind**;
+- it is read-only. Editing it, its files and its versions, starting a check or an
+  improvement session, and moving an agent to another of its versions are refused
+  with "Restore it first". Reading and deleting it stay open;
+- the library, the pickers and the platform tools leave it out;
+  `GET /skills?archived=true` lists the archived skills, and the library's
+  **Archived** filter shows them.
+
+Archiving cancels the skill's open improvement sessions and stops its running
+checks. `GET /skills/{id}/archive-impact` says how many before you confirm, and
+names the live agents that bind the skill among those you may inspect, counting
+the rest. The audit entry `skill.archived` records what was cancelled.
+`POST /skills/{id}/unarchive` restores the skill as it was: agents load it on
+their next run. An archived skill still holds its name, so installing a gallery
+skill of that name reports it as already there.
+
 ### Deleting a skill
 
 A skill that an agent uses cannot be deleted. That is a skill bound by a live
@@ -965,6 +990,46 @@ chosen changes, measured on the line as it is now, at a price shown first.
 Discarding stays offered; improving further needs the changes checked again first. A line that moves while the session
 waits at Changes is priced again: Next step checks the changes on the newest
 version.
+
+#### Searching variants of a skill { #searching-variants-of-a-skill }
+
+A session can search many versions of the skill's body in place of one proposal
+per attempt, as [an agent's session can](authoring.md#searching-many-variants).
+Choose **Search variants** at the start, or post `mode: "search"`, `search`
+settings and an optional `search_agent_id` to the estimate and the start. A
+search changes only the body: the description and the files stay as they are, so
+a quick check is enough.
+
+A skill's own test questions are all kept aside for its check, so the search learns
+from one agent of the line: the one you pick, by default the one that used the skill
+most. Its published version, the one the check runs, answers each variant on the
+training questions of the dataset its check uses. That dataset's questions kept
+aside, every other agent's questions and the skill's test set stay unseen until the
+check.
+
+The start lists every agent you can see with its uses and training questions. One
+with fewer than ten, that you cannot run, or whose dataset you cannot run is listed
+with the reason and cannot be picked; the API answers `422` on `mode` for too few
+questions. A body longer than 60,000 characters cannot be searched, since every
+variant rewrites all of it; the API answers `400` on `mode`.
+
+The search runs after **Understand**, so the session still needs rated-down or
+failed answers to start. Its budget, its limits, how it ends and **Bring to
+Changes instead** work as for an agent, and its winner comes to **Changes** as
+edits to the body, checked on every agent of the line.
+
+What the search spends - its answers, their grading and the helper's proposals - is
+kept on the attempt apart from the check's cost and counts toward the session's
+limit. An answer whose cost cannot be read counts at the most it was allowed. A
+later attempt searches again with the same agent and is priced at the search budget.
+
+The search stops as stale when its agent publishes another version or leaves the
+line, or when the dataset's grading changes. When whoever took the step can no
+longer run the agent or its dataset, it stops for lack of access, and the same step
+runs again once the access is back. Only someone who could start it -
+with edit access to the skill, `runs:view` and the right to run the agent and its
+dataset - reads the variants' text; anyone else sees the counts, and an agent they
+cannot see is not named.
 
 The [Architect](console.md#the-assistant) reads a skill's agents, versions and
 sessions, and the pinned agents and forks main has moved past. It starts a

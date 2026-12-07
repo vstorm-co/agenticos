@@ -33,6 +33,11 @@ import {
   Pager,
   SearchInput,
   useDebounced,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
 import { usePermissions, useSkillSections, useSkills, useUrlState } from "@/hooks";
@@ -65,7 +70,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "touch:min-h-11 touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+        "touch:min-h-10 touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
         // Ink for the chosen chip, same register as the primary button - the
         // accent stays out of filter chrome.
         active
@@ -94,8 +99,11 @@ export default function SkillsPage() {
   // In the address, so a group's skills are a link somebody can send.
   const [groupId, setGroupId] = useUrlState("group");
   const [arrangeParam, setArrangeParam] = useUrlState("arrange");
+  // Archived skills are a flat list of their own: the sections arrange the ones in use.
+  const [viewParam, setViewParam] = useUrlState("view");
+  const showArchived = viewParam === "archived";
   const arrange = parseArrangement(arrangeParam);
-  const arranged = arrange !== "none";
+  const arranged = arrange !== "none" && !showArchived;
   const flat = useSkills({
     search,
     categories: selectedCategories,
@@ -103,6 +111,7 @@ export default function SkillsPage() {
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,
     groupId,
+    archived: showArchived,
     enabled: !arranged,
   });
   const sectioned = useSkillSections({
@@ -196,18 +205,35 @@ export default function SkillsPage() {
           setPage(0);
         }}
         placeholder={t("searchSkills")}
-        className="min-w-0 flex-1 sm:w-56 sm:flex-none"
-      />
-      <ArrangeMenu
-        value={arrange}
-        onChange={(next) => {
-          setArrangeParam(next === "none" ? null : next);
-          setPage(0);
-        }}
+        className="min-w-0 flex-1 md:w-56 md:flex-none max-md:[&_input]:h-11"
       />
       <ListFilters
         compact
-        active={selectedCategories.length + Number(groupId !== null) + Number(sort !== "name")}
+        mobilePopover
+        active={
+          selectedCategories.length +
+          Number(groupId !== null) +
+          Number(sort !== "name") +
+          Number(showArchived)
+        }
+        desktopInline={{
+          active: Number(arrange !== "none"),
+          controls: (
+            <div className="contents max-md:flex max-md:flex-col max-md:gap-1">
+              <span className="text-muted-foreground text-xs md:hidden" aria-hidden>
+                {t("arrangeBy")}
+              </span>
+              <ArrangeMenu
+                fullLabel
+                value={arrange}
+                onChange={(next) => {
+                  setArrangeParam(next === "none" ? null : next);
+                  setPage(0);
+                }}
+              />
+            </div>
+          ),
+        }}
       >
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {/* A menu of checkboxes rather than a chip row: shelves are
@@ -271,6 +297,25 @@ export default function SkillsPage() {
                 setPage(0);
               }}
             />
+            <Select
+              value={showArchived ? "archived" : "all"}
+              onValueChange={(next) => {
+                setViewParam(next === "archived" ? next : null);
+                setPage(0);
+              }}
+            >
+              <SelectTrigger
+                className={FILTER_CONTROL}
+                aria-label={t("viewFilterLabel")}
+                data-tour="skills-archived"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("viewFilterAll")}</SelectItem>
+                <SelectItem value="archived">{t("viewFilterArchived")}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-muted-foreground text-xs">{t("sort")}</span>
@@ -345,16 +390,24 @@ export default function SkillsPage() {
                   : undefined
               }
               icon={BookOpen}
-              title={isFiltering ? t("noSkillMatches") : t("noSkillsYet")}
+              title={
+                showArchived
+                  ? t("noArchivedSkills")
+                  : isFiltering
+                    ? t("noSkillMatches")
+                    : t("noSkillsYet")
+              }
               description={
-                isFiltering
-                  ? t("namesDescriptionsPickedCategories")
-                  : canCreate
-                    ? t("writeDownSomethingYour")
-                    : t("nobodyHasWrittenSkill")
+                showArchived
+                  ? undefined
+                  : isFiltering
+                    ? t("namesDescriptionsPickedCategories")
+                    : canCreate
+                      ? t("writeDownSomethingYour")
+                      : t("nobodyHasWrittenSkill")
               }
               cta={
-                canCreate && !isFiltering
+                canCreate && !isFiltering && !showArchived
                   ? {
                       label: (
                         <>

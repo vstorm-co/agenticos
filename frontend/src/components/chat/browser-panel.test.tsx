@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,14 +71,9 @@ it("keeps global controls beside tabs and returns focus without discarding the b
   );
   const trigger = screen.getByRole("button", { name: "Open browser" });
   await userEvent.click(trigger);
-  const tabs = screen.getByRole("tablist", { name: "Workspace" });
-  expect(within(tabs).queryByRole("button", { name: "Expand workspace" })).toBeNull();
+  expect(screen.getByRole("tablist", { name: "Workspace" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Close the browser panel" })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Expand workspace" }));
-  expect(screen.getByRole("tabpanel", { name: "Browser" })).toHaveAttribute(
-    "data-browser-panel",
-    "fullscreen",
-  );
+  expect(screen.queryByRole("button", { name: "Expand workspace" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Close workspace" }));
   await waitFor(() => expect(trigger).toHaveFocus());
   expect(screen.queryByRole("tabpanel", { name: "Browser" })).toBeNull();
@@ -193,17 +188,12 @@ it("mounts the native renderer in the desktop console", () => {
   }
 });
 
-it("expands and docks the same remote browse without closing it", async () => {
+it("offers no maximise action for a docked remote browse", async () => {
   useBrowserPanelStore.setState({ openCallId: "c1" });
-  const view = render(<BrowserPanel browses={[browse()]} />);
-  const panel = view.container.querySelector("[data-browser-panel]");
-  expect(panel).toHaveAttribute("data-browser-panel", "docked");
+  render(<BrowserPanel browses={[browse()]} />);
   await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Maximize" }));
-  expect(panel).toHaveAttribute("data-browser-panel", "fullscreen");
-  await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Back beside the chat" }));
-  expect(panel).toHaveAttribute("data-browser-panel", "docked");
+  expect(screen.queryByRole("menuitem", { name: "Maximize" })).toBeNull();
+  expect(screen.getByRole("menuitem", { name: "Close the browser panel" })).toBeInTheDocument();
   expect(useBrowserPanelStore.getState().openCallId).toBe("c1");
 });
 
@@ -276,7 +266,9 @@ it("retains a browse when Files is selected and reconnects its feed only when vi
   render(
     <ChatWorkspaceProvider shared>
       <BrowserPanel browses={[browse()]} />
-      <ChatWorkspaceFrame panel="files">{() => <p>File content</p>}</ChatWorkspaceFrame>
+      <ChatWorkspaceFrame panel="files">
+        <p>File content</p>
+      </ChatWorkspaceFrame>
     </ChatWorkspaceProvider>,
   );
   const page = screen.getByRole("heading", { name: "Pricing" });

@@ -1,10 +1,9 @@
 "use client";
 
-import { NativeDisclosure } from "@/components/ui/native-disclosure";
-
-import { ChevronDown, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { InboxIcon as Inbox } from "@/components/icons/product-icons";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui";
@@ -138,9 +137,12 @@ export function WidgetEmptyBody({
   title,
   description,
   icon: Icon = Inbox,
+  action,
 }: {
   title: string;
   description?: string;
+  /** The one thing that would fill the card, for a reader who can do it. */
+  action?: ReactNode;
   /**
    * The subject this card is waiting for - a plug for MCP, a bot for channels.
    * Defaults to the tray, which is the honest glyph for "nothing has arrived"
@@ -148,20 +150,19 @@ export function WidgetEmptyBody({
    */
   icon?: LucideIcon;
 }) {
+  // Shown, not folded: an empty card is the place its first item will land,
+  // so it keeps its size and says what will appear in it.
   return (
-    <NativeDisclosure data-widget-empty className="group/empty min-w-0">
-      <summary className="focus-visible:outline-foreground flex cursor-pointer list-none items-center gap-2 rounded-md text-sm focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
-        <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-        <span className="text-foreground min-w-0 flex-1 text-xs font-medium">{title}</span>
-        <ChevronDown
-          className="text-muted-foreground size-3.5 shrink-0 transition-transform group-open/empty:rotate-180"
-          aria-hidden
-        />
-      </summary>
+    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 py-4 text-center">
+      <span className="bg-muted grid size-9 place-items-center rounded-full">
+        <Icon className="text-muted-foreground size-4" aria-hidden />
+      </span>
+      <p className="text-foreground text-sm font-medium">{title}</p>
       {description && (
-        <p className="text-muted-foreground mt-2 text-xs leading-relaxed">{description}</p>
+        <p className="text-muted-foreground max-w-64 text-xs leading-relaxed">{description}</p>
       )}
-    </NativeDisclosure>
+      {action}
+    </div>
   );
 }
 

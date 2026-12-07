@@ -12,10 +12,12 @@ and two organizations on one deployment must not see each other's.
 """
 
 import uuid
+from datetime import datetime
 
 from pydantic import JsonValue
 from sqlalchemy import (
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Integer,
     String,
@@ -83,6 +85,9 @@ class Skill(Base, TimestampMixin):
     # as it stands: equal means nobody has edited the copy, so a newer bundled
     # version may replace it; different means somebody did, and it is left alone.
     library_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Set while the skill is archived: kept whole and read-only, and not loaded by
+    # the agents that bind it until it is restored.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     resources: Mapped[list[SkillResource]] = relationship(
         "SkillResource",

@@ -1,6 +1,12 @@
+import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { apiClient } from "./api-client";
-import { readSidebarPromotions, dismissDesktopPromotion } from "./sidebar-promotions-api";
+import { qk } from "./query-keys";
+import {
+  readSidebarPromotions,
+  dismissDesktopPromotion,
+  refreshPersonalStart,
+} from "./sidebar-promotions-api";
 vi.mock("./api-client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
 const response = () => ({
   user_id: "11111111-1111-4111-8111-111111111111",
@@ -32,3 +38,20 @@ it.each([
   vi.mocked(apiClient.get).mockResolvedValue(data);
   await expect(readSidebarPromotions(null, "desktop-browser")).rejects.toThrow();
 });
+
+it.each([
+  { scope: "personal" as const, refreshes: true },
+  { scope: "organization" as const, refreshes: false },
+])(
+  "after a chat turn refreshes the offers only under a $scope start card",
+  ({ scope, refreshes }) => {
+    const client = new QueryClient();
+    const key = qk.sidebarPromotions.scope("owner", "owner", "org", "desktop-browser");
+    client.setQueryData(key, {
+      ...response(),
+      items: [{ kind: "onboarding", scope, snooze_days: 1 }],
+    });
+    refreshPersonalStart(client);
+    expect(client.getQueryState(key)?.isInvalidated).toBe(refreshes);
+  },
+);

@@ -23,6 +23,11 @@ _JUDGED = frozenset(
 )
 
 
+def _whole_answer(run: AgentRun) -> bool:
+    """A run that completed and said all it was asked to; a partial answer is not recovery."""
+    return run.status == RunStatus.COMPLETED.value and run.partial_reason is None
+
+
 class RoutineHealthService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -47,10 +52,8 @@ class RoutineHealthService:
                 or (run.user_id is not None and trigger.created_by_user_id != run.user_id)
             ):
                 return
-            await self._record(
-                trigger, at=activation, healthy=run.status == RunStatus.COMPLETED.value
-            )
-        elif run.routine_kind == "watch" and run.status != RunStatus.COMPLETED.value:
+            await self._record(trigger, at=activation, healthy=_whole_answer(run))
+        elif run.routine_kind == "watch" and not _whole_answer(run):
             watch = await watch_repo.get_by_id(
                 self.db, run.routine_origin_id, fresh=True, for_update=True
             )
@@ -81,7 +84,11 @@ class RoutineHealthService:
             or current.user_id != watch.user_id
         ):
             return
-        await self._record(current, at=at, healthy=status is WatchAttemptStatus.COMPLETED)
+        await self._record(
+            current,
+            at=at,
+            healthy=status is WatchAttemptStatus.COMPLETED and (run is None or _whole_answer(run)),
+        )
 
     async def _record(self, parent: AgentTrigger | Watch, *, at: datetime, healthy: bool) -> None:
         if not parent.is_active or parent.max_failures is None:

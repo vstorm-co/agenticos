@@ -1,5 +1,5 @@
 ---
-source_sha: "8374a7c220ea"
+source_sha: "3b65cf29a85f"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -231,13 +231,24 @@ parse q3.xlsx -o q3.md` es un solo comando, con OCR para un escaneo y LibreOffic
 para los formatos heredados (`sandbox.md`), así que el archivo hermano es una
 segunda copia del contenido en disco para ahorrar una llamada de herramienta.
 
-Se sigue escribiendo en todos los demás casos, y el predicado no es el tipo de
-backend: un workspace `state` son archivos sin ningún shell, una sandbox de
+De forma predeterminada, se escribe en los demás casos. La omisión automática
+depende del runtime: un workspace `state` son archivos sin ningún shell, una sandbox de
 Daytona y el runtime propio de un deployment llevan lo que lleve su imagen, y
 ninguno tiene `lit`. La condición es si este deployment le *describió* el runtime
 al modelo — la misma información que el run añade a sus instrucciones. Si se le
 dijo que tiene `lit`, no hay hermano; en cualquier otro caso, el texto va al lado
 del archivo.
+
+En el constructor del agente, abre **Toolbox → Sandbox → Settings**. En el modo
+**Container** o **Computer**, activa **Skip extracted text files for documents**
+debajo de **Shell commands** si el agente puede leer los originales con sus
+propias herramientas. En YAML, configura `skip_document_text_companions: true`.
+Después, publica el agente.
+
+Se omiten los nuevos archivos de texto al preparar o restaurar PDF, documentos de Word, hojas de
+cálculo y presentaciones, también en chats de proyecto que usan `PROJECT_DIR`.
+Los archivos existentes se conservan. Los adjuntos de correo conservan el texto
+extraído.
 
 El parseo sigue ocurriendo en el servidor de todos modos, porque el *texto* es lo
 que recibe un agent sin workspace y de donde salen las 20 líneas del mensaje.
@@ -764,7 +775,7 @@ Los tres se deciden **por colección**, no por deployment, en
 | | |
 |---|---|
 | **Modelo y anchura** | Se registran en la base de conocimiento al crearla (`embedding_model`, `embedding_dim`) y no cambian nunca después — `PgVectorStore` escribe `embedding vector(N)` una sola vez, así que un segundo modelo o no se puede escribir o se compara en silencio con vectores de otro espacio. Una colección nueva elige uno de los modelos que sirve su provider; no hay valor por defecto del deployment. |
-| **Provider** | Qué endpoint compatible con OpenAI sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
+| **Provider** | Qué proveedor sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
 | **Credencial** | La clave del vault elegida en la colección (`embedding_secret_id`), que es lo que se le factura a la organización y que tiene que ser una clave **de ese provider**. No hay clave de embeddings a nivel de deployment: una colección nueva personal o de organización tiene que nombrar una, y una colección sin clave utilizable rechaza indexar y buscar hasta que tenga una. El provider `ollama` es **sin clave** — un Ollama en la red del propio deployment — así que una colección en él no nombra ninguna clave y se rechaza si lo intenta; nombra en su lugar una **conexión de servicio** (`embedding_endpoint_id`), una fila bajo Knowledge → Integrations que lleva la dirección, la propia de la organización o una de todo el deployment que haya registrado el administrador de la aplicación. El provider propio `openai_compatible` se alcanza igual, y su clave vive en la conexión ([más abajo](#a-custom-openai-compatible-endpoint-and-the-test)). Una colección **app-scoped** no pertenece a ninguna organización y por tanto no tiene vault del que nombrar una clave; solo puede generar embeddings a través de un provider sin clave en una conexión de todo el deployment, y elegir uno con clave se rechaza donde se eligió el provider. |
 
 #### Un endpoint propio compatible con OpenAI y el Test { #a-custom-openai-compatible-endpoint-and-the-test }
@@ -831,12 +842,22 @@ traslado sin verificar se rechaza cuando la colección está compartida y sus aj
 diferirían de los de las demás.
 
 Los embeddings de pago bajo un límite de ejecución y los endpoints propios con clave pagados
-por una organización con límite en dólares requieren un modelo con precio de catálogo y un uso
-válido. Si el endpoint omite o corrompe después el uso, se conserva el cargo parcial y el trabajo
+por una organización con límite en dólares requieren un modelo con precio y un uso válido. Si el endpoint omite o corrompe después el uso,
+se conserva el cargo parcial y el trabajo
 se detiene antes del siguiente lote o archivo; esta negativa de política no se reintenta automáticamente.
 Los endpoints sin límite o sin clave aún pueden devolver vectores válidos con costes parciales.
 La ingesta y sincronización siguen admitiendo un trabajo o ventana completa, por lo que el trabajo
 ya admitido puede superar el límite; los cargos parciales no revelan tarifas desconocidas.
+
+Un modelo que el catálogo no tasa - un `bge-m3` autoalojado o el nombre propio de una pasarela -
+recibe su precio en la conexión: **Precio (USD por 1 M de tokens)** al añadir o editar el servidor,
+`price_per_million_tokens` en la API, `0` para un endpoint que no cobra. El precio se aplica a los
+tokens de entrada, prevalece sobre el del catálogo, vale para cada colección de la conexión y para
+el Test, y se cambia sin Test porque no mueve ningún vector.
+
+La conexión debe usar una clave del
+Vault de la organización. Para fijar o borrar el precio, cambiar la dirección o la clave de una
+conexión con precio, o probar ese cambio, se necesita `budgets:manage`.
 
 Una respuesta de embeddings con índices debe identificar cada entrada exactamente una vez. Los
 índices desordenados se devuelven al orden de entrada; se rechazan los duplicados, mixtos, nulos o
@@ -848,8 +869,8 @@ Limitaciones:
   reconstrucción** de un índice existente sobre otro modelo.
 - Cada llamada de Test con clave comprueba el límite mensual de la organización que paga y
   registra el uso de embeddings informado antes de devolver o reintentar, también si falla la
-  comparación o se cancela la petición. Un precio desconocido impide el Test bajo un límite
-  en dólares; el uso ausente queda explícitamente parcial y detiene más llamadas limitadas.
+  comparación o se cancela la petición. Un modelo sin precio de catálogo ni precio de
+  conexión impide el Test bajo un límite en dólares; el uso ausente queda explícitamente parcial y detiene más llamadas limitadas.
   Las llamadas concurrentes ya admitidas pueden superar el límite. La cancelación espera una
   liquidación acotada; una respuesta perdida o un fallo del proceso no permite conocer cargos
   desconocidos. La liquidación no repite llamadas tras una cancelación o un fallo al guardar el cargo.
@@ -918,6 +939,10 @@ a la dirección de otro. El catálogo es además con lo que responde
 que un provider puede servir de verdad — antes ofrecía todos los modelos de los
 que este build conocía la *anchura*, tres de ellos pesos de sentence-transformers
 que aquí nada puede llamar.
+
+Para embeddings alojados, selecciona una credencial de OpenRouter, OpenAI, Mistral o Amazon Bedrock en el Vault de la organización. Los modelos de embeddings de Gemini están disponibles a través de OpenRouter. Bedrock usa la clave de acceso de AWS, el token de sesión opcional y la región guardados en la credencial. El modelo o perfil de inferencia seleccionado debe estar disponible en esa región y la credencial necesita el permiso `bedrock:InvokeModel`.
+
+Las bases de conocimiento envían texto extraído a Titan, Cohere Embed, Nova Multimodal y TwelveLabs Marengo. Selecciona de forma explícita un perfil geográfico para la inferencia entre regiones. Por ejemplo, `eu.cohere.embed-v4:0` enruta las peticiones desde una región compatible dentro de la UE. Marengo 2.7 requiere un perfil geográfico para peticiones síncronas. Ajusta el tamaño de los fragmentos a los límites del modelo. Cohere Embed v3 admite hasta 512 tokens y Marengo 2.7 y 3.0 admiten 77 y 500 tokens, respectivamente.
 
 Una colección en OpenRouter puede indicar su propio **endpoint**
 (`embedding_base_url`), como el regional `https://eu.openrouter.ai/api/v1`. Un
@@ -1231,6 +1256,35 @@ fusión de rankings cuenta como máximo una vez por lista.
 Los fragmentos antiguos sin página conservan su numeración dentro del documento.
 Si falta el número de fragmento, se usan el texto y el documento y la página
 conocidos. No hace falta volver a indexar los documentos existentes.
+
+### Archivar una base de conocimiento { #archiving-a-knowledge-base }
+
+Una base que nadie usa puede archivarse en lugar de borrarse
+(`POST /kb/{id}/archive`, con acceso de escritura a ella). Archivar no borra
+nada: documentos, archivos, vectores, fuentes de sincronización y su
+configuración se conservan. Mientras está archivada:
+
+- es de solo lectura. Las subidas, los reintentos, las sincronizaciones
+  manuales, los cambios de configuración y una prueba de embedding se rechazan
+  con «Restore it first». Los documentos siguen pudiendo leerse y descargarse, y
+  la base, sus documentos y sus fuentes pueden seguir borrándose;
+- sus sincronizaciones programadas y la agrupación de lagunas de conocimiento no
+  se ejecutan. Una sincronización encolada antes de archivar termina sin
+  sincronizar; un documento subido y aceptado antes se sigue leyendo;
+- los agents que la vinculan conservan el vínculo y la omiten al ejecutarse,
+  igual que omiten una base que ya no existe. Sus specs no cambian, y publicar
+  con el vínculo está permitido. El Builder y la página del agent dicen que la
+  base está archivada y ofrecen **Restaurar** y **Desvincular**;
+- los selectores, `GET /kb` y las herramientas de la plataforma que listan bases
+  la dejan fuera; `GET /kb?include_archived=true` la lista.
+
+Antes de archivar, `GET /kb/{id}/archive-impact` nombra los agents activos que
+vinculan la base, entre los que quien llama puede inspeccionar, y cuenta el
+resto. La base por defecto no puede archivarse. `POST /kb/{id}/unarchive`
+restaura la base tal como estaba: los agents la buscan en su siguiente run, y una
+fuente atrasada se sincroniza en la siguiente pasada. Las bases archivadas
+siguen guardando sus documentos y vectores, así que cuentan allí donde se
+cuentan bases.
 
 ### Acotar una búsqueda { #narrowing-a-search }
 

@@ -625,6 +625,23 @@ async def test_only_knowledge_bases_with_new_misses_are_waiting(db) -> None:
     assert (ctx.organization_id, quiet.id) not in waiting
 
 
+async def test_an_archived_knowledge_base_is_not_grouped_until_restored(db) -> None:
+    ctx = await _owner(db)
+    kb = await _knowledge_base(db, ctx)
+    run, _ = await _turn(db, ctx, await _agent(db, ctx))
+    await _searched(db, ctx, run, kb, query="parking", top_similarity=0.05)
+    kb.archived_at = datetime.now(UTC)
+    await db.flush()
+
+    waiting = await KnowledgeGapService(db).waiting_to_be_grouped()
+    with _embedding() as embedder:
+        grouped = await _group(db, ctx, kb)
+
+    assert (ctx.organization_id, kb.id) not in waiting
+    assert grouped == 0
+    embedder.embed_queries.assert_not_called()
+
+
 async def test_a_topic_whose_searches_are_gone_is_removed(db) -> None:
     ctx = await _owner(db)
     kb = await _knowledge_base(db, ctx)

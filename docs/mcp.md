@@ -31,6 +31,7 @@ Atlassian works alongside a streamable-HTTP one with nothing to configure.
 | `auth_token` | Sealed in the [vault](secrets.md), never returned by any endpoint |
 | `allowed_tools` | An allowlist, or null for "everything the server offers". A binding narrows within it — see below |
 | `is_enabled` | Off without losing the credential |
+| `archived_at` | When it was [archived](#archiving-a-connection), or null |
 | `include_instructions` | Add the server's own `initialize` instructions to the agent's. Off by default - they are the server operator's text, read as the agent's own - and switched on in the connection's Edit dialog |
 | `mcp_apps` | Show the page a tool comes with ([MCP Apps](#pages-a-tool-comes-with)) under the answer in web chat, and let it call this server's tools. Off by default - the page is the server operator's code - and switched on in the connection's Edit dialog |
 | `last_status` | What the last probe found, and when |
@@ -227,7 +228,11 @@ it as `writes`. A spec saved at version 15 or earlier keeps `none` for a binding
 that stated nothing, so a stored agent runs as it did. In the Builder, a server
 card shows **Changes run unasked** while its binding is `none` and an allowed tool
 changes something without asking. Review those bindings and choose **Ask first**
-where a change should wait for a person.
+where a change should wait for a person, or move them all with
+[`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes).
+
+The versions it publishes are recorded as published by the organization's first owner,
+with a note that the operator's command made them.
 
 The platform binding enforces at least `writes`. Its trusted defaults let authorized
 reads, draft preparation, ordinary task and table-record changes, empty knowledge
@@ -546,7 +551,9 @@ a new path on the same host keeps it.
 **A disabled connection hands out no tokens anywhere.** The agent tool path skips
 it, and the trigger portals do too — a caller who kept a trigger's `connection_id`
 cannot keep enumerating repositories or registering hooks with a credential an
-administrator switched off.
+administrator switched off. A run already in progress reads the connection again
+before each of its tool calls: once it is disabled or archived, the next call
+fails as a tool error and nothing is sent to the server.
 
 **Deleting a connection releases what was registered through it.** Any
 [event trigger](triggers.md) whose provider webhook was auto-registered with this
@@ -850,9 +857,12 @@ connection or narrow its tools.
 
 ### Health, users and calls
 
-A server's card on the MCP servers page says when one of its accounts did not
-answer its last check, and its accounts list says which and what it said;
-whoever manages MCP servers can check it again there.
+A server's card on the MCP servers page shows where it stands as a ring round
+its logo: green when its accounts answer, amber when one of them did not answer
+its last check or needs authorizing, dashed when they are all turned off, and
+none for a server nobody connected. A screen reader reads the state in words.
+**Manage** on the card opens its accounts list, which says which account and
+what it said; whoever manages MCP servers can check it again there.
 An OAuth account whose sign-in could not be renewed is shown as needing
 authorization rather than as unreachable, with **Authorize** to sign in again.
 
@@ -875,6 +885,43 @@ that was recorded are not listed at all. API: `used_by` on `GET /api/v1/mcp-conn
 
 **Add to an agent** binds an account into a chosen agent's draft, and connecting
 one with a key, or finishing its sign-in, offers the same.
+
+### Archiving a connection { #archiving-a-connection }
+
+An account nobody uses can be archived instead of deleted: **Archive** in the
+account's menu on the MCP servers page. The organization's accounts need
+`mcp:manage`; a member archives only their own. Nothing is deleted: the
+credential, the tool allowlist and every binding to it are kept. While it is
+archived:
+
+- agents that bind it keep the binding and leave its tools out, as they do for an
+  account that is switched off. Their specs are not changed, and publishing with
+  the binding is allowed. The agent page and the publish dialog say the account is
+  archived, with **Restore** and **Unbind**;
+- where a person has several accounts of one server, a binding to *each person's
+  own* skips the archived one and uses the next;
+- it is read-only. Editing it, checking it, signing in to it again and connecting
+  an account of the same name are refused with "Restore it first". Deleting it
+  stays open, and its name stays taken;
+- the default listings, the Builder's picker, the workflow **MCP call** step and
+  the scheduled health check leave it out. Archiving closes an open outage, so no
+  **MCP server answering again** follows. Watches reading it stop as **Connection
+  archived** and resume on restore. An active routine that receives its events
+  through it, or reads it as a source, does not run while it is archived and runs
+  again on restore. Nothing new can be set up through it.
+
+`GET /mcp-connections/{id}/archive-impact` (and the same under
+`/me/mcp-connections`) names the live agents that bind the account, or use it as
+an environment's test system, among those you may inspect, counts the rest, and
+counts the active routines and watches it reaches and the published workflows whose
+**MCP call** step uses it; the confirmation shows it.
+
+`POST …/archive` puts it away, with the audit entry `mcp_connection.archived`. `POST …/unarchive` restores it to whichever of on
+or off it was in, writes `mcp_connection.unarchived`, and checks an account that
+is on once: `needs_reconnect` in the answer, and a warning in the console, say the
+check failed. `GET /mcp-connections?include_archived=true` lists archived accounts
+beside the rest; the MCP servers page's **Archived** state filter lists them to
+restore or delete.
 
 ## The catalog
 
@@ -1352,7 +1399,7 @@ thread, and works with Calendar, Drive and Sheets. Enter its address, ending in
 shows it answering mail from a workflow.
 
 Outlook is also available through third-party MCP services. The bundled registry
-includes MintMCP entries for email and calendar:
+includes Mintive (formerly MintMCP) entries for email and calendar:
 
 | Registry entry | Server URL |
 | --- | --- |
@@ -1360,7 +1407,7 @@ includes MintMCP entries for email and calendar:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Search the MCP catalog for the entry or add its URL as a custom server. Follow
-the [provider's setup instructions](https://www.mintmcp.com/servers), configure
+the [provider's setup instructions](https://mintive.com/servers), configure
 the account and authorization, then test the connection and select the tools
 the agent may use. Availability, permissions and any service charges depend on
 that provider. A registry listing is not an AgenticOS end-to-end test of the

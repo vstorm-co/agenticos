@@ -110,6 +110,9 @@ async def running_like(
             SkillCheck.proposal_id.is_(None),
             SkillCheck.skill_set_case_ids.is_(None),
             SkillCheck.excluded_conversation_ids == [],
+            SkillCheck.evidence_run_ids == [],
+            SkillCheck.evidence_input_hashes == [],
+            SkillCheck.search_source.is_(None),
             SkillCheck.status == CheckStatus.RUNNING.value,
         )
         .order_by(SkillCheck.created_at, SkillCheck.id)
@@ -155,6 +158,21 @@ def _open(organization_id: UUID) -> list[ColumnElement[bool]]:
         SkillCheck.status.in_([CheckStatus.RUNNING.value, CheckStatus.DONE.value]),
         SkillCheck.source.in_([CheckSource.MANUAL.value, CheckSource.PROPOSAL.value]),
     ]
+
+
+async def running_for_skill(
+    db: AsyncSession, *, organization_id: UUID, skill_id: UUID
+) -> list[SkillCheck]:
+    """A skill's running checks that no session started; a session stops its own."""
+    rows = await db.execute(
+        select(SkillCheck).where(
+            SkillCheck.organization_id == organization_id,
+            SkillCheck.skill_id == skill_id,
+            SkillCheck.status == CheckStatus.RUNNING.value,
+            SkillCheck.source != CheckSource.SESSION.value,
+        )
+    )
+    return list(rows.scalars())
 
 
 async def open_skill_ids(db: AsyncSession, *, organization_id: UUID) -> list[UUID]:

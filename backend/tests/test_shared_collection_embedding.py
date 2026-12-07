@@ -20,6 +20,7 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.secret_kinds import SecretKind
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_document_repo
 from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate
@@ -90,6 +91,30 @@ def _holders(monkeypatch: pytest.MonkeyPatch, rows: list[KnowledgeBase]) -> None
     monkeypatch.setattr(
         knowledge_base_repo, "list_by_collection_name", AsyncMock(return_value=rows)
     )
+
+
+@pytest.mark.parametrize("kind", [SecretKind.AWS_CREDENTIALS, SecretKind.API_KEY])
+async def test_bedrock_creation_requires_aws_credentials(service, monkeypatch, kind):
+    _holders(monkeypatch, [])
+    monkeypatch.setattr(
+        "app.repositories.organization_secret_repo.get",
+        AsyncMock(return_value=MagicMock(purpose="bedrock", kind=kind.value)),
+    )
+    monkeypatch.setattr("app.services.knowledge_base.resolve_access", AsyncMock(return_value=True))
+    data = KnowledgeBaseCreate(
+        name="Handbook",
+        embedding_provider="bedrock",
+        embedding_model="amazon.titan-embed-text-v2:0",
+        embedding_secret_id=SECRET,
+    )
+    if kind == SecretKind.API_KEY:
+        with pytest.raises(BadRequestError) as refusal:
+            await service.create(data, ctx=_ctx())
+        assert refusal.value.details["fields"][0]["field"] == "embedding_secret_id"
+    else:
+        written = await service.create(data, ctx=_ctx())
+        assert written["embedding_secret_id"] == SECRET
+        assert written["embedding_dim"] == 1024
 
 
 class TestARowJoiningAnOccupiedName:

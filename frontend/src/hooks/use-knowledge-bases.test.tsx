@@ -182,7 +182,7 @@ describe("the list of knowledge bases", () => {
     const { result } = renderHook(() => useKnowledgeBases(), { wrapper });
 
     await waitFor(() => expect(result.current.kbs).toHaveLength(1));
-    expect(apiClient.get).toHaveBeenCalledWith("/kb");
+    expect(apiClient.get).toHaveBeenCalledWith("/kb", { params: { include_archived: "true" } });
   });
 
   it("keeps a collection created in one organization out of another's list", async () => {
@@ -236,49 +236,6 @@ describe("the list of knowledge bases", () => {
     expect(created).toMatchObject({ id: "kb-2" });
     expect(apiClient.post).toHaveBeenCalledWith("/kb", { name: "Contracts", scope: "org" });
     expect(toast.success).toHaveBeenCalledWith("Knowledge base created");
-  });
-
-  it("renames a collection, and raises a refusal for the dialog to place", async () => {
-    // A rename is driven from a dialog that owns the name field, so a refusal is
-    // rethrown rather than toasted here - a name already taken belongs beside
-    // that field, like createKB and updateIngestion.
-    const { result } = renderHook(() => useKnowledgeBases(), { wrapper });
-
-    await act(async () => {
-      await result.current.patchKB("kb-1", { name: "Handbook v2" });
-    });
-    expect(apiClient.patch).toHaveBeenCalledWith("/kb/kb-1", { name: "Handbook v2" });
-    expect(toast.success).toHaveBeenCalledWith("Knowledge base updated");
-
-    vi.mocked(apiClient.patch).mockRejectedValue(new Error("That name is taken"));
-    await expect(result.current.patchKB("kb-1", { name: "x" })).rejects.toThrow(
-      "That name is taken",
-    );
-    expect(toast.error).not.toHaveBeenCalled();
-  });
-
-  it("puts the renamed collection back in the list, not just a toast", async () => {
-    // The toast says it worked; the cache is what the page renders. These were
-    // asserted separately from each other until the list was seeded, at which
-    // point the rewrite is observable.
-    vi.mocked(apiClient.get).mockResolvedValue({
-      items: [
-        { id: "kb-1", name: "Handbook" },
-        { id: "kb-2", name: "Contracts" },
-      ],
-      total: 2,
-    });
-    vi.mocked(apiClient.patch).mockResolvedValue({ id: "kb-1", name: "Handbook v2" });
-    const { result } = renderHook(() => useKnowledgeBases(), { wrapper });
-    await waitFor(() => expect(result.current.kbs).toHaveLength(2));
-
-    await act(async () => {
-      await result.current.patchKB("kb-1", { name: "Handbook v2" });
-    });
-
-    await waitFor(() =>
-      expect(result.current.kbs.map((kb) => kb.name)).toEqual(["Handbook v2", "Contracts"]),
-    );
   });
 
   it("refetches on demand", async () => {
@@ -1333,6 +1290,85 @@ describe("the sync sources feeding a collection", () => {
     expect(apiClient.post).not.toHaveBeenCalled();
     expect(apiClient.delete).not.toHaveBeenCalled();
     expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+});
+
+describe("editing a collection's details", () => {
+  it("renames the open collection on its page and in the list", async () => {
+    // The header and breadcrumb read the detail query and the list page reads
+    // its own: a rename has to reach both without a reload.
+    serveDetail();
+    client.setQueryData(qk.kb.list(), [{ id: "kb-1", name: "Handbook" }]);
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.kb?.id).toBe("kb-1"));
+    vi.mocked(apiClient.patch).mockResolvedValue({
+      id: "kb-1",
+      name: "Handbook (2026)",
+      description: "Policies for everyone",
+    });
+
+    await act(async () => {
+      await result.current.updateDetails({
+        name: "Handbook (2026)",
+        description: "Policies for everyone",
+      });
+    });
+
+    expect(apiClient.patch).toHaveBeenCalledWith("/kb/kb-1", {
+      name: "Handbook (2026)",
+      description: "Policies for everyone",
+    });
+    await waitFor(() => expect(result.current.kb).toMatchObject({ name: "Handbook (2026)" }));
+    expect(client.getQueryState(qk.kb.list())?.isInvalidated).toBe(true);
+    expect(toast.success).toHaveBeenCalledWith("Knowledge base updated");
+  });
+
+  it("raises a refusal for the dialog to place under its field", async () => {
+    serveDetail();
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.kb?.id).toBe("kb-1"));
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("Name is too long"));
+
+    await expect(result.current.updateDetails({ name: "x".repeat(200) })).rejects.toThrow(
+      "Name is too long",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(result.current.kb).toMatchObject({ name: "Handbook" });
+  });
+
+  it("refuses an edit without an open knowledge base", async () => {
+    const { result } = renderHook(() => useKBDetail(null), { wrapper });
+    await expect(result.current.updateDetails({ name: "x" })).rejects.toThrow(
+      "No knowledge base is open",
+    );
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it("does not write a late rename into the next tenant's cache", async () => {
+    useOrgStore.setState({ activeOrgId: "org-a" });
+    serveDetail();
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.kb?.id).toBe("kb-1"));
+    let finish: (value: unknown) => void = () => {};
+    vi.mocked(apiClient.patch).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    let saving: Promise<KnowledgeBase>;
+    await act(async () => {
+      saving = result.current.updateDetails({ name: "Previous tenant's knowledge" });
+    });
+    await act(async () => {
+      useOrgStore.setState({ activeOrgId: "org-b" });
+      finish({ id: "kb-1", name: "Previous tenant's knowledge" });
+      await saving!;
+    });
+    expect(client.getQueryData<KnowledgeBase>(qk.kb.detail("kb-1"))?.name).not.toBe(
+      "Previous tenant's knowledge",
+    );
+    expect(toast.success).not.toHaveBeenCalledWith("Knowledge base updated");
   });
 });
 

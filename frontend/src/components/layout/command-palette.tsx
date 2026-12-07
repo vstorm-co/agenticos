@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
@@ -18,7 +19,6 @@ import { Command } from "cmdk";
 import {
   ArrowRight,
   BookOpen,
-  Bot,
   Database,
   FolderKanban,
   LogOut,
@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import type { LucideIcon } from "lucide-react";
+import { AgentAvatar } from "@/components/agents/agent-avatar";
 
 import { ADMIN_TABS } from "@/app/[locale]/(dashboard)/admin/admin-tabs";
 import { SETTINGS_TABS } from "@/app/[locale]/(dashboard)/settings/settings-tabs";
@@ -47,7 +48,7 @@ import { cn, isAppAdmin } from "@/lib/utils";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { Perm } from "@/types/permissions";
 import type { AgentList } from "@/types/agents";
-import type { KnowledgeBaseList } from "@/types";
+import { listKnowledgeBases, notArchived } from "@/lib/knowledge-bases";
 
 /**
  * ⌘K: every destination the product has, plus the things you would name rather
@@ -144,7 +145,7 @@ export function CommandPalette() {
   });
   const kbs = useQuery({
     queryKey: qk.kb.list(),
-    queryFn: async () => (await apiClient.get<KnowledgeBaseList>("/kb")).items,
+    queryFn: listKnowledgeBases,
     enabled: open && can(Perm.collectionsView),
   });
   const conversations = useQuery({
@@ -157,7 +158,9 @@ export function CommandPalette() {
   });
 
   const agentItems = can(Perm.agentsView) ? (agents.data?.items.slice(0, MAX_ENTITIES) ?? []) : [];
-  const kbItems = can(Perm.collectionsView) ? (kbs.data?.slice(0, MAX_ENTITIES) ?? []) : [];
+  const kbItems = can(Perm.collectionsView)
+    ? (kbs.data?.filter(notArchived).slice(0, MAX_ENTITIES) ?? [])
+    : [];
   const conversationItems = conversations.data?.items ?? [];
   const failedQueries = [
     ...(can(Perm.projectsView)
@@ -221,14 +224,14 @@ export function CommandPalette() {
           onValueChange={setSearch}
           placeholder={t("searchJump")}
           aria-label={t("searchJump")}
-          className="text-foreground placeholder:text-muted-foreground min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
+          className="text-foreground placeholder:text-muted-foreground min-h-10 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
         />
         <button
           type="button"
           aria-label={common("close")}
           onClick={() => changeOpen(false)}
           onKeyDown={keepButtonActivation}
-          className="text-muted-foreground hover:bg-control hover:text-foreground focus-visible:outline-ring inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
+          className="text-muted-foreground hover:bg-control hover:text-foreground focus-visible:outline-ring touch-hit inline-flex min-h-10 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
         >
           <X className="size-4" aria-hidden />
         </button>
@@ -246,7 +249,7 @@ export function CommandPalette() {
           <button
             type="button"
             onKeyDown={keepButtonActivation}
-            className="hover:bg-control min-h-10 shrink-0 rounded-md px-3 pointer-coarse:min-h-11"
+            className="hover:bg-control touch:min-h-10 min-h-10 shrink-0 rounded-md px-3"
             onClick={() => {
               for (const query of failedQueries) void query.refetch();
             }}
@@ -263,17 +266,22 @@ export function CommandPalette() {
 
         <Group heading={t("quickActions")}>
           <PaletteItem icon={Plus} label={t("startNewChat")} onSelect={() => go(ROUTES.CHAT)} />
-          <PaletteItem
-            icon={BookOpen}
-            label={t("apiDocs")}
-            onSelect={() => {
-              changeOpen(false, false);
-              // The docs are FastAPI's, served by the backend. The frontend has
-              // no /docs route, so the old link opened its 404 page.
-              window.open(`${apiUrl}/docs`, "_blank", "noopener,noreferrer");
-            }}
-          />
         </Group>
+
+        {/* Where the reader was, before every page they could go: the chat
+            they left is the likeliest jump. */}
+        {conversationItems.length > 0 && (
+          <Group heading={t("conversations")}>
+            {conversationItems.map((c) => (
+              <PaletteItem
+                key={c.id}
+                icon={MessageSquare}
+                label={c.title?.trim() || t("untitledConversation")}
+                onSelect={() => go(`${ROUTES.CHAT}?id=${c.id}`)}
+              />
+            ))}
+          </Group>
+        )}
 
         {presentedNavigation(NAV_GROUPS, navigation).map((group) => {
           if (group.adminOnly && !admin) return null;
@@ -310,7 +318,16 @@ export function CommandPalette() {
             {agentItems.map((agent) => (
               <PaletteItem
                 key={agent.id}
-                icon={Bot}
+                leading={
+                  <AgentAvatar
+                    agentId={agent.id}
+                    slug={agent.slug}
+                    hasAvatar={agent.has_avatar ?? false}
+                    colorSlot={agent.avatar_color}
+                    size="sm"
+                    className="h-5 w-5"
+                  />
+                }
                 label={agent.name}
                 onSelect={() => go(ROUTES.AGENT_DETAIL(agent.id))}
               />
@@ -331,23 +348,21 @@ export function CommandPalette() {
           </Group>
         )}
 
-        {conversationItems.length > 0 && (
-          <Group heading={t("conversations")}>
-            {conversationItems.map((c) => (
-              <PaletteItem
-                key={c.id}
-                icon={MessageSquare}
-                label={c.title?.trim() || t("untitledConversation")}
-                onSelect={() => go(`${ROUTES.CHAT}?id=${c.id}`)}
-              />
-            ))}
-          </Group>
-        )}
-
         <Group heading={t("settingsSection")}>{sectionItems(SETTINGS_TABS)}</Group>
         {admin && <Group heading={t("admin")}>{sectionItems(ADMIN_TABS)}</Group>}
 
         <Group heading={t("account")}>
+          {/* A developer's page, not a quick action for every member. */}
+          <PaletteItem
+            icon={BookOpen}
+            label={t("apiDocs")}
+            onSelect={() => {
+              changeOpen(false, false);
+              // The docs are FastAPI's, served by the backend. The frontend has
+              // no /docs route, so the old link opened its 404 page.
+              window.open(`${apiUrl}/docs`, "_blank", "noopener,noreferrer");
+            }}
+          />
           <PaletteItem
             icon={LogOut}
             label={t("logout")}
@@ -384,21 +399,18 @@ function Group({ heading, children }: { heading: string; children: React.ReactNo
   );
 }
 
-function PaletteItem({
-  icon: Icon,
-  label,
-  onSelect,
-}: {
-  icon: LucideIcon;
+type PaletteItemProps = {
   label: string;
   onSelect: () => void;
-}) {
+} & ({ icon: LucideIcon; leading?: undefined } | { icon?: undefined; leading: ReactNode });
+
+function PaletteItem({ icon: Icon, leading, label, onSelect }: PaletteItemProps) {
   return (
     <Command.Item
       onSelect={onSelect}
       className={cn(COMMAND_ITEM_FOCUS, MENU_ROW, "group cursor-pointer")}
     >
-      <Icon className="h-4 w-4 shrink-0 opacity-70" />
+      {Icon ? <Icon className="h-4 w-4 shrink-0 opacity-70" /> : leading}
       <span className="flex-1 truncate">{label}</span>
       <ArrowRight className="text-muted-foreground h-3.5 w-3.5 opacity-0 transition-opacity group-data-[selected=true]:opacity-100" />
     </Command.Item>

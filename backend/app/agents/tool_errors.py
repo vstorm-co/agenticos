@@ -4,6 +4,9 @@ Validation is rejected before execution. An exception after dispatch does not
 prove that an external action failed, so its disposition remains unknown.
 Only errors built here carry the provenance used by transcript rendering;
 matching JSON from an external server is still untrusted diagnostic text.
+Harness `ReportToolErrors` was evaluated and is not used: it reports exceptions
+below the capability hooks, so `on_tool_execute_error`, which holds this module's
+classification, never runs for them. A pin test keeps that fact checked.
 """
 
 import json
@@ -28,6 +31,7 @@ from pydantic_ai.capabilities import (
 from pydantic_ai.exceptions import ToolFailed, UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.messages import ModelMessage, ToolCallPart, ToolReturnPart
 from pydantic_ai.tools import ToolDefinition
+from pydantic_ai_backends.permissions import PermissionDeniedError
 
 from app.agents.capabilities.budget import BudgetExceeded
 from app.agents.capabilities.guardrails import GuardrailBlocked
@@ -41,6 +45,7 @@ logger = logging.getLogger(__name__)
 type ErrorCode = Literal[
     "invalid_arguments",
     "tool_unavailable",
+    "capacity_reached",
     "permission_denied",
     "transient_failure",
     "execution_unknown",
@@ -291,6 +296,42 @@ def _expected_type(schema: dict[str, JsonValue], code: str) -> str:
     }.get(code, "schema-compatible value")
 
 
+def controlled_failure(tool: str, error: Exception) -> ControlledToolError:
+    """Classify an exception raised after dispatch as the model-visible error."""
+    code: ErrorCode = "execution_unknown"
+    recovery: Recovery = "inspect_execution_status"
+    execution: ExecutionDisposition = "unknown"
+    if isinstance(error, EnvironmentCapacityError):
+        code, recovery, execution = "capacity_reached", "stop", "not_started"
+    elif isinstance(error, PermissionError) or (
+        isinstance(error, AppException) and error.status_code in (401, 403)
+    ):
+        code, recovery = "permission_denied", "stop"
+    elif isinstance(error, TimeoutError | ConnectionError) or (
+        isinstance(error, AppException) and error.status_code in (429, 503)
+    ):
+        code = "transient_failure"
+    message = (
+        error.message
+        if isinstance(error, AppException)
+        else f"Tool execution failed: {type(error).__name__}."
+    )
+    disposition = (
+        " The requested action did not start. Stop until environment capacity is available."
+        if execution == "not_started"
+        else " The execution outcome is unknown; check its status before retrying."
+    )
+    return tool_error(
+        tool=tool,
+        code=code,
+        execution=execution,
+        message=message + disposition,
+        recovery=recovery,
+        exception_type=type(error).__name__,
+        error=error,
+    )
+
+
 @dataclass
 class ToolErrors(AbstractCapability[AgentDeps]):
     """Report invalid arguments before approval and uncertain outcomes after dispatch."""
@@ -508,6 +549,26 @@ class ToolErrors(AbstractCapability[AgentDeps]):
                 # must leave the sandbox before the script can dispatch more work.
                 raise ToolRunStopped(error) from error
             raise
+        except PermissionDeniedError as error:
+            # The workspace ruleset checks a path in `before_tool_execute`, which
+            # runs outside the span `on_tool_execute_error` covers. Return the
+            # refusal to the model so it can still finish the conversation.
+            raise ToolFailed(self._denied_path(call.tool_name, error)) from error
+
+    @staticmethod
+    def _denied_path(tool: str, error: PermissionDeniedError) -> ControlledToolError:
+        reason = f" ({error.rule.description})" if error.rule and error.rule.description else ""
+        return tool_error(
+            tool=tool,
+            code="permission_denied",
+            execution="not_started",
+            message=(
+                f"The workspace refuses to {error.operation} `{error.target}`{reason}."
+                " The action did not start. Stop the refused operation and explain the refusal."
+            ),
+            recovery="stop",
+            exception_type=type(error).__name__,
+        )
 
     async def on_tool_execute_error(
         self,
@@ -520,40 +581,7 @@ class ToolErrors(AbstractCapability[AgentDeps]):
     ) -> object:
         if isinstance(error, RUN_STOP_ERRORS):
             raise error
-        code: ErrorCode = "execution_unknown"
-        recovery: Recovery = "inspect_execution_status"
-        execution: ExecutionDisposition = "unknown"
-        if isinstance(error, EnvironmentCapacityError):
-            code, recovery, execution = "tool_unavailable", "stop", "not_started"
-        elif isinstance(error, PermissionError) or (
-            isinstance(error, AppException) and error.status_code in (401, 403)
-        ):
-            code, recovery = "permission_denied", "stop"
-        elif isinstance(error, TimeoutError | ConnectionError) or (
-            isinstance(error, AppException) and error.status_code in (429, 503)
-        ):
-            code = "transient_failure"
-        message = (
-            error.message
-            if isinstance(error, AppException)
-            else f"Tool execution failed: {type(error).__name__}."
-        )
-        disposition = (
-            " The requested action did not start. Stop until environment capacity is available."
-            if execution == "not_started"
-            else " The execution outcome is unknown; check its status before retrying."
-        )
-        raise ToolFailed(
-            tool_error(
-                tool=call.tool_name,
-                code=code,
-                execution=execution,
-                message=message + disposition,
-                recovery=recovery,
-                exception_type=type(error).__name__,
-                error=error,
-            )
-        ) from error
+        raise ToolFailed(controlled_failure(call.tool_name, error)) from error
 
     async def wrap_run(
         self, ctx: RunContext[AgentDeps], *, handler: WrapRunHandler

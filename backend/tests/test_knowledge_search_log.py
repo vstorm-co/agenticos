@@ -343,6 +343,7 @@ class TestADelegateSearchesUnderItsOwnName:
         ctx = _ctx()
         kb_id = uuid.uuid4()
         kb = MagicMock(
+            archived_at=None,
             id=kb_id,
             organization_id=ctx.organization_id,
             collection_name="kb_d",

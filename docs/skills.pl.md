@@ -1,5 +1,5 @@
 ---
-source_sha: "6dc0fb368481"
+source_sha: "aba436b34fec"
 ---
 
 # Skille { #skills }
@@ -623,6 +623,33 @@ odrzucana, gdy main albo fork ma nowszą wersję niż ta, którą odczytało sca
 a sesja, której linie poszły dalej, gdy czekała, kończy się jako nieaktualna: zacznij
 nową, żeby objąć nowszą wersję.
 
+### Archiwizowanie skilla { #archiving-a-skill }
+
+Nieużywany skill można zarchiwizować zamiast go usuwać
+(`POST /skills/{id}/archive`, z prawem edycji). Nic nie jest usuwane: wersje,
+forki, pliki i historia zostają. Dopóki skill jest zarchiwizowany:
+
+- agenty, które go wiążą, zachowują powiązanie i go nie wczytują, niezależnie
+  od tego, czy czytają main, przypiętą wersję czy fork. Ich spec się nie
+  zmienia, a publikacja z tym powiązaniem jest dozwolona. Builder i strona
+  agenta mówią, że skill jest zarchiwizowany, i oferują **Przywróć** oraz
+  **Odepnij**;
+- jest tylko do odczytu. Edycja skilla, jego plików i wersji, start
+  sprawdzenia lub sesji ulepszania i przeniesienie agenta na inną jego wersję
+  są odrzucane z komunikatem „Restore it first”. Czytanie i usuwanie zostają
+  dostępne;
+- biblioteka, selektory i narzędzia platformy go pomijają;
+  `GET /skills?archived=true` listuje zarchiwizowane skille, a filtr
+  **Zarchiwizowane** w bibliotece je pokazuje.
+
+Archiwizacja anuluje otwarte sesje ulepszania skilla i zatrzymuje jego trwające
+sprawdzenia. `GET /skills/{id}/archive-impact` mówi, ile ich jest, zanim
+potwierdzisz, i wymienia żywe agenty wiążące skill spośród tych, które możesz
+podejrzeć, a resztę liczy. Wpis audytu `skill.archived` zapisuje, co anulowano.
+`POST /skills/{id}/unarchive` przywraca skill w niezmienionym stanie: agenty
+wczytują go przy następnym runie. Zarchiwizowany skill nadal trzyma swoją nazwę,
+więc instalacja skilla z galerii o tej nazwie zgłasza go jako już obecny.
+
 ### Usuwanie skilla { #deleting-a-skill }
 
 Skilla, którego używa agent, nie można usunąć. Chodzi o skill związany przez
@@ -994,6 +1021,50 @@ najpierw. Odrzucenie zostaje dostępne; dalsze poprawianie wymaga najpierw ponow
 zmian. Gdy linia zmieni się,
 kiedy sesja czeka na Changes, krok jest wyceniany ponownie: Następny krok sprawdza
 zmiany na najnowszej wersji.
+
+#### Wyszukiwanie wariantów skilla { #searching-variants-of-a-skill }
+
+Sesja może przeszukać wiele wersji treści skilla zamiast jednej propozycji na
+próbę, tak jak [może to zrobić sesja agenta](authoring.md#searching-many-variants).
+Wybierz **Szukaj wariantów** przy starcie albo wyślij `mode: "search"`,
+ustawienia `search` i opcjonalny `search_agent_id` do wyceny i do startu.
+Wyszukiwanie zmienia tylko treść: opis i pliki zostają bez zmian, więc wystarczy
+szybkie sprawdzenie.
+
+Własne pytania testowe skilla są w całości odłożone do jego sprawdzenia, więc
+wyszukiwanie uczy się od jednego agenta linii: tego, którego wybierzesz, domyślnie
+tego, który najczęściej używał skilla. Jego opublikowana wersja, ta sama, którą
+uruchamia sprawdzenie, odpowiada na każdy wariant na pytaniach treningowych
+datasetu, którego używa jego sprawdzenie. Pytania tego datasetu odłożone na bok,
+pytania wszystkich innych agentów i zestaw testowy skilla pozostają niewidoczne aż
+do sprawdzenia.
+
+Start wymienia każdego agenta, którego widzisz, z liczbą użyć i pytań treningowych.
+Agent z mniej niż dziesięcioma pytaniami, którego nie możesz uruchamiać albo którego
+datasetu nie możesz uruchamiać, jest wymieniony z powodem i nie da się go wybrać;
+przy zbyt małej liczbie pytań API odpowiada `422` na `mode`. Treści dłuższej niż
+60 000 znaków nie da się przeszukać, bo każdy wariant przepisuje ją w całości; API
+odpowiada wtedy `400` na `mode`.
+
+Wyszukiwanie rusza po **Zrozumieniu**, więc sesja nadal potrzebuje ocenionych w dół
+albo nieudanych odpowiedzi, żeby wystartować. Jego budget, limity, sposób
+zakończenia i **Przenieś do Zmian zamiast tego** działają jak u agenta, a zwycięzca
+trafia do **Zmian** jako zmiany treści, sprawdzane na każdym agencie linii.
+
+To, co wydaje wyszukiwanie - odpowiedzi, ich ocenianie i propozycje pomocnika - jest
+zapisywane w próbie osobno od kosztu sprawdzenia i liczy się do limitu sesji.
+Odpowiedź, której kosztu nie da się odczytać, liczy się w najwyższej dozwolonej
+kwocie. Kolejna próba szuka ponownie z tym samym agentem i jest wyceniana na budget
+wyszukiwania.
+
+Wyszukiwanie zatrzymuje się jako nieaktualne, gdy jego agent opublikuje inną
+wersję albo opuści linię, albo gdy zmieni się ocenianie datasetu. Gdy osoba, która
+wykonała krok, nie może już uruchamiać agenta albo jego datasetu, wyszukiwanie
+zatrzymuje się z braku dostępu, a ten sam krok rusza ponownie, gdy dostęp wróci.
+Tekst wariantów
+czyta tylko ktoś, kto mógłby je uruchomić - z prawem edycji skilla, `runs:view`
+oraz prawem uruchamiania agenta i jego datasetu; pozostali widzą liczby, a agent,
+którego nie widzą, nie jest nazwany.
 
 [Architekt](console.md#the-assistant) czyta agentów skilla, jego wersje i sesje.
 Widzi też agentów przypiętych i forki, które main wyprzedził. Zaczyna sesję,

@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -49,9 +50,14 @@ describe("a heading is one message", () => {
   it.each([
     [LoginForm, "Sign in"],
     [RegisterForm, "Create an account"],
-    [ForgotPasswordForm, "Happens to the best of us."],
+    [ForgotPasswordForm, "Reset your password"],
   ])("renders the complete heading as one accessible name", (Form, sentence) => {
-    render(<Form />);
+    // The sign-in and sign-up forms read a staged invitation through a query.
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Form />
+      </QueryClientProvider>,
+    );
 
     const heading = screen.getByRole("heading", { level: 1, name: sentence });
     expect(heading.textContent).toBe(sentence);

@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BrandingProvider } from "@/components/branding/branding-provider";
+import { ApiError } from "@/lib/api-error";
 import { BUILT_IN_BRANDING } from "@/lib/branding";
 import { DeploymentSettingsForm } from "@/components/admin/deployment-settings-form";
 import type { DeploymentSettings, DeploymentSettingsPatch } from "@/hooks/use-deployment-settings";
@@ -61,6 +62,7 @@ const save =
   vi.fn<(changes: DeploymentSettingsPatch, callbacks: { onSuccess: () => void }) => void>();
 let settings: DeploymentSettings | null = null;
 let error: Error | null = null;
+let saveError: Error | null = null;
 let loading = true;
 vi.mock("@/hooks/use-deployment-settings", async () => {
   const actual = await vi.importActual<typeof import("@/hooks/use-deployment-settings")>(
@@ -73,7 +75,7 @@ vi.mock("@/hooks/use-deployment-settings", async () => {
       isLoading: loading,
       error,
       refetch: vi.fn(),
-      save: { mutate: save, isPending: false },
+      save: { mutate: save, isPending: false, error: saveError },
       uploadImage: { mutate: vi.fn(), isPending: false },
       clearImage: { mutate: vi.fn(), isPending: false },
     }),
@@ -113,6 +115,7 @@ beforeEach(() => {
   settings = null;
   error = null;
   loading = true;
+  saveError = null;
   save.mockReset();
 });
 
@@ -121,9 +124,9 @@ describe("deployment settings loading", () => {
     const { container, rerender } = render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
     // Only form surfaces matter here; a decorative header may change freely.
     const formCards = () =>
-      Array.from(container.querySelectorAll('[data-slot="service-card"]')).filter(
-        (card) => card.querySelector("input,textarea,button[role=combobox]") !== null,
-      );
+      Array.from(
+        container.querySelectorAll('[data-slot="settings-card"],[data-slot="service-card"]'),
+      ).filter((card) => card.querySelector("input,textarea,button[role=combobox]") !== null);
     const cards = formCards();
     const inputs = Array.from(container.querySelectorAll("input,textarea,button[role=combobox]"));
     expect(cards.length).toBeGreaterThan(0);
@@ -164,9 +167,9 @@ describe("deployment settings loading", () => {
     );
     await userEvent.click(screen.getByRole("tab", { name: /^Identity$/ }));
     expect(screen.getByLabelText("Name")).toHaveValue("New name");
-    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.getByLabelText("Name")).toHaveValue("Acme");
-    expect(screen.getByRole("button", { name: /^Save$/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Save$/ })).not.toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -274,5 +277,38 @@ describe("local sign-in policy", () => {
     expect(screen.getByText(/operator recovery override currently enables/)).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Allow local sign-in" })).not.toBeChecked();
     expect(screen.getByRole("switch", { name: "Allow local sign-in" })).toBeEnabled();
+  });
+});
+
+describe("confirmed email addresses", () => {
+  it("saves the requirement alone", async () => {
+    loading = false;
+    settings = { ...SAVED, email_confirmation_required: false };
+    window.history.replaceState(null, "", "/admin/settings?section=access");
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    const toggle = screen.getByRole("switch", { name: "Require confirmed email addresses" });
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith({ email_confirmation_required: true }, expect.any(Object));
+  });
+
+  it("shows why the server refused to require them", () => {
+    loading = false;
+    settings = { ...SAVED, email_confirmation_required: false };
+    const message = "Configure email delivery before requiring confirmed addresses";
+    saveError = new ApiError(400, message, {
+      error: {
+        code: "BAD_REQUEST",
+        message,
+        details: { fields: [{ field: "email_confirmation_required", message }] },
+      },
+    });
+    window.history.replaceState(null, "", "/admin/settings?section=access");
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(
+      screen.getByRole("switch", { name: "Require confirmed email addresses" }),
+    ).toHaveAttribute("aria-invalid", "true");
   });
 });

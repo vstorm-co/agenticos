@@ -5,9 +5,7 @@ import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 function panel() {
   return render(
     <ChatWorkspaceFrame>
-      {({ fullscreen, toggleFullscreen }) => (
-        <button onClick={toggleFullscreen}>{fullscreen ? "dock" : "expand"}</button>
-      )}
+      <button>Content</button>
     </ChatWorkspaceFrame>,
   );
 }
@@ -15,8 +13,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-it("resizes by keyboard within bounds and keeps its width across expansion", () => {
-  const view = panel();
+it("resizes by keyboard within bounds and resets on double-click", () => {
+  panel();
   const resize = screen.getByRole("separator");
   expect(resize).toHaveAttribute("aria-valuenow", "55");
   fireEvent.keyDown(resize, { key: "ArrowLeft" });
@@ -31,11 +29,6 @@ it("resizes by keyboard within bounds and keeps its width across expansion", () 
   expect(resize).toHaveAttribute("aria-valuenow", "65");
   fireEvent.keyDown(resize, { key: "Enter" });
   expect(resize).toHaveAttribute("aria-valuenow", "65");
-  fireEvent.click(screen.getByText("expand"));
-  expect(screen.queryByRole("separator")).toBeNull();
-  expect(view.container.querySelector("aside")).toHaveAttribute("data-browser-panel", "fullscreen");
-  fireEvent.click(screen.getByText("dock"));
-  expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "65");
   fireEvent(screen.getByRole("separator"), new MouseEvent("dblclick", { bubbles: true }));
   expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "55");
 });

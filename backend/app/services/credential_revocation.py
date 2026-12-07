@@ -43,6 +43,7 @@ from app.services.access import member_context
 from app.services.agent_trigger import AgentTriggerService
 from app.services.channel_link import ChannelLinkService
 from app.services.oauth_server import client_name
+from app.services.security_notice import queue_security_notice
 from app.services.workflow_exposure import WorkflowExposureService
 
 logger = logging.getLogger(__name__)
@@ -299,6 +300,8 @@ class CredentialRevocationService:
             target_id=str(user_id),
             details={"reason": reason, **revoked.model_dump()},
         )
+        if reason == "requested":
+            await queue_security_notice(self.db, user_id=user_id, event="credentials_revoked")
         return revoked
 
     async def _replace_secret(self, trigger: AgentTrigger, creator: UUID) -> None:

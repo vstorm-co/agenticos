@@ -40,6 +40,7 @@ export const SURFACES = [
 
   "discord",
   "matrix",
+  "google_chat",
   "schedule",
   "eval",
   "workflow",
@@ -100,6 +101,8 @@ export function RunFilterBar({
         <SelectContent>
           <SelectItem value="all">{t("anyStatus")}</SelectItem>
           <SelectItem value="problems">{t("problemsOnly")}</SelectItem>
+          <SelectItem value="whole">{t("wholeOnly")}</SelectItem>
+          <SelectItem value="partial">{t("partialOnly")}</SelectItem>
           {STATUSES.map((entry) => (
             <SelectItem key={entry} value={entry}>
               {tAgents(RUN_LABEL[entry])}

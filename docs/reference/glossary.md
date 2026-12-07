@@ -45,6 +45,9 @@ rename.
 | Chat | The web conversation with an agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Discord or Matrix, where people reach an agent | `channel_bot` |
 | Routine | An agent running on its own, on a schedule or an event | `trigger` |
+| Archived (knowledge base) | A knowledge base put away without deleting anything: read-only, its scheduled syncs stopped, skipped by the agents that bind it; **Restore** brings it back as it was | `archived_at` |
+| Archived (skill) | A skill put away without deleting anything: read-only, not loaded by the agents that bind it, its open improvement sessions and checks cancelled; **Restore** brings it back as it was | `archived_at` |
+| Archived (MCP connection) | An MCP account put away without deleting anything: read-only, its credential and bindings kept, its tools left out of every run; **Restore** brings it back on or off as it was | `archived_at` |
 | Archived (routine) | A routine put away as no longer needed: stopped, out of the default list, its provider webhook removed; **Restore** brings it back paused | `archived_at` |
 | Eval suite | A dataset an agent is held to, run on a schedule, on publish or promotion, or after a change | `eval_suite` |
 | Run | One time an agent answered, with its cost and steps | `agent_run` |
@@ -158,6 +161,9 @@ in [Capabilities](capabilities.md).
 | Text to speech | `text_to_speech` |
 | Thinking | `thinking` |
 | Tool output limits | `tool_output_limits` |
+| Run limits | `run_limits` |
+| Require verification | `require_verification` |
+| Completion check | `completion_check` |
 | Tool search | `tool_search` |
 | Video generation | `video_generation` |
 | Visuals | `visuals` |

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
 import { ConfirmDialog, Switch } from "@/components/ui";
@@ -42,7 +41,6 @@ export function OrgMfaPolicy({ org, editorSetup }: { org: Organization; editorSe
   return (
     <>
       <ServiceCard
-        icon={ShieldCheck}
         title={t("requireMfa")}
         description={t("organizationPolicyHint")}
         action={

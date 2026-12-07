@@ -103,10 +103,25 @@ describe("AgentCard", () => {
     );
   });
 
-  it("keeps publication readable without another badge frame", () => {
-    mount({ status: "draft" });
-    expect(screen.getByText("draft")).toBeVisible();
-    expect(screen.getByText("draft").closest('[data-slot="badge"]')).toBeNull();
+  it.each([
+    ["published", "live"],
+    ["draft", "draft"],
+    ["archived", "off"],
+  ] as const)(
+    "shows a %s agent as a %s ring round its avatar, in words for a screen reader",
+    (status, tone) => {
+      mount({ status });
+      const ring = document.querySelector(`[data-status-ring="${tone}"]`);
+      expect(ring).not.toBeNull();
+      expect(ring?.querySelector("[data-agent-avatar]")).not.toBeNull();
+      expect(screen.getByText(status)).toHaveClass("status-ring-word");
+    },
+  );
+
+  it("closes a card with no labels on its edited line, not an empty footer", () => {
+    mount();
+    const edited = screen.getByText(/never edited|edited/i);
+    expect(edited.parentElement).toHaveClass("border-t");
   });
 
   it("flags an agent that needs attention, saying why on hover", () => {
@@ -129,6 +144,31 @@ describe("AgentCard", () => {
       "title",
       "5 answers rated down · 1 failing suite",
     );
+  });
+
+  it("keeps the warning beside who may use the agent, so the card is as tall as its neighbours", () => {
+    render(
+      <AgentCard
+        agent={agent({ name: "Refund desk" })}
+        canEdit={false}
+        attention={{
+          agent_id: "a1",
+          name: "Refund desk",
+          rated_down: 0,
+          failed_runs: 2,
+          failing_suites: 0,
+          can_edit: false,
+        }}
+      />,
+    );
+
+    const signal = screen.getByRole("button", { name: /^Needs attention:/ });
+    expect(signal.closest("h3")).toBeNull();
+    expect(signal.parentElement?.parentElement?.querySelector("h3")).toHaveTextContent(
+      "Refund desk",
+    );
+    // No footer row of its own: the edited line still closes the card.
+    expect(screen.getByText(/never edited|edited/i).parentElement).toHaveClass("border-t");
   });
 
   it("opens an agent on Build while retaining its independent attention indicator", () => {
@@ -301,13 +341,11 @@ describe("AgentCard", () => {
     expect(actions.onDelete).toHaveBeenCalled();
   });
 
-  it("says under each action what it does", async () => {
+  it("names each action without a paragraph under it", async () => {
     mount();
     await userEvent.click(screen.getByRole("button", { name: "More actions for Support" }));
 
-    expect(screen.getByRole("menuitem", { name: /^Archive/ })).toHaveTextContent(
-      "Out of the pickers; its history stays",
-    );
+    expect(screen.getByRole("menuitem", { name: "Archive" })).toHaveTextContent(/^Archive$/);
   });
 
   it("draws no metadata chips when a listing carries none", () => {

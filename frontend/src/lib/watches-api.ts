@@ -9,7 +9,8 @@ import type { RoutineNotificationChannel, WatchReportMode } from "@/types/routin
 import { apiClient } from "./api-client";
 
 /** Why a watch that is on is not being read. */
-export type WatchStopped = "watches_off" | "connection_disabled" | "needs_agent";
+export type WatchStopped =
+  "watches_off" | "connection_archived" | "connection_disabled" | "needs_agent";
 
 export type WatchAttemptStatus =
   | "completed"

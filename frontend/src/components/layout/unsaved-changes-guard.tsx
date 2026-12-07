@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { HELD_ENTRY as HELD, takeOwnTraversal, traverseHistory } from "@/lib/history-entries";
+import { stripLocale } from "@/lib/active-route";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 
 function heldState(): Record<string, unknown> {
@@ -31,7 +32,11 @@ function inAppTarget(event: MouseEvent): string | null {
   const url = new URL(anchor.href, window.location.href);
   // Another site unloads the page, which the browser itself asks about.
   if (url.origin !== window.location.origin) return null;
-  if (url.pathname === window.location.pathname && url.search === window.location.search) {
+  if (
+    (url.pathname === window.location.pathname && url.search === window.location.search) ||
+    (anchor.hasAttribute("data-preserve-drafts") &&
+      stripLocale(url.pathname) === stripLocale(window.location.pathname))
+  ) {
     return null;
   }
   return `${url.pathname}${url.search}${url.hash}`;

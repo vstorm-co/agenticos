@@ -17,6 +17,8 @@ const state = vi.hoisted(() => ({
   removeWatch: vi.fn(),
   hookArgs: [] as unknown[],
   findings: {} as Record<string, { id: string; reason_key: string }>,
+  orgEnabled: vi.fn(),
+  agentQuery: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("next/navigation", () => ({
@@ -25,6 +27,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/hooks/use-org-triggers", () => ({
   useOrgTriggers: (...args: unknown[]) => {
     state.hookArgs = args;
+    state.orgEnabled(args[0] ?? true);
     return {
       triggers: state.empty
         ? []
@@ -40,6 +43,17 @@ vi.mock("@/hooks/use-org-triggers", () => ({
     };
   },
 }));
+vi.mock("@/hooks/use-triggers", () => ({
+  useTriggers: (agentId: string | null) => {
+    state.agentQuery(agentId);
+    return {
+      triggers: agentId === "support" ? [{ id: "handoff", name: "Morning handoff" }] : [],
+      refetch: state.refetchTasks,
+      error: null,
+      isLoading: false,
+    };
+  },
+}));
 vi.mock("@/hooks/use-watches", () => ({
   useWatches: () => ({
     watches: state.empty
@@ -47,6 +61,7 @@ vi.mock("@/hooks/use-watches", () => ({
       : [
           {
             id: "monitor",
+            agent_id: "sales",
             title: "Client mail",
             instructions: "Find urgent mail",
             is_active: true,
@@ -218,6 +233,18 @@ it("shows only the linked routine and can clear its URL filter", async () => {
   expect(window.location.search).toBe("");
   rerender(<RoutinesList />);
   expect(screen.getByText("Client mail")).toBeVisible();
+});
+
+it("looks up the chosen agent without requesting the organization-wide list", () => {
+  window.history.replaceState(null, "", "/routines?agent=support");
+  state.error = new Error("Cannot list organization triggers");
+  render(<RoutinesList />);
+
+  expect(state.orgEnabled).toHaveBeenLastCalledWith(false);
+  expect(state.agentQuery).toHaveBeenLastCalledWith("support");
+  expect(screen.getByText("Morning handoff")).toBeVisible();
+  expect(screen.queryByText("Client mail")).toBeNull();
+  expect(screen.getByText("1 routine")).toBeVisible();
 });
 
 it("does not show a watch or other routine when the linked routine is unavailable", () => {

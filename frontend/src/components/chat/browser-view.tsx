@@ -29,7 +29,7 @@ import type { BrowseOutcome } from "@/types";
  */
 export const OUTCOME_TONE: Record<BrowseOutcome, string> = {
   done: "text-emerald-600 dark:text-emerald-400",
-  blocked: "text-amber-600 dark:text-amber-400",
+  blocked: "text-warning-ink",
   exhausted: "text-foreground/60",
   failed: "text-destructive",
 };

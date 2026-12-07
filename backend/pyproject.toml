@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.102.1"
+version = "1.111.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -105,7 +105,7 @@ dependencies = [
     "python-docx>=1.1.0",
     "openpyxl>=3.1.0",
     "llama-cloud>=2.18.0",
-    "liteparse>=2.21.3",
+    "liteparse>=2.21.5",
     # `html.parse` reads markup with bs4's standard-library parser and picks
     # elements with soupsieve. Both already ship through `pydantic-ai-slim`'s
     # web-fetch extra; declared here so a release of it cannot drop them.
@@ -664,6 +664,7 @@ include = [
     "app/commands/invite_members.py",
     "app/commands/data_protection.py",
     "app/commands/mcp_audit.py",
+    "app/commands/mcp_approvals.py",
     "app/commands/skill_checks.py",
     "app/core/permissions.py",
     "app/core/platform_tool_policy.py",
@@ -730,6 +731,10 @@ include = [
     "app/repositories/resource_last_use.py",
     "app/services/usage.py",
     "app/worker/tasks/usage_tasks.py",
+    "app/db/models/agent_archive_stop.py",
+    "app/repositories/agent_archive_stop.py",
+    "app/services/agent_archive.py",
+    "app/schemas/agent_archive.py",
     "app/db/models/housekeeping.py",
     "app/repositories/housekeeping.py",
     "app/schemas/housekeeping.py",
@@ -742,6 +747,7 @@ include = [
     "app/services/housekeeping/visibility.py",
     "app/worker/tasks/housekeeping_tasks.py",
     "app/api/routes/v1/housekeeping.py",
+    "app/db/chat_json.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
@@ -756,6 +762,7 @@ include = [
     "app/services/agent_chat.py",
     "app/services/follow_ups.py",
     "app/services/mentions.py",
+    "app/services/conversation_mentions.py",
     "app/services/agent_environment.py",
     "app/services/agent_exposure.py",
     # What the model is actually told about each tool, read off the built
@@ -967,6 +974,7 @@ include = [
     "app/services/mcp_listing.py",
     "app/services/mcp_registry.py",
     "app/services/mcp_audit.py",
+    "app/services/mcp_approval_upgrade.py",
     "app/services/speech_to_text.py",
     "app/services/speech_to_text_settings.py",
     "app/services/realtime_models.py",
@@ -1177,6 +1185,12 @@ include = [
     # account-settings action, independently of password recovery.
     "app/schemas/credential_revocation.py",
     "app/services/credential_revocation.py",
+    # Whether an account with an unconfirmed address may use the deployment.
+    "app/services/email_confirmation.py",
+    # What an account set up before its address was confirmed, paused for its owner.
+    "app/repositories/pre_confirmation.py",
+    "app/schemas/pre_confirmation.py",
+    "app/services/pre_confirmation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
     # session opened only when the phone redeems it (#2097).
     "app/services/device_pairing.py",
@@ -1330,6 +1344,8 @@ include = [
     "app/repositories/skill_improvement.py",
     "app/schemas/skill_improvement.py",
     "app/services/skill_improvement.py",
+    "app/services/skill_improvement_search.py",
+    "app/services/skill_search_access.py",
     "app/api/routes/v1/skill_improvements.py",
     "app/worker/tasks/skill_check_tasks.py",
     "app/db/models/context_proposal.py",
@@ -1704,6 +1720,7 @@ include = [
     "app/commands/invite_members.py",
     "app/commands/data_protection.py",
     "app/commands/mcp_audit.py",
+    "app/commands/mcp_approvals.py",
     "app/commands/skill_checks.py",
     "app/core/permissions.py",
     "app/core/platform_tool_policy.py",
@@ -1770,6 +1787,10 @@ include = [
     "app/repositories/resource_last_use.py",
     "app/services/usage.py",
     "app/worker/tasks/usage_tasks.py",
+    "app/db/models/agent_archive_stop.py",
+    "app/repositories/agent_archive_stop.py",
+    "app/services/agent_archive.py",
+    "app/schemas/agent_archive.py",
     "app/db/models/housekeeping.py",
     "app/repositories/housekeeping.py",
     "app/schemas/housekeeping.py",
@@ -1782,6 +1803,7 @@ include = [
     "app/services/housekeeping/visibility.py",
     "app/worker/tasks/housekeeping_tasks.py",
     "app/api/routes/v1/housekeeping.py",
+    "app/db/chat_json.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
@@ -1796,6 +1818,7 @@ include = [
     "app/services/agent_chat.py",
     "app/services/follow_ups.py",
     "app/services/mentions.py",
+    "app/services/conversation_mentions.py",
     "app/services/agent_environment.py",
     "app/services/agent_exposure.py",
     # What the model is actually told about each tool, read off the built
@@ -2040,6 +2063,7 @@ include = [
     "app/services/mcp_listing.py",
     "app/services/mcp_registry.py",
     "app/services/mcp_audit.py",
+    "app/services/mcp_approval_upgrade.py",
     "app/services/speech_to_text.py",
     "app/services/speech_to_text_settings.py",
     "app/services/realtime_models.py",
@@ -2250,6 +2274,12 @@ include = [
     # account-settings action, independently of password recovery.
     "app/schemas/credential_revocation.py",
     "app/services/credential_revocation.py",
+    # Whether an account with an unconfirmed address may use the deployment.
+    "app/services/email_confirmation.py",
+    # What an account set up before its address was confirmed, paused for its owner.
+    "app/repositories/pre_confirmation.py",
+    "app/schemas/pre_confirmation.py",
+    "app/services/pre_confirmation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
     # session opened only when the phone redeems it (#2097).
     "app/services/device_pairing.py",
@@ -2403,6 +2433,8 @@ include = [
     "app/repositories/skill_improvement.py",
     "app/schemas/skill_improvement.py",
     "app/services/skill_improvement.py",
+    "app/services/skill_improvement_search.py",
+    "app/services/skill_search_access.py",
     "app/api/routes/v1/skill_improvements.py",
     "app/worker/tasks/skill_check_tasks.py",
     "app/db/models/context_proposal.py",

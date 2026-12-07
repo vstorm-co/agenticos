@@ -1,5 +1,5 @@
 ---
-source_sha: "a82d5ceff1eb"
+source_sha: "0d6e610e3f3b"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -295,6 +295,10 @@ Diese Rolle wird vor jedem Fall erneut gelesen. Hat die startende Person die
 Organisation verlassen, den Zugriff auf den Agent oder das Dataset verloren oder
 wurde ihr Schlüssel widerrufen, schlägt der Run fehl, bevor er einen weiteren
 Fall beantwortet.
+
+Ein Agent mit einer [Abschlussprüfung](reference/capabilities.md#completion-check)
+wird auch in seinen Evals geprüft, der Run eines Falls trägt also dieselben
+Prüfrunden und kann als Teilantwort erfasst werden.
 
 Jeder Fall läuft **isoliert**, wie [Umgebungen](environments.md#in-an-eval)
 beschreibt: Ein Tool mit einer Testverbindung in der Umgebung des Runs läuft
@@ -761,7 +765,7 @@ Eine Suite, die darauf wartet, eine Version zu prüfen, nimmt den nächsten
 Trigger für dieselbe Version auf, sodass eine Veröffentlichung und die
 Promotion dieser Version danach ein Lauf sind. Eine Suite führt einen Eval-Run
 zur Zeit aus; eine Änderung, die währenddessen kommt, wartet auf den nächsten.
-Eine pausierte Suite läuft nicht, weder durch einen Trigger noch von Hand.
+Eine pausierte Suite läuft nicht, weder durch einen Trigger noch von Hand. Das Archivieren ihres Agents pausiert sie ebenfalls, und das Wiederherstellen des Agents lässt sie pausiert, bis jemand sie fortsetzt (siehe [Einen Agent archivieren](concepts.md#archiving-an-agent)).
 
 Eine Suite, die **eine Umgebung bewacht**, läuft auch vor einer Promotion
 darauf - auf der Version, die promotet werden soll, neben der, die die Umgebung

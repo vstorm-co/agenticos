@@ -1,18 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { NodeResizeControl, type Node, type NodeProps } from "@xyflow/react";
-import { Palette, Pencil, Maximize2, Scaling, MoreHorizontal, MoveDownRight } from "lucide-react";
+import { Palette, Pencil, Scaling, MoreHorizontal, MoveDownRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import {
   Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
@@ -25,7 +20,6 @@ import {
   DropdownMenuSeparator,
   Textarea,
 } from "@/components/ui";
-import { DIALOG_BROAD, DIALOG_COLUMN, DIALOG_BODY } from "@/lib/dialog-sizes";
 import type { CanvasNote, NoteColor } from "@/lib/workflows/types";
 import { cn } from "@/lib/utils";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
@@ -69,8 +63,6 @@ export function CanvasNoteCard({ data, selected }: NodeProps<CanvasNoteNode>) {
   const { note, readOnly } = data;
   const color = note.color ?? "default";
   const [draft, setDraft] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
-  const actionsButton = useRef<HTMLButtonElement>(null);
 
   const finish = () => {
     if (draft !== null && draft !== note.text) updateNote(note.id, { text: draft });
@@ -87,7 +79,7 @@ export function CanvasNoteCard({ data, selected }: NodeProps<CanvasNoteNode>) {
         TINTS[color].card,
         selected && "ring-foreground/15 ring-1",
       )}
-      onDoubleClick={() => !readOnly && !expanded && draft === null && setDraft(note.text)}
+      onDoubleClick={() => !readOnly && draft === null && setDraft(note.text)}
     >
       {!readOnly && selected && (
         <NodeResizeControl
@@ -99,141 +91,80 @@ export function CanvasNoteCard({ data, selected }: NodeProps<CanvasNoteNode>) {
           <MoveDownRight aria-hidden="true" className="size-3.5" />
         </NodeResizeControl>
       )}
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={actionsButton}
-            variant="ghost"
-            size="icon"
-            aria-label={t("noteActions")}
-            className="nodrag touch:opacity-100 absolute top-1.5 right-1.5 z-10 size-7 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+      {!readOnly && (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("noteActions")}
+              className="nodrag touch:opacity-100 absolute top-1.5 right-1.5 z-10 size-7 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+            >
+              <MoreHorizontal aria-hidden="true" className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            onCloseAutoFocus={(event) => {
+              if (draft !== null) event.preventDefault();
+            }}
           >
-            <MoreHorizontal aria-hidden="true" className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          onCloseAutoFocus={(event) => {
-            if (draft !== null || expanded) event.preventDefault();
-          }}
-        >
-          {!readOnly && (
             <DropdownMenuItem onSelect={() => setDraft(note.text)}>
               <Pencil className="size-4" />
               {t("noteEdit")}
             </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            onSelect={() => {
-              setDraft(draft ?? note.text);
-              setExpanded(true);
-            }}
-          >
-            <Maximize2 className="size-4" />
-            {t("noteExpand")}
-          </DropdownMenuItem>
-          {!readOnly && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <Palette className="mr-2 size-4" />
-                  {t("noteColor")}
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup value={color}>
-                    {COLORS.map((option) => (
-                      <DropdownMenuRadioItem
-                        key={option}
-                        value={option}
-                        onSelect={() => {
-                          if (color !== option) updateNote(note.id, { color: option });
-                        }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={cn("mr-2 size-3 rounded-full", TINTS[option].swatch)}
-                        />
-                        {t(`noteColors.${option}`)}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <Scaling className="mr-2 size-4" />
-                  {t("noteSize")}
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  {(
-                    [
-                      ["noteSizeSmall", 240, 140],
-                      ["noteSizeWide", 480, 180],
-                      ["noteSizeLarge", 480, 360],
-                    ] as const
-                  ).map(([key, width, height]) => (
-                    <DropdownMenuItem
-                      key={key}
-                      onSelect={() => updateNote(note.id, { width, height })}
+            <DropdownMenuSeparator />
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Palette className="mr-2 size-4" />
+                {t("noteColor")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={color}>
+                  {COLORS.map((option) => (
+                    <DropdownMenuRadioItem
+                      key={option}
+                      value={option}
+                      onSelect={() => {
+                        if (color !== option) updateNote(note.id, { color: option });
+                      }}
                     >
-                      {t(key)}
-                    </DropdownMenuItem>
+                      <span
+                        aria-hidden="true"
+                        className={cn("mr-2 size-3 rounded-full", TINTS[option].swatch)}
+                      />
+                      {t(`noteColors.${option}`)}
+                    </DropdownMenuRadioItem>
                   ))}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Dialog
-        open={expanded}
-        onOpenChange={(open) => {
-          if (!open) {
-            if (!readOnly) finish();
-            else setDraft(null);
-          }
-          setExpanded(open);
-        }}
-      >
-        <DialogContent
-          data-workflow-fields
-          className={`${DIALOG_BROAD} ${DIALOG_COLUMN}`}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            actionsButton.current?.focus();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{t("noteLabel")}</DialogTitle>
-          </DialogHeader>
-          <div className={DIALOG_BODY}>
-            {readOnly ? (
-              <MarkdownContent content={note.text} inertImages />
-            ) : (
-              <Textarea
-                aria-label={t("noteLabel")}
-                value={draft ?? note.text}
-                onChange={(event) => setDraft(event.target.value)}
-                maxLength={4000}
-                className="min-h-80 resize-y"
-              />
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              onClick={() => {
-                if (!readOnly) finish();
-                else setDraft(null);
-                setExpanded(false);
-              }}
-            >
-              {t("nodeEditorDone")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      {draft !== null && !expanded ? (
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Scaling className="mr-2 size-4" />
+                {t("noteSize")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {(
+                  [
+                    ["noteSizeSmall", 240, 140],
+                    ["noteSizeWide", 480, 180],
+                    ["noteSizeLarge", 480, 360],
+                  ] as const
+                ).map(([key, width, height]) => (
+                  <DropdownMenuItem
+                    key={key}
+                    onSelect={() => updateNote(note.id, { width, height })}
+                  >
+                    {t(key)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {draft !== null ? (
         <Textarea
           aria-label={t("noteLabel")}
           value={draft}
@@ -251,7 +182,8 @@ export function CanvasNoteCard({ data, selected }: NodeProps<CanvasNoteNode>) {
       ) : note.text.trim() === "" ? (
         <p className="text-muted-foreground">{readOnly ? "" : t("noteEmpty")}</p>
       ) : (
-        <div className="prose-sm max-w-none">
+        // A note longer than its card scrolls inside it, without zooming the canvas.
+        <div className="nowheel prose-sm h-full max-w-none overflow-y-auto">
           <MarkdownContent content={note.text} inertImages />
         </div>
       )}

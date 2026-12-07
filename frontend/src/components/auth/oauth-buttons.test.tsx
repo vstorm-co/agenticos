@@ -40,7 +40,7 @@ function renderWith(
       }}
     >
       <BrandingProvider branding={{ ...BUILT_IN_BRANDING, signInProviders: providers }}>
-        <OAuthBlock label="or" {...props} />
+        <OAuthBlock {...props} />
       </BrandingProvider>
     </PublicConfigProvider>,
   );
@@ -116,7 +116,7 @@ describe("the OAuth buttons", () => {
   });
 
   it("offers no provider when deployment configuration is unavailable", () => {
-    render(<OAuthBlock label="or" />);
+    render(<OAuthBlock />);
     expect(screen.queryByRole("link")).toBeNull();
   });
 

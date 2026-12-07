@@ -1,5 +1,5 @@
 ---
-source_sha: "a8c087723781"
+source_sha: "776976acf289"
 ---
 
 # Glossar { #glossary }
@@ -49,6 +49,9 @@ nicht bricht.
 | Chat | Das Gespräch mit einem Agent im Browser | `conversation` |
 | Kanal | Slack, Telegram, Mattermost, Discord oder Matrix, wo Menschen einen Agent erreichen | `channel_bot` |
 | Routine | Ein Agent, der selbstständig läuft, nach Zeitplan oder Ereignis | `trigger` |
+| Archiviert (Wissensdatenbank) | Eine Wissensdatenbank, die weggelegt wurde, ohne etwas zu löschen: schreibgeschützt, ihre geplanten Syncs angehalten, von den Agents, die sie binden, übersprungen; **Wiederherstellen** bringt sie unverändert zurück | `archived_at` |
+| Archiviert (Skill) | Ein Skill, der weggelegt wurde, ohne etwas zu löschen: schreibgeschützt, von den Agents, die ihn binden, nicht geladen, seine offenen Verbesserungssitzungen und Prüfungen abgebrochen; **Wiederherstellen** bringt ihn unverändert zurück | `archived_at` |
+| Archiviert (MCP-Verbindung) | Ein MCP-Konto, weggelegt, ohne etwas zu löschen: schreibgeschützt, Zugangsdaten und Bindungen bleiben, seine Tools fehlen in jedem Run; **Wiederherstellen** bringt es an oder aus zurück, wie es war | `archived_at` |
 | Archiviert (Routine) | Eine Routine, die als nicht mehr benötigt weggelegt wurde: angehalten, nicht in der Standardliste, ihr Webhook beim Anbieter entfernt; **Wiederherstellen** bringt sie pausiert zurück | `archived_at` |
 | Eval-Suite | Ein Dataset, an dem ein Agent gemessen wird, nach Zeitplan, bei Veröffentlichung oder Promotion oder nach einer Änderung | `eval_suite` |
 | Run | Ein Mal, dass ein Agent geantwortet hat, mit Kosten und Schritten | `agent_run` |
@@ -162,6 +165,9 @@ Jede ist unter [Capabilities](capabilities.md) beschrieben.
 | Sprachausgabe | `text_to_speech` |
 | Nachdenken | `thinking` |
 | Grenzen für Tool-Ergebnisse | `tool_output_limits` |
+| Laufgrenzen | `run_limits` |
+| Verifikation verlangen | `require_verification` |
+| Abschlussprüfung | `completion_check` |
 | Tool-Suche | `tool_search` |
 | Videoerzeugung | `video_generation` |
 | Visuals | `visuals` |

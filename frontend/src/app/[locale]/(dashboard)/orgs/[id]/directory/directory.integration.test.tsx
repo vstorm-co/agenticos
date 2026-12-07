@@ -151,9 +151,9 @@ describe("the directory mappings page", () => {
     ).toBeInTheDocument();
     // A group the server could not name is shown by its id.
     expect(screen.getByText("g-gone")).toBeInTheDocument();
-    expect(screen.queryByText(/admin, builder, operator, member, viewer/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/admin, builder, operator, member, viewer/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "More information" }));
-    expect(screen.getByText(/admin, builder, operator, member, viewer/)).toBeVisible();
+    expect(await screen.findByText(/admin, builder, operator, member, viewer/)).toBeVisible();
   });
 
   it("gives a member manager without roles:manage nothing to add or delete", async () => {
@@ -164,6 +164,30 @@ describe("the directory mappings page", () => {
 
     expect(screen.queryByRole("button", { name: "Add mapping" })).toBeNull();
     expect(screen.queryByRole("button", { name: `Remove ${DN}` })).toBeNull();
+  });
+
+  it("finds a mapping by directory group, organization group or role", async () => {
+    serve("owner");
+    await mount();
+    await screen.findByText(DN);
+    const search = screen.getByRole("textbox", { name: "Search mappings…" });
+    for (const [query, result] of [
+      ["ou=groups", DN],
+      ["FINANCE", DN],
+      ["Builder", "engineering"],
+    ] as const) {
+      await userEvent.clear(search);
+      await userEvent.type(search, query);
+      expect(screen.getByText(result)).toBeVisible();
+      expect(screen.getByText("1 mapping")).toBeVisible();
+    }
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "no-such-group");
+    expect(screen.getByText("No mappings match your search")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add mapping" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByText("3 mappings")).toBeVisible();
   });
 
   it("tells a caller without members:manage whose page this is, and asks nothing", async () => {

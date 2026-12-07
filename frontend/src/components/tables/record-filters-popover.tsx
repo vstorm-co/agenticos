@@ -123,11 +123,7 @@ export function RecordFiltersPopover({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="touch:min-h-11 touch:min-w-11 max-sm:size-11 max-sm:px-0"
-        >
+        <Button variant="outline" size="sm" className="touch-hit max-sm:size-9 max-sm:px-0">
           <ListFilter className="h-4 w-4" aria-hidden />
           <span className="max-sm:sr-only">{t("button")}</span>
           {active > 0 && (

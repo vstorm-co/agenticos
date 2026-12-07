@@ -13,10 +13,11 @@ from decimal import Decimal
 
 import pytest
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext
+from app.db.locks import LockScope, try_hold_subject
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_run import RunStatus
 from app.db.models.agent_trigger import AgentTrigger
@@ -29,6 +30,7 @@ from app.db.models.resource_last_use import ResourceLastUse
 from app.db.models.user import User
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus
+from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
 from app.repositories import agent_run_repo, housekeeping_repo, personal_data_repo
 from app.schemas.housekeeping import HousekeepingKeepCreate, HousekeepingSettingsUpdate
 from app.services.agent_registry import AgentRegistryService
@@ -156,7 +158,9 @@ class Tenant:
         await self.db.flush()
         return watch
 
-    async def workflow(self, *, archived_days: int | None = None) -> Workflow:
+    async def workflow(
+        self, *, archived_days: int | None = None, settings: dict[str, object] | None = None
+    ) -> Workflow:
         workflow = Workflow(
             organization_id=self.org.id,
             owner_user_id=self.owner.user_id,
@@ -170,6 +174,7 @@ class Tenant:
             ),
             archived_at=None if archived_days is None else _days_ago(archived_days),
             draft_graph={},
+            settings=settings or {},
         )
         self.db.add(workflow)
         await self.db.flush()
@@ -590,6 +595,57 @@ class TestUsage:
         assert workflow_usage.last_used_at is None
         assert workflow_usage.cost_30d_usd == Decimal(0)
 
+    async def test_a_workflow_never_run_is_idle_since_it_was_created(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        workflow = await tenant.workflow()
+        pruned = await tenant.workflow(settings={"run_retention_days": 7})
+
+        usage = await HousekeepingService(db).usage(tenant.owner, "workflow", workflow.id)
+        unknown = await HousekeepingService(db).usage(tenant.owner, "workflow", pruned.id)
+
+        assert usage.unused_since == workflow.created_at
+        assert unknown.unused_since is None
+
+    async def test_a_workflow_counts_called_runs_and_the_spend_retention_kept(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        workflow = await tenant.workflow(settings={"run_retention_days": 7})
+        run_id = uuid.uuid4()
+        db.add(
+            WorkflowRun(
+                id=run_id,
+                organization_id=tenant.org.id,
+                workflow_id=workflow.id,
+                draft_graph_snapshot={},
+                root_run_id=run_id,
+                mode="real",
+                status="succeeded",
+                triggered_by="api",
+                input={},
+                started_at=_days_ago(2),
+                ended_at=_days_ago(2),
+                spent_cost=Decimal("1.00"),
+                child_cost=Decimal("0.50"),
+            )
+        )
+        db.add(
+            WorkflowRetainedSpend(
+                run_id=uuid.uuid4(),
+                organization_id=tenant.org.id,
+                workflow_id=workflow.id,
+                admitted_at=_days_ago(1),
+                cost_usd=Decimal("0.25"),
+            )
+        )
+        await db.flush()
+
+        usage = await HousekeepingService(db).usage(tenant.owner, "workflow", workflow.id)
+
+        assert usage.cost_30d_usd == Decimal("1.75")
+        assert usage.last_used_at == _days_ago(1)
+        assert usage.unused_since == _days_ago(1)
+
     async def test_usage_of_what_the_caller_may_not_act_on_is_not_found(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -686,3 +742,33 @@ class TestSettings:
             await service.settings(ghost)
         with pytest.raises(NotFoundError):
             await service.update_settings(ghost, HousekeepingSettingsUpdate())
+
+
+@pytest.mark.parametrize("decision", ["pass", "keep"])
+async def test_a_pass_and_a_keep_in_one_organization_wait_for_each_other(
+    engine: AsyncEngine, db: AsyncSession, tenant: Tenant, decision: str
+) -> None:
+    """A pass that read the keeps before a Keep committed would reopen what it closed."""
+    service = HousekeepingService(db)
+    if decision == "pass":
+        await service.compute(tenant.org.id, now=NOW)
+    else:
+        agent = await tenant.agent()
+        await service.record_keep(
+            tenant.owner,
+            HousekeepingKeepCreate(
+                resource_type="agent", resource_id=agent.id, reason="other", duration="3m"
+            ),
+        )
+
+    async with async_sessionmaker(engine)() as other:
+        held = not await try_hold_subject(
+            other, LockScope.HOUSEKEEPING_PER_ORGANIZATION, tenant.org.id
+        )
+        elsewhere = await try_hold_subject(
+            other, LockScope.HOUSEKEEPING_PER_ORGANIZATION, uuid.uuid4()
+        )
+        await other.rollback()
+
+    assert held
+    assert elsewhere

@@ -18,6 +18,8 @@ let readError: Error | null = null;
 const reread = vi.fn();
 let members: OrganizationMember[];
 let groups: Group[];
+const viewport = vi.hoisted(() => ({ narrow: false }));
+vi.mock("@/hooks/use-narrow-screen", () => ({ useNarrowScreen: () => viewport.narrow }));
 
 // Read at render time, not at factory time, so each test can reshape the state
 // the panel is given.
@@ -123,6 +125,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  viewport.narrow = false;
   readError = null;
   sharing = structuredClone(SHARING);
   members = [
@@ -134,6 +137,24 @@ beforeEach(() => {
 });
 
 describe("SharingPanel", () => {
+  it("lets a phone user search and pick a grantee in a sheet before confirming the grant", async () => {
+    viewport.narrow = true;
+    renderPanel();
+
+    await userEvent.click(screen.getByLabelText(ADD));
+    const dialog = screen.getByRole("dialog", { name: ADD });
+    expect(dialog).toHaveAttribute("data-mobile-presentation", "sheet");
+    const search = screen.getByRole("combobox", { name: "Search by name or email…" });
+    await userEvent.type(search, "Ops");
+    await userEvent.click(screen.getByRole("option", { name: "Ops" }));
+
+    expect(screen.queryByRole("dialog", { name: ADD })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(ADD)).toHaveTextContent("Ops");
+    expect(share.mutate).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Share" }));
+    expect(share.mutate).toHaveBeenCalledWith({ subject_group_id: "g-ops", level: "use_only" });
+  });
+
   it("explains who can read historical event payloads before changing workflow access", () => {
     sharing = { ...SHARING, resource_type: "workflow" };
     render(<SharingPanel resourceType="workflow" resourceId="w1" canManage />);

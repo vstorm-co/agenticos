@@ -1,5 +1,5 @@
 ---
-source_sha: "7f0a33ba781b"
+source_sha: "3e3bb7a61f3d"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -37,6 +37,7 @@ Atlassian funciona junto a uno de HTTP en streaming sin nada que configurar.
 | `auth_token` | Sellado en el [vault](secrets.md), nunca devuelto por ningún endpoint |
 | `allowed_tools` | Una lista de permitidos, o null para «todo lo que ofrezca el servidor». Una vinculación estrecha dentro de ella — ver más abajo |
 | `is_enabled` | Apagarla sin perder la credencial |
+| `archived_at` | Cuándo se [archivó](#archiving-a-connection), o null |
 | `include_instructions` | Añade las instrucciones propias del servidor en `initialize` a las del agent. Apagado por defecto - es texto del operador del servidor, leído como instrucciones del agent - y se enciende en el diálogo Edit de la conexión |
 | `mcp_apps` | Muestra la página que trae una herramienta ([MCP Apps](#pages-a-tool-comes-with)) bajo la respuesta en el chat web, y le deja llamar a las herramientas de este servidor. Apagado por defecto - la página es código del operador del servidor - y se enciende en el diálogo Edit de la conexión |
 | `last_status` | Qué encontró el último sondeo, y cuándo |
@@ -249,7 +250,11 @@ conserva `none` para una vinculación que no indicaba nada, así que un agent
 almacenado se ejecuta como antes. En el Builder, la tarjeta de un servidor muestra
 **Changes run unasked** mientras su vinculación es `none` y una herramienta permitida
 cambia algo sin preguntar. Revisa esas vinculaciones y elige **Ask first** donde un
-cambio deba esperar a una persona.
+cambio deba esperar a una persona, o muévelas todas con
+[`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes).
+
+Las versiones que publica quedan registradas como publicadas por el primer Owner de
+la organización, con una nota que indica que las creó el comando del operador.
 
 La vinculación de la plataforma impone al menos `writes`. Sus valores de confianza
 permiten lecturas autorizadas, preparación de borradores, cambios normales de tareas
@@ -592,6 +597,9 @@ vacío para borrarlo; una ruta nueva en el mismo host lo conserva.
 herramientas del agent la salta, y los portales de triggers también — quien
 conservara el `connection_id` de un trigger no puede seguir enumerando
 repositorios ni registrando hooks con una credencial que un administrador apagó.
+Un run que ya está en curso vuelve a leer la conexión antes de cada llamada a una
+herramienta: una vez deshabilitada o archivada, la siguiente llamada falla como
+error de herramienta y no se envía nada al servidor.
 
 **Borrar una conexión libera lo que se registró a través de ella.** Cualquier
 [trigger de eventos](triggers.md) cuyo webhook en el provider se registró
@@ -926,9 +934,13 @@ restringe sus herramientas.
 
 ### Estado, uso y llamadas { #health-users-and-calls }
 
-La tarjeta de un servidor en la página MCP servers dice cuándo una de sus cuentas
-no respondió en la última comprobación, y la lista de sus cuentas dice cuál y qué
-dijo; quien gestiona los servidores MCP puede volver a comprobarlo ahí.
+La tarjeta de un servidor en la página MCP servers muestra su estado como un
+anillo alrededor de su logo: verde cuando sus cuentas responden, ámbar cuando una
+no respondió en la última comprobación o necesita autorización, discontinuo
+cuando todas están desactivadas, y ninguno para un servidor que nadie conectó. Un
+lector de pantalla lee el estado en palabras. **Manage** en la tarjeta abre la
+lista de sus cuentas, que dice cuál y qué dijo; quien gestiona los servidores MCP
+puede volver a comprobarlo ahí.
 Una cuenta OAuth cuyo inicio de sesión no se pudo renovar se muestra como
 pendiente de autorización y no como inalcanzable, con **Autorizar** para volver
 a iniciar sesión.
@@ -954,6 +966,45 @@ aparece, y las llamadas anteriores a ese registro no aparecen en absoluto. API: 
 
 **Añadir a un agent** vincula una cuenta al borrador del agent elegido, y
 conectar una con una clave, o terminar su inicio de sesión, ofrece lo mismo.
+
+### Archivar una conexión { #archiving-a-connection }
+
+Una cuenta que nadie usa se puede archivar en lugar de borrarla: **Archivar** en
+el menú de la cuenta en la página de servidores MCP. Las cuentas de la
+organización necesitan `mcp:manage`; un miembro solo archiva las suyas. No se
+borra nada: la credencial, la lista de herramientas permitidas y cada vínculo con
+la cuenta se conservan. Mientras está archivada:
+
+- los agents que la vinculan conservan el vínculo y dejan fuera sus herramientas,
+  como con una cuenta apagada. Sus specs no cambian, y publicar con el vínculo
+  está permitido. La página del agent y el diálogo de publicación dicen que la
+  cuenta está archivada, con **Restaurar** y **Desvincular**;
+- cuando una persona tiene varias cuentas de un servidor, un vínculo a *la cuenta
+  propia de cada persona* se salta la archivada y usa la siguiente;
+- es de solo lectura. Editarla, comprobarla, volver a iniciar sesión y conectar
+  una cuenta con el mismo nombre se rechazan con «Restore it first». Borrarla
+  sigue abierto, y su nombre sigue ocupado;
+- las listas por defecto, el selector del Builder, el paso de workflow **MCP
+  call** y la comprobación de salud programada la dejan fuera. Archivar cierra una
+  caída abierta, así que no llega **MCP server answering again**. Los
+  watches que la leen se detienen como **Conexión archivada** y se reanudan al
+  restaurarla. Una rutina activa que recibe sus eventos a través de ella, o la
+  lee como fuente, no se ejecuta mientras está archivada y vuelve a ejecutarse al
+  restaurarla. No se puede configurar nada nuevo a través de ella.
+
+`GET /mcp-connections/{id}/archive-impact` (y lo mismo bajo `/me/mcp-connections`)
+nombra los agents activos que vinculan la cuenta, o la usan como sistema de prueba
+de un entorno, entre los que puedes inspeccionar, cuenta el resto y cuenta las
+rutinas y los watches activos a los que llega, y los workflows publicados cuyo paso
+**MCP call** la usa; la confirmación lo muestra.
+
+`POST …/archive` la aparta, con la entrada de auditoría `mcp_connection.archived`.
+`POST …/unarchive` la restaura encendida o apagada, como estaba, escribe
+`mcp_connection.unarchived` y comprueba una vez una cuenta encendida:
+`needs_reconnect` en la respuesta y un aviso en la consola dicen que la comprobación
+falló. `GET /mcp-connections?include_archived=true` lista las cuentas archivadas
+junto al resto; el estado **Archivadas** del filtro de la página de servidores MCP
+las lista para restaurarlas o borrarlas.
 
 ## El catálogo { #the-catalog }
 
@@ -1450,7 +1501,7 @@ con un borrador aprobado](howto/answer-mail-with-approved-draft.md) muestra cóm
 responde al correo desde un workflow.
 
 Outlook también está disponible mediante servicios MCP de terceros. El registro
-incluido contiene entradas de MintMCP para correo y calendario:
+incluido contiene entradas de Mintive (formerly MintMCP) para correo y calendario:
 
 | Entrada del registro | URL del servidor |
 | --- | --- |
@@ -1458,7 +1509,7 @@ incluido contiene entradas de MintMCP para correo y calendario:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Busca la entrada en el catálogo MCP o añade su URL como servidor personalizado.
-Sigue las [instrucciones del proveedor](https://www.mintmcp.com/servers), configura
+Sigue las [instrucciones del proveedor](https://mintive.com/servers), configura
 la cuenta y la autorización, prueba la conexión y selecciona las herramientas
 del agente. La disponibilidad, los permisos y los posibles cargos dependen del
 proveedor. Una entrada del registro no equivale a una prueba completa de la

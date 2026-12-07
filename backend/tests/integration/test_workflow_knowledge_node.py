@@ -8,6 +8,7 @@ ranking, which the RAG suites cover.
 """
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -407,3 +408,44 @@ async def test_search_stops_between_collections_at_the_organization_budget(
     assert final.error is not None and final.error["code"] == "BUDGET_EXCEEDED"
     assert store.search.await_count == 1
     assert final.spent_cost == Decimal("0.002")
+
+
+async def _archive(engine: AsyncEngine, kb_id: uuid.UUID) -> None:
+    async with async_sessionmaker(engine, expire_on_commit=False)() as db:
+        kb = await db.get(KnowledgeBase, kb_id)
+        assert kb is not None
+        kb.archived_at = datetime.now(UTC)
+        await db.commit()
+
+
+async def test_an_archived_collection_is_skipped_and_the_rest_searched(
+    engine: AsyncEngine, retrieval
+):
+    member = await _member(engine)
+    kept = await _collection(engine, member[1], member[0])
+    archived = await _collection(engine, member[1], member[0])
+    await _archive(engine, archived)
+    service = retrieval([_hit("a.pdf", 0.5)])
+    graph, _search = _graph([kept, archived])
+
+    run = await drive(await seed_run(engine, graph, run_input={"q": "x"}, member=member))
+
+    assert run.status == WorkflowRunStatus.SUCCEEDED.value
+    ((method, call),) = service.calls
+    assert method == "retrieve" and call["collection_name"].startswith("kb_")
+
+
+async def test_a_search_of_only_archived_collections_finds_nothing_and_succeeds(
+    engine: AsyncEngine, retrieval
+):
+    member = await _member(engine)
+    archived = await _collection(engine, member[1], member[0])
+    await _archive(engine, archived)
+    service = retrieval([_hit("a.pdf", 0.5)])
+    graph, _search = _graph([archived])
+
+    run = await drive(await seed_run(engine, graph, run_input={"q": "x"}, member=member))
+
+    assert run.status == WorkflowRunStatus.SUCCEEDED.value
+    assert run.output is not None and run.output["sources"] == []
+    assert service.calls == []

@@ -184,6 +184,9 @@ CAPABILITIES_STAYING_INSIDE = frozenset(
         "clock",
         "code_execution",
         "compaction",
+        # The answer and what the tools returned go to the judge's model profile,
+        # a provider this report already lists.
+        "completion_check",
         "context",
         "conversation_search",
         # The draft goes to the person's own screen, as a card in the answer.
@@ -197,6 +200,8 @@ CAPABILITIES_STAYING_INSIDE = frozenset(
         "media",
         "memory_files",
         "planning",
+        "require_verification",
+        "run_limits",
         "skills",
         "subagents",
         "system_reminders",
@@ -476,7 +481,11 @@ async def _external_connections(db: AsyncSession) -> Section:
     # reach an address nothing sends them to.
     mcp = await db.execute(
         select(McpConnection.scope, McpConnection.name, McpConnection.url, McpConnection.auth_type)
-        .where(McpConnection.is_enabled.is_(True), McpConnection.purpose == "mcp")
+        .where(
+            McpConnection.is_enabled.is_(True),
+            McpConnection.archived_at.is_(None),
+            McpConnection.purpose == "mcp",
+        )
         .order_by(McpConnection.scope, McpConnection.name)
     )
     rows += [

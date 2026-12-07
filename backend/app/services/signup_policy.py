@@ -133,6 +133,21 @@ async def check_may_register(
     return "policy" if mode != "invite_only" and at_allowed_domain else "invitation"
 
 
+async def admitted_by_policy(db: AsyncSession, *, email: str) -> bool:
+    """Whether the deployment's own rule, with no invitation, admits `email`.
+
+    `check_may_register`'s `policy` verdict for an account that is not the first,
+    without the refusal: asked about an account that already exists.
+    """
+    row = await deployment_settings_repo.get(db)
+    if row is None:
+        return True
+    if row.signup_mode in ("closed", "invite_only"):
+        return False
+    domains = row.allowed_email_domains
+    return not domains or email.strip().lower().rpartition("@")[2] in domains
+
+
 async def _is_invited(db: AsyncSession, *, email: str, invitation_token: str | None) -> bool:
     """Whether somebody with `members:invite` has asked for this person.
 

@@ -67,7 +67,22 @@ MIGRATION_DATABASE = f"agenticos_migrations_test_p{os.getpid()}"
 # uses ships it.
 _MAINTENANCE_DATABASE = "postgres"
 
+
 # Historical schemas must not receive columns introduced by today's User mapping.
+def _historical_conversation(db: DatabaseSession, **values: object) -> SimpleNamespace:
+    """A conversation row holding only `values` and the model's Python defaults.
+
+    The ORM writes NULL into every nullable column the model has at head, and a
+    column added after the revision under test does not exist yet; a Core insert
+    names only what it is given.
+    """
+    from app.db.models.conversation import Conversation
+
+    conversation_id = uuid4()
+    db.execute(insert(Conversation.__table__).values(id=conversation_id, **values))
+    return SimpleNamespace(id=conversation_id)
+
+
 _HISTORICAL_USER_INSERT = text(
     "INSERT INTO users (id, email, is_active, is_app_admin) VALUES (:id, :email, true, false)"
 )
@@ -215,7 +230,6 @@ def migration_database() -> Iterator[None]:
 
 def test_coding_task_revert_columns_round_trip_without_changing_existing_diffs() -> None:
     """0322_coding_task_revert.py and 0323_coding_revert_admission.py preserve legacy diffs."""
-    from app.db.models.conversation import Conversation
 
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
@@ -250,11 +264,9 @@ def test_coding_task_revert_columns_round_trip_without_changing_existing_diffs()
                     "owner": owner_id,
                 },
             )
-            conversation = Conversation(
-                organization_id=organization_id, user_id=owner_id, title="Old task"
+            conversation = _historical_conversation(
+                db, organization_id=organization_id, user_id=owner_id, title="Old task"
             )
-            db.add(conversation)
-            db.flush()
             db.execute(
                 text(
                     "INSERT INTO coding_task_changes (id, organization_id, conversation_id, harness, files, omitted, truncated) "
@@ -314,7 +326,6 @@ def test_delete_crosslink_migration_preserves_rows_and_defers_only_checks() -> N
     from app.db.models.agent_environment import AgentEnvironment
     from app.db.models.agent_trigger import AgentTrigger
     from app.db.models.artifact import Artifact
-    from app.db.models.conversation import Conversation
 
     for action, revision in (
         ("upgrade", "head"),
@@ -344,8 +355,9 @@ def test_delete_crosslink_migration_preserves_rows_and_defers_only_checks() -> N
                 {"id": org_id, "slug": f"crosslinks-{org_id}", "creator": creator_id},
             )
             agent = _historical_agent(db, org_id, name="Reporter", slug=f"reporter-{uuid4()}")
-            chat = Conversation(organization_id=org_id, user_id=owner_id, title="Private")
-            db.add(chat)
+            chat = _historical_conversation(
+                db, organization_id=org_id, user_id=owner_id, title="Private"
+            )
             db.flush()
             version = AgentVersion(organization_id=org_id, agent_id=agent.id, version=1, spec={})
             db.add(version)
@@ -553,7 +565,6 @@ def test_delete_crosslink_migration_preserves_rows_and_defers_only_checks() -> N
 def test_run_conversation_check_waits_for_every_account_delete_cascade() -> None:
     """Deleting an account succeeds in either trigger order once its runs were written."""
     from app.db.models.agent_run import AgentRun
-    from app.db.models.conversation import Conversation
 
     constraint = "agent_runs_conversation_id_fkey"
     for action, revision in (
@@ -583,8 +594,9 @@ def test_run_conversation_check_waits_for_every_account_delete_cascade() -> None
                 {"id": org_id, "slug": f"erasure-{org_id}", "creator": creator_id},
             )
             agent = _historical_agent(db, org_id, name="Helper", slug=f"helper-{uuid4()}")
-            chat = Conversation(organization_id=org_id, user_id=owner_id, title="Private")
-            db.add(chat)
+            chat = _historical_conversation(
+                db, organization_id=org_id, user_id=owner_id, title="Private"
+            )
             db.flush()
             # Core inserts still apply current Python defaults to later columns;
             # historical SQL must stay independent of the model at head.
@@ -746,6 +758,8 @@ class TestMigrations:
         "0345_merge_mcp_and_personal",
         "0349_personal_work_context",
         "0350_member_onboarding_progress",
+        "0400_embedding_endpoint_price",
+        "0401_google_chat_channel",
     ],
 )
 def test_improvement_merge_upgrades_either_existing_history(starting_revision: str) -> None:
@@ -3065,8 +3079,6 @@ def test_custom_pricing_upgrade_preserves_existing_profiles_and_downgrades_clean
 
 
 def test_routine_chat_mode_migration_maps_destinations_without_changing_authority() -> None:
-    from app.db.models.conversation import Conversation
-
     assert _alembic("upgrade", "head").returncode == 0
     assert _alembic("downgrade", "0350_run_reporting_credential").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
@@ -3086,9 +3098,8 @@ def test_routine_chat_mode_migration_maps_destinations_without_changing_authorit
             agent = _historical_agent(
                 db, org_id, owner_user_id=user_id, name="Reporter", slug=f"reporter-{uuid4()}"
             )
-            target = Conversation(organization_id=org_id, user_id=user_id)
-            history = Conversation(organization_id=org_id, user_id=None)
-            db.add_all([target, history])
+            target = _historical_conversation(db, organization_id=org_id, user_id=user_id)
+            history = _historical_conversation(db, organization_id=org_id, user_id=None)
             db.flush()
             policy = {"id": "retained-source-consent", "scope_hash": "unchanged"}
             for label, answer_to, result_mode in (
@@ -3159,7 +3170,7 @@ def test_routine_chat_mode_migration_maps_destinations_without_changing_authorit
 def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -> None:
 
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0399_account_sessions").returncode == 0
+    assert _alembic("downgrade", "0413_merge_chat_embedding").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
     try:
         with DatabaseSession(engine, expire_on_commit=False) as db:
@@ -3211,19 +3222,21 @@ def test_routine_archive_migration_dates_existing_pauses_and_tracks_new_ones() -
                 ).all()
             )
             assert flipped["running"] is not None and flipped["paused"] is None
-        result = _alembic("downgrade", "0399_account_sessions")
+        result = _alembic("downgrade", "0413_merge_chat_embedding")
         assert result.returncode == 0, result.stderr
         result = _alembic("upgrade", "head")
         assert result.returncode == 0, result.stderr
     finally:
         engine.dispose()
+        # Back to head whatever happened: the next test on this worker expects it.
+        _alembic("upgrade", "head")
 
 
 def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() -> None:
     from app.db.models.agent_run import AgentRun
 
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0403_routine_archive").returncode == 0
+    assert _alembic("downgrade", "0414_routine_archive").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
     try:
         with DatabaseSession(engine, expire_on_commit=False) as db:
@@ -3278,10 +3291,37 @@ def test_last_use_migration_copies_history_and_dates_the_rest_from_the_deploy() 
             )
             assert rows[idle_id].last_used_at is None
             assert abs((rows[idle_id].tracked_since - watermark).total_seconds()) < 60
-        assert _alembic("downgrade", "0403_routine_archive").returncode == 0
+        assert _alembic("downgrade", "0414_routine_archive").returncode == 0
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
+        # Back to head whatever happened: the next test on this worker expects it.
+        _alembic("upgrade", "head")
+
+
+def test_knowledge_base_archive_migration_adds_and_drops_the_column() -> None:
+    def columns() -> set[str]:
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.connect() as db:
+                return set(
+                    db.execute(
+                        text(
+                            "SELECT column_name FROM information_schema.columns "
+                            "WHERE table_name = 'knowledge_bases'"
+                        )
+                    ).scalars()
+                )
+        finally:
+            engine.dispose()
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert "archived_at" in columns()
+    assert _alembic("downgrade", "0416_agent_archive_stops").returncode == 0
+    assert "archived_at" not in columns()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert "archived_at" in columns()
 
 
 def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_audit() -> None:
@@ -3289,7 +3329,7 @@ def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_aud
     from app.db.models.workflow import Workflow
 
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0404_resource_last_uses").returncode == 0
+    assert _alembic("downgrade", "0417_knowledge_base_archive").returncode == 0
     engine = create_engine(_url(MIGRATION_DATABASE))
     archived_on = datetime(2026, 3, 1, tzinfo=UTC)
     try:
@@ -3368,16 +3408,41 @@ def test_housekeeping_migration_dates_archived_agents_and_workflows_from_the_aud
         assert agents[unaudited] > archived_on, "without an entry the clock starts at the upgrade"
         assert agents[live] is None
         assert settings is None
-        assert _alembic("downgrade", "0404_resource_last_uses").returncode == 0
+        assert _alembic("downgrade", "0417_knowledge_base_archive").returncode == 0
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
 
 
+def test_skill_archive_migration_adds_and_drops_the_column() -> None:
+    def columns() -> set[str]:
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.connect() as db:
+                return set(
+                    db.execute(
+                        text(
+                            "SELECT column_name FROM information_schema.columns "
+                            "WHERE table_name = 'skills'"
+                        )
+                    ).scalars()
+                )
+        finally:
+            engine.dispose()
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert "archived_at" in columns()
+    assert _alembic("downgrade", "0418_housekeeping").returncode == 0
+    assert "archived_at" not in columns()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert "archived_at" in columns()
+
+
 def test_routine_read_days_cascade_with_their_organization_and_refuse_other_types() -> None:
     assert _alembic("upgrade", "head").returncode == 0
-    assert _alembic("downgrade", "0409_housekeeping").returncode == 0
-    result = _alembic("upgrade", "0412_housekeeping_routines")
+    assert _alembic("downgrade", "0421_archive_stop_task").returncode == 0
+    result = _alembic("upgrade", "0422_housekeeping_routines")
     assert result.returncode == 0, result.stderr
     engine = create_engine(_url(MIGRATION_DATABASE))
     read_day = text(
@@ -3398,7 +3463,7 @@ def test_routine_read_days_cascade_with_their_organization_and_refuse_other_type
         with engine.begin() as db:
             db.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": org_id})
             assert db.scalar(text("SELECT count(*) FROM housekeeping_read_days")) == 0
-        assert _alembic("downgrade", "0409_housekeeping").returncode == 0
+        assert _alembic("downgrade", "0421_archive_stop_task").returncode == 0
         assert _alembic("upgrade", "head").returncode == 0
     finally:
         engine.dispose()
@@ -3836,6 +3901,7 @@ class TestServiceConnectionsRename:
             assert checks == {
                 "service_connections_ck_service_connections_kind_check",
                 "service_connections_ck_service_connections_deployment_k_44ad",
+                "service_connections_price_embedding_check",
             }
             fk = next(
                 f
@@ -4153,7 +4219,7 @@ def test_desktop_install_snooze_round_trip_preserves_accounts_and_matches_models
 
 
 def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_models() -> None:
-    from app.db.models.event_source import EventDelivery, EventSource, EventSourceCredential
+    from app.db.models.event_source import EventDelivery
 
     previous = "0389_eval_arm_answer_prices"
     result = _alembic("upgrade", previous)
@@ -4172,36 +4238,37 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
                     "owner": actor,
                 },
             )
-            db.add(
-                EventSourceCredential(
-                    id=secret,
-                    organization_id=organization,
-                    sealed_secret="opaque-test-envelope",
-                    secret_key_version=1,
-                )
+            # Raw SQL with the columns these tables had at `previous`: the models
+            # carry columns added since, which a database at that revision lacks.
+            db.execute(
+                text(
+                    "INSERT INTO event_source_credentials "
+                    "(id, organization_id, sealed_secret, secret_key_version) "
+                    "VALUES (:id, :org, 'opaque-test-envelope', 1)"
+                ),
+                {"id": secret, "org": organization},
             )
-            db.flush()
-            db.add(
-                EventSource(
-                    id=source,
-                    organization_id=organization,
-                    owner_user_id=actor,
-                    name="History",
-                    provider="github",
-                    auth={},
-                    secret_id=secret,
-                )
+            db.execute(
+                text(
+                    "INSERT INTO event_sources (id, organization_id, owner_user_id, name, "
+                    "provider, auth, visibility, is_active, secret_id) VALUES (:id, :org, "
+                    ":owner, 'History', 'github', '{}', 'private', true, :secret)"
+                ),
+                {"id": source, "org": organization, "owner": actor, "secret": secret},
             )
-            db.flush()
-            db.add(
-                EventDelivery(
-                    id=receipt,
-                    organization_id=organization,
-                    source_id=source,
-                    external_id="original",
-                    body={"retained": True},
-                    headers={"x-github-event": "issues"},
-                )
+            db.execute(
+                text(
+                    "INSERT INTO event_deliveries (id, organization_id, source_id, external_id, "
+                    "body, headers) VALUES (:id, :org, :source, 'original', "
+                    "CAST(:body AS jsonb), CAST(:headers AS jsonb))"
+                ),
+                {
+                    "id": receipt,
+                    "org": organization,
+                    "source": source,
+                    "body": '{"retained": true}',
+                    "headers": '{"x-github-event": "issues"}',
+                },
             )
             db.commit()
         expected_columns = ["organization_id", "source_id", "created_at", "id"]
@@ -4382,3 +4449,119 @@ def test_mfa_budget_downgrade_rechecks_a_writer_that_commits_while_it_waits() ->
         with engine.begin() as cleanup:
             cleanup.execute(text("DELETE FROM users WHERE id=:id"), {"id": actor})
         engine.dispose()
+
+
+def test_mcp_connection_archive_migration_adds_and_drops_the_column() -> None:
+    def columns() -> set[str]:
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.connect() as db:
+                return set(
+                    db.execute(
+                        text(
+                            "SELECT column_name FROM information_schema.columns "
+                            "WHERE table_name = 'mcp_connections'"
+                        )
+                    ).scalars()
+                )
+        finally:
+            engine.dispose()
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert "archived_at" in columns()
+    assert _alembic("downgrade", "0419_skill_archive").returncode == 0
+    assert "archived_at" not in columns()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert "archived_at" in columns()
+
+
+def test_archive_stop_task_migration_admits_tasks_and_drops_them_on_downgrade() -> None:
+    def check() -> str:
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.connect() as db:
+                return db.execute(
+                    text(
+                        "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                        "WHERE conname = 'agent_archive_stops_ck_agent_archive_stop_kind_check'"
+                    )
+                ).scalar_one()
+        finally:
+            engine.dispose()
+
+    assert _alembic("upgrade", "head").returncode == 0
+    assert "'task'" in check()
+    assert _alembic("downgrade", "0420_mcp_connection_archive").returncode == 0
+    assert "'task'" not in check() and "'embed'" in check()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    assert "'task'" in check()
+
+
+def test_oidc_vouch_marks_only_identities_unlinked_before_it_as_declined() -> None:
+    """0401_oidc_vouch.py: an unlink made before the upgrade must still hold (#3736).
+
+    Every update of an identity sets `user_id`, so one with no account and an
+    `updated_at` was linked once and unlinked since; one never linked has no
+    `updated_at`, and a linked one keeps being vouched as before.
+    """
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr
+    result = _alembic("downgrade", "0408_skill_improvement_search")
+    assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as connection:
+            user_id = uuid4()
+            connection.execute(
+                _HISTORICAL_USER_INSERT, {"id": user_id, "email": "vouch-upgrade@example.com"}
+            )
+            seed = text(
+                "INSERT INTO channel_identities "
+                "(id, platform, platform_user_id, server_url, user_id, is_active, updated_at) "
+                "VALUES (gen_random_uuid(), 'matrix', :sender, 'https://m.example.org', :user, "
+                "true, CASE WHEN :touched THEN now() END)"
+            )
+            connection.execute(
+                seed, {"sender": "@never:example.org", "user": None, "touched": False}
+            )
+            connection.execute(
+                seed, {"sender": "@unlinked:example.org", "user": None, "touched": True}
+            )
+            connection.execute(
+                seed, {"sender": "@linked:example.org", "user": user_id, "touched": True}
+            )
+        result = _alembic("upgrade", "0401_oidc_vouch")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            declined = {
+                sender: (declined, everywhere)
+                for sender, declined, everywhere in connection.execute(
+                    text(
+                        "SELECT platform_user_id, vouch_declined, vouch_declined_everywhere "
+                        "FROM channel_identities WHERE platform_user_id IN "
+                        "('@never:example.org', '@unlinked:example.org', '@linked:example.org')"
+                    )
+                ).all()
+            }
+        # Not everywhere: no homeserver was mapped when these unlinks were made.
+        assert declined == {
+            "@never:example.org": (False, False),
+            "@unlinked:example.org": (True, False),
+            "@linked:example.org": (False, False),
+        }
+    finally:
+        # Homeserver-bound rows left behind would refuse every later test's
+        # downgrade past 0345_matrix_channel.py.
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "DELETE FROM channel_identities WHERE platform_user_id IN "
+                    "('@never:example.org', '@unlinked:example.org', '@linked:example.org')"
+                )
+            )
+            connection.execute(text("DELETE FROM users WHERE email = 'vouch-upgrade@example.com'"))
+        engine.dispose()
+    result = _alembic("upgrade", "head")
+    assert result.returncode == 0, result.stderr

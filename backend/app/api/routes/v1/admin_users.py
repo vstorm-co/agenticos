@@ -17,6 +17,7 @@ from app.core.audit import record_audit
 from app.schemas.password_reset import AdminPasswordResetRead, AdminPasswordResetRequest
 from app.schemas.personal_data import PersonalDataExport
 from app.schemas.user import (
+    AdminAddressConfirmationUpdate,
     AdminUserDetail,
     AdminUserList,
     ImpersonateResponse,
@@ -126,6 +127,42 @@ async def update_user(
     )
     await notifications.security_event(entry, recipients=audience)
     return user
+
+
+@router.put(
+    "/{user_id}/email-confirmation",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def set_user_email_confirmation(
+    user_id: UUID,
+    body: AdminAddressConfirmationUpdate,
+    request: Request,
+    admin: CurrentAppAdmin,
+    db: DBSession,
+    service: UserSvc,
+) -> None:
+    """Mark a person's email address confirmed, or not.
+
+    Confirming vouches for the address and ends nothing the account had. Where
+    the deployment requires confirmed addresses, it lets the person in.
+    Unconfirming makes their next sign-in link the address's first proof again.
+    """
+    notifications = NotificationService(db)
+    audience = await notifications.hold_security_audience(None)
+    await service.admin_set_address_confirmed(
+        user_id, confirmed=body.confirmed, acting_admin_id=admin.id
+    )
+    entry = await record_audit(
+        db,
+        actor_user_id=admin.id,
+        action="admin.user.email_confirmation",
+        target_type="user",
+        target_id=str(user_id),
+        details={"confirmed": body.confirmed},
+        ip_address=request.client.host if request.client else None,
+    )
+    await notifications.security_event(entry, recipients=audience)
 
 
 @router.get(

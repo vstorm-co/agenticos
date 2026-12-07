@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Input, Label, Switch } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import type { LoopGuardSpec } from "@/types/agents";
 
 /** The defaults the server applies to an agent that never set them. */
@@ -29,21 +30,35 @@ export function LoopGuardFields({
     onChange({ ...guard, [key]: raw ? Number(raw) : fallback });
   return (
     <div className="space-y-3">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
           <Label htmlFor="loop-guard">{t("loopGuard")}</Label>
-          <p id="loop-guard-hint" className="text-muted-foreground mt-1 text-xs">
-            {t("loopGuardHint")}
-          </p>
+          <ContextHelp>{t("loopGuardHint")}</ContextHelp>
         </div>
         <Switch
           id="loop-guard"
           checked={guard.enabled}
           disabled={disabled}
-          aria-describedby="loop-guard-hint"
           onCheckedChange={(enabled) => onChange({ ...guard, enabled })}
         />
       </div>
+      {guard.enabled && (
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <Label htmlFor="loop-within-response">{t("loopWithinResponse")}</Label>
+            <p id="loop-within-response-hint" className="text-muted-foreground mt-1 text-xs">
+              {t("loopWithinResponseHint")}
+            </p>
+          </div>
+          <Switch
+            id="loop-within-response"
+            checked={guard.within_response ?? false}
+            disabled={disabled}
+            aria-describedby="loop-within-response-hint"
+            onCheckedChange={(within_response) => onChange({ ...guard, within_response })}
+          />
+        </div>
+      )}
       {guard.enabled && (
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">

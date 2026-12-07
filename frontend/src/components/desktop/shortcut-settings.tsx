@@ -4,8 +4,9 @@ import { Input } from "@/components/ui/input";
 import { useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 
-import { DesktopOnly, DesktopSetting } from "@/components/desktop/desktop-only";
-import { SectionCard } from "@/components/settings/settings-section";
+import { DesktopOnly } from "@/components/desktop/desktop-only";
+import { SettingsDrafts, useSettingsDraft } from "@/components/settings/settings-drafts";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { useSetShortcut } from "@/hooks/use-desktop";
 import { useShell } from "@/hooks/use-shell";
@@ -14,8 +15,9 @@ import type { ShortcutBinding } from "@/lib/desktop/commands";
 
 /**
  * One global shortcut: a field that records the next combination pressed in it,
- * Save to bind it and Clear to switch it off. A combination another application
- * already holds is refused by the app, and the old binding stays.
+ * held as a draft for the save bar, and Clear to switch it off
+ * at once. A combination another application already holds is refused by the
+ * app, and the old binding stays.
  */
 function ShortcutRow({ binding, mac }: { binding: ShortcutBinding; mac: boolean }) {
   const t = useTranslations("desktop.settings.shortcuts");
@@ -24,6 +26,7 @@ function ShortcutRow({ binding, mac }: { binding: ShortcutBinding; mac: boolean 
   const [recording, setRecording] = useState(false);
   const id = `shortcut-${binding.action}`;
   const shown = recorded ?? binding.accelerator;
+  const dirty = recorded !== null && recorded !== binding.accelerator;
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Tab") return;
@@ -37,15 +40,34 @@ function ShortcutRow({ binding, mac }: { binding: ShortcutBinding; mac: boolean 
     if (accelerator) setRecorded(accelerator);
   };
 
-  const save = (accelerator: string | null) =>
-    change.mutate({ action: binding.action, accelerator }, { onSuccess: () => setRecorded(null) });
+  // The hook already tells the person a refused change failed; false keeps the
+  // recording and the save bar up. The bar saves only a dirty draft.
+  const save = async (): Promise<boolean> => {
+    try {
+      await change.mutateAsync({ action: binding.action, accelerator: recorded });
+    } catch {
+      return false;
+    }
+    setRecorded(null);
+    return true;
+  };
+  useSettingsDraft(id, {
+    dirty,
+    saving: change.isPending,
+    save,
+    discard: () => setRecorded(null),
+  });
 
   return (
-    <DesktopSetting id={id} label={t(`${binding.action}.label`)} hint={t(`${binding.action}.hint`)}>
-      <div className="flex flex-col items-end gap-1.5">
-        <div className="flex items-center gap-2">
+    <SettingsRow
+      label={<span id={id}>{t(`${binding.action}.label`)}</span>}
+      description={t(`${binding.action}.hint`)}
+      descriptionId={`${id}-hint`}
+      control={
+        <>
           <Input
             aria-labelledby={id}
+            aria-describedby={`${id}-hint`}
             readOnly
             value={describeAccelerator(shown, mac)}
             placeholder={recording ? t("press") : t("notBound")}
@@ -56,45 +78,47 @@ function ShortcutRow({ binding, mac }: { binding: ShortcutBinding; mac: boolean 
           />
           <Button
             size="sm"
-            disabled={recorded === null || recorded === binding.accelerator || change.isPending}
-            onClick={() => save(recorded)}
-          >
-            {t("save")}
-          </Button>
-          <Button
-            size="sm"
             variant="outline"
             disabled={binding.accelerator === null || change.isPending}
-            onClick={() => save(null)}
+            onClick={() =>
+              change.mutate(
+                { action: binding.action, accelerator: null },
+                { onSuccess: () => setRecorded(null) },
+              )
+            }
           >
             {t("clear")}
           </Button>
-        </div>
-        {binding.problem ? (
-          <p role="alert" className="text-destructive text-xs">
-            {t("taken", { accelerator: describeAccelerator(binding.accelerator, mac) })}
-          </p>
-        ) : null}
-      </div>
-    </DesktopSetting>
+        </>
+      }
+    >
+      {binding.problem ? (
+        <p role="alert" className="text-destructive text-xs">
+          {t("taken", { accelerator: describeAccelerator(binding.accelerator, mac) })}
+        </p>
+      ) : null}
+    </SettingsRow>
   );
 }
 
-/** The desktop app's global shortcuts: they work whichever application is in front. */
+/**
+ * The desktop app's global shortcuts: they work whichever application is in
+ * front. Recorded combinations wait in one save bar, saved together.
+ */
 export function ShortcutSettings() {
   const t = useTranslations("desktop.settings.shortcuts");
   const mac = useShell()?.platform === "macos";
   return (
-    <DesktopOnly>
-      {({ shortcuts }) => (
-        <SectionCard title={t("title")} description={t("description")}>
-          <div className="space-y-5">
+    <SettingsDrafts>
+      <DesktopOnly>
+        {({ shortcuts }) => (
+          <SectionCard framed title={t("title")} description={t("description")}>
             {shortcuts.map((binding) => (
               <ShortcutRow key={binding.action} binding={binding} mac={mac} />
             ))}
-          </div>
-        </SectionCard>
-      )}
-    </DesktopOnly>
+          </SectionCard>
+        )}
+      </DesktopOnly>
+    </SettingsDrafts>
   );
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "7f0a33ba781b"
+source_sha: "3e3bb7a61f3d"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,6 +38,7 @@ niczego do konfigurowania.
 | `auth_token` | Zapieczętowany w [vaulcie](secrets.md), nigdy nie zwracany przez żaden endpoint |
 | `allowed_tools` | Lista dozwolonych albo null, czyli „wszystko, co serwer oferuje”. Powiązanie zawęża ją dalej — zobacz niżej |
 | `is_enabled` | Wyłączenie bez utraty poświadczenia |
+| `archived_at` | Kiedy zostało [zarchiwizowane](#archiving-a-connection), albo null |
 | `include_instructions` | Dodaje własne instrukcje serwera z `initialize` do instrukcji agenta. Domyślnie wyłączone - to tekst operatora serwera, czytany jak instrukcje agenta - włączane w oknie Edit połączenia |
 | `mcp_apps` | Pokazuje stronę, z którą przychodzi narzędzie ([MCP Apps](#pages-a-tool-comes-with)), pod odpowiedzią w czacie webowym i pozwala jej wywoływać narzędzia tego serwera. Domyślnie wyłączone - strona to kod operatora serwera - włączane w oknie Edit połączenia |
 | `last_status` | Co pokazało ostatnie odpytanie i kiedy |
@@ -244,7 +245,12 @@ go jako `writes`. Spec zapisany w wersji 15 lub wcześniejszej zachowuje `none` 
 powiązania, które niczego nie określało, więc zapisany agent działa tak jak dotąd.
 W Builderze karta serwera pokazuje **Zmiany bez pytania**, gdy jego powiązanie ma
 `none`, a dozwolone narzędzie zmienia coś bez pytania. Przejrzyj takie powiązania
-i wybierz **Najpierw zapytaj** tam, gdzie zmiana powinna czekać na człowieka.
+i wybierz **Najpierw zapytaj** tam, gdzie zmiana powinna czekać na człowieka, albo
+przełącz je wszystkie poleceniem
+[`agenticos cmd mcp-approvals`](commands.md#moving-mcp-bindings-to-ask-before-writes).
+
+Wersje, które publikuje, są zapisane jako opublikowane przez pierwszego Ownera
+organizacji, z notatką, że utworzyła je komenda operatora.
 
 Powiązanie platformy wymusza co najmniej `writes`. Zaufane wartości domyślne pozwalają
 bez potwierdzenia wykonywać autoryzowane odczyty, przygotowywać wersje robocze,
@@ -572,7 +578,10 @@ pustego, żeby go wyczyścić; nowa ścieżka na tym samym hoście go zachowuje.
 **Wyłączone połączenie nie wydaje tokenów nigdzie.** Ścieżka narzędzi agenta je
 pomija i portale triggerów też — wywołujący, który zachował `connection_id`
 triggera, nie będzie dalej wyliczał repozytoriów ani rejestrował hooków
-poświadczeniem, które administrator wyłączył.
+poświadczeniem, które administrator wyłączył. Run, który już trwa, czyta
+połączenie ponownie przed każdym wywołaniem narzędzia: gdy je wyłączono albo
+zarchiwizowano, następne wywołanie kończy się błędem narzędzia i nic nie trafia
+do serwera.
 
 **Usunięcie połączenia zwalnia to, co przez nie zarejestrowano.** Każdy
 [trigger zdarzeniowy](triggers.md), którego webhook u providera zarejestrowano
@@ -891,9 +900,13 @@ kolizji prefiksów. Zmień nazwę połączenia albo zawęź jego narzędzia.
 
 ### Stan, użycie i wywołania { #health-users-and-calls }
 
-Karta serwera na stronie MCP servers mówi, kiedy któreś z jego kont nie
-odpowiedziało przy ostatnim sprawdzeniu, a lista jego kont mówi, które i co
-zwróciło; kto zarządza serwerami MCP, może sprawdzić go tam ponownie.
+Karta serwera na stronie MCP servers pokazuje jego stan obwódką wokół logo:
+zieloną, gdy jego konta odpowiadają, bursztynową, gdy któreś nie odpowiedziało
+przy ostatnim sprawdzeniu albo wymaga autoryzacji, przerywaną, gdy wszystkie są
+wyłączone, i żadną dla serwera, którego nikt nie połączył. Czytnik ekranu
+odczytuje stan słowami. **Zarządzaj** na karcie otwiera listę jego kont, która
+mówi, które konto i co zwróciło; kto zarządza serwerami MCP, może sprawdzić go
+tam ponownie.
 Konto OAuth, którego logowania nie udało się odnowić, jest pokazywane jako
 wymagające autoryzacji, a nie nieosiągalne, z przyciskiem **Autoryzuj**, by
 zalogować się ponownie.
@@ -918,6 +931,45 @@ listę, a wywołania sprzed tej zmiany nie są pokazywane wcale. API: `used_by` 
 
 **Dodaj do agenta** wpina konto w wersję roboczą wybranego agenta, a
 podłączenie konta kluczem lub zakończenie logowania proponuje to samo.
+
+### Archiwizowanie połączenia { #archiving-a-connection }
+
+Konto, z którego nikt nie korzysta, można zarchiwizować zamiast usuwać:
+**Archiwizuj** w menu konta na stronie serwerów MCP. Konta organizacji wymagają
+`mcp:manage`; członek archiwizuje tylko własne. Nic nie jest usuwane:
+poświadczenie, lista dozwolonych narzędzi i każde powiązanie z kontem zostają.
+Dopóki jest zarchiwizowane:
+
+- agenty, które je wpinają, zachowują powiązanie i pomijają jego narzędzia, tak
+  jak przy koncie wyłączonym. Ich speci się nie zmieniają, a publikacja z tym
+  powiązaniem jest dozwolona. Strona agenta i okno publikacji mówią, że konto
+  jest zarchiwizowane, z **Przywróć** i **Odepnij**;
+- gdy ktoś ma kilka kont jednego serwera, powiązanie z *własnym kontem każdej
+  osoby* pomija zarchiwizowane i bierze następne;
+- jest tylko do odczytu. Edycja, sprawdzenie, ponowne logowanie i podłączenie
+  konta o tej samej nazwie są odrzucane z „Restore it first”. Usunięcie zostaje
+  dostępne, a nazwa pozostaje zajęta;
+- domyślne listy, wybierak w Builderze, krok workflow **MCP call** i okresowe
+  sprawdzanie zdrowia je pomijają. Archiwizacja zamyka otwartą awarię, więc nie
+  przychodzi po niej **Serwer MCP znów odpowiada**. Watche, które je czytają,
+  zatrzymują się jako **Połączenie zarchiwizowane** i wracają po przywróceniu.
+  Aktywna rutyna, która dostaje przez nie zdarzenia albo czyta je jako źródło,
+  nie uruchamia się, dopóki jest zarchiwizowane, i działa znów po przywróceniu.
+  Nic nowego nie da się przez nie skonfigurować.
+
+`GET /mcp-connections/{id}/archive-impact` (i to samo pod `/me/mcp-connections`)
+wymienia żywe agenty wpinające konto albo używające go jako systemu testowego
+środowiska spośród tych, które możesz oglądać, liczy pozostałe oraz liczy aktywne
+rutyny i watche, do których sięga, oraz opublikowane workflowy, których krok **MCP
+call** go używa; pokazuje to potwierdzenie.
+
+`POST …/archive` odkłada konto z wpisem audytu `mcp_connection.archived`.
+`POST …/unarchive` przywraca je włączone albo wyłączone, jak było, zapisuje
+`mcp_connection.unarchived` i raz sprawdza konto włączone: `needs_reconnect` w
+odpowiedzi i ostrzeżenie w konsoli mówią, że sprawdzenie się nie udało.
+`GET /mcp-connections?include_archived=true` pokazuje zarchiwizowane konta obok
+pozostałych; stan **Zarchiwizowane** w filtrze strony serwerów MCP pokazuje je do
+przywrócenia albo usunięcia.
 
 ## Katalog { #the-catalog }
 
@@ -1404,7 +1456,7 @@ na pocztę zatwierdzonym szkicem](howto/answer-mail-with-approved-draft.md) poka
 jak odpowiada na pocztę z workflow.
 
 Outlook jest też dostępny przez zewnętrzne usługi MCP. Dołączony rejestr zawiera
-wpisy MintMCP dla poczty i kalendarza:
+wpisy Mintive (formerly MintMCP) dla poczty i kalendarza:
 
 | Wpis w rejestrze | URL serwera |
 | --- | --- |
@@ -1412,7 +1464,7 @@ wpisy MintMCP dla poczty i kalendarza:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Znajdź wpis w katalogu MCP lub dodaj jego URL jako własny serwer. Skorzystaj z
-[instrukcji dostawcy](https://www.mintmcp.com/servers), skonfiguruj konto i
+[instrukcji dostawcy](https://mintive.com/servers), skonfiguruj konto i
 autoryzację, a następnie przetestuj połączenie i wybierz narzędzia agenta.
 Dostępność, uprawnienia i ewentualne opłaty zależą od dostawcy. Wpis w rejestrze
 nie oznacza testu całej integracji z AgenticOS. Przed włączeniem narzędzi zapisu

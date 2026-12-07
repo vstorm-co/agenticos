@@ -1,5 +1,5 @@
 ---
-source_sha: "a82d5ceff1eb"
+source_sha: "0d6e610e3f3b"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -274,6 +274,10 @@ el eval, con su rol actual, y no lee ni escribe su memoria personal.
 Ese rol se vuelve a leer antes de cada caso. Si quien inició el eval ha dejado
 la organización, ha perdido el acceso al agent o al dataset, o se ha revocado su
 clave, el run falla antes de responder otro caso.
+
+Un agente con una [comprobación de finalización](reference/capabilities.md#completion-check)
+se comprueba también en sus evals, así que el run de un caso lleva las mismas rondas
+de revisión y puede registrarse como parcial.
 
 Cada caso se ejecuta **aislado**, como describe
 [Entornos](environments.md#in-an-eval): una herramienta con una conexión de
@@ -715,7 +719,9 @@ Una suite que espera comprobar una versión absorbe el siguiente disparador para
 esa misma versión, así que una publicación seguida de la promoción de esa
 versión es una sola ejecución. Una suite ejecuta un eval run a la vez; un
 cambio que llega mientras tanto espera al siguiente. Una suite en pausa no se
-ejecuta, ni por un disparador ni a mano.
+ejecuta, ni por un disparador ni a mano. Archivar su agent también la pausa, y
+restaurar el agent la deja en pausa hasta que alguien la reanude (consulta
+[Archivar un agent](concepts.md#archiving-an-agent)).
 
 Una suite que **guarda un entorno** también se ejecuta antes de una promoción a
 él - en la versión a punto de promocionarse, al lado de la que el entorno sirve -

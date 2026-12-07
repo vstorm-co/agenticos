@@ -9,6 +9,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import current_impersonator
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
@@ -34,8 +35,15 @@ async def actionable_ids(
         workflows = [row for row in rows if isinstance(row, Workflow)]
         return await accessible_ids(db, ctx, workflows, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW)
     if resource_type == "watch":
+        if not _decides_for_their_watches(ctx):
+            return set()
         return {row.id for row in rows if isinstance(row, Watch) and row.user_id == ctx.user_id}
     return await _manageable_routines(db, ctx, [r for r in rows if isinstance(r, AgentTrigger)])
+
+
+def _decides_for_their_watches(ctx: AuthContext) -> bool:
+    """The watch pages' own rule: a key issued for `agents:run`, and the person in person."""
+    return ctx.key_allows(Perm.AGENTS_RUN) and ctx.acts_in_person and current_impersonator() is None
 
 
 async def _manageable_routines(

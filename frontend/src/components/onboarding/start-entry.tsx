@@ -74,11 +74,15 @@ export function StartEntry() {
   }, [established, router]);
   const waitingForScope =
     state.isLoading || (state.waitingForScope && !!organizations.data?.length);
+  // Somebody who has just joined from an invitation, or who runs the
+  // deployment, has an organization to set up: the received list would only
+  // ask them to prove a mailbox in the middle of it. It is for an account
+  // created on its own.
   const invitation = search.has("flow") ? (
     <AcceptStagedInvitation presentation="inline" />
-  ) : (
+  ) : search.get("entry") === "account" && !appAdmin ? (
     <ReceivedInvitations presentation="inline" />
-  );
+  ) : null;
   if (showPreferences)
     return (
       <StartPreferences
@@ -97,8 +101,10 @@ export function StartEntry() {
           search.has("start-step")
             ? startLoadingView(search.get("start-step"), search.get("question"))
             : appAdmin
-              ? "workspace"
-              : "welcome"
+              ? search.has("start-scope")
+                ? "workspace"
+                : "quick"
+              : "member"
         }
         question={search.get("question")}
         workspaceCount={organizations.data?.length}

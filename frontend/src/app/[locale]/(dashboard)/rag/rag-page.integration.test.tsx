@@ -146,6 +146,58 @@ describe("write controls are gated on collections:edit (#31)", () => {
   });
 });
 
+describe("archived knowledge bases", () => {
+  it("are left out of the list", async () => {
+    mockApi([
+      kb("kb-1", "Handbook", "handbook"),
+      { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-11-30T00:00:00Z" },
+    ]);
+
+    render(<RAGPage />, { wrapper });
+
+    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
+    expect(screen.queryByText("Old policies")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])(
+    "are shown under Archived, with Restore where the base may be written (%s)",
+    async (canEdit, offered) => {
+      // A grant on this one base, not the role, decides it: the role here lacks
+      // collections:edit.
+      mockApi([
+        kb("kb-1", "Handbook", "handbook"),
+        { ...kb("kb-2", "Old policies", "old_policies"), archived_at: "2026-11-30T00:00:00Z" },
+      ]);
+      const listed = vi.mocked(apiClient.get).getMockImplementation();
+      vi.mocked(apiClient.get).mockImplementation(((endpoint: string, options?: unknown) =>
+        endpoint === "/kb/kb-2"
+          ? Promise.resolve({ id: "kb-2", can_edit: canEdit })
+          : listed?.(endpoint, options as never)) as typeof apiClient.get);
+      vi.mocked(apiClient.post).mockResolvedValue({});
+      const user = userEvent.setup();
+
+      render(<RAGPage />, { wrapper });
+      await user.click(await screen.findByRole("combobox", { name: "pages.kb.viewFilterLabel" }));
+      await user.click(await screen.findByRole("option", { name: "pages.kb.viewFilterArchived" }));
+
+      await waitFor(() => expect(screen.getByText("Old policies")).toBeInTheDocument());
+      expect(screen.queryByText("Handbook")).not.toBeInTheDocument();
+      expect(screen.getByText("pages.kb.archivedBadge")).toBeInTheDocument();
+      if (!offered) {
+        await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-2"));
+        expect(screen.queryByRole("button", { name: "pages.kb.restore" })).toBeNull();
+        return;
+      }
+      await user.click(await screen.findByRole("button", { name: "pages.kb.restore" }));
+
+      expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-2/unarchive");
+    },
+  );
+});
+
 describe("a failed list renders an error, not an empty state (#32)", () => {
   it("a 502 on /kb shows the error state instead of 'no knowledge bases yet'", async () => {
     mockApi(new Error("Bad gateway"));
@@ -466,25 +518,9 @@ it("keeps semantic search editable and preserves its draft while bases load", as
   expect(input).toHaveValue("vacation");
 });
 
-describe("knowledge count beside the tabs", () => {
-  it("shows one count in the tab row and removes it when switching to search", async () => {
-    mockApi([kb("kb-1", "Handbook", "handbook")]);
-    render(<RAGPage />, { wrapper });
-    const count = await screen.findByText("pages.kb.storedCount");
-    expect(count.parentElement).toBe(screen.getByRole("tablist").parentElement);
-    expect(screen.getAllByText("pages.kb.storedCount")).toHaveLength(1);
-    await openSearchTab();
-    expect(screen.queryByText("pages.kb.storedCount")).toBeNull();
-  });
-  it("does not claim a count after a failed list or when the list is empty", async () => {
-    mockApi(new Error("Unavailable"));
-    const view = render(<RAGPage />, { wrapper });
-    await screen.findByText("pages.kb.listFailedTitle");
-    expect(screen.queryByText("pages.kb.storedCount")).toBeNull();
-    view.unmount();
-    mockApi([]);
-    render(<RAGPage />, { wrapper });
-    await screen.findByText("pages.kb.noKnowledgeBasesYet");
-    expect(screen.queryByText("pages.kb.storedCount")).toBeNull();
-  });
+it("keeps the tab row free of a count the grid already shows", async () => {
+  mockApi([kb("kb-1", "Handbook", "handbook")]);
+  render(<RAGPage />, { wrapper });
+  await screen.findByText("Handbook");
+  expect(screen.queryByText("pages.kb.storedCount")).toBeNull();
 });

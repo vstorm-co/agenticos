@@ -195,6 +195,23 @@ class TestAMoveNeedsProof:
         assert updated.await_args.kwargs["name"] == "Renamed"
         identified.assert_not_awaited()
 
+    async def test_a_base_whose_model_left_the_catalog_can_still_be_renamed(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        """Editing metadata survives a retired model and preserves its embedding settings."""
+        kb = _keyed(embedding_model="text-embedding-retired")
+        _hold(monkeypatch, service, kb)
+
+        await service.update(
+            kb.id, KnowledgeBaseUpdate(name="Renamed", description="Kept"), ctx=_ctx()
+        )
+
+        assert updated.await_args.kwargs["name"] == "Renamed"
+        assert updated.await_args.kwargs["description"] == "Kept"
+        assert updated.await_args.kwargs["set_embedding_base_url"] is False
+        assert updated.await_args.kwargs["clear_embedding_secret"] is False
+        identified.assert_not_awaited()
+
     async def test_restating_what_the_base_already_has_is_not_a_move(
         self, service, monkeypatch, updated, identified, audit
     ) -> None:

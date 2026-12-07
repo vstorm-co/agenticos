@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "388d05c2f340"
 ---
 
 # Conceptos { #concepts }
@@ -205,6 +205,35 @@ Los canales tienen dos reglas que merecen enunciarse aparte:
   chat sin vincular se rechaza en vez de ejecutarse sin rol, porque un run del
   que nadie responde es peor que un run que no ocurrió.
 
+### Archivar un agent { #archiving-an-agent }
+
+Archivar un agent detiene lo que se ejecuta para él, porque un agent archivado
+rechaza todo run: sus rutinas y vigilancias se archivan (se eliminan los webhooks
+en el proveedor), sus suites de eval se pausan y sus vínculos con canales y sus
+embeds se apagan. La confirmación indica qué se detendrá antes de aceptar. Solo se
+toca lo que estaba encendido, y cada elemento queda registrado. Otra persona cuya
+rutina o vigilancia se fue con él recibe un aviso en la aplicación. Una
+vigilancia pertenece a su dueño, así que la confirmación y la tarjeta de abajo
+cuentan las vigilancias de otros miembros sin nombrarlas.
+
+Mientras está archivado, no se puede crear ni activar para él ninguna rutina,
+vínculo con un canal, embed ni suite de eval; primero hay que restaurarlo.
+
+Sus tareas planificadas se cancelan en lugar de pausarse, porque el agent las
+rechazaría: la confirmación las cuenta, cada tarea muestra **Cancelada** y
+restaurar el agent no las vuelve a planificar. La tarjeta de abajo las lista, cada
+una con un enlace a su tablero, donde se puede planificar de nuevo. Una tarea de
+un tablero que no puedes ver se cuenta allí, pero no se nombra. Una tarea que un
+archivado anterior dejó planificada se cancela cuando llega su momento.
+
+Restaurar el agent restaura el agent. Sus rutinas y vigilancias vuelven en pausa
+-una vigilancia cuyo dueño ya tiene el máximo permitido sigue archivada- y todo lo
+demás sigue apagado. La página del agent muestra entonces la tarjeta **Apagado al
+archivar**: marca lo que aún se necesita y enciéndelo, o enciéndelo todo. Cada
+elemento pasa sus propias comprobaciones, así que una rutina que actúa como su
+creador espera a esa persona, y un vínculo o un embed requiere permiso para
+publicar el agent.
+
 ## Trigger { #trigger }
 
 **Cuándo se ejecuta un agent sin nadie al teclado.**
@@ -392,6 +421,19 @@ correctamente:
 | `cancelled`         | se detuvo: el botón de parar del compositor, un socket que se fue, una delegación cancelada desde arriba. En todas las superficies, no solo en la de streaming     |
 | `awaiting_approval` | quedó aparcado en una aprobación, y es **reanudable** — su historial de mensajes está guardado, así que la decisión se aplica a la conversación a la que pertenece |
 
+Un run con estado `completed` aún puede llevar un **motivo parcial**: su respuesta
+no es todo lo que se pidió. Los motivos, por orden de precedencia:
+
+| Motivo parcial | El run se completó, pero |
+|---|---|
+| `request_limit` | alcanzó su límite de pasos y respondió con lo que tenía |
+| `tool_calls_limit` | alcanzó su presupuesto de llamadas a herramientas y respondió con lo que tenía |
+| `goal_unmet` | la [comprobación de finalización](reference/capabilities.md#completion-check) nunca aceptó la respuesta |
+| `unverified` | la respuesta no está comprobada: las ediciones no se probaron o el juez no pudo ejecutarse |
+
+La consola lo muestra como una insignia **Partial**. Es una marca sobre un run
+completado, no un estado propio.
+
 Un run que se aparca _dentro de una delegación_ guarda un nivel por agent, cada
 uno con su propia conversación, así que aprobar continúa el delegado que se paró
 en vez de empezar su trabajo otra vez.
@@ -559,6 +601,10 @@ de decidir si abrirlo, que es por lo que la descripción de un skill debería de
 La diferencia práctica: la recuperación cuesta una llamada de embedding por
 búsqueda y devuelve fragmentos. Un skill no cuesta nada hasta que se abre, y
 entonces devuelve el documento entero.
+
+Una base de conocimiento o un skill archivados siguen vinculados a los agents que
+los nombran, y sus runs los omiten igual que omiten lo que ya no existe.
+Restaurarlos tiene efecto en el siguiente run, sin publicar nada entre medias.
 
 Mira [Skills](skills.md) para el formato y la comparación completa.
 

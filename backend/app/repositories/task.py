@@ -66,17 +66,23 @@ async def for_trigger(db: AsyncSession, trigger_id: UUID) -> TaskLink | None:
 
 
 async def record(
-    db: AsyncSession, record_id: UUID, organization_id: UUID, *, lock: bool = False
+    db: AsyncSession,
+    record_id: UUID,
+    organization_id: UUID,
+    *,
+    lock: bool = False,
+    skip_locked: bool = False,
 ) -> VirtualTableRecord | None:
+    """A task's record; with `lock` row-locked, and with `skip_locked` `None` if another holds it."""
     query = (
         select(VirtualTableRecord)
         .join(TaskBoard, TaskBoard.table_id == VirtualTableRecord.table_id)
         .where(VirtualTableRecord.id == record_id, TaskBoard.organization_id == organization_id)
     )
     if lock:
-        query = query.with_for_update(of=VirtualTableRecord).execution_options(
-            populate_existing=True
-        )
+        query = query.with_for_update(
+            of=VirtualTableRecord, skip_locked=skip_locked
+        ).execution_options(populate_existing=True)
     return await db.scalar(query)
 
 

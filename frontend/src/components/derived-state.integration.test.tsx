@@ -23,7 +23,17 @@ import { useAuthStore } from "@/stores/auth-store";
  * more than the line it occupies.
  */
 vi.mock("@/lib/api-client", () => ({
-  apiClient: { get: vi.fn().mockResolvedValue({ items: [] }), post: vi.fn(), delete: vi.fn() },
+  apiClient: {
+    get: vi.fn((url: string) =>
+      Promise.resolve(
+        url.endsWith("/detail")
+          ? { memberships: [], active_sessions: 0, last_seen_at: null, newest_session_at: null }
+          : { items: [] },
+      ),
+    ),
+    post: vi.fn(),
+    delete: vi.fn(),
+  },
   ApiError: class extends Error {},
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -96,6 +106,7 @@ describe("the admin user drawer", () => {
     onUpdate: vi.fn(),
     onDelete: vi.fn(),
     onImpersonate: vi.fn(),
+    onEmailConfirmation: vi.fn(),
   };
 
   function signedInAs(id: string) {
@@ -123,24 +134,26 @@ describe("the admin user drawer", () => {
     expect(screen.getAllByText("kacper@example.com").length).toBeGreaterThan(0);
   });
 
-  it("does not offer suspend, demote or impersonate on your own row", () => {
+  it("does not offer suspend, demote or impersonate on your own row", async () => {
     // Suspending or demoting yourself ends your own administration of the
     // deployment (#941); impersonating yourself is meaningless. Delete stays,
     // visible and refused by the API.
     signedInAs(user.id);
     mount(<UserDetailDrawer {...props} user={user} />);
+    await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
 
     expect(screen.queryByRole("button", { name: "Suspend" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Promote to admin" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Impersonate" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Grant deployment admin" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open as user" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete user" })).toBeInTheDocument();
   });
 
-  it("offers them on somebody else's row", () => {
+  it("offers them on somebody else's row", async () => {
     signedInAs("another-admin");
     mount(<UserDetailDrawer {...props} user={user} />);
+    await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
 
     expect(screen.getByRole("button", { name: "Suspend" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Impersonate" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open as user" })).toBeInTheDocument();
   });
 });

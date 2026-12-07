@@ -73,6 +73,13 @@ describe("useSkills", () => {
     );
   });
 
+  it("asks for the archived skills instead of the ones in use", async () => {
+    const { result } = renderHook(() => useSkills({ archived: true }), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(apiClient.get).toHaveBeenCalledWith("/skills?sort=name&skip=0&limit=50&archived=true");
+  });
+
   it("keeps a shelf with a comma apart from two shelves", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const shared = ({ children }: { children: ReactNode }) => (

@@ -201,6 +201,8 @@ export const qk = {
       ["agents", "card", organizationId, subjectId, id] as const,
     /** Every agent the caller sees, all pages read - the eval start dialog's picker. */
     every: () => ["agents", "every"] as const,
+    archiveImpact: (agentId: string) => ["agents", "archive-impact", agentId] as const,
+    archiveStops: (agentId: string) => ["agents", "archive-stops", agentId] as const,
     // What `@` offers in the composer for one agent - under `agents`, so a
     // republish that changes its servers or knowledge refreshes the menu.
     mentionables: (agentId: string, draft: boolean) =>
@@ -303,7 +305,7 @@ export const qk = {
     runFiles: (runId: string) => ["workflows", "run", runId, "files"] as const,
     // The decisions workflow steps wait on. Under "workflows" so a decision's
     // invalidation of every run refreshes the queue with them.
-    approvals: () => ["workflows", "approvals"] as const,
+    approvals: (skip = 0) => ["workflows", "approvals", skip] as const,
     // The requests the reader may decide, under the queue's key so a decision refreshes it.
     approvalsWaitingOnMe: () => ["workflows", "approvals", "waiting-on-me"] as const,
     // The record of what was decided over a window: its own question, so its own key.
@@ -472,6 +474,7 @@ export const qk = {
         descending?: boolean;
         rated?: string;
         statuses?: string[];
+        partial?: boolean;
         surface?: string;
         source?: string;
         modality?: string;
@@ -494,6 +497,7 @@ export const qk = {
         opts.descending ?? true,
         opts.rated ?? "any-rating",
         opts.statuses?.join(",") ?? "any-status",
+        opts.partial ?? "any-answer",
         opts.surface ?? "any-surface",
         opts.modality ?? "any-modality",
         opts.modelLabel ?? "any-model",
@@ -586,6 +590,7 @@ export const qk = {
       limit: number;
       groupId: string;
       section?: string;
+      archived?: boolean;
     }) => ["skills", "list", query] as const,
     sections: (query: {
       arrange: string;
@@ -595,6 +600,7 @@ export const qk = {
       groupId: string;
     }) => ["skills", "sections", query] as const,
     detail: (id: string) => ["skills", id] as const,
+    archiveImpact: (id: string) => ["skills", id, "archive-impact"] as const,
     gallery: () => ["skills", "gallery"] as const,
     galleryPreview: (key: string) => ["skills", "gallery", "preview", key] as const,
     resource: (skillId: string, resourceId: string) =>
@@ -779,6 +785,7 @@ export const qk = {
   },
   invitations: {
     received: (user: string) => ["invitations", "received", user] as const,
+    staged: (flow: string) => ["invitations", "staged", flow] as const,
     all: () => ["invitations"] as const,
     list: (orgId: string) => ["invitations", orgId] as const,
   },
@@ -811,6 +818,11 @@ export const qk = {
     inProject: (projectId: string) => ["conversations", "project", projectId] as const,
     /** Which project a conversation is in - fixed once it exists. */
     projectOf: (id: string) => ["conversations", "project-of", id] as const,
+    /** Every column of the chat board; a status change moves a chat between them. */
+    board: () => ["conversations", "board"] as const,
+    /** One column of the chat board: the caller's chats and those shared with them. */
+    boardColumn: (column: string, orgId: string | null) =>
+      ["conversations", "board", column, orgId] as const,
   },
   conversationShares: {
     all: () => ["conversation-shares"] as const,
@@ -833,6 +845,7 @@ export const qk = {
     // refreshes the whole detail page - the collection, its documents and the
     // three sources feeding it - in one call.
     detail: (id: string) => ["kb", id] as const,
+    archiveImpact: (id: string) => ["kb", id, "archive-impact"] as const,
     documents: (id: string) => ["kb", id, "documents"] as const,
     probeEstimate: (id: string) => ["kb", id, "embedding-probe-estimate"] as const,
     // The three sources feeding a collection, each its own key so a failure in
@@ -937,6 +950,9 @@ export const qk = {
     // What the editor of one workflow may pick: its own endpoint and projection, so its own key.
     usable: (workflowId: string) => ["mcp-connections", "usable", workflowId] as const,
     calls: (connectionId: string) => ["mcp-connections", "calls", connectionId] as const,
+    archived: (scope: string) => ["mcp-connections", "archived", scope] as const,
+    archiveImpact: (scope: string, connectionId: string) =>
+      ["mcp-connections", "archive-impact", scope, connectionId] as const,
   },
   // A task's recorded changes and the current reader's permission to revert them.
   codingChanges: {
@@ -1062,6 +1078,13 @@ export const qk = {
   actingCredentials: {
     // Across every organization the person belongs to, so no organization in it.
     all: () => ["acting-credentials"] as const,
+  },
+  preConfirmation: {
+    mine: () => ["pre-confirmation"] as const,
+  },
+  accountActivity: {
+    mine: () => ["account-activity", "mine"] as const,
+    members: (organizationId: string) => ["account-activity", "members", organizationId] as const,
   },
   sessions: {
     // The namespace, for invalidating every page at once: a revocation shifts

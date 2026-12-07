@@ -474,7 +474,8 @@ class LoopGuardSpec(BaseModel):
     calls the same tool with the same arguments again and again spends its
     budget and returns nothing. The first loop is a warning to the model; a loop
     after the warning ends the run as `loop_stopped`, with the reason. Calls
-    with different arguments are never a loop. See `app/agents/loop_guard.py`.
+    with different arguments and different results are never a loop. See
+    `app/agents/loop_guard.py`.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -484,13 +485,17 @@ class LoopGuardSpec(BaseModel):
         default=4,
         ge=2,
         le=20,
-        description="How many identical calls in a row - same tool, same arguments - are a loop.",
+        description="How many times in a row one call - same tool, same arguments - may return the same result, with no progress, before it is a loop.",
     )
     cycles: int = Field(
         default=3,
         ge=2,
         le=10,
-        description="How many times a cycle of two or three different calls may repeat.",
+        description="How many times two different calls may alternate, with no progress, before it is a loop.",
+    )
+    within_response: bool = Field(
+        default=False,
+        description="Also catch a loop inside one response: the same call many times at once, or a repeated passage.",
     )
 
 
@@ -1634,6 +1639,15 @@ class AgentSpec(BaseModel):
             "or one of `variables`."
         ),
     )
+    skip_document_text_companions: bool = Field(
+        default=False,
+        description=(
+            "Skip writing extracted text beside PDF, Word, spreadsheet and presentation "
+            "attachments when staging or restoring workspace files. Enable this when the "
+            "agent can read the original formats using its own tools. The original, "
+            "short preview and email handling are preserved."
+        ),
+    )
     variables: list[PromptVariableSpec] = Field(
         default_factory=list,
         description="Custom variables the instructions may use as `{{name}}`",
@@ -1709,7 +1723,10 @@ class AgentSpec(BaseModel):
 
     collection_ids: list[UUID] = Field(
         default_factory=list,
-        description="Knowledge collections this agent may search",
+        description=(
+            "Knowledge collections this agent may search. One that is archived stays "
+            "bound and is skipped at run time until it is restored"
+        ),
         json_schema_extra={"x-resource": "collection"},
     )
     skill_ids: list[UUID] = Field(
@@ -1718,7 +1735,8 @@ class AgentSpec(BaseModel):
             "Skills this agent may read. Checked at publish against the "
             "publisher's own access: binding a skill hands its body and its files "
             "to every run of the agent, so it can only lend what the publisher "
-            "could read themselves."
+            "could read themselves. One that is archived stays bound and is not "
+            "loaded until it is restored."
         ),
         json_schema_extra={"x-resource": "skill"},
     )
@@ -1747,7 +1765,8 @@ class AgentSpec(BaseModel):
             "organization's connections or to each person's own account on a "
             "catalog service. A member's connection is never bound directly: a "
             "published agent names the service, and whose account answers is the "
-            "binding's kind."
+            "binding's kind. An organization connection that is archived stays "
+            "bound and its tools are left out until it is restored."
         ),
     )
 

@@ -320,7 +320,7 @@ class RoutineToolService(RoutineActionService):
             else:
                 continue
             for connection in connections:
-                if not connection.is_enabled or connection.purpose != "mcp":
+                if not connection.usable or connection.purpose != "mcp":
                     continue
                 name = connection.name
                 if connection.label and connection.label != name:

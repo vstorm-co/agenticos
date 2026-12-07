@@ -20,8 +20,8 @@ export const HOUSEKEEPING_RULES = [
   "skill",
   "mcp_connection",
   "channel_bot",
-  "api_key_unused",
-  "api_key_never_used",
+  "api_access_unused",
+  "api_access_never_used",
   "delete_after_archived",
 ] as const;
 

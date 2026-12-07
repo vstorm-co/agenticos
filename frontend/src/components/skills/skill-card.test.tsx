@@ -36,6 +36,11 @@ describe("SkillCard", () => {
     expect(screen.queryByRole("link", { name: /refund-policy/ })).toBeNull();
   });
 
+  it("says when a skill is archived", () => {
+    renderCard({ skill: { ...SKILL, archived_at: "2026-12-01T00:00:00Z" } });
+    expect(screen.getByText("Archived")).toBeVisible();
+  });
+
   it("shows what the model would see of the skill", () => {
     renderCard();
     expect(screen.getByText("refund-policy")).toBeInTheDocument();

@@ -28,7 +28,10 @@ from app.services.channels.teams import (
     teams_adapter,
 )
 from app.services.channels.teams_auth import TeamsAuthError, TeamsCredentials, is_connector_url
-from app.worker.background.channel import process_channel_press
+from app.worker.background.channel import (
+    process_channel_press,
+    process_teams_feedback_comment,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +89,14 @@ async def teams_messages(bot_id: UUID, request: Request, bot_service: ChannelBot
         return Response(status_code=200)
 
     if kind == "invoke" and activity.get("name") == "adaptiveCard/action":
+        commented = adapter.parse_feedback_comment(activity, str(bot_id))
+        if commented is not None:
+            comment, chat_id, message_id = commented
+            spawn(
+                process_teams_feedback_comment(comment, credentials.encode(), chat_id, message_id),
+                name=f"teams_feedback:{bot_id}",
+            )
+            return PRESS_RECEIVED
         press = adapter.parse_press(activity, str(bot_id))
         if press is None:
             return {"statusCode": 400, "type": "application/vnd.microsoft.error", "value": {}}

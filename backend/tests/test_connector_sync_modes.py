@@ -164,7 +164,10 @@ async def _syncing(
             "_source_knowledge_base",
             new=AsyncMock(
                 return_value=MagicMock(
-                    id=KB_ID, ingestion_config={}, embedding_model=EMBEDDING_MODEL
+                    id=KB_ID,
+                    ingestion_config={},
+                    embedding_model=EMBEDDING_MODEL,
+                    archived_at=None,
                 )
             ),
         ),
@@ -659,7 +662,9 @@ class TestAListingTheStoreCannotAnswer:
             patch.object(
                 rag_tasks,
                 "_source_knowledge_base",
-                new=AsyncMock(return_value=MagicMock(id=KB_ID, ingestion_config={})),
+                new=AsyncMock(
+                    return_value=MagicMock(id=KB_ID, ingestion_config={}, archived_at=None)
+                ),
             ),
             patch.object(rag_tasks, "IngestionConfigService") as config_service,
             patch.object(rag_tasks.IngestionService, "ingest_file", new=ingest),
@@ -781,6 +786,7 @@ class TestTheLocalDirectorySync:
             vector_scope=scope,
             ingestion_config={},
             embedding_model="text-embedding-3-small",
+            archived_at=None,
         )
         (tmp_path / "handbook.md").write_text("body")
 

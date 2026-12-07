@@ -155,6 +155,9 @@ asked with `include_archived=true`.
 The database records when each routine and watch last stopped running (`paused_at`), whichever of
 these stopped it.
 
+Archiving an agent archives its routines and watches too, and restoring it brings them back paused; see
+[Archiving an agent](concepts.md#archiving-an-agent).
+
 ## Housekeeping for routines { #housekeeping }
 
 [Housekeeping](governance.md#housekeeping) suggests what to do about a routine nobody seems to need:

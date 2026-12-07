@@ -9,6 +9,7 @@ import { Database } from "lucide-react";
 
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
+import { notArchived } from "@/lib/knowledge-bases";
 
 /**
  * What the agents can actually read.
@@ -27,7 +28,8 @@ import type { DashboardWidgetProps } from "./types";
 export function KnowledgeWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.knowledge");
   const locale = useLocale();
-  const { kbs, isLoading, listError, fetchKBs } = useKnowledgeBases();
+  const { kbs: all, isLoading, listError, fetchKBs } = useKnowledgeBases();
+  const kbs = all.filter(notArchived);
 
   if (isLoading) {
     return (

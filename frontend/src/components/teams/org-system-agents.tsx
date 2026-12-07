@@ -6,7 +6,7 @@ import { canonicalUsd } from "@/lib/money";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useState } from "react";
-import { Brain, Loader2, Newspaper, Wallet } from "lucide-react";
+import { Loader2, Wallet } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -17,6 +17,7 @@ import { Badge, Button, Skeleton, Switch } from "@/components/ui";
 import { FormField } from "@/components/ui/form-field";
 import { useModelProviders, useOrganizations, usePermissions } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useSystemAgents } from "@/hooks/use-system-agents";
 import { getErrorMessage, submitFailure } from "@/lib/api-error";
@@ -131,18 +132,18 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
     setErrors({});
   };
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     const budget = form.budget.trim();
     if (
       (briefing && budget === "") ||
       (budget !== "" && (!Number.isFinite(Number(budget)) || Number(budget) < 0))
     ) {
       setErrors({ [BUDGET_FIELD]: t("invalid") });
-      return;
+      return false;
     }
     if (form.enabled && form.modelId === null) {
       setErrors({ [MODEL_FIELD]: t("modelRequired") });
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -169,6 +170,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
         });
       monetary.reset();
       toast.success(form.enabled ? t("saved") : t("savedOff"));
+      return true;
     } catch (failure) {
       const modelField = briefing ? "proactive_model_profile_id" : MODEL_FIELD;
       const budgetField = briefing ? "proactive_limit_usd" : BUDGET_FIELD;
@@ -178,16 +180,28 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
         ...(problem.fields[budgetField] ? { [BUDGET_FIELD]: problem.fields[budgetField] } : {}),
       });
       if (problem.toast) toast.error(problem.toast);
+      return false;
     } finally {
       setSaving(false);
     }
   };
+  // Each service is its own draft; on the AI services page one bar saves those
+  // that changed. A model being created in the picker holds it like a save does.
+  const inBar = useSettingsDraft(`system-agent:${org.id}:${agent.role}`, {
+    dirty: changed,
+    saving: busy || pending > 0,
+    save,
+    discard: () => {
+      setForm(saved);
+      monetary.reset();
+      setErrors({});
+    },
+  });
 
   return (
     <ServiceCard
       title={t(`roles.${agent.role}.name`)}
       description={t("configure")}
-      icon={briefing ? Newspaper : Brain}
       collapsible
       open={open}
       onOpenChange={setOpen}
@@ -232,9 +246,9 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
           disabled={busy}
         />
         {errors[MODEL_FIELD] ? (
-          <p className="text-destructive text-xs">{errors[MODEL_FIELD]}</p>
+          <p className="text-destructive text-[13px]">{errors[MODEL_FIELD]}</p>
         ) : (
-          <p className="text-muted-foreground text-xs">{t("modelHint")}</p>
+          <p className="text-muted-foreground text-[13px]">{t("modelHint")}</p>
         )}
       </fieldset>
       <FormField
@@ -256,10 +270,12 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
           onValueChange={(value) => edit({ budget: value })}
         />
       </FormField>
-      <Button onClick={save} disabled={!changed || busy || pending > 0}>
-        {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        {t("save")}
-      </Button>
+      {!inBar && (
+        <Button onClick={() => void save()} disabled={!changed || busy || pending > 0}>
+          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          {t("save")}
+        </Button>
+      )}
       <SystemAgentActivity agent={agent} />
     </ServiceCard>
   );
@@ -308,7 +324,7 @@ function History({ agent }: { agent: SystemAgent }) {
             {format.dateTime(new Date(run.started_at), { dateStyle: "medium", timeStyle: "short" })}
           </span>
           <span className="text-muted-foreground">{run.model_label ?? t("unknownModel")}</span>
-          <span>{money.format(run.cost_usd, locale, 4)}</span>
+          <span>{money.format(run.cost_usd, locale)}</span>
           <Badge variant={run.status === "completed" ? "outline" : "destructive"}>
             {run.status}
           </Badge>

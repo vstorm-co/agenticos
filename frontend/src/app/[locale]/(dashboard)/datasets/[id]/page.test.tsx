@@ -224,21 +224,6 @@ describe("the dataset page", () => {
     expect(more).toBeEnabled();
   });
 
-  it.each(["cases", "generated", "grading", "evals", "review"])(
-    "expands the %s workspace in place and keeps its selected tab on Escape",
-    async (tab) => {
-      state.tab = tab;
-      await mount();
-      const tabs = screen.getByRole("tablist", { name: "refunds" });
-      await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-      expect(screen.getByRole("dialog", { name: "refunds" })).toContainElement(tabs);
-      await userEvent.keyboard("{Escape}");
-      expect(screen.queryByRole("dialog")).toBeNull();
-      expect(screen.getByRole("tablist", { name: "refunds" })).toBe(tabs);
-      expect(state.tab).toBe(tab);
-    },
-  );
-
   it("steps back to the last page that still exists once its cases are gone", async () => {
     state.total = 51;
     state.cases = [CASE];

@@ -4,13 +4,14 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, ShieldAlert, SlidersHorizontal, Wrench } from "lucide-react";
+import { ShieldAlert, SlidersHorizontal, Wrench } from "lucide-react";
 
 import { CODING_AGENT_ID, capabilityConfigErrors } from "@/lib/agent-spec";
 import { getErrorMessage } from "@/lib/api-error";
 import type { FieldProblem } from "@/lib/api-error";
 import { useCapabilityFieldCopy } from "@/components/agents/capability-field-copy";
 import { SchemaForm } from "@/components/agents/schema-form";
+import type { ToolChoice } from "@/components/agents/tool-budgets-editor";
 import { ContextHelp } from "@/components/ui/context-help";
 import {
   Badge,
@@ -288,6 +289,12 @@ interface CapabilityDetailProps {
    * any approval set on it, so neither the capability's nor a tool's is offered.
    */
   approvals?: boolean;
+  /**
+   * Every tool this agent has, by stable id, for a setting that names tools - a
+   * run's per-tool budgets. Absent where the form is not for an agent's own
+   * capabilities, which then lists none to pick from.
+   */
+  toolChoices?: readonly ToolChoice[];
 }
 
 /**
@@ -319,6 +326,7 @@ export function CapabilityDetail({
   settingsFooter,
   resolvedConfig,
   approvals = true,
+  toolChoices,
 }: CapabilityDetailProps) {
   const t = useTranslations("agents");
   const keyed =
@@ -341,6 +349,7 @@ export function CapabilityDetail({
           errors={configErrors}
           copyFor={copyFor}
           rememberConditionalValues={binding.id === CODING_AGENT_ID}
+          toolChoices={toolChoices}
           onChange={(config) => onChange({ ...binding, config })}
         />
       )}
@@ -508,7 +517,6 @@ function SchemaPreview({ schema }: { schema: JsonSchema }) {
   return (
     <NativeDisclosure className="group">
       <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-        <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
         {t("configurationSchema")}
       </summary>
       <pre className="text-muted-foreground bg-muted/50 mt-1.5 max-h-64 overflow-auto rounded-md p-3 text-xs">
@@ -688,6 +696,7 @@ function SecretField({
 }: SecretFieldProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("agents");
+  const tVault = useTranslations("vault");
   const { secrets, isLoading, listError } = useSecrets();
   const fieldId = `${binding.id}-secret`;
   const errorId = `${fieldId}-error`;
@@ -752,7 +761,7 @@ function SecretField({
         >
           <SelectValue placeholder={placeholderFor(state, requirement, t)} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent empty={tVault("noKeysYet")}>
           {optional && <SelectItem value={NO_SECRET}>{t("noSecret")}</SelectItem>}
           {usable.map((secret) => (
             <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
@@ -1201,7 +1210,6 @@ function ToolContract({ contract }: { contract: CapabilityToolContract }) {
       {names.length > 0 && (
         <NativeDisclosure className="group">
           <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-            <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
             {t("argumentsCount", { count: names.length })}
           </summary>
           <ul className="mt-1.5 space-y-1">

@@ -298,9 +298,6 @@ export function StartAdministration({ appAdmin }: { appAdmin: boolean }) {
                     <StartNavigationScope active={step === "profile"}>
                       <ProfileIdentitySettings
                         section="identity"
-                        avatarPresentation={
-                          variant === "studio" && step === "profile" ? "carousel" : "palette"
-                        }
                         onContinue={() => advance("profile", "context")}
                         saveLabel={t("saveContinue")}
                         renderActions={(actions) => <StartActions>{actions}</StartActions>}

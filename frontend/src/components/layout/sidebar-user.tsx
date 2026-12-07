@@ -56,9 +56,7 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
           title={compact ? user.email : undefined}
           className={cn(
             "hover:bg-control-hover data-[state=open]:bg-control focus-visible:ring-ring flex items-center rounded-lg text-left transition-colors outline-none focus-visible:ring-2",
-            compact
-              ? "touch:min-h-11 touch:min-w-11 h-9 w-9 justify-center"
-              : "w-full gap-2.5 px-2 py-1.5",
+            compact ? "touch-hit h-9 w-9 justify-center" : "w-full gap-2.5 px-2 py-1.5",
           )}
         >
           {/* Decoration: the initials repeat the address underneath, and read

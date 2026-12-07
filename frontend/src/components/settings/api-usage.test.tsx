@@ -15,7 +15,7 @@ describe("ApiUsage", () => {
 
     expect(screen.getByText("http://localhost:8000")).toBeInTheDocument();
     expect(screen.getByText("Authorization: Bearer aos_…")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "API reference: every endpoint" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "API reference" })).toHaveAttribute(
       "href",
       "/settings/api-keys/reference",
     );

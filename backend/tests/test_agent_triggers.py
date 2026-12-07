@@ -34,7 +34,7 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.db.models.agent_run import RunStatus, RunSurface
+from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.schemas.agent_trigger import TriggerAttemptRead, TriggerCreate, TriggerRead, TriggerUpdate
 from app.services.agent_trigger import (
     AgentTriggerService,
@@ -3807,6 +3807,7 @@ class TestDeletingDeregistersItsWebhook:
             await service.delete(_ctx(), agent.id, trigger.id)
         adapter.delete_webhook.assert_awaited_once()
         repo.delete.assert_awaited_once()
+        assert service.connections.webhook_access_token.await_args.kwargs["deregistering"]
 
     async def test_a_trigger_with_no_hook_deregisters_nothing(self):
         agent = _agent()
@@ -4158,9 +4159,10 @@ class TestPortalCatalogConnectionState:
             "is_enabled": True,
             "last_status": "ok",
             "granted_scopes": ["repo", "admin:repo_hook"],
+            "archived_at": None,
         }
         fields.update(overrides)
-        return MagicMock(**fields)
+        return MagicMock(**fields, usable=fields["is_enabled"])
 
     async def _github(self, connection, *, oauth_apps: int = 1):
         service = _service()
@@ -4865,10 +4867,11 @@ class TestDeliveringTheAnswerToItsPerson:
         *,
         status: str = RunStatus.COMPLETED.value,
         answer: str = "Three PRs merged.",
+        partial_reason: str | None = None,
     ):
         agent = _agent(name="Nightly")
         service = _service(agent)
-        run = MagicMock(id=uuid.uuid4(), status=status)
+        run = MagicMock(id=uuid.uuid4(), status=status, partial_reason=partial_reason)
         primary = uuid.uuid4()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
@@ -4929,7 +4932,15 @@ class TestDeliveringTheAnswerToItsPerson:
             "content": "**Daily digest**\n\nThree PRs merged.",
             "agent_id": agent.id,
             "run_id": run.id,
+            "partial_reason": None,
         }
+
+    async def test_a_partial_answer_keeps_its_reason_on_the_delivered_message(self):
+        trigger = _trigger(answer_to="primary")
+
+        post, *_ = await self._fire(trigger, partial_reason="request_limit")
+
+        assert post.await_args.kwargs["partial_reason"] is PartialReason.REQUEST_LIMIT
 
     async def test_the_primary_conversation_is_the_creators_own_with_the_agent(self):
         trigger = _trigger(answer_to="primary")
@@ -5424,7 +5435,7 @@ class TestPortalReviewRegressions:
 @pytest.mark.anyio
 async def test_github_app_target_listing_uses_the_installation_grant() -> None:
     service = _service()
-    grant = MagicMock(portal_key="github_app", is_enabled=True)
+    grant = MagicMock(portal_key="github_app", is_enabled=True, archived_at=None, usable=True)
     service.connections.get_org_portal_connection = AsyncMock(return_value=grant)
     service.connections.github_app_access_token = AsyncMock(return_value="installation-token")
     adapter = MagicMock(
@@ -5436,6 +5447,7 @@ async def test_github_app_target_listing_uses_the_installation_grant() -> None:
         )
         assert targets[0].id == "acme/api"
         grant.is_enabled = False
+        grant.usable = False
         assert (
             await service.list_portal_targets(
                 _ctx(), "github_app", uuid.uuid4(), agent_id=uuid.uuid4()

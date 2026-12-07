@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
 import { chatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
 import { Perm } from "@/types/permissions";
+import type { ProviderModel } from "@/hooks/use-model-providers";
 import { StartModels } from "./start-models";
 
 vi.mock("@/lib/api-client", async (original) => ({
@@ -38,7 +39,7 @@ const env = {
   noKeys: false,
 };
 function serve(
-  models = [
+  models: ProviderModel[] = [
     { id: "anthropic/claude-test", name: "Claude Test" },
     ...Array.from({ length: 480 }, (_, index) => ({
       id: `vendor/model-${index}`,
@@ -136,7 +137,7 @@ function serve(
     throw new Error(`Unexpected GET ${path}`);
   });
 }
-function mount(models?: { id: string; name: string }[]) {
+function mount(models?: ProviderModel[]) {
   serve(models);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -171,7 +172,7 @@ it("starts with every API provider, without subscriptions, a provider rail or a 
   expect(
     screen.queryByRole("button", { name: /Subscriptions|Codex sign-in/ }),
   ).not.toBeInTheDocument();
-  expect(screen.queryByPlaceholderText("Search models…")).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Search models…" })).not.toBeInTheDocument();
   expect(document.querySelector("[data-chat-model-library]")).toBeNull();
   expect(apiClient.post).not.toHaveBeenCalled();
 });
@@ -179,18 +180,26 @@ it("uses a Vault account, searches the full catalog and saves only the personal 
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "OpenRouter" }));
   expect(await screen.findByText("Work account")).toBeVisible();
-  expect(screen.getByPlaceholderText("Search models…")).toBeVisible();
+  expect(screen.getByRole("combobox", { name: "Search models…" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Add a key: OpenRouter" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Browse models" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /^Change/ })).toBeVisible();
-  expect(await screen.findByText("481 models")).toBeVisible();
-  await userEvent.type(screen.getByPlaceholderText("Search models…"), "Claude Test");
+  expect(await screen.findByPlaceholderText("Search 481 models")).toBeVisible();
+  await userEvent.type(screen.getByRole("combobox", { name: "Search models…" }), "Claude Test");
   await userEvent.click(screen.getByRole("option", { name: "Claude Test" }));
+  expect(
+    within(document.querySelector<HTMLElement>("[data-start-chosen-model]")!).getByText(
+      "Claude Test",
+    ),
+  ).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Use this model" }));
   await waitFor(() =>
     expect(
       useChatControlsStore.getState().byScope[chatControlScope(undefined, "org")]?.modelProfileId,
     ).toBe("personal-model"),
   );
+  expect(await screen.findByText("In use")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Use this model" })).not.toBeInTheDocument();
   expect(apiClient.post).not.toHaveBeenCalled();
   expect(apiClient.patch).not.toHaveBeenCalled();
   expect(screen.getByText(/shared agent defaults/)).toBeVisible();
@@ -206,7 +215,7 @@ it("requires a connection before browsing a provider with no key", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Anthropic" }));
   expect(await screen.findByRole("button", { name: "Add a key: Anthropic" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Browse models" })).not.toBeInTheDocument();
-  expect(screen.queryByPlaceholderText("Search models…")).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Search models…" })).not.toBeInTheDocument();
 });
 it("lets a member choose an existing model without permission to configure connections", async () => {
   env.canManage = false;
@@ -274,9 +283,11 @@ it("creates a model on the specifically selected Vault account", async () => {
   await userEvent.click(screen.getByRole("option", { name: /Research account/ }));
   expect(screen.getByText("Using Vault key: Research account")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Browse models" }));
-  await userEvent.click(screen.getByPlaceholderText("Search models…"));
+  await userEvent.click(screen.getByRole("combobox", { name: "Search models…" }));
   await userEvent.paste("model-479");
   await userEvent.click(screen.getByRole("option", { name: "Model 479" }));
+  expect(apiClient.post).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Use this model" }));
   await waitFor(() =>
     expect(apiClient.post).toHaveBeenCalledWith(
       "/providers/model-profiles",
@@ -315,20 +326,20 @@ it("keeps catalog failures visible while allowing the user to retry the live lis
   expect(await screen.findByRole("alert")).toHaveTextContent(/catalog|models/i);
   env.modelFails = false;
   await userEvent.click(screen.getByRole("button", { name: "Refresh models" }));
-  expect(await screen.findByText("481 models")).toBeVisible();
+  expect(await screen.findByPlaceholderText("Search 481 models")).toBeVisible();
 });
 
 it("keeps account editing separate from back navigation and returns to the full catalog", async () => {
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "OpenRouter" }));
-  expect(await screen.findByPlaceholderText("Search models…")).toBeVisible();
+  expect(await screen.findByRole("combobox", { name: "Search models…" })).toBeVisible();
   expect(screen.getAllByRole("button", { name: "All providers" })).toHaveLength(1);
   await userEvent.click(screen.getByRole("button", { name: /^Change/ }));
-  expect(screen.queryByPlaceholderText("Search models…")).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Search models…" })).not.toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: "Key" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Add a key: OpenRouter" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Browse models" }));
-  expect(await screen.findByText("481 models")).toBeVisible();
+  expect(await screen.findByPlaceholderText("Search 481 models")).toBeVisible();
   expect(screen.queryByRole("combobox", { name: "Key" })).not.toBeInTheDocument();
 });
 
@@ -346,9 +357,9 @@ it("returns the wizard viewport to the top only on provider or account-stage cha
   viewport.scrollTop = 800;
   await userEvent.click(await screen.findByRole("button", { name: "OpenRouter" }));
   expect(viewport.scrollTop).toBe(0);
-  await screen.findByPlaceholderText("Search models…");
+  await screen.findByRole("combobox", { name: "Search models…" });
   viewport.scrollTop = 400;
-  await userEvent.type(screen.getByPlaceholderText("Search models…"), "Claude");
+  await userEvent.type(screen.getByRole("combobox", { name: "Search models…" }), "Claude");
   expect(viewport.scrollTop).toBe(400);
   await userEvent.click(screen.getByRole("button", { name: /^Change/ }));
   expect(viewport.scrollTop).toBe(0);
@@ -366,11 +377,36 @@ it("returns the wizard viewport to the top only on provider or account-stage cha
 it("keeps catalog status and recovery beside search before the single scrolling model list", async () => {
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "OpenRouter" }));
-  const search = await screen.findByPlaceholderText("Search models…");
+  const search = await screen.findByRole("combobox", { name: "Search models…" });
   const toolbar = search.closest<HTMLElement>("[data-start-catalog-toolbar]")!;
   const list = screen.getByRole("listbox");
-  expect(within(toolbar).getByText("481 models")).toBeVisible();
+  expect(search).toHaveAttribute("placeholder", "Search 481 models");
   expect(within(toolbar).getByRole("button", { name: "Refresh models" })).toBeVisible();
   expect(within(toolbar).getByRole("combobox", { name: "Catalog region" })).toBeVisible();
   expect(toolbar.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("shows a picked model's context and price, and saves nothing until it is used", async () => {
+  mount([
+    { id: "anthropic/claude-test", name: "Claude Test" },
+    {
+      id: "vendor/long",
+      name: "Long Model",
+      context_length: 1_000_000,
+      automatic_pricing: { input: "3", output: "15" },
+    },
+  ]);
+  await userEvent.click(await screen.findByRole("button", { name: "OpenRouter" }));
+  const card = (
+    await screen.findByText("Pick a model from the catalog below.")
+  ).closest<HTMLElement>("[data-start-chosen-model]")!;
+  expect(screen.getByRole("option", { name: "Long Model" })).toHaveTextContent("1M");
+  await userEvent.click(screen.getByRole("option", { name: "Long Model" }));
+  expect(within(card).getByText("Long Model")).toBeVisible();
+  expect(within(card).getByText("1M context · $3 in, $15 out per 1M tokens")).toBeVisible();
+  expect(apiClient.post).not.toHaveBeenCalled();
+  expect(
+    useChatControlsStore.getState().byScope[chatControlScope(undefined, "org")]?.modelProfileId,
+  ).toBeUndefined();
+  expect(within(card).getByRole("button", { name: "Use this model" })).toBeEnabled();
 });

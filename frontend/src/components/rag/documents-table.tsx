@@ -1,7 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, Eye, Loader2, Play, RotateCw, Trash2, Upload } from "lucide-react";
+import {
+  Download,
+  Eye,
+  Loader2,
+  MoreHorizontal,
+  Play,
+  RotateCw,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
 import { useTranslations } from "next-intl";
@@ -9,6 +18,10 @@ import { useTranslations } from "next-intl";
 import {
   Button,
   DataTable,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   ListCard,
   ListCardEmpty,
   ListCardFootRow,
@@ -62,6 +75,7 @@ export function DocumentsTable({
   onChooseFiles: () => void;
 }) {
   const t = useTranslations("pages.kb");
+  const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -94,23 +108,34 @@ export function DocumentsTable({
     () => [
       {
         key: "filename",
-        className: "pl-5 @max-md/table:w-full @max-md/table:pb-1",
+        className:
+          "ps-5 @max-md/table:w-full @max-md/table:pb-1 [&>[data-slot=stacked-column-label]]:sr-only",
         header: t("name"),
         cell: (doc) => (
           <div className="flex min-w-0 items-center gap-3">
             <span className="bg-muted text-muted-foreground inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
               <FileIcon name={doc.filename} mimeType={doc.filetype} className="size-4" />
             </span>
-            <span className="text-foreground truncate font-medium" title={doc.filename}>
-              {doc.filename}
-            </span>
+            <div className="min-w-0">
+              <span
+                className="text-foreground block truncate font-medium @max-md/table:line-clamp-2 @max-md/table:wrap-anywhere @max-md/table:whitespace-normal"
+                title={doc.filename}
+              >
+                {doc.filename}
+              </span>
+              {doc.filesize !== null && (
+                <span className="text-muted-foreground hidden text-xs @max-md/table:block">
+                  {formatBytes(doc.filesize)}
+                </span>
+              )}
+            </div>
           </div>
         ),
       },
       {
         key: "filetype",
         header: t("typeSize"),
-        className: "hidden sm:table-cell",
+        className: "@max-md/table:hidden",
         cell: (doc) => (
           <span className="text-muted-foreground text-xs">
             {doc.filetype || "-"}
@@ -125,29 +150,37 @@ export function DocumentsTable({
         // answer on any screen.
         key: "parser",
         header: t("parsedWith"),
-        className: "hidden md:table-cell",
+        className: "@max-md/table:hidden",
         cell: (doc) => <DocumentProvenance doc={doc} />,
       },
       {
         key: "status",
         header: t("status2"),
-        className: "@max-md/table:flex-1 @max-md/table:pl-5 @max-md/table:pt-1",
-        cell: (doc) => <RagStatusBadge status={doc.status} message={doc.error_message} />,
+        className:
+          "@max-md/table:min-w-0 @max-md/table:flex-1 @max-md/table:ps-5 @max-md/table:pt-1 [&>[data-slot=stacked-column-label]]:sr-only",
+        cell: (doc) => (
+          <RagStatusBadge
+            status={doc.status}
+            message={doc.error_message}
+            className="@max-md/table:whitespace-normal [&>svg]:shrink-0"
+          />
+        ),
       },
       {
         key: "actions",
         header: "",
         align: "right",
-        className: "w-0 pr-5 @max-md/table:w-auto @max-md/table:pt-1",
+        className:
+          "w-0 pe-5 @max-md/table:ms-auto @max-md/table:w-auto @max-md/table:max-w-full @max-md/table:pt-1",
         cell: (doc) => {
           const dlBusy = downloadingId === doc.id;
           return (
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-1 @max-md/table:flex-wrap @max-md/table:justify-end">
               {(doc.has_file || doc.has_parsed_content) && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-muted-foreground hover:text-foreground h-8 w-8 p-0"
+                  className="text-muted-foreground hover:text-foreground touch:size-11 size-8 p-0"
                   onClick={() => onPreview(doc)}
                   title={t("previewFile")}
                   aria-label={t("previewFile2")}
@@ -159,7 +192,7 @@ export function DocumentsTable({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-muted-foreground hover:text-foreground h-8 w-8 p-0"
+                  className="text-muted-foreground hover:text-foreground touch:size-11 size-8 p-0 @max-md/table:hidden"
                   onClick={() => handleDownload(doc)}
                   disabled={!!downloadingId}
                   title={t("downloadFile")}
@@ -176,7 +209,7 @@ export function DocumentsTable({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-muted-foreground hover:text-foreground h-8 gap-1.5 px-2"
+                  className="text-muted-foreground hover:text-foreground touch:min-h-11 h-8 gap-1.5 px-2"
                   onClick={() => void handleRetry(doc)}
                   disabled={retryingId !== null}
                   aria-label={t(
@@ -199,7 +232,7 @@ export function DocumentsTable({
                 <Button
                   variant="destructive-ghost"
                   size="sm"
-                  className="h-8 w-8 p-0"
+                  className="touch:size-11 size-8 p-0 @max-md/table:hidden"
                   onClick={() => onRemove(doc)}
                   title={t("removeDocument")}
                   aria-label={t("removeDocument2")}
@@ -207,12 +240,47 @@ export function DocumentsTable({
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               )}
+              {(doc.has_file || mayEdit) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground touch:size-11 hidden size-8 @max-md/table:inline-flex"
+                      aria-label={tc("resourceActions", { name: doc.filename })}
+                    >
+                      <MoreHorizontal aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {doc.has_file && (
+                      <DropdownMenuItem
+                        disabled={!!downloadingId}
+                        className="touch:min-h-11"
+                        onSelect={() => void handleDownload(doc)}
+                      >
+                        <Download aria-hidden />
+                        {t("downloadFile2")}
+                      </DropdownMenuItem>
+                    )}
+                    {mayEdit && (
+                      <DropdownMenuItem
+                        className="text-destructive touch:min-h-11"
+                        onSelect={() => onRemove(doc)}
+                      >
+                        <Trash2 aria-hidden />
+                        {t("removeDocument2")}
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           );
         },
       },
     ],
-    [downloadingId, handleDownload, handleRetry, onPreview, onRemove, retryingId, mayEdit],
+    [downloadingId, handleDownload, handleRetry, onPreview, onRemove, retryingId, mayEdit, t, tc],
   );
 
   return (
@@ -221,7 +289,8 @@ export function DocumentsTable({
       data-tour="kb-documents"
       title={t("documents")}
       counted={
-        isLoading && documents.length === 0
+        // Nothing to count yet, or nothing at all: the empty state says so.
+        (isLoading && documents.length === 0) || documentsTotal === 0
           ? null
           : t("showingOfTotal", { loaded: documents.length, total: documentsTotal })
       }
@@ -245,9 +314,17 @@ export function DocumentsTable({
         className="rounded-none border-0 bg-transparent"
       />
       {documents.length > 0 && (hasMoreDocuments || mayEdit) && (
-        <ListCardFootRow className="flex flex-col items-center gap-2">
+        <ListCardFootRow
+          className={hasMoreDocuments ? "flex flex-col items-center gap-2" : "touch:hidden"}
+        >
           {hasMoreDocuments && (
-            <Button variant="outline" size="sm" onClick={onLoadMore} disabled={isLoadingMoreDocs}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="touch:min-h-11"
+              onClick={onLoadMore}
+              disabled={isLoadingMoreDocs}
+            >
               {isLoadingMoreDocs && <Loader2 className="h-4 w-4 animate-spin" />}
               {isLoadingMoreDocs ? t("loading") : t("loadMore")}
             </Button>
@@ -256,7 +333,9 @@ export function DocumentsTable({
               like every other write affordance on this page rather than
               rendered and refused. The count itself moved to the card's line. */}
           {mayEdit && (
-            <p className="text-muted-foreground text-center text-xs">{t("dragFilesToAdd")}</p>
+            <p className="text-muted-foreground touch:hidden text-center text-xs">
+              {t("dragFilesToAdd")}
+            </p>
           )}
         </ListCardFootRow>
       )}

@@ -219,8 +219,9 @@ class TestThePublicSurface:
         """A public route reading `CurrentUser` alone would take a key's issuer at
         their full role, past the key's scopes. So every authenticated public route
         must reach `get_auth_context` or `get_path_org_context`, which are where the
-        narrowed context is returned, or reject delegated callers at the explicit
-        personal-session boundary."""
+        narrowed context is returned, reject delegated callers at the explicit
+        personal-session boundary, or hold a key to its scopes through
+        `personal_key_needs` (a person's own display settings)."""
         from app.api.deps import (
             get_auth_context,
             get_current_user,
@@ -248,7 +249,11 @@ class TestThePublicSurface:
         for route in public:
             reached = calls(route.dependant)
             if get_current_user in reached:
-                assert reached & {
+                key_checked = any(
+                    getattr(call, "__qualname__", "").startswith("personal_key_needs.")
+                    for call in reached
+                )
+                assert key_checked or reached & {
                     get_auth_context,
                     get_path_org_context,
                     require_personal_onboarding_session,

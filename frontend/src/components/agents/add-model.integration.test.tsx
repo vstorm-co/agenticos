@@ -132,10 +132,16 @@ vi.mock("@/hooks", () => ({
 // The real one posts to the vault. What this form needs from it is the callback
 // that hands back a new secret id.
 vi.mock("@/components/vault/inline-secret", () => ({
-  InlineSecret: ({ onCreated }: { onCreated: (id: string) => void }) => {
+  InlineSecret: ({
+    onCreated,
+    disabled,
+  }: {
+    onCreated: (id: string) => void;
+    disabled?: boolean;
+  }) => {
     onCreatedSecret.handler = onCreated;
     return (
-      <button type="button" onClick={() => onCreated("s-new")}>
+      <button type="button" disabled={disabled} onClick={() => onCreated("s-new")}>
         Store a key
       </button>
     );
@@ -676,6 +682,47 @@ describe("storing the key the model runs on", () => {
     await userEvent.type(screen.getByLabelText("Endpoint"), "http://localhost:11434/v1");
 
     expect(screen.getByRole("button", { name: "Add model" })).toBeEnabled();
+  });
+});
+
+describe("a model server the organization runs itself", () => {
+  it("asks Ollama for its endpoint and never for a key", async () => {
+    state.purposes = [...state.purposes, purpose("ollama", "Ollama")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("ollama", "Ollama", {
+        supports_base_url: true,
+        keyless: true,
+        requires_base_url: true,
+      }),
+    ];
+    mount();
+    await pickProvider("Ollama");
+    expect(screen.getByLabelText("Endpoint")).toHaveAttribute(
+      "placeholder",
+      "http://localhost:11434/v1",
+    );
+    expect(screen.queryByText(/No Ollama key in the vault yet/)).toBeNull();
+    // Its model is typed by hand: a Load button that waits for a key Ollama
+    // never has could not be pressed.
+    await userEvent.type(screen.getByLabelText("Endpoint"), "http://ollama:11434/v1");
+    expect(screen.queryByRole("button", { name: "Load models" })).toBeNull();
+  });
+
+  it("offers a LiteLLM proxy an optional key, for a proxy that checks one", async () => {
+    state.purposes = [...state.purposes, purpose("litellm", "LiteLLM proxy")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("litellm", "LiteLLM proxy", {
+        supports_base_url: true,
+        keyless: true,
+        requires_base_url: true,
+      }),
+    ];
+    mount();
+    await pickProvider("LiteLLM proxy");
+    expect(screen.getByText(/Only if your LiteLLM proxy checks a key/)).toBeVisible();
+    expect(screen.queryByText(/No LiteLLM proxy key in the vault yet/)).toBeNull();
   });
 });
 
@@ -1729,9 +1776,9 @@ describe("the model the agent is already on", () => {
     await userEvent.click(screen.getByRole("option", { name: /Router key two/ }));
 
     // Said before it is pressed: the change is not this agent's alone.
-    expect(screen.getByText(/Everything that uses this model switches with it/)).toHaveTextContent(
-      "OpenRouter · openai/gpt-5.5",
-    );
+    expect(
+      screen.getByText(/Every agent and job using this model switches with it/),
+    ).toHaveTextContent("OpenRouter · openai/gpt-5.5");
     await userEvent.click(screen.getByRole("button", { name: "Update model" }));
 
     expect(state.updateProfile.mutateAsync).toHaveBeenCalledWith({
@@ -2109,6 +2156,76 @@ describe("a custom endpoint", () => {
         api: null,
       }),
     );
+  });
+
+  function customEndpointProvider() {
+    state.purposes = [
+      ...state.purposes,
+      purpose("openai_compatible", "Custom (OpenAI-compatible)"),
+    ];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("openai_compatible", "Custom (OpenAI-compatible)", {
+        supports_base_url: true,
+        requires_base_url: true,
+        apis: ["chat"],
+      }),
+    ];
+  }
+
+  it("stores a key only once the endpoint it is for has been typed", async () => {
+    // A custom endpoint's key is sent only to the addresses stored with it, so a key
+    // stored before the address existed could never load a model or answer a run.
+    customEndpointProvider();
+    state.secrets = [];
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    expect(screen.getByRole("button", { name: "Store a key" })).toBeDisabled();
+    expect(screen.getByText(/Enter the endpoint first/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Endpoint"), "https://models.example/v1");
+
+    expect(screen.getByRole("button", { name: "Store a key" })).toBeEnabled();
+    expect(screen.queryByText(/Enter the endpoint first/)).toBeNull();
+  });
+
+  it("says why a key stored for other addresses lists nothing here", async () => {
+    customEndpointProvider();
+    state.secrets = [secret({ id: "s-custom", name: "Gateway key", purpose: "openai_compatible" })];
+    const message = "A key is sent only to the addresses stored with it.";
+    state.listingError = new ApiError(400, message, {
+      error: {
+        code: "BAD_REQUEST",
+        message,
+        details: { reason: "not_stored_for_address", fields: [{ field: "base_url", message }] },
+      },
+    });
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("This key is not stored for this endpoint");
+  });
+
+  it("names what is wrong with a malformed endpoint, not the key's addresses", async () => {
+    // The same field is refused for an address with no scheme or host; that is
+    // fixed in the endpoint field, so the key must not be blamed for it.
+    customEndpointProvider();
+    state.secrets = [secret({ id: "s-custom", name: "Gateway key", purpose: "openai_compatible" })];
+    const message = "A model endpoint must be an http or https URL";
+    state.listingError = new ApiError(400, message, {
+      error: {
+        code: "BAD_REQUEST",
+        message,
+        details: { fields: [{ field: "base_url", message }] },
+      },
+    });
+    mount();
+    await pickProvider("Custom \\(OpenAI-compatible\\)");
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(message);
+    expect(alert).not.toHaveTextContent("This key is not stored for this endpoint");
   });
 
   it("says what an Anthropic-compatible endpoint is, and asks for no API", async () => {

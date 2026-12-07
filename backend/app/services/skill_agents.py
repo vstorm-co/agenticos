@@ -58,7 +58,7 @@ from app.services.agent_registry import (
     AgentRegistryService,
     delegation_binding,
 )
-from app.services.skill_versions import SkillVersionService, changes_since
+from app.services.skill_versions import SkillVersionService, changes_since, refuse_archived_skill
 
 
 @dataclass(frozen=True)
@@ -489,6 +489,7 @@ class SkillAgentService:
             ConcurrentChangeError: `check_id` measured an agent or a main that moved since.
         """
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
+        refuse_archived_skill(skill)
         if data.check_id is not None:
             # Imported here: the check service reads the agents of a skill through this one.
             from app.services.skill_check import SkillCheckService

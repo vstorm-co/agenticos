@@ -153,10 +153,12 @@ describe("choosing a surface", () => {
     }
   });
 
-  it("says the dashboard needs nothing, so its absence is not a gap", () => {
+  it("says the dashboard needs nothing behind the info mark, not under the cards", async () => {
     render(<EmbedsPanel agentId="a-1" canManage />);
 
-    expect(screen.getByText(/already chat with it in the dashboard/)).toBeInTheDocument();
+    expect(screen.queryByText(/already chat with it in the dashboard/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More information" }));
+    expect(await screen.findByText(/already answers in this dashboard/)).toBeInTheDocument();
   });
 
   it("offers no way to publish to somebody who may not publish", () => {

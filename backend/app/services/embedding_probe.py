@@ -45,6 +45,7 @@ from app.schemas.embedding_probe import (
     NewEmbeddingProbeRequest,
 )
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
+from app.services.collection_access import refuse_archived
 from app.services.embedding_probe_call import AuthorizeProbe, run_probe_call
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 from app.services.embedding_resolution import (
@@ -61,7 +62,11 @@ from app.services.rag import embedding_providers
 from app.services.rag.embeddings import EmbeddingProbeError, embed_for_probe
 from app.services.rag.models import StoredChunk
 from app.services.rag.vectorstore import BaseVectorStore
-from app.services.service_connection import KEY_PURPOSES, ServiceConnectionService
+from app.services.service_connection import (
+    KEY_PURPOSES,
+    ServiceConnectionService,
+    authorize_priced_connection_move,
+)
 
 PROBE_MIN_COSINE = 0.995
 PROBE_MIN_CHUNK_CHARS = 100
@@ -140,6 +145,9 @@ class EmbeddingProbeService:
                 keyless=target.keyless,
                 model=model,
                 text=text,
+                pricing=target.identity.pricing,
+                provider=target.identity.provider,
+                aws_credentials=target.aws_credentials,
             )
 
         return await run_probe_call(
@@ -226,6 +234,7 @@ class EmbeddingProbeService:
         Validated exactly as the save validates them, before any request is made.
         """
         kb = await self.bases.get_for_write(kb_id, ctx=ctx)
+        refuse_archived(kb)
         # Only what was named: an omitted field means keep, as `PATCH /kb/{id}` reads it.
         update = KnowledgeBaseUpdate.model_validate(
             {name: getattr(data, name) for name in data.model_fields_set}
@@ -294,6 +303,7 @@ class EmbeddingProbeService:
         row = await self.connections._editable(ctx, connection_id)
         if row.kind != ServiceConnectionKind.EMBEDDING.value:
             return _passed_empty()
+        authorize_priced_connection_move(ctx, row, base_url=data.base_url, secret_id=data.secret_id)
         if data.secret_id is not None:
             await self.connections._check_key(
                 ctx,
@@ -337,6 +347,9 @@ class EmbeddingProbeService:
                 )
             service = ServiceConnectionService(db)
             fresh = await service._editable(current, connection_id)
+            authorize_priced_connection_move(
+                current, fresh, base_url=data.base_url, secret_id=data.secret_id
+            )
             found = await identify_connection(
                 db,
                 fresh,
