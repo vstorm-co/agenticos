@@ -24,6 +24,13 @@ describe("parseCsv", () => {
     ]);
   });
 
+  it("chooses the delimiter from the first record, not a quoted line break", () => {
+    expect(parseCsv('"name;with;semicolons\nand a break",age\nAda,30\n')).toEqual([
+      ["name;with;semicolons\nand a break", "age"],
+      ["Ada", "30"],
+    ]);
+  });
+
   it("keeps an empty last cell and reads a quote inside a cell as text", () => {
     expect(parseCsv('a,b\n1,\n2,x"y')).toEqual([
       ["a", "b"],
