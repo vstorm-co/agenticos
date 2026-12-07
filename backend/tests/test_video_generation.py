@@ -708,9 +708,14 @@ class TestGiky:
 
         assert caught.value.failure is failure
 
-    async def test_an_output_address_that_cannot_be_encoded_is_unusable(self):
-        """JSON can escape a lone surrogate that no URL can carry."""
-        address = '"https://cdn.example/\\udc00.mp4"'
+    @pytest.mark.parametrize(
+        "address",
+        ['"https://cdn.example/\\udc00.mp4"', '"https://xn--/v.mp4"'],
+        ids=["lone surrogate", "bad idna host"],
+    )
+    async def test_an_output_address_that_cannot_be_encoded_is_unusable(self, address):
+        """JSON can escape a lone surrogate that no URL can carry, and an IDNA
+        host parses but cannot be decoded."""
         answer = f'{{"id": "{self.ID}", "status": "succeeded", "outputs": [{address}]}}'.encode()
         routes = {
             **self._routes(),

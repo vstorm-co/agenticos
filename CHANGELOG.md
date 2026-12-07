@@ -26,7 +26,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - A video job the call lost track of after the provider accepted it - a status read refused (a rotated key, a task the key can no longer see) or failed in a way not worth retrying (a proxy refusing) - is booked at its estimate and answered, instead of being steered into a second, billed attempt.
-- A video provider's answer holding an address or a job id no URL can carry - a lone surrogate, which JSON can escape, or a `/`, `?` or `#` in an id - is refused as unusable instead of failing the tool with an unhandled error or sending the key to another path. A job named that way is booked as one whose answer was lost. A job status that is not a string settles the job as failed instead of failing the tool.
+- A video provider's answer holding an address or a job id no URL can carry - a lone surrogate, which JSON can escape, a host that cannot be decoded, or a `/`, `?` or `#` in an id - is refused as unusable instead of failing the tool with an unhandled error or sending the key to another path. A job named that way is booked as one whose answer was lost. A job status that is not a string settles the job as failed instead of failing the tool.
 
 ## [1.111.0] - 2026-12-06
 

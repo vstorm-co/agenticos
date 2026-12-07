@@ -298,10 +298,13 @@ def _storage_url(call: VideoCall, value: object) -> httpx.URL:
         raise _unusable(call)
     try:
         url = httpx.URL(value)
+        # Read here, not after: an IDNA host such as `xn--` parses and only fails
+        # once decoded.
+        usable = url.scheme == "https" and bool(url.host)
     # A lone surrogate, which JSON can carry, fails to encode rather than to parse.
     except httpx.InvalidURL, UnicodeError:
         raise _unusable(call) from None
-    if url.scheme != "https" or not url.host:
+    if not usable:
         raise _unusable(call)
     return url
 
