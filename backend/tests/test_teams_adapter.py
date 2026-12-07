@@ -673,6 +673,23 @@ class TestRatingAnAnswer:
         assert str(put.url).endswith("/activities/card-1")
         assert "Thanks" in connector.body(put)["text"]
 
+    @pytest.mark.parametrize("message_id", [".", "..", "card/section", "card?section"])
+    async def test_feedback_requires_a_single_activity_path_segment(
+        self, adapter: TeamsAdapter, connector: _Connector, message_id: str
+    ) -> None:
+        with pytest.raises(ChannelNotConfigured, match="activity identifier"):
+            await adapter.settle_feedback(TOKEN, self._press(message_id=message_id), True)
+        assert connector.posts() == []
+
+    async def test_feedback_keeps_the_opaque_activity_id(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        await adapter.settle_feedback(TOKEN, self._press(message_id="f:card|1"), True)
+
+        (put,) = connector.posts()
+        assert put.url.raw_path.endswith(b"/activities/f:card%7C1")
+        assert connector.body(put)["id"] == "f:card|1"
+
     async def test_a_thumbs_down_is_left_for_the_question(
         self, adapter: TeamsAdapter, connector: _Connector
     ) -> None:

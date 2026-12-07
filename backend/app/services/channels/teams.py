@@ -35,6 +35,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 import httpx2
@@ -415,8 +416,14 @@ class TeamsAdapter(ChannelAdapter):
         activity_id: str,
         activity: dict[str, Any],
     ) -> None:
+        # Treat the activity ID from the webhook as one path segment.
+        if not re.fullmatch(r"[^/\\?#%\x00-\x20\x7f]+", activity_id) or activity_id in {".", ".."}:
+            raise ChannelNotConfigured("The Teams activity identifier is not a valid path segment")
         ref, target = await self._target(platform_chat_id)
-        url = f"{ref.service_url.rstrip('/')}/v3/conversations/{target}/activities/{activity_id}"
+        activity_segment = quote(activity_id, safe=":")
+        url = (
+            f"{ref.service_url.rstrip('/')}/v3/conversations/{target}/activities/{activity_segment}"
+        )
         response = await self._client.put(
             url, json={**activity, "id": activity_id}, headers=await self._headers(credentials)
         )
