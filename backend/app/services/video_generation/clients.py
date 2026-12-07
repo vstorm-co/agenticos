@@ -27,12 +27,16 @@ import uuid
 from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass, field
 from decimal import Decimal
+from http.cookiejar import DefaultCookiePolicy
 from typing import Any, Literal, NoReturn
 
 import anyio
 import httpx
+import httpx2
 import logfire
 
+from app.core.pinned_http import PinnedAsyncClient
+from app.core.sanitize import UrlRefusedError
 from app.services.provider_error_code import error_code, safe_code
 from app.services.video_generation.exceptions import VideoFailure, VideoProviderError
 
@@ -345,7 +349,7 @@ def _unusable(call: VideoCall) -> VideoProviderError:
 
 
 async def _download(
-    client: httpx.AsyncClient,
+    client: httpx.AsyncClient | PinnedAsyncClient,
     call: VideoCall,
     url: httpx.URL,
     deadline: float,
@@ -376,7 +380,7 @@ async def _download(
             try:
                 async with client.stream(
                     "GET",
-                    url,
+                    str(url),
                     headers=sent,
                     timeout=max(min(POLL_REQUEST_SECONDS, ends - loop.time()), 1.0),
                 ) as response:
@@ -427,14 +431,27 @@ async def _download(
                             # still publishing the object - is no clip.
                             raise _unusable(call)
                         return bytes(data)
-            except _TRANSIENT_ERRORS:
+            except (
+                *_TRANSIENT_ERRORS,
+                httpx2.TimeoutException,
+                httpx2.ConnectError,
+                httpx2.ReadError,
+                httpx2.RemoteProtocolError,
+                httpx2.DecodingError,
+            ):
                 logger.warning(
                     "Video download from %s failed in transit; trying again", call.provider
                 )
             # httpx builds a redirect's address while it answers, so one that
             # cannot be decoded, such as `xn--`, or that grows past its length
             # limit once resolved, fails here rather than below.
-            except UnicodeError, httpx.InvalidURL:
+            except (
+                UnicodeError,
+                httpx.InvalidURL,
+                httpx2.InvalidURL,
+                httpx2.HTTPError,
+                UrlRefusedError,
+            ):
                 raise _unusable(call) from None
             remaining = ends - loop.time()
             if remaining <= 0:
@@ -1065,10 +1082,12 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
     outputs = task.get("outputs")
     if not isinstance(outputs, list) or not outputs:
         raise _unusable(call)
-    return Clip(
-        data=await _download(client, call, _storage_url(call, outputs[0]), deadline),
-        seconds=None,
-    )
+    url = _storage_url(call, outputs[0])
+    # Giky chooses the storage host. Validate and pin it and each redirect
+    # independently of the fixed, authenticated task endpoint.
+    async with PinnedAsyncClient(timeout=httpx2.Timeout(POLL_REQUEST_SECONDS)) as storage:
+        storage.cookies.jar.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+        return Clip(data=await _download(storage, call, url, deadline), seconds=None)
 
 
 CLIENTS: dict[str, Client] = {
