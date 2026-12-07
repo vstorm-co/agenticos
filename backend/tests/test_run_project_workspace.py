@@ -1410,3 +1410,71 @@ async def test_live_gateway_preflight_runs_before_any_command_or_mount_lease(
         assert not (tmp_path / "command-ran").exists()
         selector._project_mount.directory.assert_not_awaited()
     assert resolve.await_args.kwargs["ensure_default"] is False
+
+
+async def test_a_project_file_is_presented_where_it_is_kept_without_a_copy(
+    setup: SimpleNamespace,
+) -> None:
+    """#3686: the card names the stored project file; nothing is written."""
+    project_id = uuid4()
+    await setup.selector.select(project_id)
+    await setup.project.make_dir("Quotes")
+    await setup.project.write_bytes("Quotes/proposal.xlsx", b"PK\x03\x04binary")
+    before = await setup.project.list_dir("Quotes")
+
+    answer = json.loads(await setup.selector.present("Quotes/proposal.xlsx", project=True))
+
+    assert answer["presented_file"] == {
+        "origin": {
+            "kind": "project",
+            "project_id": str(project_id),
+            "workspace_id": None,
+            "task_id": None,
+        },
+        "path": "Quotes/proposal.xlsx",
+        "name": "proposal.xlsx",
+        "size": 10,
+    }
+    assert await setup.project.list_dir("Quotes") == before
+    assert await setup.project.read_bytes("Quotes/proposal.xlsx") == b"PK\x03\x04binary"
+
+
+async def test_an_agent_workspace_file_is_presented_by_its_workspace(
+    setup: SimpleNamespace,
+) -> None:
+    workspace_id = uuid4()
+    setup.selector.agent_workspace_id = workspace_id
+    await setup.original.write_bytes("report.pdf", b"%PDF-1.7")
+
+    answer = json.loads(await setup.selector.present("report.pdf"))
+
+    assert answer["presented_file"]["origin"] == {
+        "kind": "agent",
+        "workspace_id": str(workspace_id),
+        "project_id": None,
+        "task_id": None,
+    }
+    assert answer["presented_file"]["name"] == "report.pdf"
+    assert answer["presented_file"]["size"] == 8
+
+
+async def test_a_workspace_the_console_cannot_address_presents_nothing(
+    setup: SimpleNamespace,
+) -> None:
+    await setup.original.write_bytes("report.pdf", b"%PDF")
+    with pytest.raises(BadRequestError, match="cannot be shown"):
+        await setup.selector.present("report.pdf")
+
+
+async def test_presenting_needs_a_file_that_exists_and_is_not_a_folder(
+    setup: SimpleNamespace,
+) -> None:
+    from app.agents.capabilities.sandbox._present import presented
+
+    setup.selector.agent_workspace_id = uuid4()
+    await setup.original.make_dir("out")
+    with pytest.raises(BadRequestError, match="folder"):
+        await setup.selector.present("out")
+    assert "No file exists" in await presented(setup.selector, "missing.xlsx", project=False)
+    assert "Select a project" in await presented(setup.selector, "a.xlsx", project=True)
+    assert "cannot be shown as cards" in await presented(None, "a.xlsx", project=False)

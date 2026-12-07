@@ -208,7 +208,7 @@ capability or MCP server it refers to, never an identifier.
 | Model | Change the model profile |
 | Model settings | Set temperature, top-p, max tokens, timeout or parallel tool calls |
 | Step limit | Set `max_steps` |
-| Capabilities | Add or remove one, or change its settings - only where the settings are about quality alone, such as how much knowledge to retrieve or when to compact; settings that reach a URL, a domain, a connection, a provider or personal data never change, and Subagents are never added or reconfigured. A capability whose tools reach beyond the deployment - the web, a browser or a desktop, a messaging channel or a phone, a mounted service, a sandbox, a workflow or another agent - is never added. A safeguard - Guardrails - can only be added: never removed or reconfigured, however the suggestion names it |
+| Capabilities | Add or remove one, or change its settings - only where the settings are about quality alone, such as how much knowledge to retrieve or when to compact; settings that reach a URL, a domain, a connection, a provider or personal data never change, and Subagents are never added or reconfigured. A capability whose tools reach beyond the deployment - the web, a browser or a desktop, a messaging channel or a phone, a mounted service, a native account such as Gmail or Teams, a sandbox, a workflow or another agent - is never added. A safeguard - Guardrails - can only be added: never removed or reconfigured, however the suggestion names it |
 | Approval | Make a capability or one of its tools ask first |
 | Specialists | Rewrite the description of an inline [specialist](https://vstorm-co.github.io/agenticos/reference/capabilities/#delegation) |
 | Knowledge bases | Bind or unbind one |

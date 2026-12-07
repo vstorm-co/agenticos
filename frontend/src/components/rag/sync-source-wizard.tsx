@@ -22,6 +22,8 @@ import { ConnectorStep } from "@/components/rag/sync-source-connector-step";
 import { ScheduleStep } from "@/components/rag/sync-source-schedule-step";
 import type {
   ConnectorInfo,
+  SyncSourceCheck,
+  SyncSourceCheckResult,
   SyncSourceCreate,
   SyncSourceRead,
   SyncSourceUpdate,
@@ -58,6 +60,8 @@ interface SyncSourceWizardProps {
   /** The org-integrations request failed, so the "use existing" offer is missing, not absent. */
   orgIntegrationsFailed?: boolean;
   onSubmit: (data: SyncSourceCreate) => Promise<void> | void;
+  /** Tests the connection without saving; absent, the credential step offers no test. */
+  onCheck?: (data: SyncSourceCheck) => Promise<SyncSourceCheckResult>;
   /**
    * The source being edited, which turns the wizard into its edit form: filled
    * in from the row, the connector fixed, and saved through {@link onUpdate}.
@@ -93,7 +97,7 @@ const EMPTY_FORM: SyncSourceCreate = {
   config: {},
   secret_id: null,
   organizational_unit: null,
-  sync_mode: "full",
+  sync_mode: "new_only",
   schedule_minutes: null,
 };
 
@@ -107,6 +111,7 @@ export function SyncSourceWizard({
   connectorsFailed = false,
   orgIntegrationsFailed = false,
   onSubmit,
+  onCheck,
   editing = null,
   onUpdate,
   onClone,
@@ -239,7 +244,11 @@ export function SyncSourceWizard({
       // needs a kind will not sync without it, so the wizard asks here rather
       // than letting the source be created and fail in a worker.
       if (!selectedConnector) return false;
-      return selectedConnector.secret_kind === "none" || Boolean(form.secret_id);
+      return (
+        selectedConnector.secret_kind === "none" ||
+        Boolean(form.secret_id) ||
+        Boolean(form.config.connection_id)
+      );
     }
     // An edit that changes nothing has nothing to save.
     if (step === "schedule") return changes === null || Object.keys(changes).length > 0;
@@ -413,6 +422,7 @@ export function SyncSourceWizard({
                     setForm(update);
                   }}
                   error={configErrors.secret_id}
+                  onCheck={onCheck}
                 />
               )}
               {step === "schedule" && (

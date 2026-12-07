@@ -1,5 +1,5 @@
 ---
-source_sha: "416796ddf3b9"
+source_sha: "d511904b1c59"
 ---
 
 # Befehle { #commands }
@@ -548,6 +548,14 @@ uv run agenticos cmd channel-add-bot \
     --api-base-url https://mattermost.acme.internal \
     --webhook-secret <token-from-mattermost>
 
+# WhatsApp: --token ist das dauerhafte Zugriffs-Token, --webhook-secret das
+# App Secret von Meta. Das Verify Token wählen Sie selbst; tragen Sie es mit der
+# Callback-URL, die der Bot anzeigt, in die Meta-App ein.
+uv run agenticos cmd channel-add-bot \
+    --platform whatsapp --name "Support" --token <access-token> \
+    --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
+    --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -555,12 +563,23 @@ uv run agenticos cmd channel-list-bots --platform telegram
 # address are right. --chat-id is a Telegram chat id or a Mattermost channel id.
 uv run agenticos cmd channel-test-message --bot-id <uuid> --chat-id <chat> --text "ping"
 
+# Prüfen, ob Meta dem WhatsApp-Bot den Versand erlaubt, ohne etwas zu senden.
+uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
+
 # Webhook delivery, or delete the webhook to fall back to polling. Telegram is
 # the only platform with an API for this; for Slack and Mattermost the command
 # prints the URL to paste into their own settings.
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+Bei WhatsApp bedeutet ein erfolgreicher Versandtest, dass Meta die Anfrage
+angenommen hat. Prüfen Sie die Zustellung am Gerät des Empfängers. Meldet ein
+signierter Webhook `failed`, stehen die numerischen Fehlercodes im Log-Ereignis
+`whatsapp_status_failed`. `channel-whatsapp-health` prüft mit dem Bot-Token die
+Rufnummer, das WhatsApp-Business-Konto, das Unternehmensportfolio und die App.
+Dafür ist die Meta-Berechtigung `whatsapp_business_management` erforderlich.
+Ein positiver Status schließt Einschränkungen für einzelne Empfänger nicht aus.
 
 Einen Bot aus dem CLI zu registrieren ist der einzige Weg auf einem Deployment, auf
 das kein Browser zeigt, was ein Mattermost-Server hinter einem VPN üblicherweise ist.

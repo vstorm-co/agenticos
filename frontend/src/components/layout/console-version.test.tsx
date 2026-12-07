@@ -5,12 +5,35 @@ import { version } from "../../../package.json";
 import type { LatestReleaseResponse } from "@/lib/releases";
 import { ConsoleVersion } from "./console-version";
 
-const state = vi.hoisted(() => ({ data: undefined as LatestReleaseResponse | undefined }));
-vi.mock("@/hooks/use-release-update", () => ({ useReleaseUpdate: () => state }));
+const state = vi.hoisted(() => ({
+  data: undefined as LatestReleaseResponse | undefined,
+  user: { is_app_admin: true, role: "member" } as { is_app_admin: boolean; role: string } | null,
+}));
+const useReleaseUpdate = vi.hoisted(() => vi.fn(() => state));
+vi.mock("@/hooks/use-release-update", () => ({ useReleaseUpdate }));
+vi.mock("@/stores/auth-store", () => ({
+  useAuthStore: (select: (store: { user: typeof state.user }) => unknown) => select(state),
+}));
 beforeEach(() => {
   state.data = undefined;
+  state.user = { is_app_admin: true, role: "member" };
+  useReleaseUpdate.mockClear();
 });
 const next = `${version.split(".")[0]}.${Number(version.split(".")[1]) + 1}.0`;
+it.each([null, { is_app_admin: false, role: "member" }, { is_app_admin: false, role: "owner" }])(
+  "does not display or check for deployment updates without deployment administration (%j)",
+  (user) => {
+    state.user = user;
+    state.data = {
+      latest: { version: next, url: "https://github.com/vstorm-co/agenticos/releases" },
+    };
+    const { container, rerender } = render(<ConsoleVersion />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<ConsoleVersion collapsed />);
+    expect(container).toBeEmptyDOMElement();
+    expect(useReleaseUpdate).not.toHaveBeenCalled();
+  },
+);
 it("keeps the running version quiet without an update", () => {
   render(<ConsoleVersion />);
   expect(screen.getByLabelText(`Console version ${version}`)).toHaveTextContent(`v${version}`);

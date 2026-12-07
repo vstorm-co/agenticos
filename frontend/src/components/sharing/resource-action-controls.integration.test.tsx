@@ -7,6 +7,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import ContextPage from "@/app/[locale]/(dashboard)/context/page";
 import SkillPage from "@/app/[locale]/(dashboard)/skills/[id]/page";
 import VaultPage from "@/app/[locale]/(dashboard)/vault/page";
+import { TooltipProvider } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 
 const permissions = vi.hoisted(() => ({ create: false }));
@@ -28,7 +29,11 @@ vi.mock("@/components/chat/markdown-content", () => ({
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>
+  );
 }
 
 beforeEach(() => {

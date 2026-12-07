@@ -358,7 +358,16 @@ export interface ArtifactView {
 
 /** The input type a workflow's trigger declares for one field. */
 export type ActionFieldType =
-  "text" | "string_list" | "number" | "integer" | "boolean" | "date" | "choice";
+  | "text"
+  | "string_list"
+  | "number"
+  | "integer"
+  | "boolean"
+  | "date"
+  | "choice"
+  /** Files an App task supplies, named by the ids of its inputs (#3712). */
+  | "file"
+  | "files";
 
 /** One value an action's workflow asks for. */
 export interface ArtifactActionField {
@@ -397,6 +406,22 @@ export interface ArtifactActionRun {
   output_text: string | null;
   output_structured: Record<string, unknown> | null;
   error_message: string | null;
+  /** The App task the run was submitted for, if any. */
+  task_id?: string | null;
+  /** The files the run delivered to its task, by id: never where they are kept. */
+  files?: ArtifactActionFile[];
+  /** It succeeded and its files are still being saved to its task. */
+  delivering?: boolean;
+  /** Why its files could not be saved to its task. */
+  delivery_error?: string | null;
+}
+
+/** A delivered file as the page may name it. */
+export interface ArtifactActionFile {
+  id: string;
+  name: string;
+  content_type: string;
+  size: number;
 }
 
 /** What one field of a binding reads now: its column's current label and type. */

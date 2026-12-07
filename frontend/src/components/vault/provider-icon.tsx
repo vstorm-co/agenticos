@@ -5,6 +5,7 @@ import {
   Box,
   CircleUserRound,
   KeyRound,
+  Mail,
   Network,
   Plug,
   Route,
@@ -30,6 +31,7 @@ import { cn } from "@/lib/utils";
  */
 const SERVICE_MARKS: Readonly<Record<string, LucideIcon>> = {
   custom: KeyRound,
+  imap: Mail,
   sandboxd: Box,
   daytona: Box,
   e2b: Box,

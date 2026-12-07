@@ -99,6 +99,7 @@ it("offers destination pickers only for resource adapters implemented by the API
     "workflow",
     "knowledge_base",
     "local_service",
+    "connected_account",
     "agent_version",
     "table",
   ])

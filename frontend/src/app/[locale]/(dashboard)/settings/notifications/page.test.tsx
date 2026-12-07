@@ -125,7 +125,7 @@ describe("the notifications settings page", () => {
   it("offers exactly the togglable pairs the backend produces", async () => {
     render(<NotificationsSettingsPage />);
     const available = new Set<string>();
-    for (let page = 0; page < 5; page++) {
+    while (true) {
       for (const item of screen.getAllByRole("switch"))
         available.add(item.getAttribute("aria-label") ?? "");
       const next = screen.getByRole("button", { name: "Next page" });
@@ -133,13 +133,7 @@ describe("the notifications settings page", () => {
       await userEvent.click(next);
     }
 
-    // run_completed, run_failed, artifact_version_published, resource_shared,
-    // budget_warning, mcp_server_down, mcp_server_recovered, ingestion_completed,
-    // ingestion_failed, announcement, suggestion, finding and capability_requested
-    // and the four workflow/page events offer both channels (17*2 = 34); budget_exceeded, approval_requested,
-    // usage_report and agent_usage_report offer only in-app (4*1 = 4). 34 + 4 =
-    // 38; and all twenty-one offer push (#2097), 38 + 21 = 59; plus the three
-    // 76 email/in-app switches plus the 28 selected chat-channel switches.
+    // 84 in-app/email/push pairs and one selected chat channel for each of 32 events.
     expect(available.has("Run completed - In-app")).toBe(true);
     expect(available.has("Run completed - Email")).toBe(true);
     expect(available.has("Per-agent usage report - In-app")).toBe(true);
@@ -175,9 +169,13 @@ describe("the notifications settings page", () => {
     ]) {
       expect(available.has(`${event} - Push`)).toBe(true);
     }
-    // Mentions (#3746) adds one event with all four switches: 104 + 4.
+    for (const event of ["Binding requests", "Binding decisions"]) {
+      for (const channel of ["In-app", "Email", "Push"]) {
+        expect(available.has(`${event} - ${channel}`)).toBe(true);
+      }
+    }
     expect(available.has("Mentions - In-app")).toBe(true);
-    expect(available.size).toBe(108);
+    expect(available.size).toBe(116);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {

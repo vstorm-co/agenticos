@@ -17,12 +17,15 @@ export function useSecurityActivity() {
   });
 }
 
-/** What happened to the accounts of the active organization's members; Owners only. */
-export function useMemberAccountActivity(organizationId: string) {
+/** Read redacted activity in the requested organization, optionally for one member. */
+export function useMemberAccountActivity(organizationId: string, memberId?: string) {
+  const path = memberId
+    ? `/audit/member-accounts/${encodeURIComponent(memberId)}`
+    : "/audit/member-accounts";
   return useQuery({
-    queryKey: qk.accountActivity.members(organizationId),
+    queryKey: qk.accountActivity.members(organizationId, memberId),
     queryFn: () =>
-      apiClient.get<AccountActivityList>(`/audit/member-accounts?limit=${RECENT}`, {
+      apiClient.get<AccountActivityList>(`${path}?limit=${RECENT}`, {
         headers: { "X-Organization-Id": organizationId },
       }),
   });
