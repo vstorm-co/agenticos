@@ -17,9 +17,13 @@ import {
   ConfirmDialog,
   Input,
   Label,
-  NativeSelect,
   PAGE_SIZE,
   Pager,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Spinner,
 } from "@/components/ui";
 import { useAppTask, useAppTaskActions, useProjectTasks } from "@/hooks/use-app-tasks";
@@ -29,7 +33,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { APP_TASK_STATUSES, type AppTaskStatus, type AppTaskSummary } from "@/types/app-task";
 import type { Project } from "@/types/projects";
 
-const ANY = "";
+const ANY = "any";
 
 interface Workflow {
   id: string;
@@ -85,68 +89,74 @@ export function ProjectWorkflowRuns({ project }: { project: Project }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1">
-          <Label htmlFor="runs-status">{t("status")}</Label>
-          <NativeSelect
-            id="runs-status"
-            className="w-48"
-            value={status ?? ANY}
-            onChange={(event) =>
-              refilter(() =>
-                setStatus(APP_TASK_STATUSES.find((entry) => entry === event.target.value) ?? null),
-              )
-            }
-          >
-            <option value={ANY}>{t("anyStatus")}</option>
-            {APP_TASK_STATUSES.map((entry) => (
-              <option key={entry} value={entry}>
-                {tTasks(`status.${entry}`)}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="runs-workflow">{t("workflow")}</Label>
-          <NativeSelect
-            id="runs-workflow"
-            className="w-56"
-            value={workflow?.id ?? ANY}
-            onChange={(event) =>
-              refilter(() =>
-                setWorkflow(workflows.find((entry) => entry.id === event.target.value) ?? null),
-              )
-            }
-          >
-            <option value={ANY}>{t("anyWorkflow")}</option>
-            {workflows.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="runs-since">{t("since")}</Label>
-          <Input
-            id="runs-since"
-            type="date"
-            className="w-40"
-            value={since ?? ""}
-            max={until ?? undefined}
-            onChange={(event) => refilter(() => setSince(event.target.value || null))}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="runs-until">{t("until")}</Label>
-          <Input
-            id="runs-until"
-            type="date"
-            className="w-40"
-            value={until ?? ""}
-            min={since ?? undefined}
-            onChange={(event) => refilter(() => setUntil(event.target.value || null))}
-          />
+      <div className="@container flex flex-wrap items-end gap-3">
+        <div className="grid w-full max-w-[44rem] grid-cols-1 gap-3 @min-[21rem]:grid-cols-2 @min-[42rem]:grid-cols-4">
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="runs-status">{t("status")}</Label>
+            <Select
+              value={status ?? ANY}
+              onValueChange={(value) =>
+                refilter(() =>
+                  setStatus(APP_TASK_STATUSES.find((entry) => entry === value) ?? null),
+                )
+              }
+            >
+              <SelectTrigger id="runs-status" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ANY}>{t("anyStatus")}</SelectItem>
+                {APP_TASK_STATUSES.map((entry) => (
+                  <SelectItem key={entry} value={entry}>
+                    {tTasks(`status.${entry}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="runs-workflow">{t("workflow")}</Label>
+            <Select
+              value={workflow?.id ?? ANY}
+              onValueChange={(value) =>
+                refilter(() => setWorkflow(workflows.find((entry) => entry.id === value) ?? null))
+              }
+            >
+              <SelectTrigger id="runs-workflow" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ANY}>{t("anyWorkflow")}</SelectItem>
+                {workflows.map((entry) => (
+                  <SelectItem key={entry.id} value={entry.id}>
+                    {entry.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="runs-since">{t("since")}</Label>
+            <Input
+              id="runs-since"
+              type="date"
+              className="w-full min-w-0"
+              value={since ?? ""}
+              max={until ?? undefined}
+              onChange={(event) => refilter(() => setSince(event.target.value || null))}
+            />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="runs-until">{t("until")}</Label>
+            <Input
+              id="runs-until"
+              type="date"
+              className="w-full min-w-0"
+              value={until ?? ""}
+              min={since ?? undefined}
+              onChange={(event) => refilter(() => setUntil(event.target.value || null))}
+            />
+          </div>
         </div>
         {filtered && (
           <Button

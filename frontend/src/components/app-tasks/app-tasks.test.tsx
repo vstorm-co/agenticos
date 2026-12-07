@@ -339,8 +339,10 @@ describe("a Project's Workflow runs", () => {
     const get = serve({ "/projects/p1/tasks": { items: [summary], total: 1 } });
     wrapped(<ProjectWorkflowRuns project={project} />);
     await screen.findByRole("button", { name: /Q3/ });
-    await userEvent.selectOptions(screen.getByLabelText("Status"), "failed");
-    await userEvent.selectOptions(screen.getByLabelText("Workflow"), "w1");
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
+    await userEvent.click(screen.getByRole("option", { name: "Failed" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Workflow" }));
+    await userEvent.click(screen.getByRole("option", { name: "Review contract" }));
     await userEvent.type(screen.getByLabelText("To"), "2026-12-01");
     await waitFor(() => {
       const last = String(get.mock.calls.at(-1)?.[0]);
@@ -401,7 +403,8 @@ describe("a Project's Workflow runs", () => {
     serve({ "/projects/p1/tasks": { items: [], total: 0 } });
     wrapped(<ProjectWorkflowRuns project={project} />);
     expect(await screen.findByText("No workflow runs yet")).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText("Status"), "running");
+    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
+    await userEvent.click(screen.getByRole("option", { name: "Running" }));
     expect(await screen.findByText("No runs match")).toBeInTheDocument();
   });
 });
