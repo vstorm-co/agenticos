@@ -50,7 +50,9 @@ async def test_a_full_trace_retains_its_outcome_without_replaying_a_saved_answer
         await client.close()
 
 
-async def test_stop_reaches_only_the_writer_for_that_turn(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_stop_reaches_only_the_writer_after_the_original_live_ttl(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     client = RedisClient()
     await client.connect()
     conversation_id = str(uuid4())
@@ -70,9 +72,16 @@ async def test_stop_reaches_only_the_writer_for_that_turn(monkeypatch: pytest.Mo
         if not await client.ping():
             pytest.skip("No Redis reachable")
         monkeypatch.setattr(live_turn, "_redis", client)
+        monkeypatch.setattr(live_turn, "ALIVE_TTL_SECONDS", 1)
+        monkeypatch.setattr(live_turn, "ALIVE_EVERY_SECONDS", 0.25)
+        monkeypatch.setattr(live_turn, "STOP_POLL_SECONDS", 0.05)
         async with asyncio.TaskGroup() as tasks, asyncio.timeout(3):
             writer = tasks.create_task(write())
             target = await started
+            # A browser opened later must still discover and own this quiet turn.
+            await asyncio.sleep(1.25)
+            assert await live_turn.live_token(conversation_id) == target.token
+            assert await live_turn.may_stop(conversation_id, target.token, owner)
             newer = await live_turn.begin(conversation_id, owner=owner)
             assert newer is not None
             try:

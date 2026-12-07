@@ -28,7 +28,7 @@ A turn's trace expires shortly after it ends, and an hour after its last frame
 whatever happened; the transcript is the record, this is a view.
 
 For a WebSocket turn, the live marker also identifies its owner and organization.
-An authorized Stop places a record on that exact turn's short-lived control stream.
+An authorized Stop sets a short-lived marker for that exact turn.
 The original writer's heartbeat reads the request and cancels its own task.
 
 A writer that dies mid-turn - the process killed, the instance gone - never ends
@@ -108,6 +108,9 @@ ALIVE_TTL_SECONDS = 45
 
 ALIVE_EVERY_SECONDS = 15
 """How often a writer says so - well inside the TTL, so a missed beat is not a death."""
+
+STOP_POLL_SECONDS = 1.0
+"""How often a controllable writer looks for a stop without blocking a Redis connection."""
 
 QUIET_SECONDS = 5.0
 """How long a follower hears nothing before it asks whether the writer is still there."""
@@ -190,26 +193,30 @@ async def begin(conversation_id: str, *, owner: TurnOwner | None = None) -> Turn
 async def _keep_alive(turn: Turn, marker: str, writer: asyncio.Task[object] | None) -> None:
     """Renew the trace and accept a remote stop while its writer is running."""
     assert _redis is not None
+    loop = asyncio.get_running_loop()
+    renew_at = loop.time() + ALIVE_EVERY_SECONDS
+    interval = ALIVE_EVERY_SECONDS if writer is None else STOP_POLL_SECONDS
     while True:
-        try:
-            if writer is None:
-                await asyncio.sleep(ALIVE_EVERY_SECONDS)
+        await asyncio.sleep(interval)
+        if writer is not None:
+            try:
+                async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+                    stop = await _redis.raw.get(turn.key("stop"))
+            except Exception as error:
+                redis_view.failed(logger, "live_turn_stop_read_failed", error)
             else:
-                async with asyncio.timeout(ALIVE_EVERY_SECONDS + redis_view.TIMEOUT_SECONDS):
-                    # Read from the start so a lost reply does not lose the request.
-                    stop = await _redis.raw.xread(
-                        {turn.key("stop"): "0-0"}, count=1, block=ALIVE_EVERY_SECONDS * 1000
-                    )
                 if stop:
                     if not writer.cancelling():
                         writer.cancel()
                     return
+            if loop.time() < renew_at:
+                continue
+        renew_at = loop.time() + ALIVE_EVERY_SECONDS
+        try:
             async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
                 await _redis.raw.set(turn.key("alive"), marker, ex=ALIVE_TTL_SECONDS)
         except Exception as error:
             redis_view.failed(logger, "live_turn_alive_failed", error)
-            if writer is not None:
-                await asyncio.sleep(QUIET_SECONDS)
 
 
 async def may_stop(conversation_id: str, token: str, owner: TurnOwner) -> bool:
@@ -226,17 +233,15 @@ async def may_stop(conversation_id: str, token: str, owner: TurnOwner) -> bool:
 
 
 async def request_stop(conversation_id: str, token: str, owner: TurnOwner) -> bool:
-    """Queue a stop for the original writer after checking this turn's owner."""
+    """Request a stop from the original writer after checking this turn's owner."""
     if not await may_stop(conversation_id, token, owner):
         return False
     assert _redis is not None
     stop = Turn(conversation_id, token).key("stop")
     try:
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
-            pipe = _redis.raw.pipeline()
-            pipe.xadd(stop, {"requested": "1"}, maxlen=1, approximate=False)
-            pipe.expire(stop, ALIVE_TTL_SECONDS)
-            await pipe.execute()
+            # The writer can retry a failed read without consuming the request.
+            await _redis.raw.set(stop, "1", ex=ALIVE_TTL_SECONDS)
     except Exception as error:
         redis_view.failed(logger, "live_turn_stop_failed", error)
         return False

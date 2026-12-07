@@ -105,7 +105,6 @@ class _Store:
         self.on_execute: Callable[[], Any] | None = None
         self.fail = False
         self.renewed = 0
-        self.list_changed: dict[str, asyncio.Event] = {}
 
     async def incr(self, key: str) -> int:
         if self.fail:
@@ -151,24 +150,6 @@ class _Store:
     async def rpush(self, key: str, value: str) -> None:
         self.lists.setdefault(key, []).append(value)
 
-    async def xadd(self, key: str, fields: dict[str, str], **_options: object) -> None:
-        self.lists[key] = [fields["requested"]]
-        if key in self.list_changed:
-            self.list_changed[key].set()
-
-    async def xread(self, streams: dict[str, str], *, count: int, block: int) -> list[str]:
-        (key,) = streams
-        assert streams[key] == "0-0" and count == 1
-        changed = self.list_changed.setdefault(key, asyncio.Event())
-        try:
-            async with asyncio.timeout(block / 1000):
-                while not self.lists.get(key):
-                    changed.clear()
-                    await changed.wait()
-        except TimeoutError:
-            return []
-        return self.lists[key]
-
     async def ltrim(self, key: str, start: int, _end: int) -> None:
         self.lists[key] = self.lists[key][start:]
 
@@ -192,8 +173,9 @@ class _Store:
 
 
 @pytest.fixture
-def store() -> Iterator[_Store]:
+def store(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Store]:
     store = _Store()
+    monkeypatch.setattr(live_turn, "STOP_POLL_SECONDS", 0.005)
     client = MagicMock(spec=RedisClient)
     client.raw = store
     client.list_range = store.list_range
@@ -217,8 +199,9 @@ async def _followed(conversation: str = CONVERSATION) -> list[tuple[str, Any]]:
 
 
 class TestKeepingATurn:
+    @pytest.mark.parametrize("stop_read_fails", [False, True])
     async def test_an_owned_trace_renews_its_marker_while_waiting_for_stop(
-        self, store: _Store, monkeypatch: pytest.MonkeyPatch
+        self, store: _Store, monkeypatch: pytest.MonkeyPatch, stop_read_fails: bool
     ) -> None:
         monkeypatch.setattr(live_turn, "ALIVE_EVERY_SECONDS", 0.005)
         owner = live_turn.TurnOwner(uuid4(), uuid4())
@@ -232,6 +215,15 @@ class TestKeepingATurn:
             renewed.set()
 
         monkeypatch.setattr(store, "set", observe_renewal)
+        if stop_read_fails:
+            read = store.get
+
+            async def fail_stop_read(key: str) -> str | None:
+                if key == turn.key("stop"):
+                    raise ConnectionError("Redis stop read failed")
+                return await read(key)
+
+            monkeypatch.setattr(store, "get", fail_stop_read)
         try:
             async with asyncio.timeout(1):
                 await renewed.wait()
@@ -778,17 +770,16 @@ class TestFollowingFromAnotherSocket:
             await read_more.wait()
 
         if lost_redis_reply:
-            read_stop = store.xread
+            read_stop = store.get
 
-            async def read_then_disconnect(
-                streams: dict[str, str], *, count: int, block: int
-            ) -> list[str]:
-                assert await read_stop(streams, count=count, block=block)
-                monkeypatch.setattr(store, "xread", read_stop)
-                raise ConnectionError("Redis connection closed after reading the stop request")
+            async def read_then_disconnect(key: str) -> str | None:
+                value = await read_stop(key)
+                if key.endswith(":stop") and value is not None:
+                    monkeypatch.setattr(store, "get", read_stop)
+                    raise ConnectionError("Redis connection closed after reading the stop request")
+                return value
 
-            monkeypatch.setattr(live_turn, "QUIET_SECONDS", 0.01)
-            monkeypatch.setattr(store, "xread", read_then_disconnect)
+            monkeypatch.setattr(store, "get", read_then_disconnect)
 
         store.on_listen = follow_live
         async with asyncio.timeout(3):
@@ -901,7 +892,7 @@ class TestFollowingFromAnotherSocket:
             else:
                 store.fail = True
                 assert not await live_turn.request_stop(CONVERSATION, turn.token, owner)
-            assert not store.lists.get(turn.key("stop"))
+            assert await store.get(turn.key("stop")) is None
         finally:
             store.fail = False
             await live_turn.end(turn)
@@ -928,7 +919,7 @@ class TestFollowingFromAnotherSocket:
             assert _sent_events(reader) == [
                 ("turn_stop_failed", {"conversation_id": CONVERSATION, "turn_id": token})
             ]
-            assert not store.lists.get(turn.key("stop"))
+            assert await store.get(turn.key("stop")) is None
             assert turn.beat is not None and not turn.beat.done()
         finally:
             await live_turn.end(turn)
