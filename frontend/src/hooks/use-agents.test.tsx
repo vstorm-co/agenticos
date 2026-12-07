@@ -787,6 +787,18 @@ describe("useAgents mutations", () => {
     expect(toast.success).toHaveBeenCalledWith("Agent archived. Its history and runs are kept.");
   });
 
+  it("refreshes housekeeping after an archive, which no longer lists the agent", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "a1" });
+    const { client, wrapper: Shared } = shared();
+    client.setQueryData(qk.housekeeping.summary("org1"), { items: [] });
+    const { result } = renderHook(() => useAgents(), { wrapper: Shared });
+
+    await result.current.archive.mutateAsync("a1");
+
+    expect(client.getQueryState(qk.housekeeping.summary("org1"))?.isInvalidated).toBe(true);
+  });
+
   it("reports a failed archive", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
     vi.mocked(apiClient.post).mockRejectedValue(new Error("busy"));

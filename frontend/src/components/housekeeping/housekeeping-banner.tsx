@@ -9,11 +9,13 @@ import { Button } from "@/components/ui";
 import { useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { useTenantId } from "@/hooks/use-organizations";
 import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
+import { HousekeepingHint, useHousekeepingHint } from "./housekeeping-hint";
 
 /**
  * Dismissals live in this browser, keyed by organization and list, and hold when
  * the newest suggestion on the list was first raised: only a new suggestion moves
- * it, which brings the banner back. Storage that throws
+ * it, which brings the banner back. The one-time hint is the member's own and is
+ * kept on the server, see `HousekeepingHint`. Storage that throws
  * (blocked site data, a private window) reads as nothing stored, and a dismissal
  * there lasts until the page is left.
  */
@@ -64,9 +66,8 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
   const orgId = useTenantId();
   const { data: summary } = useHousekeepingSummary();
   const dismissKey = `housekeeping.banner.${orgId}.${list}`;
-  const hintKey = `housekeeping.hint.${list}`;
   const dismissed = useStored(dismissKey);
-  const hintSeen = useStored(hintKey) !== null;
+  const hint = useHousekeepingHint();
   const [closed, setClosed] = useState<string | null>(null);
 
   const items = (summary?.items ?? []).filter((item) => resourceTypes.includes(item.resource_type));
@@ -106,19 +107,7 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
           })}
           {amount !== null && <> · {t("amount", { amount })}</>}
         </p>
-        {!hintSeen && (
-          <p className="text-muted-foreground text-xs">
-            {t("hint")}{" "}
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto p-0 text-xs"
-              onClick={() => write(hintKey, "seen")}
-            >
-              {t("hintDismiss")}
-            </Button>
-          </p>
-        )}
+        <HousekeepingHint />
       </div>
       <Button variant="outline" size="sm" onClick={onReview}>
         {t("review")}
@@ -131,7 +120,7 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
         onClick={() => {
           setClosed(newest);
           write(dismissKey, newest);
-          write(hintKey, "seen");
+          if (hint.visible) hint.dismiss();
         }}
       >
         <X className="h-4 w-4" />

@@ -293,10 +293,12 @@ export function useAgents({
         qk.evalSuites.all(),
         qk.exposures.all(),
         qk.embeds.all(),
+        qk.housekeeping.everywhere(),
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
 
   const archive = useMutation({
+    mutationKey: qk.agents.archive(),
     mutationFn: (id: string) => apiClient.post<Agent>(`/agents/${id}/archive`, {}),
     onSuccess: async () => {
       await Promise.all([invalidate(), refreshDependants()]);

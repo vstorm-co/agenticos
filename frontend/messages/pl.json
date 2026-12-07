@@ -5386,7 +5386,8 @@
           "title": "Brak opublikowanych agentów",
           "description": "W tej organizacji nic jeszcze nie opublikowano."
         },
-        "description": "Którzy agenci są używani, a o których zapomniano."
+        "description": "Którzy agenci są używani, a o których zapomniano.",
+        "archiveIdle": "Archiwizuj {name}"
       },
       "approvals": {
         "title": "Czeka na decyzję",
@@ -6172,6 +6173,21 @@
       "background-tasks": {
         "title": "Tematy w tle",
         "description": "Twoje delegowane zadania i ich wyniki"
+      },
+      "housekeeping": {
+        "title": "Porządki",
+        "description": "Co możesz zarchiwizować albo uruchamiać rzadziej, bo nikt tego nie używa, ile to zaoszczędzi i trzy rzeczy do przejrzenia w pierwszej kolejności.",
+        "empty": "Nie ma nic do przejrzenia.",
+        "toReview": "{count, plural, one {# rzecz do przejrzenia} few {# rzeczy do przejrzenia} many {# rzeczy do przejrzenia} other {# rzeczy do przejrzenia}}",
+        "amount": "około {amount} miesięcznie",
+        "types": {
+          "agent": "Agenci {count}",
+          "workflow": "Workflowy {count}",
+          "routine": "Rutyny {count}",
+          "watch": "Obserwacje {count}"
+        },
+        "open": "Otwórz",
+        "unnamed": "Rutyna bez nazwy"
       }
     },
     "edit": {

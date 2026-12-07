@@ -3243,7 +3243,8 @@
         },
         "idle": "Publicados, mas sem uso neste período:",
         "title": "Agentes: adotados e esquecidos",
-        "description": "Quais agentes são adotados e quais são esquecidos."
+        "description": "Quais agentes são adotados e quais são esquecidos.",
+        "archiveIdle": "Arquivar {name}"
       },
       "approvals": {
         "empty": {
@@ -4030,6 +4031,21 @@
         "empty": "Ainda não há fontes de eventos",
         "active": "Ativas",
         "paused": "Pausadas"
+      },
+      "housekeeping": {
+        "title": "Arrumação",
+        "description": "O que você poderia arquivar ou executar com menos frequência porque ninguém usa, quanto isso economizaria e os três itens para ver primeiro.",
+        "empty": "Nada para revisar.",
+        "toReview": "{count, plural, one {# item para revisar} other {# itens para revisar}}",
+        "amount": "cerca de {amount} por mês",
+        "types": {
+          "agent": "Agents {count}",
+          "workflow": "Workflows {count}",
+          "routine": "Rotinas {count}",
+          "watch": "Monitoramentos {count}"
+        },
+        "open": "Abrir",
+        "unnamed": "Rotina sem nome"
       }
     },
     "edit": {

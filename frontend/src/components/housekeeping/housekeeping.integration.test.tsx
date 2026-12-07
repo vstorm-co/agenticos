@@ -27,6 +27,17 @@ vi.mock("@/stores", () => ({
   useAuthStore: (select: (state: { user: { id: string } }) => unknown) =>
     select({ user: { id: "me" } }),
 }));
+const hint = vi.hoisted(() => ({
+  preferences: { housekeeping_hint_seen: false } as
+    { housekeeping_hint_seen?: boolean } | undefined,
+  save: vi.fn(),
+}));
+vi.mock("@/hooks/use-console-experience", () => ({
+  useConsoleExperience: () => ({
+    data: hint.preferences ? { presentation: { preferences: hint.preferences } } : undefined,
+    save: { mutate: hint.save },
+  }),
+}));
 vi.mock("@/hooks/use-members", () => ({
   useMembers: (orgId: string) => ({
     members: orgId ? [{ user_id: "ana", full_name: "Ana Nowak" }] : [],
@@ -45,6 +56,7 @@ function finding(overrides: Partial<HousekeepingFinding> = {}): HousekeepingFind
     id: "f1",
     resource_type: "routine",
     resource_id: "r1",
+    resource_name: "Daily digest",
     rule: "routine_cadence",
     reason_key: "fires_more_than_read",
     params: { fires: 30, read_every_days: 7 },
@@ -81,6 +93,7 @@ const routes: Record<string, unknown> = {};
 beforeEach(() => {
   vi.clearAllMocks();
   tenant.id = "org-1";
+  hint.preferences = { housekeeping_hint_seen: false };
   for (const key of Object.keys(routes)) delete routes[key];
   vi.mocked(apiClient.get).mockImplementation(async (path: string, options?: unknown) => {
     const type = (options as { params?: { resource_type?: string } } | undefined)?.params
@@ -501,12 +514,11 @@ describe("the review banner", () => {
     expect(screen.queryByText(/a month/)).toBeNull();
   });
 
-  it("stays dismissed until a new suggestion, and shows its hint once", async () => {
+  it("stays dismissed until a new suggestion", async () => {
+    hint.preferences = { housekeeping_hint_seen: true };
     routes[SUMMARY] = summary();
     banner();
-    await userEvent.click(await screen.findByRole("button", { name: "Got it" }));
-    expect(screen.queryByText(/nightly look/)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
     expect(screen.queryByText(/to review/)).toBeNull();
     expect(window.localStorage.getItem("housekeeping.banner.org-1.routines")).toBe(
       "2026-11-30T00:00:00Z",
@@ -521,6 +533,33 @@ describe("the review banner", () => {
 
     routes[SUMMARY] = summary("2026-12-03T00:00:00Z", true, "2026-12-03T00:00:00Z");
     banner();
+    expect(await screen.findByText(/3 routines to review/)).toBeVisible();
+    expect(screen.queryByText(/nightly look/)).toBeNull();
+    expect(hint.save).not.toHaveBeenCalled();
+  });
+
+  it("explains itself until the member says Got it, for good on the server", async () => {
+    routes[SUMMARY] = summary();
+    banner();
+
+    expect(await screen.findByText(/nightly look/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(hint.save).toHaveBeenCalledWith({ console: { housekeeping_hint_seen: true } });
+  });
+
+  it("takes the hint away with the banner it came on", async () => {
+    routes[SUMMARY] = summary();
+    banner();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    expect(hint.save).toHaveBeenCalledWith({ console: { housekeeping_hint_seen: true } });
+  });
+
+  it("holds the hint back until the member's preferences are read", async () => {
+    hint.preferences = undefined;
+    routes[SUMMARY] = summary();
+    banner();
+
     expect(await screen.findByText(/3 routines to review/)).toBeVisible();
     expect(screen.queryByText(/nightly look/)).toBeNull();
   });

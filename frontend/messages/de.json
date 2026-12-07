@@ -3229,7 +3229,8 @@
         },
         "idle": "Veröffentlicht, aber in diesem Zeitraum ungenutzt:",
         "title": "Agents: genutzt und vergessen",
-        "description": "Welche Agents genutzt werden und welche vergessen sind."
+        "description": "Welche Agents genutzt werden und welche vergessen sind.",
+        "archiveIdle": "{name} archivieren"
       },
       "approvals": {
         "empty": {
@@ -4016,6 +4017,21 @@
       "background-tasks": {
         "title": "Hintergrundthemen",
         "description": "Deine delegierten Aufgaben und Ergebnisse"
+      },
+      "housekeeping": {
+        "title": "Aufräumen",
+        "description": "Was Sie archivieren oder seltener ausführen könnten, weil es niemand nutzt, was das spart, und die drei Punkte, die Sie zuerst ansehen sollten.",
+        "empty": "Nichts zu prüfen.",
+        "toReview": "{count, plural, one {# Eintrag zu prüfen} other {# Einträge zu prüfen}}",
+        "amount": "etwa {amount} pro Monat",
+        "types": {
+          "agent": "Agents {count}",
+          "workflow": "Workflows {count}",
+          "routine": "Routinen {count}",
+          "watch": "Beobachtungen {count}"
+        },
+        "open": "Öffnen",
+        "unnamed": "Unbenannte Routine"
       }
     },
     "edit": {

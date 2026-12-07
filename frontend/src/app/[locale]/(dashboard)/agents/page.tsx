@@ -6,6 +6,7 @@ import { ProjectFilter } from "@/components/projects/project-filter";
 import { CatalogLoading } from "@/components/states/catalog-loading";
 
 import { useMemo, useState } from "react";
+import { useMutationState } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { Bot, Library, Plus } from "lucide-react";
@@ -20,7 +21,7 @@ import {
 } from "@/components/agents/agent-limit-notice";
 import { AgentTemplateDialog } from "@/components/agents/agent-template-dialog";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
-import { ArchiveImpactLine } from "@/components/agents/archive-impact";
+import { ArchiveAgentDialog } from "@/components/agents/archive-agent-dialog";
 import { LabelFilter } from "@/components/agents/label-filter";
 import { ListFilters } from "@/components/ui/list-filters";
 import { ErrorState } from "@/components/states";
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui";
 import { useAgentAttention, useAgentCeiling, useAgents, usePermissions } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
+import { qk } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { resolvePreset } from "@/lib/dashboard/period";
 import { Perm } from "@/types/permissions";
@@ -120,7 +122,6 @@ export default function AgentsPage() {
     error,
     refetch,
     clone,
-    archive,
     unarchive,
     remove,
   } = useAgents({
@@ -173,10 +174,15 @@ export default function AgentsPage() {
       );
   }, [agents, filter, query]);
 
+  // The archive runs in its confirmation dialog, so the card reads it from the mutation cache.
+  const archiving = useMutationState({
+    filters: { mutationKey: qk.agents.archive(), status: "pending" },
+    select: (mutation) => mutation.state.variables,
+  });
   const busyId =
-    clone.isPending || archive.isPending || unarchive.isPending || remove.isPending
-      ? (clone.variables ?? archive.variables ?? unarchive.variables ?? remove.variables)
-      : undefined;
+    clone.isPending || unarchive.isPending || remove.isPending
+      ? (clone.variables ?? unarchive.variables ?? remove.variables)
+      : archiving.find((id): id is string => typeof id === "string");
 
   const inlineFilters = (
     <>
@@ -403,20 +409,7 @@ export default function AgentsPage() {
       {importOpen && <ImportAgentDialog open onOpenChange={setImportOpen} />}
 
       {pendingArchive && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setPendingArchive(null)}
-          title={tc("archiveNamedConfirm", { name: pendingArchive.name })}
-          description={t("stopsAnsweringEverywhereAvailable2")}
-          confirmLabel={t("archive2")}
-          loading={archive.isPending}
-          onConfirm={async () => {
-            await archive.mutateAsync(pendingArchive.id);
-            setPendingArchive(null);
-          }}
-        >
-          <ArchiveImpactLine agentId={pendingArchive.id} />
-        </ConfirmDialog>
+        <ArchiveAgentDialog agent={pendingArchive} onClose={() => setPendingArchive(null)} />
       )}
 
       {pendingDelete && (

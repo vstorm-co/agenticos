@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,6 +23,16 @@ const useAgentsMock = vi.fn();
 vi.mock("@/hooks", () => ({
   useUsageStats: (...args: unknown[]) => useUsageStatsMock(...args),
   useAgents: (...args: unknown[]) => useAgentsMock(...args),
+}));
+
+vi.mock("@/components/agents/archive-agent-dialog", () => ({
+  ArchiveAgentDialog: ({ agent, onClose }: { agent: { name: string }; onClose: () => void }) => (
+    <div role="dialog" aria-label={`archive ${agent.name}`}>
+      <button type="button" onClick={onClose}>
+        close
+      </button>
+    </div>
+  ),
 }));
 
 const PERIOD: Period = { preset: "30d", from: "2026-07-19", to: "2026-08-18" };
@@ -112,6 +123,35 @@ describe("the agent adoption widget", () => {
       expect(screen.getByText(name, { exact: true })).toBeInTheDocument();
     }
     expect(screen.getByText(/Published but idle this period:/)).toBeInTheDocument();
+  });
+
+  it("offers Archive on an idle agent only to somebody who may edit it", async () => {
+    useUsageStatsMock.mockReturnValue({
+      usage: { total_runs: 3, by_agent: [{ agent_id: "a-1", name: "jarvis", runs: 3 }] },
+      isLoading: false,
+      error: null,
+    });
+    useAgentsMock.mockReturnValue({
+      agents: [
+        { id: "a-1", slug: "jarvis", name: "jarvis", status: "published", can_edit: true },
+        { id: "a-2", slug: "mine", name: "Mine", status: "published", can_edit: true },
+        { id: "a-3", slug: "theirs", name: "Theirs", status: "published", can_edit: false },
+      ],
+    });
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <TooltipProvider>
+          <AgentsAdoptionWidget title="Agents" hint="" period={PERIOD} />
+        </TooltipProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.queryByRole("button", { name: "Archive Theirs" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Archive jarvis" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Archive Mine" }));
+    expect(screen.getByRole("dialog", { name: "archive Mine" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("draws each agent's face at the size the run table draws it", () => {

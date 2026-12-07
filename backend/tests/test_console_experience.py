@@ -18,6 +18,7 @@ from app.schemas.console_experience import (
     ConsoleExperienceUpdate,
     resolve_chat_home,
 )
+from app.schemas.console_presentation import ConsolePreferences, MemberConsolePreferences
 from app.schemas.organization import OrganizationUpdate
 from app.services.console_experience import ConsoleExperienceService
 from app.services.organization import OrganizationService
@@ -363,13 +364,13 @@ async def test_org_cost_policy_is_authorized_and_audited_only_on_change(
 async def test_console_presentation_pref_patch_is_scoped_and_membership_loss_is_visible(
     experience: ExperienceFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from app.schemas.console_presentation import ConsolePreferences
-
     change = AsyncMock(return_value=experience.member)
     monkeypatch.setattr(member_repo, "set_console_presentation", change)
     await experience.service.update(
         experience.ctx,
-        ConsoleExperienceUpdate(console=ConsolePreferences(navigation=[], product_notices=False)),
+        ConsoleExperienceUpdate(
+            console=MemberConsolePreferences(navigation=[], product_notices=False)
+        ),
     )
     change.assert_awaited_once_with(
         experience.db,
@@ -380,6 +381,37 @@ async def test_console_presentation_pref_patch_is_scoped_and_membership_loss_is_
     change.return_value = None
     with pytest.raises(NotFoundError):
         await experience.service.update(experience.ctx, ConsoleExperienceUpdate(console=None))
+
+
+async def test_the_housekeeping_hint_is_dismissed_for_this_membership_only(
+    experience: ExperienceFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    change = AsyncMock(return_value=experience.member)
+    monkeypatch.setattr(member_repo, "set_console_presentation", change)
+    assert (
+        await experience.service.read(experience.ctx)
+    ).presentation.preferences.housekeeping_hint_seen is None
+
+    experience.member.console_preferences = {"housekeeping_hint_seen": True}
+    read = await experience.service.update(
+        experience.ctx,
+        ConsoleExperienceUpdate.model_validate({"console": {"housekeeping_hint_seen": True}}),
+    )
+
+    change.assert_awaited_once_with(
+        experience.db,
+        organization_id=experience.org.id,
+        user_id=experience.member.user_id,
+        changes={"housekeeping_hint_seen": True},
+    )
+    assert read.presentation.preferences.housekeeping_hint_seen is True
+
+
+def test_only_a_member_dismisses_the_housekeeping_hint() -> None:
+    with pytest.raises(ValidationError):
+        ConsolePreferences.model_validate({"housekeeping_hint_seen": True})
+    with pytest.raises(ValidationError):
+        MemberConsolePreferences.model_validate({"housekeeping_hint_seen": "yes"})
 
 
 @pytest.mark.parametrize("field", ("console_role_defaults", "console_notices"))

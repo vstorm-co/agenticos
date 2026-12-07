@@ -21,6 +21,7 @@ function finding(reason_key: string, id = "f"): HousekeepingFinding {
     id,
     resource_type: "routine",
     resource_id: "r",
+    resource_name: "Daily digest",
     rule: reason_key,
     reason_key,
     params: {},

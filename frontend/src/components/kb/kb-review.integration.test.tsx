@@ -60,6 +60,7 @@ function finding(overrides: Partial<HousekeepingFinding> = {}): HousekeepingFind
     id: "f1",
     resource_type: "knowledge_base",
     resource_id: "kb1",
+    resource_name: "Support wiki",
     rule: "kb_sync_cadence",
     reason_key: "synced_more_than_searched",
     params: { source_id: "s1", proposed_schedule_minutes: 1440, syncs: 720, search_days: 9 },

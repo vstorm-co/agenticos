@@ -188,6 +188,8 @@ export const qk = {
     directoryMappings: (orgId: string) => ["organizations", orgId, "directory-mappings"] as const,
   },
   housekeeping: {
+    /** Every organization's housekeeping reads, for a change made where the tenant is not to hand. */
+    everywhere: () => ["housekeeping"] as const,
     all: (orgId: string | null) => ["housekeeping", orgId] as const,
     findings: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "findings", resourceType] as const,
@@ -231,6 +233,7 @@ export const qk = {
     // page's, so a filter change cannot unset it; under "agents" so whatever
     // moves the list refreshes it.
     ceiling: () => ["agents", "ceiling"] as const,
+    archive: () => ["agents", "archive"] as const,
     create: () => ["agents", "create"] as const,
     detail: (id: string) => ["agents", id] as const,
     shippedUpdate: (id: string) => ["agents", id, "shipped-update"] as const,

@@ -7946,7 +7946,8 @@
         },
         "idle": "Yayımlandı ancak bu dönemde kullanılmadı:",
         "title": "Agentlar: kullanılanlar ve unutulanlar",
-        "description": "Hangi agentların kullanıldığı, hangilerinin unutulduğu."
+        "description": "Hangi agentların kullanıldığı, hangilerinin unutulduğu.",
+        "archiveIdle": "{name} arşivle"
       },
       "approvals": {
         "empty": {
@@ -8576,6 +8577,21 @@
       "background-tasks": {
         "description": "Devrettiğiniz işler ve sonuçları",
         "title": "Arka plan konuları"
+      },
+      "housekeeping": {
+        "title": "Temizlik",
+        "description": "Kimse kullanmadığı için arşivleyebileceğiniz veya daha seyrek çalıştırabileceğiniz şeyler, bunun ne kadar tasarruf sağlayacağı ve önce bakmanız gereken üç öğe.",
+        "empty": "İncelenecek bir şey yok.",
+        "toReview": "{count, plural, one {İncelenecek # öğe} other {İncelenecek # öğe}}",
+        "amount": "ayda yaklaşık {amount}",
+        "types": {
+          "agent": "Agent'lar {count}",
+          "workflow": "Workflow'lar {count}",
+          "routine": "Rutinler {count}",
+          "watch": "İzlemeler {count}"
+        },
+        "open": "Aç",
+        "unnamed": "Adsız rutin"
       }
     },
     "actions": {
