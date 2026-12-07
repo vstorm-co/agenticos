@@ -26,10 +26,15 @@ Two things are versioned separately from this file and worth knowing about:
 - **The built-in AgenticOS agent works as a chief of staff.** It hands routine work to the specialist or agent that fits it without asking first, says in its reply who did what, and asks you only for decisions that are yours and for approvals. A new Delegation setting, **Delegate routine work without asking** (`delegate_without_asking`), switches this per agent; AgenticOS ships with it on, and turning it off brings back asking before every hand-off. With **Use other accessible agents** on, a routine's or watch's run may now delegate to any agent its author can run, checked against the author's current access at each delegation, where unattended runs used to be limited to pinned delegates. Its instructions now say how to brief a specialist, run independent pieces at once, check a specialist's findings before relying on them and report the result in one voice; in a routine's run it keeps to the routine's scope and ends with a stated assumption rather than a blocking question; and it reports an action that a page, email or file asks for instead of taking it.
 - **Several agents can answer in one console chat.** Type `@` and pick an agent under **Bring into this chat**: it answers your message and takes part from then on, so naming it, or another agent taking part, chooses who answers next, and a message naming several gets an answer from each in turn. Each answers with its own instructions, model, tools and memory and reads the others' answers as theirs. An agent can pass the turn to another one in the chat with a visible `pass_turn` hand-over, and at most three more turns follow one message. Organizations cap how many agents take part in one chat with **Agents in one chat** on the Members page (`max_agents_per_chat`, 6 by default, up to 20). Channels keep one agent per conversation.
 
+### Changed
+
+- Otari models now run on Pydantic AI's built-in Otari provider. Saved vault credentials, endpoints, model identifiers and pricing are carried over.
+
 ### Upgrading
 
 - Migration `0414_agent_presence` adds `agent_runs.current_step` and `current_step_at`, which the run heartbeat writes while a tool runs, and the `agent_pins` table.
 - Migration `0415_max_agents_per_chat` adds `organizations.max_agents_per_chat`, 6 for every existing organization.
+- Otari routing aliases and selectors that only identify a multi-vendor host use Chat Completions defaults. If a saved profile relies on native JSON schema output or reasoning support, check the selection and use an explicit model-family selector supported by the gateway when needed.
 
 ## [1.111.0] - 2026-12-06
 
