@@ -109,11 +109,13 @@ async def _binding(
     await db.flush()
 
 
-async def _served(db: AsyncSession, tenant: Tenant, agent: Agent, skill: Skill) -> None:
+async def _served(
+    db: AsyncSession, tenant: Tenant, agent: Agent, skill: Skill, fork: SkillFork | None = None
+) -> None:
     """The agent's draft binds nothing; the version its environment serves binds the skill."""
     agent.draft_spec = _spec()
     version = AgentVersion(
-        agent_id=agent.id, organization_id=tenant.org.id, version=2, spec=_spec(skill)
+        agent_id=agent.id, organization_id=tenant.org.id, version=2, spec=_spec(skill, fork)
     )
     db.add(version)
     await db.flush()
@@ -326,6 +328,29 @@ class TestForkUnused:
         assert await _finding(db, drafted.id, "fork_unused") is None
         assert await _finding(db, served.id, "fork_unused") is None
         assert await _finding(db, archived.id, "fork_unused") is None
+
+    async def test_a_fork_only_an_archived_agent_serves_is_suggested(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        first = await _skill(db, tenant)
+        second = await _skill(db, tenant)
+        for skill in (first, second):
+            await _loaded(db, tenant, skill, days_ago=1)
+        live = await _fork(db, tenant, first)
+        left = await _fork(db, tenant, second)
+        await _served(db, tenant, await tenant.agent(created_days=0), first, live)
+        await _served(
+            db,
+            tenant,
+            await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=3),
+            second,
+            left,
+        )
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert await _finding(db, live.id, "fork_unused") is None
+        assert await _finding(db, left.id, "fork_unused") is not None
 
     async def test_a_fork_waits_while_its_skill_is_suggested(
         self, db: AsyncSession, tenant: Tenant

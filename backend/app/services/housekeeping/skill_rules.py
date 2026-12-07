@@ -116,12 +116,14 @@ class ForkUnused:
             )
             if isinstance(skill, Skill)
         }
-        readers = SkillAgentService(rule_input.db)
+        read = await SkillAgentService(rule_input.db).forks_read(
+            rule_input.organization_id, sorted(skills)
+        )
         found: list[Candidate] = []
         for fork in idle:
-            skill = skills[fork.skill_id]
-            if await readers.fork_users(skill, fork.id):
+            if fork.id in read:
                 continue
+            skill = skills[fork.skill_id]
             found.append(
                 Candidate(
                     resource_type="skill_fork",

@@ -348,6 +348,37 @@ class SkillAgentService:
             or any(line.fork_id == fork_id for line in use.draft)
         ]
 
+    async def forks_read(self, organization_id: UUID, skill_ids: Sequence[UUID]) -> set[UUID]:
+        """The forks of these skills that a live agent reads, itself or through a
+        specialist, in a served version or its draft - `fork_users` for many skills
+        at once, with one query per kind."""
+        needles = [str(skill_id) for skill_id in skill_ids]
+        read: dict[UUID, set[UUID]] = {}
+
+        def note(agent_id: UUID, spec: dict[str, Any]) -> None:
+            read.setdefault(agent_id, set()).update(
+                line.fork_id
+                for skill_id in skill_ids
+                for line in lines_of(spec, skill_id)
+                if line.fork_id is not None
+            )
+
+        for environment, version in await agent_environment_repo.served_mentioning(
+            self.db, needles, organization_id=organization_id
+        ):
+            note(environment.agent_id, version.spec)
+        for agent in await agent_repo.drafts_mentioning(
+            self.db, needles, organization_id=organization_id
+        ):
+            note(agent.id, agent.draft_spec)
+        agents = await agent_repo.get_many(self.db, sorted(read), organization_id=organization_id)
+        return {
+            fork_id
+            for agent in agents.values()
+            if agent.status != AgentStatus.ARCHIVED.value
+            for fork_id in read[agent.id]
+        }
+
     async def agents(self, ctx: AuthContext, skill_id: UUID) -> SkillAgentList:
         """The configuration-readable agents that use the skill, and how many more."""
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
