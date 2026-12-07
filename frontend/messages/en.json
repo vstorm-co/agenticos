@@ -2946,7 +2946,6 @@
       "openInbox": "Open inbox",
       "title": "Daily briefing",
       "urgent": "Priority",
-      "approvalsLabel": "Approvals",
       "approvals": "{count, plural, one {# approval needs your attention} other {# approvals need your attention}}",
       "empty": "You’re all caught up. New findings and important topics will appear here.",
       "failed": "Your inbox could not be loaded.",

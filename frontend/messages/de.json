@@ -2932,7 +2932,6 @@
       "openInbox": "Inbox öffnen",
       "title": "Tagesbriefing",
       "urgent": "Wichtig",
-      "approvalsLabel": "Genehmigungen",
       "approvals": "{count, plural, one {# Genehmigung wartet auf dich} other {# Genehmigungen warten auf dich}}",
       "empty": "Alles erledigt. Neue Erkenntnisse und wichtige Themen erscheinen hier.",
       "failed": "Dein Posteingang konnte nicht geladen werden.",

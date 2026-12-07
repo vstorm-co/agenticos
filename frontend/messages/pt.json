@@ -2935,7 +2935,6 @@
       "openInbox": "Abrir caixa de entrada",
       "title": "Resumo diário",
       "urgent": "Prioridade",
-      "approvalsLabel": "Aprovações",
       "approvals": "{count, plural, one {# aprovação precisa da sua atenção} other {# aprovações precisam da sua atenção}}",
       "empty": "Você está em dia. Novas descobertas e tópicos importantes aparecerão aqui.",
       "failed": "Não foi possível carregar sua caixa de entrada.",

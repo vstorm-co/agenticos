@@ -2888,7 +2888,6 @@
       "openInbox": "Ouvrir la boîte de réception",
       "title": "Briefing quotidien",
       "urgent": "Prioritaire",
-      "approvalsLabel": "Approbations",
       "approvals": "{count, plural, one {# approbation requiert votre attention} other {# approbations requièrent votre attention}}",
       "empty": "Vous êtes à jour. Les nouveaux constats et les sujets importants apparaîtront ici.",
       "failed": "Impossible de charger votre boîte de réception.",

@@ -2907,7 +2907,6 @@
       "openInbox": "Mở hộp thư",
       "title": "Bản tin hằng ngày",
       "urgent": "Ưu tiên",
-      "approvalsLabel": "Phê duyệt",
       "approvals": "{count, plural, other {# phê duyệt cần bạn chú ý}}",
       "empty": "Bạn đã xem hết rồi. Các phát hiện mới và chủ đề quan trọng sẽ hiển thị ở đây.",
       "failed": "Không thể tải hộp thư của bạn.",

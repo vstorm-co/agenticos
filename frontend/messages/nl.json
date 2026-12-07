@@ -2935,7 +2935,6 @@
       "openInbox": "Inbox openen",
       "title": "Dagelijkse briefing",
       "urgent": "Prioriteit",
-      "approvalsLabel": "Goedkeuringen",
       "approvals": "{count, plural, one {# goedkeuring vraagt je aandacht} other {# goedkeuringen vragen je aandacht}}",
       "empty": "Je bent helemaal bij. Nieuwe bevindingen en belangrijke onderwerpen verschijnen hier.",
       "failed": "Je inbox kon niet worden geladen.",

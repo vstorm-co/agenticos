@@ -458,7 +458,7 @@ for (const theme of ["light", "dark"] as const) {
     });
     await page.goto("/chat");
     await expect(page.getByText("Short phone announcement", { exact: true })).toBeVisible();
-    const inbox = page.locator(".chat-home-inbox");
+    const inbox = page.locator(".chat-home-timeline").getByRole("region", { name: "Inbox" });
     await expect(inbox).toHaveAttribute("aria-busy", "false");
     await expect(inbox.locator("li")).toHaveCount(2);
     const controls = page
@@ -483,9 +483,13 @@ for (const theme of ["light", "dark"] as const) {
     const populated = await composer.boundingBox();
     showInbox = false;
     await page.reload();
-    await expect(inbox).toHaveAttribute("aria-hidden", "true");
-    await expect(inbox).toBeEmpty();
-    await expect(page.getByRole("link", { name: "Open inbox", exact: true })).toHaveCount(0);
+    await expect(inbox).toHaveAttribute("aria-busy", "false");
+    await expect(inbox.getByText(/^You’re all caught up\./)).toBeVisible();
+    await expect(inbox.getByRole("list")).toHaveCount(0);
+    await expect(inbox.getByRole("link", { name: "Open inbox", exact: true })).toHaveAttribute(
+      "href",
+      "/inbox",
+    );
     await expect
       .poll(async () => (await composer.boundingBox())?.y)
       .toBeCloseTo(populated?.y ?? -1, 0);

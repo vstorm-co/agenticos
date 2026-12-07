@@ -27,9 +27,8 @@ test.describe("Chat on a phone", () => {
     await expect(
       page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
     ).toBeVisible();
-    // The Inbox preview settles before the composer is measured. On a phone an
-    // empty one holds no space, so it is there without being visible.
-    const briefing = page.locator(".chat-home-inbox");
+    // Measure the composer after the journal has finished loading.
+    const briefing = page.locator(".chat-home-timeline").getByRole("region", { name: "Inbox" });
     await expect(briefing).toBeAttached();
     await expect(briefing).not.toHaveAttribute("aria-busy", "true");
     await input.tap();
