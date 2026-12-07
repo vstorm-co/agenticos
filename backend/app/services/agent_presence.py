@@ -9,6 +9,11 @@ page is where everybody's runs are.
 An ended run stays in the list while its conversation holds an answer this person
 has not opened, by the same rule the chat list marks a conversation unread
 (`conversation_repo.unread_ids`), so opening the result settles both at once.
+
+Each shown run carries what it asks of the person or what came of it, so the
+sidebar can say it in the row and settle it from there: the calls a waiting run
+parked and the questions it asked, read by the runner's own rules for deciding
+and answering, and one line of a finished run's answer or a stopped run's reason.
 """
 
 from collections import defaultdict
@@ -21,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
-from app.db.models.agent_run import RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories import agent_presence_repo, agent_repo, conversation_repo
 from app.repositories.agent_presence import PresenceRunRow
 from app.schemas.agent_presence import (
@@ -33,6 +38,7 @@ from app.schemas.agent_presence import (
     PresenceState,
 )
 from app.services.access import AGENT, visible_resource_ids
+from app.services.agent_runner import AgentRunnerService
 
 ACTIVE = (
     RunStatus.RUNNING.value,
@@ -54,6 +60,10 @@ RECENT_WINDOW = timedelta(days=14)
 RECENT_LIMIT = 5
 RUNS_SCANNED = 200
 RUNS_PER_AGENT = 5
+HEADLINE_LENGTH = 160
+"""The longest headline shown; a longer first line is cut with an ellipsis."""
+_HEAD_READ = 400
+"""How much of an answer is read to find its first line."""
 
 _CHANNELS = frozenset(
     {
@@ -129,6 +139,17 @@ def _presence_run(row: PresenceRunRow) -> PresenceRun:
     )
 
 
+def _headline(text: str | None) -> str | None:
+    """The first line of `text` that has words in it, without Markdown's marks."""
+    for line in (text or "").splitlines():
+        words = line.strip().lstrip("#>*-+ ").replace("**", "").replace("`", "").strip()
+        if words:
+            if len(words) <= HEADLINE_LENGTH:
+                return words
+            return words[: HEADLINE_LENGTH - 1].rstrip() + "\u2026"
+    return None
+
+
 class AgentPresenceService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -172,9 +193,11 @@ class AgentPresenceService:
             self.db, user_id=ctx.subject_id, conversation_ids=ended_conversations
         )
         runs: defaultdict[UUID, list[PresenceRun]] = defaultdict(list)
+        shown: dict[UUID, AgentRun] = {}
         for row in rows:
             if row.run.status in ACTIVE or row.run.conversation_id in unread:
                 runs[row.run.agent_id].append(_presence_run(row))
+                shown[row.run.id] = row.run
 
         pinned = await agent_presence_repo.pinned_agent_ids(self.db, user_id=ctx.subject_id)
         recent = await agent_presence_repo.recent_agent_ids(
@@ -186,6 +209,15 @@ class AgentPresenceService:
         )
         candidates = list(dict.fromkeys([*runs, *pinned, *recent]))
         visible = await self._visible(ctx, candidates)
+        heads = await agent_presence_repo.answer_heads(
+            self.db,
+            run_ids=[
+                run_id
+                for run_id, run in shown.items()
+                if run.agent_id in visible and run.status == RunStatus.COMPLETED.value
+            ],
+            length=_HEAD_READ,
+        )
 
         items: list[AgentPresence] = []
         for agent_id in candidates:
@@ -196,6 +228,7 @@ class AgentPresenceService:
                 runs.get(agent_id, []),
                 key=lambda run: (_rank(run.state), -run.started_at.timestamp()),
             )[:RUNS_PER_AGENT]
+            ordered = [await self._settled(ctx, run, shown[run.run_id], heads) for run in ordered]
             items.append(
                 AgentPresence(
                     agent_id=agent.id,
@@ -213,6 +246,22 @@ class AgentPresenceService:
         # first), then pin order, then recency - which `candidates` already is.
         items.sort(key=lambda item: (_rank(item.state), position[item.agent_id]))
         return AgentPresenceList(items=items, total=len(items))
+
+    async def _settled(
+        self, ctx: AuthContext, run: PresenceRun, row: AgentRun, heads: dict[UUID, str]
+    ) -> PresenceRun:
+        """`run` with what it asks of the person, or one line of what came of it."""
+        if run.waiting_for == "approval":
+            calls = await AgentRunnerService(self.db).parked_calls(ctx, row, for_decision=True)
+            return run.model_copy(update={"approvals": calls})
+        if run.waiting_for == "answer":
+            asked = await AgentRunnerService(self.db).parked_questions(ctx, row)
+            return run.model_copy(update={"questions": asked})
+        if run.state == "stopped":
+            return run.model_copy(update={"headline": _headline(row.error)})
+        if run.state == "done":
+            return run.model_copy(update={"headline": _headline(heads.get(run.run_id))})
+        return run
 
     async def set_pin(self, ctx: AuthContext, agent_id: UUID, *, pinned: bool) -> None:
         """Pin or unpin an agent the caller may see; any other id is not found."""

@@ -14,7 +14,7 @@ from app.db.models.agent import Agent, AgentKind
 from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
-from app.db.models.conversation import Conversation
+from app.db.models.conversation import Conversation, Message
 
 
 @dataclass(frozen=True)
@@ -127,3 +127,21 @@ async def recent_agent_ids(
         .limit(limit)
     )
     return list(result.scalars().all())
+
+
+async def answer_heads(
+    db: AsyncSession, *, run_ids: Collection[UUID], length: int
+) -> dict[UUID, str]:
+    """The start of each run's last answer, at most `length` characters, by run.
+
+    Only the start is read: a sidebar shows one line of it.
+    """
+    if not run_ids:
+        return {}
+    result = await db.execute(
+        select(Message.run_id, func.left(Message.content, length))
+        .where(Message.run_id.in_(list(run_ids)), Message.role == "assistant")
+        .distinct(Message.run_id)
+        .order_by(Message.run_id, Message.ordinal.desc())
+    )
+    return {run_id: head for run_id, head in result.all() if run_id is not None}

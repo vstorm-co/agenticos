@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.agent import Agent, AgentKind
 from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
-from app.db.models.conversation import Conversation
+from app.db.models.conversation import Conversation, Message
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import agent_presence_repo, agent_run_repo
@@ -258,3 +258,26 @@ async def test_a_beat_writes_the_step_only_while_the_run_is_running(db: AsyncSes
 
     assert (live.current_step, live.current_step_at) == ("web_fetch", at)
     assert (ended.current_step, ended.current_step_at) == (None, None)
+
+
+async def test_an_answer_head_is_the_start_of_each_runs_last_answer(db: AsyncSession) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    agent = await _agent(db, org)
+    chat = await _chat(db, org, person)
+    answered = await _run(db, org, agent, person, status=RunStatus.COMPLETED, chat=chat)
+    silent = await _run(db, org, agent, person, status=RunStatus.COMPLETED, chat=chat)
+    other = await _run(db, org, agent, person, status=RunStatus.COMPLETED, chat=chat)
+    for role, content, run in (
+        ("user", "How is Q4?", answered),
+        ("assistant", "First draft.", answered),
+        ("assistant", "Q4 spend is 6% over plan, mostly travel.", answered),
+        ("assistant", "Not asked about.", other),
+    ):
+        db.add(Message(conversation_id=chat.id, run_id=run.id, role=role, content=content))
+        await db.flush()
+
+    heads = await agent_presence_repo.answer_heads(db, run_ids=[answered.id, silent.id], length=13)
+
+    assert heads == {answered.id: "Q4 spend is 6"}
+    assert await agent_presence_repo.answer_heads(db, run_ids=[], length=13) == {}

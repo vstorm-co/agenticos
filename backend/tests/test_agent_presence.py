@@ -14,12 +14,14 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.agents.ask_user import QuestionItem
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories.agent_presence import PresenceRunRow
+from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.services import agent_presence as module
-from app.services.agent_presence import RUNS_PER_AGENT, AgentPresenceService
+from app.services.agent_presence import HEADLINE_LENGTH, RUNS_PER_AGENT, AgentPresenceService
 
 pytestmark = pytest.mark.anyio
 
@@ -81,7 +83,26 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         agents={},
         hidden=set(),
         set_pin=AsyncMock(),
+        heads={},
+        head_runs=[],
+        parked={},
+        asked={},
     )
+
+    async def answer_heads(*_a: object, run_ids: list[UUID], **_k: object) -> dict[UUID, str]:
+        fakes.head_runs.extend(run_ids)
+        return {run_id: head for run_id, head in fakes.heads.items() if run_id in run_ids}
+
+    class Runner:
+        def __init__(self, _db: object) -> None:
+            pass
+
+        async def parked_calls(self, _ctx: object, run: AgentRun, *, for_decision: bool) -> Any:
+            assert for_decision
+            return fakes.parked.get(run.id, [])
+
+        async def parked_questions(self, _ctx: object, run: AgentRun) -> Any:
+            return fakes.asked.get(run.id, [])
 
     async def presence_runs(*_a: object, **_k: object) -> list[PresenceRunRow]:
         return fakes.rows
@@ -111,6 +132,8 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module.conversation_repo, "unread_ids", unread_ids)
     monkeypatch.setattr(module.agent_repo, "list_visible", list_visible)
     monkeypatch.setattr(module, "visible_resource_ids", visible_ids)
+    monkeypatch.setattr(module.agent_presence_repo, "answer_heads", answer_heads)
+    monkeypatch.setattr(module, "AgentRunnerService", Runner)
     return fakes
 
 
@@ -153,6 +176,70 @@ async def test_a_parked_run_says_what_it_waits_for(repos: SimpleNamespace) -> No
         ("Sales Researcher", "waiting", "approval"),
         ("Support Triage", "waiting", "answer"),
     }
+
+
+async def test_a_waiting_run_carries_what_it_asks_to_settle_it_in_the_row(
+    repos: SimpleNamespace,
+) -> None:
+    approver, asker = _agent("Sales Researcher"), _agent("Support Triage")
+    _known(repos, approver, asker)
+    parked, asking = (
+        _row(approver, RunStatus.AWAITING_APPROVAL),
+        _row(asker, RunStatus.AWAITING_ANSWER),
+    )
+    repos.rows = [parked, asking]
+    call = ParkedCall(id=uuid4(), tool_name="send_email", tool_args={"to": "ana@example.com"})
+    question = ParkedQuestion(
+        tool_call_id="call-1", questions=[QuestionItem(question="Which region?")]
+    )
+    repos.parked = {parked.run.id: [call]}
+    repos.asked = {asking.run.id: [question]}
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    by_name = {item.name: item.runs[0] for item in result.items}
+    assert by_name["Sales Researcher"].approvals == [call]
+    assert by_name["Sales Researcher"].questions == []
+    assert by_name["Support Triage"].questions == [question]
+    assert by_name["Support Triage"].approvals == []
+    assert repos.head_runs == []
+
+
+async def test_an_ended_run_says_in_one_line_what_came_of_it(repos: SimpleNamespace) -> None:
+    finance, legal, quiet = _agent("Finance"), _agent("Legal"), _agent("Quiet")
+    _known(repos, finance, legal, quiet)
+    done = _row(finance, RunStatus.COMPLETED)
+    stopped = _row(legal, RunStatus.FAILED)
+    stopped.run.error = "Budget of $5 reached.\nTraceback follows"
+    silent = _row(quiet, RunStatus.COMPLETED)
+    repos.rows = [done, stopped, silent]
+    repos.unread = {row.run.conversation_id for row in repos.rows}
+    repos.heads = {done.run.id: "\n## **Q4 spend** is 6% over plan\n\nDetails below."}
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    by_name = {item.name: item.runs[0].headline for item in result.items}
+    assert by_name == {
+        "Finance": "Q4 spend is 6% over plan",
+        "Legal": "Budget of $5 reached.",
+        "Quiet": None,
+    }
+    assert set(repos.head_runs) == {done.run.id, silent.run.id}
+
+
+async def test_a_long_headline_is_cut_with_an_ellipsis(repos: SimpleNamespace) -> None:
+    agent = _agent("Writer")
+    _known(repos, agent)
+    row = _row(agent, RunStatus.COMPLETED)
+    repos.rows, repos.unread = [row], {row.run.conversation_id}
+    repos.heads = {row.run.id: "word " * 100}
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    headline = result.items[0].runs[0].headline
+    assert headline is not None
+    assert len(headline) == HEADLINE_LENGTH
+    assert headline.endswith("\u2026")
 
 
 async def test_an_ended_run_counts_only_while_its_answer_is_unopened(

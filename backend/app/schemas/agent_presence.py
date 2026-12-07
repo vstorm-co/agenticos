@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import Field
 
+from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.schemas.base import BaseSchema
 
 type PresenceState = Literal["idle", "thinking", "working", "waiting", "stopped", "done"]
@@ -54,6 +55,27 @@ class PresenceRun(BaseSchema):
     trigger_id: UUID | None = None
     for_agent_id: UUID | None = Field(
         default=None, description="The agent that delegated this work, for a `delegation`."
+    )
+    approvals: list[ParkedCall] = Field(
+        default_factory=list,
+        description=(
+            "For a run waiting on an approval: the calls it parked, as "
+            "`GET /runs/{run_id}/parked` reads them, to decide with `POST /approvals/{id}`."
+        ),
+    )
+    questions: list[ParkedQuestion] = Field(
+        default_factory=list,
+        description=(
+            "For a run waiting on an answer: what it asked, as `GET /runs/{run_id}/questions` "
+            "reads it, to answer with `POST /runs/{run_id}/answers`."
+        ),
+    )
+    headline: str | None = Field(
+        default=None,
+        description=(
+            "One line of what came of it: the first line of a finished run's answer, or of "
+            "the reason a stopped run gave."
+        ),
     )
 
 
