@@ -235,8 +235,9 @@ def _dict(call: VideoCall, value: object) -> dict[str, Any]:
     return value
 
 
-_NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
-"""Transport failures that happen before a request leaves, so no job can exist."""
+_NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, httpx.ProxyError)
+"""Transport failures that happen before a request leaves, so no job can exist - a
+proxy refusing the tunnel included."""
 
 _PATH_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9._~-]{0,255}"
 """What an id a provider hands back may hold, since it becomes part of a later

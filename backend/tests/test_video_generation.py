@@ -414,6 +414,28 @@ class TestBytePlus:
 
         assert clip.seconds is None
 
+    async def test_a_cookie_no_header_can_carry_is_not_sent_back(self):
+        """A cookie from the submission's answer would fail every poll as it is built."""
+
+        def accepted(_request: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={"id": "cgt-1"},
+                headers=[(b"set-cookie", "s=kłucz; Path=/".encode())],
+            )
+
+        routes = {
+            ("POST", self.TASKS): accepted,
+            ("GET", f"{self.TASKS}/cgt-1"): _json(
+                {"status": "succeeded", "content": {"video_url": "https://tos.example/v.mp4"}}
+            ),
+            ("GET", "/v.mp4"): _bytes(),
+        }
+        with _answering(routes) as seen:
+            clip = await _make("byteplus", "dreamina-seedance-2-0-260128", duration=5)
+
+        assert clip.data and all("cookie" not in request.headers for request in seen)
+
 
 class TestXai:
     async def test_a_text_clip_takes_the_ratio_and_an_image_clip_does_not(self):
@@ -1971,8 +1993,9 @@ async def test_a_call_cancelled_where_the_provider_has_no_cancel_just_stops(
         (httpx.RemoteProtocolError, ["sent"]),
         (httpx.ConnectError, []),
         (httpx.ConnectTimeout, []),
+        (httpx.ProxyError, []),
     ],
-    ids=["read-timeout", "dropped", "never-connected", "connect-timeout"],
+    ids=["read-timeout", "dropped", "never-connected", "connect-timeout", "proxy-refused"],
 )
 async def test_a_creation_request_lost_in_transit_reports_sent_only_if_it_may_have_left(
     answer, stages

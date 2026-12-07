@@ -10,6 +10,7 @@ import logging
 import re
 from collections.abc import Callable
 from decimal import Decimal
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
 
@@ -119,7 +120,11 @@ async def generate_video(
     )
     deadline = asyncio.get_running_loop().time() + timeout_seconds
     try:
-        async with httpx.AsyncClient(timeout=REQUEST_SECONDS) as client:
+        # No provider here uses cookies, and one kept from an answer rides on every
+        # later request: a value no header can carry would fail the next one as it
+        # is built, after the job was submitted or before it was.
+        jar = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+        async with httpx.AsyncClient(timeout=REQUEST_SECONDS, cookies=jar) as client:
             return await CLIENTS[provider.api](client, call, deadline)
     except httpx.TimeoutException:
         # One slow request before the job's deadline is a provider having a bad
