@@ -261,6 +261,19 @@ class TestSkillUnused:
         assert await _finding(db, recent.id, "archived_long") is None
         assert await _finding(db, bound.id, "archived_long") is None
 
+    async def test_a_restored_skill_is_no_longer_offered_for_deletion(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        skill = await _skill(db, tenant, archived_days=200)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        assert (await service.findings(tenant.owner, resource_id=skill.id)).total == 1
+
+        await SkillService(db).unarchive(tenant.owner, skill.id)
+
+        assert (await service.findings(tenant.owner, resource_id=skill.id)).total == 0
+        assert (await service.summary(tenant.owner)).items == []
+
     async def test_a_disabled_skill_type_raises_nothing_for_skills_or_forks(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

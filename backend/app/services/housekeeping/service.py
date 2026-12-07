@@ -614,15 +614,15 @@ class HousekeepingService:
     async def _still_applying(
         self, ctx: AuthContext, findings: list[HousekeepingFinding]
     ) -> list[HousekeepingFinding]:
-        """Leave out suggestions about a live resource that somebody has since archived.
+        """Leave out suggestions whose resource has changed state since the pass.
 
-        Only the delete suggestion is about an archived resource. Any other stops
-        applying once its resource is archived, and the next pass closes it.
+        Only the delete suggestion is about an archived resource, so it stops
+        applying once the resource is restored; any other stops applying once its
+        resource is archived. The next pass closes both.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
-            if finding.rule != ArchivedLong.key:
-                by_type[finding.resource_type].append(finding.resource_id)
+            by_type[finding.resource_type].append(finding.resource_id)
         archived: set[tuple[str, UUID]] = set()
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
@@ -633,7 +633,8 @@ class HousekeepingService:
         return [
             finding
             for finding in findings
-            if (finding.resource_type, finding.resource_id) not in archived
+            if ((finding.resource_type, finding.resource_id) in archived)
+            == (finding.rule == ArchivedLong.key)
         ]
 
     async def _visible_finding(self, ctx: AuthContext, finding_id: UUID) -> HousekeepingFinding:

@@ -491,6 +491,22 @@ class TestVisibility:
             ("agent", draft.id, "no_history"),
         }
 
+    async def test_a_delete_suggestion_about_a_resource_restored_since_is_no_longer_listed(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        kept = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        workflow = await tenant.workflow(archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+
+        workflow.archived_at = None
+        await db.flush()
+
+        assert [f.resource_id for f in (await service.findings(tenant.owner)).items] == [kept.id]
+        assert [
+            (i.resource_type, i.count) for i in (await service.summary(tenant.owner)).items
+        ] == [("agent", 1)]
+
     async def test_filters_and_pages_apply_after_visibility(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
