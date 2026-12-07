@@ -1,5 +1,5 @@
 ---
-source_sha: "92e92169626f"
+source_sha: "f1ca6a7b98de"
 ---
 
 # Governance { #governance }
@@ -2753,10 +2753,10 @@ rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów i obserwacji, które możesz zobaczyć, z miesięczną kwotą, jaką by
-oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi warto
-zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a najstarszą,
-gdy kwoty są ukryte lub równe.
+routine'ów, obserwacji i baz wiedzy, które możesz zobaczyć, z miesięczną kwotą,
+jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
+warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
+najstarszą, gdy kwoty są ukryte lub równe.
 
 Każdy wiersz oferuje **Zachowaj…** i **Przypomnij
 później**, **Archiwizuj** przy agencie, którego nikt nie używa - z tym samym

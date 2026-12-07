@@ -1,5 +1,5 @@
 ---
-source_sha: "92e92169626f"
+source_sha: "f1ca6a7b98de"
 ---
 
 # Governance { #governance }
@@ -2929,11 +2929,11 @@ der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
 ### Auf dem Dashboard { #housekeeping-dashboard }
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
-Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen und
-Beobachtungen, die Sie sehen dürfen, nach Art, mit dem monatlichen Betrag, den
-sie sparen würden, wenn Ihnen Beträge angezeigt werden. Sie nennt die drei, die
-sich zuerst lohnen: einen je Ressource, die größte Ersparnis zuerst und den
-ältesten, wo Beträge verborgen oder gleich sind.
+Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
+Beobachtungen und Wissensdatenbanken, die Sie sehen dürfen, nach Art, mit dem
+monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
+Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
+Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
 
 Jede Zeile bietet
 **Behalten…** und **Später erinnern**, **Archivieren** bei einem Agent, den

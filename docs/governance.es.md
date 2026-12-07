@@ -1,5 +1,5 @@
 ---
-source_sha: "92e92169626f"
+source_sha: "f1ca6a7b98de"
 ---
 
 # Governance { #governance }
@@ -2775,10 +2775,10 @@ tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
 
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
 disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
-workflows, rutinas y vigilancias que puede ver, con el importe mensual que
-ahorrarían cuando se le muestran importes. Lista las tres que conviene atender
-primero: una por recurso, el mayor ahorro primero y la más antigua donde los
-importes están ocultos o empatan.
+workflows, rutinas, vigilancias y bases de conocimiento que puede ver, con el
+importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
+que conviene atender primero: una por recurso, el mayor ahorro primero y la más
+antigua donde los importes están ocultos o empatan.
 
 Cada fila ofrece **Keep it** y **Remind me
 later**, **Archive** en un agent que nadie usa - con la misma confirmación que

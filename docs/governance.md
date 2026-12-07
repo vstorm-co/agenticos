@@ -2618,10 +2618,11 @@ the types that changed. The routes are under `/api/v1/housekeeping`.
 ### On the dashboard { #housekeeping-dashboard }
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
-every member, counts the agent, workflow, routine and watch suggestions you may
-see, by type, with the monthly amount they would save when amounts are shown to
-you. It lists the three worth acting on first: one per resource, the largest
-saving first and the oldest where amounts are hidden or equal.
+every member, counts the agent, workflow, routine, watch and knowledge base
+suggestions you may see, by type, with the monthly amount they would save when
+amounts are shown to you. It lists the three worth acting on first: one per
+resource, the largest saving first and the oldest where amounts are hidden or
+equal.
 
 Each row offers **Keep it** and **Remind me later**, **Archive** on an agent
 nobody uses - the same confirmation as the Agents page - and **Open** on the
