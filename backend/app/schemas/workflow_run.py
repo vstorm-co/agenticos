@@ -211,6 +211,22 @@ class WorkflowQuestionRead(BaseSchema):
     questions: list[ParkedQuestion]
 
 
+class WaitingWorkflowQuestion(BaseSchema):
+    """Navigation metadata for one step the caller can answer on its run page."""
+
+    workflow_id: UUID
+    workflow_run_id: UUID
+    node_run_id: UUID
+    workflow_name: str
+    node_name: str | None
+    asked_at: datetime
+
+
+class WaitingWorkflowQuestionList(BaseSchema):
+    items: list[WaitingWorkflowQuestion]
+    total: int
+
+
 class WorkflowStepDecision(BaseSchema):
     """How a `human.approval` step's request was settled, for the run view to say so."""
 
