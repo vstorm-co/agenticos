@@ -1,11 +1,13 @@
 """ChannelBot model - one row per registered bot instance (PostgreSQL async)."""
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import (
     JSON,
     Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Integer,
     String,
@@ -53,6 +55,12 @@ class ChannelBot(Base, TimestampMixin):
     # which rows it has already moved.
     secret_key_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    deactivated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """When the bot was last switched off; null while it is on.
+
+    Housekeeping counts how long a bot has been off from it. Bots already off
+    when the column arrived carry the upgrade's date.
+    """
     webhook_mode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     webhook_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # The platform's own base URL, for platforms that are self-hosted. Slack and
