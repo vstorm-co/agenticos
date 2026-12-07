@@ -284,16 +284,13 @@ for (const platform of ["ios", "android"] as const) {
       await page.setViewportSize({ width: 320, height: 844 });
       await page.goto("/inbox");
       const queue = page.getByRole("region", { name: "Approval requests" });
-      const preview = queue.getByRole("button", { name: "More", exact: true });
-      await expect(preview).toHaveAttribute("aria-expanded", "false");
+      const details = queue.getByRole("button", { name: "Details", exact: true });
+      await expect(details).toHaveAttribute("aria-expanded", "false");
       await expectTouchTarget(queue.getByRole("button", { name: "Approve", exact: true }));
       await expectTouchTarget(queue.getByRole("button", { name: "Reject", exact: true }));
       await expectContained(page);
-      await preview.tap();
-      await expect(queue.getByRole("button", { name: "Less", exact: true })).toHaveAttribute(
-        "aria-expanded",
-        "true",
-      );
+      await details.tap();
+      await expect(details).toHaveAttribute("aria-expanded", "true");
       await expect(queue.getByText(lastLine, { exact: true })).toBeVisible();
     });
 

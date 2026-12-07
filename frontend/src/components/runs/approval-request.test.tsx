@@ -53,6 +53,22 @@ describe("ApprovalDetails - the evidence, folded", () => {
     expect(screen.getByText("Update", { selector: "strong" })).toBeVisible();
   });
 
+  it("shows HTML-looking channel text literally in the formatted details", async () => {
+    const { container } = inIntl(
+      <ApprovalDetails
+        toolName="send_chat_message"
+        args={{ text: "**Update**\n\n<div data-message>\nDeployment is cancelled\n</div>" }}
+        channelMessage
+        folded
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    await screen.findByText("Update", { selector: "strong" });
+    expect(container).toHaveTextContent(/<div data-message>\s*Deployment is cancelled\s*<\/div>/);
+    expect(container.querySelector("[data-message]")).toBeNull();
+  });
+
   it("retains non-text values in saved channel-message arguments", async () => {
     inIntl(
       <ApprovalDetails toolName="send_chat_message" args={{ text: 42 }} channelMessage folded />,
