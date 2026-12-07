@@ -11166,7 +11166,17 @@
         "stopped": "Durdu",
         "done": "Yanıt hazır"
       },
-      "newChatWith": "{name} ile yeni sohbet"
+      "newChatWith": "{name} ile yeni sohbet",
+      "approveAction": "Onayla: {action}",
+      "approveVia": "{action} · isteyen {name}",
+      "moreApprovals": "{count, plural, one {Bundan sonra # çağrı daha bekliyor} other {Bundan sonra # çağrı daha bekliyor}}",
+      "approve": "Onayla",
+      "reject": "Reddet",
+      "answerInChat": "Sohbette yanıtla",
+      "answerPlaceholder": "Yanıtınız",
+      "answerLabel": "{name} adlı ajana yanıt ver",
+      "send": "Gönder",
+      "answerSent": "Gönderildi. {name} devam ediyor."
     }
   },
   "admin": {

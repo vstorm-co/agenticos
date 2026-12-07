@@ -15,6 +15,9 @@ vi.mock("@/hooks/use-agent-presence", () => ({
   useSetAgentPin: () => ({ mutate, isPending: false }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("./presence-needs", () => ({
+  PresenceNeeds: ({ run }: { run: PresenceRun }) => <span data-needs={run.run_id} />,
+}));
 
 const STARTED = new Date(Date.now() - 65_000).toISOString();
 
@@ -32,6 +35,9 @@ function run(overrides: Partial<PresenceRun> = {}): PresenceRun {
     conversation_id: "c1",
     trigger_id: null,
     for_agent_id: null,
+    approvals: [],
+    questions: [],
+    headline: null,
     ...overrides,
   };
 }
@@ -116,6 +122,37 @@ describe("AgentPresenceSection", () => {
     // A step the chat has words for reads as what the agent is doing, not the tool's name.
     expect(row("Coordinator")).toHaveTextContent("Handing work to a delegate");
     expect(row("Writer").querySelector("[data-presence]")).toHaveAttribute("data-presence", "idle");
+  });
+
+  it("says in the row what a run asks, and what came of an ended one", () => {
+    listed.mockReturnValue([
+      agent("a1", "Legal", [
+        run({
+          state: "waiting",
+          waiting_for: "approval",
+          approvals: [{ id: "ap1", tool_name: "send_email", may_decide: true }],
+        }),
+      ]),
+      agent("a2", "Support", [
+        run({
+          run_id: "r2",
+          state: "waiting",
+          waiting_for: "answer",
+          questions: [{ tool_call_id: "q1", questions: [{ question: "Which region?" }] }],
+        }),
+      ]),
+      agent("a3", "Finance", [run({ run_id: "r3", state: "done", headline: "Q4 is 6% over" })]),
+      agent("a4", "Ops", [run({ run_id: "r4", state: "stopped", headline: "Budget reached" })]),
+      agent("a5", "Writer", [run({ run_id: "r5", state: "done" })]),
+    ]);
+
+    renderSection();
+
+    expect(row("Legal")).toHaveTextContent("Approve: Send email");
+    expect(row("Support")).toHaveTextContent("Which region?");
+    expect(row("Finance")).toHaveTextContent("Q4 is 6% over");
+    expect(row("Ops")).toHaveTextContent("Budget reached");
+    expect(row("Writer")).toHaveTextContent("Answer ready");
   });
 
   it("opens the conversation, the run without one, or a new chat for an idle agent", async () => {

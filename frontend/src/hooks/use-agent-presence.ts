@@ -2,7 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { fetchAgentPresence, setAgentPin, type AgentPresenceList } from "@/lib/agent-presence-api";
+import {
+  answerParkedRun,
+  fetchAgentPresence,
+  setAgentPin,
+  type AgentPresenceList,
+  type QuestionAnswer,
+} from "@/lib/agent-presence-api";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { useAuthStore } from "@/stores/auth-store";
@@ -41,5 +47,29 @@ export function useSetAgentPin() {
     mutationFn: ({ agentId, pinned }: { agentId: string; pinned: boolean }) =>
       setAgentPin(agentId, pinned),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["agents", "presence"] }),
+  });
+}
+
+/**
+ * Answer a waiting run from the sidebar. The list is asked again as soon as the
+ * answer is sent - the run is working again by then, long before the request
+ * that continues it returns - and once more when it does.
+ */
+export function useAnswerParkedRun() {
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["agents", "presence"] });
+  return useMutation({
+    mutationFn: ({
+      runId,
+      responses,
+    }: {
+      runId: string;
+      responses: Record<string, QuestionAnswer[]>;
+    }) => {
+      const sent = answerParkedRun(runId, responses);
+      window.setTimeout(() => void refresh(), 1_000);
+      return sent;
+    },
+    onSettled: refresh,
   });
 }

@@ -3083,7 +3083,17 @@
         "stopped": "Stopped",
         "done": "Answer ready"
       },
-      "newChatWith": "New chat with {name}"
+      "newChatWith": "New chat with {name}",
+      "approveAction": "Approve: {action}",
+      "approveVia": "{action} · asked by {name}",
+      "moreApprovals": "{count, plural, one {# more call waits after this one} other {# more calls wait after this one}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "answerInChat": "Answer in chat",
+      "answerPlaceholder": "Your answer",
+      "answerLabel": "Answer {name}",
+      "send": "Send",
+      "answerSent": "Sent. {name} carries on."
     }
   },
   "approvalFeedback": {

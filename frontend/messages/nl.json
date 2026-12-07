@@ -3083,7 +3083,17 @@
         "stopped": "Gestopt",
         "done": "Antwoord klaar"
       },
-      "newChatWith": "Nieuwe chat met {name}"
+      "newChatWith": "Nieuwe chat met {name}",
+      "approveAction": "Goedkeuren: {action}",
+      "approveVia": "{action} · gevraagd door {name}",
+      "moreApprovals": "{count, plural, one {Hierna wacht nog # aanroep} other {Hierna wachten nog # aanroepen}}",
+      "approve": "Goedkeuren",
+      "reject": "Afwijzen",
+      "answerInChat": "Antwoorden in de chat",
+      "answerPlaceholder": "Je antwoord",
+      "answerLabel": "{name} antwoorden",
+      "send": "Versturen",
+      "answerSent": "Verstuurd. {name} gaat verder."
     }
   },
   "approvalFeedback": {

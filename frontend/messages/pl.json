@@ -2032,7 +2032,17 @@
         "stopped": "Zatrzymany",
         "done": "Odpowiedź gotowa"
       },
-      "newChatWith": "Nowy czat z {name}"
+      "newChatWith": "Nowy czat z {name}",
+      "approveAction": "Do akceptacji: {action}",
+      "approveVia": "{action} · prosi {name}",
+      "moreApprovals": "{count, plural, one {Po tym czeka jeszcze # wywołanie} few {Po tym czekają jeszcze # wywołania} many {Po tym czeka jeszcze # wywołań} other {Po tym czeka jeszcze # wywołania}}",
+      "approve": "Zatwierdź",
+      "reject": "Odrzuć",
+      "answerInChat": "Odpowiedz w czacie",
+      "answerPlaceholder": "Twoja odpowiedź",
+      "answerLabel": "Odpowiedz agentowi {name}",
+      "send": "Wyślij",
+      "answerSent": "Wysłano. {name} działa dalej."
     }
   },
   "errors": {

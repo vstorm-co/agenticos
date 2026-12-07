@@ -3056,7 +3056,17 @@
         "stopped": "Зупинено",
         "done": "Відповідь готова"
       },
-      "newChatWith": "Новий чат з {name}"
+      "newChatWith": "Новий чат з {name}",
+      "approveAction": "Схвалити: {action}",
+      "approveVia": "{action} · просить {name}",
+      "moreApprovals": "{count, plural, one {Після цього чекає ще # виклик} few {Після цього чекають ще # виклики} many {Після цього чекає ще # викликів} other {Після цього чекає ще # виклику}}",
+      "approve": "Схвалити",
+      "reject": "Відхилити",
+      "answerInChat": "Відповісти в чаті",
+      "answerPlaceholder": "Ваша відповідь",
+      "answerLabel": "Відповісти {name}",
+      "send": "Надіслати",
+      "answerSent": "Надіслано. {name} продовжує."
     }
   },
   "approvalFeedback": {

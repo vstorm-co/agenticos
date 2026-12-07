@@ -8,6 +8,7 @@ import {
   PRESENCE_IDLE_MS,
   pollEvery,
   useAgentPresence,
+  useAnswerParkedRun,
   useSetAgentPin,
 } from "./use-agent-presence";
 import type { AgentPresence, PresenceState } from "@/lib/agent-presence-api";
@@ -15,7 +16,7 @@ import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { useAuthStore } from "@/stores/auth-store";
 
-const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({ apiClient: http }));
 
 let client: QueryClient;
@@ -82,4 +83,20 @@ it("pins through the API and reads the list again", async () => {
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   expect(http.put).toHaveBeenCalledWith("/agents/a1/pin", { pinned: true });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["agents", "presence"] });
+});
+
+it("answers a waiting run and reads the list again, once sent and once settled", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  http.post.mockResolvedValueOnce({});
+  const { result } = renderHook(() => useAnswerParkedRun(), { wrapper });
+  const responses = { q1: [{ selected: ["EU"], answer: "", skipped: false }] };
+
+  await result.current.mutateAsync({ runId: "r 1", responses });
+  vi.advanceTimersByTime(1_000);
+
+  expect(http.post).toHaveBeenCalledWith("/runs/r%201/answers", { responses });
+  expect(invalidate).toHaveBeenCalledTimes(2);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ["agents", "presence"] });
+  vi.useRealTimers();
 });

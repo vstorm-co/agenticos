@@ -10,12 +10,15 @@ import { PresenceRing } from "@/components/agents/presence-ring";
 import { IconButton, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
 import type { AvatarMood } from "@/components/ui/avatar-face";
 import { useAgentPresence, useSetAgentPin } from "@/hooks/use-agent-presence";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import type { AgentPresence, PresenceRun, PresenceState } from "@/lib/agent-presence-api";
 import { ROUTES } from "@/lib/constants";
 import { formatElapsed } from "@/lib/elapsed";
 import { toolCaption } from "@/lib/agent-step-captions";
 import { toolEntry, toolLabel } from "@/lib/tool-catalog";
 import { cn } from "@/lib/utils";
+
+import { PresenceNeeds } from "./presence-needs";
 
 /** How long the pointer rests on a row before its runs open, and leaves before they close. */
 const OPEN_DELAY_MS = 350;
@@ -53,19 +56,29 @@ function stepText(step: string, tTools: Translate): string {
     : toolCaption(step, tTools);
 }
 
-/** What one run is doing, in the words a row shows under the agent's name. */
-function doing(run: PresenceRun, t: Translate, tTools: Translate): string {
+/** What one run is doing, in the words a row shows under the agent's name: what it
+ * asks of the person, or one line of what came of it, where the server says. */
+function doing(
+  run: PresenceRun,
+  t: Translate,
+  tTools: Translate,
+  action: (toolName: string) => string,
+): string {
   switch (run.state) {
     case "working":
       return run.step ? stepText(run.step, tTools) : t("thinking");
     case "thinking":
       return t("thinking");
-    case "waiting":
-      return run.waiting_for === "answer" ? t("waitingAnswer") : t("waitingApproval");
+    case "waiting": {
+      if (run.waiting_for === "answer")
+        return run.questions[0]?.questions[0]?.question ?? t("waitingAnswer");
+      const call = run.approvals[0];
+      return call ? t("approveAction", { action: action(call.tool_name) }) : t("waitingApproval");
+    }
     case "stopped":
-      return t("stopped");
+      return run.headline ?? t("stopped");
     case "done":
-      return t("done");
+      return run.headline ?? t("done");
     case "idle":
       return "";
   }
@@ -163,6 +176,7 @@ function AgentRow({
   const t = useTranslations("chat.presence");
   const tTools = useTranslations("chat.tools");
   const tSteps = useTranslations("chat.steps");
+  const action = useActionPhrase();
   const router = useRouter();
   const pin = useSetAgentPin();
   const [open, setOpen] = useState(false);
@@ -186,7 +200,7 @@ function AgentRow({
   };
   const elapsed = (run: PresenceRun) =>
     formatElapsed(now - Date.parse(run.step_started_at ?? run.started_at), tSteps);
-  const status = top ? doing(top, t, tTools) : "";
+  const status = top ? doing(top, t, tTools, action) : "";
   const via = top?.place === "delegation" ? where(top, t, nameOf) : null;
 
   return (
@@ -298,10 +312,14 @@ function AgentRow({
                   <span className="block w-full truncate text-sm">{where(run, t, nameOf)}</span>
                   <span className="text-muted-foreground block w-full truncate text-xs">
                     {inFlight(run.state)
-                      ? t("statusFor", { status: doing(run, t, tTools), elapsed: elapsed(run) })
-                      : doing(run, t, tTools)}
+                      ? t("statusFor", {
+                          status: doing(run, t, tTools, action),
+                          elapsed: elapsed(run),
+                        })
+                      : doing(run, t, tTools, action)}
                   </span>
                 </button>
+                <PresenceNeeds run={run} agentName={agent.name} onOpen={() => goTo(run)} />
               </li>
             ))}
           </ul>

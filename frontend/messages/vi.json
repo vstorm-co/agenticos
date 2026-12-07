@@ -3056,7 +3056,17 @@
         "stopped": "Đã dừng",
         "done": "Đã có câu trả lời"
       },
-      "newChatWith": "Cuộc trò chuyện mới với {name}"
+      "newChatWith": "Cuộc trò chuyện mới với {name}",
+      "approveAction": "Cần duyệt: {action}",
+      "approveVia": "{action} · do {name} yêu cầu",
+      "moreApprovals": "{count, plural, other {Còn # lệnh gọi nữa đang chờ sau lệnh này}}",
+      "approve": "Duyệt",
+      "reject": "Từ chối",
+      "answerInChat": "Trả lời trong chat",
+      "answerPlaceholder": "Câu trả lời của bạn",
+      "answerLabel": "Trả lời {name}",
+      "send": "Gửi",
+      "answerSent": "Đã gửi. {name} tiếp tục."
     }
   },
   "common": {

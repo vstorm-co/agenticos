@@ -3069,7 +3069,17 @@
         "stopped": "Angehalten",
         "done": "Antwort bereit"
       },
-      "newChatWith": "Neuer Chat mit {name}"
+      "newChatWith": "Neuer Chat mit {name}",
+      "approveAction": "Freigeben: {action}",
+      "approveVia": "{action} · angefragt von {name}",
+      "moreApprovals": "{count, plural, one {Danach wartet noch # Aufruf} other {Danach warten noch # Aufrufe}}",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "answerInChat": "Im Chat antworten",
+      "answerPlaceholder": "Ihre Antwort",
+      "answerLabel": "{name} antworten",
+      "send": "Senden",
+      "answerSent": "Gesendet. {name} macht weiter."
     }
   },
   "approvalFeedback": {
