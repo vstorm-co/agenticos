@@ -77,7 +77,8 @@ class ArchivedLong:
     kept archived, never offered for deletion. A default knowledge base cannot be
     deleted, so it is never offered, nor is a skill or MCP connection a live agent
     still binds, as deleting it would change that agent, nor a connection a routine,
-    watch or published workflow still holds.
+    watch or published workflow still holds. A channel bot has no archived state:
+    one switched off past the threshold is offered instead, as `deactivated_long`.
     """
 
     key = "archived_long"
@@ -90,6 +91,7 @@ class ArchivedLong:
         "knowledge_base",
         "skill",
         "mcp_connection",
+        "channel_bot",
     )
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
@@ -119,7 +121,9 @@ class ArchivedLong:
                 Candidate(
                     resource_type=resource_type,
                     resource_id=resource_id,
-                    reason_key="archived_long",
+                    reason_key="deactivated_long"
+                    if resource_type == "channel_bot"
+                    else "archived_long",
                     params=_age(rule_input.now, archived_at),
                     owner_user_id=owner,
                 )

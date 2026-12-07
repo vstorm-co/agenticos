@@ -12,8 +12,11 @@ from sqlalchemy.dialects.postgresql import JSONPATH, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
+from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerType
+from app.db.models.channel_bot import ChannelBot
+from app.db.models.channel_session import ChannelSession
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
     READ_DAYS_STARTED,
@@ -37,7 +40,15 @@ from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
 
 type HousekeepingResource = (
-    Agent | Workflow | AgentTrigger | Watch | KnowledgeBase | Skill | SkillFork | McpConnection
+    Agent
+    | Workflow
+    | AgentTrigger
+    | Watch
+    | KnowledgeBase
+    | Skill
+    | SkillFork
+    | McpConnection
+    | ChannelBot
 )
 
 RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
@@ -49,6 +60,7 @@ RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "skill": Skill,
     "skill_fork": SkillFork,
     "mcp_connection": McpConnection,
+    "channel_bot": ChannelBot,
 }
 
 
@@ -77,6 +89,9 @@ async def archived_before(
     db: AsyncSession, *, organization_id: UUID, resource_type: str, cutoff: datetime
 ) -> list[tuple[UUID, datetime, UUID | None]]:
     """Resources of one type archived at or before `cutoff`: id, archived at, owner.
+
+    A channel bot has no archived state: switched off is how it is put away, so it
+    counts from when it was switched off.
 
     The owner is set for a personal resource only. An agent with any recorded use,
     or created before uses were recorded, is left out, so its history is never
@@ -115,6 +130,12 @@ async def archived_before(
     elif resource_type == "mcp_connection":
         statement = select(McpConnection.id, McpConnection.archived_at).where(
             _organization_server(organization_id), McpConnection.archived_at <= cutoff
+        )
+    elif resource_type == "channel_bot":
+        statement = select(ChannelBot.id, ChannelBot.deactivated_at).where(
+            ChannelBot.organization_id == organization_id,
+            ChannelBot.is_active.is_(False),
+            ChannelBot.deactivated_at <= cutoff,
         )
     elif resource_type == "routine":
         statement = select(AgentTrigger.id, AgentTrigger.archived_at).where(
@@ -370,6 +391,60 @@ async def resources(
         select(model).where(model.organization_id == organization_id, model.id.in_(ids))
     )
     return list(result.scalars().all())
+
+
+def put_away(row: HousekeepingResource) -> bool:
+    """Whether the resource is archived, or for a channel bot, switched off."""
+    if isinstance(row, ChannelBot):
+        return not row.is_active
+    return row.archived_at is not None
+
+
+async def live_bots(db: AsyncSession, *, organization_id: UUID) -> list[ChannelBot]:
+    """The organization's channel bots that are switched on."""
+    rows = await db.execute(
+        select(ChannelBot).where(
+            ChannelBot.organization_id == organization_id, ChannelBot.is_active.is_(True)
+        )
+    )
+    return list(rows.scalars().all())
+
+
+async def bot_chats_since(
+    db: AsyncSession, *, organization_id: UUID, bot_ids: Sequence[UUID], since: datetime
+) -> dict[UUID, int]:
+    """Per bot, how many of its chats had a message since `since`."""
+    if not bot_ids:
+        return {}
+    rows = await db.execute(
+        select(ChannelSession.bot_id, func.count())
+        .join(ChannelBot, ChannelBot.id == ChannelSession.bot_id)
+        .where(
+            ChannelBot.organization_id == organization_id,
+            ChannelSession.bot_id.in_(list(bot_ids)),
+            ChannelSession.last_message_at >= since,
+        )
+        .group_by(ChannelSession.bot_id)
+    )
+    return dict(rows.all())
+
+
+async def bound_agents(
+    db: AsyncSession, *, organization_id: UUID, bot_ids: Sequence[UUID]
+) -> dict[UUID, Agent]:
+    """The live agent each of these bots answers as, where one is bound."""
+    if not bot_ids:
+        return {}
+    rows = await db.execute(
+        select(AgentExposure.channel_bot_id, Agent)
+        .join(Agent, Agent.id == AgentExposure.agent_id)
+        .where(
+            Agent.organization_id == organization_id,
+            AgentExposure.channel_bot_id.in_(list(bot_ids)),
+            Agent.status != AgentStatus.ARCHIVED.value,
+        )
+    )
+    return dict(rows.all())
 
 
 def resource_name(row: HousekeepingResource) -> str:
