@@ -3980,7 +3980,8 @@
           "knowledge_base": "Bases de connaissances {count}",
           "skill": "Skills {count}",
           "skill_fork": "Forks de skills {count}",
-          "mcp_connection": "Serveurs MCP {count}"
+          "mcp_connection": "Serveurs MCP {count}",
+          "channel_bot": "Bots de canal {count}"
         },
         "open": "Ouvrir",
         "unnamed": "Routine sans nom"
@@ -6764,6 +6765,10 @@
       "mcp-review-banner": {
         "title": "À regarder",
         "body": "Le rangement compte les serveurs MCP de l’organisation dont aucun agent n’a appelé les outils depuis longtemps, et ceux archivés depuis longtemps. Examiner les affiche ; rien ne change tant que vous n’agissez pas."
+      },
+      "channels-review-banner": {
+        "title": "À regarder",
+        "body": "Le rangement compte les bots auxquels personne n'a écrit depuis un moment, et ceux éteints depuis longtemps. Examiner les affiche ; rien ne change tant que vous n'agissez pas."
       }
     },
     "chooseLanguage": "Langue",
@@ -8097,7 +8102,12 @@
       "noBindableAgents": "Aucun agent que vous avez le droit de publier ne peut être associé ici.",
       "unbindAgent": "Dissocier @{agent} de {bot}",
       "unbindAgentConfirm": "Dissocier",
-      "unbindAgentDescription": "{bot} cesse de répondre jusqu’à ce qu’un autre agent soit associé. Les instructions, les recherches et l’environnement propres à l’association sont supprimés avec elle."
+      "unbindAgentDescription": "{bot} cesse de répondre jusqu’à ce qu’un autre agent soit associé. Les instructions, les recherches et l’environnement propres à l’association sont supprimés avec elle.",
+      "showLabel": "Afficher",
+      "showAll": "Tous les bots",
+      "showReview": "À examiner",
+      "reviewEmptyTitle": "Aucun bot à examiner",
+      "showAllBots": "Afficher tous les bots"
     },
     "invitations": {
       "acceptInvitation": "Accepter l’invitation",
@@ -28796,7 +28806,9 @@
       "no_real_run": "Aucun vrai run depuis {days, plural, one {# jour} other {# jours}}",
       "not_loaded": "Non chargé depuis {days, plural, one {# jour} other {# jours}}",
       "fork_unused": "Fork inutilisé depuis {days, plural, one {# jour} other {# jours}}",
-      "not_called": "Non appelé depuis {days, plural, one {# jour} other {# jours}}"
+      "not_called": "Non appelé depuis {days, plural, one {# jour} other {# jours}}",
+      "no_message": "Aucun message depuis {days, plural, one {# jour} other {# jours}}",
+      "deactivated_long": "Désactivé depuis {days, plural, one {# jour} other {# jours}}"
     },
     "details": {
       "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
@@ -28811,7 +28823,9 @@
       "no_real_run": "Personne ne l’a exécuté depuis {days, plural, one {# jour} other {# jours}}. Les tests du Builder et les evals ne comptent pas.",
       "not_loaded": "Aucun run ne l’a chargé depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. Les tests du Builder et les evals ne comptent pas.",
       "fork_unused": "Aucun run n’a reçu ce fork depuis {days, plural, one {# jour} other {# jours}}, et aucun agent ne le lit.",
-      "not_called": "Aucun agent n’a appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. {checks, plural, =0 {Il est désactivé.} other {L’archiver arrête sa vérification, jusqu’à # fois par jour ; il a déclenché {alerts, plural, =0 {aucune alerte de panne} one {# alerte de panne} other {# alertes de panne}} en 30 jours.}}"
+      "not_called": "Aucun agent n’a appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. {checks, plural, =0 {Il est désactivé.} other {L’archiver arrête sa vérification, jusqu’à # fois par jour ; il a déclenché {alerts, plural, =0 {aucune alerte de panne} one {# alerte de panne} other {# alertes de panne}} en 30 jours.}}",
+      "no_message": "Personne ne lui a écrit depuis {days, plural, one {# jour} other {# jours}}. Le désactiver l'empêche de répondre ; ses réglages et son agent restent.",
+      "deactivated_long": "Éteint depuis {days, plural, one {# jour} other {# jours}}."
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -28831,7 +28845,8 @@
       "pauseSync": "Mettre en pause les synchronisations planifiées",
       "changeSchedule": "Changer la planification",
       "openToReview": "Ouvrir pour examiner",
-      "archiveFork": "Archiver le fork"
+      "archiveFork": "Archiver le fork",
+      "deactivate": "Désactiver"
     },
     "keep": {
       "title": "Conserver",
@@ -28859,7 +28874,8 @@
       "watchDescription": "La veille s’arrête définitivement et est supprimée. Ce qu’elle a déjà trouvé reste dans les constats. Saisissez son nom pour confirmer.",
       "confirm": "Supprimer",
       "skillDescription": "Le skill est supprimé avec ses versions et ses forks. Aucun agent ne l’utilise. Ses questions de test, s’il en a, restent dans Datasets comme un dataset ordinaire. Saisissez son nom pour confirmer.",
-      "serverDescription": "La connexion est supprimée avec ses identifiants et sa sélection d’outils. Aucun agent ne la lie, et aucune routine, surveillance ni aucun workflow publié ne l’utilise. Les entrées d’audit et l’historique des runs restent. Saisissez son nom pour confirmer."
+      "serverDescription": "La connexion est supprimée avec ses identifiants et sa sélection d’outils. Aucun agent ne la lie, et aucune routine, surveillance ni aucun workflow publié ne l’utilise. Les entrées d’audit et l’historique des runs restent. Saisissez son nom pour confirmer.",
+      "botDescription": "Le bot est supprimé avec ses discussions et sa liaison à l'agent. Ses conversations restent aussi longtemps que la rétention les garde, et le journal d'audit conserve ses entrées. Saisissez son nom pour confirmer."
     },
     "kb": {
       "scheduleTitle": "Changer la fréquence de synchronisation de {source} ?",
@@ -28900,7 +28916,10 @@
       "lastCalledBy": "Dernier appel {when} par {name}",
       "checks": "{count, plural, =0 {Non vérifié tant qu’il est désactivé} one {Vérifié jusqu’à # fois par jour} other {Vérifié jusqu’à # fois par jour}}",
       "outageAlerts": "{count, plural, =0 {aucune alerte de panne en 30 jours} one {# alerte de panne en 30 jours} other {# alertes de panne en 30 jours}}",
-      "heldBy": "Aussi utilisé par {routines, plural, =0 {aucune routine} one {# routine} other {# routines}}, {watches, plural, =0 {aucune surveillance} one {# surveillance} other {# surveillances}} et {workflows, plural, =0 {aucun workflow publié} one {# workflow publié} other {# workflows publiés}}"
+      "heldBy": "Aussi utilisé par {routines, plural, =0 {aucune routine} one {# routine} other {# routines}}, {watches, plural, =0 {aucune surveillance} one {# surveillance} other {# surveillances}} et {workflows, plural, =0 {aucun workflow publié} one {# workflow publié} other {# workflows publiés}}",
+      "neverMessaged": "Personne ne lui a écrit depuis le {since}",
+      "lastMessaged": "Dernier message {when}",
+      "chats": "{count, plural, =0 {Aucune discussion} one {# discussion} other {# discussions}} en 30 jours"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
@@ -28912,7 +28931,8 @@
       "hintDismiss": "Compris",
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} à examiner depuis le {since}",
       "skillsToReview": "{count, plural, one {# skill ou fork} other {# skills et forks}} à examiner depuis le {since}",
-      "serversToReview": "{count, plural, one {# serveur MCP} other {# serveurs MCP}} à examiner depuis le {since}"
+      "serversToReview": "{count, plural, one {# serveur MCP} other {# serveurs MCP}} à examiner depuis le {since}",
+      "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} à examiner depuis le {since}"
     }
   },
   "accountActivity": {

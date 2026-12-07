@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ChannelsPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { useOrgStore } from "@/stores";
 import type { ChannelBot } from "@/types/channels";
 
 vi.mock("@/lib/api-client", async (importOriginal) => {
@@ -100,49 +102,122 @@ const SECRETS = [
   },
 ];
 
+/** The housekeeping suggestions about bots the page is served. */
+let findings: HousekeepingFinding[] = [];
+
+function finding(overrides: Partial<HousekeepingFinding> = {}): HousekeepingFinding {
+  return {
+    id: `f-${overrides.resource_id ?? "b1"}`,
+    resource_type: "channel_bot",
+    resource_id: "b1",
+    resource_name: "Acme Support",
+    rule: "bot_unused",
+    reason_key: "no_message",
+    params: { days: 74, last_message_at: null, agents: 1 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-01T00:00:00Z",
+    snoozed_until: null,
+    ...overrides,
+  };
+}
+
+const USAGE = {
+  resource_type: "channel_bot",
+  resource_id: "b1",
+  last_used_at: null,
+  last_used_by_user_id: null,
+  unused_since: "2026-09-01T00:00:00Z",
+  as_of: "2026-12-01T00:00:00Z",
+  keep: null,
+  cost_30d_usd: null,
+  fires_30d: null,
+  read_days_60d: null,
+  syncs_30d: null,
+  mcp: null,
+  chats_30d: 3,
+  dependants: [{ resource_type: "agent", resource_id: "a1", name: "Support" }],
+  hidden_dependants: 0,
+};
+
+function housekeeping(path: string): unknown {
+  if (path === "/housekeeping/findings") {
+    return { items: findings, total: findings.length, as_of: null };
+  }
+  if (path === "/housekeeping/summary") {
+    return {
+      items: findings.length
+        ? [
+            {
+              resource_type: "channel_bot",
+              count: findings.length,
+              oldest_since: "2026-11-01T00:00:00Z",
+              newest_since: "2026-11-01T00:00:00Z",
+              estimated_monthly_usd: null,
+            },
+          ]
+        : [],
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: false,
+    };
+  }
+  return USAGE;
+}
+
 function serve(bots: ChannelBot[]) {
   // By URL: the dialogs now also fetch the speech-to-text catalog and the
   // vault, and a single resolved value would answer those with a list of bots.
   vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
-    path === "/agents"
-      ? { items: [], total: 0 }
-      : path === "/secrets"
-        ? { items: SECRETS, total: SECRETS.length }
-        : path === "/secrets/kinds"
-          ? { items: [] }
-          : path.startsWith("/providers/speech-to-text-models")
-            ? {
-                items: [
-                  {
-                    provider: "openai",
-                    name: "OpenAI",
-                    models: [
-                      {
-                        id: "whisper-1",
-                        name: "Whisper",
-                        description: "Widest language coverage.",
-                      },
-                    ],
-                  },
-                ],
-                total: 1,
-              }
-            : path.startsWith("/channels/bots/")
-              ? // The edit form reads its one bot for what "inherit" resolves to.
-                {
-                  ...bots.find((candidate) => path.endsWith(`/${candidate.id}`)),
-                  inherited_speech_to_text: {
-                    provider: "openai",
-                    model: "whisper-1",
-                    language: null,
-                    pair_source: "agent",
-                    language_source: null,
-                    agent_name: "Support",
-                    has_key: true,
-                  },
+    path.startsWith("/housekeeping/")
+      ? housekeeping(path)
+      : path === "/agents"
+        ? { items: [], total: 0 }
+        : path === "/secrets"
+          ? { items: SECRETS, total: SECRETS.length }
+          : path === "/secrets/kinds"
+            ? { items: [] }
+            : path.startsWith("/providers/speech-to-text-models")
+              ? {
+                  items: [
+                    {
+                      provider: "openai",
+                      name: "OpenAI",
+                      models: [
+                        {
+                          id: "whisper-1",
+                          name: "Whisper",
+                          description: "Widest language coverage.",
+                        },
+                      ],
+                    },
+                  ],
+                  total: 1,
                 }
-              : { items: bots, total: bots.length },
+              : path.startsWith("/channels/bots/")
+                ? // The edit form reads its one bot for what "inherit" resolves to.
+                  {
+                    ...bots.find((candidate) => path.endsWith(`/${candidate.id}`)),
+                    inherited_speech_to_text: {
+                      provider: "openai",
+                      model: "whisper-1",
+                      language: null,
+                      pair_source: "agent",
+                      language_source: null,
+                      agent_name: "Support",
+                      has_key: true,
+                    },
+                  }
+                : { items: bots, total: bots.length },
   );
+}
+
+/** The reads this page made beyond the organization list every dashboard page shares. */
+function gated(): unknown[] {
+  return vi
+    .mocked(apiClient.get)
+    .mock.calls.map(([path]) => path)
+    .filter((path) => path !== "/orgs");
 }
 
 async function mount() {
@@ -152,6 +227,7 @@ async function mount() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  findings = [];
   permissions.can.mockReturnValue(true);
   permissions.isLoading = false;
   permissions.error = null;
@@ -175,7 +251,7 @@ describe("the channels page", () => {
     expect(screen.queryByText(/channels:manage/)).toBeNull();
     expect(screen.queryByText("No channel registered yet")).toBeNull();
     expect(view.container.querySelector(".animate-pulse")).not.toBeNull();
-    expect(apiClient.get).not.toHaveBeenCalled();
+    expect(gated()).toEqual([]);
     permissions.isLoading = false;
     permissions.can.mockReturnValue(true);
     view.rerender(<ChannelsPage />);
@@ -759,7 +835,7 @@ describe("the channels page", () => {
     render(<ChannelsPage />, { wrapper });
 
     expect(await screen.findByText(/channels:manage/)).toBeVisible();
-    expect(apiClient.get).not.toHaveBeenCalled();
+    expect(gated()).toEqual([]);
   });
 
   it("connects a Slack bot out to Slack, with the app token, when there is no public address", async () => {
@@ -788,6 +864,147 @@ describe("the channels page", () => {
         }),
       ),
     );
+  });
+});
+
+describe("reviewing bots", () => {
+  const idle = bot();
+  const off = bot({ id: "b2", name: "Old desk", is_active: false, agents: [] });
+  const stale = finding({
+    id: "f-b2",
+    resource_id: "b2",
+    resource_name: "Old desk",
+    rule: "archived_long",
+    reason_key: "deactivated_long",
+    params: { days: 200 },
+  });
+
+  beforeEach(() => {
+    useOrgStore.setState({ activeOrgId: "org-1" });
+  });
+  afterEach(() => {
+    useOrgStore.setState({ activeOrgId: null });
+  });
+
+  async function review(name: string, action: string) {
+    const row = (await screen.findByText(name)).closest("tr") as HTMLElement;
+    await userEvent.click(within(row).getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: action }));
+  }
+
+  it("narrows the list to the bots waiting for review from the banner", async () => {
+    findings = [finding()];
+    serve([idle, bot({ id: "b3", name: "Busy desk" })]);
+    await mount();
+
+    const banner = (await screen.findByText(/1 channel bot to review/)).closest(
+      "[role=status]",
+    ) as HTMLElement;
+    expect(await screen.findByText("Busy desk")).toBeVisible();
+    await userEvent.click(within(banner).getByRole("button", { name: "Review" }));
+
+    expect(await screen.findByText("No message in 74 days")).toBeVisible();
+    expect(screen.queryByText("Busy desk")).toBeNull();
+  });
+
+  it("deactivates a bot nobody messages", async () => {
+    findings = [finding()];
+    serve([idle]);
+    vi.mocked(apiClient.post).mockResolvedValue({ ...idle, is_active: false });
+    await mount();
+
+    await review("Acme Support", "Deactivate");
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/channels/bots/b1/deactivate", {}),
+    );
+  });
+
+  it("deletes a bot off for long only once its name is typed", async () => {
+    findings = [stale];
+    serve([off]);
+    vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+    await mount();
+
+    expect(await screen.findByText("Deactivated 200 days")).toBeVisible();
+    await review("Old desk", "Delete…");
+
+    const dialog = await screen.findByRole("dialog", { name: "Delete Old desk?" });
+    expect(within(dialog).getByText(/conversations stay for as long as retention/)).toBeVisible();
+    const confirm = within(dialog).getByRole("button", { name: "Delete" });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole("textbox"), "Old desk");
+    await userEvent.click(confirm);
+
+    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/channels/bots/b2"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("closes the delete without deleting", async () => {
+    findings = [stale];
+    serve([off]);
+    await mount();
+
+    await review("Old desk", "Delete…");
+    const dialog = await screen.findByRole("dialog", { name: "Delete Old desk?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(apiClient.delete).not.toHaveBeenCalled();
+  });
+
+  it("hides a suggestion the bot has moved past since the nightly pass", async () => {
+    findings = [finding(), finding({ ...stale, resource_id: "b3", id: "f-b3" })];
+    serve([bot({ is_active: false }), bot({ id: "b3", name: "Back on" })]);
+    await mount();
+
+    await screen.findByText("Back on");
+    expect(screen.queryByText("No message in 74 days")).toBeNull();
+    expect(screen.queryByText("Deactivated 200 days")).toBeNull();
+  });
+
+  it("says when nothing waits, and goes back to every bot", async () => {
+    serve([idle]);
+    await mount();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Show" }));
+    await userEvent.click(await screen.findByRole("option", { name: "To review" }));
+
+    expect(await screen.findByText("No bot to review")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show all bots" }));
+    expect(await screen.findByText("Acme Support")).toBeVisible();
+  });
+
+  it("says when the suggestions could not be read, and reads them again", async () => {
+    serve([idle]);
+    const served = vi.mocked(apiClient.get).getMockImplementation()!;
+    let failing = true;
+    vi.mocked(apiClient.get).mockImplementation(async (path: string, options?: unknown) => {
+      if (failing && path === "/housekeeping/findings") throw new Error("Suggestions unavailable");
+      return served(path, options as never);
+    });
+    await mount();
+
+    await userEvent.click(await screen.findByRole("combobox", { name: "Show" }));
+    await userEvent.click(await screen.findByRole("option", { name: "To review" }));
+    expect(await screen.findByText("Suggestions unavailable")).toBeVisible();
+
+    failing = false;
+    findings = [finding()];
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("No message in 74 days")).toBeVisible();
+  });
+
+  it("shows a bot's usage in its settings", async () => {
+    serve([idle]);
+    await mount();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Acme Support" }));
+
+    const usage = await screen.findByRole("region", { name: "Usage" });
+    expect(within(usage).getByText(/Nobody has messaged it since/)).toBeVisible();
+    expect(within(usage).getByText("3 chats in 30 days")).toBeVisible();
+    expect(within(usage).getByText("Used by Support")).toBeVisible();
   });
 });
 

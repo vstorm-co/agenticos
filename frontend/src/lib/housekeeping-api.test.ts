@@ -100,6 +100,10 @@ describe("whether a suggestion still fits the row", () => {
     ["paused_long", { active: false, archived: true }, false],
     ["archived_long", { active: false, archived: true }, true],
     ["archived_long", { active: false, archived: false }, false],
+    ["deactivated_long", { active: false, archived: true }, true],
+    ["deactivated_long", { active: true, archived: false }, false],
+    ["no_message", { active: true, archived: false }, true],
+    ["no_message", { active: false, archived: true }, false],
   ])("%s on %o is %s", (reason, state, expected) => {
     expect(stillApplies(finding(reason), state)).toBe(expected);
   });

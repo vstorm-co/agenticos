@@ -21,6 +21,8 @@ const REASONS = [
   "not_loaded",
   "fork_unused",
   "not_called",
+  "no_message",
+  "deactivated_long",
 ] as const;
 
 type Reason = (typeof REASONS)[number];

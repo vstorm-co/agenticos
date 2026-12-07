@@ -4083,7 +4083,8 @@
           "knowledge_base": "Kennisbanken {count}",
           "skill": "Skills {count}",
           "skill_fork": "Skill-forks {count}",
-          "mcp_connection": "MCP-servers {count}"
+          "mcp_connection": "MCP-servers {count}",
+          "channel_bot": "Kanaalbots {count}"
         },
         "open": "Openen",
         "unnamed": "Naamloze routine"
@@ -6986,6 +6987,10 @@
       "personal-integration-accounts": {
         "body": "Hier kun je accounts toevoegen, opnieuw koppelen of ontkoppelen. Per dienst kun je meerdere accounts koppelen.",
         "title": "Je gekoppelde accounts"
+      },
+      "channels-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de bots die al een tijd niemand een bericht stuurt, en bots die lang uitgeschakeld zijn. Bekijken toont ze; er verandert niets tot je iets doet."
       }
     },
     "chooseLanguage": "Taal",
@@ -8427,7 +8432,12 @@
       "whatsappStepSubscribe": "Abonneer je op het veld messages.",
       "whatsappStepToken": "Gebruik een permanent toegangstoken voor een System User.",
       "whatsappVerifyToken": "Verificatietoken",
-      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond."
+      "whatsappVerifyTokenHint": "Kies een tekenreeks van minstens 8 tekens. Meta vraagt ernaar wanneer je je op de webhook abonneert. Het token wordt versleuteld opgeslagen en daarna niet meer getoond.",
+      "showLabel": "Tonen",
+      "showAll": "Alle bots",
+      "showReview": "Te bekijken",
+      "reviewEmptyTitle": "Geen bot te bekijken",
+      "showAllBots": "Alle bots tonen"
     },
     "invitations": {
       "acceptInvitation": "Uitnodiging accepteren",
@@ -30573,7 +30583,9 @@
       "no_real_run": "Geen echte run in {days, plural, one {# dag} other {# dagen}}",
       "not_loaded": "Niet geladen in {days, plural, one {# dag} other {# dagen}}",
       "fork_unused": "Fork ongebruikt in {days, plural, one {# dag} other {# dagen}}",
-      "not_called": "Niet aangeroepen in {days, plural, one {# dag} other {# dagen}}"
+      "not_called": "Niet aangeroepen in {days, plural, one {# dag} other {# dagen}}",
+      "no_message": "Geen bericht in {days, plural, one {# dag} other {# dagen}}",
+      "deactivated_long": "Gedeactiveerd sinds {days, plural, one {# dag} other {# dagen}}"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -30588,7 +30600,9 @@
       "no_real_run": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} gedraaid. Tests in de Builder en evals tellen niet mee.",
       "not_loaded": "Geen run heeft hem in {days, plural, one {# dag} other {# dagen}} geladen, en geen agent die hem bindt, draaide in die tijd. Tests in de Builder en evals tellen niet mee.",
       "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem.",
-      "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, tot # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}"
+      "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, tot # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}",
+      "no_message": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} een bericht gestuurd. Deactiveren stopt zijn antwoorden; instellingen en agent blijven.",
+      "deactivated_long": "Al {days, plural, one {# dag} other {# dagen}} uitgeschakeld."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -30608,7 +30622,8 @@
       "pauseSync": "Geplande synchronisaties pauzeren",
       "changeSchedule": "Schema wijzigen",
       "openToReview": "Openen om te bekijken",
-      "archiveFork": "Fork archiveren"
+      "archiveFork": "Fork archiveren",
+      "deactivate": "Deactiveren"
     },
     "keep": {
       "title": "Behouden",
@@ -30636,7 +30651,8 @@
       "watchDescription": "De bewaking stopt voorgoed en wordt verwijderd. Wat ze al vond, blijft bij de bevindingen. Typ de naam om te bevestigen.",
       "confirm": "Verwijderen",
       "skillDescription": "De skill wordt verwijderd met zijn versies en forks. Geen agent gebruikt hem. Zijn testvragen, als hij die heeft, blijven in Datasets als een gewone dataset. Typ de naam om te bevestigen.",
-      "serverDescription": "De verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen agent bindt haar, en geen routine, bewaking of gepubliceerde workflow gebruikt haar. De auditregels en de rungeschiedenis blijven. Typ de naam om te bevestigen."
+      "serverDescription": "De verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen agent bindt haar, en geen routine, bewaking of gepubliceerde workflow gebruikt haar. De auditregels en de rungeschiedenis blijven. Typ de naam om te bevestigen.",
+      "botDescription": "De bot wordt verwijderd met zijn chats en zijn agent-koppeling. Zijn gesprekken blijven zolang de bewaartermijn ze houdt, en het auditlog houdt zijn regels. Typ zijn naam om te bevestigen."
     },
     "kb": {
       "scheduleTitle": "Wijzigen hoe vaak {source} synchroniseert?",
@@ -30677,7 +30693,10 @@
       "lastCalledBy": "Laatst aangeroepen {when} door {name}",
       "checks": "{count, plural, =0 {Niet gecontroleerd zolang hij uit staat} one {Tot # keer per dag gecontroleerd} other {Tot # keer per dag gecontroleerd}}",
       "outageAlerts": "{count, plural, =0 {geen storingsmelding in 30 dagen} one {# storingsmelding in 30 dagen} other {# storingsmeldingen in 30 dagen}}",
-      "heldBy": "Ook gebruikt door {routines, plural, =0 {geen routine} one {# routine} other {# routines}}, {watches, plural, =0 {geen bewaking} one {# bewaking} other {# bewakingen}} en {workflows, plural, =0 {geen gepubliceerde workflow} one {# gepubliceerde workflow} other {# gepubliceerde workflows}}"
+      "heldBy": "Ook gebruikt door {routines, plural, =0 {geen routine} one {# routine} other {# routines}}, {watches, plural, =0 {geen bewaking} one {# bewaking} other {# bewakingen}} en {workflows, plural, =0 {geen gepubliceerde workflow} one {# gepubliceerde workflow} other {# gepubliceerde workflows}}",
+      "neverMessaged": "Niemand heeft hem een bericht gestuurd sinds {since}",
+      "lastMessaged": "Laatste bericht {when}",
+      "chats": "{count, plural, =0 {Geen chat} one {# chat} other {# chats}} in 30 dagen"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
@@ -30689,7 +30708,8 @@
       "hintDismiss": "Begrepen",
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}",
       "skillsToReview": "{count, plural, one {# skill of fork} other {# skills en forks}} te bekijken sinds {since}",
-      "serversToReview": "{count, plural, one {# MCP-server} other {# MCP-servers}} te bekijken sinds {since}"
+      "serversToReview": "{count, plural, one {# MCP-server} other {# MCP-servers}} te bekijken sinds {since}",
+      "botsToReview": "{count, plural, one {# kanaalbot} other {# kanaalbots}} te bekijken sinds {since}"
     }
   },
   "accountActivity": {

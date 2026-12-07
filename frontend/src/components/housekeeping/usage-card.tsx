@@ -22,6 +22,7 @@ const USE_COPY: Partial<
   agent: { never: "neverRun", last: "lastRun", lastBy: "lastRunBy" },
   skill: { never: "neverLoaded", last: "lastLoaded", lastBy: "lastLoadedBy" },
   mcp_connection: { never: "neverCalled", last: "lastCalled", lastBy: "lastCalledBy" },
+  channel_bot: { never: "neverMessaged", last: "lastMessaged", lastBy: "lastMessaged" },
 };
 
 interface UsageCardProps {
@@ -31,7 +32,8 @@ interface UsageCardProps {
 
 /**
  * When a routine's output was last read, a knowledge base last searched, an
- * agent last run, a skill last loaded or an MCP server last called, and by whom;
+ * agent last run, a skill last loaded, an MCP server last called or a channel bot
+ * last messaged, and by whom;
  * what it ran or synced and cost in 30 days; and the keep that holds back its
  * suggestions. Nothing renders until the usage has loaded, and nothing on a
  * failed read: what it sits in stands without it.
@@ -52,7 +54,8 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const keep = usage.keep;
 
   const searched = resourceType === "knowledge_base";
-  const bound = resourceType === "skill" || resourceType === "mcp_connection";
+  const bound =
+    resourceType === "skill" || resourceType === "mcp_connection" || resourceType === "channel_bot";
   const copy = USE_COPY[resourceType] ?? READ_COPY;
   const reader =
     readerId === null
@@ -87,6 +90,9 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
               name: reader ?? "",
             })}
       </p>
+      {usage.chats_30d != null && (
+        <p className="text-muted-foreground">{t("chats", { count: usage.chats_30d })}</p>
+      )}
       {usage.syncs_30d !== null && (
         <p className="text-muted-foreground">
           {t("syncs", { count: usage.syncs_30d })} ·{" "}

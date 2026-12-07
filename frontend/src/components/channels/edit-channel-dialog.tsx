@@ -5,6 +5,7 @@ import { ClipboardCopy, Download } from "lucide-react";
 import { toast } from "sonner";
 
 import { AnswerStyleFields, REACTION_PATTERN } from "@/components/channels/answer-style-fields";
+import { UsageCard } from "@/components/housekeeping";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
 import { PublicLineField } from "@/components/channels/public-line-field";
 import { SlackTransport } from "@/components/channels/slack-transport";
@@ -368,6 +369,7 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
             <ChannelPlatformIcon platform={bot.platform} />
             <span>{PLATFORM_LABEL[bot.platform]}</span>
           </div>
+          <UsageCard resourceType="channel_bot" resourceId={bot.id} />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField

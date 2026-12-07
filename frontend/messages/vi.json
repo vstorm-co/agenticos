@@ -4044,7 +4044,8 @@
           "knowledge_base": "Kho tri thức {count}",
           "skill": "Skill {count}",
           "skill_fork": "Fork của skill {count}",
-          "mcp_connection": "Server MCP {count}"
+          "mcp_connection": "Server MCP {count}",
+          "channel_bot": "Bot kênh {count}"
         },
         "open": "Mở",
         "unnamed": "Tác vụ định kỳ chưa đặt tên"
@@ -7063,6 +7064,10 @@
       "channels-mattermost-setup": {
         "title": "Chọn cách kết nối vật chất gần nhất",
         "body": "Dùng một hiệu bài robot đã có hoặc cài đặt bổ sung Vật Chất Hầu hết để tạo và kết nối robot từ máy chủ của bạn."
+      },
+      "channels-review-banner": {
+        "title": "Đáng xem qua",
+        "body": "Dọn dẹp đếm các bot lâu rồi không ai nhắn, và các bot đã tắt từ lâu. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn hành động."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -8504,7 +8509,12 @@
       "mattermostPluginConfigure": "Đặt địa chỉ URL HTTPS của đặc vụ này, mã nhận diện tổ chức của bạn và mã nhận diện tác vụ đã được công bố trong thiết lập bổ sung.",
       "mattermostPluginInstructions": "Name",
       "mattermostPluginFinishHint": "Sau khi kết nối trong Vật Chất, làm mới các kênh ở đây, mỗi người phải liên kết tài khoản đặc vụ của mình trước khi nói chuyện.",
-      "mattermostPluginRefresh": "Cập nhật kênh"
+      "mattermostPluginRefresh": "Cập nhật kênh",
+      "showLabel": "Hiển thị",
+      "showAll": "Tất cả bot",
+      "showReview": "Cần xem lại",
+      "reviewEmptyTitle": "Không có bot cần xem lại",
+      "showAllBots": "Hiển thị tất cả bot"
     },
     "invitations": {
       "acceptInvitation": "Chấp nhận lời mời",
@@ -30689,7 +30699,9 @@
       "no_real_run": "Không có run thật trong {days, plural, other {# ngày}}",
       "not_loaded": "Không được tải trong {days, plural, other {# ngày}}",
       "fork_unused": "Fork không dùng trong {days, plural, other {# ngày}}",
-      "not_called": "Không được gọi trong {days, plural, other {# ngày}}"
+      "not_called": "Không được gọi trong {days, plural, other {# ngày}}",
+      "no_message": "Không có tin nhắn trong {days, plural, other {# ngày}}",
+      "deactivated_long": "Đã vô hiệu hoá {days, plural, other {# ngày}}"
     },
     "details": {
       "output_unread": "Không ai mở kết quả trong {days, plural, other {# ngày}}.",
@@ -30704,7 +30716,9 @@
       "no_real_run": "Không ai chạy nó trong {days, plural, other {# ngày}}. Kiểm thử trong Builder và evals không được tính.",
       "not_loaded": "Không run nào tải nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. Kiểm thử trong Builder và evals không được tính.",
       "fork_unused": "Không run nào nhận fork này trong {days, plural, other {# ngày}}, và không agent nào đọc nó.",
-      "not_called": "Không agent nào gọi công cụ của nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. {checks, plural, =0 {Nó đang tắt.} other {Lưu trữ sẽ dừng việc kiểm tra, tối đa # lần mỗi ngày; nó đã phát {alerts, plural, =0 {không cảnh báo sự cố nào} other {# cảnh báo sự cố}} trong 30 ngày.}}"
+      "not_called": "Không agent nào gọi công cụ của nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. {checks, plural, =0 {Nó đang tắt.} other {Lưu trữ sẽ dừng việc kiểm tra, tối đa # lần mỗi ngày; nó đã phát {alerts, plural, =0 {không cảnh báo sự cố nào} other {# cảnh báo sự cố}} trong 30 ngày.}}",
+      "no_message": "Không ai nhắn cho bot trong {days, plural, other {# ngày}}. Vô hiệu hoá khiến bot ngừng trả lời; cài đặt và agent vẫn giữ nguyên.",
+      "deactivated_long": "Đã tắt {days, plural, other {# ngày}}."
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -30724,7 +30738,8 @@
       "pauseSync": "Tạm dừng đồng bộ theo lịch",
       "changeSchedule": "Đổi lịch",
       "openToReview": "Mở để xem lại",
-      "archiveFork": "Lưu trữ fork"
+      "archiveFork": "Lưu trữ fork",
+      "deactivate": "Vô hiệu hoá"
     },
     "keep": {
       "title": "Giữ lại",
@@ -30752,7 +30767,8 @@
       "watchDescription": "Mục theo dõi dừng hẳn và bị xóa. Những gì nó đã tìm thấy vẫn nằm trong phát hiện. Nhập tên để xác nhận.",
       "confirm": "Xóa",
       "skillDescription": "Skill bị xóa cùng các phiên bản và fork của nó. Không agent nào dùng nó. Câu hỏi kiểm thử của nó, nếu có, vẫn nằm trong Datasets như một dataset thường. Nhập tên để xác nhận.",
-      "serverDescription": "Kết nối bị xóa cùng thông tin xác thực và lựa chọn công cụ. Không agent nào gắn nó, và không tác vụ định kỳ, theo dõi hay workflow đã xuất bản nào dùng nó. Mục kiểm toán và lịch sử run vẫn còn. Nhập tên để xác nhận."
+      "serverDescription": "Kết nối bị xóa cùng thông tin xác thực và lựa chọn công cụ. Không agent nào gắn nó, và không tác vụ định kỳ, theo dõi hay workflow đã xuất bản nào dùng nó. Mục kiểm toán và lịch sử run vẫn còn. Nhập tên để xác nhận.",
+      "botDescription": "Bot bị xoá cùng các cuộc chat và liên kết với agent. Các cuộc hội thoại được giữ lại theo thời hạn lưu trữ, và nhật ký kiểm tra giữ các mục của nó. Nhập tên bot để xác nhận."
     },
     "kb": {
       "scheduleTitle": "Đổi tần suất đồng bộ của {source}?",
@@ -30793,7 +30809,10 @@
       "lastCalledBy": "Gọi lần cuối {when} bởi {name}",
       "checks": "{count, plural, =0 {Không kiểm tra khi đang tắt} other {Kiểm tra tối đa # lần mỗi ngày}}",
       "outageAlerts": "{count, plural, =0 {không có cảnh báo sự cố trong 30 ngày} other {# cảnh báo sự cố trong 30 ngày}}",
-      "heldBy": "Cũng được dùng bởi {routines, plural, =0 {không tác vụ định kỳ nào} other {# tác vụ định kỳ}}, {watches, plural, =0 {không theo dõi nào} other {# theo dõi}} và {workflows, plural, =0 {không workflow đã xuất bản nào} other {# workflow đã xuất bản}}"
+      "heldBy": "Cũng được dùng bởi {routines, plural, =0 {không tác vụ định kỳ nào} other {# tác vụ định kỳ}}, {watches, plural, =0 {không theo dõi nào} other {# theo dõi}} và {workflows, plural, =0 {không workflow đã xuất bản nào} other {# workflow đã xuất bản}}",
+      "neverMessaged": "Không ai nhắn cho bot từ {since}",
+      "lastMessaged": "Tin nhắn cuối {when}",
+      "chats": "{count, plural, =0 {Không có cuộc chat nào} other {# cuộc chat}} trong 30 ngày"
     },
     "banner": {
       "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",
@@ -30805,7 +30824,8 @@
       "hintDismiss": "Đã hiểu",
       "agentsToReview": "{count, plural, other {# agent}} cần xem lại từ {since}",
       "skillsToReview": "{count, plural, other {# skill và fork}} cần xem lại từ {since}",
-      "serversToReview": "{count, plural, other {# server MCP}} cần xem lại từ {since}"
+      "serversToReview": "{count, plural, other {# server MCP}} cần xem lại từ {since}",
+      "botsToReview": "{count, plural, other {# bot kênh}} cần xem lại từ {since}"
     }
   },
   "accountActivity": {
