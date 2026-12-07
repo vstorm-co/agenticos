@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- The chat usage ring divides by the tighter of the selected agent's listed
+  context window and the picked model's length. A saved model pick used to
+  measure only the model's full window, so the ring stayed near empty while
+  Long conversations compacted against the agent's ceiling (#3847).
+
 ## [1.112.0] - 2026-12-07
 
 ### Added

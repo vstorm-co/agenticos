@@ -14,7 +14,6 @@ import {
   useAgents,
   useChat,
   useConversationWorkspace,
-  useModelProviders,
   useWorkflowChat,
   useWorkflows,
 } from "@/hooks";
@@ -44,6 +43,7 @@ import {
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
 import { ProjectChip } from "./project-chip";
+import { useContextWindow } from "./context-window";
 import { UsageMeter, UsageReadings, UsageRing, useUsageReadings } from "./usage-meter";
 import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
@@ -146,32 +146,6 @@ import {
 } from "@/components/voice/voice-call-view";
 import type { VoiceTransport } from "@/types/voice";
 
-/**
- * How many tokens the model that will answer next accepts, or `null`.
- *
- * The denominator of the context gauge, and deliberately not stored with the
- * reading it divides: how much history there is survives a model change, what
- * share of a window that is does not. A history of 500,000 tokens is half of a
- * 1M-context model and 390% of a 128K one, and the second is a request the
- * provider refuses outright — so the figure has to move the moment somebody
- * switches, which it does because this is read from the current selection.
- *
- * The override the picker holds first, then the agent's own published model.
- * `null` where neither can say, and the gauge is then not drawn at all: a share
- * against an assumed window is a guess presented as a measurement, and the guess
- * errs in the direction that lets a run reach the ceiling.
- */
-function useContextWindow(modelProfileId: string | null): number | null {
-  const { profiles } = useModelProviders();
-  const { agents } = useAgents({ includeArchived: true });
-  const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-
-  if (modelProfileId !== null) {
-    return profiles.find((profile) => profile.id === modelProfileId)?.context_length ?? null;
-  }
-  return agents.find((agent) => agent.id === selectedAgentId)?.context_window_tokens ?? null;
-}
-
 /** A prompt to send for the reader, once - the AI Architect widget's bubbles. */
 export interface ChatPrompt {
   /** Distinguishes two sends of the same words. */
@@ -245,8 +219,8 @@ export function ChatContainer({
   } = useConversationStore();
   const rereadMessages = useChatStore((state) => state.rereadMessages);
   const chatApi = useChatStore.useApi();
-  // The model override the picker holds, mirrored here because the context gauge
-  // is a share of *its* window rather than of the agent's default.
+  // The model the picker holds. The gauge divides by the tighter of that
+  // model's window and the selected agent's listed ceiling.
   const { modelProfileId } = useSavedChatControls();
   const contextWindow = useContextWindow(modelProfileId);
   const { agents, isLoading: agentsLoading } = useAgents({ includeArchived: true });
