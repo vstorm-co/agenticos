@@ -1269,7 +1269,8 @@ entries:
     note: >-
       The update-path site of R-210: a Member lacks connections:manage. Paired with M-KB-057. The check at line 1156 is repeated by _embedding_url (line 978) a few lines on, so deleting only line 1156 changes no answer; deleting both fails this case.
     filled_by: agent:knowledge_bases-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-round2-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:1156
         shows: Changing the URL on update needs connections:manage.
@@ -1288,7 +1289,8 @@ entries:
     note: >-
       The pair of M-KB-056: a Builder holds connections:manage; the served-at probe is replaced.
     filled_by: agent:knowledge_bases-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-round2-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:1156
         shows: Changing the URL on update needs connections:manage.
@@ -1307,7 +1309,8 @@ entries:
     note: >-
       The update-path site of R-209 (shared with create at line 861). Paired with M-KB-059.
     filled_by: agent:knowledge_bases-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-round2-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:1199
         shows: The update path names the connection through _check_embedding_endpoint.
@@ -1326,9 +1329,94 @@ entries:
     note: >-
       The pair of M-KB-058: a Builder holds connections:view.
     filled_by: agent:knowledge_bases-matrix-verifier
-    status: draft
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-round2-verifier
     evidence:
       - ref: backend/app/services/knowledge_base.py:1199
         shows: The update path names the connection through _check_embedding_endpoint.
       - ref: backend/app/services/knowledge_base.py:1370
         shows: An embedding connection with a secret is refused without connections:view.
+  - id: M-KB-060
+    principal: P-MEMBER
+    resource: new base naming a keyed Docling document parser connection
+    action: import with a keyed Docling parser
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: invalid_input
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-060]
+    note: >-
+      The document-parser site of R-209 in the portability import (the embedding site is M-KB-043). Paired with M-KB-061.
+    filled_by: agent:knowledge_bases-round2-filler
+    status: verified
+    verified_by: agent:knowledge_bases-round2-verifier-b
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:729
+        shows: The import refuses a keyed Docling parser connection without connections:view.
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: The embedding-connection check beside it, pinned by M-KB-043.
+  - id: M-KB-061
+    principal: P-BUILDER
+    resource: new base naming a keyed Docling document parser connection
+    action: import with a keyed Docling parser
+    entry_point: KnowledgeBaseService.create_portable_snapshot
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-061]
+    note: >-
+      The pair of M-KB-060: a Builder holds connections:view.
+    filled_by: agent:knowledge_bases-round2-filler
+    status: verified
+    verified_by: agent:knowledge_bases-round2-verifier-b
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:729
+        shows: The import refuses a keyed Docling parser connection without connections:view.
+      - ref: backend/app/services/knowledge_base.py:716
+        shows: The embedding-connection check beside it, pinned by M-KB-043.
+  - id: M-KB-062
+    principal: P-MEMBER
+    resource: new base naming a keyed Docling document parser connection
+    action: create naming the parser
+    entry_point: KnowledgeBaseService.create
+    expected: invalid_input
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-062]
+    note: >-
+      The document-parser site of R-209 in _usable_config, reached through create (update shares it when it names a connection the base did not already name). Paired with M-KB-063.
+    filled_by: agent:knowledge_bases-round2-filler
+    status: verified
+    verified_by: agent:knowledge_bases-round2-verifier-b
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1475
+        shows: create and update refuse a keyed Docling parser connection without connections:view.
+      - ref: backend/app/services/knowledge_base.py:803
+        shows: create resolves the ingestion config through _usable_config.
+  - id: M-KB-063
+    principal: P-BUILDER
+    resource: new base naming a keyed Docling document parser connection
+    action: create naming the parser
+    entry_point: KnowledgeBaseService.create
+    expected: allowed
+    source:
+      - R-209
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-063]
+    note: >-
+      The pair of M-KB-062: a Builder holds connections:view.
+    filled_by: agent:knowledge_bases-round2-filler
+    status: verified
+    verified_by: agent:knowledge_bases-round2-verifier-b
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/knowledge_base.py:1475
+        shows: create and update refuse a keyed Docling parser connection without connections:view.
+      - ref: backend/app/services/knowledge_base.py:803
+        shows: create resolves the ingestion config through _usable_config.

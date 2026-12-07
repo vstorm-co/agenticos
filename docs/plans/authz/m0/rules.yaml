@@ -4228,7 +4228,9 @@ entries:
       Naming a service connection that carries a Vault key (an embedding endpoint
       or a Docling parser) on a knowledge base, a move or a portable import needs
       connections:view. The refusal is a field validation error (refused_field or
-      BadRequestError), not a 403.
+      BadRequestError), not a 403. The same check is repeated at three more sites:
+      the portable import's embedding and Docling checks (knowledge_base.py:716,
+      :729) and _usable_config's Docling check (:1475), used by create and update.
     finding_ids: []
     existing_tests: []
     filled_by: agent:knowledge-filler

@@ -38,11 +38,12 @@ from app.services import embedding_probe
 from app.services import embedding_probe_call as probe_call
 from app.services.collection_access import CollectionAccessService
 from app.services.embedding_probe import EmbeddingProbeService
-from app.services.ingestion_config import IngestionConfig
+from app.services.ingestion_config import IngestionConfig, PdfParserName
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.project import ProjectService
 from app.services.rag import embedding_providers
 from app.services.rag.vectorstore import BaseVectorStore
+from app.services.service_connection import DOCLING_PROVIDER
 from app.services.sync_source import SyncSourceService
 from tests.integration import authz_matrix
 from tests.integration._keys import provider_key
@@ -421,7 +422,11 @@ async def _connection(
 
 
 async def _import_snapshot(
-    w: World, principal: str, *, endpoint: ServiceConnection | None = None
+    w: World,
+    principal: str,
+    *,
+    endpoint: ServiceConnection | None = None,
+    ingestion_config: IngestionConfig | None = None,
 ) -> Outcome:
     """The portability import's clone, naming `endpoint` as its embedding connection."""
     ctx = await w.ctx(principal)
@@ -430,7 +435,7 @@ async def _import_snapshot(
             ctx=ctx,
             name="Imported handbook",
             description=None,
-            ingestion_config=IngestionConfig(),
+            ingestion_config=ingestion_config or IngestionConfig(),
             embedding_model="historical-model",
             embedding_provider="openai_compatible",
             embedding_dim=1536,
@@ -464,6 +469,61 @@ async def _(w: World) -> Outcome:
 @case("M-KB-045")
 async def _(w: World) -> Outcome:
     return await _import_snapshot(w, "P-MEMBER", endpoint=await _connection(w, keyed=False))
+
+
+async def _docling_config(w: World) -> IngestionConfig:
+    """A Docling ingestion config naming a new organization A parser that holds a key."""
+    secret_id = await provider_key(w.db, w.org_a.id, purpose="docling")
+    parser = ServiceConnection(
+        id=uuid.uuid4(),
+        organization_id=w.org_a.id,
+        kind=ServiceConnectionKind.DOCUMENT_PARSER.value,
+        provider=DOCLING_PROVIDER,
+        name=f"Docling {uuid.uuid4().hex[:6]}",
+        base_url="https://docling.example",
+        is_active=True,
+        requires_key=True,
+        secret_id=secret_id,
+    )
+    w.db.add(parser)
+    await w.db.flush()
+    return IngestionConfig(pdf_parser=PdfParserName.DOCLING, docling_connection_id=parser.id)
+
+
+@case("M-KB-060")
+async def _(w: World) -> Outcome:
+    return await _import_snapshot(w, "P-MEMBER", ingestion_config=await _docling_config(w))
+
+
+@case("M-KB-061")
+async def _(w: World) -> Outcome:
+    return await _import_snapshot(w, "P-BUILDER", ingestion_config=await _docling_config(w))
+
+
+async def _create_with_parser(w: World, principal: str) -> Outcome:
+    """Create a personal base that parses with a keyed Docling connection."""
+    data = KnowledgeBaseCreate(
+        name="Parsed handbook",
+        embedding_provider="openai",
+        embedding_model="text-embedding-3-small",
+        embedding_secret_id=await provider_key(w.db, w.org_a.id, purpose="openai"),
+        ingestion_config=await _docling_config(w),
+    )
+    ctx = await w.ctx(principal)
+    return await outcome(
+        lambda: KnowledgeBaseService(w.db).create(data, ctx=ctx),
+        refused_by="connections:view",
+    )
+
+
+@case("M-KB-062")
+async def _(w: World) -> Outcome:
+    return await _create_with_parser(w, "P-MEMBER")
+
+
+@case("M-KB-063")
+async def _(w: World) -> Outcome:
+    return await _create_with_parser(w, "P-BUILDER")
 
 
 ROUTER_URL = "https://router.example/api/v1"
