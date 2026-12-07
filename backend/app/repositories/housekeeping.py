@@ -24,7 +24,7 @@ from app.db.models.housekeeping import (
 )
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.db.models.resource_last_use import ResourceLastUse, UsageAggregation
+from app.db.models.resource_last_use import TRACKING_STARTED, ResourceLastUse, UsageAggregation
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.watch import Watch
@@ -43,11 +43,23 @@ RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
 
 
 def _never_used_agent() -> ColumnElement[bool]:
-    return ~exists().where(
-        ResourceLastUse.organization_id == Agent.organization_id,
-        ResourceLastUse.resource_type == "agent",
-        ResourceLastUse.resource_id == Agent.id,
-        ResourceLastUse.last_used_at.is_not(None),
+    """An agent created since uses were first recorded, with none recorded.
+
+    An older agent's uses may be gone with its runs, so it is never taken for unused.
+    """
+    tracking_started = (
+        select(UsageAggregation.aggregated_through)
+        .where(UsageAggregation.name == TRACKING_STARTED)
+        .scalar_subquery()
+    )
+    return and_(
+        Agent.created_at >= tracking_started,
+        ~exists().where(
+            ResourceLastUse.organization_id == Agent.organization_id,
+            ResourceLastUse.resource_type == "agent",
+            ResourceLastUse.resource_id == Agent.id,
+            ResourceLastUse.last_used_at.is_not(None),
+        ),
     )
 
 
@@ -56,8 +68,9 @@ async def archived_before(
 ) -> list[tuple[UUID, datetime, UUID | None]]:
     """Resources of one type archived at or before `cutoff`: id, archived at, owner.
 
-    The owner is set for a personal resource only. An agent with any recorded use
-    is left out, so its history is never offered for deletion. A one-off routine
+    The owner is set for a personal resource only. An agent with any recorded use,
+    or created before uses were recorded, is left out, so its history is never
+    offered for deletion. A one-off routine
     ends by itself and is not a routine somebody keeps. A default knowledge base
     cannot be deleted, so it is never offered.
     """
@@ -113,7 +126,10 @@ async def archived_before(
 async def unpublished_agent_drafts(
     db: AsyncSession, *, organization_id: UUID, cutoff: datetime
 ) -> list[tuple[UUID, datetime]]:
-    """Agents never published, never used, created at or before `cutoff`."""
+    """Agents never published, never used, created at or before `cutoff`.
+
+    An agent created before uses were recorded is left out: whether it was used is not known.
+    """
     rows = (
         await db.execute(
             select(Agent.id, Agent.created_at).where(

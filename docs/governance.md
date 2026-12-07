@@ -2534,6 +2534,8 @@ These suggestions are raised today:
   default knowledge base cannot be deleted and is never suggested.
 - **Delete** an agent draft that was never published and never used, once it
   is older than the agent threshold.
+- An agent created before this deployment began to record uses is never
+  suggested for deletion, archived or a draft: whether it was used is not known.
 - **Pause or archive** a running routine or watch whose results nobody has read
   for the routine threshold.
 - **Archive** a routine or watch that has been paused longer than its threshold.

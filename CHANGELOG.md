@@ -46,7 +46,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Housekeeping adds migrations `0414_routine_archive` to `0423_housekeeping_knowledge`. `0415_resource_last_uses` backfills each resource's last use by reading the run, search, tool-call and channel history once. It adds no index to those tables, so on a large database the upgrade can take a while. Plan it outside busy hours.
 - Unused time is counted from the upgrade, never from before it. A routine that was already paused gets the upgrade time as its pause date.
-- An agent or workflow that is already archived takes its archive date from the audit log, or else the upgrade time. One archived long ago can therefore be suggested for deletion on the first night.
+- An agent or workflow that is already archived takes its archive date from the audit log, or else the upgrade time. A workflow archived long ago can therefore be suggested for deletion on the first night. An agent created before the upgrade is never suggested for deletion, because whether it was used is not known.
 - Read days, search days, answer comparisons and the scheduled-sync record start with the upgrade. Each rule waits until it has enough of them: 30 days for reads, searches and syncs, and five runs for repeated answers.
 - Agents archived before the upgrade have no record of what their archive turned off, so restoring one offers nothing to turn back on.
 - The nightly pass runs in the existing worker, after the daily usage aggregation. It needs no new setting or service.

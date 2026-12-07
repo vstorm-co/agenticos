@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.audit import set_impersonator
@@ -28,7 +28,7 @@ from app.db.models.housekeeping import HousekeepingFinding, HousekeepingKeep
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
-from app.db.models.resource_last_use import ResourceLastUse
+from app.db.models.resource_last_use import TRACKING_STARTED, ResourceLastUse, UsageAggregation
 from app.db.models.user import User
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus
@@ -54,7 +54,15 @@ class Tenant:
 
     async def setup(self) -> Tenant:
         self.owner = await self.person("owner", first=True)
+        await self.tracking_started(days_ago=1000)
         return self
+
+    async def tracking_started(self, *, days_ago: int) -> None:
+        await self.db.execute(
+            delete(UsageAggregation).where(UsageAggregation.name == TRACKING_STARTED)
+        )
+        self.db.add(UsageAggregation(name=TRACKING_STARTED, aggregated_through=_days_ago(days_ago)))
+        await self.db.flush()
 
     async def person(self, role: str, *, first: bool = False) -> AuthContext:
         user = User(email=f"{uuid.uuid4().hex}@example.com", hashed_password="x", is_active=True)
@@ -227,6 +235,36 @@ class TestRules:
         draft = await tenant.agent(created_days=90)
         await tenant.used(archived)
         await tenant.used(draft)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert await _open(db, tenant.org) == set()
+
+    async def test_an_agent_from_before_uses_were_recorded_is_never_offered_for_deletion(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await tenant.tracking_started(days_ago=30)
+        await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=400, created_days=500)
+        await tenant.agent(created_days=90)
+        archived = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        draft = await tenant.agent(created_days=20)
+
+        await HousekeepingService(db).update_settings(
+            tenant.owner, HousekeepingSettingsUpdate.model_validate({"agent": {"days": 14}})
+        )
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert await _open(db, tenant.org) == {
+            ("agent", archived.id, "archived_long"),
+            ("agent", draft.id, "no_history"),
+        }
+
+    async def test_without_a_tracking_start_no_agent_is_taken_for_unused(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await db.execute(delete(UsageAggregation).where(UsageAggregation.name == TRACKING_STARTED))
+        await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        await tenant.agent(created_days=90)
 
         await HousekeepingService(db).compute(tenant.org.id, now=NOW)
 

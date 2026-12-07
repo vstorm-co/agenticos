@@ -1,5 +1,5 @@
 ---
-source_sha: "f1ca6a7b98de"
+source_sha: "52e1ce25661e"
 ---
 
 # Governance { #governance }
@@ -2833,6 +2833,9 @@ Heute entstehen diese Vorschläge:
   sich nicht löschen und wird nie vorgeschlagen.
 - **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
   wurde, sobald er älter als die Schwelle für Agents ist.
+- Ein Agent, der angelegt wurde, bevor dieses Deployment Nutzungen aufzeichnete,
+  wird nie zum Löschen vorgeschlagen, weder archiviert noch als Entwurf: Ob er
+  genutzt wurde, ist nicht bekannt.
 - **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
   deren Ergebnisse niemand innerhalb der Routinen-Schwelle gelesen hat.
 - **Archivieren** einer Routine oder Beobachtung, die länger als ihre Schwelle
