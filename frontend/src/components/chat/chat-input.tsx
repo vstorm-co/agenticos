@@ -338,7 +338,6 @@ export function ChatInput({
   useEffect(() => {
     composerDraft?.consume();
   }, [composerDraft]);
-  const [editing, setEditing] = useState(false);
   const [confirmingMentions, setConfirmingMentions] = useState(false);
   const pendingMentionSubmission = useRef(false);
   const drafting = message.length > 0;
@@ -1034,22 +1033,7 @@ export function ChatInput({
       }}
       className="chat-input-form relative"
       data-main-composer={mainChat || undefined}
-      data-editing={editing || undefined}
       data-drafting={drafting || undefined}
-      onFocusCapture={(event) => {
-        if (
-          event.target instanceof HTMLElement &&
-          event.target.getAttribute("contenteditable") === "true"
-        )
-          setEditing(true);
-      }}
-      onBlurCapture={(event) => {
-        if (
-          !(event.relatedTarget instanceof Node) ||
-          !event.currentTarget.contains(event.relatedTarget)
-        )
-          setEditing(false);
-      }}
     >
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}

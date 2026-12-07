@@ -3083,39 +3083,10 @@ body .tour-spotlight {
   color: var(--color-muted-foreground);
 }
 
-/* A phone keeps the draft between attach and send while writing. Focus may move
-   to either button without moving its target before the click finishes. */
+/* A phone's composer keeps one layout whether or not it is being written in:
+   rearranging it on focus moved the agent and attach controls under the
+   finger that had just tapped the field. */
 @media (max-width: 767px) {
-  .chat-input-form[data-editing] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    column-gap: 4px;
-  }
-  .chat-input-form[data-editing] .chat-input-editor {
-    order: 2;
-    flex: 1;
-  }
-  .chat-input-form[data-editing] .chat-input-actions {
-    display: contents;
-  }
-  .chat-input-form[data-editing] .chat-input-actions > button {
-    order: 1;
-    flex-shrink: 0;
-  }
-  .chat-input-form[data-editing] .chat-input-send {
-    order: 3;
-    align-self: flex-end;
-    min-block-size: 2.75rem;
-    align-items: center;
-    padding-bottom: 0;
-  }
-  .chat-input-form[data-editing] .composer-editor-shell {
-    --composer-padding: 0.625rem;
-  }
-  .chat-input-form[data-editing] .composer-editor {
-    min-height: 44px;
-  }
   /* Keep the scroll gesture, without a scrollbar beside the send action. */
   .chat-input-form .composer-editor {
     overflow-x: hidden;
@@ -3135,26 +3106,6 @@ body .tour-spotlight {
     width: 32px;
     height: 32px;
     flex-shrink: 0;
-  }
-  .chat-input-form[data-editing] .chat-input-actions > button,
-  .chat-input-form[data-editing] .chat-input-send > button {
-    min-height: 44px;
-    min-width: 44px;
-  }
-  /* Agent and permission mode remain visible before sending, even while the
-     compact phone editor is focused. They share one context row above it. */
-  .chat-input-form[data-editing] .chat-input-selection {
-    display: flex;
-    order: 0;
-    flex: 0 0 100%;
-  }
-  .chat-input-form[data-editing] .chat-input-mic {
-    display: none;
-  }
-  .chat-input-form[data-editing] .chat-input-attachments,
-  .chat-input-form[data-editing] .chat-input-reply {
-    order: 0;
-    width: 100%;
   }
 }
 
@@ -3235,6 +3186,26 @@ body .tour-spotlight {
 .pressable-icon:active {
   background-color: var(--color-control-active);
 }
+/* The drawer under a finger (useEdgeSwipe): it rides at the offset the hook
+   writes, the overlay as strong as the drawer is out; on release it settles. */
+:root[data-edge-drawer] [data-edge-drawer-panel] {
+  animation: none;
+  transform: translateX(var(--edge-drawer-offset, 0px));
+}
+:root[data-edge-drawer] [data-edge-drawer-overlay] {
+  animation: none;
+  opacity: var(--edge-drawer-progress, 1);
+}
+[data-edge-settled][data-state="open"] {
+  animation: none;
+}
+:root[data-edge-drawer="settle"]:not([data-motion="reduce"]) [data-edge-drawer-panel] {
+  transition: transform var(--duration-base) var(--ease-out);
+}
+:root[data-edge-drawer="settle"]:not([data-motion="reduce"]) [data-edge-drawer-overlay] {
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
 /* The chat list swaps a rail and a column rather than resizing one element,
    so each arrives from the other's width. */
 /* A workspace panel opening: over the chat it rises into place; docked beside

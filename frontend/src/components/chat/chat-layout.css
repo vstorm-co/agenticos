@@ -514,15 +514,6 @@
   .chat-layout .chat-input-form:not([data-main-composer]) .chat-input-send > span.contents {
     display: none;
   }
-  .chat-layout .chat-input-form[data-editing] {
-    display: block;
-  }
-  .chat-layout .chat-input-form[data-editing] .chat-input-actions {
-    display: flex;
-  }
-  .chat-layout .chat-input-form[data-editing] .chat-input-selection {
-    flex: 0 1 auto;
-  }
   .chat-layout .chat-input-form .chat-input-actions button {
     min-inline-size: 44px;
     min-block-size: 44px;
@@ -680,14 +671,30 @@
   .chat-layout .chat-home-timeline [data-chat-welcome-avatar] {
     scale: 0.76;
   }
-  .chat-layout
-    .chat-home-timeline:has(.composer-editor:focus)
-    :is([data-chat-home-secondary], [data-chat-welcome-notice]) {
-    display: none;
-  }
   .chat-layout .chat-home-timeline .chat-input-editor {
     min-block-size: 2.75rem;
     padding-block-start: 0.125rem;
+  }
+  /* The start screen fits the phone rather than scrolling: Inbox topics keep
+     to one line each, and the shorter the screen, the fewer of them show.
+     Open inbox lists the rest. */
+  .chat-layout .chat-home-timeline [data-chat-home-inbox-title] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chat-layout .chat-home-timeline [data-chat-welcome-notice] li:nth-child(n + 3) {
+    display: none;
+  }
+  @media (max-height: 780px) {
+    .chat-layout .chat-home-timeline [data-chat-welcome-notice] li:nth-child(n + 2) {
+      display: none;
+    }
+  }
+  @media (max-height: 680px) {
+    .chat-layout .chat-home-timeline [data-chat-welcome-notice] ol {
+      display: none;
+    }
   }
   .chat-layout [data-chat-composer-region] .chat-composer-body {
     padding-block: 0;

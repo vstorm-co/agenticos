@@ -124,7 +124,10 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
                   className="size-8 [&>img]:size-5 [&>svg]:size-5"
                 />
                 <span className="min-w-0 flex-1 leading-snug">
-                  <span className="block text-sm font-medium [overflow-wrap:anywhere]">
+                  <span
+                    data-chat-home-inbox-title
+                    className="block text-sm font-medium [overflow-wrap:anywhere]"
+                  >
                     {item.title}
                   </span>
                   <span className="text-muted-foreground block text-xs">
