@@ -7,8 +7,8 @@ from decimal import Decimal
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import ColumnElement, and_, delete, exists, func, or_, select, tuple_
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import ColumnElement, and_, cast, delete, exists, func, or_, select, true, tuple_
+from sqlalchemy.dialects.postgresql import JSONPATH, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
@@ -24,6 +24,8 @@ from app.db.models.housekeeping import (
 )
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.mcp_connection import McpConnection
+from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.resource_last_use import TRACKING_STARTED, ResourceLastUse, UsageAggregation
 from app.db.models.skill import Skill
@@ -31,11 +33,11 @@ from app.db.models.skill_version import SkillFork
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.watch import Watch
-from app.db.models.workflow import Workflow, WorkflowStatus
+from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
 
 type HousekeepingResource = (
-    Agent | Workflow | AgentTrigger | Watch | KnowledgeBase | Skill | SkillFork
+    Agent | Workflow | AgentTrigger | Watch | KnowledgeBase | Skill | SkillFork | McpConnection
 )
 
 RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
@@ -46,6 +48,7 @@ RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "knowledge_base": KnowledgeBase,
     "skill": Skill,
     "skill_fork": SkillFork,
+    "mcp_connection": McpConnection,
 }
 
 
@@ -108,6 +111,10 @@ async def archived_before(
     if resource_type == "skill":
         statement = select(Skill.id, Skill.archived_at).where(
             Skill.organization_id == organization_id, Skill.archived_at <= cutoff
+        )
+    elif resource_type == "mcp_connection":
+        statement = select(McpConnection.id, McpConnection.archived_at).where(
+            _organization_server(organization_id), McpConnection.archived_at <= cutoff
         )
     elif resource_type == "routine":
         statement = select(AgentTrigger.id, AgentTrigger.archived_at).where(
@@ -237,6 +244,119 @@ async def forks_created_before(
         )
     )
     return list(rows.scalars().all())
+
+
+def _organization_server(organization_id: UUID) -> ColumnElement[bool]:
+    return and_(
+        McpConnection.organization_id == organization_id,
+        McpConnection.scope == "org",
+        McpConnection.purpose == "mcp",
+    )
+
+
+async def live_mcp_servers(db: AsyncSession, *, organization_id: UUID) -> list[McpConnection]:
+    """The organization's own MCP server connections that are not archived.
+
+    A member's personal connection and an account connection (a mailbox a routine
+    or watch reads) are not servers an agent calls, so neither is listed.
+    """
+    rows = await db.execute(
+        select(McpConnection).where(
+            _organization_server(organization_id), McpConnection.archived_at.is_(None)
+        )
+    )
+    return list(rows.scalars().all())
+
+
+@dataclass(frozen=True)
+class McpHolders:
+    """What holds an MCP connection besides an agent's tool calls."""
+
+    routines: int = 0
+    watches: int = 0
+    workflows: int = 0
+
+
+async def mcp_holders(
+    db: AsyncSession, *, organization_id: UUID, connection_ids: Sequence[UUID]
+) -> dict[UUID, McpHolders]:
+    """For each connection held by something, the active routines registered through
+    it, the active watches reading it and the published workflows calling it.
+
+    None of these leaves a tool call behind, so a connection they hold looks
+    unused to the tool-call record.
+    """
+    if not connection_ids:
+        return {}
+    routines = await db.execute(
+        select(AgentTrigger.connection_id, func.count())
+        .where(
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.connection_id.in_(connection_ids),
+            AgentTrigger.is_active.is_(True),
+        )
+        .group_by(AgentTrigger.connection_id)
+    )
+    watches = await db.execute(
+        select(Watch.connection_id, func.count())
+        .where(
+            Watch.organization_id == organization_id,
+            Watch.connection_id.in_(connection_ids),
+            Watch.is_active.is_(True),
+        )
+        .group_by(Watch.connection_id)
+    )
+    node = func.jsonb_array_elements(
+        func.jsonb_path_query_array(WorkflowVersion.graph, cast("$.nodes[*]", JSONPATH))
+    ).table_valued("value")
+    called = node.c.value.op("->")("config").op("->>")("connection_id")
+    workflows = await db.execute(
+        select(called, func.count(func.distinct(Workflow.id)))
+        .select_from(Workflow)
+        .join(WorkflowVersion, WorkflowVersion.id == Workflow.current_version_id)
+        .join(node, true())
+        .where(
+            Workflow.organization_id == organization_id,
+            Workflow.status == WorkflowStatus.PUBLISHED.value,
+            node.c.value.op("->>")("definition_id") == "mcp.call",
+            called.in_([str(connection_id) for connection_id in connection_ids]),
+        )
+        .group_by(called)
+    )
+    held: dict[UUID, McpHolders] = {}
+    for connection_id, count in routines.all():
+        assert connection_id is not None, "the filter names the connection"
+        held[connection_id] = replace(held.get(connection_id, McpHolders()), routines=count)
+    for connection_id, count in watches.all():
+        held[connection_id] = replace(held.get(connection_id, McpHolders()), watches=count)
+    for called_id, count in workflows.all():
+        connection_id = UUID(called_id)
+        held[connection_id] = replace(held.get(connection_id, McpHolders()), workflows=count)
+    return held
+
+
+async def outage_alerts_since(
+    db: AsyncSession, *, organization_id: UUID, connection_ids: Sequence[UUID], since: datetime
+) -> dict[UUID, int]:
+    """How many outages of each connection were announced since `since`.
+
+    One outage notifies every recipient under one occurrence, `<connection id>:<start>`,
+    so outages are counted by occurrence rather than by notification.
+    """
+    if not connection_ids:
+        return {}
+    connection = func.split_part(Notification.occurrence_id, ":", 1)
+    rows = await db.execute(
+        select(connection, func.count(func.distinct(Notification.occurrence_id)))
+        .where(
+            Notification.organization_id == organization_id,
+            Notification.event_type == NotificationEventType.MCP_SERVER_DOWN.value,
+            Notification.created_at >= since,
+            connection.in_([str(connection_id) for connection_id in connection_ids]),
+        )
+        .group_by(connection)
+    )
+    return {UUID(connection_id): count for connection_id, count in rows.all()}
 
 
 async def resources(

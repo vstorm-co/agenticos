@@ -38,7 +38,7 @@ import secrets
 from collections import Counter
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
@@ -798,6 +798,8 @@ async def record_reachability(
         )
 
 
+HEALTH_CHECK_EVERY = timedelta(minutes=15)
+"""How often the scheduled sweep dials every enabled organization server."""
 _HEALTH_CHECK_BATCH = 64
 _HEALTH_CHECK_CONCURRENCY = 8
 

@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from app.db.models.skill import Skill
 from app.repositories import housekeeping_repo, skill_version_repo
-from app.services.housekeeping.rules import Candidate, RuleInput
+from app.services.housekeeping.rules import Candidate, RuleInput, agents_run_since
 from app.services.resource_usage import live_agents_binding_each
 from app.services.skill_agents import SkillAgentService
 from app.services.skill_versions import ARCHIVE_AFTER
@@ -45,16 +45,9 @@ class SkillUnused:
             kind="skill",
             resource_ids=unused,
         )
-        agent_uses = await usage.last_uses(
-            rule_input.organization_id,
-            "agent",
-            sorted({agent_id for agents in binding.values() for agent_id in agents}),
+        running = await agents_run_since(
+            rule_input, {agent_id for agents in binding.values() for agent_id in agents}, cutoff
         )
-        running = {
-            agent_id
-            for agent_id, use in agent_uses.items()
-            if use.last_used_at is not None and use.last_used_at > cutoff
-        }
         found: list[Candidate] = []
         for skill_id in unused:
             agents = binding.get(skill_id, set())

@@ -199,6 +199,32 @@ async def agents_testing_with(
     return list(result.scalars().all())
 
 
+async def agents_testing_with_any(
+    db: AsyncSession, *, connection_ids: Collection[UUID], organization_id: UUID
+) -> dict[UUID, set[UUID]]:
+    """For each of these connections an environment answers with as a test system,
+    the agents with such an environment."""
+    if not connection_ids:
+        return {}
+    result = await db.execute(
+        select(AgentEnvironmentConnection.test_connection_id, AgentEnvironment.agent_id)
+        .join(
+            AgentEnvironmentConnection,
+            AgentEnvironmentConnection.environment_id == AgentEnvironment.id,
+        )
+        .where(
+            AgentEnvironmentConnection.test_connection_id.in_(list(connection_ids)),
+            AgentEnvironmentConnection.organization_id == organization_id,
+        )
+        .distinct()
+    )
+    testing: dict[UUID, set[UUID]] = {}
+    for connection_id, agent_id in result.all():
+        assert connection_id is not None, "the filter names the connection"
+        testing.setdefault(connection_id, set()).add(agent_id)
+    return testing
+
+
 async def replace_connections(
     db: AsyncSession,
     *,
