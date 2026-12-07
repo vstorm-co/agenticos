@@ -23,6 +23,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 - A channel bot's own words follow the language its sender chose for the console: the rating card and its comment form on Teams, Slack, Discord and Mattermost, `/help` and the other commands, the link invitation, and the replies to an empty answer. French is translated; any other language falls back to English phrase by phrase. A sender nobody has linked gets English, except on Discord, where the rating form follows the language of the presser's Discord client.
 
+### Changed
+
+- Otari models now run on Pydantic AI's built-in Otari provider. Saved vault credentials, endpoints, model identifiers and pricing are carried over.
+
+### Upgrading
+
+- Otari routing aliases and selectors that only identify a multi-vendor host use Chat Completions defaults. If a saved profile relies on native JSON schema output or reasoning support, check the selection and use an explicit model-family selector supported by the gateway when needed.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added
