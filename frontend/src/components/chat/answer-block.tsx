@@ -189,41 +189,61 @@ function Callout({ block }: { block: Of<"callout"> }) {
   );
 }
 
+// Literal class names, so Tailwind finds them: one row once the answer is wide.
+const ONE_ROW: Record<number, string> = {
+  1: "@2xl:grid-cols-1",
+  2: "@2xl:grid-cols-2",
+  3: "@2xl:grid-cols-3",
+  4: "@2xl:grid-cols-4",
+};
+
+/**
+ * Numbers in two columns where the answer is narrow - a phone, the document
+ * panel - and in one row where they fit; five or six make two rows of three.
+ * Never three and a lone one.
+ */
 function Metrics({ block, frame }: { block: Of<"metrics">; frame: BlockFrame }) {
+  const oneRow = ONE_ROW[block.items.length];
   return (
-    <dl
-      className={cn(
-        "grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]",
-        frame === "bare" ? "border-border border-y" : "gap-3",
-      )}
-    >
-      {block.items.map((item, index) => (
-        <div
-          key={`${item.label}:${index}`}
-          className={cn(
-            "min-w-0",
-            frame === "bare"
-              ? "border-border/60 py-3 pr-4 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:pl-4"
-              : "bg-muted/50 rounded-lg px-3 py-2.5",
-          )}
-        >
-          <dt className="text-muted-foreground truncate text-xs">{item.label}</dt>
-          <dd
+    <div className="@container">
+      <dl
+        className={cn(
+          "grid grid-cols-2",
+          oneRow ?? "@2xl:grid-cols-3",
+          frame === "bare" ? "border-border border-y" : "gap-3",
+        )}
+      >
+        {block.items.map((item, index) => (
+          <div
+            key={`${item.label}:${index}`}
             className={cn(
-              "font-display mt-0.5 text-2xl leading-tight font-bold tracking-tight tabular-nums",
-              TONE_INK[item.tone ?? "neutral"],
+              "min-w-0",
+              frame === "bare"
+                ? cn(
+                    "border-border/60 py-3 pr-4",
+                    oneRow && "@2xl:[&:not(:first-child)]:border-l @2xl:[&:not(:first-child)]:pl-4",
+                  )
+                : "bg-muted/50 rounded-lg px-3 py-2.5",
             )}
           >
-            {item.value}
-          </dd>
-          {(item.delta || item.note) && (
-            <dd className="text-muted-foreground mt-0.5 truncate text-xs tabular-nums">
-              <Cited text={[item.delta, item.note].filter(Boolean).join(" · ")} />
+            <dt className="text-muted-foreground truncate text-xs">{item.label}</dt>
+            <dd
+              className={cn(
+                "font-display mt-0.5 text-2xl leading-tight font-bold tracking-tight tabular-nums",
+                TONE_INK[item.tone ?? "neutral"],
+              )}
+            >
+              {item.value}
             </dd>
-          )}
-        </div>
-      ))}
-    </dl>
+            {(item.delta || item.note) && (
+              <dd className="text-muted-foreground mt-0.5 truncate text-xs tabular-nums">
+                <Cited text={[item.delta, item.note].filter(Boolean).join(" · ")} />
+              </dd>
+            )}
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
