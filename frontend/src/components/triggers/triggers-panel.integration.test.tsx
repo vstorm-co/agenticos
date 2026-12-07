@@ -293,6 +293,28 @@ describe("TriggersPanel", () => {
     expect(await screen.findByRole("button", { name: "Run now" })).toBeDisabled();
   });
 
+  it("refuses Run now on a paused routine that acts as somebody else", async () => {
+    serve([
+      trigger({ is_active: false, runs_as_creator: true, created_by_user_id: "someone-else" }),
+    ]);
+    await mount();
+
+    expect(await screen.findByRole("button", { name: "Run now" })).toBeDisabled();
+  });
+
+  it("refuses Run now on a routine that stopped itself after failures", async () => {
+    serve([
+      trigger({
+        is_active: false,
+        auto_stopped_at: "2026-12-01T00:00:00Z",
+        consecutive_failures: 3,
+      }),
+    ]);
+    await mount();
+
+    expect(await screen.findByRole("button", { name: "Run now" })).toBeDisabled();
+  });
+
   it("fires a trigger on demand through its row action", async () => {
     const user = userEvent.setup();
     serve([trigger()]);
@@ -1224,6 +1246,38 @@ describe("TriggersPanel housekeeping", () => {
     expect(await screen.findByText("Nobody reads the output")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Review" }));
     await user.click(await screen.findByRole("menuitem", { name: "Pause" }));
+
+    expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
+      is_active: false,
+    });
+  });
+
+  it("offers running by hand only to whoever may run the paused routine", async () => {
+    const user = userEvent.setup();
+    serveFinding(
+      "fires_more_than_read",
+      { fires: 30, reads: 2, proposed_interval_seconds: 86400 },
+      trigger({ runs_as_creator: true, created_by_user_id: "someone-else" }),
+    );
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    expect(await screen.findByRole("menuitem", { name: "Change frequency" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Run only by hand" })).toBeNull();
+  });
+
+  it("pauses a routine it runs only by hand", async () => {
+    const user = userEvent.setup();
+    serveFinding(
+      "fires_more_than_read",
+      { fires: 30, reads: 2, proposed_interval_seconds: 86400 },
+      trigger({ runs_as_creator: true, created_by_user_id: "me" }),
+    );
+    vi.mocked(apiClient.patch).mockResolvedValue(trigger({ is_active: false }));
+    await mount();
+
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Run only by hand" }));
 
     expect(apiClient.patch).toHaveBeenCalledWith(`/agents/${AGENT_ID}/triggers/t1`, {
       is_active: false,

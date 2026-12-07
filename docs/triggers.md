@@ -176,7 +176,10 @@ in this browser until the nightly pass raises a new suggestion. The run sheet of
 how many times it ran and what that cost in 30 days, and the keep that holds back its suggestions.
 
 **Run now** works on a paused routine: it runs once and the routine stays paused, so a routine you
-run only by hand stays one click away. An archived routine cannot be run until it is restored.
+run only by hand stays one click away. It follows the rules for resuming: a paused routine that
+acts as its creator runs by hand for them alone, and one that stopped itself after repeated
+failures, or waits for its sources to be reviewed, runs again only once it is resumed. An archived
+routine cannot be run until it is restored.
 
 ## Reusable event sources { #reusable-event-sources }
 
@@ -910,7 +913,7 @@ Two ways through it:
   too**, as a manual test-fire: the agent runs its base prompt with **no delivery context,
   no signature and no webhook involved**. It is the fastest way to confirm the agent, its
   prompt and its budget behave without any provider set up at all. A paused trigger runs
-  once and stays paused; an archived one is refused until it is restored. Its one gap is that it does not
+  once and stays paused, under the rules for resuming it; an archived one is refused until it is restored. Its one gap is that it does not
   exercise the signature path or a real payload, so it will not catch a wrong secret or a
   mis-named field.
 

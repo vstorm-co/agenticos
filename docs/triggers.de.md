@@ -1,5 +1,5 @@
 ---
-source_sha: "8fdb93b9b9a3"
+source_sha: "0575d96bcc2b"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -196,8 +196,11 @@ sie gelesen wurden, wie oft sie lief und was das in 30 Tagen kostete, und das Be
 Vorschläge zurückhält.
 
 **Run now** funktioniert bei einer pausierten Routine: Sie läuft einmal und bleibt pausiert, sodass
-eine Routine, die Sie nur von Hand ausführen, einen Klick entfernt bleibt. Eine archivierte Routine
-lässt sich erst ausführen, wenn sie wiederhergestellt ist.
+eine Routine, die Sie nur von Hand ausführen, einen Klick entfernt bleibt. Es gelten die Regeln fürs
+Fortsetzen: Eine pausierte Routine, die als ihre erstellende Person handelt, führt nur diese Person
+von Hand aus, und eine, die sich nach wiederholten Fehlschlägen selbst gestoppt hat oder auf die
+Prüfung ihrer Quellen wartet, läuft erst nach dem Fortsetzen wieder. Eine archivierte Routine lässt
+sich erst ausführen, wenn sie wiederhergestellt ist.
 
 ## Wiederverwendbare Ereignisquellen { #reusable-event-sources }
 
@@ -991,7 +994,7 @@ hindurch:
   ohne Signatur und ohne beteiligten Webhook**. Es ist der schnellste Weg, sich zu
   vergewissern, dass der Agent, sein Prompt und sein Budget sich wie erwartet
   verhalten, ganz ohne eingerichteten Provider. Ein pausierter Trigger läuft einmal
-  und bleibt pausiert; ein archivierter wird abgelehnt, bis er wiederhergestellt ist.
+  und bleibt pausiert, nach den Regeln fürs Fortsetzen; ein archivierter wird abgelehnt, bis er wiederhergestellt ist.
   Seine eine Lücke ist, dass
   es weder den Signaturpfad noch eine echte Payload ausübt, es wird also weder ein
   falsches Secret noch ein falsch benanntes Feld aufdecken.

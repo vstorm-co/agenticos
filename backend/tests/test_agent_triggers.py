@@ -29,6 +29,7 @@ from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     NotFoundError,
     ValidationError,
 )
@@ -45,6 +46,7 @@ from app.services.agent_trigger import (
 from app.services.housekeeping import answer_fingerprint
 from app.services.portal_catalog import DeliveryMode
 from app.services.portals import PortalTarget, RegisteredWebhook, WebhookRegistrationForbidden
+from app.services.routine_sources import RoutineSourcesRequired
 from app.worker.jobs import FIRE_TRIGGER, FireTrigger
 
 _SIGNING_SECRET = "a-signing-secret-16-plus"
@@ -187,6 +189,7 @@ def _trigger(**overrides: object) -> MagicMock:
         "archived_at": None,
         "restored_at": None,
         "paused_at": None,
+        "auto_stopped_at": None,
         "monthly_budget_usd": None,
         "consecutive_failures": 0,
         "setup_required": False,
@@ -1181,6 +1184,92 @@ class TestRunningNow:
             await service.run_now(_ctx(), agent.id, trigger.id)
         assert [fire.manual for fire in queued_fires] == [True]
         assert trigger.is_active is False
+
+    @pytest.mark.parametrize(
+        ("caller", "runs_as_creator"),
+        [("creator", True), ("creator", False), ("editor", False)],
+    )
+    async def test_a_paused_routine_runs_by_hand_for_whoever_may_resume_it(
+        self, queued_fires: list[FireTrigger], caller: str, runs_as_creator: bool
+    ):
+        agent = _agent()
+        service = _service(agent)
+        creator = _CALLER if caller == "creator" else uuid.uuid4()
+        trigger = _trigger(
+            agent_id=agent.id,
+            is_active=False,
+            runs_as_creator=runs_as_creator,
+            created_by_user_id=creator,
+        )
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+        ):
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            await service.run_now(_ctx(), agent.id, trigger.id)
+        assert [fire.manual for fire in queued_fires] == [True]
+
+    @pytest.mark.parametrize("through", ["editor", "impersonation"])
+    async def test_a_paused_routine_acting_as_its_creator_runs_by_hand_for_them_alone(
+        self, queued_fires: list[FireTrigger], through: str
+    ):
+        """Resuming such a routine is the creator's alone, and so is running it paused."""
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(
+            agent_id=agent.id,
+            is_active=False,
+            runs_as_creator=True,
+            created_by_user_id=uuid.uuid4() if through == "editor" else _CALLER,
+        )
+        acting_admin = uuid.uuid4() if through == "impersonation" else None
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.agent_trigger.current_impersonator", return_value=acting_admin),
+        ):
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            with pytest.raises(AuthorizationError) as refused:
+                await service.run_now(_ctx(), agent.id, trigger.id)
+        assert refused.value.message.startswith("Only the person who made this routine")
+        assert refused.value.details["reason"] == "acts_as_creator"
+        assert queued_fires == []
+
+    async def test_a_routine_that_stopped_itself_after_failures_is_resumed_before_it_runs(
+        self, queued_fires: list[FireTrigger]
+    ):
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(
+            agent_id=agent.id,
+            is_active=False,
+            auto_stopped_at=datetime.now(UTC),
+            consecutive_failures=3,
+        )
+        with patch("app.services.agent_trigger.agent_trigger_repo") as repo:
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            with pytest.raises(ConflictError) as refused:
+                await service.run_now(_ctx(), agent.id, trigger.id)
+        assert refused.value.details["reason"] == "auto_stopped"
+        assert queued_fires == []
+
+    async def test_a_paused_routine_waiting_for_source_review_does_not_run_by_hand(
+        self, queued_fires: list[FireTrigger]
+    ):
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(agent_id=agent.id, is_active=False, setup_required=True)
+        with patch("app.services.agent_trigger.agent_trigger_repo") as repo:
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            repo.get = AsyncMock(return_value=trigger)
+            with pytest.raises(RoutineSourcesRequired) as refused:
+                await service.run_now(_ctx(), agent.id, trigger.id)
+        assert refused.value.details["reason"] == "sources_review"
+        assert queued_fires == []
 
     async def test_a_live_routines_fire_payload_does_not_name_manual(
         self, queued_fires: list[FireTrigger]
@@ -5563,7 +5652,7 @@ async def test_invalid_or_null_routine_result_policy_is_refused(mode):
 
 @pytest.mark.parametrize("reason", ["sources", "platform_identity"])
 async def test_unavailable_sources_save_a_paused_routine_without_losing_its_schedule(reason):
-    from app.services.routine_sources import PlatformRoutineIdentityRequired, RoutineSourcesRequired
+    from app.services.routine_sources import PlatformRoutineIdentityRequired
 
     agent = _agent()
     service = _service(agent)

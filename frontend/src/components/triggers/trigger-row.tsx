@@ -116,9 +116,10 @@ export function TriggerRow({
   const unknown = blockers.some((blocker) => blocker.severity === "unknown");
   const isOwner = me != null && me === trigger.created_by_user_id && !impersonating;
   // A parked previous run holds the schedule, not a manual run, so Run now stays.
-  // A paused routine runs once by hand and stays paused.
+  // A paused routine runs once by hand and stays paused, for whoever may resume it.
   const runDisabled =
-    (!trigger.is_active && trigger.setup_required) ||
+    (!trigger.is_active &&
+      (trigger.setup_required || trigger.auto_stopped_at != null || actsForSomeoneElse)) ||
     blockers.some(stopsRunNow) ||
     runNow.isPending ||
     (trigger.waiting_device_count ?? 0) > 0;
@@ -180,7 +181,12 @@ export function TriggerRow({
       : finding?.reason_key === "paused_long"
         ? [archiveAction]
         : finding?.reason_key === "fires_more_than_read"
-          ? [...changeFrequency, { ...pause, key: "manual", label: th("actions.runManually") }]
+          ? [
+              ...changeFrequency,
+              ...(actsForSomeoneElse
+                ? []
+                : [{ ...pause, key: "manual", label: th("actions.runManually") }]),
+            ]
           : finding?.reason_key === "same_answer"
             ? [
                 ...changeFrequency,

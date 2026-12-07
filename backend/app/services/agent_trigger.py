@@ -336,6 +336,45 @@ def _refuse_past_end(ends_at: datetime | None) -> None:
         raise BadRequestError(message="The end must be in the future", details={"field": "ends_at"})
 
 
+_CREATOR_RESUMES = (
+    "Only the person who made this routine can resume it, reset its failures, "
+    "change its end date or raise its limits while it acts as them. Turn off "
+    "Run as me first."
+)
+
+
+def _refuse_manual_run(ctx: AuthContext, trigger: AgentTrigger) -> None:
+    """Hold a paused routine's Run now to the rules that resuming it follows.
+
+    A run by hand on a paused routine spends what a resume would: a routine that
+    acts as its creator runs by hand for them alone, and one the platform paused
+    after repeated failures is resumed, with its failures looked at, before it runs
+    again, as is one waiting for its sources to be reviewed.
+
+    Raises:
+        AuthorizationError: Someone other than the creator runs a routine that acts as them.
+        RoutineSourcesRequired: The routine waits for its sources to be reviewed.
+        ConflictError: The routine stopped itself after repeated failures.
+    """
+    if trigger.runs_as_creator and not _acts_as_themselves(ctx, trigger.created_by_user_id):
+        raise AuthorizationError(
+            message=_CREATOR_RESUMES,
+            details={"trigger_id": str(trigger.id), "reason": "acts_as_creator"},
+        )
+    if trigger.setup_required:
+        raise RoutineSourcesRequired(
+            details={"trigger_id": str(trigger.id), "reason": "sources_review"}
+        )
+    if trigger.auto_stopped_at is not None:
+        raise ConflictError(
+            message=(
+                "This routine stopped itself after failing several times in a row. "
+                "Check its last runs and resume it before running it again."
+            ),
+            details={"trigger_id": str(trigger.id), "reason": "auto_stopped"},
+        )
+
+
 def _acts_as_themselves(ctx: AuthContext, person: UUID | None) -> bool:
     """Whether this caller is `person`, in person, and so may let a trigger act as them (#2027).
 
@@ -1707,14 +1746,9 @@ class AgentTriggerService:
         acting = changes.get("runs_as_creator", trigger.runs_as_creator)
         extended = _extended_reach(trigger, changes)
         if extended and acting and not themselves:
-            message = (
-                "Only the person who made this routine can resume it, reset its failures, "
-                "change its end date or raise its limits while it acts as them. Turn off "
-                "Run as me first."
-            )
             raise AuthorizationError(
-                message=message,
-                details=field_details(extended[0], message, trigger_id=str(trigger.id)),
+                message=_CREATOR_RESUMES,
+                details=field_details(extended[0], _CREATOR_RESUMES, trigger_id=str(trigger.id)),
             )
         if acting and not themselves and "max_failures" in changes:
             for field in ("health_reset_at", "consecutive_failures"):
@@ -2204,7 +2238,10 @@ class AgentTriggerService:
         runs as one identity however it was set off. On a paused trigger it runs
         once and leaves it paused: `is_active`, `paused_at` and `next_fire_at` are
         untouched, so the heartbeat keeps skipping it. That is how a routine is run
-        by hand only. An archived one is refused.
+        by hand only. It follows the resume rules: a paused routine that acts as its
+        creator runs by hand for them alone, and one that stopped itself after
+        repeated failures, or waits for its sources to be reviewed, is refused until
+        it is resumed. An archived one is refused.
 
         The run itself is attributed to the creator, but *who pressed the button*
         is a separate fact and a spend, so it is audited under the caller: without
@@ -2230,6 +2267,8 @@ class AgentTriggerService:
         """
         trigger = await self._owned(ctx, agent_id, trigger_id)
         _refuse_archived(trigger)
+        if not trigger.is_active:
+            _refuse_manual_run(ctx, trigger)
         if not await self._polled_source_current(trigger):
             raise RoutineSourcesRequired()
         admitted_policy = read_policy(trigger.approved_sources).id

@@ -1,5 +1,5 @@
 ---
-source_sha: "8fdb93b9b9a3"
+source_sha: "0575d96bcc2b"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -194,8 +194,10 @@ leyeron, cuántas veces se ejecutó y cuánto costó en 30 días, y la conservac
 sugerencias.
 
 **Run now** funciona con una rutina en pausa: se ejecuta una vez y la rutina sigue en pausa, así que
-una rutina que solo ejecutas a mano queda a un clic. Una rutina archivada no se puede ejecutar hasta
-restaurarla.
+una rutina que solo ejecutas a mano queda a un clic. Sigue las reglas de reanudar: una rutina en
+pausa que actúa como quien la creó solo la ejecuta a mano esa persona, y una que se detuvo tras
+fallos repetidos, o que espera la revisión de sus fuentes, vuelve a ejecutarse solo cuando se
+reanuda. Una rutina archivada no se puede ejecutar hasta restaurarla.
 
 ## Fuentes de eventos reutilizables { #reusable-event-sources }
 
@@ -957,7 +959,7 @@ cualquier relé alojado - no pueden ver tu máquina. Dos maneras de salvarlo:
   manual de prueba: el agent ejecuta su prompt base **sin contexto de entrega,
   sin firma y sin webhook de por medio**. Es la forma más rápida de confirmar que
   el agent, su prompt y su budget se comportan sin ningún provider configurado.
-  Un trigger en pausa se ejecuta una vez y sigue en pausa; uno archivado se rechaza
+  Un trigger en pausa se ejecuta una vez y sigue en pausa, con las reglas de reanudar; uno archivado se rechaza
   hasta restaurarlo. Su única
   laguna es que no recorre el camino de la firma ni una carga real, así que no
   pillará un secreto equivocado ni un campo mal nombrado.

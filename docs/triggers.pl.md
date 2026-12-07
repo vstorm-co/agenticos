@@ -1,5 +1,5 @@
 ---
-source_sha: "8fdb93b9b9a3"
+source_sha: "0575d96bcc2b"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -187,8 +187,10 @@ kartę **Użycie**: kiedy i przez kogo ostatnio przeczytano jej wyniki, ile dni 
 ile razy działała i ile to kosztowało w 30 dni, oraz zachowanie, które wstrzymuje jej podpowiedzi.
 
 **Run now** działa na wstrzymanej rutynie: uruchamia ją raz, a rutyna pozostaje wstrzymana, więc
-rutyna uruchamiana tylko ręcznie jest o jedno kliknięcie. Zarchiwizowanej rutyny nie można
-uruchomić, dopóki nie zostanie przywrócona.
+rutyna uruchamiana tylko ręcznie jest o jedno kliknięcie. Obowiązują zasady wznawiania: wstrzymaną
+rutynę, która działa jako jej twórca, ręcznie uruchamia tylko on, a rutyna zatrzymana po kolejnych
+porażkach albo czekająca na przegląd źródeł uruchomi się dopiero po wznowieniu. Zarchiwizowanej
+rutyny nie można uruchomić, dopóki nie zostanie przywrócona.
 
 ## Źródła zdarzeń wielokrotnego użytku { #reusable-event-sources }
 
@@ -940,7 +942,7 @@ przekaźnika - nie widzą twojej maszyny. Dwa sposoby, żeby to obejść:
   uruchamia swój bazowy prompt **bez kontekstu dostarczenia, bez podpisu i bez udziału
   webhooka**. To najszybszy sposób, żeby potwierdzić, że agent, jego prompt i jego
   budżet zachowują się jak trzeba, bez konfigurowania jakiegokolwiek providera.
-  Wstrzymany trigger uruchamia się raz i pozostaje wstrzymany; zarchiwizowany jest
+  Wstrzymany trigger uruchamia się raz i pozostaje wstrzymany, według zasad wznawiania; zarchiwizowany jest
   odrzucany, dopóki nie zostanie przywrócony. Jego
   jedyną luką jest to, że nie ćwiczy ścieżki podpisu ani prawdziwego payloadu, więc nie
   wyłapie złego sekretu ani źle nazwanego pola.
