@@ -26,6 +26,7 @@ from app.services.rag._splitters import (
     _split_keeping_separator,
     _split_on_headers,
 )
+from app.services.rag._structured import StructuredSplitter
 from app.services.rag.config import RAGSettings
 from app.services.rag.documents import DocumentProcessor
 
@@ -360,6 +361,7 @@ class TestStrategySelection:
             ("markdown", MarkdownHeaderSplitter),
             ("fixed", RecursiveCharacterSplitter),
             ("recursive", RecursiveCharacterSplitter),
+            ("structured", StructuredSplitter),
         ],
     )
     def test_a_strategy_selects_its_splitter(self, strategy, expected):
@@ -382,3 +384,117 @@ class TestStrategySelection:
 
         assert isinstance(splitter, RecursiveCharacterSplitter)
         assert splitter.separators == DEFAULT_SEPARATORS
+
+
+class TestSplitPage:
+    """`split_page` is the pipeline's one entry point; for the older strategies it is `split_text`."""
+
+    @pytest.mark.parametrize("dialect", ["markdown", "text"])
+    @pytest.mark.parametrize(
+        "splitter",
+        [
+            RecursiveCharacterSplitter(chunk_size=120, chunk_overlap=20),
+            RecursiveCharacterSplitter(chunk_size=120, chunk_overlap=20, separators=["\n"]),
+            RecursiveCharacterSplitter(chunk_size=400, chunk_overlap=0),
+        ],
+    )
+    def test_recursive_and_fixed_chunks_are_exactly_what_split_text_returns(
+        self, splitter, dialect
+    ):
+        chunks = splitter.split_page(DOC, dialect)
+
+        assert [chunk.text for chunk in chunks] == splitter.split_text(DOC)
+        assert all(DOC[s:e] == chunk.text for chunk in chunks for s, e in chunk.segments)
+        assert all(len(chunk.segments) == 1 for chunk in chunks)
+
+    @pytest.mark.parametrize("dialect", ["markdown", "text"])
+    def test_markdown_chunks_are_exactly_what_split_text_returns_without_positions(self, dialect):
+        splitter = MarkdownHeaderSplitter(chunk_size=150, chunk_overlap=20)
+
+        chunks = splitter.split_page(DOC, dialect)
+
+        assert [chunk.text for chunk in chunks] == splitter.split_text(DOC)
+        assert all(chunk.segments == () for chunk in chunks)
+
+
+class TestSplitSpans:
+    """`split_spans` is the span form of `split_text`: the same chunks, as offsets."""
+
+    GOLDEN = [
+        (
+            "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi "
+            "rho sigma tau",
+            {"chunk_size": 30, "chunk_overlap": 12},
+            [
+                "alpha beta gamma delta epsilon",
+                "epsilon zeta eta theta iota",
+                "theta iota kappa lambda mu nu",
+                "mu nu xi omicron pi rho sigma",
+                "rho sigma tau",
+            ],
+        ),
+        (
+            "\n\nfirst paragraph here\n\n\n\nsecond one\n\n  third  \n\n",
+            {"chunk_size": 25, "chunk_overlap": 0},
+            ["first paragraph here", "second one\n\n  third"],
+        ),
+        (
+            "a" * 10 + "\n\n" + "b" * 10 + "\n\n" + "c" * 9 + " " + "d" * 10,
+            {"chunk_size": 10, "chunk_overlap": 0},
+            ["a" * 10, "b" * 9, "b", "c" * 9, "d" * 9, "d"],
+        ),
+        (
+            "x" * 23 + " " + "y" * 7,
+            {"chunk_size": 8, "chunk_overlap": 2},
+            ["x" * 8, "x" * 8, "x" * 8, "x" * 5, "y" * 7],
+        ),
+        (
+            "l1 aaa\nl2 bbbb\n\nl3 c\nl4 dddddd\nl5",
+            {"chunk_size": 14, "chunk_overlap": 5, "separators": ["\n"]},
+            ["l1 aaa\nl2 bbbb", "l3 c", "l4 dddddd\nl5"],
+        ),
+    ]
+
+    @pytest.mark.parametrize(("text", "kwargs", "expected"), GOLDEN)
+    def test_split_text_is_what_it_always_was(self, text, kwargs, expected):
+        assert RecursiveCharacterSplitter(**kwargs).split_text(text) == expected
+
+    @pytest.mark.parametrize(("text", "kwargs", "expected"), GOLDEN)
+    def test_the_spans_slice_out_the_same_chunks(self, text, kwargs, expected):
+        spans = RecursiveCharacterSplitter(**kwargs).split_spans(text)
+
+        assert [text[start:end] for start, end in spans] == expected
+
+    def test_a_link_is_never_cut_by_a_boundary(self):
+        text = "aaaa bbbb [one two three](http://example.com/very/long) cccc dddd"
+        link = (text.index("["), text.index(")") + 1)
+        splitter = RecursiveCharacterSplitter(chunk_size=20, chunk_overlap=0)
+
+        spans = splitter.split_spans(text, atomic=[link])
+
+        assert all(not (start < link[0] < end or start < link[1] < end) for start, end in spans)
+        assert any(start <= link[0] and link[1] <= end for start, end in spans)
+
+    def test_an_atomic_span_longer_than_the_chunk_is_emitted_whole_with_a_warning(self, caplog):
+        text = "ab [a long label that cannot fit](http://x) cd"
+        link = (text.index("["), text.index(")") + 1)
+        splitter = RecursiveCharacterSplitter(chunk_size=10, chunk_overlap=0)
+
+        with caplog.at_level(logging.WARNING, logger="app.services.rag._splitters"):
+            spans = splitter.split_spans(text, atomic=[link])
+
+        assert [text[s:e] for s, e in spans if s <= link[0] < e] == [text[link[0] : link[1]]]
+        assert "longer than the configured" in caplog.text
+
+    def test_overlapping_atomic_spans_are_treated_as_one(self):
+        text = "aa [x ![i](http://i) y](http://x) bb cc dd ee ff"
+        outer = (3, text.index(")", text.index("y]")) + 1)
+        inner = (text.index("!["), text.index(")") + 1)
+        splitter = RecursiveCharacterSplitter(chunk_size=12, chunk_overlap=0)
+
+        spans = splitter.split_spans(text, atomic=[outer, inner])
+
+        assert all(not (s < outer[0] < e or s < outer[1] < e) for s, e in spans)
+
+    def test_an_empty_text_has_no_spans(self):
+        assert RecursiveCharacterSplitter(chunk_size=10, chunk_overlap=0).split_spans("") == []

@@ -9,6 +9,7 @@ from typing import Any, NewType
 from pydantic import BaseModel, Field, computed_field, model_validator
 
 from app.db.vector_tables import VectorWriterKind
+from app.services.rag._blocks import PageDialect
 
 # The parser-created `Document.id` stamped on every chunk as `parent_doc_id`,
 # distinct from the relational `RAGDocument.id` UUID (which records it separately
@@ -38,6 +39,13 @@ class DocumentPage(BaseModel):
     content: str
     parent_doc_id: str | None = None
     images: list[DocumentImage] = Field(default_factory=list)
+    dialect: PageDialect = Field(
+        default="markdown",
+        description=(
+            "The syntax the parser wrote `content` in: `markdown` when it emits markdown, "
+            "`text` when the page is plain text with no structure marks."
+        ),
+    )
 
 
 class DocumentPageChunk(DocumentPage):

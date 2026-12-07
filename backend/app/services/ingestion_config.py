@@ -154,6 +154,7 @@ class ChunkingStrategy(StrEnum):
     RECURSIVE = "recursive"
     MARKDOWN = "markdown"
     FIXED = "fixed"
+    STRUCTURED = "structured"
 
 
 class ImageDescription(BaseModel):

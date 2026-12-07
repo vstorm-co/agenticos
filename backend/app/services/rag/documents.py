@@ -14,11 +14,13 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
+from app.services.rag._blocks import PageDialect, strip_control_characters
 from app.services.rag._splitters import (
     MarkdownHeaderSplitter,
     RecursiveCharacterSplitter,
     TextSplitter,
 )
+from app.services.rag._structured import StructuredSplitter
 from app.services.rag.config import (
     LITEPARSE_OFFICE_FORMATS,
     LITEPARSE_PDF_FORMATS,
@@ -113,7 +115,12 @@ class TextDocumentParser(BaseDocumentParser):
             Document object with the file content.
         """
         with open(filepath, encoding="utf-8") as f:
-            page = DocumentPage(page_num=1, content=f.read())
+            page = DocumentPage(
+                page_num=1,
+                content=f.read(),
+                # A `.txt` upload has no markup; `#` and indentation in it are text.
+                dialect="text" if filepath.suffix.lower() == ".txt" else "markdown",
+            )
 
         return Document(pages=[page], metadata=self.get_document_metadata(filepath))
 
@@ -379,6 +386,8 @@ class PyMuPDFParser(BaseDocumentParser):
                         page_num=page.number + 1,
                         content=text,
                         images=images,
+                        # The extractor returns plain text, and the OCR fallback too.
+                        dialect="text",
                     )
                 )
 
@@ -675,9 +684,10 @@ class LiteParseParser(BaseDocumentParser):
         pages: list[DocumentPage] = []
         for page in result.pages:
             content = page.markdown if self.output_format == "markdown" and page.markdown else ""
+            dialect: PageDialect = "markdown" if content else "text"
             content = content or page.text
             if has_indexable_text(content):
-                pages.append(DocumentPage(page_num=page.page_num, content=content))
+                pages.append(DocumentPage(page_num=page.page_num, content=content, dialect=dialect))
 
         return Document(
             pages=pages,
@@ -807,6 +817,12 @@ class DocumentProcessor:
                 chunk_overlap=settings.chunk_overlap,
             )
 
+        if settings.chunking_strategy == "structured":
+            return StructuredSplitter(
+                chunk_size=settings.chunk_size,
+                chunk_overlap=settings.chunk_overlap,
+            )
+
         if settings.chunking_strategy == "fixed":
             return RecursiveCharacterSplitter(
                 chunk_size=settings.chunk_size,
@@ -877,16 +893,21 @@ class DocumentProcessor:
                 f"Unsupported file type: {suffix}. "
                 f"{type(self.pdf_parser).__name__} reads {', '.join(self.pdf_parser.allowed)}"
             )
+        # Before anything reads the text, so every strategy and every parser sees the
+        # same page: a NUL or a stray carriage return would otherwise reach the vector
+        # store, where PostgreSQL refuses the first and the chunker trips on the second.
+        for page in document.pages:
+            page.content = strip_control_characters(page.content)
         await self._describe_images(document)
 
         pages = document.pages
 
         chunked_pages: list[DocumentPageChunk] = []
         for page in pages:
-            for chunk_num, chunk in enumerate(self.splitter.split_text(page.content)):
+            for chunk_num, chunk in enumerate(self.splitter.split_page(page.content, page.dialect)):
                 chunked_pages.append(
                     DocumentPageChunk(
-                        chunk_content=chunk,
+                        chunk_content=chunk.text,
                         chunk_num=chunk_num,
                         parent_doc_id=document.id,
                         # Keep the page text by reference; serializing the page

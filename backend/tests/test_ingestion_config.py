@@ -184,6 +184,13 @@ class TestWhatAnOverrideChanges:
         assert merged.chunking_strategy is ChunkingStrategy.RECURSIVE
         assert base.pdf_parser is PdfParserName.PYMUPDF
 
+    def test_the_structured_strategy_is_a_strategy_and_reaches_the_pipeline(self) -> None:
+        config = IngestionConfig(chunking_strategy=ChunkingStrategy.STRUCTURED)
+
+        assert IngestionConfig.model_validate(config.model_dump(mode="json")) == config
+        assert ChunkingStrategy("structured") is ChunkingStrategy.STRUCTURED
+        assert rag_settings_for(config).chunking_strategy == "structured"
+
     def test_the_image_group_merges_field_by_field(self) -> None:
         """Overriding the prompt must not silently drop the chosen profile."""
         profile_id = uuid.uuid4()
