@@ -419,6 +419,9 @@ class AgentSession:
             return
 
         if msg_type == "stop":
+            if "turn_id" in data:
+                await self._stop_attached_turn(data)
+                return
             if self._turn_task is None or self._turn_task.done():
                 return
             if not await self._reauthorize():
@@ -533,8 +536,7 @@ class AgentSession:
             return
 
         if msg_type == "unfollow":
-            # Stop on a turn this socket only follows: it is somebody else's to
-            # stop, so this tab stops drawing it and stays in the room.
+            # Stop drawing a followed turn and stay in the room.
             await self._stop_following()
             return
 
@@ -695,6 +697,27 @@ class AgentSession:
     async def _cancel_turn(self) -> None:
         """Cancel the in-flight turn task and wait for it to unwind."""
         await _cancelled(self._turn_task)
+
+    def _turn_owner(self) -> live_turn.TurnOwner:
+        return live_turn.TurnOwner(self.organization_id, self.user.id)
+
+    async def _stop_attached_turn(self, data: dict[str, Any]) -> None:
+        """Stop exactly the requested turn under the room's current access and owner."""
+        conversation_id = _conversation_id(data.get("conversation_id"))
+        token = data["turn_id"]
+        if conversation_id is None or not isinstance(token, str) or len(token) != 32:
+            return
+        if (
+            conversation_id == self._room
+            and await self._still_reads(conversation_id)
+            and await live_turn.request_stop(conversation_id, token, self._turn_owner())
+        ):
+            return
+        await send_event(
+            self.websocket,
+            "turn_stop_failed",
+            {"conversation_id": conversation_id, "turn_id": token},
+        )
 
     async def _answer_failed(self, request_id: str, error: AppException) -> None:
         """A safe, correlated refusal; a terminal run status stays in its details."""
@@ -879,8 +902,8 @@ class AgentSession:
         socket, so the reader who comes back finds a finished turn rather than a
         half-written one marked *stopped*. See `_detached_grace_s`.
 
-        `stop` is untouched. `handle_frame` still cancels immediately there,
-        because somebody asked.
+        An explicit Stop, through this socket or from the owner after reload,
+        cancels the writer and waits for its terminal cleanup.
         """
         self._closed = True
         # Read before leaving the room, which waits on its tasks and on Redis: a
@@ -927,6 +950,10 @@ class AgentSession:
                 )
             return
         except asyncio.CancelledError:
+            closing = asyncio.current_task()
+            if task.cancelled() and closing is not None and not closing.cancelling():
+                # An owner stopped the detached writer from a different socket.
+                return
             # This session's own task tree is being torn down - a redeploy, or
             # uvicorn draining. Stop the turn, then let the cancellation carry on
             # unwinding rather than swallowing it here.
@@ -1252,7 +1279,7 @@ class AgentSession:
             )
             if self.current_conversation_id is not None:
                 self._live = self.current_conversation_id
-                self._live_turn = await live_turn.begin(self._live)
+                self._live_turn = await live_turn.begin(self._live, owner=self._turn_owner())
                 await self._enter_room(self._live)
                 if self._live_turn is not None:
                     # Who asked, and what: the others in the room follow this turn
@@ -2307,7 +2334,10 @@ class AgentSession:
         Whether to go on following the conversation: not when the socket closed
         or the person may no longer read it.
         """
-        await send_event(self.websocket, "turn_attached", {"conversation_id": conversation_id})
+        attached = {"conversation_id": conversation_id}
+        if await live_turn.may_stop(conversation_id, token, self._turn_owner()):
+            attached["turn_id"] = token
+        await send_event(self.websocket, "turn_attached", attached)
         ended = False
         recheck = time.monotonic() + RECHECK_SECONDS
         async for frame in live_turn.follow(conversation_id, token):
@@ -2352,11 +2382,12 @@ class AgentSession:
         await self._emit(kind, payload)
 
 
-async def _cancelled(task: asyncio.Task[None] | None) -> None:
+async def _cancelled(task: asyncio.Future[None] | None) -> None:
     """Cancel a task and wait for it to unwind, so its cleanup runs before what follows."""
     if task is None or task.done():
         return
-    task.cancel()
+    if not isinstance(task, asyncio.Task) or not task.cancelling():
+        task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await task
 

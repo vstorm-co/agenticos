@@ -1491,6 +1491,36 @@ describe("the chat container - an answer still being written after its person le
     await waitFor(() => expect(useWorkingStore.getState().since[LEFT]).toBe(started));
   });
 
+  it.each([
+    [undefined, "Stop following", { type: "unfollow" }],
+    [
+      "owned-turn",
+      "Stop generating",
+      { type: "stop", conversation_id: LEFT, turn_id: "owned-turn" },
+    ],
+  ])(
+    "labels and sends the available action for a followed turn (%s)",
+    async (turnId, label, frame) => {
+      useConversationStore.getState().setCurrentConversationId(LEFT);
+      useConversationStore.getState().setCurrentMessages([
+        {
+          id: "m-1",
+          conversation_id: LEFT,
+          role: "user",
+          content: "Write me a rollout plan",
+          created_at: new Date().toISOString(),
+        },
+      ]);
+      mount();
+      await screen.findByText("Write me a rollout plan");
+      receive("turn_attached", { conversation_id: LEFT, turn_id: turnId });
+
+      await userEvent.click(screen.getByRole("button", { name: label }));
+
+      expect(socket.send).toHaveBeenCalledWith(frame);
+    },
+  );
+
   it("says the agent is still answering, and fetches the answer when its run ends", async () => {
     // The thread as a reload finds it: the question, and nothing after it.
     useConversationStore.getState().setCurrentConversationId(LEFT);

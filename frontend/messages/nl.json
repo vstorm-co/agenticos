@@ -1761,6 +1761,7 @@
     "failedLoadCommands": "Commando's laden mislukt",
     "failedRenameConversation": "Gesprek hernoemen mislukt",
     "failedRestoreConversation": "Gesprek herstellen mislukt",
+    "failedStopTurn": "De beurt kon niet worden gestopt. Probeer het opnieuw als deze nog loopt.",
     "failedToGenerateLink": "Link aanmaken mislukt",
     "failedToRevoke": "Toegang intrekken mislukt",
     "failedToShare": "Gesprek delen mislukt",
@@ -1841,6 +1842,7 @@
         }
       },
       "stopGenerating": "Genereren stoppen",
+      "stopFollowing": "Niet meer volgen",
       "stopRecording": "Opname stoppen",
       "uploadFailed": "Upload mislukt",
       "voiceInput": "Spraakinvoer",

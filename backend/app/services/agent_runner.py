@@ -8990,7 +8990,12 @@ class AgentRunnerService:
             yield None
             return
         conversation_id = str(run.conversation_id)
-        turn = await live_turn.begin(conversation_id)
+        if live_surface is not None and run.user_id is not None:
+            turn = await live_turn.begin(
+                conversation_id, owner=live_turn.TurnOwner(run.organization_id, run.user_id)
+            )
+        else:
+            turn = await live_turn.begin(conversation_id)
         if turn is None and live_surface is None:
             yield None
             return

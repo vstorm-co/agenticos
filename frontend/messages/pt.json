@@ -1761,6 +1761,7 @@
     "failedLoadCommands": "Falha ao carregar os comandos",
     "failedRenameConversation": "Falha ao renomear a conversa",
     "failedRestoreConversation": "Falha ao restaurar a conversa",
+    "failedStopTurn": "Não foi possível parar o turno. Tente novamente se ainda estiver em andamento.",
     "failedToGenerateLink": "Falha ao gerar o link",
     "failedToRevoke": "Falha ao revogar o acesso",
     "failedToShare": "Falha ao compartilhar a conversa",
@@ -1841,6 +1842,7 @@
         }
       },
       "stopGenerating": "Parar geração",
+      "stopFollowing": "Deixar de acompanhar",
       "stopRecording": "Parar gravação",
       "uploadFailed": "Falha no envio",
       "voiceInput": "Entrada de voz",

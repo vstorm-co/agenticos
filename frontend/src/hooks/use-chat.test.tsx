@@ -6283,11 +6283,60 @@ describe("useChat - coming back to a turn still being written", () => {
     receive("turn_attached", { conversation_id: "c-1" });
     sent.mockClear();
 
+    expect(result.current.isFollowingOtherTurn).toBe(true);
     act(() => result.current.stopGeneration());
 
     expect(sent).toHaveBeenCalledWith({ type: "unfollow" });
     expect(sent).not.toHaveBeenCalledWith({ type: "stop" });
     expect(result.current.isProcessing).toBe(false);
+  });
+
+  it("stops an owned turn after reload and waits for the server to end the follow", () => {
+    const onTurnInterrupted = vi.fn();
+    const { result } = renderHook(() => useChat({ conversationId: "c-1", onTurnInterrupted }), {
+      wrapper,
+    });
+    storedQuestion();
+    const turn = { conversation_id: "c-1", turn_id: "owned-turn" };
+    receive("turn_attached", turn);
+    receive("model_request_start", {});
+    sent.mockClear();
+
+    expect(result.current.isFollowingOtherTurn).toBe(false);
+    act(() => result.current.stopGeneration());
+    act(() => result.current.stopGeneration());
+
+    expect(sent).toHaveBeenCalledExactlyOnceWith({ type: "stop", ...turn });
+    expect(result.current.isStopping).toBe(true);
+    expect(result.current.isProcessing).toBe(true);
+    expect(useChatStore.getState().messages.at(-1)?.wasStopped).toBeFalsy();
+
+    receive("turn_followed_to_end", { conversation_id: "c-1" });
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.isProcessing).toBe(false);
+    expect(onTurnInterrupted).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an owned followed turn visible and allows retry if stopping it fails", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    storedQuestion();
+    const turn = { conversation_id: "c-1", turn_id: "owned-turn" };
+    receive("turn_attached", turn);
+    act(() => result.current.stopGeneration());
+    receive("turn_stop_failed", { ...turn, turn_id: "older-turn" });
+    expect(result.current.isStopping).toBe(true);
+
+    receive("turn_stop_failed", turn);
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.isProcessing).toBe(true);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "Couldn't stop this turn. Try again if it is still running.",
+    );
+    sent.mockClear();
+    act(() => result.current.stopGeneration());
+    expect(sent).toHaveBeenCalledExactlyOnceWith({ type: "stop", ...turn });
   });
 });
 

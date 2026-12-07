@@ -689,6 +689,7 @@
     "failedLoadCommands": "Nie udało się wczytać komend",
     "failedRenameConversation": "Nie udało się zmienić nazwy rozmowy",
     "failedRestoreConversation": "Nie udało się przywrócić rozmowy",
+    "failedStopTurn": "Nie udało się zatrzymać tury. Spróbuj ponownie, jeśli nadal trwa.",
     "failedToGenerateLink": "Nie udało się wygenerować linku",
     "failedToRevoke": "Nie udało się cofnąć dostępu",
     "failedToShare": "Nie udało się udostępnić konwersacji",
@@ -769,6 +770,7 @@
         }
       },
       "stopGenerating": "Zatrzymaj generowanie",
+      "stopFollowing": "Przestań obserwować",
       "stopRecording": "Zatrzymaj nagrywanie",
       "uploadFailed": "Wgrywanie nie powiodło się",
       "voiceInput": "Wprowadzanie głosem",

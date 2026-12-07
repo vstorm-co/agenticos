@@ -359,7 +359,13 @@ export function useChat(options: UseChatOptions = {}) {
   }, [messages, activeConversationId, updateMessage]);
 
   const [isStopping, setIsStopping] = useState(false);
-  const stoppingRef = useRef<object | null>(null);
+  const stoppingRef = useRef<{ turnId?: string } | null>(null);
+  const settleAttachedStop = useCallback((turnId?: string) => {
+    const pending = stoppingRef.current?.turnId;
+    if (pending === undefined || (turnId !== undefined && pending !== turnId)) return;
+    stoppingRef.current = null;
+    setIsStopping(false);
+  }, []);
   useEffect(
     () => () => {
       stoppingRef.current = null;
@@ -562,6 +568,13 @@ export function useChat(options: UseChatOptions = {}) {
   // The conversation whose turn this tab is following from another socket's
   // frames (`turn_attached`), or null. Its end is a re-read, not a `complete`.
   const followingRef = useRef<string | null>(null);
+  const followedTurnIdRef = useRef<string | undefined>(undefined);
+  const [followingOtherFor, setFollowingOtherFor] = useState<string | null>(null);
+  const setFollowing = useCallback((conversation: string | null, turnId?: string) => {
+    followingRef.current = conversation;
+    followedTurnIdRef.current = turnId;
+    setFollowingOtherFor(turnId === undefined ? conversation : null);
+  }, []);
   const streamedResumesRef = useRef(new Set<string>());
   const resumedRunIdRef = useRef<string | undefined>(undefined);
   // A turn announced for a conversation other than the one on screen, whose
@@ -807,13 +820,16 @@ export function useChat(options: UseChatOptions = {}) {
         // page reloaded. The server sends the turn so far and then the rest as it
         // comes, and every frame after this one is drawn exactly as a live turn's.
         case "turn_attached": {
-          const { conversation_id } = wsEvent.data as { conversation_id: string };
+          const { conversation_id, turn_id } = wsEvent.data as {
+            conversation_id: string;
+            turn_id?: string;
+          };
           if (conversation_id !== activeConversationId) {
             declinedRef.current = conversation_id;
             break;
           }
           declinedRef.current = null;
-          followingRef.current = conversation_id;
+          setFollowing(conversation_id, turn_id);
           // Attachment replays the turn from its beginning. A local bubble left
           // by the previous socket is that same unsaved stream, not another answer
           // - still streaming when another chat was opened, or ended on screen by
@@ -864,7 +880,7 @@ export function useChat(options: UseChatOptions = {}) {
             // server marker is where our own admitted continuation begins.
             pendingAnswer.stream.started = true;
             pendingAnswer.accepted();
-            followingRef.current = null;
+            setFollowing(null);
             if (currentMessageIdRef.current !== null) {
               updateMessage(currentMessageIdRef.current, (message) => ({
                 ...message,
@@ -986,7 +1002,8 @@ export function useChat(options: UseChatOptions = {}) {
           declinedRef.current = null;
           if (followingRef.current === null) break;
           useWorkingStore.getState().finish(followingRef.current, resumedRunIdRef.current);
-          followingRef.current = null;
+          settleAttachedStop();
+          setFollowing(null);
           resumedRunIdRef.current = undefined;
           if (currentMessageIdRef.current) {
             updateMessage(currentMessageIdRef.current, (msg) => ({ ...msg, isStreaming: false }));
@@ -994,6 +1011,18 @@ export function useChat(options: UseChatOptions = {}) {
           setCurrentMessageId(null);
           setIsProcessing(false);
           onTurnInterrupted?.();
+          break;
+        }
+
+        case "turn_stop_failed": {
+          const { conversation_id, turn_id } = wsEvent.data as {
+            conversation_id: string;
+            turn_id: string;
+          };
+          if (conversation_id === activeConversationId && stoppingRef.current?.turnId === turn_id) {
+            settleAttachedStop(turn_id);
+            toast.error(t("failedStopTurn"));
+          }
           break;
         }
 
@@ -1915,6 +1944,8 @@ export function useChat(options: UseChatOptions = {}) {
       onConversationCreated,
       onTurnSaved,
       onTurnInterrupted,
+      settleAttachedStop,
+      setFollowing,
       activeConversationId,
       refreshConversationCost,
       setQueue,
@@ -2385,6 +2416,7 @@ export function useChat(options: UseChatOptions = {}) {
     terminalRunIdsRef.current = new Set();
     stoppingRef.current = null;
     setIsStopping(false);
+    setFollowing(null);
     clearQueued();
     setPendingApproval(null);
     setPendingQuestions(null);
@@ -2416,7 +2448,7 @@ export function useChat(options: UseChatOptions = {}) {
     setWorkspaceActivity(null);
     seenWorkspaceCalls.current.clear();
     closeBrowserPanel();
-  }, [tenantId, queueAccountId, clearQueued, closeBrowserPanel, abandonRunAnswer]);
+  }, [tenantId, queueAccountId, clearQueued, closeBrowserPanel, abandonRunAnswer, setFollowing]);
 
   const queuedConversation = useRef(activeConversationId);
   useLayoutEffect(() => {
@@ -3539,9 +3571,16 @@ export function useChat(options: UseChatOptions = {}) {
       }
       return;
     }
-    // A turn this tab only follows is not this socket's to stop: stop following.
-    if (followingRef.current !== null && answeringQuestionRef.current === null) {
-      followingRef.current = null;
+    const followedConversation = followingRef.current;
+    if (followedConversation !== null && answeringQuestionRef.current === null) {
+      const turnId = followedTurnIdRef.current;
+      if (turnId !== undefined) {
+        stoppingRef.current = { turnId };
+        setIsStopping(true);
+        sendMessage({ type: "stop", conversation_id: followedConversation, turn_id: turnId });
+        return;
+      }
+      setFollowing(null);
       sendMessage({ type: "unfollow" });
       endTurnLocally();
       return;
@@ -3660,6 +3699,7 @@ export function useChat(options: UseChatOptions = {}) {
     tErrors,
     onTurnInterrupted,
     pauseQueued,
+    setFollowing,
   ]);
 
   const acknowledgeDetachedTurn = useCallback(() => {
@@ -3688,7 +3728,8 @@ export function useChat(options: UseChatOptions = {}) {
     const previous = turnBelongsTo.current;
     turnBelongsTo.current = activeConversationId;
     if (previous === null || previous === activeConversationId || !isProcessing) return;
-    followingRef.current = null;
+    settleAttachedStop();
+    setFollowing(null);
     if (isConnected && attachedRef.current === previous) {
       sendMessage({ type: "attach", conversation_id: null });
       attachedRef.current = null;
@@ -3709,6 +3750,8 @@ export function useChat(options: UseChatOptions = {}) {
     endTurnLocally,
     reopen,
     handOffWorking,
+    settleAttachedStop,
+    setFollowing,
   ]);
 
   // The answer that was left behind has landed - the transcript, re-read on
@@ -3753,7 +3796,11 @@ export function useChat(options: UseChatOptions = {}) {
       setSessionReady(true);
     }
     const answerWasPending = pendingRunAnswerRef.current !== null;
-    if (dropped) abandonRunAnswer();
+    if (dropped) {
+      abandonRunAnswer();
+      settleAttachedStop();
+      setFollowing(null);
+    }
     if (dropped && (isProcessing || !sessionReadyRef.current || answerWasPending)) {
       const thread = { id: activeConversationId };
       interruptedRef.current = thread;
@@ -3795,6 +3842,8 @@ export function useChat(options: UseChatOptions = {}) {
     onTurnInterrupted,
     chatApi,
     abandonRunAnswer,
+    settleAttachedStop,
+    setFollowing,
     updateMessage,
   ]);
 
@@ -4029,6 +4078,11 @@ export function useChat(options: UseChatOptions = {}) {
     isConnected,
     isProcessing,
     isStopping,
+    isFollowingOtherTurn:
+      isProcessing &&
+      followingOtherFor === activeConversationId &&
+      followingOtherFor !== null &&
+      !submittingQuestions,
     canStopParked: cancellableParked !== null,
     compacting,
     compactionImpossible,

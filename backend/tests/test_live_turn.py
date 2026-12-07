@@ -103,6 +103,7 @@ class _Store:
         self.on_execute: Callable[[], Any] | None = None
         self.fail = False
         self.renewed = 0
+        self.list_changed: dict[str, asyncio.Event] = {}
 
     async def incr(self, key: str) -> int:
         if self.fail:
@@ -147,6 +148,24 @@ class _Store:
 
     async def rpush(self, key: str, value: str) -> None:
         self.lists.setdefault(key, []).append(value)
+
+    async def xadd(self, key: str, fields: dict[str, str], **_options: object) -> None:
+        self.lists[key] = [fields["requested"]]
+        if key in self.list_changed:
+            self.list_changed[key].set()
+
+    async def xread(self, streams: dict[str, str], *, count: int, block: int) -> list[str]:
+        (key,) = streams
+        assert streams[key] == "0-0" and count == 1
+        changed = self.list_changed.setdefault(key, asyncio.Event())
+        try:
+            async with asyncio.timeout(block / 1000):
+                while not self.lists.get(key):
+                    changed.clear()
+                    await changed.wait()
+        except TimeoutError:
+            return []
+        return self.lists[key]
 
     async def ltrim(self, key: str, start: int, _end: int) -> None:
         self.lists[key] = self.lists[key][start:]
@@ -666,6 +685,131 @@ class TestFollowingFromAnotherSocket:
             ("text_delta", {"index": 0, "content": "Reading"}),
             (live_turn.END, {"conversation_id": CONVERSATION}),
         ]
+
+    @pytest.mark.parametrize("lost_redis_reply", [False, True])
+    async def test_reloaded_owner_stops_the_original_socket_turn(
+        self, store: _Store, monkeypatch: pytest.MonkeyPatch, lost_redis_reply: bool
+    ) -> None:
+        original = _session()
+        original.organization_id = uuid4()
+        reloaded = _session()
+        reloaded.user = original.user
+        reloaded.organization_id = original.organization_id
+        running = asyncio.Event()
+        attached = asyncio.Event()
+        read_more = asyncio.Event()
+
+        async def slow_model(**_kwargs: Any) -> None:
+            running.set()
+            await asyncio.Event().wait()
+
+        async def follow_live() -> None:
+            attached.set()
+            await read_more.wait()
+
+        if lost_redis_reply:
+            read_stop = store.xread
+
+            async def read_then_disconnect(
+                streams: dict[str, str], *, count: int, block: int
+            ) -> list[str]:
+                assert await read_stop(streams, count=count, block=block)
+                monkeypatch.setattr(store, "xread", read_stop)
+                raise ConnectionError("Redis connection closed after reading the stop request")
+
+            monkeypatch.setattr(live_turn, "QUIET_SECONDS", 0.01)
+            monkeypatch.setattr(store, "xread", read_then_disconnect)
+
+        store.on_listen = follow_live
+        async with asyncio.timeout(3):
+            with _chat(AsyncMock(side_effect=slow_model)):
+                await original.handle_frame(_message())
+                await running.wait()
+                writer = original._turn_task
+                assert writer is not None
+                shutdown = asyncio.create_task(original.shutdown())
+                try:
+                    await reloaded.handle_frame(
+                        {"type": "attach", "conversation_id": _CONVERSATION}
+                    )
+                    await attached.wait()
+                    (payload,) = [
+                        data for kind, data in _sent_events(reloaded) if kind == "turn_attached"
+                    ]
+                    assert payload["conversation_id"] == _CONVERSATION
+                    assert payload["turn_id"] == await live_turn.live_token(_CONVERSATION)
+
+                    await reloaded.handle_frame({"type": "stop", **payload})
+                    await shutdown
+                    read_more.set()
+                    follower = reloaded._follower
+                    assert follower is not None
+                    await follower
+                finally:
+                    read_more.set()
+                    await reloaded.shutdown()
+                    if not shutdown.done():
+                        shutdown.cancel()
+                        await asyncio.gather(shutdown, return_exceptions=True)
+
+        assert writer.cancelled()
+        assert _sent_events(reloaded)[-1] == (live_turn.END, {"conversation_id": _CONVERSATION})
+        assert await live_turn.live_token(_CONVERSATION) is None
+
+    async def test_malformed_targeted_stop_never_cancels_the_socket_writer(self) -> None:
+        session = _session()
+        writer = asyncio.get_running_loop().create_future()
+        session._turn_task = writer
+        await session.handle_frame(
+            {"type": "stop", "conversation_id": CONVERSATION, "turn_id": "invalid"}
+        )
+        assert not writer.done()
+        writer.cancel()
+
+    @pytest.mark.parametrize("failure", ["lookup", "enqueue"])
+    async def test_redis_failure_refuses_stop(self, store: _Store, failure: str) -> None:
+        owner = live_turn.TurnOwner(uuid4(), uuid4())
+        turn = await live_turn.begin(CONVERSATION, owner=owner)
+        assert turn is not None
+        error = ConnectionError("Redis went away")
+        try:
+            if failure == "lookup":
+                with patch.object(store, "get", AsyncMock(side_effect=error)):
+                    assert not await live_turn.request_stop(CONVERSATION, turn.token, owner)
+            else:
+                store.fail = True
+                assert not await live_turn.request_stop(CONVERSATION, turn.token, owner)
+            assert not store.lists.get(turn.key("stop"))
+        finally:
+            store.fail = False
+            await live_turn.end(turn)
+
+    @pytest.mark.parametrize("denial", ["reader", "other_tenant", "revoked", "stale", "other_room"])
+    async def test_only_the_current_owner_can_stop_the_exact_turn(
+        self, store: _Store, denial: str
+    ) -> None:
+        writer = _session()
+        reader = _session()
+        if denial != "reader":
+            reader.user = writer.user
+        if denial != "other_tenant":
+            reader.organization_id = writer.organization_id
+        reader._room = _CONVERSATION if denial == "other_room" else CONVERSATION
+        turn = await live_turn.begin(CONVERSATION, owner=writer._turn_owner())
+        assert turn is not None
+        token = uuid4().hex if denial == "stale" else turn.token
+        try:
+            with patch.object(reader, "_still_reads", AsyncMock(return_value=denial != "revoked")):
+                await reader.handle_frame(
+                    {"type": "stop", "conversation_id": CONVERSATION, "turn_id": token}
+                )
+            assert _sent_events(reader) == [
+                ("turn_stop_failed", {"conversation_id": CONVERSATION, "turn_id": token})
+            ]
+            assert not store.lists.get(turn.key("stop"))
+            assert turn.beat is not None and not turn.beat.done()
+        finally:
+            await live_turn.end(turn)
 
     @pytest.mark.parametrize("conversation", [None, "not-a-uuid", 7])
     async def test_nothing_to_follow_is_answered_with_nothing(

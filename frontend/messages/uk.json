@@ -1734,6 +1734,7 @@
     "failedLoadCommands": "Не вдалося завантажити команди",
     "failedRenameConversation": "Не вдалося перейменувати спілкування",
     "failedRestoreConversation": "Не вдалося відновити розмову",
+    "failedStopTurn": "Не вдалося зупинити відповідь. Спробуйте ще раз, якщо її ще готують.",
     "failedToGenerateLink": "Не вдалося створити посилання",
     "failedToRevoke": "Не вдалося відкликати доступ",
     "failedToShare": "Не вдалося поділитися спілкуванням",
@@ -1814,6 +1815,7 @@
         }
       },
       "stopGenerating": "Зупинити відповідь",
+      "stopFollowing": "Припинити стеження",
       "stopRecording": "Зупинити запис",
       "uploadFailed": "Не вдалося завантажити файл",
       "voiceInput": "Диктування",

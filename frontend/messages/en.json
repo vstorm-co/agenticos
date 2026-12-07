@@ -1761,6 +1761,7 @@
     "failedLoadCommands": "Failed to load commands",
     "failedRenameConversation": "Failed to rename conversation",
     "failedRestoreConversation": "Failed to restore conversation",
+    "failedStopTurn": "Couldn't stop this turn. Try again if it is still running.",
     "failedToGenerateLink": "Failed to generate link",
     "failedToRevoke": "Failed to revoke access",
     "failedToShare": "Failed to share conversation",
@@ -1841,6 +1842,7 @@
         }
       },
       "stopGenerating": "Stop generating",
+      "stopFollowing": "Stop following",
       "stopRecording": "Stop recording",
       "uploadFailed": "Upload failed",
       "voiceInput": "Voice input",

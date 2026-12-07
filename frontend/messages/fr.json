@@ -1723,6 +1723,7 @@
     "failedLoadCommands": "Échec du chargement des commandes",
     "failedRenameConversation": "Échec du renommage de la conversation",
     "failedRestoreConversation": "Échec de la restauration de la conversation",
+    "failedStopTurn": "Impossible d’arrêter le tour. Réessayez s’il est toujours en cours.",
     "failedToGenerateLink": "Échec de la génération du lien",
     "failedToRevoke": "Échec de la révocation de l’accès",
     "failedToShare": "Échec du partage de la conversation",
@@ -1803,6 +1804,7 @@
         }
       },
       "stopGenerating": "Arrêter la génération",
+      "stopFollowing": "Ne plus suivre",
       "stopRecording": "Arrêter l’enregistrement",
       "uploadFailed": "Échec du téléversement",
       "voiceInput": "Saisie vocale",

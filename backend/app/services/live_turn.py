@@ -27,6 +27,10 @@ saved transcript and answered through the run's API.
 A turn's trace expires shortly after it ends, and an hour after its last frame
 whatever happened; the transcript is the record, this is a view.
 
+For a WebSocket turn, the live marker also identifies its owner and organization.
+An authorized Stop places a record on that exact turn's short-lived control stream.
+The original writer's heartbeat reads the request and cancels its own task.
+
 A writer that dies mid-turn - the process killed, the instance gone - never ends
 its trace, so the turn also has a short-lived `alive` key its writer renews while
 it runs. A follower that hears nothing for a while asks after that key, and once
@@ -43,6 +47,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
 from typing import Any
+from uuid import UUID
 
 from app.clients.redis import RedisClient
 from app.services import redis_view
@@ -119,6 +124,17 @@ def configure(redis: RedisClient | None) -> None:
     _redis = redis
 
 
+@dataclass(frozen=True)
+class TurnOwner:
+    """The signed-in principal that started a controllable WebSocket turn."""
+
+    organization_id: UUID
+    user_id: UUID
+
+    def marker(self) -> str:
+        return f"{self.organization_id}:{self.user_id}"
+
+
 @dataclass(eq=False)
 class Turn:
     """One running turn's handle: what its frames are kept under."""
@@ -146,7 +162,7 @@ def _live_key(conversation_id: str) -> str:
     return f"turn:{conversation_id}:live"
 
 
-async def begin(conversation_id: str) -> Turn | None:
+async def begin(conversation_id: str, *, owner: TurnOwner | None = None) -> Turn | None:
     """Start a trace for the conversation's new turn, and point followers at it.
 
     `None` without Redis, or when it refused: the turn runs either way, unwatched.
@@ -155,30 +171,76 @@ async def begin(conversation_id: str) -> Turn | None:
     if _redis is None:
         return None
     turn = Turn(conversation_id, uuid.uuid4().hex)
+    marker = owner.marker() if owner is not None else "1"
     try:
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
             pipe = _redis.raw.pipeline()
             pipe.rpush(_live_key(conversation_id), turn.token)
             pipe.expire(_live_key(conversation_id), TTL_SECONDS)
-            pipe.set(turn.key("alive"), "1", ex=ALIVE_TTL_SECONDS)
+            pipe.set(turn.key("alive"), marker, ex=ALIVE_TTL_SECONDS)
             await pipe.execute()
     except Exception as error:
         redis_view.failed(logger, "live_turn_begin_failed", error)
         return None
-    turn.beat = asyncio.create_task(_keep_alive(turn))
+    writer = asyncio.current_task() if owner is not None else None
+    turn.beat = asyncio.create_task(_keep_alive(turn, marker, writer))
     return turn
 
 
-async def _keep_alive(turn: Turn) -> None:
-    """Say the turn is still being written, until `end` cancels this. Never raises."""
+async def _keep_alive(turn: Turn, marker: str, writer: asyncio.Task[object] | None) -> None:
+    """Renew the trace and accept a remote stop while its writer is running."""
     assert _redis is not None
     while True:
-        await asyncio.sleep(ALIVE_EVERY_SECONDS)
         try:
+            if writer is None:
+                await asyncio.sleep(ALIVE_EVERY_SECONDS)
+            else:
+                async with asyncio.timeout(ALIVE_EVERY_SECONDS + redis_view.TIMEOUT_SECONDS):
+                    # Read from the start so a lost reply does not lose the request.
+                    stop = await _redis.raw.xread(
+                        {turn.key("stop"): "0-0"}, count=1, block=ALIVE_EVERY_SECONDS * 1000
+                    )
+                if stop:
+                    if not writer.cancelling():
+                        writer.cancel()
+                    return
             async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
-                await _redis.raw.set(turn.key("alive"), "1", ex=ALIVE_TTL_SECONDS)
+                await _redis.raw.set(turn.key("alive"), marker, ex=ALIVE_TTL_SECONDS)
         except Exception as error:
             redis_view.failed(logger, "live_turn_alive_failed", error)
+            if writer is not None:
+                await asyncio.sleep(QUIET_SECONDS)
+
+
+async def may_stop(conversation_id: str, token: str, owner: TurnOwner) -> bool:
+    """Whether this exact live turn belongs to the authenticated principal."""
+    if _redis is None:
+        return False
+    turn = Turn(conversation_id, token)
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            return await _redis.raw.get(turn.key("alive")) == owner.marker()
+    except Exception as error:
+        redis_view.failed(logger, "live_turn_owner_failed", error)
+        return False
+
+
+async def request_stop(conversation_id: str, token: str, owner: TurnOwner) -> bool:
+    """Queue a stop for the original writer after checking this turn's owner."""
+    if not await may_stop(conversation_id, token, owner):
+        return False
+    assert _redis is not None
+    stop = Turn(conversation_id, token).key("stop")
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            pipe = _redis.raw.pipeline()
+            pipe.xadd(stop, {"requested": "1"}, maxlen=1, approximate=False)
+            pipe.expire(stop, ALIVE_TTL_SECONDS)
+            await pipe.execute()
+    except Exception as error:
+        redis_view.failed(logger, "live_turn_stop_failed", error)
+        return False
+    return True
 
 
 async def publish(turn: Turn, kind: str, data: Any) -> None:
@@ -205,7 +267,7 @@ async def end(turn: Turn) -> None:
     await _append(turn, END, {"conversation_id": turn.conversation_id}, ttl=ENDED_TTL_SECONDS)
     with contextlib.suppress(Exception):
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
-            await _redis.raw.delete(turn.key("alive"))
+            await _redis.raw.delete(turn.key("alive"), turn.key("stop"))
 
 
 async def _forget(turn: Turn) -> None:

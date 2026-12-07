@@ -10753,6 +10753,7 @@
     "failedLoadCommands": "Komutlar yüklenemedi",
     "failedRenameConversation": "Konuşmanın adı değiştirilemedi",
     "failedRestoreConversation": "Konuşma geri yüklenemedi",
+    "failedStopTurn": "Tur durdurulamadı. Hâlâ devam ediyorsa tekrar deneyin.",
     "failedToGenerateLink": "Bağlantı oluşturulamadı",
     "failedToRevoke": "Erişim iptal edilemedi",
     "failedToShare": "Konuşma paylaşılamadı",
@@ -10833,6 +10834,7 @@
         }
       },
       "stopGenerating": "Oluşturmayı durdur",
+      "stopFollowing": "Takibi bırak",
       "stopRecording": "Kaydı durdur",
       "uploadFailed": "Yükleme başarısız oldu",
       "voiceInput": "Sesli giriş",

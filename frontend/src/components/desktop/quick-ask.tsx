@@ -190,6 +190,7 @@ export function QuickAsk({
     isProcessing,
     isConnected,
     isStopping,
+    isFollowingOtherTurn,
     sendMessage,
     clearMessages,
     stopGeneration,
@@ -876,7 +877,7 @@ export function QuickAsk({
             type="button"
             onClick={stopGeneration}
             disabled={isStopping}
-            aria-label={tInput("stopGenerating")}
+            aria-label={isFollowingOtherTurn ? tInput("stopFollowing") : tInput("stopGenerating")}
             className="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-lg p-2 disabled:opacity-50"
           >
             <Square className="size-4" aria-hidden />

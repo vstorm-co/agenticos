@@ -1757,6 +1757,7 @@
     "failedLoadCommands": "Befehle konnten nicht geladen werden",
     "failedRenameConversation": "Unterhaltung konnte nicht umbenannt werden",
     "failedRestoreConversation": "Unterhaltung konnte nicht wiederhergestellt werden",
+    "failedStopTurn": "Der Turn konnte nicht gestoppt werden. Versuchen Sie es erneut, wenn er noch läuft.",
     "failedToGenerateLink": "Link konnte nicht erzeugt werden",
     "failedToRevoke": "Zugriff konnte nicht widerrufen werden",
     "failedToShare": "Unterhaltung konnte nicht geteilt werden",
@@ -1837,6 +1838,7 @@
         }
       },
       "stopGenerating": "Erzeugen stoppen",
+      "stopFollowing": "Nicht mehr folgen",
       "stopRecording": "Aufnahme stoppen",
       "uploadFailed": "Upload fehlgeschlagen",
       "voiceInput": "Spracheingabe",

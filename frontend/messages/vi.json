@@ -1734,6 +1734,7 @@
     "failedLoadCommands": "Không thể tải các lệnh",
     "failedRenameConversation": "Không thể đổi tên hội thoại",
     "failedRestoreConversation": "Không thể khôi phục hội thoại",
+    "failedStopTurn": "Không thể dừng lượt này. Thử lại nếu lượt vẫn đang chạy.",
     "failedToGenerateLink": "Không thể tạo liên kết",
     "failedToRevoke": "Không thể thu hồi quyền truy cập",
     "failedToShare": "Không thể chia sẻ hội thoại",
@@ -1814,6 +1815,7 @@
         }
       },
       "stopGenerating": "Dừng tạo",
+      "stopFollowing": "Dừng theo dõi",
       "stopRecording": "Dừng ghi âm",
       "uploadFailed": "Tải lên thất bại",
       "voiceInput": "Nhập bằng giọng nói",

@@ -500,6 +500,7 @@ export function ChatContainer({
     isConnected,
     isProcessing,
     isStopping,
+    isFollowingOtherTurn,
     canStopParked,
     compacting,
     compactionImpossible,
@@ -984,6 +985,7 @@ export function ChatContainer({
         onConnectionResponse={sendConnectionResponse}
         onStop={stopGeneration}
         isStopping={isStopping}
+        isFollowingOtherTurn={isFollowingOtherTurn}
         canStopParked={canStopParked}
         voice={voice}
         onStartCall={startCall}
@@ -1133,6 +1135,7 @@ interface ChatUIProps {
   onConnectionResponse?: (connected: boolean) => void;
   onStop?: () => void;
   isStopping?: boolean;
+  isFollowingOtherTurn?: boolean;
   canStopParked?: boolean;
   /** The voice call this page holds (#54): its bar stands in for the composer while it is on. */
   voice: VoiceSession;
@@ -1233,6 +1236,7 @@ function ChatUIContent({
   onConnectionResponse,
   onStop,
   isStopping = false,
+  isFollowingOtherTurn = false,
   canStopParked = false,
   voice,
   onStartCall,
@@ -2094,6 +2098,7 @@ function ChatUIContent({
                               }
                               onStop={onStop}
                               stopDisabled={isStopping}
+                              isFollowingOtherTurn={isFollowingOtherTurn}
                               slashContext={slashContext}
                               commands={slashCommands}
                               attachmentSlot={attachmentSlot}
