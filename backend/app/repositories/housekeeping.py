@@ -374,7 +374,11 @@ async def resources(
 
 def resource_name(row: HousekeepingResource) -> str:
     """What the console calls one flagged resource; an unnamed routine has no name."""
-    return row.title if isinstance(row, Watch) else row.name or ""
+    if isinstance(row, Watch):
+        return row.title
+    if isinstance(row, McpConnection):
+        return row.label or row.name
+    return row.name or ""
 
 
 async def spend_since(

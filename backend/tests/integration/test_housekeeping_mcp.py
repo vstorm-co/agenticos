@@ -392,7 +392,7 @@ class TestVisibility:
     ) -> None:
         member = await tenant.person("member")
         builder = await tenant.person("builder")
-        everyone = await _server(db, tenant)
+        everyone = await _server(db, tenant, label="Team wiki")
         narrowed = await _server(db, tenant, visibility=Visibility.TEAM.value)
         await HousekeepingService(db).compute(tenant.org.id, now=NOW)
         service = HousekeepingService(db)
@@ -405,6 +405,11 @@ class TestVisibility:
         member_sees = seen((await service.findings(member)).items)
 
         assert {everyone.id, narrowed.id} <= owner_sees
+        listed = (await service.findings(tenant.owner, resource_type="mcp_connection")).items
+        assert {(f.resource_id, f.resource_name) for f in listed} == {
+            (everyone.id, "Team wiki"),
+            (narrowed.id, narrowed.name),
+        }
         assert everyone.id in builder_sees
         assert narrowed.id not in builder_sees
         assert not {everyone.id, narrowed.id} & member_sees
