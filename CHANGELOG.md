@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- CSV import picks comma or semicolon from the first record, counting only separators outside quotes. A quoted header cell with semicolons and a line break no longer makes a comma-separated file split on semicolons.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added
