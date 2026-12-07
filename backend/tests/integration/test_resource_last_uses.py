@@ -133,6 +133,29 @@ class TestEachKindOfUse:
         assert row.last_used_at == NOW - timedelta(days=1)
         assert row.last_used_by_user_id == user.id
 
+    async def test_a_watchs_check_is_a_use_while_other_proactive_work_is_not(
+        self, db: AsyncSession
+    ):
+        org, user, agent = await _tenant(db)
+        await _run(
+            db,
+            org,
+            agent,
+            user,
+            at=NOW - timedelta(days=1),
+            surface=RunSurface.PROACTIVE,
+            routine_kind="watch",
+            routine_origin_id=uuid.uuid4(),
+            routine_policy={},
+        )
+        await _run(db, org, agent, user, at=NOW - timedelta(hours=1), surface=RunSurface.PROACTIVE)
+
+        await UsageService(db).aggregate(now=NOW)
+
+        row = await _row(db, "agent", agent.id)
+        assert row is not None
+        assert row.last_used_at == NOW - timedelta(days=1)
+
     async def test_a_skill_is_used_when_loaded_or_read_and_not_by_a_test(self, db: AsyncSession):
         org, user, agent = await _tenant(db)
         skill = Skill(organization_id=org.id, name="Tone", description="How to write")
