@@ -29800,6 +29800,19 @@
         "hint": "Opisy ułatwiające odkrywanie funkcji oraz podpowiedź / i @. Niezbędne etykiety i dymki pozostają widoczne."
       }
     },
+    "memberSetup": {
+      "title": "Konfiguracja dla członków",
+      "hint": "Wybierz, co członkowie zobaczą po dołączeniu do organizacji.",
+      "hideModels": "Ukryj krok Modele",
+      "hideFirstTask": "Ukryj krok Pierwsze zadanie",
+      "defaultModel": "Domyślny model czatu",
+      "defaultModelHint": "Używany przez startowego agenta AgenticOS, jeśli nie ma opublikowanego modelu.",
+      "useAgentModel": "Użyj modelu agenta startowego",
+      "startAgent": "Otwórz czat z",
+      "startAgentHint": "Wybierz opublikowanego agenta udostępnionego organizacji.",
+      "chooseInChat": "Wybierz w czacie",
+      "unavailable": "Niedostępny"
+    },
     "remindersTitle": "Przypomnienia o konfiguracji",
     "remindersPersonalHint": "Przypomnienia o niedokończonej konfiguracji w tym obszarze. Po ich wyłączeniu ręczny link do konfiguracji pozostaje w Ustawieniach.",
     "remindersOrganizationHint": "Początkowe ustawienia przypomnień dla członków. Każda osoba może je zmienić; dostępność określona dla instalacji nadal obowiązuje.",

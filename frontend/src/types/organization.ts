@@ -10,6 +10,13 @@ import type {
 // reaches the UI via /me/permissions, never hardcoded here.
 export type OrgRole = "owner" | "admin" | "builder" | "operator" | "member" | "viewer";
 
+export interface MemberSetupPolicy {
+  hide_models: boolean;
+  hide_first_task: boolean;
+  start_agent_id: string | null;
+  default_model_profile_id: string | null;
+}
+
 /**
  * Who made a membership - in an organization or in a group.
  *
@@ -81,6 +88,7 @@ export interface Organization {
   currency?: string | null;
   chat_home_defaults?: ChatHomeOverrides | null;
   onboarding_reminders?: OnboardingReminderOverrides | null;
+  member_setup?: MemberSetupPolicy | null;
   id: string;
   name: string;
   slug: string;

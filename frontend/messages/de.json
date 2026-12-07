@@ -29423,6 +29423,19 @@
         "hint": "Einführungstexte und der Hinweis auf / und @ im Eingabefeld. Wesentliche Beschriftungen und Tooltips bleiben sichtbar."
       }
     },
+    "memberSetup": {
+      "title": "Einrichtung für Mitglieder",
+      "hint": "Legen Sie fest, was Mitglieder beim Beitritt zur Organisation sehen.",
+      "hideModels": "Modelle ausblenden",
+      "hideFirstTask": "Erste Aufgabe ausblenden",
+      "defaultModel": "Standardmodell für Chats",
+      "defaultModelHint": "Wird für den AgenticOS-Startagenten ohne veröffentlichtes Modell verwendet.",
+      "useAgentModel": "Modell des Startagenten verwenden",
+      "startAgent": "Chat öffnen mit",
+      "startAgentHint": "Wählen Sie einen veröffentlichten Agenten, der für die Organisation freigegeben ist.",
+      "chooseInChat": "Im Chat auswählen",
+      "unavailable": "Nicht verfügbar"
+    },
     "remindersTitle": "Einrichtungserinnerungen",
     "remindersPersonalHint": "Erinnerungen an die unvollständige Einrichtung dieses Arbeitsbereichs. Auch ausgeschaltet bleibt der manuelle Einrichtungslink in den Einstellungen verfügbar.",
     "remindersOrganizationHint": "Anfangsvorgaben für Erinnerungen an Mitglieder. Jede Person kann sie ändern; die Verfügbarkeit der Installation gilt weiterhin.",

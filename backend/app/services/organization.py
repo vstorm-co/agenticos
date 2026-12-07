@@ -20,9 +20,12 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
 from app.db.locks import LockScope, hold_name, hold_subject, try_hold_name
+from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember, OrgRole
+from app.db.models.resource_grant import Visibility
 from app.repositories import (
+    agent_repo,
     credential_repo,
     invitation_repo,
     knowledge_base_repo,
@@ -33,6 +36,7 @@ from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, stored_role_defaults
 from app.schemas.currency import CurrencyContext
+from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationList,
@@ -46,6 +50,7 @@ from app.services.file_storage import avatar_filename, get_file_storage
 from app.services.invitation_admission import admits
 from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
+from app.services.model_profile import choosable_for_others
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
 from app.services.signup_policy import admitted_by_policy
@@ -99,6 +104,9 @@ def _org_read(
         id=org.id,
         onboarding_reminders=OnboardingReminderOverrides.model_validate(org.onboarding_reminders)
         if org.onboarding_reminders is not None
+        else None,
+        member_setup=MemberSetupPolicy.model_validate(org.member_setup)
+        if org.member_setup is not None
         else None,
         console_role_defaults=stored_role_defaults(org.console_role_defaults),
         console_notices=ConsoleNotices.model_validate(org.console_notices or {}),
@@ -681,6 +689,9 @@ class OrganizationService:
                 ),
             )
 
+        if "member_setup" in data.model_fields_set:
+            org = await self._set_member_setup(org, data.member_setup)
+
         if "onboarding_reminders" in data.model_fields_set:
             org = await organization_repo.set_onboarding_reminders(
                 self.db,
@@ -831,6 +842,36 @@ class OrganizationService:
             org,
             name=data.name,
             avatar_url=data.avatar_url,
+        )
+
+    async def _set_member_setup(
+        self, org: Organization, policy: MemberSetupPolicy | None
+    ) -> Organization:
+        if policy is not None and policy.start_agent_id is not None:
+            agent = await agent_repo.get(self.db, policy.start_agent_id, organization_id=org.id)
+            if (
+                agent is None
+                or agent.status != AgentStatus.PUBLISHED
+                or agent.visibility != Visibility.ORG
+                or agent.kind != AgentKind.AGENT
+                or agent.system_key is not None
+            ):
+                raise refused_field(
+                    "member_setup.start_agent_id", "Choose a published organization agent"
+                )
+        if policy is not None and policy.default_model_profile_id is not None:
+            profiles = {
+                profile.id: profile
+                for profile in await credential_repo.list_profiles(self.db, organization_id=org.id)
+            }
+            profile = profiles.get(policy.default_model_profile_id)
+            if profile is None or not choosable_for_others(profile, profiles):
+                raise refused_field(
+                    "member_setup.default_model_profile_id",
+                    "Choose a chat model the organization can use",
+                )
+        return await organization_repo.set_member_setup(
+            self.db, org, policy=policy.model_dump(mode="json") if policy is not None else None
         )
 
     async def _apply_proactivity(self, org: Organization, data: OrganizationUpdate) -> Organization:

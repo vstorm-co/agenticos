@@ -29779,6 +29779,19 @@
         "hint": "Teksten om het product te ontdekken en de tip over / en @ in het invoerveld. Essentiële labels en tooltips blijven zichtbaar."
       }
     },
+    "memberSetup": {
+      "title": "Instellingen voor leden",
+      "hint": "Kies wat leden zien wanneer ze lid worden van deze organisatie.",
+      "hideModels": "Modellen verbergen",
+      "hideFirstTask": "Eerste taak verbergen",
+      "defaultModel": "Standaardmodel voor chats",
+      "defaultModelHint": "Wordt gebruikt door de AgenticOS-startagent wanneer die geen gepubliceerd model heeft.",
+      "useAgentModel": "Model van de startagent gebruiken",
+      "startAgent": "Chat openen met",
+      "startAgentHint": "Kies een gepubliceerde agent die met de organisatie is gedeeld.",
+      "chooseInChat": "Kiezen in de chat",
+      "unavailable": "Niet beschikbaar"
+    },
     "remindersTitle": "Herinneringen voor het instellen",
     "remindersPersonalHint": "Herinneringen over configuratie die in deze workspace nog niet is afgerond. Als je ze uitzet, blijft de link naar de configuratie in Instellingen staan.",
     "remindersOrganizationHint": "Startinstellingen voor herinneringen voor leden. Mensen kunnen ze overschrijven; de beschikbaarheid op de installatie blijft gelden.",

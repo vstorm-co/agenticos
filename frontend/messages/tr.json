@@ -25891,6 +25891,19 @@
         "hint": "Özellikleri tanıtan metinler ve mesaj alanındaki / ile @ ipucu. Gerekli etiketler ve araç ipuçları görünür kalır."
       }
     },
+    "memberSetup": {
+      "title": "Üye kurulumu",
+      "hint": "Üyelerin bu kuruluşa katıldıklarında neler göreceğini seçin.",
+      "hideModels": "Modeller adımını gizle",
+      "hideFirstTask": "İlk görev adımını gizle",
+      "defaultModel": "Varsayılan sohbet modeli",
+      "defaultModelHint": "Yayımlanmış bir modeli yoksa AgenticOS başlangıç aracısı kullanır.",
+      "useAgentModel": "Başlangıç aracısının modelini kullan",
+      "startAgent": "Şununla sohbet aç",
+      "startAgentHint": "Kuruluşla paylaşılmış, yayımlanmış bir aracı seçin.",
+      "chooseInChat": "Sohbette seç",
+      "unavailable": "Kullanılamıyor"
+    },
     "remindersTitle": "Kurulum hatırlatıcıları",
     "remindersPersonalHint": "Bu çalışma alanındaki tamamlanmamış kurulum için hatırlatmalar. Kapatıldığında Ayarlar içindeki elle kurulum bağlantısı kullanılabilir kalır.",
     "remindersOrganizationHint": "Üyeler için başlangıç hatırlatıcı ayarları. Kullanıcılar değiştirebilir; kurulumun kullanılabilirlik sınırları geçerlidir.",

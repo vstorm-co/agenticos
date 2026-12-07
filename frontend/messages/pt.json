@@ -29779,6 +29779,19 @@
         "hint": "Textos de descoberta do produto e a dica de / e @ no campo de mensagem. Rótulos e dicas essenciais continuam visíveis."
       }
     },
+    "memberSetup": {
+      "title": "Configuração de membros",
+      "hint": "Escolha o que os membros veem ao entrar nesta organização.",
+      "hideModels": "Ocultar Modelos",
+      "hideFirstTask": "Ocultar Primeira tarefa",
+      "defaultModel": "Modelo padrão do chat",
+      "defaultModelHint": "Usado pelo agente inicial do AgenticOS quando ele não tem um modelo publicado.",
+      "useAgentModel": "Usar o modelo do agente inicial",
+      "startAgent": "Abrir chat com",
+      "startAgentHint": "Escolha um agente publicado e compartilhado com a organização.",
+      "chooseInChat": "Escolher no chat",
+      "unavailable": "Indisponível"
+    },
     "remindersTitle": "Lembretes de configuração",
     "remindersPersonalHint": "Lembretes sobre configurações pendentes neste workspace. Desativá-los mantém o link manual de configuração em Configurações.",
     "remindersOrganizationHint": "Configurações iniciais de lembretes para os membros. As pessoas podem substituí-las; a disponibilidade da implantação ainda se aplica.",

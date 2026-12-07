@@ -248,11 +248,14 @@ export function ChatContainer({
   // The model override the picker holds, mirrored here because the context gauge
   // is a share of *its* window rather than of the agent's default.
   const { modelProfileId } = useSavedChatControls();
-  const contextWindow = useContextWindow(modelProfileId);
+  const { can } = usePermissions();
   const { agents, isLoading: agentsLoading } = useAgents({ includeArchived: true });
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId);
   const agentModel = selectedAgent?.published_model ?? null;
+  const contextWindow = useContextWindow(
+    can(Perm.connectionsManage) || !agentModel ? modelProfileId : null,
+  );
   const agentCapabilities = selectedAgent?.published_capabilities ?? null;
   // Deliberately unfiltered, which is what calling this with no arguments
   // means. The sidebar's copy of this list is narrowed by whatever is in its
@@ -567,7 +570,6 @@ export function ChatContainer({
 
   // A message addressed to a workflow goes to it instead of the agent: the
   // picker's choice, read from the same cached list the picker shows.
-  const { can } = usePermissions();
   const { workflows } = useWorkflows({ enabled: can(Perm.workflowsRun) });
   const selectedWorkflowId = useAgentSelectionStore((state) => state.selectedWorkflowId);
   const selectedWorkflow =

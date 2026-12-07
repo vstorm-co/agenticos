@@ -28048,6 +28048,19 @@
         "hint": "Textes de découverte du produit et l’indication / et @ de la zone de saisie. Les libellés et info-bulles essentiels restent visibles."
       }
     },
+    "memberSetup": {
+      "title": "Configuration des membres",
+      "hint": "Choisissez ce que les membres voient en rejoignant cette organisation.",
+      "hideModels": "Masquer Modèles",
+      "hideFirstTask": "Masquer Première tâche",
+      "defaultModel": "Modèle de chat par défaut",
+      "defaultModelHint": "Utilisé par l’agent de démarrage AgenticOS lorsqu’il n’a pas de modèle publié.",
+      "useAgentModel": "Utiliser le modèle de l’agent de démarrage",
+      "startAgent": "Ouvrir un chat avec",
+      "startAgentHint": "Choisissez un agent publié et partagé avec l’organisation.",
+      "chooseInChat": "Choisir dans le chat",
+      "unavailable": "Indisponible"
+    },
     "remindersTitle": "Rappels de configuration",
     "remindersPersonalHint": "Rappels concernant la configuration inachevée dans ce workspace. Les désactiver conserve le lien de configuration manuelle dans les Paramètres.",
     "remindersOrganizationHint": "Réglages de rappel de départ pour les membres. Chacun peut les remplacer ; la disponibilité du déploiement s’applique toujours.",
