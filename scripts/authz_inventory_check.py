@@ -11,7 +11,7 @@ Usage (from `backend/`, for the pinned interpreter and its pydantic and yaml)::
 
     uv run python3 ../scripts/authz_inventory_check.py                  # errors; coverage as progress
     uv run python3 ../scripts/authz_inventory_check.py --area routines  # coverage for one area
-    uv run python3 ../scripts/authz_inventory_check.py --complete       # missing hits are errors
+    uv run python3 ../scripts/authz_inventory_check.py --complete       # missing hits, unpinned rules and findings are errors
     uv run python3 ../scripts/authz_inventory_check.py --final          # and everything verified
 
 Exits 1 when it finds an error, 0 otherwise. It is not wired into `make lint`:
@@ -44,6 +44,13 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class NotPinned(Strict):
+    """A rule or finding that a matrix leaves unpinned, and why."""
+
+    id: Annotated[str, Field(pattern=r"^(R-\d{3}|F-\d{3})$")]
+    reason: str = Field(min_length=1)
+
+
 class Meta(Strict):
     kind: Literal[
         "searches",
@@ -60,6 +67,13 @@ class Meta(Strict):
     scope: str = Field(min_length=1)
     completeness_search: str | None = None
     prefix: Annotated[str, Field(pattern=r"^[A-Z]+$")] | None = None
+    not_pinned: list[NotPinned] = []
+
+    @model_validator(mode="after")
+    def _not_pinned_only_in_matrix(self) -> Meta:
+        if self.not_pinned and self.kind != "matrix":
+            raise ValueError("not_pinned is allowed only in a matrix")
+        return self
 
 
 class Evidence(Strict):
@@ -350,6 +364,8 @@ class Case(Reviewed):
         "principal_revoked",
         "tool_error",
         "filtered_out",
+        "invalid_input",
+        "conflict",
     ]
     source: list[str] = Field(min_length=1)
     pinned_as: Literal["current", "suspicious"]
@@ -560,6 +576,66 @@ def coverage(
             report.error(label, f"no entry for {file}:{line} (area {area_of(file, areas)})")
 
 
+def matrix_coverage(
+    rules: Loaded[Rule] | None,
+    findings: Loaded[Finding] | None,
+    matrices: dict[str, Loaded[Case] | None],
+    only_area: str | None,
+    complete: bool,
+    report: Report,
+) -> None:
+    """Measure how many M4/M5 rules and findings a matrix case, a test or a waiver covers."""
+    cited: dict[str, str] = {}
+    for matrix in matrices.values():
+        for case in matrix.entries if matrix else []:
+            for ref in (*case.source, *case.finding_ids):
+                cited.setdefault(ref, case.id)
+    waived: set[str] = set()
+    for stem, matrix in matrices.items():
+        for item in matrix.meta.not_pinned if matrix else []:
+            waived.add(item.id)
+            if item.id in cited:
+                report.error(
+                    f"matrices/{stem}",
+                    f"{item.id} is listed as not_pinned in matrices/{stem} but {cited[item.id]} cites it",
+                )
+
+    parts: list[str] = []
+    in_universe = [
+        rule
+        for rule in (rules.entries if rules else [])
+        if rule.target_milestone in ("M4", "M5") and (only_area is None or rule.area == only_area)
+    ]
+    for milestone in ("M4", "M5"):
+        of_milestone = [rule for rule in in_universe if rule.target_milestone == milestone]
+        uncovered = [
+            rule
+            for rule in of_milestone
+            if rule.id not in cited and rule.id not in waived and not rule.existing_tests
+        ]
+        parts.append(f"rules {milestone} {len(of_milestone) - len(uncovered)}/{len(of_milestone)}")
+        if complete:
+            for rule in uncovered:
+                report.error(
+                    "matrix coverage",
+                    f"rules {rule.id} ({milestone}, area {rule.area}): "
+                    "no matrix case, existing test or not_pinned entry",
+                )
+    if only_area is None:
+        all_findings = findings.entries if findings else []
+        uncovered_findings = [
+            item for item in all_findings if item.id not in cited and item.id not in waived
+        ]
+        parts.append(f"findings {len(all_findings) - len(uncovered_findings)}/{len(all_findings)}")
+        if complete:
+            for item in uncovered_findings:
+                report.error(
+                    "matrix coverage", f"findings {item.id}: no matrix case or not_pinned entry"
+                )
+    scope = f" in area {only_area}" if only_area else ""
+    report.progress.append(f"matrix coverage{scope}: {', '.join(parts)}")
+
+
 def tally(label: str, entries: Iterable[Reviewed]) -> str:
     items = list(entries)
     verified = sum(1 for item in items if item.status == "verified")
@@ -745,6 +821,9 @@ def run(only_area: str | None, complete: bool, final: bool) -> Report:
             elif final:
                 report.error(where, "no test")
         report.progress.append(tally(label, matrix.entries))
+        check_refs(label, [item.id for item in matrix.meta.not_pinned])
+
+    matrix_coverage(rules, findings, matrices, only_area, complete, report)
 
     for search in searches.values():
         if search.purpose == "metric":

@@ -19,7 +19,7 @@ Do not fix the bug here.
 | `bugs.yaml` | `B-###` | one past authorization bug (issue, PR or commit) | the history searches H-## have been read through |
 | `findings.yaml` | `F-###` | one suspicious behaviour, to be filed as a GitHub issue | every `suspicious` verdict points to one |
 | `principals.yaml` | `P-*` | one actor in the matrices (a role, a key, an impersonated session ...) | (input, extend as needed) |
-| `matrices/<area>.yaml` | `M-<PREFIX>-###` | one characterization case: principal × resource × action → today's result | the area's flows are covered, and each case has a test |
+| `matrices/<area>.yaml` | `M-<PREFIX>-###` | one characterization case: principal × resource × action → today's result | the area's flows are covered, each case has a test, and every M4/M5 rule and finding is pinned, tested or listed in `meta.not_pinned` |
 
 `scripts/authz_inventory_check.py` checks the mechanical part of all of it (see
 [Validation](#validation)).
@@ -156,7 +156,7 @@ A matrix case:
 | `resource` | text | The row and its state, e.g. "personal KB owned by P-MEMBER". |
 | `action` | text | |
 | `entry_point` | `Class.method` | Always a **public service method** or route, never `resolve_access` directly. The cases must stay valid while M1–M5 change the internals. |
-| `expected` | `allowed`, `authorization_error`, `not_found`, `principal_revoked`, `tool_error`, `filtered_out` | What the code does **today**. Find it out from the code; do not guess it from what seems right. |
+| `expected` | `allowed`, `authorization_error`, `not_found`, `principal_revoked`, `tool_error`, `filtered_out`, `invalid_input`, `conflict` | What the code does **today**. Find it out from the code; do not guess it from what seems right. `invalid_input`: a 400 (`BadRequestError`, `refused_field`). `conflict`: a 409 (`AlreadyExistsError`). |
 | `source` | list | IDs (`R-004`, `CS-012`) or plan references (`"plan §4.2 row 3"`). At least one. |
 | `pinned_as` | `current`, `suspicious` | `suspicious` needs `finding_ids`. The case still asserts today's behaviour. |
 | `test` | node ID or `null` | `backend/tests/integration/test_authz_matrix_<area>.py::...`. The test file must contain the case ID: use it as the pytest ID. |
@@ -170,6 +170,16 @@ that changes behaviour therefore changes `expected` here, and only here. Each ru
 ends with an "authorization matrix" table: every case, its expected answer, what
 the code answered and how it is pinned.
 
+A case expecting `invalid_input` or `conflict` names the refusal it expects: its
+setup passes `refused_by=` to `outcome()`, the field or message text that
+identifies the rule, so an unrelated validation error cannot pass as the refusal.
+
+A matrix may leave a rule or finding unpinned in `meta.not_pinned`, a list of
+`{id, reason}` with an `R-###` or `F-###` ID. Use it only when pinning needs a
+model or the network, or when the rule has no allow/refuse answer to pin. The
+`reason` is required. Only a matrix file may have it. An ID in `not_pinned` must
+exist, and no case may cite it.
+
 ## Validation
 
 Run from `backend/`, with the pinned interpreter:
@@ -177,7 +187,7 @@ Run from `backend/`, with the pinned interpreter:
 ```bash
 uv run python3 ../scripts/authz_inventory_check.py                  # schema, references, anchors; coverage as progress
 uv run python3 ../scripts/authz_inventory_check.py --area routines  # the same, coverage for one area only
-uv run python3 ../scripts/authz_inventory_check.py --complete       # also: every search hit has an entry
+uv run python3 ../scripts/authz_inventory_check.py --complete       # also: every search hit has an entry, every M4/M5 rule and finding is covered
 uv run python3 ../scripts/authz_inventory_check.py --final          # also: everything verified, no pending issues, every case tested
 ```
 
@@ -192,6 +202,11 @@ The validator checks:
   disagreements, and no `unknown`/`unclear` values
 - coverage of each completeness search, per area
 - that a case's `test` file exists and contains the case ID
+- matrix coverage over every rule with `target_milestone` M4 or M5 and every finding.
+  An ID is covered when a case lists it in `source` or `finding_ids`, when the rule
+  has `existing_tests`, or when a matrix lists it in `meta.not_pinned`. The run
+  always prints the counts; with `--complete` each uncovered ID is an error. With
+  `--area`, only the rules of that area are checked and findings are skipped.
 
 It does not check whether a judgment is right. That is the verifier's job.
 
