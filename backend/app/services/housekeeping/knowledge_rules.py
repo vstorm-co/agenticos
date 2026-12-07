@@ -19,7 +19,7 @@ from pydantic import JsonValue
 from app.repositories import housekeeping_repo
 from app.repositories.housekeeping import ScheduledSource, SyncedBase, SyncRun
 from app.services.housekeeping.rules import Candidate, RuleInput
-from app.services.resource_usage import live_agents_binding
+from app.services.resource_usage import bound_by_live_agents
 from app.services.usage import UsageService
 
 WINDOW_DAYS = 30
@@ -134,17 +134,16 @@ class KnowledgeUnsearched:
         )
         cutoff = rule_input.now - timedelta(days=threshold.days)
         spend = await _spend(rule_input)
+        bound = await bound_by_live_agents(
+            rule_input.db,
+            organization_id=rule_input.organization_id,
+            kind="knowledge_base",
+            resource_ids=[base.knowledge_base_id for base in bases],
+        )
         found: list[Candidate] = []
         for base in bases:
             use = uses.get(base.knowledge_base_id)
-            if use is None or use.unused_since > cutoff:
-                continue
-            if await live_agents_binding(
-                rule_input.db,
-                organization_id=rule_input.organization_id,
-                kind="knowledge_base",
-                resource_id=base.knowledge_base_id,
-            ):
+            if use is None or use.unused_since > cutoff or base.knowledge_base_id in bound:
                 continue
             cost = _spent(spend, base.knowledge_base_id)
             found.append(

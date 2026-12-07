@@ -14,7 +14,10 @@ import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.spec import AgentSpec
 from app.core.permissions import AuthContext
+from app.db.models.agent import AgentVersion
+from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingReadDay
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.knowledge_base import KnowledgeBase
@@ -162,6 +165,31 @@ async def _bind(tenant: Tenant, base: KnowledgeBase, *, archived: bool = False) 
     await tenant.db.flush()
 
 
+def _spec(*bases: KnowledgeBase) -> dict[str, object]:
+    return AgentSpec(name="Support").model_dump(mode="json") | {
+        "collection_ids": [str(base.id) for base in bases]
+    }
+
+
+async def _serve(tenant: Tenant, spec: dict[str, object]) -> None:
+    """An agent whose draft binds nothing and whose served version holds `spec`."""
+    agent = await tenant.agent()
+    agent.draft_spec = _spec()
+    version = AgentVersion(agent_id=agent.id, organization_id=tenant.org.id, version=1, spec=spec)
+    tenant.db.add(version)
+    await tenant.db.flush()
+    tenant.db.add(
+        AgentEnvironment(
+            organization_id=tenant.org.id,
+            agent_id=agent.id,
+            name="production",
+            version_id=version.id,
+            is_default=True,
+        )
+    )
+    await tenant.db.flush()
+
+
 async def _finding(db: AsyncSession, rid: uuid.UUID, rule: str) -> HousekeepingFinding:
     finding = await db.scalar(
         select(HousekeepingFinding).where(
@@ -233,6 +261,25 @@ class TestUnsearched:
 
         assert ("knowledge_base", bound.id, "knowledge_unsearched") not in found
         assert ("knowledge_base", bound_to_archived.id, "knowledge_unsearched") in found
+
+    async def test_a_base_bound_by_a_valid_draft_or_a_served_version_is_left_alone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        drafted, served, named_by_broken, unbound = [await _base(tenant) for _ in range(4)]
+        for base in (drafted, served, named_by_broken, unbound):
+            await _source(tenant, base)
+        drafting = await tenant.agent()
+        drafting.draft_spec = _spec(drafted)
+        await _serve(tenant, _spec(served))
+        broken = await tenant.agent()
+        broken.draft_spec = {"collection_ids": [str(named_by_broken.id)], "name": 7}
+        await tenant.db.flush()
+
+        found = await _compute(db, tenant)
+
+        flagged = {rid for _, rid, rule in found if rule == "knowledge_unsearched"}
+        assert flagged.isdisjoint({drafted.id, served.id, named_by_broken.id})
+        assert unbound.id in flagged
 
     async def test_the_default_base_is_flagged_and_says_so(
         self, db: AsyncSession, tenant: Tenant

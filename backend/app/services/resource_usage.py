@@ -210,6 +210,43 @@ async def live_agents_binding(
     )
 
 
+async def bound_by_live_agents(
+    db: AsyncSession, *, organization_id: UUID, kind: DependencyKind, resource_ids: Collection[UUID]
+) -> set[UUID]:
+    """Which of these resources a live agent's draft or a served version binds.
+
+    One read of the drafts and one of the served versions for the whole set, where
+    `live_agents_binding` asks per resource. A spec that no longer parses binds every
+    one of them it names, as `_binds` takes it to.
+    """
+    wanted = set(resource_ids)
+    needles = sorted(str(resource_id) for resource_id in wanted)
+    bound: dict[UUID, set[UUID]] = {}
+    for environment, version in await agent_environment_repo.served_mentioning(
+        db, needles, organization_id=organization_id
+    ):
+        bound.setdefault(environment.agent_id, set()).update(_binds_any(version.spec, kind, wanted))
+    for agent in await agent_repo.drafts_mentioning(db, needles, organization_id=organization_id):
+        bound.setdefault(agent.id, set()).update(_binds_any(agent.draft_spec, kind, wanted))
+    agents = await agent_repo.get_many(db, sorted(bound), organization_id=organization_id)
+    return {
+        resource_id
+        for agent in agents.values()
+        if agent.status != AgentStatus.ARCHIVED.value
+        for resource_id in bound[agent.id]
+    }
+
+
+def _binds_any(spec: dict[str, Any], kind: DependencyKind, wanted: set[UUID]) -> set[UUID]:
+    from app.services.eval_suite import bound_ids
+
+    try:
+        return bound_ids(AgentSpec.model_validate(spec), kind) & wanted
+    except ValidationError:
+        named = json.dumps(spec)
+        return {resource_id for resource_id in wanted if f'"{resource_id}"' in named}
+
+
 async def agents_binding_mcp(
     db: AsyncSession, ctx: AuthContext, *, connection_id: UUID
 ) -> tuple[list[AgentUsage], int]:
