@@ -708,6 +708,19 @@ class TestGiky:
 
         assert caught.value.failure is failure
 
+    async def test_an_output_address_that_cannot_be_encoded_is_unusable(self):
+        """JSON can escape a lone surrogate that no URL can carry."""
+        address = '"https://cdn.example/\\udc00.mp4"'
+        answer = f'{{"id": "{self.ID}", "status": "succeeded", "outputs": [{address}]}}'.encode()
+        routes = {
+            **self._routes(),
+            ("GET", f"{self.TASKS}/{self.ID}"): lambda _r: httpx.Response(200, content=answer),
+        }
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+
     @pytest.mark.parametrize("status", ["needs_review", "cancelled", None, ["failed"]])
     async def test_an_unresolved_task_is_held_and_never_resubmitted(self, status):
         """Review, or a status this client does not know, settles nothing: the

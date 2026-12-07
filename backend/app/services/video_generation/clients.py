@@ -293,7 +293,8 @@ def _storage_url(call: VideoCall, value: object) -> httpx.URL:
         raise _unusable(call)
     try:
         url = httpx.URL(value)
-    except httpx.InvalidURL:
+    # A lone surrogate, which JSON can carry, fails to encode rather than to parse.
+    except httpx.InvalidURL, UnicodeError:
         raise _unusable(call) from None
     if url.scheme != "https" or not url.host:
         raise _unusable(call)
