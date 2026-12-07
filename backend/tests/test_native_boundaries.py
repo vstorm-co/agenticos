@@ -235,8 +235,8 @@ async def test_agent_publication_refuses_enabled_tools_outside_the_selected_acco
 
 
 async def test_revoking_the_trigger_input_grant_blocks_polling_even_without_a_capability_binding(
-    monkeypatch,
-):
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from app.services.agent_trigger import AgentTriggerService
     from app.services.integrations import authority
     from app.services.routine_sources import RoutineSourcesRequired
@@ -268,15 +268,19 @@ async def test_revoking_the_trigger_input_grant_blocks_polling_even_without_a_ca
     granted = AsyncMock(return_value=True)
     monkeypatch.setattr(authority, "resolve_access", granted)
     snapshot = await service.snapshot(ctx, trigger)
-    trigger.approved_sources = snapshot.policy.model_dump(mode="json")
     assert snapshot.policy.input_connection_id == native.id and not snapshot.unavailable
-    assert (
-        await service.require_current(ctx, trigger, expected_id=snapshot.policy.id)
-        == snapshot.policy
+    review = routine_sources.stored_review(
+        snapshot,
+        mode="reviewed",
+        tools=(),
+        delegates="ask",
+        intent_hash=routine_sources.routine_intent(trigger),
     )
+    trigger.approved_sources = review.model_dump(mode="json")
+    assert await service.require_current(ctx, trigger, expected_id=review.id) == review
     granted.return_value = False
     with pytest.raises(RoutineSourcesRequired):
-        await service.require_current(ctx, trigger, expected_id=snapshot.policy.id)
+        await service.require_current(ctx, trigger, expected_id=review.id)
     assert granted.await_args.args[2] is native
     assert granted.await_args.args[3].value == "mcp:manage"
     poller = AgentTriggerService(AsyncMock())
