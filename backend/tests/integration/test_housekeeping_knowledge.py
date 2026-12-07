@@ -22,8 +22,10 @@ from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.resource_last_use import ResourceLastUse
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
+from app.repositories import resource_last_use_repo
 from app.schemas.housekeeping import HousekeepingKeepCreate, HousekeepingSettingsUpdate
 from app.services.housekeeping import HousekeepingService
+from app.services.usage import UsageService
 from tests.integration.test_housekeeping import NOW, Tenant, _days_ago, _open
 from tests.integration.test_housekeeping_routines import _reads_started
 
@@ -613,3 +615,50 @@ class TestReadDaysAndUsage:
         assert usage.fires_30d is None
         assert [dependant.resource_type for dependant in usage.dependants] == ["agent"]
         assert usage.hidden_dependants == 0
+
+
+class TestSearchesRecorded:
+    async def test_a_recorded_search_only_moves_the_last_use_forward(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        member = await tenant.person("member")
+
+        async def touch(at: datetime, user_id: uuid.UUID) -> None:
+            await resource_last_use_repo.touch(
+                db,
+                organization_id=tenant.org.id,
+                resource_type="knowledge_base",
+                resource_ids=[base.id, base.id],
+                user_id=user_id,
+                at=at,
+            )
+
+        await touch(_days_ago(1), tenant.owner.user_id)
+        await touch(_days_ago(3), member.user_id)
+        use = await db.scalar(
+            select(ResourceLastUse)
+            .where(ResourceLastUse.resource_id == base.id)
+            .execution_options(populate_existing=True)
+        )
+        assert use is not None
+        assert (use.last_used_at, use.last_used_by_user_id) == (_days_ago(1), tenant.owner.user_id)
+
+        await touch(NOW, member.user_id)
+        await db.refresh(use)
+        assert (use.last_used_at, use.last_used_by_user_id) == (NOW, member.user_id)
+
+    async def test_only_the_organizations_own_bases_are_recorded(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        own = await _base(tenant)
+        other = await Tenant(db).setup()
+        elsewhere = await _base(other)
+
+        await UsageService(db).record_searches(
+            tenant.org.id, [own, elsewhere], user_id=tenant.owner.user_id
+        )
+        await UsageService(db).record_searches(tenant.org.id, [], user_id=None)
+
+        uses = (await db.scalars(select(ResourceLastUse))).all()
+        assert [(use.organization_id, use.resource_id) for use in uses] == [(tenant.org.id, own.id)]
