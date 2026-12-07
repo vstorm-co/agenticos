@@ -56,8 +56,7 @@ class IngestionSpend(Base, TimestampMixin):
         nullable=True,
     )
 
-    # The connector sync that spent it, and through its log the source and the
-    # knowledge base; housekeeping attributes a base's embedding cost by it.
+    # Housekeeping attributes a knowledge base's embedding cost through this sync.
     sync_log_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("sync_logs.id", ondelete="SET NULL"),

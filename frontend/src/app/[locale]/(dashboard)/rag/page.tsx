@@ -74,8 +74,7 @@ export default function RAGPage() {
   }, [fetchKBs]);
 
   // Archived bases are a filter of their own: nothing searches them, nothing
-  // can be added to them, and they do not count as stored here. The bases
-  // housekeeping suggests reviewing are another, under `show` like the routines'.
+  // can be added to them, and they do not count as stored here.
   const [viewParam, setViewParam] = useUrlState("view");
   const [showParam, setShowParam] = useUrlState("show");
   const view: View =
