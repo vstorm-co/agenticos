@@ -1,5 +1,5 @@
 ---
-source_sha: "72f8628c8ccb"
+source_sha: "ca7f9e5dc0e1"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1193,7 +1193,7 @@ Un agent que ve que una petición, o parte de ella, corresponde a otro agent del
 
 Traer un agent requiere permiso para ejecutarlo. Los agents del sistema no se pueden traer, y una ejecución de prueba en el Builder solo tiene el borrador que estás probando. Cada respuesta es una ejecución de su propio agent, medida y presupuestada a ese agent. Slack, Telegram y los demás canales mantienen un agent por conversación.
 
-La organización limita cuántos agents pueden participar en un chat: **Agents in one chat** en la página **Members** de la organización, para quien tenga `org:settings`, de 1 a 20, 6 por defecto. Un agent cuenta desde que ha respondido en el chat. Cuando un chat está en el límite, nombrar un agent nuevo se rechaza con la sugerencia de empezar otro chat.
+La organización limita cuántos agents pueden participar en un chat: **Agents in one chat** en la pestaña **Budget and approvals** de la organización, para quien tenga `org:settings`, de 1 a 20, 6 por defecto. Un agent cuenta desde que ha respondido en el chat. Cuando un chat está en el límite, nombrar un agent nuevo se rechaza con la sugerencia de empezar otro chat.
 
 ### Mencionar a alguien del equipo { #mention-people }
 

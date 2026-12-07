@@ -1125,7 +1125,7 @@ An agent that sees that a request, or part of it, belongs to another agent in th
 
 Bringing an agent in needs permission to run it. System agents cannot be brought in, and a test run in the Builder has only the draft you are testing. Each answer is a run of its own agent, metered and budgeted to that agent. Slack, Telegram and the other channels keep one agent per conversation.
 
-The organization caps how many agents can take part in one chat: **Agents in one chat** on the organization's **Members** page, for somebody holding `org:settings`, from 1 to 20, 6 by default. An agent counts once it has answered in the chat. When a chat is at the cap, naming a new agent is refused with a suggestion to start another chat.
+The organization caps how many agents can take part in one chat: **Agents in one chat** on the organization's **Budget and approvals** tab, for somebody holding `org:settings`, from 1 to 20, 6 by default. An agent counts once it has answered in the chat. When a chat is at the cap, naming a new agent is refused with a suggestion to start another chat.
 
 ### Mentioning a teammate { #mention-people }
 

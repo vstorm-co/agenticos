@@ -1,5 +1,5 @@
 ---
-source_sha: "72f8628c8ccb"
+source_sha: "ca7f9e5dc0e1"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1221,7 +1221,7 @@ Ein Agent, der erkennt, dass eine Anfrage oder ein Teil davon zu einem anderen A
 
 Einen Agent in den Chat zu holen erfordert die Berechtigung, ihn auszuführen. System-Agents können nicht hinzugeholt werden, und ein Testlauf im Builder hat nur den getesteten Entwurf. Jede Antwort ist ein eigener Run ihres Agents und wird diesem Agent gemessen und budgetiert. Slack, Telegram und die anderen Kanäle behalten einen Agent pro Unterhaltung.
 
-Die Organisation begrenzt, wie viele Agents an einem Chat teilnehmen können: **Agenten in einem Chat** auf der Seite **Mitglieder** der Organisation, für jemanden mit `org:settings`, von 1 bis 20, standardmäßig 6. Ein Agent zählt, sobald er im Chat geantwortet hat. Ist ein Chat an der Grenze, wird ein neu genannter Agent abgelehnt, mit dem Vorschlag, einen neuen Chat zu beginnen.
+Die Organisation begrenzt, wie viele Agents an einem Chat teilnehmen können: **Agenten in einem Chat** im Tab **Budget und Freigaben** der Organisation, für jemanden mit `org:settings`, von 1 bis 20, standardmäßig 6. Ein Agent zählt, sobald er im Chat geantwortet hat. Ist ein Chat an der Grenze, wird ein neu genannter Agent abgelehnt, mit dem Vorschlag, einen neuen Chat zu beginnen.
 
 ### Eine Person aus dem Team erwähnen { #mention-people }
 

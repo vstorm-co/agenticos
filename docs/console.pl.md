@@ -1,5 +1,5 @@
 ---
-source_sha: "72f8628c8ccb"
+source_sha: "ca7f9e5dc0e1"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1146,7 +1146,7 @@ Agent, który widzi, że prośba lub jej część należy do innego agenta w cza
 
 Dodanie agenta wymaga uprawnienia do jego uruchamiania. Agentów systemowych nie można dodać, a przebieg testowy w Builderze ma tylko testowany szkic. Każda odpowiedź to osobny run jej agenta, liczony i budżetowany temu agentowi. Slack, Telegram i inne kanały mają jednego agenta na rozmowę.
 
-Organizacja ogranicza, ilu agentów może brać udział w jednym czacie: **Agenci w jednym czacie** na stronie **Członkowie (Members)** organizacji, dla osoby z `org:settings`, od 1 do 20, domyślnie 6. Agent liczy się, odkąd odpowiedział w czacie. Gdy czat jest na limicie, wskazanie nowego agenta zostaje odrzucone z sugestią, by zacząć nowy czat.
+Organizacja ogranicza, ilu agentów może brać udział w jednym czacie: **Agenci w jednym czacie** w zakładce **Budżet i zgody** organizacji, dla osoby z `org:settings`, od 1 do 20, domyślnie 6. Agent liczy się, odkąd odpowiedział w czacie. Gdy czat jest na limicie, wskazanie nowego agenta zostaje odrzucone z sugestią, by zacząć nowy czat.
 
 ### Wzmianka o osobie z zespołu { #mention-people }
 
