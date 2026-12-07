@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { useChatModelOverride, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { useModelProviders, usePermissions, useProviderModels } from "@/hooks";
 import { useAgentSelectionStore } from "@/stores";
 import { useAgents } from "@/hooks/use-agents";
@@ -68,7 +68,12 @@ function useComposerModel() {
   const { can, isLoading: permissionsLoading } = usePermissions();
   const saved = useSavedChatControls();
   const canChangeModel = can(Perm.connectionsManage);
-  const modelProfileId = canChangeModel || !agent?.published_model ? saved.modelProfileId : null;
+  const modelProfileId = useChatModelOverride(
+    agent,
+    canChangeModel,
+    saved.modelProfileId,
+    profiles,
+  );
   const model =
     modelProfileId === null
       ? (agent?.published_model ?? null)

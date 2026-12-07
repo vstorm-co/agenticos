@@ -6853,6 +6853,10 @@
         "title": "Bảng điều khiển theo vai trò",
         "body": "Chọn các mục điều hướng hiển thị cho từng vai trò có sẵn. Thay đổi này chỉ ảnh hưởng cách trình bày, không thay đổi quyền truy cập."
       },
+      "organization-member-setup": {
+        "title": "Thiết lập cho thành viên",
+        "body": "Chọn các bước cho thành viên mới và tác tử được chia sẻ sẽ mở khi họ hoàn tất."
+      },
       "organization-console-notices": {
         "title": "Prompt sản phẩm",
         "body": "Chọn prompt tùy chọn cho tổ chức này. Thông báo về khả dụng và bảo mật không bị ảnh hưởng."

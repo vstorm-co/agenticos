@@ -15,8 +15,13 @@ const state = vi.hoisted(() => ({
   subscriptions: vi.fn(),
   update: vi.fn(),
 }));
-vi.mock("@/hooks/use-saved-chat-controls", () => ({
+vi.mock("@/hooks/use-saved-chat-controls", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-saved-chat-controls")>()),
   useSavedChatControls: () => ({ modelProfileId: state.override, update: state.update }),
+}));
+vi.mock("@/hooks/use-organizations", () => ({
+  useOrganizationList: () => ({ data: [] }),
+  serverFallbackOrg: () => null,
 }));
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: () => true, isLoading: false }),

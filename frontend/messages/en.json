@@ -6892,6 +6892,10 @@
         "title": "Console for each role",
         "body": "Choose visible navigation for each built-in role. This changes presentation, never access permissions."
       },
+      "organization-member-setup": {
+        "title": "Member setup",
+        "body": "Choose which steps to show new members, and pick a shared agent to open when they finish."
+      },
       "organization-console-notices": {
         "title": "Product prompts",
         "body": "Choose optional prompts for this organization. Availability and security notices are unaffected."

@@ -6740,6 +6740,10 @@
         "title": "Console per rol",
         "body": "Kies de zichtbare navigatie voor elke ingebouwde rol. Dit wijzigt de weergave, nooit toegangsrechten."
       },
+      "organization-member-setup": {
+        "title": "Instellingen voor leden",
+        "body": "Kies welke stappen nieuwe leden zien en welke gedeelde agent wordt geopend als ze klaar zijn."
+      },
       "organization-console-notices": {
         "title": "Productsuggesties",
         "body": "Kies optionele suggesties voor deze organisatie. Beschikbaarheids- en beveiligingsmeldingen blijven ongewijzigd."

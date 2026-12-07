@@ -8733,6 +8733,10 @@
         "title": "Konsola dla każdej roli",
         "body": "Wybierz widoczne sekcje dla każdej wbudowanej roli. Zmieniasz widok, a nie uprawnienia dostępu."
       },
+      "organization-member-setup": {
+        "title": "Konfiguracja dla członków",
+        "body": "Wybierz kroki widoczne dla nowych członków i udostępnionego agenta, który otworzy się po zakończeniu."
+      },
       "organization-console-notices": {
         "title": "Podpowiedzi produktowe",
         "body": "Wybierz opcjonalne podpowiedzi dla organizacji. Komunikaty o dostępności i bezpieczeństwie pozostają bez zmian."

@@ -6538,6 +6538,10 @@
         "title": "Console par rôle",
         "body": "Choisissez la navigation visible pour chaque rôle intégré. Cela change la présentation, jamais les droits d’accès."
       },
+      "organization-member-setup": {
+        "title": "Configuration des membres",
+        "body": "Choisissez les étapes proposées aux nouveaux membres et un agent partagé à ouvrir à la fin."
+      },
       "organization-console-notices": {
         "title": "Suggestions du produit",
         "body": "Choisissez les suggestions facultatives de cette organisation. Les avis de disponibilité et de sécurité restent inchangés."

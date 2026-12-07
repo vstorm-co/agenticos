@@ -10378,6 +10378,10 @@
         "title": "Her rol için konsol",
         "body": "Her yerleşik rol için görünür gezinmeyi seçin. Bu, sunumu değiştirir; erişim izinlerini değiştirmez."
       },
+      "organization-member-setup": {
+        "title": "Üye kurulumu",
+        "body": "Yeni üyelerin göreceği adımları ve kurulum bittiğinde açılacak paylaşılan aracıyı seçin."
+      },
       "organization-console-notices": {
         "title": "Ürün önerileri",
         "body": "Bu kuruluş için isteğe bağlı önerileri seçin. Kullanılabilirlik ve güvenlik bildirimleri etkilenmez."

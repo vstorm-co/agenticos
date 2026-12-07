@@ -195,6 +195,7 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
         title={t("memberSetup.title")}
         description={t("memberSetup.hint")}
         collapsible
+        toggleTour="organization-member-setup-expand"
       >
         <OrgMemberSetup
           value={org.member_setup}

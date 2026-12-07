@@ -61,6 +61,7 @@ export function OrgMemberSetup({
       }}
     >
       <SettingsRow
+        tour="organization-member-setup"
         label={t("hideModels")}
         htmlFor={`${id}-models`}
         control={
