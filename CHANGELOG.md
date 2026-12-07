@@ -26,6 +26,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - An organization invitation opened by a signed-in user shows the organization, role and accept action in a table styled like the Members page.
+- Signed-in playback of generated speech, images and video names the selected organization, so a member of several organizations can play the file instead of being refused with 400 (#3823).
 
 ### Upgrading
 
