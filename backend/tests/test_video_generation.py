@@ -1243,6 +1243,24 @@ class TestGiky:
         assert stages == ["submitted", "made"]
         assert clip.data == MP4
 
+    async def test_a_cookie_set_by_the_upload_does_not_fail_the_task_request(self):
+        """Sent back, it would fail the task's request as it is built - booked as one that left."""
+
+        def uploaded(_request: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                201,
+                json={"url": self.UPLOADED},
+                headers=[(b"set-cookie", "s=kłucz; Path=/v1".encode())],
+            )
+
+        routes = {**self._routes(self._done()), ("POST", "/v1/uploads"): uploaded}
+        stages: list[str] = []
+        with _answering(routes) as seen:
+            await _make("giky", self.MODEL, duration=5, first_frame=PNG, reached=stages.append)
+
+        assert stages == ["submitted", "made"]
+        assert all("cookie" not in request.headers for request in seen)
+
     @pytest.mark.parametrize(
         ("answer", "failure"),
         [
