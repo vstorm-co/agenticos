@@ -130,26 +130,30 @@ class VideoCall:
 
     first_frame: FirstFrame | None = None
     reached: Callable[[JobStage], None] = field(default=lambda _stage: None, repr=False)
-    """Told when the job is `sent` - its creation request may have reached the
-    provider, but no answer says so - when it is `submitted`: the provider has it,
-    so it may be billed whatever happens to this call - and when it is `made`:
-    finished and billed, with only the clip left to fetch."""
+    """Told when the job is `sent` - the provider may have it, but no answer says
+    what became of it: its creation request went unanswered, or a status read was
+    refused after the provider took it - when it is `submitted`: the provider has
+    it, so it may be billed whatever happens to this call - when it is `made`:
+    finished and billed, with only the clip left to fetch - and when it is
+    `withdrawn`: the provider confirmed cancelling it before any charge."""
+
+    billed: Callable[[Decimal], None] = field(default=lambda _usd: None, repr=False)
+    """Told what the provider's own ledger settled a finished job at, where it says
+    so - before the clip is fetched, so the settlement stands if fetching fails.
+    Never told leaves the settlement unknown - not free."""
 
 
 @dataclass(frozen=True)
 class Clip:
-    """A finished video, how long the provider says it is, and what it billed."""
+    """A finished video, and how long the provider says it is."""
 
     data: bytes
     seconds: float | None
-    billed_usd: Decimal | None = None
-    """What the provider's own ledger settled the job at, where it says so. `None`
-    leaves the settlement unknown - not free - and the clip is booked at its price."""
 
 
-JobStage = Literal["sent", "submitted", "made"]
+JobStage = Literal["sent", "submitted", "made", "withdrawn"]
 """How far a job got: past the first two, a failed or cancelled call may still be
-billed; past the third, it was."""
+billed; past the third, it was; a withdrawn job was not."""
 
 Client = Callable[[httpx.AsyncClient, VideoCall, float], Awaitable[Clip]]
 """A client takes the HTTP client, the call, and the deadline on the loop's clock."""
@@ -480,7 +484,11 @@ async def _read_until_settled(
                 cause = str(response.status_code)
                 logger.warning("Status read at %s answered %s; reading again", call.provider, cause)
             else:
-                _raise_for(call, response)
+                try:
+                    _raise_for(call, response)
+                except VideoProviderError:
+                    _lost(call)
+                    raise
                 try:
                     payload = response.json()
                 except ValueError:
@@ -488,6 +496,7 @@ async def _read_until_settled(
                     logger.warning("Status read at %s was not JSON; reading again", call.provider)
                 else:
                     if not isinstance(payload, dict):
+                        _lost(call)
                         raise _unusable(call)
                     if settled(payload):
                         return payload
@@ -499,6 +508,17 @@ async def _read_until_settled(
                 await cancel()
             raise VideoProviderError(VideoFailure.TIMED_OUT, provider=call.provider)
         await _pause(min(every, remaining))
+
+
+def _lost(call: VideoCall) -> None:
+    """The provider took the job and this call lost track of it.
+
+    A refused status read - a rotated key, a restriction that hides the task, a
+    task gone from the API - says nothing about the job itself, which may still be
+    made and billed. Reported as `sent`, so the caller books it and answers rather
+    than starting a second, billed job.
+    """
+    call.reached("sent")
 
 
 def _json(call: VideoCall, response: httpx.Response) -> dict[str, Any]:
@@ -832,9 +852,10 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
     Only `succeeded` delivers, and only then are `outputs` read; `failed` is
     refused by its `error_code`, and every other status - `needs_review` included
     - is polled until the deadline. Past it, a task still queued and not yet
-    claimed is cancelled; one already submitted may still be made and billed.
+    claimed is cancelled, and Giky's confirmation reported as `withdrawn`; one
+    already submitted may still be made and billed.
 
-    `billed_usd`, where the settlement is in, is carried on the clip; it is null
+    `billed_usd`, where the settlement is in, is told to `call.billed`; it is null
     until then, which leaves the bill unknown. `duration_ms` is how long the task
     took, not how long the clip runs, so it is not read.
     """
@@ -862,14 +883,18 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
     task_url = f"{call.base_url}/tasks/{task_id}"
 
     async def cancel() -> None:
-        # Only a task not yet claimed can be cancelled; any other is refused with
-        # a 409, and either way the timeout is what the caller hears about.
+        # Only a task not yet claimed can be cancelled, and a 200 says it was,
+        # with no financial operation; any other is refused with a 409. Either
+        # way the timeout is what the caller hears about.
         try:
-            await client.post(
+            response = await client.post(
                 f"{task_url}/cancel", headers=headers, json={}, timeout=CANCEL_SECONDS
             )
         except httpx.HTTPError:
             logger.info("Cancelling video task at %s failed", call.provider, exc_info=True)
+        else:
+            if response.status_code == 200:
+                call.reached("withdrawn")
 
     task = await _poll(
         client,
@@ -883,6 +908,9 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
     )
     if task.get("status") != "succeeded":
         raise _job_failure(call, task.get("error_code"))
+    billed = _billed_usd(task.get("billed_usd"))
+    if billed is not None:
+        call.billed(billed)
     call.reached("made")
     outputs = task.get("outputs")
     if not isinstance(outputs, list) or not outputs:
@@ -890,7 +918,6 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
     return Clip(
         data=await _download(client, call, _storage_url(call, outputs[0]), deadline),
         seconds=None,
-        billed_usd=_billed_usd(task.get("billed_usd")),
     )
 
 

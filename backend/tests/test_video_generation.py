@@ -607,8 +607,16 @@ class TestGiky:
             self._done(billed_usd="0.714290", duration_ms=93000),
         )
         stages: list[str] = []
+        bills: list[Decimal] = []
         with _answering(routes) as seen:
-            clip = await _make("giky", self.MODEL, duration=5, audio=True, reached=stages.append)
+            clip = await _make(
+                "giky",
+                self.MODEL,
+                duration=5,
+                audio=True,
+                reached=stages.append,
+                billed=bills.append,
+            )
 
         submit = seen[0]
         assert submit.url == httpx.URL(f"https://gikyapi.com{self.TASKS}")
@@ -631,7 +639,22 @@ class TestGiky:
         assert "authorization" not in download.headers
         assert stages == ["submitted", "made"]
         # `duration_ms` is how long the task took, not how long the clip runs.
-        assert (clip.data, clip.seconds, clip.billed_usd) == (MP4, None, Decimal("0.714290"))
+        assert (clip.data, clip.seconds) == (MP4, None)
+        assert bills == [Decimal("0.714290")]
+
+    async def test_a_settled_bill_is_told_before_the_clip_is_fetched(self):
+        """Fetching can fail after the task settled; the settlement still stands."""
+        routes = {
+            **self._routes(self._done(billed_usd="0.690000")),
+            ("GET", "/out/v.mp4"): lambda _r: httpx.Response(403),
+        }
+        stages: list[str] = []
+        bills: list[Decimal] = []
+        with _answering(routes), pytest.raises(VideoProviderError):
+            await _make("giky", self.MODEL, duration=5, reached=stages.append, billed=bills.append)
+
+        assert stages == ["submitted", "made"]
+        assert bills == [Decimal("0.690000")]
 
     async def test_a_length_or_sound_left_unset_is_left_out_of_the_input(self):
         """Giky refuses an `input` field its schema does not list, null included."""
@@ -651,10 +674,11 @@ class TestGiky:
 
     @pytest.mark.parametrize("billed", [None, "0.71", "-0.714290", "0.714290 ", 0.71429, "1e-6"])
     async def test_a_bill_not_in_the_settled_format_leaves_it_unknown(self, billed):
+        bills: list[Decimal] = []
         with _answering(self._routes(self._done(billed_usd=billed))):
-            clip = await _make("giky", self.MODEL, duration=5)
+            await _make("giky", self.MODEL, duration=5, billed=bills.append)
 
-        assert clip.billed_usd is None
+        assert bills == []
 
     @pytest.mark.parametrize(
         ("task", "failure"),
@@ -709,6 +733,45 @@ class TestGiky:
         assert _body(posts[1]) == {}
         assert posts[1].headers["authorization"] == f"Bearer {KEY}"
 
+    async def test_a_cancel_giky_confirms_withdraws_the_task(self):
+        """A 200 to the cancel is Giky saying the task was never charged."""
+        routes = {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): _json(self._task("queued")),
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): _json(
+                {"id": self.ID, "status": "failed", "error_code": "cancelled_before_submit"}
+            ),
+        }
+        stages: list[str] = []
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, timeout_seconds=1.0, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert stages == ["submitted", "withdrawn"]
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            _json({"error": {"code": "not_found"}}, status=404),
+            _json({"error": {"code": "unauthorized"}}, status=401),
+            _json({"error": {"code": "forbidden"}}, status=403),
+            _json(["running"]),
+        ],
+        ids=["404", "401", "403", "not an object"],
+    )
+    async def test_a_status_read_refused_after_acceptance_leaves_the_task_unknown(self, answer):
+        """Giky answers 404 for a task the key may not see; the task still runs."""
+        routes = {
+            ("POST", self.TASKS): _json(self._task("queued"), status=202),
+            ("GET", f"{self.TASKS}/{self.ID}"): [_json(self._task("needs_review")), answer],
+        }
+        stages: list[str] = []
+        with _answering(routes) as seen, pytest.raises(VideoProviderError):
+            await _make("giky", self.MODEL, duration=5, reached=stages.append)
+
+        assert stages == ["submitted", "sent"]
+        assert sum(1 for request in seen if request.method == "POST") == 1
+
     async def test_a_call_cancelled_mid_job_cancels_the_task_too(
         self, monkeypatch: pytest.MonkeyPatch
     ):
@@ -720,10 +783,12 @@ class TestGiky:
                 {"id": self.ID, "status": "failed", "error_code": "cancelled_before_submit"}
             ),
         }
+        stages: list[str] = []
         with _answering(routes) as seen, anyio.move_on_after(0.2):
-            await _make("giky", self.MODEL, duration=5)
+            await _make("giky", self.MODEL, duration=5, reached=stages.append)
 
         assert seen[-1].url.path == f"{self.TASKS}/{self.ID}/cancel"
+        assert stages == ["submitted", "withdrawn"]
 
     async def test_a_cancel_that_fails_still_times_out(self):
         def unreachable(request: httpx.Request) -> httpx.Response:

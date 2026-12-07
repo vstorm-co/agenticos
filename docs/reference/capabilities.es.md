@@ -1,5 +1,5 @@
 ---
-source_sha: "51b5fea95ffa"
+source_sha: "c3b4debbe5f6"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1845,7 +1845,9 @@ contabiliza con su estimación en cuanto su solicitud pudo llegar al provider,
 porque el provider aún puede
 terminarlo y cobrarlo. Un clip hecho que no se pudo descargar también se
 contabiliza, y se responde como resultado en lugar de devolverse al modelo: un
-segundo intento se cobraría de nuevo.
+segundo intento se cobraría de nuevo. Igual ocurre con un trabajo cuyo estado el
+provider se niega a informar después de aceptarlo, porque aún puede hacerse y
+cobrarse.
 
 **Giky es opcional, para un equipo que ya factura vídeo a una cuenta de Giky
 API.** Ofrece Wan 3.0 de texto a vídeo (`wan-3-0`), de 2 a 30 segundos en 480p,
@@ -1853,13 +1855,14 @@ API.** Ofrece Wan 3.0 de texto a vídeo (`wan-3-0`), de 2 a 30 segundos en 480p,
 envía una tarea con su propia `Idempotency-Key` y nunca la vuelve a enviar. Una
 tarea en `needs_review` está en conciliación, no ha fallado: la llamada la sigue
 consultando y, al llegar al límite de tiempo, se responde y se contabiliza como
-cualquier otro trabajo que pasa su límite. Un 503 al enviarla puede haber creado
+cualquier otro trabajo que pasa su límite. Una tarea en cola cuya cancelación
+confirma Giky nunca se cobró y no se contabiliza. Un 503 al enviarla puede haber creado
 la tarea igualmente, así que se contabiliza y se responde como una solicitud cuya
 respuesta se perdió. Las salidas solo se leen de una tarea `succeeded` y se
 descargan sin la clave. El precio del catálogo para la resolución y la duración es
 la estimación con la que se consulta el presupuesto. Cuando la tarea indica un
-`billed_usd` liquidado, se contabiliza esa cifra en lugar de la estimación.
-Mientras es null, la factura es desconocida y se mantiene la estimación.
+`billed_usd` liquidado, se contabiliza esa cifra en lugar de la estimación,
+aunque después no se pueda descargar el clip. Mientras es null, la factura es desconocida y se mantiene la estimación.
 
 ## Coding agent { #coding-agent }
 

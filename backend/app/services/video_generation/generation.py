@@ -8,6 +8,7 @@ the same refusal a provider's own error would be.
 import asyncio
 import logging
 from collections.abc import Callable
+from decimal import Decimal
 
 import httpx
 
@@ -24,6 +25,10 @@ shorter, deadline-bound timeouts of their own; Gemini, which answers in the
 submitting request itself, is given the rest of the job's deadline."""
 
 
+def _unheard(_news: object) -> None:
+    """What a caller that asked for no reports is told."""
+
+
 async def generate_video(
     provider: VideoProvider,
     *,
@@ -36,7 +41,8 @@ async def generate_video(
     duration: int | None = None,
     audio: bool | None = None,
     first_frame: FirstFrame | None = None,
-    reached: Callable[[JobStage], None] | None = None,
+    reached: Callable[[JobStage], None] = _unheard,
+    billed: Callable[[Decimal], None] = _unheard,
     base_url: str | None = None,
 ) -> Clip:
     """Make one clip with one provider's model, and return its bytes.
@@ -53,8 +59,11 @@ async def generate_video(
             decides its own length.
         audio: Whether the clip carries sound. Ignored where the model decides.
         first_frame: An image the clip starts from, for a model that takes one.
-        reached: Told how far the job got - `sent`, `submitted`, then `made` - so a caller
-            can book what the provider bills although no clip comes back.
+        reached: Told how far the job got - `sent`, `submitted`, then `made`, or
+            `withdrawn` where the provider confirmed cancelling it - so a caller can
+            book what the provider bills although no clip comes back.
+        billed: Told the provider's settled bill for a finished job, where it states
+            one - before the clip is fetched.
         base_url: Where to call the provider instead of the catalog's address -
             an Alibaba workspace host.
 
@@ -86,7 +95,8 @@ async def generate_video(
         duration=duration if chosen.duration_choosable else None,
         audio=audio if chosen.audio == "optional" else None,
         first_frame=first_frame,
-        **({} if reached is None else {"reached": reached}),
+        reached=reached,
+        billed=billed,
     )
     deadline = asyncio.get_running_loop().time() + timeout_seconds
     try:

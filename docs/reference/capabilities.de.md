@@ -1,5 +1,5 @@
 ---
-source_sha: "51b5fea95ffa"
+source_sha: "c3b4debbe5f6"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1914,7 +1914,9 @@ oder einer, der mit dem Lauf abgebrochen wird, wird mit seiner Schätzung gebuch
 sobald seine Anfrage den Provider erreicht haben kann, weil der Provider ihn noch beenden und abrechnen kann.
 Ein Clip, der erstellt, aber nicht abgerufen werden konnte, wird ebenfalls gebucht
 und als Ergebnis beantwortet statt an das Modell zurückgegeben: ein zweiter
-Versuch würde erneut abgerechnet.
+Versuch würde erneut abgerechnet. Ebenso ein Job, dessen Status der Provider nach
+der Annahme nicht mehr herausgibt, weil er noch erstellt und abgerechnet werden
+kann.
 
 **Giky ist Opt-in, für ein Team, das Video bereits über ein Giky-API-Konto
 abrechnet.** Es bietet Wan 3.0 von Text zu Video (`wan-3-0`), 2 bis 30 Sekunden
@@ -1922,13 +1924,14 @@ in 480p, 720p oder 1080p, mit optionalem Ton, und beginnt nie mit einem Bild.
 Jeder Aufruf reicht einen Task mit eigenem `Idempotency-Key` ein und reicht ihn
 nie erneut ein. Ein Task in `needs_review` wird abgeglichen und ist nicht
 fehlgeschlagen: Der Aufruf fragt ihn weiter ab und wird beim Zeitlimit wie jeder
-andere Job über dem Limit beantwortet und gebucht. Ein 503 auf die Einreichung
+andere Job über dem Limit beantwortet und gebucht. Ein wartender Task, dessen
+Abbruch Giky bestätigt, wurde nie abgerechnet und bucht nichts. Ein 503 auf die Einreichung
 kann den Task trotzdem angelegt haben, also wird er wie eine Anfrage gebucht und
 beantwortet, deren Antwort verloren ging. Ausgaben werden nur aus einem Task mit
 `succeeded` gelesen und ohne den Schlüssel abgerufen. Der Katalogpreis für
 Auflösung und Länge ist die Schätzung, mit der das Budget gefragt wird. Nennt der
 Task ein abgerechnetes `billed_usd`, wird dieser Betrag statt der Schätzung
-gebucht. Solange es null ist, ist die Rechnung unbekannt und die Schätzung bleibt
+gebucht, auch wenn der Clip danach nicht abgerufen werden kann. Solange es null ist, ist die Rechnung unbekannt und die Schätzung bleibt
 gebucht.
 
 ## Coding Agent { #coding-agent }

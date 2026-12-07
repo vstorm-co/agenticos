@@ -1,5 +1,5 @@
 ---
-source_sha: "51b5fea95ffa"
+source_sha: "c3b4debbe5f6"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1801,7 +1801,9 @@ ponowienia przy odmowie zachęcałaby do jej obejścia. Zadanie po limicie czasu
 anulowane razem z przebiegiem jest księgowane według szacunku, o ile jego żądanie
 mogło już dotrzeć do providera, bo provider może je jeszcze dokończyć i rozliczyć. Klip zrobiony, ale nie
 do pobrania, też jest księgowany i zwracany jako wynik, a nie kierowany z powrotem
-do modelu: druga próba zostałaby rozliczona ponownie.
+do modelu: druga próba zostałaby rozliczona ponownie. Tak samo jest z zadaniem, o
+którego stan provider odmówił odpowiedzi po jego przyjęciu, bo wciąż może zostać
+zrobione i rozliczone.
 
 **Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na koncie
 Giky API.** Oferuje Wan 3.0 z tekstu do wideo (`wan-3-0`), od 2 do 30 sekund w
@@ -1809,12 +1811,14 @@ Giky API.** Oferuje Wan 3.0 z tekstu do wideo (`wan-3-0`), od 2 do 30 sekund w
 Każde wywołanie wysyła jedno zadanie z własnym `Idempotency-Key` i nigdy nie
 wysyła go ponownie. Zadanie w stanie `needs_review` jest w trakcie uzgadniania, a
 nie nieudane: wywołanie dalej je odpytuje, a po limicie czasu dostaje odpowiedź i
-jest księgowane jak każde inne zadanie po limicie. Odpowiedź 503 na wysłanie mogła
+jest księgowane jak każde inne zadanie po limicie. Zadanie w kolejce, którego
+anulowanie Giky potwierdzi, nigdy nie zostało rozliczone i nic nie jest
+księgowane. Odpowiedź 503 na wysłanie mogła
 już utworzyć zadanie, więc jest księgowana i zwracana jak żądanie, którego
 odpowiedź zginęła. Wyniki są czytane tylko z zadania `succeeded` i pobierane bez
 klucza. Cena z katalogu dla rozdzielczości i długości to szacunek, z którym pyta
 się budżet. Gdy zadanie podaje rozliczone `billed_usd`, księgowana jest ta kwota
-zamiast szacunku. Dopóki jest null, rachunek jest nieznany i zostaje szacunek.
+zamiast szacunku, nawet gdy klipu potem nie da się pobrać. Dopóki jest null, rachunek jest nieznany i zostaje szacunek.
 
 ## Coding agent { #coding-agent }
 
