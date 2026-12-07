@@ -251,6 +251,40 @@ it("sets all tools from the menu, keeping off tools off except As the agent", as
   expect(screen.getByRole("button", { name: "Set all: Custom" })).toBeVisible();
 });
 
+it("shows a dedicated capability by its Builder name and accepts tool IDs in search", async () => {
+  state.data = review({
+    tools: [
+      tool({
+        capability_id: "web_fetch",
+        capability_name: "Registry fallback",
+        tool_id: "web_fetch",
+        effect: false,
+      }),
+      tool({ tool_id: "send" }),
+    ],
+  });
+  render(<RoutineAccessDialog trigger={trigger} onClose={vi.fn()} />);
+  expect(screen.getAllByText("Read web pages")).toHaveLength(1);
+  expect(screen.queryByText("web_fetch")).not.toBeInTheDocument();
+
+  const search = screen.getByLabelText("Search tools");
+  for (const match of ["web_fetch", "Read web pages"]) {
+    await userEvent.clear(search);
+    await userEvent.type(search, match);
+    expect(group("Read web pages")).toBeVisible();
+    expect(screen.queryByRole("radiogroup", { name: "send" })).not.toBeInTheDocument();
+  }
+  await userEvent.click(option("Read web pages", "Off"));
+  await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  expect(state.save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      tools: expect.arrayContaining([
+        { capability_id: "web_fetch", tool_id: "web_fetch", setting: "off" },
+      ]),
+    }),
+  );
+});
+
 it("filters tools by search and names accounts personal or organization", async () => {
   state.data = review({
     tools: [

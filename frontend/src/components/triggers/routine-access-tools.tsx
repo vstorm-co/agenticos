@@ -18,6 +18,7 @@ import {
   Input,
   Label,
 } from "@/components/ui";
+import { useCapabilityGuide } from "@/hooks/use-capability-guide";
 import { ROUTES } from "@/lib/constants";
 import {
   mayRunFreely,
@@ -28,6 +29,8 @@ import {
   type RoutineToolOption,
   type RoutineToolSettingValue,
 } from "@/lib/routine-access-api";
+import { STEP_ICONS } from "@/lib/step-icons";
+import { toolEntry, toolLabel } from "@/lib/tool-catalog";
 
 /** What the Set all menu does; see `setAll` in the dialog. */
 export type SetAll = "agent" | "ask" | "allow";
@@ -52,7 +55,7 @@ export function currentSetAll(
 
 interface Group {
   name: string | null;
-  tools: RoutineToolOption[];
+  tools: { option: RoutineToolOption; label: string }[];
 }
 interface Section {
   name: string;
@@ -91,6 +94,8 @@ export function RoutineAccessTools({
 }) {
   const t = useTranslations("triggers.access");
   const agents = useTranslations("agents");
+  const tools = useTranslations("chat.tools");
+  const guide = useCapabilityGuide();
   const { appName } = useBranding();
   const id = useId();
   const [query, setQuery] = useState("");
@@ -101,7 +106,12 @@ export function RoutineAccessTools({
   for (const tool of review.tools) {
     const [sectionKey, sectionName, groupKey, groupName] =
       "capability_id" in tool
-        ? ["capabilities", t("capabilities"), tool.capability_id, tool.capability_name]
+        ? [
+            "capabilities",
+            t("capabilities"),
+            tool.capability_id,
+            guide(tool.capability_id)?.name ?? tool.capability_name,
+          ]
         : "kind" in tool
           ? ["platform", appName, tool.group, agents("platformToolGroup", { group: tool.group })]
           : [
@@ -114,7 +124,13 @@ export function RoutineAccessTools({
             ];
     const section = sections.get(sectionKey) ?? { name: sectionName, groups: new Map() };
     const group = section.groups.get(groupKey) ?? { name: groupName, tools: [] };
-    group.tools.push(tool);
+    let label = tool.name;
+    if ("capability_id" in tool && tool.name === tool.tool_id) {
+      if (tool.capability_id === tool.tool_id) label = groupName ?? tool.name;
+      else if (toolEntry(tool.tool_id)?.displayNameKey || /[_-]/.test(tool.name))
+        label = toolLabel(tool.tool_id, tools);
+    }
+    group.tools.push({ option: tool, label });
     section.groups.set(groupKey, group);
     sections.set(sectionKey, section);
   }
@@ -123,9 +139,11 @@ export function RoutineAccessTools({
     const groups = [...section.groups.entries()]
       .map(([groupKey, group]) => ({
         groupKey,
-        name: group.name,
-        tools: group.tools.filter((tool) =>
-          `${section.name} ${group.name ?? ""} ${tool.name}`.toLowerCase().includes(needle),
+        name: group.tools.length === 1 && group.tools[0]?.label === group.name ? null : group.name,
+        tools: group.tools.filter(({ option, label }) =>
+          `${section.name} ${group.name ?? ""} ${label} ${option.name} ${option.tool_id}`
+            .toLowerCase()
+            .includes(needle),
         ),
       }))
       .filter((group) => group.tools.length > 0);
@@ -205,10 +223,11 @@ export function RoutineAccessTools({
                   {group.name}
                 </p>
               )}
-              {group.tools.map((tool) => (
+              {group.tools.map(({ option: tool, label }) => (
                 <ToolRow
                   key={identity(tool)}
                   tool={tool}
+                  label={label}
                   // Two accounts can offer the same tool name; this says whose it is.
                   describedBy={[
                     `${id}-${sectionIndex}`,
@@ -254,6 +273,7 @@ export function RoutineAccessTools({
 
 function ToolRow({
   tool,
+  label,
   describedBy,
   value,
   trusting,
@@ -262,6 +282,7 @@ function ToolRow({
   onChange,
 }: {
   tool: RoutineToolOption;
+  label: string;
   describedBy: string;
   value: RoutineToolSettingValue;
   /** Run freely is the agent's own decision here, and says so. */
@@ -272,10 +293,15 @@ function ToolRow({
 }) {
   const t = useTranslations("triggers.access");
   const locked = tool.agent === "ask";
+  const kind = "capability_id" in tool ? toolEntry(tool.tool_id)?.kind : undefined;
+  const Icon = kind === undefined ? null : STEP_ICONS[kind];
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-        <span className="text-sm break-all">{tool.name}</span>
+        <span className="inline-flex min-w-0 items-center gap-2 text-sm">
+          {Icon !== null && <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />}
+          <span className="wrap-anywhere">{label}</span>
+        </span>
         <Badge variant="outline">{t(tool.effect ? "changes" : "reads")}</Badge>
         {locked && (
           <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
@@ -290,7 +316,7 @@ function ToolRow({
         )}
       </div>
       <RoutineAccessSetting
-        label={tool.name}
+        label={label}
         describedBy={describedBy}
         value={value}
         options={locked ? ASKING : ALL}
