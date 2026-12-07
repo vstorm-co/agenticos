@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- An organization invitation opened by a signed-in user shows the organization, role and accept action in a table styled like the Members page.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added
