@@ -1,5 +1,5 @@
 ---
-source_sha: "f0a404ecfbd0"
+source_sha: "9398844ed647"
 ---
 
 # Governance { #governance }
@@ -2709,8 +2709,10 @@ Hoy se generan estas sugerencias:
   últimas 5 ejecuciones completadas de una rutina dieron la misma respuesta.
 - **Pausar sus sincronizaciones programadas, o archivarla,** cuando nadie ha
   consultado durante el umbral de bases de conocimiento una base con una fuente
-  de sincronización programada activa. Una base que usa un agent en marcha no se
-  sugiere, aunque ese agent esté inactivo: en ese caso, revisa el agent. La base
+  de sincronización programada activa. Mientras un agent que usa la base esté
+  sugerido para revisión, las sugerencias de la base esperan detrás: decide
+  primero sobre el agent. Una base que solo usan agents en uso se sugiere por sí
+  misma, y archivarla mantiene su vínculo mientras ellos omiten la base. La base
   de conocimiento por defecto nunca se sugiere para archivar.
 - **Sincronizar con menos frecuencia** cuando, en 30 días, una fuente que se
   sincroniza más de una vez al día hizo más sincronizaciones programadas que

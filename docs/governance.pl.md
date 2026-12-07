@@ -1,5 +1,5 @@
 ---
-source_sha: "f0a404ecfbd0"
+source_sha: "9398844ed647"
 ---
 
 # Governance { #governance }
@@ -2688,9 +2688,11 @@ Dziś pojawiają się te podpowiedzi:
   uruchomień rutyny dało tę samą odpowiedź.
 - **Wstrzymaj zaplanowane synchronizacje albo zarchiwizuj** bazę wiedzy z
   aktywnym źródłem synchronizowanym według harmonogramu, której nikt nie
-  przeszukał przez próg dla baz wiedzy. Baza, której używa działający agent, nie
-  jest podpowiadana, nawet gdy ten agent stoi bezczynnie: wtedy przejrzyj agenta.
-  Domyślna baza wiedzy nigdy nie jest podpowiadana do archiwizacji.
+  przeszukał przez próg dla baz wiedzy. Dopóki agent, który używa bazy, sam
+  czeka na przejrzenie, podpowiedzi bazy czekają za nim: najpierw zdecyduj o
+  agencie. Baza używana tylko przez używane agenty jest podpowiadana osobno, a
+  jej archiwizacja zostawia ich powiązanie, choć pomijają bazę. Domyślna baza
+  wiedzy nigdy nie jest podpowiadana do archiwizacji.
 - **Synchronizuj rzadziej**, gdy w 30 dni źródło synchronizowane częściej niż
   raz dziennie wykonało więcej zaplanowanych synchronizacji, niż było dni, w
   których bazę przeszukiwano. Propozycja to raz dziennie, albo raz w tygodniu,

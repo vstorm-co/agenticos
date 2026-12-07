@@ -1,5 +1,5 @@
 ---
-source_sha: "f0a404ecfbd0"
+source_sha: "9398844ed647"
 ---
 
 # Governance { #governance }
@@ -2861,10 +2861,12 @@ Heute entstehen diese Vorschläge:
   abgeschlossenen Läufe einer Routine dieselbe Antwort gaben.
 - **Geplante Syncs pausieren oder archivieren** bei einer Wissensdatenbank mit
   einer aktiven, geplanten Sync-Quelle, die innerhalb der Schwelle für
-  Wissensdatenbanken niemand durchsucht hat. Eine Datenbank, die ein laufender
-  Agent nutzt, wird nicht vorgeschlagen, auch wenn dieser Agent untätig ist:
-  Prüfe dann den Agent. Die Standard-Wissensdatenbank wird nie zum Archivieren
-  vorgeschlagen.
+  Wissensdatenbanken niemand durchsucht hat. Solange ein Agent, der die
+  Datenbank nutzt, selbst zur Prüfung vorgeschlagen ist, warten ihre Vorschläge
+  hinter ihm: Entscheide zuerst über den Agent. Eine Datenbank, die nur genutzte
+  Agents verwenden, wird für sich vorgeschlagen, und ihr Archivieren lässt deren
+  Bindung bestehen, während sie die Datenbank überspringen. Die
+  Standard-Wissensdatenbank wird nie zum Archivieren vorgeschlagen.
 - **Seltener synchronisieren**, wenn eine Quelle, die öfter als täglich
   synchronisiert, in 30 Tagen mehr geplante Syncs lief, als es Tage gab, an
   denen die Datenbank durchsucht wurde. Vorgeschlagen wird täglich, oder

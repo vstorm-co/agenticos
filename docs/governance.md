@@ -2557,8 +2557,10 @@ These suggestions are raised today:
   runs all gave the same answer.
 - **Pause its scheduled syncs, or archive it,** when a knowledge base with an
   active scheduled sync source has not been searched for the knowledge base
-  threshold. A base that a live agent uses is not suggested, even when that
-  agent is idle: review the agent instead. The default knowledge base is never
+  threshold. While an agent that uses the base is itself suggested for review,
+  the base's suggestions wait behind it: decide on the agent first. A base used
+  only by agents in use is suggested on its own, and archiving it keeps their
+  binding while they skip the base. The default knowledge base is never
   suggested for archiving.
 - **Sync less often** when, over 30 days, a source that syncs more often than
   daily ran more scheduled syncs than there were days the base was searched.
