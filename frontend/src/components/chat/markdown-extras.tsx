@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FileText, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -9,6 +9,12 @@ import type { SourceItem } from "@/lib/chat-sources";
 import { cn } from "@/lib/utils";
 import { CollapsibleBlock } from "./collapsible-block";
 import { LinkFavicon } from "./link-favicon";
+
+/** The width a diagram is drawn at before it shrinks: its own, up to a page's. */
+function readableWidth(svg: string | null): number {
+  const width = svg === null ? NaN : Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]);
+  return Number.isFinite(width) ? Math.min(Math.round(width), 640) : 0;
+}
 
 /**
  * A Mermaid diagram, drawn from the fenced source the agent wrote.
@@ -61,9 +67,12 @@ export function MermaidDiagram({ source, streaming }: { source: string; streamin
     <figure className="group/diagram my-4">
       <div
         className={cn(
-          "flex min-h-24 justify-center overflow-x-auto py-2 [&_svg]:h-auto [&_svg]:max-w-full",
-          svg === null && "bg-muted/40 items-center rounded-xl",
+          "flex min-h-24 overflow-x-auto overscroll-x-contain py-2 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full [&_svg]:min-w-[var(--diagram-min)]",
+          svg === null && "bg-muted/40 items-center justify-center rounded-xl",
         )}
+        // A wide diagram keeps a readable size and scrolls sideways on a phone,
+        // instead of shrinking its labels to the width of the screen.
+        style={{ "--diagram-min": `${readableWidth(svg)}px` } as CSSProperties}
         // Mermaid's own output, sanitised by it under securityLevel "strict".
         dangerouslySetInnerHTML={svg === null ? undefined : { __html: svg }}
       >

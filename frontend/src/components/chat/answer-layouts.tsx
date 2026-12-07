@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { leadParagraph, segmentAnswer, type AnswerSegment } from "@/lib/answer-blocks";
 import type { SourceItem } from "@/lib/chat-sources";
 import { cn } from "@/lib/utils";
-import { useDocumentPanelStore } from "@/stores/document-panel-store";
+import { BESIDE_THE_CHAT, useDocumentPanelStore } from "@/stores/document-panel-store";
 import { useAnswerInfo } from "./answer-context";
 import { MarkdownContent } from "./markdown-content";
 import { SourceMark } from "./source-mark";
@@ -78,7 +78,7 @@ export function BriefAnswer({
 
   return (
     <div className="space-y-4">
-      <div className="font-display text-[1.4rem] leading-snug font-bold tracking-tight [&_p]:mb-0">
+      <div className="font-display text-[1.2rem] leading-snug font-bold tracking-tight sm:text-[1.4rem] [&_p]:mb-0">
         <MarkdownContent content={lead} onCiteClick={onCiteClick} />
       </div>
       {numbers.length > 0 && <MarkdownContent content={numbers.join("\n\n")} />}
@@ -174,12 +174,17 @@ function SourceList({
 export function documentTitle(markdown: string): string {
   const heading = /^\s*#{1,3}\s+(.+)/.exec(markdown)?.[1];
   if (heading) return heading.replace(/[*_`]/g, "").trim();
+  // The first clause: an answer that opens "Sign it, but only after two
+  // changes: ..." is titled by what comes before the colon.
   const first = leadParagraph(markdown)
     .lead.replace(/\[\[\d+\]\]\(#cite-\d+\)|\[\d+\]/g, "")
     .replace(/[*_`#>]/g, "")
-    .split(/(?<=[.!?])\s/)[0]!
+    .split(/(?<=[.!?:;])\s/)[0]!
+    .replace(/[.:;]$/, "")
     .trim();
-  return first.length > 64 ? `${first.slice(0, 61).trimEnd()}…` : first;
+  if (first.length <= 64) return first;
+  const cut = first.slice(0, 61);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 40)).trimEnd()}…`;
 }
 
 /**
@@ -204,8 +209,10 @@ export function DocumentAnswer({
   const show = () =>
     open({ kind: "answer", messageId, title, markdown, sources: info?.sources ?? [] });
   useEffect(() => {
-    show();
     // Once, when the answer is first drawn: a later close is the reader's choice.
+    // Beside the chat only where there is a side: on a phone the panel covers
+    // the conversation, so it waits for a tap on the chip.
+    if (window.matchMedia(BESIDE_THE_CHAT).matches) show();
   }, []);
   const showing = current?.kind === "answer" && current.messageId === messageId;
   return (

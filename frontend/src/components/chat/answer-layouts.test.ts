@@ -6,7 +6,7 @@ describe("an answer read as a document", () => {
   it("takes its title from the heading it opens with, not one further down", () => {
     expect(documentTitle("## Acme review\n\nSign it.")).toBe("Acme review");
     expect(documentTitle("Sign it after two changes. More.\n\n## What changed\n\nText")).toBe(
-      "Sign it after two changes.",
+      "Sign it after two changes",
     );
   });
 

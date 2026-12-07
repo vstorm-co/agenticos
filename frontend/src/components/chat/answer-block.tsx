@@ -227,14 +227,50 @@ function Metrics({ block, frame }: { block: Of<"metrics">; frame: BlockFrame }) 
   );
 }
 
+/**
+ * Options side by side where they fit; on a phone each option is its own card,
+ * because four columns of wrapped words read as none.
+ */
 function Comparison({ block, frame }: { block: Of<"comparison">; frame: BlockFrame }) {
   const t = useTranslations("chat.blocks");
   return (
-    <div className="overflow-x-auto">
+    <div className="@container overflow-x-auto">
       {frame === "bare" && block.title && (
         <p className="mb-2 text-[15px] font-semibold">{block.title}</p>
       )}
-      <table className="w-full border-collapse text-sm">
+      <ul className={cn("space-y-2 @xl:hidden", frame === "card" && "p-3")}>
+        {block.options.map((option, index) => (
+          <li
+            key={option.name}
+            className={cn(
+              "rounded-xl border px-3.5 py-3",
+              option.recommended ? "border-foreground/30 bg-foreground/[0.03]" : "border-border",
+            )}
+          >
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="text-[15px] font-semibold">{option.name}</span>
+              {option.recommended && (
+                <span className="text-success-ink shrink-0 text-xs font-medium">
+                  {t("recommended")}
+                </span>
+              )}
+            </p>
+            <dl className="mt-1.5 space-y-1 text-sm">
+              {block.rows.map((row) => (
+                <div key={row.label} className="flex gap-3">
+                  <dt className="text-muted-foreground w-28 shrink-0 text-xs leading-5">
+                    {row.label}
+                  </dt>
+                  <dd className="min-w-0">
+                    <Cited text={row.values[index] ?? ""} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <table className="hidden w-full border-collapse text-sm @xl:table">
         <thead>
           <tr>
             <th className="w-[22%]" aria-hidden />
@@ -316,42 +352,58 @@ function Steps({ block }: { block: Of<"steps"> }) {
   );
 }
 
+const TONE_DOT: Record<BlockTone, string> = {
+  neutral: "bg-foreground/35",
+  positive: "bg-success",
+  warning: "bg-warning",
+  negative: "bg-destructive",
+};
+
+/**
+ * Dates on a rail: down the side where the answer is narrow - a phone, a side
+ * panel - and across once there is room for every date to sit on one line.
+ */
 function Timeline({ block }: { block: Of<"timeline"> }) {
+  const last = block.items.length - 1;
   return (
-    <ol className="flex items-stretch overflow-x-auto py-1">
-      {block.items.map((item, index) => (
-        <li key={`${item.date}:${index}`} className="flex min-w-0 flex-1 items-center">
-          <span
-            className={cn(
-              "shrink-0 rounded-lg border px-3 py-2",
-              item.tone === "warning"
-                ? "border-warning/50 bg-warning/10"
-                : item.tone === "negative"
-                  ? "border-destructive/40 bg-destructive/5"
-                  : item.tone === "positive"
-                    ? "border-success/40 bg-success/5"
-                    : "border-border bg-card",
-            )}
+    <div className="@container py-1">
+      <ol className="grid @xl:auto-cols-fr @xl:grid-flow-col">
+        {block.items.map((item, index) => (
+          <li
+            key={`${item.date}:${index}`}
+            className="flex gap-3 @xl:flex-col @xl:gap-2.5 @xl:pr-3"
           >
-            <span
-              className={cn(
-                "block text-xs",
-                TONE_INK[item.tone ?? "neutral"],
-                item.tone === undefined && "text-muted-foreground",
-              )}
-            >
-              {item.label}
+            <span aria-hidden className="flex flex-col items-center @xl:flex-row">
+              <span
+                className={cn(
+                  "mt-[7px] size-2.5 shrink-0 rounded-full @xl:mt-0",
+                  TONE_DOT[item.tone ?? "neutral"],
+                )}
+              />
+              <span
+                className={cn(
+                  "bg-border mt-1 w-px flex-1 @xl:mt-0 @xl:ml-1.5 @xl:h-px @xl:w-auto",
+                  index === last && "invisible",
+                )}
+              />
             </span>
-            <span className="block text-sm font-semibold whitespace-nowrap tabular-nums">
-              {item.date}
+            <span className={cn("min-w-0", index < last && "pb-3.5 @xl:pb-0")}>
+              <span className="block text-sm font-semibold tabular-nums">{item.date}</span>
+              <span
+                className={cn(
+                  "block text-sm leading-5",
+                  item.tone === undefined || item.tone === "neutral"
+                    ? "text-muted-foreground"
+                    : TONE_INK[item.tone],
+                )}
+              >
+                {item.label}
+              </span>
             </span>
-          </span>
-          {index < block.items.length - 1 && (
-            <span aria-hidden className="bg-border mx-1 h-px min-w-6 flex-1" />
-          )}
-        </li>
-      ))}
-    </ol>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

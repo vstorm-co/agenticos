@@ -16,6 +16,12 @@ export type PanelDocument =
     }
   | { kind: "draft"; card: DraftCard };
 
+/**
+ * Wide enough for the panel to sit next to the conversation rather than over
+ * it: below this a document opens when it is asked for, never by itself.
+ */
+export const BESIDE_THE_CHAT = "(min-width: 1024px)";
+
 export function documentKey(doc: PanelDocument): string {
   return doc.kind === "answer" ? `answer:${doc.messageId}` : `draft:${doc.card.id}`;
 }

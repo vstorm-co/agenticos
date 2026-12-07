@@ -6,7 +6,7 @@ import { ArrowUpRight, FilePenLine, PanelRightOpen } from "lucide-react";
 
 import { useChatVariant } from "@/hooks/use-chat-variant";
 import { cn } from "@/lib/utils";
-import { useDocumentPanelStore } from "@/stores/document-panel-store";
+import { BESIDE_THE_CHAT, useDocumentPanelStore } from "@/stores/document-panel-store";
 import { draftsOf, type DraftCard } from "@/lib/drafts";
 import type { ToolCall } from "@/types";
 import { DraftSegment } from "./draft-segment";
@@ -133,10 +133,18 @@ export function TurnDrafts({ calls }: { calls: ToolCall[] }) {
 }
 
 function firstLines(card: DraftCard): string {
-  const version = card.versions.at(-1)!;
-  const body =
-    version.fields.find((field) => field.name?.toLowerCase() !== "subject") ?? version.fields[0]!;
-  return body.text.replace(/\s+/g, " ").slice(0, 260);
+  // The longest field is the body - not the address or the subject above it.
+  const body = card.versions[0]!.fields.reduce((longest, field) =>
+    field.text.length > longest.text.length ? field : longest,
+  );
+  const text =
+    body.format === "markdown"
+      ? body.text
+          .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+          .replace(/^\s{0,3}(#{1,6}|[-*+]|\d+\.|>)\s+/gm, "")
+          .replace(/(\*\*|__|`)/g, "")
+      : body.text;
+  return text.replace(/\s+/g, " ").trim().slice(0, 260);
 }
 
 /** A draft as a stack of pages with its first lines showing, to open beside the chat. */
@@ -181,6 +189,7 @@ function DraftChip({ card }: { card: DraftCard }) {
     (state) => state.doc?.kind === "draft" && state.doc.card.id === card.id,
   );
   useEffect(() => {
+    if (!window.matchMedia(BESIDE_THE_CHAT).matches) return;
     keep({ kind: "draft", card });
     // Once, as the turn draws: the panel gathers the conversation's documents as
     // tabs, and the answer the reader is on stays in front.
