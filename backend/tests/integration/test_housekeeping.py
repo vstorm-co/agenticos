@@ -324,7 +324,9 @@ class TestVisibility:
         service = HousekeepingService(db)
         await service.compute(tenant.org.id, now=NOW)
 
-        assert [f.resource_id for f in (await service.findings(author)).items] == [agent.id]
+        assert [
+            (f.resource_id, f.resource_name) for f in (await service.findings(author)).items
+        ] == [(agent.id, agent.name)]
         assert [f.resource_id for f in (await service.findings(tenant.owner)).items] == [agent.id]
         assert (await service.findings(colleague)).total == 0
         assert (await service.findings(viewer)).total == 0
@@ -339,7 +341,7 @@ class TestVisibility:
         await service.compute(tenant.org.id, now=NOW)
 
         mine = await service.findings(member)
-        assert [f.resource_id for f in mine.items] == [watch.id]
+        assert [(f.resource_id, f.resource_name) for f in mine.items] == [(watch.id, "Reviews")]
         assert mine.items[0].personal is True
         assert (await service.findings(admin)).total == 0
         assert (await service.summary(admin)).items == []
@@ -354,9 +356,23 @@ class TestVisibility:
         service = HousekeepingService(db)
         await service.compute(tenant.org.id, now=NOW)
 
-        assert [f.resource_id for f in (await service.findings(member)).items] == [routine.id]
+        assert [
+            (f.resource_id, f.resource_name) for f in (await service.findings(member)).items
+        ] == [(routine.id, "Daily digest")]
         assert [f.resource_id for f in (await service.findings(tenant.owner)).items] == [routine.id]
         assert (await service.findings(stranger)).total == 0
+
+    async def test_a_routine_nobody_named_is_listed_with_an_empty_name(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(status=AgentStatus.PUBLISHED, published=True)
+        routine = await tenant.routine(agent, archived_at=_days_ago(200), name=None)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+
+        assert [
+            (f.resource_id, f.resource_name) for f in (await service.findings(tenant.owner)).items
+        ] == [(routine.id, "")]
 
     async def test_amounts_are_shown_only_to_those_who_may_see_spending(
         self, db: AsyncSession, tenant: Tenant

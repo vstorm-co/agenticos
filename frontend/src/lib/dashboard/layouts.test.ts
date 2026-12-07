@@ -139,7 +139,12 @@ describe("visibleSections", () => {
       section.entries.map((entry) => entry.widget),
     );
     expect(widgets).not.toContain("notifications");
-    expect(visibleSections(LAYOUTS.steward, () => false, false)).toEqual([]);
+    // Without a single permission, only the card every member may own something on.
+    expect(
+      visibleSections(LAYOUTS.steward, () => false, false).flatMap((section) =>
+        section.entries.map((entry) => entry.widget),
+      ),
+    ).toEqual(["housekeeping"]);
   });
 
   it("opens the organization's view on its figures, and keeps the person's and the host's apart", () => {

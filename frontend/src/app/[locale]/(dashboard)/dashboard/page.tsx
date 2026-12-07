@@ -452,7 +452,12 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={`${entry.widget}-${index}`}
-                      className={cn(cell, coloured && "dash-tile-accent")}
+                      className={cn(
+                        cell,
+                        coloured && "dash-tile-accent",
+                        WIDGETS[entry.widget].collapsesWhenEmpty &&
+                          "has-[[data-widget-empty]]:hidden",
+                      )}
                     >
                       <Widget
                         title={t(entry.titleKey ?? `widgets.${entry.widget}.title`)}

@@ -77,6 +77,8 @@ export interface HousekeepingFinding {
   id: string;
   resource_type: HousekeepingResourceType;
   resource_id: string;
+  /** The resource's name, or empty for a routine nobody named. */
+  resource_name: string;
   rule: string;
   reason_key: string;
   /** What the reason's copy interpolates; money values only when the caller may see spending. */

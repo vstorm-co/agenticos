@@ -3204,7 +3204,8 @@
         },
         "idle": "Đã xuất bản nhưng không hoạt động trong kỳ này:",
         "title": "Agent: được dùng và bị bỏ quên",
-        "description": "Những agent nào được dùng, những agent nào bị bỏ quên."
+        "description": "Những agent nào được dùng, những agent nào bị bỏ quên.",
+        "archiveIdle": "Lưu trữ {name}"
       },
       "approvals": {
         "empty": {
@@ -3991,6 +3992,21 @@
         "empty": "Chưa có nguồn sự kiện",
         "active": "Đang hoạt động",
         "paused": "Đã tạm dừng"
+      },
+      "housekeeping": {
+        "title": "Dọn dẹp",
+        "description": "Những gì bạn có thể lưu trữ hoặc chạy ít hơn vì không ai dùng, mức tiết kiệm có được, và ba mục nên xem trước.",
+        "empty": "Không có gì cần xem lại.",
+        "toReview": "{count, plural, other {# mục cần xem lại}}",
+        "amount": "khoảng {amount} mỗi tháng",
+        "types": {
+          "agent": "Agent {count}",
+          "workflow": "Workflow {count}",
+          "routine": "Tác vụ định kỳ {count}",
+          "watch": "Theo dõi {count}"
+        },
+        "open": "Mở",
+        "unnamed": "Tác vụ định kỳ chưa đặt tên"
       }
     },
     "edit": {

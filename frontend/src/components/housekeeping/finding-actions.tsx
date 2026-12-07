@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -23,13 +24,12 @@ import type { HousekeepingFinding, SnoozeDuration } from "@/lib/housekeeping-api
 import { FindingDetail } from "./finding-badge";
 import { KeepDialog } from "./keep-dialog";
 
-/** One thing the resource's own controls can do about a suggestion. */
-export interface FindingAction {
+/** One thing the resource's own controls can do about a suggestion, or a page to open. */
+export type FindingAction = {
   key: string;
   label: string;
-  onSelect: () => void;
   destructive?: boolean;
-}
+} & ({ onSelect: () => void; href?: never } | { href: string; onSelect?: never });
 
 interface FindingActionsProps {
   finding: HousekeepingFinding;
@@ -70,15 +70,23 @@ export function FindingActions({ finding, actions }: FindingActionsProps) {
             <FindingDetail finding={finding} />
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {actions.map((action) => (
-            <DropdownMenuItem
-              key={action.key}
-              className={action.destructive ? "text-destructive focus:text-destructive" : undefined}
-              onSelect={action.onSelect}
-            >
-              {action.label}
-            </DropdownMenuItem>
-          ))}
+          {actions.map((action) =>
+            action.href !== undefined ? (
+              <DropdownMenuItem key={action.key} asChild>
+                <Link href={action.href}>{action.label}</Link>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                key={action.key}
+                className={
+                  action.destructive ? "text-destructive focus:text-destructive" : undefined
+                }
+                onSelect={action.onSelect}
+              >
+                {action.label}
+              </DropdownMenuItem>
+            ),
+          )}
           {actions.length > 0 && <DropdownMenuSeparator />}
           <DropdownMenuItem onSelect={() => setKeeping(true)}>{t("actions.keep")}</DropdownMenuItem>
           <DropdownMenuSub>

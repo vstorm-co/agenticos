@@ -20,7 +20,7 @@ import {
 } from "@/components/agents/agent-limit-notice";
 import { AgentTemplateDialog } from "@/components/agents/agent-template-dialog";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
-import { ArchiveImpactLine } from "@/components/agents/archive-impact";
+import { ArchiveAgentDialog } from "@/components/agents/archive-agent-dialog";
 import { LabelFilter } from "@/components/agents/label-filter";
 import { ListFilters } from "@/components/ui/list-filters";
 import { ErrorState } from "@/components/states";
@@ -120,7 +120,6 @@ export default function AgentsPage() {
     error,
     refetch,
     clone,
-    archive,
     unarchive,
     remove,
   } = useAgents({
@@ -174,8 +173,8 @@ export default function AgentsPage() {
   }, [agents, filter, query]);
 
   const busyId =
-    clone.isPending || archive.isPending || unarchive.isPending || remove.isPending
-      ? (clone.variables ?? archive.variables ?? unarchive.variables ?? remove.variables)
+    clone.isPending || unarchive.isPending || remove.isPending
+      ? (clone.variables ?? unarchive.variables ?? remove.variables)
       : undefined;
 
   const inlineFilters = (
@@ -403,20 +402,7 @@ export default function AgentsPage() {
       {importOpen && <ImportAgentDialog open onOpenChange={setImportOpen} />}
 
       {pendingArchive && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setPendingArchive(null)}
-          title={tc("archiveNamedConfirm", { name: pendingArchive.name })}
-          description={t("stopsAnsweringEverywhereAvailable2")}
-          confirmLabel={t("archive2")}
-          loading={archive.isPending}
-          onConfirm={async () => {
-            await archive.mutateAsync(pendingArchive.id);
-            setPendingArchive(null);
-          }}
-        >
-          <ArchiveImpactLine agentId={pendingArchive.id} />
-        </ConfirmDialog>
+        <ArchiveAgentDialog agent={pendingArchive} onClose={() => setPendingArchive(null)} />
       )}
 
       {pendingDelete && (

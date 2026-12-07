@@ -1,5 +1,5 @@
 ---
-source_sha: "ec18c17f3dff"
+source_sha: "f6eec99d1ee0"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -307,6 +307,8 @@ puedes abrir. Todos empiezan en **Me**:
 El Briefing personal alinea cada título y origen con sus acciones. Discover aparece justo debajo. Las visualizaciones recientes encajan sus imágenes en vistas previas centradas. Las preguntas respondidas dejan de esperar cuando el servidor inicia la continuación admitida. Un clic cierra los avisos descartables con una salida breve; los avisos de operaciones en curso siguen visibles.
 
 Las tarjetas de calidad, como **Agents that need attention** e **Improvements waiting for you**, siguen disponibles en la vista de organización mediante **Customize**. Las decisiones, los permisos y los enlaces de mejora no cambian. El contador personal incluye aprobaciones propias de herramientas, preguntas pendientes del chat y propuestas abiertas de Inbox.
+
+**Housekeeping**, la última de la banda Needs attention y disponible para todo miembro, cuenta las [sugerencias de limpieza](governance.md#housekeeping-dashboard) sobre las que puede actuar y lo que ahorrarían, lista las tres que conviene atender primero con **Keep it**, **Remind me later**, **Archive** en un agent sin uso y **Open** en el resto, y no ocupa espacio en la página mientras no haya nada que revisar.
 
 La vista de la organización muestra las tarjetas que responden con datos,
 agrupadas en bandas. El resto - integraciones, canales, rutinas, sincronización

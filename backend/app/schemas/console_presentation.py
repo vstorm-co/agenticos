@@ -70,6 +70,19 @@ class StoredConsolePreferences(ConsoleNotices):
     navigation: list[str] | None = None
 
 
+class MemberConsolePreferences(ConsolePreferences):
+    """What one member sets for themself, beyond what a deployment may also cap."""
+
+    housekeeping_hint_seen: StrictBool | None = Field(
+        default=None,
+        description="The one-time housekeeping hint was dismissed; null shows it again.",
+    )
+
+
+class StoredMemberConsolePreferences(StoredConsolePreferences):
+    housekeeping_hint_seen: bool | None = None
+
+
 class RoleConsoleUpdate(BaseSchema):
     dashboard: OrganizationDashboardUpdate | None = None
     mcp_gallery: CatalogPolicy | None = None
@@ -120,7 +133,9 @@ class ConsolePresentationRead(BaseSchema):
         default_factory=lambda: list(NAVIGATION_ENTRIES)
     )
     navigation: list[NavigationEntry] = Field(default_factory=lambda: list(NAVIGATION_ENTRIES))
-    preferences: StoredConsolePreferences = Field(default_factory=StoredConsolePreferences)
+    preferences: StoredMemberConsolePreferences = Field(
+        default_factory=StoredMemberConsolePreferences
+    )
     notices_available: ConsoleNotices = Field(default_factory=ConsoleNotices)
     organization_notices: ConsoleNotices = Field(default_factory=ConsoleNotices)
     desktop_install_prompt: bool = True
@@ -131,7 +146,7 @@ def resolve_console_presentation(
     available: StoredConsolePreferences,
     role: StoredRoleConsole,
     notices: ConsoleNotices,
-    personal: StoredConsolePreferences,
+    personal: StoredMemberConsolePreferences,
 ) -> ConsolePresentationRead:
     """Organization/deployment ceilings are intersections; empty lists stay empty."""
     ceiling = [
