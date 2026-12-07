@@ -1,5 +1,5 @@
 ---
-source_sha: "41795b50b279"
+source_sha: "69bf3152e46f"
 ---
 
 # Governance { #governance }
@@ -279,8 +279,9 @@ Ausgabe wird festgehalten statt abgelehnt, sodass eine Kompaktierung, die ein Ca
 Stav akzeptiert auch Bereitstellungskurse für die Rechnungswährung, einschließlich EUR. Ein konfigurierter NOK-Kurs hat Vorrang vor dem unten beschriebenen bisherigen `STAV_NOK_PER_USD`. USD bleibt die gespeicherte Abrechnungseinheit; die Nutzung behält Rechnungswährung und angewendeten Kurs.
 
 Die von Stav berechneten Kosten haben Vorrang vor dem Katalog: `usage.cost`
-mit `cost_currency` oder die Header `x-stav-cost` und `x-stav-cost-currency`.
-Das gilt für Chat Completions und Responses, auch beim Streaming. USD wird
+mit `cost_currency`, in einer Antwort oder im abschließenden Usage eines
+Streams, für Chat Completions und Responses. Der Header `x-stav-cost`
+wiederholt sie nur und wird nicht gelesen. USD wird
 direkt verwendet; NOK erfordert `STAV_NOK_PER_USD`
 ([Konfiguration](configuration.md)), vom Betreiber gepflegt. Der Wert gibt NOK
 pro Dollar an: `10` würde NOK durch 10 teilen und ist keine Empfehlung für den
