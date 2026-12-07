@@ -1,5 +1,5 @@
 ---
-source_sha: "c060f2001125"
+source_sha: "6aedde939280"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -856,6 +856,12 @@ que espera una aprobación o tu respuesta a una pregunta te avisa por esa vía.
 Si vuelves mientras aún responde - a la conversación, desde otra pestaña, tras
 recargar -, el chat retoma la respuesta donde está, con todo lo que el agente ha
 hecho hasta entonces, y la sigue dibujando a medida que llega.
+
+**Stop generating** cancela un turno que iniciaste, incluso después de recargar
+el chat. El cuadro de texto muestra que la solicitud está pendiente hasta que el
+servidor responde. El chat te avisa si no puede enviar la solicitud o confirmar
+el resultado. En un chat compartido, **Stop following** cierra la vista en directo
+de un turno de otra persona mientras su agente sigue respondiendo.
 
 **En el teléfono** el chat se comporta como una app de mensajería: el campo de
 escritura queda sobre el teclado y la conversación en su último mensaje mientras

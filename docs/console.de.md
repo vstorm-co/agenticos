@@ -1,5 +1,5 @@
 ---
-source_sha: "c060f2001125"
+source_sha: "6aedde939280"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -871,6 +871,13 @@ eine E-Mail, wenn Sie sie für fertige oder gescheiterte Runs eingeschaltet lass
   anderen Tab, nach dem Neuladen -, nimmt der Chat die Antwort dort auf, wo sie
   steht, mit allem, was der Agent bis dahin getan hat, und zeichnet sie weiter, wie
   sie ankommt.
+
+**Erzeugen stoppen** stoppt einen von Ihnen gestarteten Turn auch nach dem
+Neuladen des Chats. Das Eingabefeld zeigt an, dass die Anfrage noch läuft, bis der
+Server antwortet. Der Chat meldet, wenn er die Anfrage nicht senden oder das
+Ergebnis nicht bestätigen kann. Bei einem Turn einer anderen Person in einem
+geteilten Chat schließt **Nicht mehr folgen** die Live-Ansicht. Der Agent
+antwortet weiter.
 
 **Auf dem Telefon** verhält sich der Chat wie eine Messenger-App: Das
 Eingabefeld bleibt über der Tastatur und die Unterhaltung bei ihrer letzten

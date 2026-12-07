@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Stop generating** can cancel your active chat run after a reload. The composer waits for confirmation and reports failed or unconfirmed requests. When you watch another person's reply, **Stop following** closes the live stream while their run continues (#3843, #3844).
+
 ## [1.112.0] - 2026-12-07
 
 ### Added

@@ -1,5 +1,5 @@
 ---
-source_sha: "c060f2001125"
+source_sha: "6aedde939280"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -820,6 +820,12 @@ Cię przez nie.
 Gdy wrócisz, zanim odpowiedź się skończy - do rozmowy, z innej karty, po
 odświeżeniu strony - czat podejmie ją tam, gdzie jest, ze wszystkim, co agent już
 zrobił, i dalej rysuje ją na bieżąco.
+
+**Zatrzymaj generowanie** zatrzymuje rozpoczętą przez Ciebie turę także po
+odświeżeniu czatu. Pole wiadomości pokazuje, że żądanie czeka na odpowiedź
+serwera. Czat informuje Cię, gdy nie może wysłać żądania lub potwierdzić
+wyniku. W udostępnionym czacie **Przestań obserwować** zamyka podgląd na żywo
+tury innej osoby. Agent nadal odpowiada.
 
 **Na telefonie** czat działa jak komunikator: pole wpisywania zostaje nad
 klawiaturą, a rozmowa przy ostatniej wiadomości, gdy klawiatura się otwiera,

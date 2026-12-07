@@ -275,6 +275,7 @@ beforeAll(() => configure({ asyncUtilTimeout: SETTLE.timeout }));
 beforeEach(() => {
   socket.isConnected = true;
   vi.clearAllMocks();
+  socket.send.mockReturnValue(true);
   // jsdom keeps the address between the tests of a file, and the container opens
   // whatever `?id=` names: a test that created a conversation left `?id=c-new`,
   // and the next one's thread was switched to it before its listing arrived -
@@ -352,6 +353,7 @@ it.each(composerLayouts)(
     expect(screen.getByRole("button", { name: "Stop generating" })).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(socket.send).toHaveBeenCalledWith({ type: "stop" });
+    expect(screen.getByRole("button", { name: "Stopping…" })).toBeDisabled();
   },
 );
 
