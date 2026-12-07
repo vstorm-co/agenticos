@@ -7,7 +7,9 @@ function agenticosDataBridge(window, document, config) {
   // declares and, for a page served with its data, `initial` - `[name, binding]`
   // pairs answered at load. Later answers (a refresh) are still posted. It also
   // carries `actions` (#1976): true only for the page viewer's own address, where
-  // `run` may ask the console to start a declared workflow.
+  // `run` may ask the console to start a declared workflow, and where the page works
+  // in the App task open beside it (#3712): `onTask`, `saveTask`, `chooseFiles`,
+  // `removeFile` and `openFile`.
   // Timers go through `window` so a test can drive them.
   var FIRST_RESEND_MS = 100;
   var LONGEST_RESEND_MS = 2000;
@@ -105,7 +107,23 @@ function agenticosDataBridge(window, document, config) {
           ? message.output_structured : null,
       error_message: typeof message.error_message === "string" ? message.error_message : null,
       paused: message.paused === true,
-      run_path: typeof message.run_path === "string" ? message.run_path : null
+      run_path: typeof message.run_path === "string" ? message.run_path : null,
+      // An App task's run: the files it delivered, by id and name (`openFile` opens one).
+      task_id: typeof message.task_id === "string" ? message.task_id : null,
+      files: Array.isArray(message.files) ? message.files.map(fileOf) : [],
+      delivering: message.delivering === true,
+      delivery_error:
+        typeof message.delivery_error === "string" ? message.delivery_error : null
+    };
+  }
+
+  function fileOf(item) {
+    var given = item !== null && typeof item === "object" ? item : {};
+    return {
+      id: String(given.id),
+      name: String(given.name),
+      content_type: String(given.content_type),
+      size: typeof given.size === "number" ? given.size : 0
     };
   }
 
@@ -174,18 +192,127 @@ function agenticosDataBridge(window, document, config) {
       progress.action = pending.action;
       progress.finished = message.finished === true;
       // `settled`: the console stopped following a paused run - resolve with its
-      // last projection (paused, not finished) rather than never.
-      var settled = progress.finished || message.settled === true;
+      // last projection (paused, not finished) rather than never. A task's run that
+      // finished resolves once its files are saved, so `files` is what it delivered.
+      var settled = (progress.finished && !progress.delivering) || message.settled === true;
       if (settled) delete runs[message.id];
       for (var k = 0; k < runListeners.length; k++) runListeners[k](progress);
       if (settled) pending.resolve(result);
     });
   }
 
+  // The App task: a snapshot the console posts - `{id, title, status, revision,
+  // destination, state, state_version, can_continue, inputs, results}`, or null when
+  // no task is open - and requests answered under this nonce, from the parent only.
+  // Nothing here reaches the network or names where a file is kept: the console does
+  // each request as the person, who chooses every file a page is given.
+  var taskListeners = [];
+  var taskKnown = false;
+  var lastTask = null;
+  var saidHello = false;
+  var taskRequests = {};
+  var lastTaskId = 0;
+
+  function hello() {
+    parent.postMessage({ type: "agenticos:task-hello", n: n }, "*");
+  }
+
+  function onTask(fn) {
+    // A public link or an embed works in no task: it hears so once, and nothing after.
+    if (!runnable) {
+      fn(null);
+      return function () {};
+    }
+    taskListeners.push(fn);
+    if (!saidHello) {
+      saidHello = true;
+      hello();
+      // The console forgets who listens each time the frame loads, which may come after
+      // this hello: one more once the page has loaded, as the data bridge does.
+      if (document.readyState !== "complete") window.addEventListener("load", hello);
+    }
+    if (taskKnown) fn(lastTask);
+    return function () {
+      var at = taskListeners.indexOf(fn);
+      if (at !== -1) taskListeners.splice(at, 1);
+    };
+  }
+
+  function askTask(op, fields) {
+    if (!runnable) return Promise.reject(new Error("unavailable"));
+    if (document.readyState !== "complete") return Promise.reject(new Error("not_ready"));
+    lastTaskId += 1;
+    var id = "t" + lastTaskId;
+    return new Promise(function (resolve, reject) {
+      taskRequests[id] = { resolve: resolve, reject: reject };
+      try {
+        parent.postMessage(
+          Object.assign({ type: "agenticos:task-request", n: n, id: id, op: op }, fields), "*"
+        );
+      } catch (error) {
+        delete taskRequests[id];
+        reject(new Error("invalid"));
+      }
+    });
+  }
+
+  function named(value) {
+    return typeof value === "string" && value !== "";
+  }
+
+  function saveTask(state, options) {
+    if (state === null || typeof state !== "object" || Array.isArray(state)) {
+      return Promise.reject(new Error("invalid"));
+    }
+    return askTask("save", { state: state, confirmed: !!(options && options.confirmed) });
+  }
+
+  function chooseFiles(field, options) {
+    if (!named(field)) return Promise.reject(new Error("invalid"));
+    var multiple = !!(options && options.multiple);
+    return askTask("choose", { field: field, multiple: multiple }).then(function (files) {
+      return Array.isArray(files) ? files.map(fileOf) : [];
+    });
+  }
+
+  function removeFile(id) {
+    if (!named(id)) return Promise.reject(new Error("unknown_file"));
+    return askTask("remove", { file: id });
+  }
+
+  function openFile(id, options) {
+    if (!named(id)) return Promise.reject(new Error("unknown_file"));
+    return askTask("open", { file: id, download: !!(options && options.download) });
+  }
+
+  if (runnable) {
+    window.addEventListener("message", function (event) {
+      var message = event.data;
+      if (event.source !== parent || message === null || typeof message !== "object") return;
+      if (message.n !== n) return;
+      if (message.type === "agenticos:task") {
+        taskKnown = true;
+        lastTask = message.task !== null && typeof message.task === "object" ? message.task : null;
+        for (var i = 0; i < taskListeners.length; i++) taskListeners[i](lastTask);
+        return;
+      }
+      if (message.type !== "agenticos:task-reply" || typeof message.id !== "string") return;
+      if (!Object.prototype.hasOwnProperty.call(taskRequests, message.id)) return;
+      var pending = taskRequests[message.id];
+      delete taskRequests[message.id];
+      if (message.ok === true) pending.resolve(message.value === undefined ? null : message.value);
+      else pending.reject(new Error(typeof message.reason === "string" ? message.reason : "failed"));
+    });
+  }
+
   // Joined onto what the platform script already put there (`map`, `followUp`,
   // `canFollowUp`), which is a frozen object, so it is replaced rather than extended.
   window.agenticos = Object.freeze(
-    Object.assign({}, window.agenticos, { data: data, onData: onData, run: run, onRun: onRun })
+    Object.assign({}, window.agenticos, {
+      data: data, onData: onData, run: run, onRun: onRun,
+      onTask: onTask, saveTask: saveTask, chooseFiles: chooseFiles,
+      removeFile: removeFile, openFile: openFile
+    })
   );
 
   // Answered at load: the server wrote the data in, so there is nothing to wait

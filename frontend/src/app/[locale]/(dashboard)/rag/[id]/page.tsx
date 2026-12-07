@@ -108,6 +108,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     retryDocument,
     deleteCollection,
     createSyncSource,
+    checkSyncSource,
     updateSyncSource,
     cloneSyncSource,
     triggerSyncSource,
@@ -561,6 +562,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             setCreatingSource(false);
           }
         }}
+        onCheck={checkSyncSource}
         onSubmit={async (data) => {
           setCreatingSource(true);
           try {

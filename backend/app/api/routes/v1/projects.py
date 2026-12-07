@@ -5,12 +5,14 @@ The collection carries a `require(...)` gate; one project's routes delegate to
 would refuse a member a project somebody shared with them.
 """
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 
 from app.api.deps import (
+    AppTaskSvc,
     Auth,
     ProjectExecutionReadinessSvc,
     ProjectResourceSvc,
@@ -24,6 +26,7 @@ from app.api.routes.v1._workspace_bytes import file_response
 from app.core.config import settings
 from app.core.permissions import Perm
 from app.db.models.project_resource import ProjectResourceKind
+from app.schemas.app_task import AppTaskList
 from app.schemas.conversation import ProjectChatList
 from app.schemas.project import (
     ProjectCreate,
@@ -124,6 +127,35 @@ async def list_project_chats(
     """
     items, total = await service.chats(ctx, project_id, skip=skip, limit=limit)
     return ProjectChatList(items=items, total=total)
+
+
+@router.get("/{project_id}/tasks", response_model=AppTaskList)
+async def list_project_tasks(
+    project_id: UUID,
+    service: AppTaskSvc,
+    ctx: Auth,
+    status: list[str] = Query(default_factory=list, description="Only tasks in these statuses"),
+    workflow_id: UUID | None = Query(None, description="Only tasks with a run of this workflow"),
+    since: datetime | None = Query(None, description="Active at or after"),
+    until: datetime | None = Query(None, description="Active before"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+) -> Any:
+    """The Project's Workflow runs, grouped into the App tasks they were submitted for.
+
+    Only runs submitted for this Project: never a member's personal tasks, nor work
+    for another Project that used the same App or workflow.
+    """
+    return await service.list_for_project(
+        ctx,
+        project_id,
+        statuses=status,
+        workflow_id=workflow_id,
+        since=since,
+        until=until,
+        skip=skip,
+        limit=limit,
+    )
 
 
 @router.get("/{project_id}/files", response_model=WorkspaceListing)

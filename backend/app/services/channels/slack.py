@@ -216,7 +216,9 @@ class SlackAdapter(ChannelAdapter):
             return None
         # A plan is headed by what it is for: the question, as the asker put it.
         title = incoming.text.strip().splitlines()[0][:80] if steps == "plan" else None
-        return SlackNativeAnswer(client, channel=channel, handle=str(handle), plan_title=title)
+        return SlackNativeAnswer(
+            client, channel=channel, handle=str(handle), plan_title=title, locale=incoming.locale
+        )
 
     async def offer_feedback(
         self, bot_token: str, msg: OutgoingMessage, handle: str, run_id: str, *, bot_id: str
@@ -227,7 +229,7 @@ class SlackAdapter(ChannelAdapter):
             channel=channel,
             ts=handle,
             text=msg.text,
-            blocks=[{"type": "markdown", "text": msg.text}, feedback_block(run_id)],
+            blocks=[{"type": "markdown", "text": msg.text}, feedback_block(run_id, msg.locale)],
         )
 
     async def ask_feedback_comment(
@@ -240,7 +242,7 @@ class SlackAdapter(ChannelAdapter):
         if press.trigger_id is None:
             return
         await self._web(bot_token).views_open(
-            trigger_id=press.trigger_id, view=feedback_comment_view(run_id)
+            trigger_id=press.trigger_id, view=feedback_comment_view(run_id, press.locale)
         )
 
     async def react_to_message(
@@ -1123,7 +1125,9 @@ class SlackAdapter(ChannelAdapter):
             )
         return found
 
-    async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
+    async def download_attachment(
+        self, bot_token: str, attachment: IncomingAttachment, *, max_bytes: int | None = None
+    ) -> bytes:
         """Fetch a Slack file with the bot token.
 
         Slack's file URLs are private: an unauthenticated GET answers 200 with an

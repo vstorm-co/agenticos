@@ -115,6 +115,10 @@ export function useChatViewport(options: ViewportOptions) {
       }
       questionPending = pending;
       hasTranscript = current.current.messages.length > 0;
+      // The scroller reserves equal gutters for non-overlay scrollbars. The
+      // floating dock sits outside it and needs the same inline inset.
+      const gutter = (scrolling.offsetWidth - scrolling.clientWidth) / 2;
+      docking.style.setProperty("--chat-scroll-gutter", `${gutter}px`);
       const height = docking.offsetHeight;
       setDockHeight((previous) => (previous === height ? previous : height));
       scrolling.style.paddingBottom = `${height}px`;

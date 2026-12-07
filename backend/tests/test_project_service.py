@@ -323,8 +323,18 @@ class TestCreatingAndChanging:
                 new=AsyncMock(),
             ) as webhooks,
             patch.object(module, "record_audit", AsyncMock()),
+            patch.object(module.app_task_repo, "task_ids_of", AsyncMock(return_value=[orphan])),
+            patch.object(
+                module.app_task_repo, "storage_paths", AsyncMock(return_value=["app-tasks/x"])
+            ) as task_files,
+            patch.object(module, "delete_files_best_effort", MagicMock()) as removed,
+            patch.object(module, "spawn_after_commit") as after_commit,
         ):
             await service.delete(_ctx(), project.id)
+        # Its App tasks' own copies go once the deletion commits.
+        assert task_files.await_args.args[1] == [orphan]
+        removed.assert_called_once_with(["app-tasks/x"])
+        assert after_commit.call_args.kwargs == {"name": "app-task-files"}
         purged.assert_awaited_once_with(
             "project", project.id, organization_id=_ctx().organization_id
         )
@@ -547,6 +557,100 @@ class TestFiles:
         ):
             await service.add_file(_ctx(), project.id, path="a.bin", data=b"x")
         service.workspaces.open_project.assert_not_awaited()
+
+    async def test_a_file_put_beside_others_never_replaces_one(self) -> None:
+        project = _project()
+        service = _service(project, Perm.PROJECTS_VIEW, Perm.PROJECTS_USE)
+        taken = {"results/quote.pdf", "results/quote (2).pdf", "results/README"}
+        workspace = MagicMock(
+            make_dir=AsyncMock(),
+            write_bytes=AsyncMock(),
+            exists=AsyncMock(side_effect=lambda path: path in taken),
+        )
+        service.workspaces.open_project = AsyncMock(return_value=MagicMock(workspace=workspace))
+        with patch.object(module, "record_audit", AsyncMock()):
+            numbered = await service.add_file_beside(
+                _ctx(), project.id, folder="results", name="quote.pdf", data=b"%PDF"
+            )
+            bare = await service.add_file_beside(
+                _ctx(), project.id, folder="results", name="README", data=b"x"
+            )
+        assert (numbered, bare) == ("results/quote (3).pdf", "results/README (2)")
+        assert workspace.write_bytes.await_args_list[0].args == ("results/quote (3).pdf", b"%PDF")
+
+    async def test_a_file_beside_others_reuses_one_holding_the_same_bytes(self) -> None:
+        project = _project()
+        service = _service(project, Perm.PROJECTS_VIEW, Perm.PROJECTS_USE)
+        held = {
+            "results/quote.pdf": (False, 3, b"old"),
+            "results/quote (2).pdf": (True, None, b""),
+            "results/quote (3).pdf": (False, None, b"%PDF"),
+        }
+        workspace = MagicMock(
+            make_dir=AsyncMock(),
+            write_bytes=AsyncMock(),
+            exists=AsyncMock(side_effect=lambda path: path in held),
+            stat=AsyncMock(
+                side_effect=lambda path: MagicMock(is_dir=held[path][0], size=held[path][1])
+            ),
+            read_bytes=AsyncMock(side_effect=lambda path: held[path][2]),
+        )
+        service.workspaces.open_project = AsyncMock(return_value=MagicMock(workspace=workspace))
+        with patch.object(module, "record_audit", AsyncMock()) as audit:
+            # A smaller file and a folder of the name are passed over unread.
+            same = await service.add_file_beside(
+                _ctx(),
+                project.id,
+                folder="results",
+                name="quote.pdf",
+                data=b"%PDF",
+                reuse_identical=True,
+            )
+            audit.assert_not_awaited()
+            other = await service.add_file_beside(
+                _ctx(),
+                project.id,
+                folder="results",
+                name="quote.pdf",
+                data=b"%PDF-2",
+                reuse_identical=True,
+            )
+        assert (same, other) == ("results/quote (3).pdf", "results/quote (4).pdf")
+        assert [call.args[0] for call in workspace.read_bytes.await_args_list] == [
+            "results/quote (3).pdf",
+            "results/quote (3).pdf",
+        ]
+        assert workspace.write_bytes.await_args_list[0].args == ("results/quote (4).pdf", b"%PDF-2")
+        audit.assert_awaited_once()
+
+    async def test_a_file_beside_others_is_bounded_and_fails_with_its_flush(self) -> None:
+        from app.core.exceptions import WorkspaceCapacityError
+        from app.services.sandbox_workspace import WorkspaceFlushFailure
+
+        project = _project()
+        service = _service(project, Perm.PROJECTS_VIEW, Perm.PROJECTS_USE)
+        with (
+            patch.object(module.settings, "MAX_UPLOAD_SIZE_MB", 0),
+            pytest.raises(BadRequestError, match="up to 0 MB"),
+        ):
+            await service.add_file_beside(_ctx(), project.id, folder="r", name="a", data=b"x")
+        service.workspaces.open_project.assert_not_awaited()
+
+        workspace = MagicMock(
+            make_dir=AsyncMock(), write_bytes=AsyncMock(), exists=AsyncMock(return_value=False)
+        )
+        service.workspaces.open_project = AsyncMock(return_value=MagicMock(workspace=workspace))
+        service.workspaces.close = AsyncMock(
+            return_value=WorkspaceFlushFailure(
+                WorkspaceCapacityError(message="Too large", details={})
+            )
+        )
+        with (
+            patch.object(module, "record_audit", AsyncMock()) as audit,
+            pytest.raises(WorkspaceCapacityError),
+        ):
+            await service.add_file_beside(_ctx(), project.id, folder="r", name="a.txt", data=b"x")
+        audit.assert_not_awaited()
 
     async def test_a_viewer_cannot_add_files(self) -> None:
         project = _project()

@@ -15,7 +15,7 @@ import { ApnsKeyCard } from "@/components/admin/apns-key-card";
 import { useSignInProviders } from "@/components/auth/oauth-buttons";
 import { ConsoleNavigationSelection } from "@/components/settings/console-navigation-controls";
 import { ConsoleNoticeControls } from "@/components/settings/console-notice-controls";
-import { NAV_GROUPS } from "@/lib/nav-sections";
+import { CONFIGURABLE_NAVIGATION_GROUPS } from "@/lib/nav-sections";
 import { ChatHomeControls } from "@/components/settings/chat-home-controls";
 import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { BrandingImageField } from "@/components/admin/branding-image-field";
@@ -275,9 +275,9 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               <SettingsRow>
                 <ConsoleNavigationSelection
                   value={draft.console_availability?.navigation}
-                  allowed={NAV_GROUPS.filter(
-                    (group) => !group.adminOnly && !group.switcherOnly,
-                  ).flatMap((group) => group.items.map((item) => item.labelKey))}
+                  allowed={CONFIGURABLE_NAVIGATION_GROUPS.flatMap((group) =>
+                    group.items.map((item) => item.labelKey),
+                  )}
                   disabled={save.isPending || isLoading}
                   onChange={(navigation) =>
                     set("console_availability", { ...draft.console_availability, navigation })

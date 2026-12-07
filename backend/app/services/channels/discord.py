@@ -91,15 +91,18 @@ from app.services.channels.discord_protocol import (
     without_mention,
 )
 from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.i18n import DEFAULT_LOCALE, locale_or_default, phrase
 from app.worker.background.channel import (
     process_channel_press,
     process_feedback_comment,
     refusal_before_publishing,
+    sender_language,
 )
 
 logger = logging.getLogger(__name__)
 
 _HTTP_TIMEOUT = 20.0
+_FEEDBACK_LOCALE_TIMEOUT = 0.25
 _RATE_LIMIT_RETRIES = 2
 _RATE_LIMIT_CEILING = 10.0
 _CACHE_SIZE = 10_000
@@ -577,11 +580,13 @@ class DiscordAdapter(ChannelAdapter):
             "POST",
             f"/webhooks/{app_id}/{press.ack_id}",
             None,
-            body={"content": "Thanks for rating this answer.", "flags": 64},
+            body={"content": phrase("feedback.thanks", press.locale), "flags": 64},
         )
         response.raise_for_status()
 
-    async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
+    async def download_attachment(
+        self, bot_token: str, attachment: IncomingAttachment, *, max_bytes: int | None = None
+    ) -> bytes:
         """Fetch a file from Discord's CDN, which serves it on the signed URL the message carried."""
         if urlparse(attachment.handle).hostname not in _CDN_HOSTS:
             raise ValueError("Not a Discord attachment URL")
@@ -1213,10 +1218,14 @@ class DiscordAdapter(ChannelAdapter):
         elif kind == 5:
             parsed = read_comment(data.get("data") or {})
             if parsed is None:
+                reported = await self._language(data, bot_id)
                 await self._answer_interaction(
                     interaction_id,
                     token,
-                    {"type": 4, "data": {"content": "There was no comment to keep.", "flags": 64}},
+                    {
+                        "type": 4,
+                        "data": {"content": phrase("feedback.no_comment", reported), "flags": 64},
+                    },
                 )
                 return
             # Deferred: only saving it finds out whether it can be kept - an
@@ -1224,6 +1233,7 @@ class DiscordAdapter(ChannelAdapter):
             await self._answer_interaction(
                 interaction_id, token, {"type": 5, "data": {"flags": 64}}
             )
+            reported = locale_or_default(data.get("locale"))
             run_id, text = parsed
             spawn(
                 self._keep_comment(
@@ -1236,22 +1246,43 @@ class DiscordAdapter(ChannelAdapter):
                         run_id=run_id,
                         text=text,
                     ),
+                    reported,
                 ),
                 name=f"discord-feedback:{bot_id}",
             )
 
-    async def _keep_comment(self, app_id: str, token: str, comment: FeedbackComment) -> None:
-        """Save a comment from the thumbs-down form, then tell its writer whether it was kept."""
+    async def _language(self, data: dict[str, Any], bot_id: str) -> str:
+        """The interacting account's linked member's language, else its Discord client's."""
+        reported = locale_or_default(data.get("locale"))
+        try:
+            # A modal must be the initial response, within Discord's three-second deadline.
+            async with asyncio.timeout(_FEEDBACK_LOCALE_TIMEOUT):
+                return await sender_language(
+                    bot_id, self.platform, str(interaction_user(data).get("id") or ""), reported
+                )
+        except TimeoutError:
+            return reported
+
+    async def _keep_comment(
+        self, app_id: str, token: str, comment: FeedbackComment, locale: str = DEFAULT_LOCALE
+    ) -> None:
+        """Save a comment from the thumbs-down form, then tell its writer whether it was kept.
+
+        The deferral already met Discord's deadline, so the writer's language is looked
+        up here without a time limit: `locale` is only what their client reported.
+        """
         kept = await process_feedback_comment(comment)
+        locale = await sender_language(
+            comment.bot_id, self.platform, comment.platform_user_id, locale
+        )
         response = await self._call(
             "PATCH",
             f"/webhooks/{app_id}/{token}/messages/@original",
             None,
             body={
-                "content": "Thanks - that goes to the agent's builders."
+                "content": phrase("feedback.comment_kept", locale)
                 if kept
-                else "That comment could not be kept. If your Discord account is not linked "
-                "yet, run /link and try again.",
+                else phrase("feedback.comment_not_kept_discord", locale),
                 "allowed_mentions": NO_MENTIONS,
             },
         )
@@ -1419,8 +1450,12 @@ class DiscordAdapter(ChannelAdapter):
         if value is None:
             return
         rating = read_feedback(value)
+        reported = locale_or_default(data.get("locale"))
         if rating is not None and not rating[1]:
-            await self._answer_interaction(interaction_id, token, comment_form(rating[0]))
+            # The form is the first answer to the press and cannot be changed
+            # once open, so its language is settled now, not by the rating.
+            reported = await self._language(data, bot_id)
+            await self._answer_interaction(interaction_id, token, comment_form(rating[0], reported))
         else:
             await self._answer_interaction(interaction_id, token, {"type": 6})
         message = data.get("message") or {}
@@ -1437,6 +1472,7 @@ class DiscordAdapter(ChannelAdapter):
                     message_id=message.get("id"),
                     prompt_text=message.get("content"),
                     ack_id=token,
+                    locale=reported,
                 )
             ),
             name=f"discord-press:{bot_id}",

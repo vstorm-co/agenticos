@@ -1,4 +1,6 @@
 import type { ArtifactActionField, ArtifactActionRun, ArtifactActionView } from "@/types/artifact";
+import type { AppTask } from "@/types/app-task";
+import { currentInputs } from "@/lib/app-task-bridge";
 import { writtenOut } from "@/lib/hidden-characters";
 
 /** What the platform script inside a page posts to ask for an action. */
@@ -82,7 +84,9 @@ export type ProblemKind =
   | "integer"
   | "boolean"
   | "date"
-  | "choice";
+  | "choice"
+  /** Not one of the open task's current inputs for this field, or no task is open. */
+  | "file";
 
 export interface InputProblem {
   /** The field's name, as the workflow declares it. */
@@ -92,8 +96,33 @@ export interface InputProblem {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-function fits(field: ArtifactActionField, value: unknown): ProblemKind | null {
+/** The most files one `files` field takes - `MAX_FIELD_FILES` on the server. */
+const MAX_FIELD_FILES = 20;
+
+/** Whether `value` names the open task's current inputs for `field`: one id, or 1-20 distinct ones. */
+function namesInputs(field: ArtifactActionField, value: unknown, task: AppTask | null): boolean {
+  if (task === null) return false;
+  const inputs = currentInputs(task, field.name);
+  if (field.type === "file") return typeof value === "string" && inputs.has(value);
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_FIELD_FILES) return false;
+  const ids = new Set<string>();
+  for (let index = 0; index < value.length; index += 1) {
+    const id: unknown = value[index];
+    if (!Object.hasOwn(value, index) || typeof id !== "string" || !inputs.has(id)) return false;
+    ids.add(id);
+  }
+  return ids.size === value.length;
+}
+
+function fits(
+  field: ArtifactActionField,
+  value: unknown,
+  task: AppTask | null,
+): ProblemKind | null {
   switch (field.type) {
+    case "file":
+    case "files":
+      return namesInputs(field, value, task) ? null : "file";
     case "text":
       return typeof value === "string" ? null : "text";
     case "string_list":
@@ -124,11 +153,13 @@ function fits(field: ArtifactActionField, value: unknown): ProblemKind | null {
  * What is wrong with `input` against the fields the workflow declares, in the
  * order the fields are declared and then the stray keys. Empty means it may
  * start. Mirrors what the server will check, so a refusal is read before a run
- * is started rather than after.
+ * is started rather than after. A file field names inputs of `task`, the App
+ * task open in the console; with none open it fits nothing.
  */
 export function inputProblems(
   fields: readonly ArtifactActionField[],
   input: Record<string, unknown>,
+  task: AppTask | null = null,
 ): InputProblem[] {
   const problems: InputProblem[] = [];
   for (const field of fields) {
@@ -137,7 +168,7 @@ export function inputProblems(
       if (field.required) problems.push({ field: field.name, kind: "required" });
       continue;
     }
-    const kind = fits(field, given);
+    const kind = fits(field, given, task);
     if (kind !== null) problems.push({ field: field.name, kind });
     else if (field.required && field.type === "text" && given === "") {
       problems.push({ field: field.name, kind: "required" });
@@ -175,7 +206,9 @@ export type RejectReason =
   | "not_found"
   | "unavailable"
   | "failed"
-  | "page_changed";
+  | "page_changed"
+  /** A file field was given, and no App task is open to take files from. */
+  | "no_task";
 
 /** The event that rejects a request. */
 export function rejection(
@@ -208,6 +241,10 @@ export function progress(nonce: string, id: string, run: ArtifactActionRun) {
     output_text: run.output_text,
     output_structured: run.output_structured,
     error_message: run.error_message,
+    task_id: run.task_id ?? null,
+    files: run.files ?? [],
+    delivering: run.delivering === true,
+    delivery_error: run.delivery_error ?? null,
   };
 }
 
@@ -221,7 +258,7 @@ export function settledRun(nonce: string, id: string, run: ArtifactActionRun) {
 }
 
 /** A run that was just started: nothing to read yet. */
-export function startedRun(status: string): ArtifactActionRun {
+export function startedRun(status: string, taskId: string | null = null): ArtifactActionRun {
   return {
     status,
     finished: false,
@@ -230,7 +267,16 @@ export function startedRun(status: string): ArtifactActionRun {
     output_text: null,
     output_structured: null,
     error_message: null,
+    task_id: taskId,
+    files: [],
+    delivering: false,
+    delivery_error: null,
   };
+}
+
+/** Whether the page still waits on a run: until it finishes and its files are saved to its task. */
+export function stillGoing(run: ArtifactActionRun): boolean {
+  return !run.finished || run.delivering === true;
 }
 
 /** Where a paused run is opened, only ever a console path - never an address a run could name. */

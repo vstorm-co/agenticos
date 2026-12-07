@@ -30,17 +30,20 @@ from app.db.models.sync_source import SyncSource
 from app.db.vector_tables import validate_collection_name
 from app.services.access import SECRET, resolve_access
 from app.services.background_jobs import enqueue
-from app.services.rag.connectors import CONNECTOR_REGISTRY
+from app.services.organization_secret import OrganizationSecretService
+from app.services.rag.connectors import CONNECTOR_REGISTRY, BaseSyncConnector, ConnectionCheck
 from app.repositories import background_job as background_job_repo
 from app.repositories import knowledge_base_repo
 from app.repositories.sync_log import SyncLogScope
 from app.repositories import organization_secret_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
-from app.schemas.rag import RAGSyncLogItem, RAGSyncLogList
+from app.schemas.rag import RAGSyncLogList
+from app.services.rag_sync import as_log_item, sync_run_live
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
+    SyncSourceCheck,
     SyncSourceClone,
     SyncSourceCreate,
     SyncSourceList,
@@ -57,6 +60,8 @@ logger = logging.getLogger(__name__)
 # The credential field names the two shipped connectors used to hold in `config`.
 # Kept as a list so a caller posting the old shape is told what to do instead of
 # having the value silently dropped (#937).
+_CHECK_SECONDS = 20
+
 _RETIRED_CREDENTIAL_FIELDS = frozenset(
     {"service_account_json", "access_key_id", "secret_access_key"}
 )
@@ -194,6 +199,9 @@ class SyncSourceService:
             last_sync_at=s.last_sync_at.isoformat() if s.last_sync_at else None,
             last_sync_status=s.last_sync_status,
             last_error=s.last_error,
+            credential_refused_at=(
+                s.credential_refused_at.isoformat() if s.credential_refused_at else None
+            ),
             created_at=s.created_at.isoformat() if s.created_at else None,
         )
 
@@ -217,6 +225,31 @@ class SyncSourceService:
         """Sources a caller already resolved, as the API lists them."""
         return SyncSourceList(items=[self._to_read(s) for s in sources], total=len(sources))
 
+    async def as_kb_list(self, sources: list[SyncSource], *, scope: SyncLogScope) -> SyncSourceList:
+        """A base's sources with each one's newest run status (`last_run_status`).
+
+        `last_sync_status` is written only when a run ends, so a source mid-run
+        still reads as its previous result. The newest run within `scope` - the
+        history the source's log listing shows - is read for the whole list in one
+        query. A `running` log that is not live (`sync_run_live`, the backstop for
+        a log nothing settled) is reported as no run, and a reader falls back to
+        `last_sync_status`.
+        """
+        newest = await sync_log_repo.newest_by_source(
+            self.db, scope=scope, sync_source_ids=[s.id for s in sources]
+        )
+        items = []
+        for source in sources:
+            item = self._to_read(source)
+            run = newest.get(source.id)
+            if run is not None and (
+                run.status != "running" or sync_run_live(run.status, run.started_at)
+            ):
+                item.last_run_status = run.status
+                item.last_run_error = run.error_message
+            items.append(item)
+        return SyncSourceList(items=items, total=len(items))
+
     async def get_source(self, source_id: str) -> SyncSource:
         """Get a sync source by ID.
 
@@ -238,25 +271,7 @@ class SyncSourceService:
         logs = await sync_log_repo.get_all(
             self.db, scope=scope, sync_source_id=source_id, limit=limit, skip=skip
         )
-        items = [
-            RAGSyncLogItem(
-                id=str(log.id),
-                source=log.source,
-                collection_name=log.collection_name,
-                status=log.status,
-                mode=log.mode,
-                total_files=log.total_files,
-                ingested=log.ingested,
-                updated=log.updated,
-                skipped=log.skipped,
-                removed=log.removed,
-                failed=log.failed,
-                error_message=log.error_message,
-                started_at=log.started_at,
-                completed_at=log.completed_at,
-            )
-            for log in logs
-        ]
+        items = [as_log_item(log) for log in logs]
         return RAGSyncLogList(
             items=items,
             total=await sync_log_repo.count_all(self.db, scope=scope, sync_source_id=source_id),
@@ -314,6 +329,8 @@ class SyncSourceService:
         await _refuse_a_credential_in_the_config(data.config, data.connector_type)
         await _refuse_an_invalid_config(data.config, data.connector_type)
         hint = await self._checked_secret(data.secret_id, data.connector_type, ctx)
+        await self._checked_account(data.config, data.connector_type, data.secret_id, ctx)
+
         knowledge_base_id = await self._target(data.collection_name, knowledge_base, ctx)
 
         source = await sync_source_repo.create(
@@ -331,6 +348,47 @@ class SyncSourceService:
         )
         await self._record(source, "created", ctx=ctx)
         return self._to_read(source, secret_hint=hint)
+
+    async def check_connection(self, data: SyncSourceCheck, *, ctx: AuthContext) -> ConnectionCheck:
+        """Test a connection the way a sync would reach it, storing nothing.
+
+        The refusals are create's: an unknown connector, a credential in the
+        config, a config the connector would refuse, and a credential the caller
+        may not bind. What the connector then finds is the answer; it is not an
+        error, so the wizard can list it.
+
+        Raises:
+            BadRequestError: as create, or the connector cannot test its source.
+            NotFoundError: The credential is not one the caller may see.
+        """
+        connector_cls = CONNECTOR_REGISTRY.get(data.connector_type)
+        if connector_cls is None:
+            raise BadRequestError(
+                message=f"Unknown connector type: {data.connector_type}",
+                details={"connector_type": data.connector_type},
+            )
+        await _refuse_a_credential_in_the_config(data.config, data.connector_type)
+        await _refuse_an_invalid_config(data.config, data.connector_type)
+        await self._checked_secret(data.secret_id, data.connector_type, ctx)
+        credential = await OrganizationSecretService(self.db).connector_credential(
+            ctx, data.secret_id, kind=connector_cls.SECRET_KIND
+        )
+        connector = connector_cls()
+        try:
+            async with asyncio.timeout(_CHECK_SECONDS):
+                result = await connector.check(data.config, credential)
+        except TimeoutError:
+            return ConnectionCheck(
+                ok=False, findings=[f"The check did not finish within {_CHECK_SECONDS} seconds."]
+            )
+        finally:
+            await connector.aclose()
+        if result is None:
+            raise BadRequestError(
+                message=f"A {connector_cls.DISPLAY_NAME} connection cannot be tested here.",
+                details={"connector_type": data.connector_type},
+            )
+        return result
 
     async def _target(
         self, collection_name: str | None, knowledge_base: KnowledgeBase | None, ctx: AuthContext
@@ -438,6 +496,68 @@ class SyncSourceService:
             },
         )
 
+    async def _checked_account(
+        self,
+        config: dict[str, object],
+        connector_type: str,
+        secret_id: UUID | None,
+        ctx: AuthContext,
+    ) -> None:
+        connection = config.get("connection_id")
+        if connection is None:
+            return
+        if secret_id is not None:
+            raise refused_field(
+                "config.connection_id", "Choose a connected account or a vault credential, not both"
+            )
+        provider = {
+            "gdrive": "google",
+            "sharepoint": "microsoft",
+            "slack": "slack",
+            "odoo": "odoo",
+        }.get(connector_type)
+        if provider is None:
+            raise refused_field(
+                "config.connection_id", "This source cannot use a connected account"
+            )
+        from app.services.integrations import (
+            IntegrationService,
+            AccountSelection,
+            PRODUCTS,
+            can_read_feed,
+        )
+
+        try:
+            connection_id = UUID(str(connection))
+        except ValueError, TypeError:
+            raise refused_field(
+                "config.connection_id", "Choose a valid organization connected account"
+            ) from None
+        product = PRODUCTS[
+            {
+                "google": "google_drive",
+                "microsoft": "microsoft_files",
+                "slack": "slack",
+                "odoo": "odoo_contacts",
+            }[provider]
+        ]
+        account = await IntegrationService(self.db).binding_account(
+            product, AccountSelection(account="organization", connection_id=connection_id), ctx
+        )
+        if not can_read_feed(account, product.id):
+            raise refused_field(
+                "config.connection_id",
+                "Reconnect the account with this knowledge product's read permissions",
+            )
+
+        if provider == "slack":
+            from app.services.rag.connectors.slack import SlackKnowledgeConfig
+
+            selected = SlackKnowledgeConfig.model_validate(config)
+            await IntegrationService(self.db).validate_feed_selection(
+                account, tuple(selected.channels), organization_id=ctx.organization_id
+            )
+
     async def _checked_secret(
         self, secret_id: UUID | None, connector_type: str, ctx: AuthContext
     ) -> str | None:
@@ -527,6 +647,10 @@ class SyncSourceService:
         # caller must be one who may bind it, as on create - a member's private
         # secret behind somebody else's source is not theirs to lend.
         await self._checked_secret(existing.secret_id, existing.connector_type, ctx)
+        await self._checked_account(
+            _raw_config(existing), existing.connector_type, existing.secret_id, ctx
+        )
+
         knowledge_base_id = await self._target(data.collection_name, knowledge_base, ctx)
 
         source = await sync_source_repo.create(
@@ -560,6 +684,11 @@ class SyncSourceService:
         if "secret_id" in updates:
             hint = await self._checked_secret(updates["secret_id"], existing.connector_type, ctx)
 
+        if "secret_id" in updates and "config" not in updates:
+            await self._checked_account(
+                _raw_config(existing), existing.connector_type, updates["secret_id"], ctx
+            )
+
         if "config" in updates and updates["config"] is not None:
             raw_existing = _raw_config(existing)
             # A key patched to null is removed: a form that clears an optional
@@ -579,6 +708,9 @@ class SyncSourceService:
             # connector then answered an hour later in a sync log rather than to
             # the caller who sent it.
             await _refuse_an_invalid_config(merged, existing.connector_type)
+            await self._checked_account(
+                merged, existing.connector_type, updates.get("secret_id", existing.secret_id), ctx
+            )
             updates["config"] = merged
 
         return data.model_copy(update=updates), hint
@@ -640,6 +772,10 @@ class SyncSourceService:
                 )
             checked, hint = prepared.data, prepared.secret_hint
         updates = writable(checked, over=SyncSource)
+        if "secret_id" in updates and updates["secret_id"] != existing.secret_id:
+            # A refusal belongs to the credential it came from; the next sync
+            # decides whether the new one is accepted.
+            updates["credential_refused_at"] = None
         if "collection_name" in updates:
             await self._repoint(existing, updates, knowledge_base, ctx)
 
@@ -803,15 +939,20 @@ class SyncSourceService:
 
         A scheduled sync is queued with no log - the job writes one when it starts
         - so it adopts this caller's instead, and the caller is answered with a
-        log that will be finished and notified. `None` when the queued sync has
-        been claimed in the meantime.
+        log that will be finished and notified; so does one whose log was
+        cancelled while it waited. `None` when the queued sync has been claimed
+        in the meantime.
         """
         queued = await background_job_repo.latest_with_dedupe_key(self.db, key)
         if queued is None or queued.status != "queued":
             return None
         queued_log_id = SYNC_SOURCE.load(queued.payload).sync_log_id
         if queued_log_id is not None:
-            return await sync_log_repo.get_by_id(self.db, queued_log_id)
+            joined = await sync_log_repo.get_by_id(self.db, queued_log_id)
+            if joined is not None and joined.status == "running":
+                return joined
+            # Cancelled while queued: joining it would drop this request, so it
+            # takes the queued job over as a scheduled sync's log-less one is.
         if await background_job_repo.replace_queued_payload(
             self.db, queued.id, SYNC_SOURCE.dump(payload)
         ):
@@ -827,11 +968,14 @@ class SyncSourceService:
         *,
         expected_knowledge_base_id: UUID | None,
         sync_state: SyncState | None = None,
+        credential_refused: bool | None = None,
     ) -> bool:
         """Settle only the target this run admitted; False means deleted or retargeted.
 
         `sync_state` is what a clean run read; omitted, the source keeps the one
         it had, so a failed run is retried in full rather than skipped as current.
+        `credential_refused` records that the credential was refused (True) or
+        accepted (False); omitted, the source keeps what it had.
         """
         updated = await sync_source_repo.update_sync_status(
             self.db,
@@ -841,6 +985,7 @@ class SyncSourceService:
             last_sync_status=status,
             last_error=error,
             sync_state=None if sync_state is None else sync_state.model_dump(),
+            credential_refused=credential_refused,
         )
 
         if updated is None:
@@ -868,6 +1013,7 @@ class SyncSourceService:
                 config_schema=connector_cls.CONFIG_MODEL.model_json_schema(),
                 secret_kind=connector_cls.SECRET_KIND.value,
                 enabled=True,
+                can_check=connector_cls.check is not BaseSyncConnector.check,
             )
             for connector_cls in CONNECTOR_REGISTRY.values()
         ]
