@@ -2886,7 +2886,9 @@
       "context": "Context file"
     },
     "drafts": {
-      "versions": "Versions of this draft"
+      "versions": "Versions of this draft",
+      "openBeside": "Open beside the chat",
+      "versionCount": "{count, plural, one {# version} other {# versions}}"
     },
     "approvalRememberOptions": "More approval options",
     "approvalRememberChat": "Allow this tool in this chat",
@@ -3098,6 +3100,45 @@
       "screenOpen": "Its browser or screen is open",
       "watchScreen": "Watch {name}'s screen",
       "watch": "Watch the screen"
+    },
+    "blocks": {
+      "name": {
+        "callout": "Note",
+        "metrics": "Numbers",
+        "comparison": "Comparison",
+        "steps": "Steps",
+        "timeline": "Timeline",
+        "choice": "Question",
+        "link": "Link"
+      },
+      "copy": "Copy",
+      "copied": "Copied",
+      "recommended": "Recommended",
+      "send": "Send",
+      "sent": "Sent",
+      "pickOne": "Pick one, then send it.",
+      "pickAny": "Pick any, then send them.",
+      "drawing": "Drawing…",
+      "diagram": "Diagram",
+      "showSource": "Show source",
+      "openSource": "Open in sources"
+    },
+    "document": {
+      "close": "Close the document",
+      "open": "Open documents",
+      "copy": "Copy the document",
+      "copied": "Copied",
+      "download": "Download as Markdown",
+      "versions": "Versions",
+      "version": "Version {number}"
+    },
+    "layouts": {
+      "overview": "Overview",
+      "details": "Details",
+      "sources": "Sources · {count}",
+      "answerParts": "Parts of the answer",
+      "openBeside": "Open beside the chat",
+      "document": "Document"
     }
   },
   "approvalFeedback": {

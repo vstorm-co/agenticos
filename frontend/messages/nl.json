@@ -2875,7 +2875,9 @@
       "context": "Contextbestand"
     },
     "drafts": {
-      "versions": "Versies van dit concept"
+      "versions": "Versies van dit concept",
+      "openBeside": "Naast de chat openen",
+      "versionCount": "{count, plural, one {# versie} other {# versies}}"
     },
     "approvalRememberOptions": "Meer goedkeuringsopties",
     "approvalRememberChat": "Deze tool toestaan in deze chat",
@@ -3098,6 +3100,45 @@
       "screenOpen": "Browser of scherm staat open",
       "watchScreen": "Scherm van {name} bekijken",
       "watch": "Scherm bekijken"
+    },
+    "blocks": {
+      "name": {
+        "callout": "Notitie",
+        "metrics": "Cijfers",
+        "comparison": "Vergelijking",
+        "steps": "Stappen",
+        "timeline": "Tijdlijn",
+        "choice": "Vraag",
+        "link": "Link"
+      },
+      "copy": "Kopiëren",
+      "copied": "Gekopieerd",
+      "recommended": "Aanbevolen",
+      "send": "Versturen",
+      "sent": "Verstuurd",
+      "pickOne": "Kies er één en verstuur het.",
+      "pickAny": "Kies er een paar en verstuur ze.",
+      "drawing": "Tekenen…",
+      "diagram": "Diagram",
+      "showSource": "Bron tonen",
+      "openSource": "Openen in bronnen"
+    },
+    "document": {
+      "close": "Document sluiten",
+      "open": "Open documenten",
+      "copy": "Document kopiëren",
+      "copied": "Gekopieerd",
+      "download": "Downloaden als Markdown",
+      "versions": "Versies",
+      "version": "Versie {number}"
+    },
+    "layouts": {
+      "overview": "Overzicht",
+      "details": "Details",
+      "sources": "Bronnen · {count}",
+      "answerParts": "Delen van het antwoord",
+      "openBeside": "Naast de chat geopend",
+      "document": "Document"
     }
   },
   "approvalFeedback": {

@@ -42,6 +42,8 @@ import { ReplyQuote } from "./reply-quote";
 import { useTurnElapsed, WorkFold } from "./work-fold";
 import { useQuestionInteraction } from "./question-interaction";
 import { QuestionTurnCard } from "./question-turn-card";
+import { useChatVariant } from "@/hooks/use-chat-variant";
+import { BriefAnswer, DocumentAnswer, wantsLayout } from "./answer-layouts";
 
 /**
  * A turn's body: its reasoning, its work and its words, in the order they arrived.
@@ -107,6 +109,14 @@ export function TurnParts({
 }) {
   const interaction = useQuestionInteraction();
   const runs = runsOf(parts);
+  const variant = useChatVariant();
+  // The turn's answer - its last stretch of text - which the brief and the
+  // document layouts arrange once it has finished arriving.
+  const lastText = runs.findLast((run) => run.kind === "other" && run.part.type === "text");
+  const answerRun =
+    !isUser && !isStreaming && lastText?.kind === "other" && wantsLayout(lastText.content)
+      ? lastText
+      : undefined;
   const waiting =
     waitingFor === "answer"
       ? "awaiting_answer"
@@ -205,6 +215,10 @@ export function TurnParts({
           answer: part.answer === "(skipped)" ? [] : part.answer ? [part.answer] : null,
         }))}
       />
+    ) : run === answerRun && variant === "brief" ? (
+      <BriefAnswer key={run.part.id} markdown={run.content} onCiteClick={onCiteClick} />
+    ) : run === answerRun && variant === "document" ? (
+      <DocumentAnswer key={run.part.id} markdown={run.content} onCiteClick={onCiteClick} />
     ) : (
       <TextBubble
         key={run.part.id}

@@ -1,10 +1,13 @@
 "use client";
 
 import { Children, isValidElement, memo, useLayoutEffect, useMemo, useRef } from "react";
-import type { Components } from "react-markdown";
+import type { Components, Options } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import rehypeHighlight from "rehype-highlight";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import { ExternalLink, ImageOff } from "lucide-react";
 import { AppIcon as PanelsTopLeft } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
@@ -15,17 +18,27 @@ import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
 
+import { useChatVariant } from "@/hooks/use-chat-variant";
+import { BLOCK_LANGUAGE, parseBlock } from "@/lib/answer-blocks";
+import { AnswerBlockView, PendingBlock } from "./answer-block";
+import { useAnswerInfo } from "./answer-context";
 import { CollapsibleBlock } from "./collapsible-block";
+import { CitationMark, DiffFence, MermaidDiagram } from "./markdown-extras";
 import { LinkFavicon } from "./link-favicon";
 import { MarkdownQuote } from "./markdown-quote";
 import { MarkdownTable } from "./markdown-table";
 import { TurnFileLink } from "./turn-file-links";
 import type { MarkdownContentProps } from "./markdown-content";
 
-const REMARK_PLUGINS = [remarkGfm];
-const REHYPE_PLUGINS = [rehypeHighlight];
+// Math only between double dollars: an answer about money writes "$48,000 ...
+// $5,760" on one line, and single-dollar math read that as a formula.
+const REMARK_PLUGINS: Options["remarkPlugins"] = [
+  remarkGfm,
+  [remarkMath, { singleDollarTextMath: false }],
+];
+const REHYPE_PLUGINS = [rehypeKatex, rehypeHighlight];
 const PROMPT_PLUGINS = [rehypeHighlight, rehypePromptVariables];
-const STREAM_PLUGINS = [rehypeHighlight, rehypeStreamWords];
+const STREAM_PLUGINS = [rehypeKatex, rehypeHighlight, rehypeStreamWords];
 
 /** Parse `language-xyz` from a `<code>` className that rehype-highlight emits. */
 function languageLabel(className: string | undefined): string | null {
@@ -138,6 +151,17 @@ export const MarkdownContent = memo(function MarkdownContent({
   highlightVariables,
 }: MarkdownContentProps) {
   const t = useTranslations("chat");
+  const variant = useChatVariant();
+  const answer = useAnswerInfo();
+  // Read through refs for the same reason as `cite`: a new value must not hand
+  // ReactMarkdown new components and remount the answer. Each is read when a
+  // block renders, which every new frame of the text does.
+  const sources = useRef(answer?.sources ?? []);
+  const live = useRef(streaming === true);
+  useLayoutEffect(() => {
+    sources.current = answer?.sources ?? [];
+    live.current = streaming === true;
+  }, [answer, streaming]);
   const processed = onCiteClick ? preprocessCitations(content) : content;
   const citable = onCiteClick !== undefined;
   // Read through a ref so a caller passing a fresh handler each render does not
@@ -169,6 +193,18 @@ export const MarkdownContent = memo(function MarkdownContent({
         }>;
         const codeContent = textOf(codeElement?.props?.children);
         const lang = languageLabel(codeElement?.props?.className);
+        if (lang === BLOCK_LANGUAGE) {
+          const parsed = parseBlock(codeContent);
+          if (parsed) {
+            return <AnswerBlockView block={parsed} frame={variant === "cards" ? "card" : "bare"} />;
+          }
+          // Still arriving: its place, rather than JSON scrolling past.
+          if (live.current) return <PendingBlock />;
+        }
+        if (lang === "mermaid") {
+          return <MermaidDiagram source={codeContent} streaming={live.current} />;
+        }
+        if (lang === "diff") return <DiffFence source={codeContent} label={lang} />;
 
         return (
           <CollapsibleBlock
@@ -253,17 +289,14 @@ export const MarkdownContent = memo(function MarkdownContent({
           const n = parseInt(href.slice(6), 10);
           if (!Number.isNaN(n)) {
             return (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  cite.current?.(n);
-                }}
-                className="bg-foreground/10 text-foreground/70 hover:bg-foreground/20 mx-0.5 inline-flex h-[1.1em] cursor-pointer items-center rounded px-1 align-middle font-mono text-[0.72em] font-semibold tabular-nums transition-colors"
+              <CitationMark
+                n={n}
+                source={sources.current.find((source) => source.index === n)}
+                onOpen={() => cite.current?.(n)}
                 title={t("sourceNumber", { marker: `[${n}]` })}
               >
                 {n}
-              </button>
+              </CitationMark>
             );
           }
         }
@@ -442,7 +475,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, documentMedia, citable],
+    [t, bareCode, inertImages, documentMedia, citable, variant],
   );
 
   return (

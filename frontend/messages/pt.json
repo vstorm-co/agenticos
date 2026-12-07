@@ -2875,7 +2875,9 @@
       "context": "Arquivo de contexto"
     },
     "drafts": {
-      "versions": "Versões deste rascunho"
+      "versions": "Versões deste rascunho",
+      "openBeside": "Abrir ao lado do chat",
+      "versionCount": "{count, plural, one {# versão} other {# versões}}"
     },
     "approvalRememberOptions": "Mais opções de aprovação",
     "approvalRememberChat": "Permitir esta ferramenta neste chat",
@@ -3098,6 +3100,45 @@
       "screenOpen": "O navegador ou o ecrã está aberto",
       "watchScreen": "Ver o ecrã de {name}",
       "watch": "Ver o ecrã"
+    },
+    "blocks": {
+      "name": {
+        "callout": "Nota",
+        "metrics": "Números",
+        "comparison": "Comparação",
+        "steps": "Passos",
+        "timeline": "Cronologia",
+        "choice": "Pergunta",
+        "link": "Link"
+      },
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "recommended": "Recomendado",
+      "send": "Enviar",
+      "sent": "Enviado",
+      "pickOne": "Escolha uma opção e envie.",
+      "pickAny": "Escolha as opções e envie.",
+      "drawing": "A desenhar…",
+      "diagram": "Diagrama",
+      "showSource": "Mostrar código",
+      "openSource": "Abrir nas fontes"
+    },
+    "document": {
+      "close": "Fechar o documento",
+      "open": "Documentos abertos",
+      "copy": "Copiar o documento",
+      "copied": "Copiado",
+      "download": "Transferir como Markdown",
+      "versions": "Versões",
+      "version": "Versão {number}"
+    },
+    "layouts": {
+      "overview": "Visão geral",
+      "details": "Detalhes",
+      "sources": "Fontes · {count}",
+      "answerParts": "Partes da resposta",
+      "openBeside": "Aberto ao lado do chat",
+      "document": "Documento"
     }
   },
   "approvalFeedback": {

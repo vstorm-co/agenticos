@@ -1835,7 +1835,9 @@
       "context": "Plik kontekstu"
     },
     "drafts": {
-      "versions": "Warianty tej wersji roboczej"
+      "versions": "Warianty tej wersji roboczej",
+      "openBeside": "Otwórz obok czatu",
+      "versionCount": "{count, plural, one {# wersja} few {# wersje} many {# wersji} other {# wersji}}"
     },
     "approvalRememberOptions": "Więcej opcji akceptacji",
     "approvalRememberChat": "Zezwalaj na ten tool w tej rozmowie",
@@ -2047,6 +2049,45 @@
       "screenOpen": "Ma otwartą przeglądarkę lub ekran",
       "watchScreen": "Podejrzyj ekran: {name}",
       "watch": "Podejrzyj ekran"
+    },
+    "blocks": {
+      "name": {
+        "callout": "Uwaga",
+        "metrics": "Liczby",
+        "comparison": "Porównanie",
+        "steps": "Kroki",
+        "timeline": "Oś czasu",
+        "choice": "Pytanie",
+        "link": "Link"
+      },
+      "copy": "Kopiuj",
+      "copied": "Skopiowano",
+      "recommended": "Polecane",
+      "send": "Wyślij",
+      "sent": "Wysłano",
+      "pickOne": "Wybierz jedną i wyślij.",
+      "pickAny": "Wybierz dowolne i wyślij.",
+      "drawing": "Rysuję…",
+      "diagram": "Diagram",
+      "showSource": "Pokaż źródło",
+      "openSource": "Otwórz w źródłach"
+    },
+    "document": {
+      "close": "Zamknij dokument",
+      "open": "Otwarte dokumenty",
+      "copy": "Kopiuj dokument",
+      "copied": "Skopiowano",
+      "download": "Pobierz jako Markdown",
+      "versions": "Wersje",
+      "version": "Wersja {number}"
+    },
+    "layouts": {
+      "overview": "Przegląd",
+      "details": "Szczegóły",
+      "sources": "Źródła · {count}",
+      "answerParts": "Części odpowiedzi",
+      "openBeside": "Otwarty obok czatu",
+      "document": "Dokument"
     }
   },
   "errors": {
