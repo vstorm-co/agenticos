@@ -18,7 +18,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-001]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
@@ -42,7 +43,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-002]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
@@ -67,7 +69,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-003]
     note: The widget then runs every visitor's turn under P-BUILDER's role, not the agent owner's.
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
@@ -87,7 +90,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-004]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
@@ -109,7 +113,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-005]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
@@ -131,7 +136,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-006]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
@@ -152,7 +158,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-007]
     note: The widget keeps P-BUILDER as owner_user_id; the admin's edit does not change whose authority its turns run under.
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:1126
         shows: _owned reads the widget by id inside the caller's organization only, not by publisher.
@@ -172,7 +179,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-008]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:329
         shows: delete needs agents:publish on the widget's agent.
@@ -193,7 +201,8 @@ entries:
       - F-924
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-009]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:177
         shows: The docstring says listing needs only agents:view.
@@ -218,7 +227,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-010]
     note: Refused at the route, before the grant or the key's scopes are read.
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:631
         shows: An organization key is accepted only on a route marked public or assistant.
@@ -241,7 +251,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-011]
     note: M-CHN-018 shows the widget this publishes can never answer.
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
@@ -264,7 +275,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-012]
     note: 'Existing: backend/tests/integration/test_publisher_standing.py::TestWhichRoleAnAnonymousTurnBorrows::test_a_publisher_who_can_still_sign_in_lends_their_role. The setup also asserts the turn has no memory store (#788).'
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
@@ -295,7 +307,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-013]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
@@ -319,7 +332,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-014]
     note: 'Existing: backend/tests/integration/test_publisher_standing.py::TestWhichRoleAnAnonymousTurnBorrows::test_a_publisher_who_left_lends_nothing. Owning the agent does not help: viewer holds no agents:run scope at all.'
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
@@ -347,7 +361,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-015]
     note: A hosted page is an AgentEmbed of kind page and is served by the same EmbedSession.
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
@@ -376,7 +391,8 @@ entries:
       - F-921
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-016]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
@@ -408,7 +424,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-017]
     note: 'The contrast to M-CHN-016: the same grant made to a group is gone with the group membership.'
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
@@ -440,7 +457,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-018]
     note: Not running as an app admin matches the maintainer decision on work with no person acting (F-107); the inconsistency is M-CHN-011 accepting the widget.
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
@@ -466,7 +484,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-019]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_exposure.py:318
         shows: create needs agents:publish on the agent.
@@ -488,7 +507,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-020]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_exposure.py:318
         shows: create needs agents:publish on the agent.
@@ -508,7 +528,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-021]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_exposure.py:321
         shows: The bot is read inside the caller's organization only.
@@ -525,7 +546,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-022]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_exposure.py:487
         shows: _owned needs agents:publish on the agent in the path, which the builder has on their own.
@@ -546,7 +568,8 @@ entries:
       - F-924
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-023]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/agent_exposure.py:223
         shows: The docstring says listing requires only agents:view.
@@ -569,7 +592,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-024]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/channels.py:38
         shows: The route requires channels:manage.
@@ -588,7 +612,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-025]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/channels.py:38
         shows: The route requires channels:manage.
@@ -606,7 +631,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-026]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/channels.py:78
         shows: The route reads the bot through the service scoped to the caller's active organization.
@@ -628,7 +654,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-027]
     note: 'Existing: backend/tests/test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role. The setup asserts the run''s context is P-MEMBER''s own, not a stand-in, so memory is theirs (#788).'
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/mentions.py:628
         shows: answer_default decides the sender's context before the run.
@@ -657,7 +684,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-028]
     note: 'Compare M-CHN-029: an unlinked stranger in a room is answered by the same bot.'
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/mentions.py:809
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
@@ -688,7 +716,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-029]
     note: The setup asserts the run's context is P-BUILDER's, flagged as a publisher stand-in.
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/router.py:1729
         shows: ChannelMessageRouter admits unlinked senders only outside a private chat (the room flag the case passes).
@@ -719,7 +748,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-030]
     note: 'Existing: backend/tests/test_channel_mentions.py::TestAnswerDefault::test_an_unlinked_sender_is_refused_before_anything_runs.'
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/router.py:1729
         shows: ChannelMessageRouter admits unlinked senders only outside a private chat (the room flag the case passes).
@@ -738,7 +768,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-031]
     note: 'Existing: backend/tests/test_channel_mentions.py::TestAnswer::test_an_unlinked_sender_is_asked_to_link_before_anything_is_looked_up.'
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/mentions.py:467
         shows: answer decides the sender before anything is looked up.
@@ -759,7 +790,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-032]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/mentions.py:834
         shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
@@ -787,7 +819,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-033]
     note: Removal leaves the chat link in place; the former member is answered as any stranger in the room, under the binder. The setup asserts the stand-in context.
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/mentions.py:809
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
@@ -816,7 +849,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-034]
     note: 'Existing: backend/tests/test_channel_mentions.py::TestAnswer::test_a_linked_sender_who_left_the_organization_is_refused_the_same_way.'
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/mentions.py:809
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
@@ -836,7 +870,8 @@ entries:
       - F-646
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-035]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channels/mentions.py:809
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
@@ -861,7 +896,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-036]
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     evidence:
       - ref: backend/app/services/channel_link.py:337
         shows: unlink looks only through the caller's own linked accounts.

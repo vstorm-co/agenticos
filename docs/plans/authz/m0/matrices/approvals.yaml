@@ -20,7 +20,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-001]
     note: 'plan §4.2 row 1: the run''s person in a browser session needs no approvals:decide.'
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:149
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -43,7 +44,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-002]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:149
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -65,7 +67,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-003]
     note: plan §4.2 row 2. Refused already at may_decide, since a Member's key holds no approvals:decide; the person check at approvals.py:565 would refuse it as well.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:723
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
@@ -93,7 +96,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-004]
     note: 'plan §4.2 row 2: rejection depends only on approvals:decide, which a Member''s key does not hold.'
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:723
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
@@ -119,7 +123,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-005]
     note: 'plan §4.2 row 3; non-monotonic: approvals:decide does not let anybody but the run''s person approve.'
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:268
         shows: Owner holds every global permission, approvals:decide among them.
@@ -140,7 +145,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-006]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:268
         shows: Owner holds every global permission, approvals:decide among them.
@@ -162,7 +168,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-007]
     note: plan §4.2 row 4. The impersonated context is P-MEMBER's (no approvals:decide, no app admin flag), so may_decide refuses before the person check at approvals.py:565.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:697
         shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
@@ -190,7 +197,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-008]
     note: 'plan §4.2 row 4: rejection depends only on the target''s approvals:decide, which a Member lacks.'
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:697
         shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
@@ -215,7 +223,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-009]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:408
         shows: Operator holds approvals:decide at ALL.
@@ -236,7 +245,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-010]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:408
         shows: Operator holds approvals:decide at ALL.
@@ -258,7 +268,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-011]
     note: 'Non-monotonic: the app admin flag does not let anybody but the run''s person approve.'
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:748
         shows: An app admin context holds every permission at ALL, approvals:decide among them.
@@ -279,7 +290,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-012]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:748
         shows: An app admin context holds every permission at ALL, approvals:decide among them.
@@ -302,7 +314,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-013]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's permissions do not include approvals:decide.
@@ -324,7 +337,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-014]
     note: The credential the run lends its platform tools cannot release the run's own person-only call.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/api_key.py:317
         shows: issue_for_run mints the run key with every grantable permission of the run person's context.
@@ -347,7 +361,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-015]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:104
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
@@ -369,7 +384,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-016]
     note: The run's own person may decide only their own platform calls; an ordinary call needs approvals:decide.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
@@ -390,7 +406,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-017]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:408
         shows: Operator holds approvals:decide at ALL.
@@ -411,7 +428,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-018]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:301
         shows: Admin holds every global permission but org:delete, approvals:decide among them.
@@ -432,7 +450,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-019]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:336
         shows: Builder's permissions do not include approvals:decide.
@@ -451,7 +470,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-020]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:748
         shows: An app admin context holds every permission at ALL, approvals:decide among them.
@@ -474,7 +494,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-021]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:506
         shows: decide reads the approval scoped to the caller's organization.
@@ -492,7 +513,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-022]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:888
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
@@ -508,7 +530,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-023]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:888
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
@@ -525,7 +548,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-024]
     note: get_active_organization refuses before get_auth_context's app admin branch is reached.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:888
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
@@ -542,7 +566,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-025]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:702
         shows: get_current_user refuses a deactivated account with AuthenticationError (401).
@@ -559,7 +584,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-026]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:723
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
@@ -580,7 +606,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-027]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:556
         shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
@@ -604,7 +631,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-028]
     note: The run's own person, signed in, is refused because only an app admin may approve a deployment change.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:268
         shows: Owner holds every global permission, approvals:decide among them.
@@ -624,7 +652,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-029]
     note: The app admin condition applies to approving only.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:268
         shows: Owner holds every global permission, approvals:decide among them.
@@ -646,7 +675,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-030]
     note: 'Passes the app admin check at approvals.py:556 and is then refused by the person check: not the run''s person.'
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:556
         shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
@@ -665,7 +695,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-031]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:356
         shows: list_approvals narrows the queue for a caller without approvals:decide.
@@ -686,7 +717,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-032]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:356
         shows: list_approvals narrows the queue for a caller without approvals:decide.
@@ -708,7 +740,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-033]
     note: The test also asserts the row's may_approve is false, matching M-APPR-009.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:408
         shows: Operator holds approvals:decide at ALL.
@@ -731,7 +764,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-034]
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's permissions do not include approvals:decide.
@@ -755,7 +789,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-035]
     note: The listing answers empty for any key without approvals:decide, so no control row can be shown.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:652
         shows: GET /approvals hands the listing to ApprovalService.list_approvals.
@@ -781,7 +816,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-036]
     note: The listing answers empty under an impersonation without approvals:decide, so no control row can be shown.
     filled_by: agent:approvals-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:approvals-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:652
         shows: GET /approvals hands the listing to ApprovalService.list_approvals.

@@ -993,7 +993,7 @@ entries:
       and ending a membership leaves the user's personal bases in place. A
       member who left org B therefore keeps reading, ingesting into and
       deleting their personal base from any other organization, and its
-      embeddings keep running on org B's vault key and billing org B. The docs
+      embeddings keep running on org B's vault key. The docs
       intend the owner to read such a base; writing and spending the former
       organization's credential is not stated anywhere.
     source_ids: [M-KB-012, R-201, R-055]
@@ -1001,8 +1001,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:knowledge_bases-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/services/collection_access.py:96"
@@ -1032,8 +1032,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:knowledge_bases-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:knowledge_bases-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/api/routes/v1/rag.py:383"
@@ -1064,8 +1064,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:api_keys-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:api_keys-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/services/api_key.py:143"
@@ -1086,13 +1086,16 @@ entries:
       depends on RecentSignIn, which refuses an act token. Comparable
       person-only actions (revoking all acting credentials, issuing a key,
       pairing a phone) refuse impersonation; nothing documents why leaving does not.
+      Leaving also runs end_membership, which revokes the member's keys and OAuth
+      grants in the org and deletes their MCP and coding accounts there, so it does
+      much of what revoking all acting credentials refuses under impersonation.
     source_ids: [M-IMP-038]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:impersonation-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/api/routes/v1/members.py:145"
@@ -1107,6 +1110,8 @@ entries:
         shows: "require_recent_sign_in refuses any token carrying act."
       - ref: "backend/app/api/routes/v1/users.py:146"
         shows: "Revoking all acting credentials refuses an active impersonation."
+      - ref: "backend/app/services/member.py:29"
+        shows: "end_membership, which leave calls, revokes the member's keys and grants and deletes their MCP and coding accounts in the org."
   - id: F-921
     summary: >-
       Removing a member leaves their direct resource grants in place: end_membership
@@ -1122,8 +1127,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/services/member.py:38"
@@ -1143,16 +1148,24 @@ entries:
       the binding creator's role (publisher_context), while a linked active member runs
       under their own role, so a Builder's private agent bound to a bot answers an
       anonymous chat account in a room (M-CHN-029) but refuses a linked Member in a
-      direct message (M-CHN-028). Linking an account narrows access; nothing documents
-      this non-monotonic result.
+      direct message (M-CHN-028). Linking an account narrows access. docs/channels.md
+      describes the mechanism (a linked sender runs as themselves) but not that
+      linking can refuse what the room would answer.
     source_ids: [M-CHN-028, M-CHN-029, CS-045, CS-005]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
-    verified_by: null
-    disagreements: []
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
+    disagreements:
+      - by: agent:channels_widgets-matrix-verifier
+        field: summary
+        note: >-
+          The behaviour is confirmed, but "nothing documents this non-monotonic
+          result" was too strong: docs/channels.md:2245 describes the mechanism (a
+          linked sender runs as themselves); it does not say linking can narrow access.
+        resolved: true
     evidence:
       - ref: "backend/app/services/channels/mentions.py:813"
         shows: "A linked active member runs under a context of their own role."
@@ -1160,6 +1173,8 @@ entries:
         shows: "Otherwise the turn runs under publisher_context over the binding's creator."
       - ref: "backend/app/services/channels/mentions.py:635"
         shows: "The sender's own context, when there is one, always wins over the binding's."
+      - ref: "docs/channels.md:2245"
+        shows: "The docs say a linked sender runs as themselves rather than under the binding, without the consequence."
   - id: F-923
     summary: >-
       A deployment app admin who is a member, but whose role lacks agents:publish and
@@ -1174,8 +1189,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/services/agent_embed.py:197"
@@ -1199,8 +1214,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/services/agent_embed.py:177"
@@ -1228,8 +1243,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:routines-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/services/agent_trigger.py:3267"
@@ -1257,8 +1272,8 @@ entries:
     issue: pending
     fix_policy: separate_pr
     filled_by: agent:routines-matrix-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: "backend/app/services/agent_trigger.py:967"

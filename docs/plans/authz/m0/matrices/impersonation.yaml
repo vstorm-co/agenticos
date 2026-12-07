@@ -13,12 +13,19 @@ entries:
     entry_point: POST /api/v1/admin/users/{user_id}/impersonate
     expected: allowed
     source:
-      - R-414
+      - R-073
       - plan §6 M0 characterization tests (impersonation)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-001]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
+    disagreements:
+      - by: agent:impersonation-matrix-verifier
+        field: source
+        note: >-
+          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked); this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254) and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which the evidence already cites. expected and the test are right; source should be R-073 (plus the plan ref).
+        resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
         shows: The route needs only CurrentAppAdmin, no membership in the target's organization.
@@ -33,13 +40,20 @@ entries:
     entry_point: POST /api/v1/admin/users/{user_id}/impersonate
     expected: authorization_error
     source:
-      - R-414
+      - R-073
       - plan §6 M0 characterization tests (impersonation)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-002]
     note: Being the target's organization owner gives no impersonation right; only the deployment flag does.
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
+    disagreements:
+      - by: agent:impersonation-matrix-verifier
+        field: source
+        note: >-
+          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked); this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254) and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which the evidence already cites. expected and the test are right; source should be R-073 (plus the plan ref).
+        resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
         shows: The route needs CurrentAppAdmin.
@@ -52,12 +66,19 @@ entries:
     entry_point: POST /api/v1/admin/users/{user_id}/impersonate
     expected: allowed
     source:
-      - R-414
+      - R-073
       - plan §6 M0 characterization tests (impersonation)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-003]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
+    disagreements:
+      - by: agent:impersonation-matrix-verifier
+        field: source
+        note: >-
+          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked); this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254) and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which the evidence already cites. expected and the test are right; source should be R-073 (plus the plan ref).
+        resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
         shows: The route needs only CurrentAppAdmin.
@@ -70,13 +91,20 @@ entries:
     entry_point: POST /api/v1/admin/users/{user_id}/impersonate
     expected: authorization_error
     source:
-      - R-414
+      - R-073
       - plan §6 M0 characterization tests (impersonation)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-004]
     note: 'Impersonation does not carry the administrator''s app admin flag: the request is the target''s.'
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
+    disagreements:
+      - by: agent:impersonation-matrix-verifier
+        field: source
+        note: >-
+          R-414 only accepts the impersonation token here; the refusal is CurrentAppAdmin, R-073 (deps.py:2151), reading is_app_admin from the target P-MEMBER. expected, evidence and the test are right; source should list R-073, the rule that decides the case.
+        resolved: true
     evidence:
       - ref: backend/app/api/deps.py:697
         shows: The impersonation token is accepted and the request's user is the target.
@@ -95,7 +123,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-005]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/auth.py:363
         shows: The route ends the impersonation the request runs under.
@@ -114,7 +143,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-006]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/impersonation.py:264
         shows: verify refuses a token whose session row is no longer active.
@@ -131,7 +161,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-007]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/impersonation.py:273
         shows: verify re-reads the administrator on every request and refuses one who is no longer an app admin.
@@ -148,7 +179,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-008]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/impersonation.py:273
         shows: verify refuses an administrator whose account is not active.
@@ -165,7 +197,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-009]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/session.py:582
         shows: The impersonation row is a sessions row under the target's user id.
@@ -187,7 +220,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-010]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - &id001
         ref: backend/app/api/deps.py:697
@@ -208,7 +242,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-011]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -229,7 +264,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-012]
     note: Reading is allowed; revoking them all is refused (M-IMP-018).
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:697
         shows: The impersonation token is accepted and the request's user is the target.
@@ -246,7 +282,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-013]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: The route depends on RecentSignIn.
@@ -263,7 +300,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-014]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: The route needs api_keys:create and RecentSignIn.
@@ -282,7 +320,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-015]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -303,7 +342,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-016]
     note: The refusal of ordinary keys under impersonation (M-IMP-013) lives only in the route's RecentSignIn dependency, not in the service.
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -324,7 +364,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-017]
     note: Revoking one key is allowed; revoking every acting credential at once is refused (M-IMP-018).
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -344,7 +385,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-018]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/users.py:146
         shows: The route refuses with AuthorizationError while an impersonation is active.
@@ -359,7 +401,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-019]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/users.py:146
         shows: Only an impersonation is refused.
@@ -376,7 +419,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-020]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/auth.py:91
         shows: The route depends on RecentSignIn.
@@ -393,7 +437,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-021]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -413,7 +458,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-022]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/personal_model_key.py:37
         shows: A signed-in session with no impersonator, key, fallback or channel identity passes.
@@ -426,12 +472,19 @@ entries:
     entry_point: POST /api/v1/me/mcp-connections
     expected: authorization_error
     source:
-      - R-090
+      - R-233
       - plan §6 M0 characterization tests (impersonation)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-023]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
+    disagreements:
+      - by: agent:impersonation-matrix-verifier
+        field: source
+        note: >-
+          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980), a run-time rule this request never reaches. The decision here is McpConnectionService.create calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962 -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is not matched by the rule searches, so no rule_hits entry either). expected, evidence and the test are right; the source ID is wrong and the rule needs an R- entry from a filler.
+        resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/me_mcp_connections.py:63
         shows: The route creates the connection for the request's user, the target.
@@ -448,13 +501,20 @@ entries:
     entry_point: POST /api/v1/me/mcp-connections
     expected: allowed
     source:
-      - R-090
+      - R-233
       - plan §6 M0 characterization tests (impersonation)
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-024]
     note: The service docstring limits the refusal to a supplied token; an untokened server added as the member is allowed.
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
+    disagreements:
+      - by: agent:impersonation-matrix-verifier
+        field: source
+        note: >-
+          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980), a run-time rule this request never reaches. The decision here is McpConnectionService.create calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962 -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is not matched by the rule searches, so no rule_hits entry either). expected, evidence and the test are right; the source ID is wrong and the rule needs an R- entry from a filler.
+        resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/me_mcp_connections.py:63
         shows: The route creates the connection for the request's user, the target.
@@ -469,11 +529,18 @@ entries:
     entry_point: POST /api/v1/me/mcp-connections
     expected: allowed
     source:
-      - R-090
+      - R-233
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-025]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
+    disagreements:
+      - by: agent:impersonation-matrix-verifier
+        field: source
+        note: >-
+          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980), a run-time rule this request never reaches. The decision here is McpConnectionService.create calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962 -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is not matched by the rule searches, so no rule_hits entry either). expected, evidence and the test are right; the source ID is wrong and the rule needs an R- entry from a filler.
+        resolved: true
     evidence:
       - ref: backend/app/services/mcp_connection.py:962
         shows: Only an impersonation is refused for a token.
@@ -490,7 +557,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-026]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -510,7 +578,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-027]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/notification_routes.py:72
         shows: A session with no impersonator and an active membership passes _human.
@@ -528,7 +597,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-028]
     note: The refusal comes before the lookup, so the id need not exist; M-IMP-029 is the same call by P-MEMBER.
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -549,7 +619,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-029]
     note: 'The control for M-IMP-028: the same call passes the consent check and reaches the lookup.'
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/watches.py:157
         shows: A signed-in session acts in person and has no impersonator.
@@ -566,7 +637,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-030]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -590,7 +662,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-031]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -614,7 +687,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-032]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/approvals.py:356
         shows: Member lacks approvals:decide, so the queue narrows to the caller's own calls.
@@ -638,7 +712,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-033]
     note: The whole queue is empty, so the case has no control row of its own; M-IMP-032 is the control.
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -659,7 +734,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-034]
     note: M-IMP-035 is the same call by P-MEMBER.
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - *id001
       - *id002
@@ -679,7 +755,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-035]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/services/oauth_server.py:161
         shows: No impersonator, so the check passes.
@@ -696,7 +773,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-036]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:697
         shows: The impersonation token is accepted and current_impersonator() is set.
@@ -714,7 +792,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-037]
     note: 'Refused by the target''s role, not by the impersonation: the administrator''s own authority is not carried.'
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:1597
         shows: The path-org context takes the role from P-MEMBER's membership.
@@ -737,7 +816,8 @@ entries:
       - F-931
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-038]
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/members.py:145
         shows: The route comment calls leaving a decision about the person themselves.
@@ -756,12 +836,19 @@ entries:
     entry_point: GET /api/v1/admin/users
     expected: authorization_error
     source:
-      - R-414
+      - R-073
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-039]
     note: An impersonating app admin loses deployment administration for the length of the impersonation.
     filled_by: agent:impersonation-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:impersonation-matrix-verifier
+    disagreements:
+      - by: agent:impersonation-matrix-verifier
+        field: source
+        note: >-
+          R-414 only accepts the impersonation token here; the refusal is CurrentAppAdmin, R-073 (deps.py:2151), reading is_app_admin from the target P-MEMBER. expected, evidence and the test are right; source should list R-073, the rule that decides the case.
+        resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:33
         shows: The route needs CurrentAppAdmin.

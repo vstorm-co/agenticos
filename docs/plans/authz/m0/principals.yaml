@@ -51,8 +51,8 @@ entries:
     setup: "Membership row in org A; users.is_active = false"
     fixture: "authz_world (tests/integration/conftest.py) -> World.call (access token through the HTTP app)"
   - id: P-DEMOTED-MIDRUN
-    description: "A builder who starts long-running work and is then demoted to viewer"
-    setup: "Starts as builder; role changed to viewer after the run, routine or workflow starts"
+    description: "A builder who starts long-running work and is then demoted"
+    setup: "Starts as builder; role lowered after the run, routine or workflow starts: to viewer, unless the case's resource names another role (e.g. member, which keeps agents:run)"
     fixture: "tests/integration/test_authz_matrix_workflows.py _midrun_principal (a builder in org A, run started via WorkflowExecutionService.start, then MemberService.change_role to viewer by P-OWNER); tests/integration/test_authz_matrix_routines.py (routine created by P-BUILDER, then MemberService.change_role by P-OWNER before the fire or after RoutineAuthority.capture)"
   - id: P-REMOVED-MIDRUN
     description: "A member who starts long-running work and is then removed from the org"

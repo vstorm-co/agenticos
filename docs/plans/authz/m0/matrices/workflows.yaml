@@ -18,7 +18,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-001]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1095
         shows: get loads the workflow through _load with workflows:view.
@@ -38,7 +39,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-002]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1095
         shows: get loads the workflow through _load with workflows:view.
@@ -60,7 +62,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-003]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1095
         shows: get loads the workflow through _load with workflows:view.
@@ -82,7 +85,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-004]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1059
         shows: list scopes the listing by visible_resource_ids for workflows:view.
@@ -103,7 +107,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-005]
     note: A Builder edits any org-visible workflow without a grant, as with agents (M-AGT-012).
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
@@ -123,7 +128,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-006]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
@@ -145,7 +151,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-007]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
@@ -167,7 +174,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-008]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
@@ -187,7 +195,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-009]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
@@ -209,7 +218,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-010]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
@@ -233,7 +243,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-011]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1673
         shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
@@ -254,7 +265,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-012]
     note: 'An edit grant is enough to publish: publish asks workflows:edit only. A draft with an unattended trigger would also need workflows:run (WorkflowTriggerSync), not reached here.'
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1673
         shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
@@ -274,7 +286,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-013]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1673
         shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
@@ -294,7 +307,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-014]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:372
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -314,7 +328,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-015]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:372
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -334,7 +349,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-016]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:372
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -356,7 +372,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-017]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:372
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -378,7 +395,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-018]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:372
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -403,7 +421,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-019]
     note: Operator may start real runs of every workflow but no test run of a draft.
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:372
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -425,7 +444,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-020]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:372
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -448,7 +468,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-021]
     note: 'Existing test: backend/tests/integration/test_workflow_execution_service.py::TestWhoSeesAndStopsARun::test_a_member_cannot_cancel_a_colleagues_run_they_can_see'
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:776
         shows: cancel first reaches the run's workflow with workflows:view.
@@ -475,7 +496,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-022]
     note: 'Existing test: backend/tests/integration/test_workflow_execution_service.py::TestWhoSeesAndStopsARun::test_the_initiator_and_an_editor_may_cancel'
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:776
         shows: cancel first reaches the run's workflow with workflows:view.
@@ -497,7 +519,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-023]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:776
         shows: cancel first reaches the run's workflow with workflows:view.
@@ -520,7 +543,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-024]
     note: Operator may see and start runs of every workflow but cannot stop a colleague's; the cancel docstring names starter or editor as the only ones who may.
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:776
         shows: cancel first reaches the run's workflow with workflows:view.
@@ -544,7 +568,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-025]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:776
         shows: cancel first reaches the run's workflow with workflows:view.
@@ -568,7 +593,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-026]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:776
         shows: cancel first reaches the run's workflow with workflows:view.
@@ -590,7 +616,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-027]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:776
         shows: cancel first reaches the run's workflow with workflows:view.
@@ -613,7 +640,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-028]
     note: 'Existing test: backend/tests/integration/test_workflow_run_dispatch.py::TestPrincipalRecheckedAtEveryDispatch::test_a_revoked_principal_stops_the_next_node[role-cannot-run]'
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:708
         shows: Admission pins the starter as the run's execution principal.
@@ -638,7 +666,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-029]
     note: 'Existing test: backend/tests/integration/test_workflow_run_dispatch.py::TestPrincipalRecheckedAtEveryDispatch::test_a_revoked_principal_stops_the_next_node[removed-member]'
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:708
         shows: Admission pins the starter as the run's execution principal.
@@ -661,7 +690,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-030]
     note: The starter clause holds only while the starter may still run the workflow, so a demoted starter cannot stop the run they started (the dispatcher refuses its next step anyway, M-WF-028).
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:776
         shows: cancel first reaches the run's workflow with workflows:view.
@@ -688,7 +718,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-031]
     note: The step runs with the starter's is_app_admin; as a Viewer alone the dispatch would be refused (M-WF-028).
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:1545
         shows: get_auth_context carries the user's is_app_admin flag.
@@ -714,7 +745,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-032]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
@@ -733,7 +765,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-033]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1095
         shows: get loads the workflow through _load with workflows:view.
@@ -752,7 +785,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-034]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/repositories/workflow_run.py:184
         shows: The run is read filtered by the caller's organization.
@@ -770,7 +804,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-035]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:888
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
@@ -786,7 +821,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-036]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:888
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
@@ -801,7 +837,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-037]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/api/deps.py:701
         shows: get_current_user refuses a deactivated account with AuthenticationError (401).
@@ -817,7 +854,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-038]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1110
         shows: update loads the workflow through _load with workflows:edit.
@@ -842,7 +880,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-039]
     note: The read-only preset carries no workflows:view, so a read-only key cannot read even its issuer's own workflow.
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_registry.py:1095
         shows: get loads the workflow through _load with workflows:view.
@@ -866,7 +905,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-040]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:372
         shows: start authorizes the workflow with workflows:run through _authorize.
@@ -889,7 +929,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-041]
     note: A key reaches only runs admitted through a public door or with a key (public_origin); its issuer's console runs answer 404 even to a full-access key.
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:783
         shows: cancel treats a key on a run that is not public_origin as not found.
@@ -907,7 +948,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-042]
     filled_by: agent:workflows-matrix-filler
-    status: draft
+    status: verified
+    verified_by: agent:workflows-matrix-verifier
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:697
         shows: A run admitted with a key is stored public_origin.

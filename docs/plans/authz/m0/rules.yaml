@@ -7204,3 +7204,42 @@ entries:
         shows: "The owner's auto-consent counts only when not impersonated."
       - ref: "backend/app/services/artifact_consent.py:366"
         shows: "An edit_data grant consents for a non-owner when not impersonated."
+  - id: R-233
+    name: McpConnectionService.create (token binding while impersonating)
+    location:
+      file: backend/app/services/mcp_connection.py
+      line: 962
+      symbol: McpConnectionService.create
+      anchor: "refuse_binding_while_impersonating(\"Adding an integration token\")"
+    area: sandbox
+    kind: auth_fact_check
+    resource: mcp_connection
+    action: bind_token
+    inputs: [impersonation]
+    monotonic: false
+    forbid_condition: "The request is impersonated and supplies an auth token: refused whatever the target's or the impersonator's authority."
+    on_refusal: authorization_error
+    target_milestone: M5
+    description: >-
+      Adding a personal MCP connection with an integration token is refused while an
+      app admin impersonates the account, so the administrator's credential is not bound
+      to the target; the same connection without a token is allowed.
+    finding_ids: []
+    existing_tests:
+      - backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation
+      - backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation
+    filled_by: agent:impersonation-coordinator
+    status: verified
+    verified_by: agent:rules-verifier-r233
+    evidence:
+      - ref: "backend/app/services/mcp_connection.py:961"
+        shows: "Only a request that supplies a token reaches the refusal."
+      - ref: "backend/app/services/mcp_connection.py:962"
+        shows: "create calls refuse_binding_while_impersonating before sealing the token."
+      - ref: "backend/app/services/impersonation.py:116"
+        shows: "The helper raises AuthorizationError whenever an impersonation is current."
+    disagreements:
+      - by: agent:rules-verifier-r233
+        field: existing_tests
+        note: "[] -> [backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation, backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation]. Both call McpConnectionService.create under _impersonating() (#1492): with auth_token it raises AuthorizationError and repo.create is not called; without a token repo.create is called once. All other judgment fields agree with backend/app/services/mcp_connection.py:961-962 and backend/app/services/impersonation.py:116-117 (AuthorizationError, 403 to the POST /api/v1/me/mcp-connections caller via backend/app/core/exceptions.py:119); no other R- entry covers this line."
+        resolved: true
