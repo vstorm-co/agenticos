@@ -102,7 +102,7 @@ function StripButton({
       disabled={disabled}
       aria-label={label}
       onClick={onClick}
-      className="h-7 px-2.5 text-xs pointer-coarse:h-11"
+      className="touch-hit h-7 px-2.5 text-xs"
     >
       {children}
     </Button>

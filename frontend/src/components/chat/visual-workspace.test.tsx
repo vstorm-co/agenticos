@@ -102,10 +102,10 @@ function SharedPanes() {
       <button onClick={() => workspace.openPanel("files")}>Open files</button>
       <button onClick={workspace.close}>Hide workspace</button>
       <ChatWorkspaceFrame>
-        {() => <input aria-label="Browser state" defaultValue="initial page" />}
+        <input aria-label="Browser state" defaultValue="initial page" />
       </ChatWorkspaceFrame>
       <ChatWorkspaceFrame panel="files">
-        {() => <input aria-label="File state" defaultValue="initial file" />}
+        <input aria-label="File state" defaultValue="initial file" />
       </ChatWorkspaceFrame>
     </>
   );
@@ -193,7 +193,7 @@ describe("a visual workspace", () => {
     expect(inline).toBeVisible();
   });
 
-  it("keeps one iframe and its browsing context through tabs, expansion, close and reopen", async () => {
+  it("keeps one iframe and its browsing context through tabs, close and reopen", async () => {
     const user = userEvent.setup();
     const view = render(<Harness />);
     const frame = screen.getByTitle("one") as HTMLIFrameElement;
@@ -208,10 +208,7 @@ describe("a visual workspace", () => {
     expect(screen.getByText(SVG, { selector: "pre" })).toBeVisible();
     expect(frame).not.toBeVisible();
     await user.click(screen.getByRole("tab", { name: "Preview" }));
-    await user.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(workspace).toHaveAttribute("data-visual-workspace", "fullscreen");
-    expect(screen.queryByRole("separator")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Return to side panel" }));
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Close visual" }));
     expect(trigger).toHaveFocus();
     await user.click(trigger);
@@ -363,7 +360,7 @@ describe("a visual workspace", () => {
 });
 
 describe("shared workspace tabs", () => {
-  it("retains the same visual, browser and file nodes across tabs, hiding and expansion", async () => {
+  it("retains the same visual, browser and file nodes across tabs and hiding", async () => {
     useBrowserPanelStore.getState().open("browse");
     render(<Harness shared />);
     const user = userEvent.setup();
@@ -382,21 +379,11 @@ describe("shared workspace tabs", () => {
       "id",
       visuals.getAttribute("aria-controls"),
     );
-    const expand = screen.getByRole("button", { name: "Expand workspace" });
-    expect(
-      within(screen.getByRole("tablist", { name: "Workspace" })).queryByRole("button", {
-        name: "Expand workspace",
-      }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Expand workspace" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Close workspace" })).toHaveLength(1);
-    await user.click(expand);
     await user.click(screen.getByRole("tab", { name: "Browser" }));
     expect(screen.getByRole("textbox", { name: "Browser state" })).toBe(browser);
     expect(browser).toHaveValue("initial page kept");
-    expect(screen.getByRole("tabpanel", { name: "Browser" })).toHaveAttribute(
-      "data-browser-panel",
-      "fullscreen",
-    );
     await user.click(screen.getByRole("tab", { name: "Files" }));
     expect(screen.getByRole("textbox", { name: "File state" })).toBe(file);
     expect(file).toHaveValue("initial file kept");

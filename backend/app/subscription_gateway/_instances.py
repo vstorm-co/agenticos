@@ -31,6 +31,7 @@ import yaml
 logger = logging.getLogger(__name__)
 
 SCOPE = re.compile(r"^[a-f0-9]{64}$")
+STARTUP_PROBE_INTERVAL = 0.2
 STOP_GRACE_SECONDS = 5.0
 
 type Spawn = Callable[[str, Path], Awaitable[asyncio.subprocess.Process]]
@@ -55,6 +56,7 @@ class Instance:
     process: asyncio.subprocess.Process
     last_used: float
     active: int = 0
+    startup_deadline: float = field(default=0.0, kw_only=True)
 
     @property
     def base_url(self) -> str:
@@ -163,8 +165,16 @@ class Supervisor:
             while process.returncode is None and self.clock() < deadline:
                 if await self.probe(port, client):
                     admitted = True
-                    return Instance(scope, port, client, management, process, self.clock())
-                await asyncio.sleep(0.2)
+                    return Instance(
+                        scope,
+                        port,
+                        client,
+                        management,
+                        process,
+                        self.clock(),
+                        startup_deadline=deadline,
+                    )
+                await asyncio.sleep(STARTUP_PROBE_INTERVAL)
             raise GatewayError("The account gateway did not start. Try again shortly.", status=503)
         finally:
             if not admitted:

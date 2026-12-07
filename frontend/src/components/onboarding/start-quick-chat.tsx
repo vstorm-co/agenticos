@@ -1,0 +1,612 @@
+"use client";
+
+import {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { ArrowRight, ArrowUpRight, Check, LoaderCircle, type LucideIcon } from "lucide-react";
+import { BrandMark } from "@/components/branding/brand-mark";
+import { useBranding } from "@/components/branding/branding-provider";
+import { YouFace } from "@/components/chat/you-face";
+import { AvatarFace } from "@/components/ui/avatar-face";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import styles from "./start-quick-setup.module.css";
+
+/**
+ * The pieces the setup conversation is made of, drawn as `/chat` draws a
+ * transcript: the agent's turns at the column's width under its face and name,
+ * the person's on the right in a tinted panel, and whatever answers the current
+ * question in the dock under the thread, where the chat keeps its composer.
+ */
+
+/** How long the agent "types" before a question: long enough to read as a reply. */
+const THINKING_MS = 650;
+
+/**
+ * The conversation's pace: whether the agent is typing its next question, the
+ * answer a reload is about to carry away, and the count of sent turns that
+ * moves the scroll anchor. A conversation the page opens in the middle of
+ * starts with the agent typing.
+ */
+export function useConversation(resumed: boolean) {
+  const reducedMotion = useReducedMotion();
+  const [restored] = useState(takeReload);
+  const [thinking, setThinking] = useState(resumed && !restored);
+  const [turn, setTurn] = useState(0);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  useEffect(() => {
+    if (!thinking) return;
+    const timer = window.setTimeout(() => setThinking(false), reducedMotion ? 0 : THINKING_MS);
+    return () => window.clearTimeout(timer);
+  }, [thinking, reducedMotion]);
+  const sent = useCallback(() => setTurn((count) => count + 1), []);
+  return {
+    turn,
+    thinking,
+    leaving,
+    reducedMotion,
+    /** The page was reloaded: its question is shown as it was, not typed again. */
+    restored,
+    /** The person's message is in the thread; the scroll anchors on it. */
+    sent,
+    /** The question is answered and the agent types the next one. */
+    next: () => {
+      setThinking(true);
+      sent();
+    },
+    /** The answer leaves with the page, which reloads to apply it. */
+    leave: (answer: string) => {
+      setLeaving(answer);
+      sent();
+    },
+  };
+}
+export type Conversation = ReturnType<typeof useConversation>;
+
+/** Whether this document's first conversation has already read the reload. */
+let reloadTaken = false;
+
+/**
+ * True once per document, for the first conversation on a page the browser
+ * reloaded. A reload is the person looking again at the question they were
+ * on: typing it out again, with the dock growing under it, replayed the whole
+ * turn on every refresh. Arriving another way - after choosing a language or
+ * creating the company - still continues the conversation with the agent
+ * typing, and a later conversation in the same document types as usual.
+ */
+function takeReload(): boolean {
+  if (reloadTaken || typeof performance === "undefined") return false;
+  reloadTaken = true;
+  // Read by shape: not every engine that renders this exposes the
+  // PerformanceNavigationTiming constructor.
+  const [entry] = performance.getEntriesByType("navigation");
+  return entry !== undefined && "type" in entry && entry.type === "reload";
+}
+
+/**
+ * The page a setup conversation fills: the bar with its progress, the thread
+ * and the dock. `history` holds the questions already answered; `children` the
+ * current one and whatever answers it, shown once the agent stops typing.
+ */
+export function ConversationFrame({
+  title,
+  progress,
+  conversation,
+  history,
+  notice,
+  children,
+}: {
+  title: string;
+  progress: ReactNode;
+  conversation: Conversation;
+  history: ReactNode;
+  /**
+   * Something about the account rather than this conversation, such as an
+   * invitation to accept. It gets a row of its own under the top bar: above the
+   * frame it would push the dock off a screen the frame exactly fills.
+   */
+  notice?: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useTranslations("start.quick");
+  const { appName } = useBranding();
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const [typing, setTyping] = useState(0);
+  const instant = conversation.restored && conversation.turn === 0;
+  const gate = useMemo(
+    () => ({
+      instant,
+      begin: () => {
+        setTyping((count) => count + 1);
+        let ended = false;
+        return () => {
+          if (ended) return;
+          ended = true;
+          setTyping((count) => count - 1);
+        };
+      },
+    }),
+    [instant],
+  );
+  const { scroller, thread } = useFollowingScroll(conversation.turn, !conversation.reducedMotion);
+  // While the agent types, the answered question's controls have left and
+  // the next ones have not arrived: the dock keeps its height, then eases to
+  // the next one's, instead of collapsing and springing back under the thread.
+  // And while the agent's question is still being typed the controls wait, so
+  // the answers never arrive before the question they answer.
+  const writing = typing > 0;
+  const dockHeight = useHeldHeight(
+    dock,
+    conversation.thinking || conversation.leaving !== null || writing,
+  );
+  return (
+    <div className={styles.shell}>
+      <h1 className="sr-only">{title}</h1>
+      <header className={styles.topbar}>
+        <Link href="/chat" className={styles.brand}>
+          <BrandMark size={28} />
+          <span>{appName}</span>
+        </Link>
+        {progress}
+        <Link href="/chat" className={styles.openApp}>
+          <span>{t("openApp")}</span>
+          <ArrowUpRight className="size-4" aria-hidden />
+        </Link>
+      </header>
+      <div className={styles.notice}>{notice}</div>
+      <div ref={scroller} className={styles.scroller}>
+        <div
+          ref={thread}
+          className={styles.thread}
+          role="log"
+          aria-label={t("conversation")}
+          // Opened mid-way, the agent's first typing turn continues the
+          // loading view, which already showed it, rather than rising again.
+          data-still={(conversation.turn === 0 && (conversation.thinking || instant)) || undefined}
+        >
+          {history}
+          {conversation.leaving !== null ? (
+            <>
+              <PersonTurn answer={conversation.leaving} />
+              <ThinkingTurn />
+            </>
+          ) : conversation.thinking ? (
+            <ThinkingTurn />
+          ) : (
+            <TypingGate.Provider value={gate}>
+              <Writing.Provider value={writing}>
+                <DockTarget.Provider value={writing ? null : dock}>{children}</DockTarget.Provider>
+              </Writing.Provider>
+            </TypingGate.Provider>
+          )}
+        </div>
+      </div>
+      <div className={styles.dock}>
+        {/* Zero until something is measured, so even the first controls -
+            after a reload mid-conversation - grow in from the minimum. */}
+        <div
+          className={styles.dockViewport}
+          data-still={instant || undefined}
+          style={{ blockSize: dockHeight ?? 0 }}
+        >
+          <div ref={setDock} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Where the conversation is, as a segment per question and the current one's
+ * name. With `chapter`, the segments fall into its groups, a little apart, and
+ * the label leads with the current chapter's name.
+ */
+export function StepProgress<T extends string>({
+  steps,
+  step,
+  name,
+  chapter,
+}: {
+  steps: readonly T[];
+  step: T;
+  name: (step: T) => string;
+  chapter?: (step: T) => string;
+}) {
+  const t = useTranslations("start.quick");
+  const index = steps.indexOf(step);
+  return (
+    <div
+      className={styles.progress}
+      role="progressbar"
+      aria-label={t("progress")}
+      aria-valuemin={1}
+      aria-valuemax={steps.length}
+      aria-valuenow={index + 1}
+      aria-valuetext={t("progressValue", {
+        step: index + 1,
+        total: steps.length,
+        name: chapter ? `${chapter(step)} · ${name(step)}` : name(step),
+      })}
+    >
+      <span className={styles.progressLabel} aria-hidden>
+        {chapter ? `${chapter(step)} · ${name(step)}` : name(step)}
+        <span>
+          {index + 1}/{steps.length}
+        </span>
+      </span>
+      <span className={styles.segments} aria-hidden>
+        {steps.map((item, position) => (
+          <span
+            key={item}
+            data-state={position < index ? "done" : position === index ? "current" : undefined}
+            data-chapter-start={
+              (chapter && position > 0 && chapter(item) !== chapter(steps[position - 1]!)) ||
+              undefined
+            }
+          />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** A question already answered, and the person's answer to it. */
+export function AnsweredTurn({
+  answer,
+  fresh,
+  children,
+}: {
+  answer: ReactNode | null | undefined;
+  fresh: boolean;
+  /** The agent's side of the exchange. */
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.exchange}>
+      <AgentTurn>{children}</AgentTurn>
+      <PersonTurn answer={answer} fresh={fresh} />
+    </div>
+  );
+}
+
+/** The dock under the thread; a step's controls render into it from anywhere. */
+export const DockTarget = createContext<HTMLElement | null>(null);
+
+/**
+ * Lets an agent's message that is still being typed hold the dock back: it
+ * calls `begin` as it starts and the returned function once the last letter is
+ * in. Outside a conversation there is no dock to hold, and nothing happens.
+ */
+export const TypingGate = createContext<{
+  begin: () => () => void;
+  /** Show the message whole at once: the page was reloaded on this question. */
+  instant: boolean;
+} | null>(null);
+
+/** Whether the agent's current question is still being typed. */
+const Writing = createContext(false);
+
+/**
+ * What follows the agent's question - its hint, the material under it - shown
+ * once the question is written, so the agent never seems to say the second
+ * thing before the first.
+ */
+export function AfterWriting({ children }: { children: ReactNode }) {
+  return useContext(Writing) ? null : children;
+}
+
+/** The current question's answer controls, placed in the dock once the question is written. */
+export function Dock({ children }: { children: ReactNode }) {
+  const target = useContext(DockTarget);
+  return target ? createPortal(<div className={styles.dockContent}>{children}</div>, target) : null;
+}
+
+/**
+ * One of the agent's turns. `continues` leaves out the face and name, as the
+ * chat does for a second message in the same turn, and waits until the
+ * question before it is written.
+ */
+export const AgentTurn = forwardRef<HTMLDivElement, { children: ReactNode; continues?: boolean }>(
+  function AgentTurn({ children, continues = false }, ref) {
+    const t = useTranslations("start.quick.chat");
+    // A second message in the same turn waits for the first to be written.
+    if (useContext(Writing) && continues) return null;
+    return (
+      <div ref={ref} className={styles.agent} data-continues={continues || undefined}>
+        {!continues && (
+          <div className={styles.speaker}>
+            <span className={styles.agentFace} aria-hidden>
+              <AvatarFace seed="agenticos" />
+            </span>
+            <span className={styles.name}>{t("agent")}</span>
+          </div>
+        )}
+        <div className={styles.body}>{children}</div>
+      </div>
+    );
+  },
+);
+
+/**
+ * The person's turn. It bounds the scroll: following the conversation's end, the
+ * view never moves past the latest answer, so a long reply opens at its start.
+ *
+ * `answer` is `undefined` while what it says is still loading and `null` for a
+ * question that was skipped.
+ */
+export function PersonTurn({
+  answer,
+  fresh = true,
+}: {
+  answer: ReactNode | null | undefined;
+  /** Sent just now, so it slides in; an answer the page opened with does not. */
+  fresh?: boolean;
+}) {
+  const t = useTranslations("start.quick.chat");
+  const rail = useTranslations("chat.rail");
+  return (
+    <div className={styles.person} data-anchor data-fresh={fresh || undefined}>
+      <div className={styles.speaker} data-end>
+        <span className={styles.personFace} aria-hidden>
+          <YouFace />
+        </span>
+        <span className={styles.name}>{rail("you")}</span>
+      </div>
+      {answer === undefined ? (
+        <Skeleton className="h-10 w-40 rounded-2xl" />
+      ) : (
+        <p className={styles.bubble} data-skipped={answer === null || undefined}>
+          {answer ?? t("skipped")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The agent writing its next turn: the chat's three dots under its face. */
+export function ThinkingTurn() {
+  const t = useTranslations("start.quick.chat");
+  return (
+    <AgentTurn>
+      <span className={styles.thinking}>
+        <span className="sr-only">{t("typing")}</span>
+        <span className="typing-dots" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+      </span>
+    </AgentTurn>
+  );
+}
+
+/** Nothing to pick by number while an answer is saving or loading. */
+const NO_OPTIONS: readonly never[] = [];
+
+export interface ChoiceOption<T extends string> {
+  id: T;
+  title: string;
+  hint?: string;
+  icon?: LucideIcon;
+}
+
+/**
+ * A question's answers as rows in the dock, each one tap away. Pressing a
+ * row's number picks it too, unless a field has the keyboard.
+ */
+export function Choices<T extends string>({
+  label,
+  options,
+  chosen = null,
+  busy = null,
+  waiting = false,
+  onChoose,
+}: {
+  label: string;
+  options: readonly ChoiceOption<T>[];
+  /** The answer already given, marked as it is. */
+  chosen?: T | null;
+  /** The answer being saved; every row waits for it. */
+  busy?: T | null;
+  /** What choosing needs has not loaded yet. */
+  waiting?: boolean;
+  onChoose: (id: T) => void;
+}) {
+  const t = useTranslations("start.quick");
+  useNumberKeys(busy !== null || waiting ? NO_OPTIONS : options, (option) => onChoose(option.id));
+  return (
+    <div className={`panel composer-box ${styles.choices}`}>
+      <ul aria-label={label}>
+        {options.map(({ id, title, hint, icon: Icon }, index) => (
+          <li key={id}>
+            <button
+              type="button"
+              className={styles.choice}
+              aria-pressed={chosen === id}
+              aria-busy={busy === id || undefined}
+              aria-keyshortcuts={String(index + 1)}
+              disabled={busy !== null || waiting}
+              onClick={() => onChoose(id)}
+            >
+              <kbd className={styles.key} aria-hidden>
+                {index + 1}
+              </kbd>
+              {Icon && <Icon className={styles.choiceIcon} aria-hidden />}
+              <span className={styles.choiceText}>
+                <span className={styles.choiceTitle}>{title}</span>
+                {hint && <span className={styles.choiceHint}>{hint}</span>}
+              </span>
+              {busy === id ? (
+                <LoaderCircle className={styles.spin} aria-hidden />
+              ) : chosen === id ? (
+                <Check className={styles.go} aria-hidden />
+              ) : (
+                <ArrowRight className={styles.go} data-hover aria-hidden />
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.keysHint} aria-hidden>
+        {t("keys", { last: options.length })}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Pressing 1 to 9 picks that item of `items`, unless a field has the keyboard
+ * or a modifier is held. An empty list listens to nothing.
+ */
+export function useNumberKeys<T>(items: readonly T[], onPick: (item: T) => void) {
+  const pick = useRef(onPick);
+  useLayoutEffect(() => {
+    pick.current = onPick;
+  });
+  useEffect(() => {
+    if (items.length === 0) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      )
+        return;
+      const item = items[Number.parseInt(event.key, 10) - 1];
+      if (item === undefined) return;
+      event.preventDefault();
+      pick.current(item);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [items]);
+}
+
+/** Small answers beside the main ones: skip, go back, carry on. */
+export function Replies({ children }: { children: ReactNode }) {
+  return <div className={styles.replies}>{children}</div>;
+}
+
+/** Gap kept between the top of the thread's viewport and the person's answer at most. */
+const ANCHOR_GAP_PX = 16;
+
+/** How close to where it should rest the view counts as still following the conversation. */
+const FOLLOW_SLACK_PX = 24;
+
+/**
+ * One exchange at a time, as the chat does.
+ *
+ * Before anything is sent the thread grows from the top and nothing moves. Once
+ * the person answers, their latest answer (`[data-anchor]`) rises to the top of
+ * the view and the turns before it scroll away above: the thread gets room at
+ * its foot (`--follow-room`) so the answer can reach the top even when the
+ * reply under it is short, and the whole screen is left to the question and
+ * what answers it. A reply taller than the screen, such as the model catalog,
+ * opens at its start. Each `turn` moves the view once (smoothly after the
+ * first); after that it holds as the reply is typed and the dock changes
+ * height, until the reader scrolls away, and again once they come back.
+ * Returns the refs for the scrolling element and the thread.
+ */
+export function useFollowingScroll(turn: number, smooth: boolean) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const scrolling = scroller.current;
+    const content = thread.current;
+    if (!scrolling || !content) return;
+    // Carried over from the last turn: the room the thread already has.
+    let room = Number.parseFloat(content.style.getPropertyValue("--follow-room")) || 0;
+    const rest = () => {
+      const anchors = content.querySelectorAll("[data-anchor]");
+      const anchor = anchors.item(anchors.length - 1);
+      if (!anchor) return Math.max(0, scrolling.scrollHeight - scrolling.clientHeight);
+      const from = anchor.getBoundingClientRect().top;
+      // What the thread holds from the answer down, without the room added
+      // last time; the room makes up the rest of the screen under it.
+      const below = content.getBoundingClientRect().bottom - room - from;
+      const needed = Math.max(0, Math.ceil(scrolling.clientHeight - ANCHOR_GAP_PX - below));
+      if (needed !== room) {
+        room = needed;
+        content.style.setProperty("--follow-room", `${room}px`);
+      }
+      const top =
+        anchor.getBoundingClientRect().top -
+        scrolling.getBoundingClientRect().top +
+        scrolling.scrollTop -
+        ANCHOR_GAP_PX;
+      return Math.min(
+        Math.max(0, scrolling.scrollHeight - scrolling.clientHeight),
+        Math.max(0, top),
+      );
+    };
+    const settle = (behavior: ScrollBehavior) => {
+      const top = rest();
+      if (Math.abs(scrolling.scrollTop - top) > 1) scrolling.scrollTo({ top, behavior });
+    };
+    settle(smooth && !first.current ? "smooth" : "auto");
+    first.current = false;
+    let following = true;
+    // Only the reader's own wheel or swipe stops the following; reaching the
+    // resting place again, by any scroll, resumes it.
+    const leave = () => {
+      following = false;
+    };
+    const onScroll = () => {
+      if (Math.abs(scrolling.scrollTop - rest()) <= FOLLOW_SLACK_PX) following = true;
+    };
+    scrolling.addEventListener("wheel", leave, { passive: true });
+    scrolling.addEventListener("touchmove", leave, { passive: true });
+    scrolling.addEventListener("scroll", onScroll, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            if (following) settle("auto");
+          });
+    observer?.observe(content);
+    observer?.observe(scrolling);
+    return () => {
+      observer?.disconnect();
+      scrolling.removeEventListener("wheel", leave);
+      scrolling.removeEventListener("touchmove", leave);
+      scrolling.removeEventListener("scroll", onScroll);
+    };
+  }, [turn, smooth]);
+  return { scroller, thread };
+}
+
+/**
+ * The height `element` has, held at its last value while `hold` is true or
+ * while it is empty, between one question's controls and the next one's.
+ * `null` until it is first measured with something in it.
+ */
+function useHeldHeight(element: HTMLElement | null, hold: boolean): number | null {
+  const [measured, setMeasured] = useState(0);
+  const [held, setHeld] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!element) return;
+    const measure = () => setMeasured(element.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  const current = measured > 0 ? measured : null;
+  if (!hold && current !== null && current !== held) setHeld(current);
+  return hold || current === null ? held : current;
+}

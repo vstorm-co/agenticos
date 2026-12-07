@@ -1,5 +1,5 @@
 ---
-source_sha: "c3a9eab623e7"
+source_sha: "be720216b670"
 ---
 
 # Sandbox { #the-sandbox }
@@ -58,6 +58,10 @@ z tokenem w `SANDBOXD_TOKEN`. Pozostałe backendy sandboksa — połączenia `da
 `e2b` i `boxd` oraz `state` — to usługi hostowane i dokument w Postgresie i żaden z nich
 nie ma nic wspólnego z powyższym; własny komputer osoby też nie (zobacz
 [Poza sandboxd](#beyond-sandboxd)).
+
+`sandboxd` może też działać na osobnej maszynie, z dala od API i bazy danych,
+jako drugie połączenie obok lokalnego:
+[Uruchamianie sandboxów na osobnej maszynie](howto/remote-sandbox.md).
 
 ### Pliki projektu na żywo w sandboxie agenta { #live-project-files-in-the-agent-sandbox }
 

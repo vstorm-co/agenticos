@@ -20,6 +20,7 @@ from app.api.deps import (
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, AuthenticationError
 from app.core.security import create_access_token, create_refresh_token, verify_token
+from app.services.user import SignInLinkUse
 from app.main import app
 from app.repositories import user as user_repo
 from app.api.deps import get_redis
@@ -76,6 +77,7 @@ def mock_user_service(mock_user: MockUser) -> MagicMock:
     service.register = ServiceMock(return_value=mock_user)
     service.get_by_id = ServiceMock(return_value=mock_user)
     service.get_by_email = ServiceMock(return_value=mock_user)
+    service.require_confirmed_address = ServiceMock(return_value=None)
     return service
 
 
@@ -149,7 +151,9 @@ async def test_magic_link_binds_the_access_token_to_its_session(
     mock_user: MockUser,
 ):
     """A magic-link sign-in is a session like any other, bound to its row."""
-    mock_user_service.consume_magic_link_token = ServiceMock(return_value=(mock_user, None))
+    mock_user_service.consume_magic_link_token = ServiceMock(
+        return_value=SignInLinkUse(mock_user, None)
+    )
     session_id = uuid4()
     session_service = MagicMock()
     session_service.create_session = ServiceMock(return_value=MagicMock(id=session_id))
@@ -239,6 +243,7 @@ async def test_refresh_refuses_a_token_behind_the_credential_version(
     user.credential_version = 5
     user_service = MagicMock()
     user_service.get_by_id = AsyncMock(return_value=user)
+    user_service.require_confirmed_address = AsyncMock()
     session_service = MagicMock()
     session_service.validate_refresh_token = AsyncMock(
         return_value=SimpleNamespace(id=uuid4(), user_id=user.id, created_at=datetime.now(UTC))
@@ -272,6 +277,7 @@ async def test_refresh_at_the_current_version_mints_a_token_carrying_it(
     user.credential_version = 5
     user_service = MagicMock()
     user_service.get_by_id = AsyncMock(return_value=user)
+    user_service.require_confirmed_address = AsyncMock()
     session_service = MagicMock()
     session_service.validate_refresh_token = AsyncMock(
         return_value=SimpleNamespace(id=uuid4(), user_id=user.id, created_at=datetime.now(UTC))

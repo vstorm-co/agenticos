@@ -8,7 +8,6 @@ import {
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
-  type ReactNode,
   type Ref,
 } from "react";
 import { createPortal } from "react-dom";
@@ -197,7 +196,6 @@ export function ComposerEditor({
   onKeyDown,
   onPaste,
   placeholder,
-  idle,
   disabled = false,
   readOnly = false,
   enterKeyHint,
@@ -211,8 +209,6 @@ export function ComposerEditor({
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onPaste?: (event: ClipboardEvent<HTMLDivElement>) => void;
   placeholder: string;
-  /** Shown instead of the placeholder while the box is empty, even when focused. */
-  idle?: ReactNode;
   disabled?: boolean;
   /** Shown, focusable and dimmed, but not editable - the box while a dictation runs. */
   readOnly?: boolean;
@@ -305,18 +301,14 @@ export function ComposerEditor({
 
   return (
     <div className="composer-editor-shell relative [--composer-padding:0.375rem] sm:[--composer-padding:0.625rem]">
-      {value === "" &&
-        !isComposing &&
-        (idle ? (
-          idle
-        ) : (
-          <span
-            aria-hidden
-            className="text-muted-foreground pointer-events-none absolute inset-x-0 top-0 truncate py-(--composer-padding) text-base"
-          >
-            {placeholder}
-          </span>
-        ))}
+      {value === "" && !isComposing && (
+        <span
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute inset-x-0 top-0 truncate py-(--composer-padding) text-base"
+        >
+          {placeholder}
+        </span>
+      )}
       <div
         ref={rootRef}
         role="textbox"

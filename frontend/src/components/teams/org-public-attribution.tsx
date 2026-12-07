@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -57,7 +56,6 @@ export function PublicAttributionSetting({
   return (
     <div data-tour="org-public-attribution">
       <ServiceCard
-        icon={BadgeCheck}
         action={
           <Switch
             checked={enabled}
@@ -69,9 +67,7 @@ export function PublicAttributionSetting({
         title={t("publicAttribution")}
         description={t("publicAttributionDescription")}
       >
-        <p className="text-muted-foreground text-xs leading-relaxed">
-          {t("publicAttributionHint")}
-        </p>
+        <p className="text-muted-foreground text-[13px] leading-5">{t("publicAttributionHint")}</p>
       </ServiceCard>
     </div>
   );

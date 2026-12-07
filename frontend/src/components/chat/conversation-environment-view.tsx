@@ -230,7 +230,7 @@ function EnvironmentView({
       type="button"
       aria-label={t("refresh")}
       title={t("refresh")}
-      className="size-8 shrink-0 pointer-coarse:size-11"
+      className="touch-hit size-8 shrink-0"
       disabled={busy}
       aria-busy={action === "refresh"}
       onClick={() => void refresh()}
@@ -293,7 +293,7 @@ function EnvironmentView({
               <IconButton
                 aria-label={t("options")}
                 title={t("options")}
-                className="size-8 pointer-coarse:size-11"
+                className="touch-hit size-8"
               >
                 <MoreHorizontal className="size-4" aria-hidden />
               </IconButton>
@@ -355,7 +355,7 @@ function EnvironmentView({
           {canStart && (
             <Button
               type="button"
-              className="touch:min-h-11"
+              className="touch:min-h-10"
               loading={isStarting || action === "start"}
               disabled={busy}
               onClick={() => void changeLifetime("start")}
@@ -367,7 +367,7 @@ function EnvironmentView({
             <Button
               type="button"
               variant="outline"
-              className="touch:min-h-11"
+              className="touch:min-h-10"
               disabled={busy}
               onClick={live.retry}
             >

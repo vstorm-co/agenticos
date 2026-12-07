@@ -1,5 +1,5 @@
 ---
-source_sha: "b4b7a56be679"
+source_sha: "7ca96d007ac2"
 ---
 
 # Tests { #testing }
@@ -691,17 +691,35 @@ importiert hat, und prüft den Payload, so wie die Fixture `queued_fires` in
 ## Verteilung in CI { #ci-distribution }
 
 Die Backend-Suite läuft in vier isolierten Jobs, jeweils mit eigenem PostgreSQL,
-Redis und Objektspeicher. Jede vollständige Testdatei wird genau einmal zugeteilt;
-die anfängliche Verteilung gleicht die Quellgrößen aus. Jeder Shard nutzt bis zu
-vier pytest-Worker und sammelt Coverage ohne Schwelle für eine Teilsuite. Der
+Redis und Objektspeicher. Jede vollständige Testdatei wird genau einmal zugeteilt.
+Die Verteilung gleicht die Shards anhand der Laufzeiten je Datei aus den
+JUnit-Berichten aus. Jeder Shard nutzt bis zu vier pytest-Worker und sammelt
+Coverage ohne Schwelle für eine Teilsuite. Der
 erforderliche Check `test` verweigert erfolglose Shards und fehlende, zusätzliche,
 leere oder beschädigte Daten, kombiniert alle vier Berichte und wendet die
 unveränderte **100%-Coverage-Schwelle der Plattform** an. Relative Pfade erlauben
 das Kombinieren von Daten aus unterschiedlichen Checkouts.
 
-JUnit-Berichte und die 30 langsamsten Testphasen bleiben pro Shard verfügbar.
-Dateigröße ist eine erste Schätzung; die tatsächliche Beschleunigung muss in CI
-gemessen werden. `make test` behält die vollständige lokale Suite samt Schwelle;
+Bei Dateien ohne Messwert multipliziert das Skript die aktuelle Dateigröße mit
+der Summe der gemessenen Sekunden, geteilt durch die aktuelle Gesamtgröße der
+Dateien mit Messwert in Byte. Haben die Dateien mit Messwert im aktuellen
+Verzeichnisbaum zusammen null Byte, verteilt das Skript nach Quellgröße.
+
+Um `scripts/backend_test_timings.json` zu aktualisieren, wähle einen erfolgreichen
+CI-Lauf auf `main` mit den Artefakten aller vier Backend-Shards. Setze `RUN_ID`
+auf die ID des Laufs und führe diese Befehle im Stammverzeichnis des Repositorys
+aus. Gib die Lauf-ID und den Commit-SHA im PR an.
+
+```bash
+reports=$(mktemp -d)
+gh run download "$RUN_ID" -R vstorm-co/agenticos --pattern 'backend-shard-*' --dir "$reports"
+(cd backend && uv run python ../scripts/ci_backend_shards.py refresh-timings --reports-dir "$reports")
+```
+
+Die Sekunden aus JUnit dienen als Gewichte für die Verteilung. Miss die
+tatsächliche Dauer der Shard-Jobs und ihrer Testschritte in CI. CI speichert
+auch die 30 langsamsten Testphasen pro Shard. `make test` behält die vollständige
+lokale Suite samt Schwelle bei.
 `make coverage-all REUSE_COVERAGE=1` nutzt kombinierte Daten ohne erneute Tests.
 
 Frontend-Lint, Produktionsbuild und vier Test-Shards laufen unabhängig. Die Shards

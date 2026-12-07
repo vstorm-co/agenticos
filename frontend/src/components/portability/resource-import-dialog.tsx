@@ -309,7 +309,6 @@ function ImportResourceContent({
                 }}
                 name={`${rootKind}.yaml`}
                 aria-label={t("pasteConfiguration")}
-                placeholder={t("pasteConfiguration")}
                 className="border-input bg-field min-h-48 rounded-xl border"
                 maxLength={4 * 1024 * 1024}
               />

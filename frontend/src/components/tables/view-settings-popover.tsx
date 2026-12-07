@@ -80,7 +80,7 @@ export function ViewSettingsPopover({
         <Button
           variant="outline"
           size="sm"
-          className="touch:min-h-11 touch:min-w-11 gap-2 max-sm:size-11 max-sm:px-0"
+          className="touch-hit gap-2 max-sm:size-9 max-sm:px-0"
           data-tour="table-view-settings"
         >
           <Settings2 className="size-4" />

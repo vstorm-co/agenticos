@@ -16,6 +16,7 @@ export function skillSession(overrides: Partial<SkillImprovement> = {}): SkillIm
       ...round,
       check_id: "c1",
       check_verdict: "passed",
+      variant_search: null,
     })),
     check: skillCheck(),
     outcomes: ["improve_further", "apply", "discard"],

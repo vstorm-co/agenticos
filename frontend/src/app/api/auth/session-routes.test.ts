@@ -642,6 +642,34 @@ describe("signing in without a password", () => {
     expect(cookie(response, "agenticos_refresh_token")).toMatchObject({ value: "rt" });
   });
 
+  it("names the session this browser already holds, and says when the password was cleared", async () => {
+    vi.mocked(backendFetch)
+      .mockResolvedValueOnce({ access_token: "at", refresh_token: "rt", password_cleared: true })
+      .mockResolvedValueOnce({ id: "u-1" });
+
+    const response = await magicLinkVerify(
+      request({ agenticos_refresh_token: "earlier" }, { token: "one-time" }),
+    );
+
+    expect(vi.mocked(backendFetch).mock.calls[0]![1]).toMatchObject({
+      body: JSON.stringify({ token: "one-time", current_refresh_token: "earlier" }),
+    });
+    await expect(response.json()).resolves.toMatchObject({ password_cleared: true });
+  });
+
+  it("names no session when the browser holds none", async () => {
+    vi.mocked(backendFetch)
+      .mockResolvedValueOnce({ access_token: "at", refresh_token: "rt" })
+      .mockResolvedValueOnce({ id: "u-1" });
+
+    const response = await magicLinkVerify(request({}, { token: "one-time" }));
+
+    expect(vi.mocked(backendFetch).mock.calls[0]![1]).toMatchObject({
+      body: JSON.stringify({ token: "one-time" }),
+    });
+    await expect(response.json()).resolves.toMatchObject({ password_cleared: false });
+  });
+
   it("passes on the path the link was minted for", async () => {
     // The path travels in the token because a magic link is followed from an
     // email, where the tab-local store the OAuth round trip uses is empty. This
@@ -1301,5 +1329,52 @@ describe("authenticator settings transport", () => {
     await expect(response.json()).resolves.toMatchObject({
       code: "INTERNAL_SERVER_ERROR",
     });
+  });
+});
+
+describe("an account whose address must be confirmed first", () => {
+  const refusal = () =>
+    new BackendApiError(403, "Forbidden", {
+      error: {
+        code: "EMAIL_CONFIRMATION_REQUIRED",
+        message: "Confirm your email address to continue.",
+      },
+    });
+
+  it("names the refusal when the refresh is refused for it", async () => {
+    vi.mocked(backendFetch).mockRejectedValue(refusal());
+
+    const response = await refresh(request({ agenticos_refresh_token: "rt" }));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({ code: "EMAIL_CONFIRMATION_REQUIRED" });
+  });
+
+  it("names the refusal when reading the session with the access cookie", async () => {
+    vi.mocked(backendFetch).mockRejectedValue(refusal());
+
+    const response = await me(request({ agenticos_access_token: "at" }));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({ code: "EMAIL_CONFIRMATION_REQUIRED" });
+  });
+
+  it("names the refusal when the session read has to refresh first", async () => {
+    vi.mocked(backendFetch).mockRejectedValue(refusal());
+
+    const response = await me(request({ agenticos_refresh_token: "rt" }));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({ code: "EMAIL_CONFIRMATION_REQUIRED" });
+  });
+
+  it("keeps a forbidden answer that is about something else generic", async () => {
+    vi.mocked(backendFetch).mockRejectedValue(
+      new BackendApiError(403, "Forbidden", { error: { code: "FORBIDDEN", message: "No" } }),
+    );
+
+    const response = await refresh(request({ agenticos_refresh_token: "rt" }));
+
+    await expect(response.json()).resolves.toEqual({ code: "INTERNAL_SERVER_ERROR" });
   });
 });

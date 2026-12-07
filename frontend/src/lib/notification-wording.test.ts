@@ -104,6 +104,22 @@ describe("wordedSummary", () => {
     expect(say({ wording: "routine_blocked", routine_detail: "brand_new" })).toBeNull();
   });
 
+  it("words a partial routine run with the reason it was partial", () => {
+    expect(
+      say({
+        wording: "routine_blocked",
+        routine_name: "Digest",
+        routine_detail: "run_partial",
+        partial_reason: "goal_unmet",
+      }),
+    ).toBe(
+      "Digest needs attention: The run finished with a partial answer: it did not meet its goal.",
+    );
+    expect(say({ wording: "routine_blocked", routine_detail: "run_partial" })).toBe(
+      "Your routine needs attention: The run finished with a partial answer: see Activity for why.",
+    );
+  });
+
   it("words requests, suggestions, briefings and sharing", () => {
     expect(
       say({
@@ -130,6 +146,12 @@ describe("wordedSummary", () => {
     expect(
       say({ wording: "conversation_shared", shared_by: "Ann", conversation_title: "Q3" }),
     ).toBe("Ann shared “Q3” with you.");
+    expect(say({ wording: "mentioned", mentioned_by: "Ann" })).toBe(
+      "Ann mentioned you in a conversation.",
+    );
+    expect(say({ wording: "mentioned", mentioned_by: "Ann", conversation_title: "Q3" })).toBe(
+      "Ann mentioned you in “Q3”.",
+    );
   });
 
   it("words ingestion and syncs", () => {
@@ -272,6 +294,12 @@ describe("wordedSummary", () => {
     expect(say({ wording: "security_event", action: "admin.unknown" })).toBe(
       "A privileged action was recorded: admin.unknown",
     );
+    expect(say({ wording: "security_event", action: "admin.user.email_confirmation" })).toBe(
+      "An administrator changed whether a user's email address is confirmed.",
+    );
+    expect(
+      say({ wording: "security_event", action: "admin.user.email_confirmation" }, polish),
+    ).toBe("Administrator zmienił, czy adres e-mail użytkownika jest potwierdzony.");
     expect(
       say({ wording: "background_task_paused", kind: "ingest", reason: "it kept failing" }),
     ).toBe(
@@ -289,6 +317,13 @@ describe("wordedSummary", () => {
     expect(say({ wording: "configuration_changed" })).toBe(
       "The deployment's settings were updated.",
     );
+    expect(
+      say({
+        wording: "configuration_changed",
+        actor_name: "Ada Admin",
+        fields: "maintenance mode",
+      }),
+    ).toBe("Ada Admin changed the deployment's settings: maintenance mode.");
     expect(say({ wording: "usage_report", org_name: "Acme" })).toBe("Usage report for Acme");
     expect(say({ wording: "agent_usage_report", agent_name: "Clerk" })).toBe(
       "Usage report for Clerk",
@@ -322,6 +357,7 @@ describe("every locale", () => {
     { wording: "briefing", count: "1" },
     { wording: "sync_failed", collection_name: "", error: "x" },
     { wording: "conversation_shared", shared_by: "Ann", conversation_title: "Q3" },
+    { wording: "mentioned", mentioned_by: "Ann", conversation_title: "Q3" },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },
     { wording: "background_task_paused", kind: "k", organization_name: "Acme", reason: "r" },
     {

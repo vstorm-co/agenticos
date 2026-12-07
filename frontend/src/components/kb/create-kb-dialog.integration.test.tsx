@@ -73,6 +73,14 @@ const EMBEDDING_MODELS = {
       any_model: false,
       models: [{ model: "text-embedding-3-small", dim: 1536 }],
     },
+    {
+      provider: "bedrock",
+      name: "Amazon Bedrock",
+      keyless: false,
+      any_model: false,
+      secret_kind: "aws_credentials",
+      models: [{ model: "amazon.titan-embed-text-v2:0", dim: 1024 }],
+    },
     // An Ollama on the deployment's own network: offered only where the
     // deployment named its address, and paid by nobody.
     {
@@ -106,6 +114,18 @@ async function embeddingsShown() {
   await screen.findByLabelText("Model");
 }
 
+/**
+ * The deployment-wide switch, a deployment admin's rare choice, folded under
+ * More options; unfolded here the first time it is asked for.
+ */
+async function deploymentWide() {
+  const name = "Every organization (deployment-wide)";
+  const shown = screen.queryByRole("switch", { name });
+  if (shown) return shown;
+  await userEvent.click(screen.getByRole("button", { name: "More options" }));
+  return screen.getByRole("switch", { name });
+}
+
 /** Unfold what the parser cards leave folded: chunking, OCR and the images model. */
 async function openParsing() {
   await userEvent.click(screen.getByRole("button", { name: "Chunking, OCR and images" }));
@@ -124,6 +144,7 @@ const LOCAL_SERVICES: ServiceConnectionRecord[] = [
     is_active: true,
     secret_id: null,
     requires_key: false,
+    price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
   },
@@ -137,6 +158,7 @@ const LOCAL_SERVICES: ServiceConnectionRecord[] = [
     is_active: true,
     secret_id: null,
     requires_key: false,
+    price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
   },
@@ -150,6 +172,7 @@ const LOCAL_SERVICES: ServiceConnectionRecord[] = [
     is_active: true,
     secret_id: "s-9",
     requires_key: true,
+    price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
   },
@@ -164,6 +187,7 @@ const LOCAL_SERVICES: ServiceConnectionRecord[] = [
     is_active: true,
     secret_id: null,
     requires_key: false,
+    price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
   },
@@ -277,14 +301,13 @@ describe("deployment-wide resource boundaries", () => {
     await embeddingsShown();
     await userEvent.click(screen.getByLabelText("Key"));
     await userEvent.click(await screen.findByRole("option", { name: /OpenRouter prod/ }));
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: "Every organization (deployment-wide)" }),
-    );
+    await userEvent.click(await deploymentWide());
     expect(screen.queryByLabelText("Key")).toBeNull();
     expect(screen.queryByRole("radio", { name: /LlamaParse/ })).toBeNull();
     await userEvent.click(screen.getByLabelText("Embedding provider"));
     expect(screen.queryByRole("option", { name: "OpenRouter" })).toBeNull();
     expect(screen.queryByRole("option", { name: "OpenAI" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Amazon Bedrock" })).toBeNull();
     await userEvent.click(screen.getByRole("option", { name: "Ollama" }));
     await userEvent.click(screen.getByLabelText("Server"));
     expect(screen.queryByRole("option", { name: /GPU box/ })).toBeNull();
@@ -334,6 +357,7 @@ describe("deployment-wide resource boundaries", () => {
           is_active: true,
           secret_id: null,
           requires_key: false,
+          price_per_million_tokens: null,
           created_at: "2026-09-01T00:00:00Z",
           updated_at: null,
         })),
@@ -355,9 +379,7 @@ describe("deployment-wide resource boundaries", () => {
         await userEvent.click(screen.getByLabelText("Docling connection"));
         await userEvent.click(await screen.findByRole("option", { name: "Org Docling" }));
       }
-      await userEvent.click(
-        screen.getByRole("checkbox", { name: "Every organization (deployment-wide)" }),
-      );
+      await userEvent.click(await deploymentWide());
       if (parser === "docling") {
         expect(screen.getByLabelText("Docling connection")).toHaveTextContent("Choose a server");
         await userEvent.click(screen.getByLabelText("Docling connection"));
@@ -401,13 +423,9 @@ describe("deployment-wide resource boundaries", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Ollama" }));
     await userEvent.click(screen.getByLabelText("Server"));
     await userEvent.click(await screen.findByRole("option", { name: /GPU box/ }));
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: "Every organization (deployment-wide)" }),
-    );
+    await userEvent.click(await deploymentWide());
     expect(screen.getByLabelText("Server")).toHaveTextContent("Choose a server");
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: "Every organization (deployment-wide)" }),
-    );
+    await userEvent.click(await deploymentWide());
     expect(screen.getByLabelText("Server")).toHaveTextContent("Choose a server");
     await userEvent.click(screen.getByLabelText("Server"));
     expect(await screen.findByRole("option", { name: /GPU box/ })).toBeVisible();
@@ -535,6 +553,43 @@ describe("choosing the provider", () => {
     expect(screen.queryByRole("option", { name: /OpenRouter prod/ })).toBeNull();
   });
 
+  it("uses the organization's AWS credential for a Bedrock collection", async () => {
+    state.secrets = {
+      items: [
+        ...SECRETS.items,
+        {
+          id: "aws",
+          name: "AWS Frankfurt",
+          hint: "1234",
+          purpose: "bedrock",
+          kind: "aws_credentials",
+        },
+        { id: "wrong", name: "Wrong kind", hint: "5678", purpose: "bedrock", kind: "api_key" },
+      ],
+      total: 4,
+    };
+    show();
+    await embeddingsShown();
+    await userEvent.click(screen.getByLabelText("Embedding provider"));
+    await userEvent.click(screen.getByRole("option", { name: "Amazon Bedrock" }));
+    await userEvent.click(screen.getByLabelText("Key"));
+    expect(screen.queryByRole("option", { name: /Wrong kind/ })).toBeNull();
+    await userEvent.click(await screen.findByRole("option", { name: /AWS Frankfurt/ }));
+    await userEvent.type(screen.getByLabelText("Name"), "Handbook");
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "created" });
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/kb",
+        expect.objectContaining({
+          embedding_provider: "bedrock",
+          embedding_model: "amazon.titan-embed-text-v2:0",
+          embedding_secret_id: "aws",
+        }),
+      ),
+    );
+  });
+
   it("asks for a server rather than a key on a keyless provider", async () => {
     // The server refuses a key named for an Ollama, so the key select would offer
     // only a mistake. What such a provider needs is an address, and the picker
@@ -546,7 +601,6 @@ describe("choosing the provider", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Ollama" }));
 
     expect(screen.queryByLabelText("Key")).toBeNull();
-    expect(screen.getByText(/Ollama takes no key/)).toBeVisible();
     const server = screen.getByLabelText("Server");
     expect(server).toHaveTextContent("Choose a server");
     await userEvent.click(server);
@@ -817,10 +871,11 @@ describe("a custom OpenRouter endpoint", () => {
     show();
     await embeddingsShown();
     await userEvent.type(screen.getByLabelText("Endpoint"), EU);
+    // The endpoint's answer replaces the catalog, so its one model is preselected.
+    await waitFor(() =>
+      expect(screen.getByLabelText("Model")).toHaveTextContent("mistralai/mistral-embed-2312"),
+    );
 
-    expect(
-      await screen.findByText("Only the models this endpoint serves are listed."),
-    ).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText("Model"));
     expect(
       await screen.findByRole("option", { name: /mistralai\/mistral-embed-2312/ }),

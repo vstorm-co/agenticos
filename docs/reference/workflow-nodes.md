@@ -993,9 +993,12 @@ step's `title` and the `details` bound to it, in the **Approvals** tab of
 Activity or over `GET /api/v1/workflow-approvals`. `approvers` and
 `approver_groups` name who may decide: those people and the group members
 holding `approvals:decide` ([approval groups](../governance.md#approval-groups)).
-They are notified in the app. With both left empty, anyone holding
-`approvals:decide` may decide, and they are all notified. The request also leads the
-Inbox of whoever may decide it. Past `timeout_hours` the request expires and the step
+They are notified in the app. With both lists empty, the active member who
+started the run receives the request. Unattended runs use the workflow's owner
+if they are an active member. If neither is available, organization members with
+`approvals:decide` receive it. A member can decide a personal assignment from
+their signed-in session. The request leads the Inbox of whoever may decide it.
+Past `timeout_hours` the request expires and the step
 leaves by `rejected` with `decision: "expired"`. Cancelling the run cancels what
 it asked, and so does cancelling a workflow that called the run. Each run of the step asks once, so a retry or a loop iteration never
 asks twice for the same thing.
@@ -1364,7 +1367,9 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Saved function bindings still work. You can edit their fixed settings or remove them in the editor. Pass the action's input fields and bindable data fields, such as a filename or URL, as keyword arguments. The function returns the same output object as its canvas step.
+Choose **Bind function** to select an action and give it a Python name. After adding the binding, use the same pickers as on the canvas to set fixed options, such as a table or the people and groups who can approve an MCP call. You can edit or remove bindings in the editor.
+
+Call a bound function with keyword arguments for the action's inputs and bindable data fields, such as a filename or URL. The function returns the same output object as its canvas step.
 
 If you saved **Compare texts** as `compare`, `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
 

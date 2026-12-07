@@ -208,3 +208,34 @@ it("marks failed work even when the duration was not recorded", () => {
   );
   expect(screen.getByRole("button", { name: "Failed · 2 steps" })).toBeInTheDocument();
 });
+
+describe("WorkFold on a phone", () => {
+  beforeEach(() => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: true,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens the steps in a sheet titled with the summary, on a timeline", async () => {
+    render(
+      <WorkFold steps={2} durationMs={12_000}>
+        <p>Searched the web</p>
+      </WorkFold>,
+    );
+    const line = screen.getByRole("button", { name: /Worked for 12s/ });
+    expect(line).toHaveAttribute("aria-haspopup", "dialog");
+    await userEvent.click(line);
+
+    const sheet = screen.getByRole("dialog", { name: /Worked for 12s/ });
+    expect(sheet.querySelector("[data-work-timeline]")).toHaveTextContent("Searched the web");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

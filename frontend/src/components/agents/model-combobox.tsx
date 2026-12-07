@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Command } from "cmdk";
-import { Check, ChevronsUpDown, Pencil, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, Pencil, RefreshCw } from "lucide-react";
 
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { COMMAND_ITEM_FOCUS, FORM_CONTROL, MENU_ROW } from "@/components/ui/control-styles";
@@ -121,7 +121,7 @@ export function ModelCombobox({
           disabled={disabled}
           className={cn(
             FORM_CONTROL,
-            "touch:min-h-11 flex h-10 w-full items-center gap-2 px-3 text-left text-sm",
+            "touch:min-h-10 flex h-10 w-full items-center gap-2 px-3 text-left text-sm",
           )}
         >
           {value !== "" && <ModelIcon model={value} provider={provider} />}
@@ -137,7 +137,7 @@ export function ModelCombobox({
               {contextLabel(chosen.context_length)}
             </span>
           )}
-          <ChevronsUpDown className="text-foreground/75 h-4 w-4 shrink-0 stroke-2" />
+          <ChevronDown className="text-foreground/60 size-4 shrink-0 stroke-2" aria-hidden />
         </button>
       </PopoverTrigger>
 

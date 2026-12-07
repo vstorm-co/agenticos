@@ -18,7 +18,7 @@ import pytest
 from botocore.client import BaseClient
 from botocore.exceptions import ClientError, EndpointConnectionError
 from botocore.stub import Stubber
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import AwsCredentialsSecret
@@ -196,8 +196,7 @@ class TestFetchMetadata:
             ("authorizationStatus", "NOT_AUTHORIZED"),
             ("entitlementAvailability", "NOT_AVAILABLE"),
             ("regionAvailability", "NOT_AVAILABLE"),
-            ("agreementAvailability", {"status": "NOT_AVAILABLE"}),
-            ("agreementAvailability", {"status": "PENDING"}),
+            ("agreementAvailability", {"status": "ERROR"}),
         ],
     )
     def test_explicit_unavailability_is_not_an_invocation_probe(
@@ -216,30 +215,55 @@ class TestFetchMetadata:
             assert bedrock_models._fetch(_SECRET, threading.Event()) == []
         stub.assert_no_pending_responses()
 
-    def test_error_metadata_is_an_explicit_unknown_not_an_empty_catalog(
-        self, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize("agreement", ["NOT_AVAILABLE", "PENDING"])
+    def test_a_model_the_account_has_never_run_is_offered(
+        self, monkeypatch: pytest.MonkeyPatch, agreement: str
+    ) -> None:
+        # Bedrock creates a third-party model's agreement on its first invocation,
+        # so an account that has run only Amazon's models reads NOT_AVAILABLE for
+        # every other one. Requiring AVAILABLE listed a handful of models.
+        client, stub = _stubbed()
+        ids = ["amazon.nova-pro-v1:0", "mistral.mistral-large-2402-v1:0"]
+        _catalog(stub, ids)
+        stub.add_response(
+            "get_foundation_model_availability", _availability(ids[0]), {"modelId": ids[0]}
+        )
+        stub.add_response(
+            "get_foundation_model_availability",
+            {**_availability(ids[1]), "agreementAvailability": {"status": agreement}},
+            {"modelId": ids[1]},
+        )
+        monkeypatch.setattr(bedrock_models, "_client", lambda secret: client)
+        with stub:
+            offered = bedrock_models._fetch(_SECRET, threading.Event())
+        assert [model.id for model in offered] == ids
+        stub.assert_no_pending_responses()
+
+    def test_a_failed_subscription_leaves_out_its_model_and_lists_the_rest(
+        self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
     ) -> None:
         client, stub = _stubbed()
-        mid = "amazon.nova-pro-v1:0"
-        _catalog(stub, [mid])
+        ids = ["amazon.nova-pro-v1:0", "mistral.mistral-large-2402-v1:0"]
+        _catalog(stub, ids)
+        stub.add_response(
+            "get_foundation_model_availability", _availability(ids[0]), {"modelId": ids[0]}
+        )
         stub.add_response(
             "get_foundation_model_availability",
             {
-                **_availability(mid),
+                **_availability(ids[1]),
                 "agreementAvailability": {
                     "status": "ERROR",
                     "errorMessage": "private vendor detail",
                 },
             },
-            {"modelId": mid},
+            {"modelId": ids[1]},
         )
         monkeypatch.setattr(bedrock_models, "_client", lambda secret: client)
-        with (
-            stub,
-            pytest.raises(BadRequestError, match="could not confirm model availability") as error,
-        ):
-            bedrock_models._fetch(_SECRET, threading.Event())
-        assert "private vendor detail" not in str(error.value)
+        with stub:
+            offered = bedrock_models._fetch(_SECRET, threading.Event())
+        assert [model.id for model in offered] == [ids[0]]
+        assert "private vendor detail" not in caplog.text
 
     @pytest.mark.security
     def test_client_uses_explicit_credentials_and_bounded_no_retry_control_plane(self) -> None:
@@ -970,3 +994,50 @@ def test_foundation_lifecycle_timestamps_do_not_reject_an_available_catalog(
         offered = bedrock_models._fetch(_SECRET, threading.Event())
     assert [model.id for model in offered] == [mid]
     stub.assert_no_pending_responses()
+
+
+_EU_DESTINATIONS = (
+    "eu-central-1",
+    "eu-north-1",
+    "eu-south-1",
+    "eu-south-2",
+    "eu-west-1",
+    "eu-west-3",
+)
+
+
+def test_eu_profiles_with_six_destination_regions_are_listed() -> None:
+    mid = "anthropic.claude-opus-4-6-v1"
+    profile = {
+        **_profile(f"eu.{mid}"),
+        "models": [
+            {"modelArn": f"arn:aws:bedrock:{region}::foundation-model/{mid}"}
+            for region in _EU_DESTINATIONS
+        ],
+    }
+    [offered] = candidates([profile], [{**_foundation(mid), "outputModalities": ["TEXT"]}])
+    assert offered.id == f"eu.{mid}"
+    assert offered.output_modalities == ("text",)
+
+
+def test_global_profiles_naming_a_region_less_destination_are_listed() -> None:
+    mid = "anthropic.claude-opus-5-5"
+    profile = {
+        **_profile(f"global.{mid}"),
+        "models": [
+            {"modelArn": f"arn:aws:bedrock:::foundation-model/{mid}"},
+            {"modelArn": f"arn:aws:bedrock:eu-central-1::foundation-model/{mid}"},
+        ],
+    }
+    [offered] = candidates([profile], [{**_foundation(mid), "outputModalities": ["TEXT"]}])
+    assert offered.id == f"global.{mid}"
+    assert offered.output_modalities == ("text",)
+
+
+def test_destination_arns_of_another_service_are_still_refused() -> None:
+    profile = {
+        **_profile("eu.vendor.model"),
+        "models": [{"modelArn": "arn:aws:s3:::foundation-model/vendor.model"}],
+    }
+    with pytest.raises(ValidationError):
+        candidates([profile], [])

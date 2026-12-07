@@ -46,6 +46,8 @@ from app.schemas.api_key import (
     ApiKeyStatus,
 )
 from app.schemas.change_event import ChangeSurface
+from app.services.email_confirmation import require_confirmed_address
+from app.services.security_notice import queue_security_notice
 
 KEY_PREFIX = "aos_"
 """What every organization key starts with - so a secret scanner, a log scrubber
@@ -203,6 +205,7 @@ class ApiKeyService:
             target_id=str(row.id),
             details={"name": row.name, "prefix": row.prefix, "scopes": row.scopes},
         )
+        await queue_security_notice(self.db, user_id=ctx.subject_id, event="api_key_issued")
         issuer = await user_repo.get_by_id(self.db, ctx.subject_id)
         email = issuer.email if issuer is not None else ""
         return ApiKeyCreated(**_read(row, email, now).model_dump(), key=key)
@@ -461,6 +464,8 @@ class ApiKeyService:
         organization = await organization_repo.get_by_id(self.db, key.organization_id)
         if membership is None or issuer is None or not issuer.is_active or organization is None:
             raise AuthenticationError(message=_REFUSED, details={"prefix": key.prefix})
+        if not key.internal:
+            await require_confirmed_address(self.db, issuer)
         deployment_admin_granted = bool(
             key.oauth_grant_id is not None
             and not key.internal

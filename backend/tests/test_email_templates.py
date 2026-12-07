@@ -15,13 +15,17 @@ itself: that the directory is found from wherever the package is installed, and
 that every template the email service can ask for is actually on disk.
 """
 
+import re
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from app.services.email import templates
 from app.services.email.exceptions import EmailTemplateError
-from app.services.email.service import EmailKey
+from app.services.email.providers.base import EmailMessage, SendResult
+from app.services.email.service import EmailKey, EmailService
 from app.services.email.templates import render_email
 
 
@@ -282,3 +286,353 @@ def test_usage_report_mail_retains_its_snapshot_and_old_queued_reports_remain_us
     assert "$12.50" in old and "[[reported_total]]" not in old
     _, html, text = render_email("usage_report", {"total": "12.50", "reported_total": "PLN 50.00"})
     assert "PLN 50.00" in html and "PLN 50.00" in text and "$12.50" not in text
+
+
+def _placeholders(raw: str) -> set[str]:
+    """Every value and section a template part names."""
+    return set(re.findall(r"\[\[[#^/]?(\w+)\]\]", raw))
+
+
+def _compiled(key: EmailKey) -> tuple[str, str]:
+    compiled = templates._compiled_dir()
+    return (
+        (compiled / f"{key.value}.html").read_text(encoding="utf-8"),
+        (compiled / f"{key.value}.txt").read_text(encoding="utf-8"),
+    )
+
+
+class TestTheSharedLayout:
+    """Every template is one layout: the parts a reader relies on are in all of them."""
+
+    @pytest.mark.parametrize("key", list(EmailKey), ids=lambda key: key.value)
+    def test_the_text_part_carries_every_value_the_html_shows(self, key: EmailKey) -> None:
+        """A client that shows only the plain part must not lose a link or a fact.
+
+        `logo_url` is the one exception: it is the header's picture, and the text
+        part names the deployment in words instead.
+        """
+        html, text = _compiled(key)
+
+        assert _placeholders(html) - {"logo_url"} == _placeholders(text)
+
+    @pytest.mark.parametrize("key", list(EmailKey), ids=lambda key: key.value)
+    def test_every_button_link_is_also_printed_for_copying(self, key: EmailKey) -> None:
+        """A button some clients do not draw still leaves its address readable."""
+        html, _ = _compiled(key)
+
+        for name in set(re.findall(r'href="\[\[(\w+)\]\]"', html)):
+            assert html.count(f">[[{name}]]</a>") == 1
+
+    @pytest.mark.parametrize(
+        "key", [key for key in EmailKey if key is not EmailKey.WORKFLOW_MESSAGE], ids=str
+    )
+    def test_the_inbox_preview_is_written_not_scraped(self, key: EmailKey) -> None:
+        """Without a preheader the inbox previews the wordmark and the heading again.
+
+        The workflow's message is exempt: its body is the workflow's own, and a
+        preheader would put words in front of it that its author did not write.
+        """
+        html, _ = _compiled(key)
+
+        assert "mso-hide:all" in html
+
+    @pytest.mark.parametrize(
+        "key", [key for key in EmailKey if key is not EmailKey.WORKFLOW_MESSAGE], ids=str
+    )
+    def test_the_header_draws_the_deployments_mark_as_a_sized_png(self, key: EmailKey) -> None:
+        """A sized image, so a client that blocks it keeps the layout; its alt is empty
+        because the name is printed beside it, as on the console's own mark."""
+        html, _ = _compiled(key)
+
+        assert '<img src="[[logo_url]]" width="32" height="32" alt=""' in html
+        assert ">[[app_name]]</td>" in html
+
+    @pytest.mark.parametrize(
+        "key", [key for key in EmailKey if key is not EmailKey.WORKFLOW_MESSAGE], ids=str
+    )
+    def test_the_footer_links_the_project_in_both_parts(self, key: EmailKey) -> None:
+        html, text = _compiled(key)
+
+        assert 'href="https://github.com/vstorm-co/agenticos"' in html
+        assert "AgenticOS is open source: https://github.com/vstorm-co/agenticos" in text
+
+    def test_a_workflows_message_carries_no_project_line(self) -> None:
+        """It is its author's mail to their own recipient, often a customer."""
+        html, text = _compiled(EmailKey.WORKFLOW_MESSAGE)
+
+        assert "github.com" not in html
+        assert "github.com" not in text
+
+
+class TestTheMark:
+    def test_it_is_the_deployments_own_touch_icon_at_its_public_origin(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The console draws it - the AgenticOS mark, or a renamed deployment's
+        initial on its tile - and serves it without a session, as a PNG."""
+        monkeypatch.setattr(templates.settings, "FRONTEND_URL", "https://agents.example.com/")
+
+        _, html, text = render_email(EmailKey.WELCOME.value, {"app_name": "Northwind"})
+
+        assert '<img src="https://agents.example.com/apple-icon"' in html
+        assert "apple-icon" not in text
+
+    def test_a_caller_supplied_image_is_kept(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _fake_template(
+            tmp_path,
+            monkeypatch,
+            key="greeting",
+            html='<img src="[[logo_url]]">',
+            text="Subject: hi",
+        )
+
+        _, html, _ = render_email("greeting", {"logo_url": "https://cdn.example/a&b.png"})
+
+        assert html == '<img src="https://cdn.example/a&amp;b.png">'
+
+
+class TestSections:
+    """`[[#name]]` repeats or shows a part, `[[^name]]` stands in when it is absent."""
+
+    def _render(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, html: str, context: dict
+    ) -> str:
+        _fake_template(tmp_path, monkeypatch, key="greeting", html=html, text="Subject: hi")
+        return render_email("greeting", context)[1]
+
+    def test_a_list_repeats_its_section_with_each_items_values(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        html = self._render(
+            tmp_path,
+            monkeypatch,
+            "[[#calls]]<b>[[action]]</b>[[#fields]] [[label]]=[[value]][[/fields]];[[/calls]]",
+            {
+                "calls": [
+                    {"action": "A", "fields": [{"label": "to", "value": "x"}]},
+                    {"action": "B"},
+                ]
+            },
+        )
+
+        assert html == "<b>A</b> to=x;<b>B</b>;"
+
+    @pytest.mark.parametrize(
+        ("value", "shown"), [("Anna", "by Anna"), ("", ""), (None, ""), ([], "")]
+    )
+    def test_any_other_value_shows_its_section_once_when_set(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: object, shown: str
+    ) -> None:
+        html = self._render(tmp_path, monkeypatch, "[[#who]]by [[who]][[/who]]", {"who": value})
+
+        assert html == shown
+
+    @pytest.mark.parametrize(
+        ("context", "shown"), [({}, "none"), ({"calls": []}, "none"), ({"calls": [{}]}, "")]
+    )
+    def test_an_inverted_section_shows_only_for_nothing(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, context: dict, shown: str
+    ) -> None:
+        """What a notice stored before a value existed falls back to."""
+        html = self._render(tmp_path, monkeypatch, "[[^calls]]none[[/calls]]", context)
+
+        assert html == shown
+
+    def test_a_section_item_that_is_not_a_set_of_values_is_refused(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        with pytest.raises(EmailTemplateError) as caught:
+            self._render(tmp_path, monkeypatch, "[[#calls]]x[[/calls]]", {"calls": ["send_email"]})
+
+        assert caught.value.details == {"section": "calls"}
+
+    @pytest.mark.security
+    def test_a_value_is_never_read_again_as_a_placeholder(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A tool argument spelling a placeholder prints its characters, not the link."""
+        html = self._render(
+            tmp_path,
+            monkeypatch,
+            "[[#fields]][[value]][[/fields]] [[note]] [[approvals_url]]",
+            {
+                "fields": [{"value": "[[approvals_url]]"}],
+                "note": "[[#fields]][[/fields]]",
+                "approvals_url": "https://x",
+            },
+        )
+
+        assert html == "[[approvals_url]] [[#fields]][[/fields]] https://x"
+
+    @pytest.mark.security
+    def test_a_sections_values_are_escaped_in_the_html_part(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        html = self._render(
+            tmp_path,
+            monkeypatch,
+            "[[#fields]]<td>[[value]]</td>[[/fields]]",
+            {"fields": [{"value": "<script>alert(1)</script>"}]},
+        )
+
+        assert html == "<td>&lt;script&gt;alert(1)&lt;/script&gt;</td>"
+
+
+def _call(**overrides: object) -> dict[str, object]:
+    return {
+        "action": "Send email in Gmail",
+        "tool": "gmail_send-email",
+        "account": "finance@northwind.example",
+        "delegate": "",
+        "fields": [{"label": "To", "value": "marta@client.example"}],
+        "more": "2 more arguments in the console",
+        **overrides,
+    }
+
+
+class TestApprovalMailShowsTheCall:
+    """What the agent wants to do, in words, with the arguments a decision is made on."""
+
+    def _context(self, **overrides: object) -> dict[str, object]:
+        return {
+            "agent_name": "Invoice Triage",
+            "tools": "gmail_send-email (finance@northwind.example)",
+            "wants_to": "send email in Gmail",
+            "calls": [_call()],
+            "calls_more": "",
+            "asked_by": "",
+            "on_behalf_of": "Anna Kowalska",
+            "approvals_url": "https://agents.example/runs?tab=approvals",
+            "app_name": "AgenticOS",
+            **overrides,
+        }
+
+    def test_a_decider_reads_the_action_its_arguments_and_whose_run_it_is(self) -> None:
+        _, html, text = render_email(EmailKey.APPROVAL_REQUESTED.value, self._context())
+
+        for part in (html, text):
+            assert "send email in Gmail" in part
+            assert "Send email in Gmail" in part
+            assert "on behalf of" in part and "Anna Kowalska" in part
+            assert "marta@client.example" in part
+            assert "2 more arguments in the console" in part
+            assert "[[" not in part
+        assert (
+            "- Send email in Gmail (gmail_send-email)\n  Account: finance@northwind.example" in text
+        )
+        assert "  To: marta@client.example" in text
+        assert ">Review and approve</a>" in html
+
+    def test_the_calls_past_the_first_few_are_counted(self) -> None:
+        context = self._context(
+            calls=[_call(), _call(action="Create issue in GitHub", account="")],
+            calls_more="2 more calls in the console",
+            wants_to="make 4 tool calls",
+        )
+
+        _, html, text = render_email(EmailKey.APPROVAL_REQUESTED.value, context)
+
+        assert "Create issue in GitHub" in html and "Create issue in GitHub" in text
+        assert html.count(">Account</td>") == 1
+        assert "\n- 2 more calls in the console" in text
+        assert "make 4 tool calls" in text
+
+    def test_a_delegate_asking_is_named(self) -> None:
+        _, html, text = render_email(
+            EmailKey.APPROVAL_REQUESTED.value, self._context(calls=[_call(delegate="Researcher")])
+        )
+
+        assert "Researcher, a delegate" in html
+        assert "Asked by: Researcher, a delegate" in text
+
+    def test_an_onlooker_reads_the_action_and_nothing_it_would_be_given(self) -> None:
+        context = self._context(calls=[_call(fields=[], more="", delegate="")])
+        del context["on_behalf_of"], context["approvals_url"]
+
+        _, html, text = render_email(EmailKey.APPROVAL_PENDING.value, context)
+
+        for part in (html, text):
+            assert "Send email in Gmail" in part and "finance@northwind.example" in part
+            assert "[[" not in part
+        assert 'href="https://agents.example' not in html
+
+    @pytest.mark.parametrize("key", [EmailKey.APPROVAL_REQUESTED, EmailKey.APPROVAL_PENDING])
+    def test_the_pending_template_has_no_place_for_arguments(self, key: EmailKey) -> None:
+        """Defence in depth beside the send-time strip: the onlooker's template cannot
+        print an argument or a person even if one reached it."""
+        html, text = _compiled(key)
+        names = _placeholders(html) | _placeholders(text)
+
+        if key is EmailKey.APPROVAL_PENDING:
+            assert not names & {"fields", "label", "value", "more", "delegate", "on_behalf_of"}
+        else:
+            assert {"fields", "label", "value", "on_behalf_of"} <= names
+
+    @pytest.mark.parametrize("key", [EmailKey.APPROVAL_REQUESTED, EmailKey.APPROVAL_PENDING])
+    def test_a_notice_stored_before_the_calls_falls_back_to_its_tool_list(
+        self, key: EmailKey
+    ) -> None:
+        context = {
+            "agent_name": "Bot",
+            "tools": "send_email",
+            "asked_by": "",
+            "approvals_url": "u",
+            "app_name": "AgenticOS",
+        }
+
+        _, html, text = render_email(key.value, context)
+
+        for part in (html, text):
+            assert "parked a tool call" in part
+            assert "send_email" in part
+            assert "[[" not in part
+        assert "Waiting on: send_email" in text
+
+
+class TestTheInvitationSaysWhatComesNext:
+    """Who invited, to what, as which role, until when - and what clicking starts."""
+
+    @pytest.fixture
+    def sent(self) -> list[EmailMessage]:
+        return []
+
+    async def _invite(self, sent: list[EmailMessage], *, expires_at: datetime) -> EmailMessage:
+        provider = MagicMock()
+        provider.send = AsyncMock(
+            side_effect=lambda message: (
+                sent.append(message) or SendResult(provider_message_id="1", accepted=True)
+            )
+        )
+        await EmailService(provider, from_email="team@example.com").send_invitation(
+            to="new@acme.test",
+            inviter_name="Ada",
+            org_name="Acme",
+            role="member",
+            expires_at=expires_at,
+            accept_url="https://console.example/invitations/tok",
+            app_name="AgenticOS",
+        )
+        return sent[0]
+
+    @pytest.mark.anyio
+    async def test_both_parts_name_the_role_the_expiry_and_the_next_step(
+        self, sent: list[EmailMessage]
+    ) -> None:
+        message = await self._invite(sent, expires_at=datetime(2026, 12, 10, 14, 5, tzinfo=UTC))
+
+        for part in (message.html, message.text):
+            assert "Member" in part
+            assert "December 10, 2026, 14:05 UTC" in part
+            assert "create an account with this email address" in part
+            assert "[[" not in part
+
+    @pytest.mark.anyio
+    async def test_the_expiry_is_told_in_utc_whatever_zone_it_was_stored_in(
+        self, sent: list[EmailMessage]
+    ) -> None:
+        warsaw = timezone(timedelta(hours=1))
+        message = await self._invite(sent, expires_at=datetime(2026, 12, 11, 0, 30, tzinfo=warsaw))
+
+        assert "December 10, 2026, 23:30 UTC" in message.text

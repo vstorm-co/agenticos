@@ -106,10 +106,13 @@ export function SuggestionRows({
                         className="underline-offset-4 hover:underline"
                       >
                         {suggestion.title}
-                        <ExternalLink
-                          className="text-muted-foreground ml-1.5 inline size-3"
-                          aria-hidden
-                        />
+                        {/* The arrow says the link leaves the console; a table row does not. */}
+                        {tableUrl ? null : (
+                          <ExternalLink
+                            className="text-muted-foreground ml-1.5 inline size-3"
+                            aria-hidden
+                          />
+                        )}
                       </Link>
                     ) : (
                       suggestion.title
@@ -160,12 +163,7 @@ export function SuggestionRows({
                 {dense ? (
                   <>
                     {workingChatUrl && (
-                      <Button
-                        asChild
-                        size="sm"
-                        variant="secondary"
-                        className="h-9 pointer-coarse:h-11"
-                      >
+                      <Button asChild size="sm" variant="secondary" className="touch-hit h-9">
                         <Link href={workingChatUrl}>
                           <MessageSquare className="size-3.5" aria-hidden />
                           {tInbox("openWorkingChat")}
@@ -176,7 +174,7 @@ export function SuggestionRows({
                       type="button"
                       size="sm"
                       variant="secondary"
-                      className="h-9 pointer-coarse:h-11"
+                      className="touch-hit h-9"
                       onClick={() => take(suggestion)}
                     >
                       {suggestion.kind === "finding" && <Check className="size-3.5" aria-hidden />}
@@ -186,7 +184,7 @@ export function SuggestionRows({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="text-muted-foreground h-9 pointer-coarse:h-11"
+                      className="text-muted-foreground touch-hit h-9"
                       onClick={() => notNow(suggestion)}
                     >
                       <Clock className="size-3.5" aria-hidden />
@@ -195,7 +193,7 @@ export function SuggestionRows({
                   </>
                 ) : (
                   <>
-                    <Button asChild size="sm" variant="ghost" className="h-9 pointer-coarse:h-11">
+                    <Button asChild size="sm" variant="ghost" className="touch-hit h-9">
                       <Link
                         href={`/chat?new=inbox-${suggestion.id}&discuss=${suggestion.id}&answerer=agenticos`}
                       >
@@ -209,7 +207,7 @@ export function SuggestionRows({
                           type="button"
                           size="icon"
                           variant="ghost"
-                          className="text-muted-foreground size-9 pointer-coarse:size-11"
+                          className="text-muted-foreground touch-hit size-9"
                           aria-label={tInbox("moreActions", { title: suggestion.title })}
                         >
                           <MoreHorizontal className="size-4" aria-hidden />

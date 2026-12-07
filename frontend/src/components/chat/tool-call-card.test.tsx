@@ -183,6 +183,43 @@ describe("a tool call in the transcript", () => {
     expect(screen.getByText("Knowledge Base Search")).toBeInTheDocument();
     expect(screen.queryByText("Running")).toBeNull();
     expect(screen.queryByLabelText("Failed")).toBeNull();
+    // Not a call that worked: the row says the run ended under it.
+    expect(screen.getByText("interrupted")).toBeVisible();
+  });
+
+  it("says why a call failed on its own row", () => {
+    servers.list = [{ name: "github", url: "https://api.githubcopilot.com/mcp/" }];
+    card({
+      name: "github_search_code",
+      args: { query: "repo:northwind/checkout-web timeout" },
+      status: "error",
+      result: "MCP error -32001: 401 Bad credentials\nReconnect it in Settings.",
+    });
+    servers.list = [];
+    expect(screen.getByText("401 Bad credentials")).toBeVisible();
+    expect(screen.queryByText("repo:northwind/checkout-web timeout")).toBeNull();
+  });
+
+  it.each([
+    ["a structured result", { code: 401 }],
+    ["an error with no reason after its preamble", "MCP error -32001:  \nstack"],
+  ])("keeps the call's own detail when a failure carries %s", (_, result) => {
+    servers.list = [{ name: "github", url: "https://api.githubcopilot.com/mcp/" }];
+    card({
+      name: "github_search_code",
+      args: { query: "repo:northwind/checkout-web timeout" },
+      status: "error",
+      result,
+    });
+    servers.list = [];
+    expect(screen.getByText("repo:northwind/checkout-web timeout")).toBeVisible();
+  });
+
+  it("labels a failed call's output as the error it is", async () => {
+    card({ status: "error", result: "MCP error -32001: 401 Bad credentials" });
+    await open();
+    expect(screen.getByText("Error")).toBeVisible();
+    expect(screen.queryByText("Result")).toBeNull();
   });
 
   it("reads a workspace call as a sentence about the file", () => {
@@ -261,6 +298,58 @@ describe("diagnostic details", () => {
 
     expect(screen.getByText("Linear · Create issue")).toBeInTheDocument();
     servers.list = [];
+  });
+
+  it("opens on the MCP result and keeps its arguments in technical details", async () => {
+    servers.list = [{ name: "Linear", url: "https://mcp.linear.app/sse" }];
+    const user = userEvent.setup();
+    card({
+      name: "linear_get_issue",
+      args: { id: "handoff-42" },
+      result: "Support owns the ticket.\n<script>Example text</script>",
+    });
+
+    await user.click(screen.getByRole("button", { name: /Linear.*Get issue/i }));
+    expect(screen.getByRole("region", { name: "Result" })).toHaveTextContent(
+      /Support owns the ticket/,
+    );
+    expect(document.querySelector("script")).toBeNull();
+    expect(screen.getByText(/"handoff-42"/)).not.toBeVisible();
+    await user.click(screen.getByText("Technical details"));
+    expect(screen.getByText(/"handoff-42"/)).toBeVisible();
+    servers.list = [];
+  });
+
+  it("shows Python output once and keeps the source available", async () => {
+    const user = userEvent.setup();
+    card({
+      name: "run_python",
+      args: { code: "print(2 + 1)" },
+      result: "stdout:\n3 open items",
+    });
+    await user.click(screen.getByRole("button", { name: /Run Python/i }));
+    expect(screen.getByText("3 open items")).toBeVisible();
+    expect(screen.queryByText(/"code":/)).not.toBeInTheDocument();
+    expect(screen.getByText("python")).toBeVisible();
+  });
+
+  it("indents structured responses returned as JSON text by platform MCP", async () => {
+    card({ name: "agenticos_list_routines", result: '{"total":1,"items":[{"name":"Handoff"}]}' });
+
+    await userEvent.click(screen.getByRole("button", { name: /List routines/ }));
+    expect(screen.getByRole("region", { name: "Result" }).textContent).toContain(
+      '\n  "total": 1,\n  "items":',
+    );
+  });
+
+  it("keeps a truncated JSON result readable as text", async () => {
+    const partial = '{"items": [{"name": "Handoff"';
+    card({ name: "agenticos_list_routines", result: partial });
+
+    await userEvent.click(screen.getByRole("button", { name: /List routines/ }));
+    const result = screen.getByRole("region", { name: "Result" });
+    expect(result).toHaveTextContent(partial);
+    expect(result.querySelector("code")).toBeNull();
   });
 
   it("falls back to the humanised name when no server claims the prefix", () => {
@@ -377,7 +466,6 @@ it.each([
   "web_search",
   "read_file",
   "execute",
-  "run_python",
   "table_query",
   "ask_user_question",
 ])("shows %s as raw diagnostics without a second visualization", async (name) => {
@@ -391,7 +479,9 @@ it.each([
   expect(row()).toHaveAttribute("aria-expanded", "false");
   await open();
   expect(screen.getByText(/"query": "profile job-title role"/)).toBeVisible();
-  expect(screen.getByText(result)).toBeVisible();
+  // The output as written, indented like the arguments rather than on one line.
+  expect(screen.getByText(/"title": "Only in the transcript"/)).toBeVisible();
+  expect(screen.queryByText(result)).not.toBeInTheDocument();
   expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
   expect(screen.queryByText("Your memory")).not.toBeInTheDocument();
   await open();

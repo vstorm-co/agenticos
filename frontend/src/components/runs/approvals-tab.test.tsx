@@ -212,6 +212,9 @@ describe("deciding a parked call", () => {
 
     expect(await screen.findByText("No approvals pending")).toBeVisible();
     expect(screen.getByText("Requests that need your decision will appear here.")).toBeVisible();
+    // Once: no visible "Approvals" title and no "Nothing waiting" count above it.
+    expect(screen.queryByText(/Nothing waiting/)).toBeNull();
+    expect(screen.getByText("Approvals", { exact: true })).toHaveClass("sr-only");
   });
 
   it("disables both buttons while a decision is in flight, so a double-click sends one POST", async () => {
@@ -448,6 +451,17 @@ describe("the workflow steps beside the tool calls", () => {
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/workflow-approvals"));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(screen.queryByText("Agents are running without needing you.")).toBeNull();
+    expect(screen.queryByText(/Nothing waiting/)).toBeNull();
+  });
+
+  it("leaves a personal workflow queue failure to the card when there is no history", async () => {
+    backend({ failing: ["stepQueue"] });
+    const { container } = render(
+      <ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} includeToolApprovals={false} />,
+      { wrapper },
+    );
+
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it("offers a retry when the tool queue could not be read", async () => {
@@ -473,6 +487,14 @@ describe("the workflow steps beside the tool calls", () => {
     render(<ApprovalsTab period={PERIOD} onFocusRun={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("The decided record could not be read.")).toBeVisible();
+    backend({ stepDecided: [STEP], decided: [DECIDED] });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("region", { name: "Decided" })).getAllByRole("listitem"),
+      ).toHaveLength(2),
+    );
+    expect(screen.queryByText("The decided record could not be read.")).toBeNull();
   });
 
   it("interleaves decided steps and tool calls newest first", async () => {

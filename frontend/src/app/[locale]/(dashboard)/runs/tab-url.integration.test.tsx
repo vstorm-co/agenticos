@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RunsPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import type { WorkflowApprovalRead } from "@/lib/workflows/types";
 import type { Permission } from "@/types/permissions";
 
 /**
@@ -85,8 +86,47 @@ const RUN = {
   subagent_task_id: null,
 };
 
-function serve(permissions: Permission[]) {
-  vi.mocked(apiClient.get).mockImplementation((path: string) => {
+const ASSIGNED_STEP: WorkflowApprovalRead = {
+  id: "my-approval",
+  workflow_id: "wf-1",
+  workflow_name: "Shift handoff",
+  workflow_run_id: "wf-run-1",
+  node_run_id: "step-1",
+  title: "Send the handoff?",
+  details: null,
+  approver_user_ids: ["u-1"],
+  status: "pending",
+  expires_at: null,
+  decided_at: null,
+  decided_by_user_id: null,
+  note: null,
+  created_at: "2026-10-19T10:15:00Z",
+  can_decide: true,
+  editable: false,
+  proposal: null,
+  proposal_format: "text",
+  proposal_label: null,
+  final: null,
+  edited: false,
+  choices: [],
+  choice: null,
+};
+
+function serve(
+  permissions: Permission[],
+  {
+    requested = [],
+    decided = [],
+    queueFailed = false,
+    historyFailed = false,
+  }: {
+    requested?: WorkflowApprovalRead[];
+    decided?: WorkflowApprovalRead[];
+    queueFailed?: boolean;
+    historyFailed?: boolean;
+  } = {},
+) {
+  vi.mocked(apiClient.get).mockImplementation((path, options) => {
     if (path === "/spend") return Promise.resolve(EMPTY_SPEND);
     if (path === "/runs/run-1") return Promise.resolve(RUN);
     if (path === "/me/permissions")
@@ -96,6 +136,14 @@ function serve(permissions: Permission[]) {
         is_app_admin: false,
         permissions: permissions.map((permission) => ({ permission, scope: "all" })),
       });
+    if (path === "/workflow-approvals") {
+      if (Array.isArray(options?.params)) {
+        if (historyFailed) return Promise.reject(new Error("offline"));
+        return Promise.resolve({ items: decided, total: decided.length });
+      }
+      if (queueFailed) return Promise.reject(new Error("offline"));
+      return Promise.resolve({ items: requested, total: requested.length });
+    }
     return Promise.resolve({ items: [], total: 0 });
   });
 }
@@ -153,6 +201,66 @@ describe("the open tab in the URL", () => {
       "true",
     );
     expect(screen.queryByRole("tab", { name: /Approvals/ })).toBeNull();
+    expect(url().searchParams.get("tab")).toBeNull();
+  });
+
+  it("opens a workflow approval directly assigned to a reader without the tool queue permission", async () => {
+    serve(["runs:view"], { requested: [ASSIGNED_STEP] });
+    arriveAt("tab=approvals");
+    render(<RunsPage />, { wrapper });
+
+    expect(await screen.findByText("Send the handoff?")).toBeVisible();
+    expect(tab(/^Approvals/)).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled();
+    expect(vi.mocked(apiClient.get).mock.calls.some(([route]) => route === "/approvals")).toBe(
+      false,
+    );
+  });
+
+  it("opens the reader's decisions even when nothing else is assigned", async () => {
+    serve(["runs:view"], { decided: [{ ...ASSIGNED_STEP, status: "approved" }] });
+    arriveAt("tab=approvals");
+    render(<RunsPage />, { wrapper });
+
+    expect(await screen.findByRole("region", { name: "Decided" })).toHaveTextContent(
+      "Send the handoff?",
+    );
+    expect(tab(/^Approvals/)).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps a personal approval link open with a retry when the queue is unavailable", async () => {
+    serve(["runs:view"], { queueFailed: true });
+    arriveAt("tab=approvals");
+    render(<RunsPage />, { wrapper });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The approvals queue could not be read",
+    );
+    expect(tab(/^Approvals/)).toHaveAttribute("aria-selected", "true");
+
+    serve(["runs:view"], { requested: [ASSIGNED_STEP] });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Send the handoff?")).toBeVisible();
+    expect(tab(/^Approvals/)).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("can retry an unavailable personal history from a linked tab", async () => {
+    serve(["runs:view"], { historyFailed: true });
+    arriveAt("tab=approvals");
+    render(<RunsPage />, { wrapper });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The decided record could not be read.",
+    );
+    expect(tab(/^Approvals/)).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByText(/0 decided/)).toBeNull();
+
+    serve(["runs:view"], { decided: [{ ...ASSIGNED_STEP, status: "approved" }] });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("region", { name: "Decided" })).toHaveTextContent(
+      "Send the handoff?",
+    );
+    expect(tab(/^Approvals/)).toHaveAttribute("aria-selected", "true");
   });
 
   it("opens the run history for a tab name this build does not have", async () => {

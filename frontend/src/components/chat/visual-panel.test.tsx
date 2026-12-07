@@ -223,7 +223,7 @@ describe("TurnVisuals", () => {
     expect(lastFrame().zoom).toBe(0.5);
     expect(zoomOut).toBeDisabled();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
     expect(lastFrame()).toMatchObject({ fill: true, zoom: 1 });
     const fullZoomIn = screen.getAllByRole("button", { name: "Zoom in" }).at(-1)!;
     for (let step = 0; step < 6; step += 1) fireEvent.click(fullZoomIn);
@@ -394,27 +394,30 @@ describe("TurnVisuals", () => {
     );
   });
 
-  it("downloads a PNG from the full-screen visual", async () => {
+  it("downloads a PNG from the opened visual", async () => {
     downloadSvgPng.mockResolvedValueOnce(undefined);
     const user = userEvent.setup();
     show([call()]);
-    await user.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    await user.click(screen.getByRole("button", { name: "Open side panel" }));
     await user.click(screen.getByRole("button", { name: "Download" }));
     await user.click(screen.getByRole("menuitem", { name: "PNG — image for slides" }));
     expect(downloadSvgPng).toHaveBeenCalledWith("Flow", SVG);
   });
 
-  it("opens full screen from the button, and closes it", () => {
+  it("opens the workspace from the button, and closes it", () => {
     show([call()]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
     expect(screen.getByTestId("full-frame")).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.queryByTestId("full-frame")).toBeNull();
   });
 
-  it("opens full screen from a tap on the preview, as a phone does", () => {
-    show([call()]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" }).at(-1)!);
+  it("opens the workspace from a tap on the preview, as a phone does", () => {
+    const view = show([call()]);
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+    const tap = view.container.querySelector<HTMLButtonElement>('button[aria-hidden="true"]');
+    expect(tap).not.toBeNull();
+    fireEvent.click(tap!);
     expect(screen.getByTestId("full-frame")).toBeInTheDocument();
   });
 
@@ -480,7 +483,7 @@ describe("TurnVisuals", () => {
   it("does not offer to save where there is no conversation", () => {
     show([call()], { conversationId: null });
     expect(screen.queryByRole("button", { name: "Save to Apps" })).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
   });
 
   it("opens the save dialog for a new app", () => {
@@ -720,9 +723,9 @@ describe("follow-ups", () => {
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   });
 
-  it("closes full screen to show a request made there", () => {
+  it("closes the workspace to show a request made there", () => {
     show([call()], { onSend: vi.fn() });
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
     const full = frames.filter((frame) => frame.fill).at(-1)!;
     act(() => full.onFollowUp?.("Plan this stop"));
 

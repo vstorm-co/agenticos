@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -175,27 +175,32 @@ describe("deleting a collection from its own page", () => {
 
   it("offers a Viewer without a grant no way to delete it at all", async () => {
     // Not rendered, rather than rendered and then refused by the server. The
-    // menu that holds it is the only route to the action, so its absence is the
-    // whole assertion - querying for the item inside a menu nobody opened would
-    // pass for a caller who does hold the permission too.
+    // menu also holds Refresh, so it is opened: querying for the item inside a
+    // menu nobody opened would pass for a caller who does hold the permission too.
     held = [Perm.collectionsView];
     await mount();
 
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Refresh" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Delete knowledge base" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
     // Upload goes with it, which is the difference between this and the
     // default-collection case below - there, only the menu is withheld.
     expect(screen.queryByRole("button", { name: "Upload" })).toBeNull();
   });
 
   it("offers no delete for the default collection, which the server refuses", async () => {
-    // `KnowledgeBaseService.delete` answers 400 for it, so the menu holding the
-    // only item would open onto an action that cannot work. Upload stays: the
+    // `KnowledgeBaseService.delete` answers 400 for it. Its details are still
+    // editable, so the menu stays and only Delete leaves it. Upload stays: the
     // caller may still write to it.
     serve({ isDefault: true });
     await mount();
-
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
     expect(screen.getByRole("button", { name: "Upload" })).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+
+    expect(screen.getByRole("menuitem", { name: "Edit details" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Delete knowledge base" })).toBeNull();
   });
 
   it("names the collection and everything in it before destroying either", async () => {
@@ -231,6 +236,42 @@ describe("deleting a collection from its own page", () => {
 
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalled());
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("editing a collection's details from its own page", () => {
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/");
+    vi.clearAllMocks();
+    held = [Perm.collectionsView, Perm.collectionsEdit];
+    serve();
+  });
+
+  it("renames it, and the page follows without a reload", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue({
+      ...COLLECTION,
+      name: "Handbook (2026)",
+      description: "Policies for everyone",
+      can_edit: true,
+    });
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit details" }));
+
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), " (2026)");
+    await userEvent.clear(within(dialog).getByLabelText(/^Description/));
+    await userEvent.type(within(dialog).getByLabelText(/^Description/), "Policies for everyone");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/kb/kb-1", {
+        name: "Handbook (2026)",
+        description: "Policies for everyone",
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: "Handbook (2026)", level: 1 })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

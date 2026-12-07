@@ -12,6 +12,7 @@ from pydantic import Field, computed_field, field_validator, model_validator, Va
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.currency import CurrencyCode, CurrencySettings
+from app.core.matrix_ids import canonical_matrix_server, server_name
 from app.core.map_tiles import MapTiles, resolve as resolve_map_tiles
 from app.core.sanitize import (
     PrivateAllowlist,
@@ -99,7 +100,7 @@ class Settings(BaseSettings):
             )
         return self
 
-    PROJECT_NAME: str = "agenticos"
+    PROJECT_NAME: str = "AgenticOS"
     API_V1_STR: str = "/api/v1"
     UPDATE_AGENT_SOCKET: Path | None = None
     UPDATE_PIPELINE_URL: str | None = None
@@ -592,6 +593,57 @@ class Settings(BaseSettings):
     # read as "in no groups", because that is what the providers that omit an
     # empty list mean by it.
     OIDC_GROUPS_CLAIM: str = ""
+    # Matrix homeservers whose accounts are made only by this deployment's OIDC
+    # sign-in (#3736): the Matrix Authentication Service with passwords and
+    # registration off, the localpart imported from `preferred_username` as sent,
+    # with `action: require`. A JSON object from each server name to the
+    # homeserver's client URL, `{"example.org": "https://matrix.example.org"}`. A sender
+    # `@alice:example.org` reaching a bot whose homeserver URL is that one is
+    # linked to the member who signed in here as `alice`; a bot pointed anywhere
+    # else is not believed about who sends from `example.org`. A username belongs
+    # to the first account presenting it here, so set this only for a provider
+    # that never reuses a username or lets people change their own. The
+    # homeserver's administrators can then act as any member with a recorded
+    # username and no second factor. Accounts on that
+    # server the provider did not make - a `mas-cli` bot, an appservice user, a
+    # bridge's puppets - are trusted by localpart too, so no provider username
+    # may equal one of them. Empty, the default, links nobody this way and does
+    # not record usernames.
+    MATRIX_OIDC_HOMESERVERS: dict[str, str] = {}
+
+    @field_validator("MATRIX_OIDC_HOMESERVERS")
+    @classmethod
+    def validate_matrix_oidc_homeservers(cls, v: dict[str, str]) -> dict[str, str]:
+        """Server names case-folded and URLs canonical; refuse a name or URL the vouch cannot use.
+
+        Read with the same rules the vouch applies (`app.core.matrix_ids`): a
+        name written as a URL or a user id, or a URL with credentials, a query
+        or a fragment, would otherwise start fine and match nobody, silently.
+        """
+        homeservers: dict[str, str] = {}
+        for name, url in v.items():
+            folded = server_name(name.strip())
+            if folded is None:
+                raise ValueError(
+                    f"MATRIX_OIDC_HOMESERVERS names {name!r}, which is not a Matrix server "
+                    "name - a host name and an optional port, as in `example.org`"
+                )
+            try:
+                homeservers[folded] = canonical_matrix_server(url.strip())
+            except ValueError as exc:
+                raise ValueError(
+                    f"MATRIX_OIDC_HOMESERVERS maps {name!r} to {url!r}, which is not the "
+                    f"homeserver's client URL: {exc}"
+                ) from None
+        return homeservers
+
+    @model_validator(mode="after")
+    def validate_matrix_oidc_issuer(self) -> Settings:
+        if self.MATRIX_OIDC_HOMESERVERS and not self.OIDC_ISSUER:
+            raise ValueError(
+                "MATRIX_OIDC_HOMESERVERS needs OIDC_ISSUER - usernames come from its sign-in"
+            )
+        return self
 
     # Signing in with a directory account - Active Directory, OpenLDAP, FreeIPA -
     # by binding as it (#1773). Empty `LDAP_URL` switches it off and the sign-in

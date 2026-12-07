@@ -61,6 +61,20 @@ describe("cancelling an email change from the old address", () => {
     ).toBeInTheDocument();
   });
 
+  it("says a malformed link is invalid instead of naming the validation error", async () => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(
+      new ApiError(422, "Backend API error: 422 Unprocessable Content"),
+    );
+
+    render(<EmailChangeCancelPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel the change" }));
+
+    expect(
+      await screen.findByText("This link is invalid, has expired, or has already been used."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/422/)).not.toBeInTheDocument();
+  });
+
   it("refuses a link without a token before asking anything", () => {
     params = new URLSearchParams();
 

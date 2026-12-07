@@ -37,7 +37,7 @@ export function AgenticosAttribution({ visible = true }: { visible?: boolean }) 
       <Button
         variant="secondary"
         asChild
-        className="min-h-11 shrink-0 gap-1.5 px-3 text-xs sm:gap-2 sm:text-sm"
+        className="min-h-10 shrink-0 gap-1.5 px-3 text-xs sm:gap-2 sm:text-sm"
       >
         <a
           href="https://github.com/vstorm-co/agenticos"

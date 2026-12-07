@@ -42,12 +42,10 @@ describe("VoiceCallButton", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: NAME }).className).not.toBe(quiet);
-    expect(screen.getByRole("button", { name: NAME })).toHaveClass(
-      "bg-action",
-      "pressable-control",
-      "pressable-icon",
-    );
+    const prominent = screen.getByRole("button", { name: NAME });
+    expect(prominent.className).not.toBe(quiet);
+    expect(prominent).toHaveClass("chat-input-primary", "pressable-control", "pressable-icon");
+    expect(prominent.querySelector(".chat-input-primary-face")).toHaveClass("bg-action");
   });
 
   it("says, beside a draft being tested, that a call runs the published version", () => {
@@ -61,8 +59,7 @@ describe("VoiceCallButton", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: NAME })).toHaveAttribute(
-      "title",
+    expect(screen.getByRole("button", { name: NAME })).toHaveAccessibleDescription(
       expect.stringContaining("published version"),
     );
   });

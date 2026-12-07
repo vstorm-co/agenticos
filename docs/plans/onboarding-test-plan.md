@@ -42,6 +42,7 @@ A demo or a model-setup reply must never be counted as a successful AI run.
 | Scenario | Expected result |
 |---|---|
 | Register someone else's invited email with a password | The invitation list is empty; accepting by guessed ID and reading the logo are refused. |
+| Open onboarding in a password-only session where local sign-in is allowed | **Email me a sign-in link** replaces the list; the link returns to the same page with the invitations shown. With local sign-in off, no offer appears; the account-wide notice stays silent either way. |
 | Sign in through a fresh verified OAuth identity | Only invitations matching the email proved in this session become available. |
 | Request and follow an email sign-in link | Only a link bound to the current address proves this session; legacy links still sign in but confer no mailbox proof. |
 | Another password session exists for that same account | It does not inherit proof supplied by the mailbox owner in another session. |
@@ -49,15 +50,18 @@ A demo or a model-setup reply must never be counted as a successful AI run.
 | Change the account email | Old-address proof no longer unlocks invitations for the new address. |
 | Follow the original invitation link | Token-based acceptance still works, including the staged sign-in round trip. |
 | More than 100 invitations exist | Older invitations can be loaded using pagination; an individual logo is not restricted to the first page. |
-| An invitation expires, is revoked, belongs to someone else, or is already accepted | No membership is created and the UI offers a retry instead of reporting success. |
+| An invitation expires, is revoked or is already accepted | No membership is created; the page says the link can no longer be used and offers sign-in, with no retry. |
+| An invitation belongs to someone else | No membership is created; the 403 names only a masked address or the domain, the session stays signed in, and the staged invitation survives **Sign out and continue**. |
+| The server does not answer while staging or accepting | Retry is offered, and the staged invitation is kept. |
+| Open an invitation link while signed in | "Join *organization*" with the role is shown; nothing joins until the person confirms. |
 | Dismiss the invitation dialog | An explicit shortcut remains; dismissal never accepts an invitation. |
 
 ## First conversation, Architect and maps
 
 | Scenario | Expected result |
 |---|---|
-| AgenticOS is an accessible shipped draft without a key | It is selected for setup guidance; sending a message produces a progressively revealed setup reply and a model-connection card, without calling AI. |
-| A member opens that setup chat | Guidance is available without granting model-management privileges. |
+| AgenticOS is an accessible shipped draft without a key | It is selected for setup guidance; the empty chat shows the model-connection card between the greeting and the composer before any message, with the openers hidden. Sending a message anyway produces a progressively revealed setup reply and the card, without calling AI. |
+| A member without `connections:manage` and `agents:edit` opens that setup chat | The card and reply say an administrator connects the model for the team, with a link to email the organization's owner; no subscription, key or local-model option is offered. |
 | No accessible shipped starter or published agent exists | The owner-help path remains available; no unrelated draft is treated as executable. |
 | Open Architect in the widget and full chat | Both use the same setup reply and card behavior. |
 | Load an older persisted setup reply | It keeps its agent identity and card; typing animation does not replay. |

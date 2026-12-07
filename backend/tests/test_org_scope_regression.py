@@ -107,6 +107,7 @@ TENANT_REQUIRED = [
     (intercepted_tool_call_repo, "add_many"),
     (intercepted_tool_call_repo, "list_for_run"),
     (dataset_repo, "get"),
+    (dataset_repo, "train_case_counts"),
     (dataset_repo, "hold_case_sources"),
     (dataset_repo, "get_by_name"),
     (dataset_repo, "lock_revision"),
@@ -248,6 +249,7 @@ TENANT_REQUIRED = [
     (agent_run_repo, "agents_of_runs"),
     (agent_run_repo, "conversations_of_runs"),
     (authoring_repo, "create_skill_batch"),
+    (skill_improvement_repo, "add_search_cost"),
     (skill_improvement_repo, "create_run"),
     (skill_improvement_repo, "get_run"),
     (skill_improvement_repo, "list_runs"),
@@ -327,6 +329,8 @@ TENANT_REQUIRED = [
     (housekeeping_repo, "get_keep"),
     (housekeeping_repo, "create_keep"),
     (housekeeping_repo, "set_snooze"),
+    (tool_output_report_repo, "list_conversation_turns"),
+    (tool_output_report_repo, "list_large_results"),
 ]
 
 # Deliberately unscoped, each documented at its definition.

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -72,7 +71,6 @@ export function ConversationsWidget({ title, hint, seeAll, options }: DashboardW
                 </span>
                 <span className="text-muted-foreground group-hover:text-foreground flex shrink-0 items-center gap-1.5 text-xs">
                   {t("continue")}
-                  <ArrowUpRight className="size-3.5" aria-hidden />
                 </span>
               </Link>
             </li>

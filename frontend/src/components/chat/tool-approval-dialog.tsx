@@ -13,15 +13,12 @@ import {
   AgentDraftProposal,
   draftArgs,
 } from "@/components/chat/agent-draft-proposal";
-import {
-  AccountBadge,
-  ApprovalDetails,
-  ToolMark,
-  useActionPhrase,
-} from "@/components/runs/approval-request";
+import { AccountBadge, ApprovalDetails, ToolMark } from "@/components/runs/approval-request";
+import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
 import { Button } from "@/components/ui";
 import { usePermissions } from "@/hooks";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { callSummary } from "@/lib/approval-view";
 import { writtenOut } from "@/lib/hidden-characters";
@@ -166,6 +163,10 @@ export function ToolApprovalDialog({
                       : t("approvalAsk", { action: phrase(action.tool_name) })}
                   </p>
                   <AccountBadge account={action.account} />
+                  <ApprovalDelegate
+                    name={action.subagent_name}
+                    agentId={action.subagent_agent_id}
+                  />
                   {/* Why the agent asks, in its own words, first: a request to share a
                     view mid-way through "publish a page" reads as unrelated without it. */}
                   {typeof reason === "string" && reason !== "" && (

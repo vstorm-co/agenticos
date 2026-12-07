@@ -213,12 +213,21 @@ command, with OCR for a scan and LibreOffice for the legacy formats
 (`sandbox.md`), so the sibling is a second copy of the file's contents on disk to
 save a tool call.
 
-It is still written everywhere else, and the predicate is not the backend kind: a
+By default it is written everywhere else. Automatic suppression depends on the runtime: a
 `state` workspace is files with no shell at all, a Daytona sandbox and a
 deployment's own runtime carry whatever their image carries, and none of them have
 `lit`. The condition is whether this deployment *described* the runtime to the
 model — the same briefing the run appends to its instructions. Told it has `lit`,
 no sibling; anything else, the text goes beside the file.
+
+In the agent builder, open **Toolbox → Sandbox → Settings**. With **Container** or
+**Computer** selected, enable **Skip extracted text files for documents** below
+**Shell commands** if the agent can read originals with its own tools. In YAML,
+set `skip_document_text_companions: true`. Then publish the agent.
+
+This skips new text companions when staging or restoring PDF, Word, spreadsheet and
+presentation attachments, including Project chats that process originals under
+`PROJECT_DIR`. Existing files are left in place. Email keeps its extracted text.
 
 Parsing still happens server-side either way, because the *text* is what an agent
 with no workspace gets and what the 20-line head in the message comes from.
@@ -716,7 +725,7 @@ All three are decided **per collection**, not per deployment, by
 | | |
 |---|---|
 | **Model and width** | Recorded on the knowledge base at creation (`embedding_model`, `embedding_dim`) and never changed afterwards — `PgVectorStore` writes `embedding vector(N)` once, so a second model either cannot be written or is silently compared against vectors from another space. A new collection chooses one of the models its provider serves; there is no deployment default. |
-| **Provider** | Which OpenAI-compatible endpoint serves that model (`embedding_provider`). **Changeable**, unlike the model: the same model at the same width produces vectors in the same space wherever it is served from, so `PATCH /kb/{id}` moves a collection between providers and leaves everything already indexed valid. |
+| **Provider** | Which provider serves that model (`embedding_provider`). **Changeable**, unlike the model: the same model at the same width produces vectors in the same space wherever it is served from, so `PATCH /kb/{id}` moves a collection between providers and leaves everything already indexed valid. |
 | **Credential** | The vault key chosen on the collection (`embedding_secret_id`), which is what the organization is billed for, and which must be a key **for that provider**. There is no deployment-wide embedding key: a new personal or organization collection has to name one, and a collection without a usable key refuses to index or search until it has one. The `ollama` provider is **keyless** - an Ollama on the deployment's own network - so a collection on it names no key and is refused if it tries to; it names a **service connection** instead (`embedding_endpoint_id`), a row under Knowledge → Integrations that carries the address, the organization's own or a deployment-wide one the app admin registered. The custom `openai_compatible` provider is reached the same way, and its key lives on the connection ([below](#a-custom-openai-compatible-endpoint-and-the-test)). An **app-scoped** collection belongs to no organization and so has no vault to name a key from; it may embed only through a keyless provider at a deployment-wide connection, and choosing a keyed one for it is refused where the provider was chosen. |
 
 #### A custom OpenAI-compatible endpoint, and the Test { #a-custom-openai-compatible-endpoint-and-the-test }
@@ -776,11 +785,20 @@ collection is shared with other knowledge bases; an unverified move is refused w
 collection is shared and its settings would differ from the others'.
 
 Paid embeddings under a run cap, and keyed custom endpoints paid by an organization with a dollar cap,
-require a catalog-priced model and valid usage reporting. If an endpoint later omits or corrupts usage,
+require a priced model and valid usage reporting. If an endpoint later omits or corrupts usage,
 the partial receipt is retained and the job stops before another batch or file; the policy refusal is
 not automatically retried. Uncapped and keyless endpoints can still return valid vectors with partial
 cost information. Ingestion and sync budgets still admit a job/window of work, so already admitted
 work can overshoot a cap; partial receipts cannot reveal unknown provider fees.
+
+A model the catalog does not price - a self-hosted `bge-m3`, or a gateway's own name for one - is
+priced on its connection: **Price (USD per 1M tokens)** when adding or editing the server,
+`price_per_million_tokens` in the API, `0` for an endpoint that charges nothing. The price is
+applied to input tokens, takes precedence over the catalog price, holds for every collection on the
+connection and the Test, and can be changed without a Test because it moves no vector.
+
+The connection must carry an organization’s vault key. Setting, clearing or moving a priced connection to a different
+address or key requires `budgets:manage`. The same permission applies when testing such a move.
 
 An indexed embedding response must identify each input exactly once. Shuffled indices are put back
 in input order; duplicate, mixed, null or out-of-range indices are refused. Compatible endpoints
@@ -792,7 +810,7 @@ Limitations:
   existing index onto another model.
 - Each keyed Test call checks the paying organization's monthly cap and records its reported
   embedding usage before returning or retrying, including a failed comparison or a cancelled
-  request. Unknown prices cannot run under a dollar cap; missing usage remains explicitly
+  request. A model with neither a catalog price nor a connection price cannot run under a dollar cap; missing usage remains explicitly
   partial and stops further capped calls. Concurrent calls already admitted may overshoot the
   cap. Cancellation waits for bounded settlement; a lost provider response or process failure
   cannot reveal unknown fees. Settlement never replays a request after cancellation or a receipt failure.
@@ -858,6 +876,10 @@ credential to another vendor's address. The catalog is also what
 `GET /rag/embedding-models` answers with, so the create form offers the models a
 provider can actually serve — it used to offer every model this build knew a
 *width* for, three of them sentence-transformer weights nothing here can call.
+
+For hosted embeddings, select an organization Vault credential for OpenRouter, OpenAI, Mistral, or Amazon Bedrock. Gemini embedding models are available through OpenRouter. Bedrock uses the AWS access key, optional session token, and region stored in the credential. The region must serve the selected model or inference profile, and the credentials need `bedrock:InvokeModel`.
+
+Knowledge bases send extracted text to Titan, Cohere Embed, Nova Multimodal, and TwelveLabs Marengo. Select a geographic inference profile explicitly when the model uses cross-region inference. For example, `eu.cohere.embed-v4:0` routes within the EU from a supported region. Marengo 2.7 requires a geographic profile for synchronous requests. Adjust chunk sizes for models with short text limits. Cohere Embed v3 accepts up to 512 tokens, and Marengo 2.7 and 3.0 accept 77 and 500 tokens respectively.
 
 An OpenRouter collection can name its own **endpoint** (`embedding_base_url`),
 such as the regional `https://eu.openrouter.ai/api/v1`. A regional endpoint

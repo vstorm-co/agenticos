@@ -110,8 +110,8 @@ const approval = (id: string, extra = {}) => ({
   run_id: "r",
   agent_id: "a",
   agent_name: "Support",
-  tool_id: "send_email",
-  tool_args: { to: "a@b.c" },
+  tool_id: "send_chat_message",
+  tool_args: { text: "Private message contents" },
   ...extra,
 });
 const run = (id: string, extra = {}) => ({
@@ -169,13 +169,17 @@ describe("MobileBridge", () => {
       {
         id: "approval:ap1",
         kind: "approval",
-        title: "Support wants to run send_email",
-        body: "to: a@b.c",
+        title: "Send channel message",
+        body: "Support needs your approval",
         path: "/runs?tab=approvals",
         approvalId: "ap1",
         approveLabel: "Review approval",
       },
-      expect.objectContaining({ id: "approval:ap2", title: "An agent wants to run send_email" }),
+      expect.objectContaining({
+        id: "approval:ap2",
+        title: "Send channel message",
+        body: "An agent needs your approval",
+      }),
       {
         id: "run:r1",
         kind: "run",

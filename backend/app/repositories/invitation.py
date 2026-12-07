@@ -37,7 +37,16 @@ async def get_by_token(
     return result.scalar_one_or_none()
 
 
-async def get_by_id(db: AsyncSession, invitation_id: UUID) -> Invitation | None:
+async def get_by_id(
+    db: AsyncSession, invitation_id: UUID, *, fresh: bool = False
+) -> Invitation | None:
+    if fresh:
+        result = await db.execute(
+            select(Invitation)
+            .where(Invitation.id == invitation_id)
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
     return await db.get(Invitation, invitation_id)
 
 

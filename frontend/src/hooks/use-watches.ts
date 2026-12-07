@@ -22,11 +22,15 @@ import {
  * (#2301). Every change refetches the list, which also says why a watch that is on
  * is not being read. Archived watches are left out unless `includeArchived` asks.
  */
-export function useWatches({ includeArchived = false }: { includeArchived?: boolean } = {}) {
+export function useWatches({
+  includeArchived = false,
+  enabled = true,
+}: { includeArchived?: boolean; enabled?: boolean } = {}) {
   const client = useQueryClient();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: includeArchived ? qk.watches.mineWithArchived() : qk.watches.mine(),
     queryFn: () => listWatches(includeArchived),
+    enabled,
   });
   const settle = { onSettled: () => client.invalidateQueries({ queryKey: qk.watches.mine() }) };
   const create = useMutation({ mutationFn: (draft: WatchDraft) => createWatch(draft), ...settle });

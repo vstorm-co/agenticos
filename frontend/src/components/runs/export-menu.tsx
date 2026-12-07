@@ -93,12 +93,15 @@ export function ExportMenu({
     <Button
       variant="outline"
       size="sm"
-      className="w-full shrink-0 gap-1.5 sm:w-auto"
+      // The icon alone on a phone, beside the filters: full width it was a row
+      // of its own under a toolbar that already wrapped.
+      className="h-9 shrink-0 gap-1.5 max-sm:w-9 max-sm:px-0"
+      title={t("exportCsv")}
       disabled={busy}
       onClick={() => void download()}
     >
       <Download className="size-3.5" aria-hidden />
-      {t("exportCsv")}
+      <span className="max-sm:sr-only">{t("exportCsv")}</span>
     </Button>
   );
 }

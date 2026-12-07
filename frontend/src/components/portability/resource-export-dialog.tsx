@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useBundleTransfer } from "@/hooks/use-bundle-transfer";
 import { downloadBundleTransfer, type BundleRootKind } from "@/lib/portability-api";
-import { Download, ShieldCheck, Maximize2, Minimize2 } from "lucide-react";
+import { Download, ShieldCheck } from "lucide-react";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { useTranslations } from "next-intl";
 import {
@@ -26,7 +26,7 @@ import { useResourceExport } from "@/hooks/use-portability";
 import { ExportResourceList } from "./export-resource-list";
 import { useAgent } from "@/hooks/use-agents";
 import { getErrorMessage } from "@/lib/api-error";
-import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_WIDE, DIALOG_WINDOW } from "@/lib/dialog-sizes";
+import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_WIDE } from "@/lib/dialog-sizes";
 import { clientUuid } from "@/lib/ids";
 
 function ExportResourceContent({
@@ -42,8 +42,6 @@ function ExportResourceContent({
 }) {
   const t = useTranslations("portability");
   const tErrors = useTranslations("errors");
-  const common = useTranslations("common");
-  const [expanded, setExpanded] = useState(false);
   const id = useId();
   const { preview, download } = useResourceExport(rootKind, resourceId, open);
   const { agent } = useAgent(rootKind === "agent" && open ? resourceId : null);
@@ -101,22 +99,8 @@ function ExportResourceContent({
         if (!busy) onOpenChange(value);
       }}
     >
-      <DialogContent className={expanded ? DIALOG_WINDOW : `${DIALOG_WIDE} ${DIALOG_COLUMN}`}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="absolute top-2 right-14 hidden size-11 rounded-lg sm:flex sm:size-9"
-          aria-label={common(expanded ? "workspaceCollapse" : "workspaceExpand")}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? (
-            <Minimize2 className="size-4" aria-hidden />
-          ) : (
-            <Maximize2 className="size-4" aria-hidden />
-          )}
-        </Button>
-        <DialogHeader className="sm:pr-20">
+      <DialogContent className={`${DIALOG_WIDE} ${DIALOG_COLUMN}`}>
+        <DialogHeader>
           <DialogTitle>
             {t(rootKind === "workflow" ? "exportWorkflowTitle" : "exportTitle")}
           </DialogTitle>

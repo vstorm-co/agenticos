@@ -1,6 +1,7 @@
 """Real Monty feeds resumed through the platform approval gate."""
 
 import json
+import uuid
 
 import pytest
 from pydantic_ai import Agent, AgentRunResult, RunContext
@@ -218,6 +219,14 @@ class _Script:
             sequential=sequential,
         )
         self.tools.add_function(self.read, name="read", takes_ctx=False)
+        self.stamped: list[object] = []
+        self.tools.add_function(
+            self.stamp, name="stamp", takes_ctx=False, metadata={NEEDS_APPROVAL: True}
+        )
+
+    async def stamp(self, who: uuid.UUID) -> str:
+        self.stamped.append(who)
+        return "stamped"
 
     async def write(self, i: int) -> int:
         if self.failure is not None:
@@ -1108,3 +1117,18 @@ async def test_each_segment_reports_only_the_script_calls_it_settled() -> None:
         [("script__2", "failed")],
         [("script__3", "success")],
     ]
+
+
+@pytest.mark.security
+async def test_a_continuation_approved_with_a_typed_argument_receives_it_typed() -> None:
+    """The row holds the id as text; what the tool receives is a `UUID` again."""
+    asked, approved = uuid.uuid4(), uuid.uuid4()
+    script = _Script(f'await stamp(who="{asked}")', built_order=True)
+    assert isinstance((await script.step()).output, DeferredToolRequests)
+    (pending,) = script.pending
+    script.decisions[pending] = ApprovalGranted({"who": str(approved)})
+    script.pending.clear()
+
+    assert (await script.step()).output == "done"
+
+    assert script.stamped == [approved]

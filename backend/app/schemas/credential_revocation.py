@@ -22,7 +22,7 @@ linked to them, the signing secret of a routine or a workflow webhook that acts 
 them, an event source they own, whose credentials they set, or a routine or
 workflow of theirs fed by a source somebody else owns."""
 
-RevocationReason = Literal["password_changed", "password_reset", "requested"]
+RevocationReason = Literal["password_changed", "password_reset", "requested", "address_confirmed"]
 
 
 class ActingCredential(BaseSchema):

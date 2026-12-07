@@ -155,7 +155,7 @@ class TestConfirming:
         assert await SessionService(db).validate_refresh_token("current-device") is session
         fresh = await service.issue_magic_link_token(user.email)
         assert fresh is not None
-        signed_in, _ = await service.consume_magic_link_token(fresh[1])
+        signed_in = (await service.consume_magic_link_token(fresh[1])).user
         assert signed_in.id == user.id
         assert signed_in.email == "moved@example.com"
 

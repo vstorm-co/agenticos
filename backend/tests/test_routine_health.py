@@ -138,3 +138,66 @@ async def test_watch_source_observations_recheck_the_current_parent(
         original, at=NOW, status=WatchAttemptStatus.SOURCE_UNAVAILABLE
     )
     observe.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("reason", "healthy"), [(None, True), ("request_limit", False), ("unverified", False)]
+)
+async def test_a_completed_trigger_run_is_healthy_only_when_its_answer_is_whole(
+    monkeypatch: pytest.MonkeyPatch, reason: str | None, healthy: bool
+) -> None:
+    parent = trigger()
+    current = run(parent)
+    current.status = RunStatus.COMPLETED.value
+    current.partial_reason = reason
+    monkeypatch.setattr(health.trigger_repo, "get_by_id", AsyncMock(return_value=parent))
+    observe = AsyncMock(return_value=0)
+    monkeypatch.setattr(health.health_repo, "observe", observe)
+    await health.RoutineHealthService(AsyncMock(spec=AsyncSession)).run_result(current)
+    assert observe.await_args.kwargs["healthy"] is healthy
+
+
+async def test_a_completed_watch_run_with_a_partial_answer_counts_as_a_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parent = trigger()
+    current = run(parent, watch=True)
+    current.status = RunStatus.COMPLETED.value
+    current.partial_reason = "goal_unmet"
+    found = Watch(
+        id=parent.id,
+        organization_id=parent.organization_id,
+        user_id=parent.created_by_user_id,
+        is_active=True,
+        max_failures=3,
+        consecutive_failures=0,
+    )
+    monkeypatch.setattr(health.watch_repo, "get_by_id", AsyncMock(return_value=found))
+    observe = AsyncMock(return_value=1)
+    monkeypatch.setattr(health.health_repo, "observe", observe)
+    await health.RoutineHealthService(AsyncMock(spec=AsyncSession)).run_result(current)
+    assert observe.await_args.kwargs["healthy"] is False
+
+
+async def test_a_watch_attempt_whose_run_was_partial_is_not_healthy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parent = trigger()
+    current = run(parent, watch=True)
+    current.status = RunStatus.COMPLETED.value
+    current.partial_reason = "request_limit"
+    found = Watch(
+        id=parent.id,
+        organization_id=parent.organization_id,
+        user_id=parent.created_by_user_id,
+        is_active=True,
+        max_failures=3,
+        consecutive_failures=0,
+    )
+    monkeypatch.setattr(health.watch_repo, "get_by_id", AsyncMock(return_value=found))
+    observe = AsyncMock(return_value=1)
+    monkeypatch.setattr(health.health_repo, "observe", observe)
+    await health.RoutineHealthService(AsyncMock(spec=AsyncSession)).watch_result(
+        found, at=NOW, status=WatchAttemptStatus.COMPLETED, run=current
+    )
+    assert observe.await_args.kwargs["healthy"] is False

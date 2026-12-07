@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Broom, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -83,7 +83,7 @@ function HousekeepingCard({ org }: { org: Organization }) {
 
   return (
     <div data-tour="org-housekeeping">
-      <ServiceCard icon={Broom} action={null} title={t("title")} description={t("description")}>
+      <ServiceCard action={null} title={t("title")} description={t("description")}>
         {!editable && <p className="text-muted-foreground mb-3 text-xs">{t("readOnly")}</p>}
         {body}
       </ServiceCard>

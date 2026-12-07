@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Shield, Search } from "lucide-react";
+import { ChevronRight, Shield, Search } from "lucide-react";
 
 import { UserDetailDrawer } from "@/components/admin/user-detail-drawer";
 import { ErrorState } from "@/components/states";
@@ -34,8 +34,17 @@ export default function AdminUsersPage() {
   const ta = useTranslations("admin");
   const mfa = useTranslations("auth.mfa");
   const locale = useLocale();
-  const { users, total, isLoading, error, fetchUsers, updateUser, deleteUser, impersonateUser } =
-    useAdminUsers();
+  const {
+    users,
+    total,
+    isLoading,
+    error,
+    fetchUsers,
+    updateUser,
+    deleteUser,
+    setEmailConfirmation,
+    impersonateUser,
+  } = useAdminUsers();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const { sort, setSort } = useUrlSort(SORT_KEYS, { by: "created_at", dir: "desc" });
@@ -116,10 +125,25 @@ export default function AdminUsersPage() {
                     {t("app")}
                   </Badge>
                 )}
+                {u.email_verified_at === null && (
+                  <Badge
+                    variant="outline"
+                    className="text-muted-foreground shrink-0 font-normal"
+                    title={ta("emailNotConfirmed")}
+                  >
+                    {ta("unconfirmed")}
+                  </Badge>
+                )}
               </div>
               <p title={u.email} className="text-muted-foreground truncate text-xs">
                 {u.email}
               </p>
+              {/* Active is every ordinary row, so only the exception is marked. */}
+              {!u.is_active && (
+                <Badge variant="warning" className="mt-1 font-normal">
+                  {t("suspended")}
+                </Badge>
+              )}
             </div>
           </div>
         ),
@@ -132,24 +156,6 @@ export default function AdminUsersPage() {
         sortable: true,
         // The count the list query has always paid a join for and nothing read.
         cell: (u) => <span className="tabular-nums">{u.conversation_count}</span>,
-      },
-      {
-        key: "is_active",
-        hideBelow: "sm",
-        header: t("status"),
-        cell: (u) =>
-          u.is_active ? (
-            <Badge
-              variant="outline"
-              className="border-border bg-foreground/5 text-foreground font-normal"
-            >
-              {t("active")}
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="border-border text-muted-foreground font-normal">
-              {t("suspended")}
-            </Badge>
-          ),
       },
       {
         key: "mfa",
@@ -188,20 +194,20 @@ export default function AdminUsersPage() {
       },
       {
         key: "actions",
-        hideBelow: "sm",
         header: "",
         align: "right",
-        className: "w-0 pr-5",
+        className: "w-0 px-1 sm:pe-5",
         cell: (u) => (
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon"
+            aria-label={t("inspect", { name: u.full_name || u.email })}
             onClick={(e) => {
               e.stopPropagation();
               handleOpenUser(u);
             }}
           >
-            {t("inspect")}
+            <ChevronRight className="rtl:rotate-180" aria-hidden />
           </Button>
         ),
       },
@@ -210,7 +216,7 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <ListCard
         fill
         namedByPage
@@ -269,6 +275,7 @@ export default function AdminUsersPage() {
         onUpdate={updateUser}
         onDelete={deleteUser}
         onImpersonate={impersonateUser}
+        onEmailConfirmation={(userId, confirmed) => void setEmailConfirmation(userId, confirmed)}
       />
     </div>
   );

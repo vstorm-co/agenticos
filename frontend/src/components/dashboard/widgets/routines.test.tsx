@@ -178,6 +178,13 @@ describe("the routines widget", () => {
     expect(screen.getByText("over budget")).toBeVisible();
   });
 
+  it("does not call a partial answer ok", () => {
+    renderWidget([trigger()], [run({ partial_reason: "tool_calls_limit" })]);
+
+    expect(screen.getByText("partial answer")).toBeVisible();
+    expect(screen.queryByText("ok")).toBeNull();
+  });
+
   it("marks a run somebody rated down, which succeeded and was still wrong", () => {
     renderWidget([trigger()], [run({ down_rated: true })]);
 

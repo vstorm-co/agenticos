@@ -60,9 +60,11 @@ export function MemberPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" disabled={disabled}>
-          <UserPlus className="h-3.5 w-3.5" />
-          {label(selected.length)}
-          <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+          <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          {/* The label takes the room, so a full-width trigger ends in its
+              arrow like every other select rather than trailing the text. */}
+          <span className="min-w-0 flex-1 truncate text-left">{label(selected.length)}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden />
         </Button>
       </PopoverTrigger>
 

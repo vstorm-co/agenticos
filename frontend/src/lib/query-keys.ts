@@ -297,7 +297,7 @@ export const qk = {
     runFiles: (runId: string) => ["workflows", "run", runId, "files"] as const,
     // The decisions workflow steps wait on. Under "workflows" so a decision's
     // invalidation of every run refreshes the queue with them.
-    approvals: () => ["workflows", "approvals"] as const,
+    approvals: (skip = 0) => ["workflows", "approvals", skip] as const,
     // The requests the reader may decide, under the queue's key so a decision refreshes it.
     approvalsWaitingOnMe: () => ["workflows", "approvals", "waiting-on-me"] as const,
     // The record of what was decided over a window: its own question, so its own key.
@@ -466,6 +466,7 @@ export const qk = {
         descending?: boolean;
         rated?: string;
         statuses?: string[];
+        partial?: boolean;
         surface?: string;
         source?: string;
         modality?: string;
@@ -488,6 +489,7 @@ export const qk = {
         opts.descending ?? true,
         opts.rated ?? "any-rating",
         opts.statuses?.join(",") ?? "any-status",
+        opts.partial ?? "any-answer",
         opts.surface ?? "any-surface",
         opts.modality ?? "any-modality",
         opts.modelLabel ?? "any-model",
@@ -775,6 +777,7 @@ export const qk = {
   },
   invitations: {
     received: (user: string) => ["invitations", "received", user] as const,
+    staged: (flow: string) => ["invitations", "staged", flow] as const,
     all: () => ["invitations"] as const,
     list: (orgId: string) => ["invitations", orgId] as const,
   },
@@ -807,6 +810,11 @@ export const qk = {
     inProject: (projectId: string) => ["conversations", "project", projectId] as const,
     /** Which project a conversation is in - fixed once it exists. */
     projectOf: (id: string) => ["conversations", "project-of", id] as const,
+    /** Every column of the chat board; a status change moves a chat between them. */
+    board: () => ["conversations", "board"] as const,
+    /** One column of the chat board: the caller's chats and those shared with them. */
+    boardColumn: (column: string, orgId: string | null) =>
+      ["conversations", "board", column, orgId] as const,
   },
   conversationShares: {
     all: () => ["conversation-shares"] as const,
@@ -1062,6 +1070,13 @@ export const qk = {
   actingCredentials: {
     // Across every organization the person belongs to, so no organization in it.
     all: () => ["acting-credentials"] as const,
+  },
+  preConfirmation: {
+    mine: () => ["pre-confirmation"] as const,
+  },
+  accountActivity: {
+    mine: () => ["account-activity", "mine"] as const,
+    members: (organizationId: string) => ["account-activity", "members", organizationId] as const,
   },
   sessions: {
     // The namespace, for invalidating every page at once: a revocation shifts

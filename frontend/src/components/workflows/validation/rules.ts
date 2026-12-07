@@ -741,24 +741,20 @@ export function rule8OnePort(graph: WorkflowGraph, definitions: DefinitionMap): 
 /** Steps that branch on `value`; unbound it reads null, so an If takes `false` and a Switch `otherwise`, silently. */
 const DECIDES_ON_VALUE: ReadonlySet<string> = new Set(["logic.if", "logic.switch"]);
 
-/** Whether a binding targets the node's `value`, whole or by key. */
-function valueBound(graph: WorkflowGraph, nodeId: string): boolean {
-  return graph.bindings.some(
-    (b) =>
-      b.target_node_id === nodeId &&
-      (b.target_field === "value" || b.target_field.startsWith("value/")),
-  );
-}
-
 export function rule9RequiredInputsBound(
   graph: WorkflowGraph,
   definitions: DefinitionMap,
 ): RawProblem[] {
   const problems: RawProblem[] = [];
   const boundCounts = new Map<string, number>();
+  // A field bound one key at a time (`values/<column>`, as the Columns picker
+  // writes it) is bound, as `_rule_9_required_inputs_bound` counts it.
+  const boundFields = new Set<string>();
   for (const binding of graph.bindings) {
     const key = `${binding.target_node_id}\u0000${binding.target_field}`;
     boundCounts.set(key, (boundCounts.get(key) ?? 0) + 1);
+    const field = binding.target_field.split("/", 1)[0];
+    boundFields.add(`${binding.target_node_id}\u0000${field}`);
   }
 
   for (const [key, count] of boundCounts) {
@@ -777,11 +773,11 @@ export function rule9RequiredInputsBound(
     // none are asked of it: switching it back on is a change to publish, checked then.
     const off = n.disabled === true;
     if (!off) {
-      if (DECIDES_ON_VALUE.has(definition.id) && !valueBound(graph, n.id)) {
+      if (DECIDES_ON_VALUE.has(definition.id) && !boundFields.has(`${n.id}\u0000value`)) {
         problems.push(nodeField(n.id, "value", "decision-value-not-bound"));
       }
       for (const fieldName of requiredFields(definition.input_schema)) {
-        if ((boundCounts.get(`${n.id}\u0000${fieldName}`) ?? 0) === 0) {
+        if (!boundFields.has(`${n.id}\u0000${fieldName}`)) {
           problems.push(nodeField(n.id, fieldName, "input-not-bound"));
         }
       }

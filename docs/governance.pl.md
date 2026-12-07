@@ -1,5 +1,5 @@
 ---
-source_sha: "3e0345777843"
+source_sha: "e4f617d3e6e4"
 ---
 
 # Governance { #governance }
@@ -1296,7 +1296,7 @@ nim, odsyła ludzi do bazy danych.
 
 | Pytanie | Odpowiedź |
 | --- | --- |
-| `GET /runs/export` | Historia runów, te same filtry co `GET /runs` i to samo domyślne ograniczenie do najwyższego poziomu. `runs:view` |
+| `GET /runs/export` | Historia runów, te same filtry co `GET /runs` (także `partial`) i to samo domyślne ograniczenie do najwyższego poziomu. `runs:view` |
 | `GET /approvals/export` | Zapis zatwierdzeń, te same filtry co `GET /approvals`. `approvals:decide` |
 | `GET /spend/export` | Rozbicie wydatków per agent, to samo okno co `GET /spend`. `runs:view` |
 | `GET /audit/export` | Ślad audytowy w oknie czasu, CSV albo JSONL (`?fmt=`). `audit:read` |
@@ -1344,6 +1344,7 @@ które route'y listujące odpowiadać nie muszą:
   przeżywa sumowanie w arkuszu. Run, którego jedyny model był niewyceniony,
   eksportuje swój prawdziwy `cost_usd` równy `0` obok `cost_is_partial=true` —
   nigdy samo `0`, które czytelnik weźmie za darmowe.
+- **Odpowiedzi częściowe.** Filtry runów przyjmują `partial`, zarówno w `GET /runs`, jak i w `GET /runs/export`. `partial=true` dodaje ukończone runy, których odpowiedź jest tylko częściowa — a bez `status` zwraca wyłącznie je. `partial=false` je pomija. Eksport ma kolumnę `partial_reason`, ostatnią, pustą dla runa z pełną odpowiedzią.
 - **Zdelegowane runy.** Eksport runów domyślnie obejmuje wyłącznie wiersze
   najwyższego poziomu, dokładnie tak jak lista, więc zsumowanie `cost_usd` daje
   rachunek, a nie jego dwukrotność. To stanowisko jest w pliku, a nie tylko
@@ -1390,14 +1391,40 @@ ogranicza, ile żądań do modelu może wykonać jeden run, i to on faktycznie j
 zatrzymuje.
 
 Strażnik pętli zatrzymuje większość pętli wcześniej i mówi dlaczego. Ma go każdy
-agent, domyślnie włączony. Gdy run wywoła jedno narzędzie z tymi samymi
-argumentami cztery razy z rzędu albo trzy razy obejdzie cykl dwóch lub trzech
-wywołań, model dostaje informację, że się zapętlił i ma zmienić podejście. Jeśli
-wywołania po tym ostrzeżeniu znowu się zapętlą, run kończy się jako
-`loop_stopped`, z powodem wymieniającym narzędzia - nigdy ich argumenty.
-Wywołania z różnymi argumentami nigdy nie są pętlą i liczą się tylko wywołania
-tego runa. Builder ustawia oba progi albo wyłącza strażnika obok `max_steps`
-(`loop_guard` w specu).
+agent, domyślnie włączony. Pilnuje trzech wzorców:
+
+- jedno wywołanie, to samo narzędzie z tymi samymi argumentami, zwraca ten sam
+  wynik `repeats` razy (domyślnie 4), bez postępu pomiędzy;
+- to samo wywołanie wykonane 3 x `repeats` razy, nawet gdy jego wyniki się zmieniają;
+- dwa wywołania na przemian `cycles` razy (domyślnie 3).
+
+Gdy run pasuje do któregoś, model dostaje informację, że się zapętlił i ma zmienić
+podejście. Ostrzeżenie zostaje w historii runa i jest wysyłane raz. Jeśli
+wywołania po nim znowu się zapętlą, run kończy się jako `loop_stopped`, z powodem
+wymieniającym narzędzia - nigdy ich argumenty. Wywołania z różnymi argumentami
+nigdy nie są pętlą i liczą się tylko wywołania tego runa. Builder ustawia oba
+progi albo wyłącza strażnika obok `max_steps` (`loop_guard` w specu). Opcjonalny
+przełącznik `within_response` wyłapuje też pętlę wewnątrz jednej odpowiedzi: to
+samo wywołanie wiele razy naraz albo powtarzający się fragment.
+
+**Limity przechodzą przez zatwierdzenie.** Run, który zaparkował na
+zatwierdzeniu i jest potem kontynuowany, zachowuje zużyte kroki, budżety narzędzi,
+stan pętli i próby weryfikacji, więc czekanie na człowieka nie oddaje limitów.
+Wznowiony run liczy się do `max_steps`. Run, który zaparkuje na ostatnim
+dozwolonym kroku, dostaje jedną końcową odpowiedź z wyłączonymi narzędziami.
+
+Z tym idzie capability [Limity runa](reference/capabilities.md#run-limits). Gdy
+limit kroków lub wywołań narzędzi zostawia miejsce na jeszcze jedno żądanie, to
+żądanie jest ostatnie: narzędzia są wyłączone, a model odpowiada tym, co ma. Run
+kończy się jako ukończony, zapisany jako częściowa odpowiedź (`request_limit` lub
+`tool_calls_limit`; zobacz [statusy runa](concepts.md#run)). Capability mówi też
+modelowi, ile kroków zostało, i ogranicza liczbę wywołań narzędzia, albo
+wszystkich razem, na run.
+
+**Przerwane żądanie do modelu jest księgowane bez ceny.** Gdy żądanie zostanie
+przerwane w locie, dostawca mógł policzyć to, co zdążył wygenerować, a nic nie
+mówi ile. Zapisuje się je bez ceny, więc koszt runa jest dolną granicą, a te
+pieniądze nie liczą się do limitu wydatków. Błąd dostawcy nie księguje niczego.
 
 ### Recenzenci runu { #run-reviewers }
 
@@ -1730,6 +1757,8 @@ Wybory są zapisywane na serwerze. **Chat controls → Preferences → Zapamięt
 
 Kolejka akceptacji należy do organizacji, ale niektóre wywołania cytują to, co czyta osoba z runu - fakt, który udostępniłby `share_memory`. Ten cytat widzi tylko ktoś, kto może zobaczyć run: osoba, dla której działał, albo członek, który czyta wszystkie runy i może zobaczyć agenta. Pozostali widzą tool, odbiorców i informację, że treść jest ukryta. Wywołanie, które pyta za każdym razem, zatwierdzić może tylko ktoś, kto widzi to, co cytuje: każdy inny może je odrzucić, a jego zatwierdzenie zostaje odrzucone.
 
+Gdy delegat prosi o zatwierdzenie tool z bramką, karta w czacie podaje jego nazwę („Asked by …”), tak jak karta Approvals i strona runu. Opublikowany delegat łączy do swojego agenta, jeśli ktoś może wyświetlać agentów; wbudowany specjalista jest tak oznaczony.
+
 Wywołanie platformy, które pyta za każdym razem - zaakceptowanie ulepszenia, publikacja agenta, zaproszenie członka - działa z uprawnieniami platformy osoby, w której imieniu działa run. Dlatego zatwierdzić je może tylko ta osoba, zalogowana jako ona sama: nie inny członek z `approvals:decide`, nie klucz API, także jej własny, i nie administrator w trybie impersonacji. Każdy z `approvals:decide` może je nadal odrzucić. Osoba nie potrzebuje do tego żadnego uprawnienia poza tym, że jest tą osobą, więc Builder albo Member zatwierdza kartę Architekta we własnym czacie i tam wznawia run. Tylko ona może wznowić run po zatwierdzonym wywołaniu platformy.
 
 Karta takiego wywołania mówi nazwami, co ono zrobi, odczytanymi jako osoba runu w chwili zaparkowania: agent, próba i jej werdykt, fork skilla albo agenci, których przeniesie zmiana skilla, dataset, na którym działa eval, i podana cena. Akceptacja dotyczy tylko próby nazwanej na karcie. Surowe argumenty zostają w Szczegółach, a wywołanie, którego rekordów osoba nie może odczytać, pokazuje tylko je.
@@ -1971,10 +2000,11 @@ oni. Prośba, której nikt nie rozstrzygnie na czas, wygasa, a anulowany run anu
 swoje prośby.
 
 Krok, który wskazuje zatwierdzających lub [grupy akceptujące](#approval-groups),
-powiadamia tych zatwierdzających i członków grup z `approvals:decide`. Krok, który
-nie wskazuje ani jednych, ani drugich, powiadamia każdego z `approvals:decide`.
-Powiadomienie przychodzi przy dzwonku, a prośba trafia na początek Inboxu
-każdego, kto może ją rozstrzygnąć.
+powiadamia te osoby i członków grup z `approvals:decide`. Jeśli obie listy są
+puste, prośbę dostaje aktywny członek, który uruchomił workflow, albo aktywny
+właściciel workflowu przy automatycznym uruchomieniu. Gdy żadna z tych osób
+nie jest dostępna, prośbę dostają członkowie z `approvals:decide`. Osoby,
+które mogą zdecydować, widzą powiadomienie i prośbę w Inboxie.
 
 Krok `editable` pokazuje też zatwierdzającemu propozycję, na przykład przygotowaną
 odpowiedź, którą może zmienić przed zatwierdzeniem. Wpis audytu zapisuje, czy krok
@@ -2213,9 +2243,9 @@ Dlatego odbiorcy są dzieleni według uprawnienia, a nie przycinani do niego:
 
 | Odbiorca ma | Dostaje |
 | --- | --- |
-| `approvals:decide` | prośbę, z linkiem do kolejki |
-| nic, ale jest osobą, dla której działa run, a wśród wywołań jest jej własne wywołanie platformy, które pyta za każdym razem | prośbę, z linkiem do rozmowy, w której o nie poproszono, albo do jej Inboxa, gdy run nie powstał w żadnej rozmowie, dopóki to wywołanie czeka |
-| cokolwiek mniej | _fakt_: run jest wstrzymany, a nie przewrócony, odpowiedzieć musi ktoś, kto może decydować o zatwierdzeniach, i nic się od niego nie wymaga |
+| `approvals:decide` | prośbę, z linkiem do kolejki, informacją, czyj to run, i - dla maksymalnie trzech wywołań - co każde robi, z fragmentami jego argumentów ([co jest cytowane](data-protection.md#outside-the-database)) |
+| nic, ale jest osobą, dla której działa run, a wśród wywołań jest jej własne wywołanie platformy, które pyta za każdym razem | prośbę, z tymi samymi szczegółami i linkiem do rozmowy, w której o nie poproszono, albo do jej Inboxa, gdy run nie powstał w żadnej rozmowie, dopóki to wywołanie czeka |
+| cokolwiek mniej | _fakt_: run jest wstrzymany, a nie przewrócony, odpowiedzieć musi ktoś, kto może decydować o zatwierdzeniach, i nic się od niego nie wymaga. Podaje, co robi każde wywołanie, jego narzędzie i konto, nigdy argumenty ani to, czyj to run |
 
 Przycięcie zamiast tego zostawiłoby jedyną osobę, która na pewno czeka na ten run
 — osobę, która go uruchomiła — bez żadnej informacji o tym, dlaczego się
@@ -2349,6 +2379,23 @@ pozwolić uprzywilejowanej mutacji wylądować bez audytu.
 
 Czytanie go bramkuje `audit:read`. Obejście przez administratora aplikacji jest
 dokładnie tym, co ten ślad ma rozliczać.
+
+**To, co dzieje się z kontem, jest zapisywane przy koncie.** Te wpisy nie mają
+organizacji i trafiają do łańcucha całego wdrożenia:
+- logowanie, z tym, jak przebiegło i z jakiego adresu przyszło;
+- wylogowanie jednej sesji albo wszystkich oraz ponownie użyty refresh token;
+- zmiana albo reset hasła oraz potwierdzenie adresu e-mail;
+- zmiana adresu, o którą poproszono, anulowana i wykonana;
+- pokazany kod parowania i sparowane urządzenie;
+- odwołanie wszystkiego, co działa w imieniu osoby;
+- połączenie albo odłączenie konta czatu oraz dodanie, zmiana albo usunięcie osobistego połączenia MCP.
+
+Osoba czyta własne w Ustawieniach → Konto (`GET /users/me/security-activity`), z
+adresem każdego logowania. Właściciele organizacji czytają wpisy jej obecnych
+członków na stronie członków (`GET /audit/member-accounts`). Bramkuje to
+`org:delete`, bo żadna inna rola go nie ma. Właściciel widzi akcję, czas i sposób od chwili dołączenia członka,
+nigdy szczegółów wpisu ani adresu logowania. Nieudane logowanie nie jest zapisywane:
+odpowiada na nie limit prób.
 
 Ślad pilnuje też własnej spójności. Każdy wpis dołącza do łańcucha skrótów
 prowadzonego per organizacja — niesie skrót swojej własnej treści z wplecionym

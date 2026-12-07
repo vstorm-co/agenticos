@@ -565,6 +565,7 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/audit", Perm.AUDIT_READ),
+    Call("GET", "/audit/member-accounts", Perm.ORG_DELETE),
     Call(
         "GET",
         "/audit/export",
@@ -1544,6 +1545,7 @@ class TestReadingWhatARunIsParkedOn:
                 "account": None,
                 "can_remember": False,
                 "subagent_name": None,
+                "subagent_agent_id": None,
                 "content_hidden": False,
                 "always_asks": False,
                 "platform_call": False,
@@ -1561,6 +1563,7 @@ class TestReadingWhatARunIsParkedOn:
                 "account": None,
                 "can_remember": False,
                 "subagent_name": None,
+                "subagent_agent_id": None,
                 "content_hidden": False,
                 "always_asks": False,
                 "platform_call": False,
@@ -1683,6 +1686,7 @@ class TestResumeAnswersWithWhatTheContinuationDid:
             conversation_id=uuid4(),
             status="awaiting_approval",
             cost_usd=Decimal("0.02"),
+            partial_reason=None,
             input_tokens=13,
             output_tokens=7,
             cache_read_tokens=9,
@@ -1758,6 +1762,7 @@ class TestAContinuationSaysWhereItsAnswerGoes:
             status="completed",
             cost_usd=Decimal("0"),
             cost_is_partial=False,
+            partial_reason=None,
             input_tokens=0,
             output_tokens=0,
             cache_read_tokens=0,
@@ -2203,6 +2208,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # httpOnly-cookie handle so it never rides the sign-in round trip. It
         # returns nothing but the handle and refuses a forged token uniformly.
         ("POST", f"{V1}/invitations/stage"),
+        # What that staged handle stands for: the organization, the role and
+        # whether the invited address has an account, so the console can open
+        # sign-up instead of sign-in. Read with the handle alone, peeked not spent.
+        ("GET", f"{V1}/invitations/staged"),
         # Bearer-token surfaces where the token is in the URL, not a header.
         # A share link is a capability: whoever holds the token is the audience,
         # which is the whole point of being able to send it to somebody.
@@ -2312,6 +2321,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # against the issuer's published keys, this bot's app id as audience and
         # the activity's own service before anything in the body is used.
         ("POST", f"{V1}/teams/{{bot_id}}/messages"),
+        # Google Chat: every event carries a Google-signed ID token, verified
+        # against Google's published keys with this bot's own endpoint as audience
+        # and Chat's service account as subject before anything in the body is read.
+        ("POST", f"{V1}/google-chat/{{bot_id}}/events"),
         # An event trigger's inbound webhook. Same arrangement as Slack: GitHub
         # and the email relay sign the body with the trigger's own secret, and the
         # service verifies that HMAC against the trigger named in the path. A
@@ -2555,6 +2568,7 @@ class TestAQuestionTheRunParkedOn:
             status="completed",
             cost_usd=Decimal("0.01"),
             cost_is_partial=False,
+            partial_reason=None,
             input_tokens=3,
             output_tokens=2,
         )

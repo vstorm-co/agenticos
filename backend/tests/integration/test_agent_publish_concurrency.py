@@ -351,7 +351,7 @@ async def test_assistant_installation_does_not_republish_a_version_committed_whi
         slug="support",
         draft_spec=agent.draft_spec,
     )
-    result = await AssistantService(db)._publish_when_possible(ctx.organization_id, stale)
+    result = await AssistantService(db)._publish_when_possible(ctx, stale)
     assert result.current_version_id == agent.current_version_id
     assert len(list(await db.scalars(select(AgentVersion.id)))) == 1
 

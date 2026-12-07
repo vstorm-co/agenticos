@@ -110,7 +110,7 @@ test("phone project creation preserves refusal and leads to stored instructions 
     expect((await uploaded).ok()).toBe(true);
     await page.reload();
     await expect(page.getByRole("main").getByText("brief.md", { exact: true })).toBeVisible();
-    await page.getByRole("tab", { name: "Instructions", exact: true }).click();
+    await page.getByRole("tab", { name: "Settings", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Instructions", exact: true })).toHaveValue(
       "Always include the next action.",
     );

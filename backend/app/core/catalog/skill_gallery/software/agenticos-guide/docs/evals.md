@@ -257,6 +257,10 @@ That role is read again before each case. When the starter has left the
 organization, lost access to the agent or the dataset, or had their key revoked,
 the run fails before it answers another case.
 
+An agent with a [completion check](https://vstorm-co.github.io/agenticos/reference/capabilities/#completion-check) is
+checked in its evals too, so a case's run carries the same review rounds and may
+be recorded as partial.
+
 Each case runs **isolated**, as [Environments](https://vstorm-co.github.io/agenticos/environments/#in-an-eval)
 describes: a tool with a test connection on the run's environment runs against
 it, a read of this deployment's own data runs on the normal connection, and

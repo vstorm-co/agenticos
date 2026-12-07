@@ -22,6 +22,7 @@ import {
   Input,
   Label,
 } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { CategoryInput, categorySuggestions } from "@/components/skills/category-input";
 import { FileEditor } from "@/components/files";
 import { FileTree, formatSize, NewFileForm, UploadButton } from "@/components/skills/skill-files";
@@ -32,7 +33,7 @@ import { useSkills } from "@/hooks";
 import { apiClient } from "@/lib/api-client";
 import { submitFailure } from "@/lib/api-error";
 import { useTranslations } from "next-intl";
-import { DIALOG_CANVAS, DIALOG_FILL } from "@/lib/dialog-sizes";
+import { DIALOG_BROAD } from "@/lib/dialog-sizes";
 
 /** What the backend accepts, so an over-long value is refused before it is sent. */
 const MAX_NAME = 64;
@@ -80,6 +81,14 @@ interface CreateSkillDialogProps {
  * dialog scrolls as one column instead, and the panes keep their natural height.
  */
 const PHONE_SCROLLS = "max-md:overflow-y-auto";
+
+/**
+ * A fixed height, because the editor pane is the body and a pane that grows
+ * with its text would make the dialog jump - but a height sized to the form,
+ * not the window: a create dialog that fills the screen reads as a page.
+ */
+const EDITOR_HEIGHT =
+  "flex h-[min(var(--dialog-available-height),46rem)] min-h-0 flex-col overflow-hidden max-sm:h-[var(--dialog-available-height)] max-sm:p-4";
 
 /**
  * New skill, laid out as the editor it becomes.
@@ -205,16 +214,21 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn(DIALOG_FILL, DIALOG_CANVAS, PHONE_SCROLLS)}>
+      <DialogContent className={cn(DIALOG_BROAD, EDITOR_HEIGHT, PHONE_SCROLLS)}>
         <DialogHeader>
           <DialogTitle>{t("newSkill")}</DialogTitle>
           <DialogDescription>{t("availableEveryAgentOrganization")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 max-md:flex-none">
-          <div className="flex flex-wrap items-start gap-4 rounded-md border p-3">
-            <div className="w-full shrink-0 space-y-1.5 md:w-56" data-tour="skill-dialog-name">
-              <Label htmlFor="new-skill-name">{t("name")}</Label>
+          {/* One row of three fields on a wide screen, no frame round them: the
+              dialog is the frame, and the explanations wait behind each label's
+              mark rather than running five lines under a narrow field. */}
+          <div className="grid gap-3 md:grid-cols-[14rem_minmax(0,1fr)_12rem]">
+            <div className="min-w-0 space-y-1.5" data-tour="skill-dialog-name">
+              <FieldLabel htmlFor="new-skill-name" help={t("howModelRefersSkill")}>
+                {t("name")}
+              </FieldLabel>
               <Input
                 id="new-skill-name"
                 data-initial-focus
@@ -233,27 +247,31 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                 className="font-mono"
                 aria-invalid={errors.name ? true : undefined}
               />
-              <div id="new-skill-name-hint">
-                <FieldNote error={errors.name}>{t("howModelRefersSkill")}</FieldNote>
-              </div>
+              <FieldNote id="new-skill-name-hint" error={errors.name}>
+                {t("howModelRefersSkill")}
+              </FieldNote>
             </div>
-            <div
-              className="min-w-0 flex-1 basis-72 space-y-1.5"
-              data-tour="skill-dialog-description"
-            >
-              <Label htmlFor="new-skill-description">{t("description")}</Label>
+            <div className="min-w-0 space-y-1.5" data-tour="skill-dialog-description">
+              <FieldLabel htmlFor="new-skill-description" help={t("onlyPartModelReads")}>
+                {t("description")}
+              </FieldLabel>
               <Input
                 id="new-skill-description"
                 value={description}
                 onChange={(event) => edit("description", event.target.value)}
                 placeholder={t("howRefundsTheirExceptions")}
                 maxLength={MAX_DESCRIPTION}
+                aria-describedby="new-skill-description-hint"
                 aria-invalid={errors.description ? true : undefined}
               />
-              <FieldNote error={errors.description}>{t("onlyPartModelReads")}</FieldNote>
+              <FieldNote id="new-skill-description-hint" error={errors.description}>
+                {t("onlyPartModelReads")}
+              </FieldNote>
             </div>
-            <div className="w-full shrink-0 space-y-1.5 md:w-56">
-              <Label htmlFor="new-skill-category">{t("category")}</Label>
+            <div className="min-w-0 space-y-1.5">
+              <FieldLabel htmlFor="new-skill-category" help={t("optionalGroupsListingNever")}>
+                {t("category")}
+              </FieldLabel>
               <CategoryInput
                 id="new-skill-category"
                 value={category}
@@ -261,7 +279,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                 suggestions={categorySuggestions(categories, suggestedCategories)}
                 maxLength={MAX_CATEGORY}
               />
-              <FieldNote error={errors.category}>{t("optionalGroupsListingNever")}</FieldNote>
+              <FieldNote error={errors.category} />
             </div>
           </div>
 
@@ -354,14 +372,9 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                   placeholder={t("bodyPlaceholder")}
                   onChange={(next) => edit("content", next)}
                   footer={
-                    <p
-                      className={cn(
-                        "text-xs",
-                        errors.content ? "text-destructive" : "text-muted-foreground",
-                      )}
-                    >
-                      {errors.content ?? t("markdownYouCanFill")}
-                    </p>
+                    errors.content ? (
+                      <p className="text-destructive text-xs">{errors.content}</p>
+                    ) : undefined
                   }
                 />
               )}
@@ -387,10 +400,49 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
   );
 }
 
-/** A field's helper line, or the refusal that replaced it. */
-function FieldNote({ error, children }: { error?: string; children: React.ReactNode }) {
-  if (error) return <p className="text-destructive text-xs">{error}</p>;
-  return <p className="text-muted-foreground text-xs">{children}</p>;
+/** A field's label, with its explanation behind the info mark beside it. */
+function FieldLabel({
+  htmlFor,
+  help,
+  children,
+}: {
+  htmlFor: string;
+  help: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-6 items-center gap-1">
+      <Label htmlFor={htmlFor}>{children}</Label>
+      <ContextHelp>{help}</ContextHelp>
+    </div>
+  );
+}
+
+/**
+ * The refusal under a field, or - for assistive technology only - the
+ * explanation its info mark holds, so the field still describes itself.
+ */
+function FieldNote({
+  id,
+  error,
+  children,
+}: {
+  id?: string;
+  error?: string;
+  children?: React.ReactNode;
+}) {
+  if (error)
+    return (
+      <p id={id} className="text-destructive text-xs">
+        {error}
+      </p>
+    );
+  if (!children) return null;
+  return (
+    <p id={id} className="sr-only">
+      {children}
+    </p>
+  );
 }
 
 /**

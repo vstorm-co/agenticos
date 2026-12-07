@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "./auth-store";
+import { MAX_LOCK_HOLD_MS } from "@/lib/auth-lock";
 import type { User } from "@/types";
 
 const createMockUser = (overrides?: Partial<User>): User => ({
@@ -99,6 +100,30 @@ describe("checkAuth", () => {
       isAuthenticated: false,
       isLoading: false,
     });
+  });
+
+  it("ends the loading state after aborting an unanswered session check", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMe = vi.fn(
+        (_url: string, { signal }: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            signal?.addEventListener("abort", () => reject(signal.reason));
+          }),
+      );
+      vi.stubGlobal("fetch", fetchMe);
+
+      const check = useAuthStore.getState().checkAuth();
+      await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS - 1);
+      expect(useAuthStore.getState().isLoading).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      await check;
+
+      expect(fetchMe.mock.calls[0]?.[1].signal?.reason).toMatchObject({ name: "TimeoutError" });
+      expect(useAuthStore.getState().isLoading).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("clears the session when the check could not be made at all", async () => {

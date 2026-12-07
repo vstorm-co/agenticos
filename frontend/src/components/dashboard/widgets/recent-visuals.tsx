@@ -19,7 +19,7 @@ import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-stat
 import type { DashboardWidgetProps } from "./types";
 
 /** How many a card shows: two rows of three on a wide card. */
-const SHOWN = 6;
+export const RECENT_VISUALS_SHOWN = 6;
 
 const KIND_ICON = { svg: Shapes, mermaid: GitBranch, html: Code2 } as const;
 
@@ -30,7 +30,7 @@ const KIND_ICON = { svg: Shapes, mermaid: GitBranch, html: Code2 } as const;
  */
 export function RecentVisualsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.recent-visuals");
-  const { visuals, isLoading, error, refetch } = useRecentVisuals(SHOWN);
+  const { visuals, isLoading, error, refetch } = useRecentVisuals(RECENT_VISUALS_SHOWN);
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>

@@ -366,7 +366,6 @@ function callsTo(path: string) {
 
 beforeEach(() => {
   params.delete("period");
-  params.delete("sections");
   params.delete("view");
   params.delete("group");
   groupList = { items: [], total: 0 };
@@ -419,7 +418,18 @@ describe("the steward's dashboard", () => {
     expect((await screen.findAllByText("Support triage")).length).toBeGreaterThan(0);
   });
 
-  it("names the people who used it, and says how far the list reaches", async () => {
+  it("toggles a section when its label is clicked", async () => {
+    render(<DashboardPage />, { wrapper });
+    const label = await screen.findByText("dashboard.sections.usage");
+    const toggle = label.closest("button");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(label);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(label);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("names the people who used it", async () => {
     render(<DashboardPage />, { wrapper });
     await waitFor(() =>
       expect(document.querySelector('[role="status"][aria-busy="true"]')).toBeNull(),
@@ -432,8 +442,6 @@ describe("the steward's dashboard", () => {
     // (#931). The whole product identifies a person this way; this card used to
     // print a name and nothing else, which cannot tell two Bobs apart.
     expect(screen.getByText("j.wisniewski@example.com")).toBeInTheDocument();
-    // The one card that answers with names carries its own audience note.
-    expect(screen.getByText("dashboard.widgets.top-people.disclosure")).toBeInTheDocument();
 
     const [, options] = callsTo("/stats/usage").find(
       ([, opts]) => (opts as { params: Record<string, string> }).params.group_by === "user",
@@ -483,20 +491,6 @@ describe("the steward's dashboard", () => {
     const lastUrl = String(replaceState.mock.calls.at(-1)?.[2] ?? "");
     expect(lastUrl).toContain("period=7d");
     replaceState.mockRestore();
-  });
-
-  it("the sections URL filter hides sections but can never reveal one", async () => {
-    params.set("sections", "usage,deployment");
-
-    render(<DashboardPage />, { wrapper });
-    await waitFor(() =>
-      expect(document.querySelector('[role="status"][aria-busy="true"]')).toBeNull(),
-    );
-
-    expect(screen.getByText("dashboard.sections.usage")).toBeInTheDocument();
-    expect(screen.queryByText("dashboard.sections.attention")).not.toBeInTheDocument();
-    // "deployment" is somebody else's section; a pasted URL cannot conjure it.
-    expect(screen.queryByText("dashboard.sections.deployment")).not.toBeInTheDocument();
   });
 });
 
@@ -761,6 +755,60 @@ describe("the member's dashboard", () => {
     expect(callsTo("/orgs/org1/members")).toHaveLength(0);
   });
 
+  it.each([
+    ["before", 0],
+    ["after", 40],
+  ])("puts Discover %s the summary when %i runs are on record", async (place, runs) => {
+    auth.role = "member";
+    auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
+    vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) =>
+      Promise.resolve(
+        path === "/stats/usage"
+          ? { ...USAGE, scope: "own", total_runs: runs }
+          : respond(path, options as { params?: Record<string, string> }),
+      ),
+    );
+
+    render(<DashboardPage />, { wrapper });
+    const discover = await screen.findByText("dashboard.discover.title");
+    const summary = await screen.findByText("dashboard.widgets.my-summary.title");
+    const follows = discover.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(Boolean(follows)).toBe(place === "before");
+  });
+
+  it("leaves Recent visuals out until something has been drawn", async () => {
+    auth.role = "member";
+    auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
+    let items: unknown[] = [];
+    vi.mocked(apiClient.get).mockImplementation((path: string, options?: unknown) =>
+      Promise.resolve(
+        path.startsWith("/visuals?")
+          ? { items }
+          : respond(path, options as { params?: Record<string, string> }),
+      ),
+    );
+
+    const { unmount } = render(<DashboardPage />, { wrapper });
+    await screen.findByText("dashboard.widgets.my-summary.title");
+    await waitFor(() => expect(callsTo("/visuals?limit=6").length).toBeGreaterThan(0));
+    expect(screen.queryByText("dashboard.widgets.recent-visuals.title")).toBeNull();
+    unmount();
+
+    items = [
+      {
+        id: "v1",
+        kind: "svg",
+        title: "Org chart",
+        conversation_id: "c1",
+        created_at: "2026-08-01T10:00:00Z",
+        has_thumbnail: true,
+        artifact_id: null,
+      },
+    ];
+    render(<DashboardPage />, { wrapper });
+    expect(await screen.findByText("dashboard.widgets.recent-visuals.title")).toBeInTheDocument();
+  });
+
   it("never asks who else is using it", async () => {
     auth.role = "member";
     auth.can = holds("agents:view", "agents:edit", "agents:run", "collections:view");
@@ -952,7 +1000,7 @@ describe("the saved-dashboards switcher", () => {
     );
     await screen.findByText("dashboard.widgets.runs.title");
 
-    await userEvent.click(screen.getByText("dashboard.presets.menu"));
+    await userEvent.click(screen.getByRole("button", { name: "dashboard.presets.menu" }));
     await userEvent.click(await screen.findByText("Monday review"));
 
     // Applying is a PUT of the preset's entries - the one write path the active
@@ -990,7 +1038,7 @@ describe("the saved-dashboards switcher", () => {
     );
     await screen.findByText("dashboard.widgets.runs.title");
 
-    await userEvent.click(screen.getByText("dashboard.presets.menu"));
+    await userEvent.click(screen.getByRole("button", { name: "dashboard.presets.menu" }));
     await userEvent.click(await screen.findByText("Old setup"));
 
     // The unknown id is sanitized out before the write, so the apply succeeds
@@ -1017,7 +1065,7 @@ describe("the saved-dashboards switcher", () => {
     );
     await screen.findByText("dashboard.widgets.spend.title");
 
-    await userEvent.click(screen.getByText("dashboard.presets.menu"));
+    await userEvent.click(screen.getByRole("button", { name: "dashboard.presets.menu" }));
     await userEvent.click(await screen.findByText("dashboard.presets.default"));
 
     await waitFor(() =>
@@ -1095,7 +1143,7 @@ describe("dashboard links while the page stays mounted", () => {
     );
   });
 
-  it("updates group and section filters, then resets to defaults when the URL removes them", async () => {
+  it("updates the group, then resets to defaults when the URL removes it", async () => {
     groupList = {
       items: [
         { id: "g1", name: "Finance" },
@@ -1105,7 +1153,6 @@ describe("dashboard links while the page stays mounted", () => {
     };
     params.set("view", "group");
     params.set("group", "g1");
-    params.set("sections", "usage");
     const page = render(<DashboardPage />, { wrapper });
     await waitFor(() =>
       expect(document.querySelector('[role="status"][aria-busy="true"]')).toBeNull(),
@@ -1129,13 +1176,10 @@ describe("dashboard links while the page stays mounted", () => {
     );
 
     params.set("view", "org");
-    params.set("sections", "attention");
     page.rerender(<DashboardPage />);
     expect(screen.getByText("dashboard.sections.attention")).toBeInTheDocument();
-    expect(screen.queryByText("dashboard.sections.usage")).not.toBeInTheDocument();
 
     params.delete("view");
-    params.delete("sections");
     params.delete("group");
     page.rerender(<DashboardPage />);
     expect(await screen.findByRole("heading", { name: /dashboard\.greeting/ })).toBeInTheDocument();
@@ -1387,20 +1431,37 @@ it("reports a role policy read failure instead of rendering a different home lay
   expect(retry).toHaveBeenCalledOnce();
 });
 
-it("discloses compact arrangement actions without writing a preference on open", async () => {
+it("opens Customize and the saved layouts from one split control, writing nothing", async () => {
   auth.role = "owner";
   params.set("view", "org");
   render(<DashboardPage />, { wrapper });
   await screen.findByText("dashboard.edit.customize");
   const before = vi.mocked(apiClient.put).mock.calls.length;
-  await userEvent.click(screen.getByRole("button", { name: "dashboard.morePageActions" }));
-  const controls = screen.getAllByRole("button", { name: "dashboard.edit.customize" });
-  expect(controls).toHaveLength(2);
+  // No Sections filter: the sections fold under their own headings.
+  expect(screen.queryByText("dashboard.sectionsFilter.label")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "dashboard.presets.menu" }));
+  expect(await screen.findByText("dashboard.presets.default")).toBeInTheDocument();
   expect(vi.mocked(apiClient.put).mock.calls).toHaveLength(before);
-  const mobile = controls.find((button) => button.closest("[data-radix-popper-content-wrapper]"));
-  expect(mobile).toBeTruthy();
-  if (!mobile) throw new Error("Missing disclosed arrangement action");
-  await userEvent.click(mobile);
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(screen.getByRole("button", { name: "dashboard.edit.customize" }));
   expect(await screen.findByText("dashboard.edit.addWidget")).toBeInTheDocument();
   expect(vi.mocked(apiClient.put).mock.calls).toHaveLength(before);
+});
+
+it("names edit mode Overview and shows each section's colour as one swatch", async () => {
+  auth.role = "owner";
+  params.set("view", "org");
+  render(<DashboardPage />, { wrapper });
+  await userEvent.click(await screen.findByRole("button", { name: "dashboard.edit.customize" }));
+  await screen.findByText("dashboard.edit.addWidget");
+  expect(screen.getByRole("heading", { name: "nav.dashboard" })).toBeInTheDocument();
+  expect(screen.queryByText("dashboard.edit.subtitle")).toBeNull();
+  // One colour control per section bar; the choices wait behind it.
+  const colours = screen.getAllByRole("button", { name: /dashboard\.edit\.sectionColour/ });
+  expect(colours.length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: "dashboard.edit.accents.neutral" })).toBeNull();
+  await userEvent.click(colours[0] as HTMLElement);
+  expect(
+    await screen.findByRole("button", { name: "dashboard.edit.accents.neutral" }),
+  ).toBeInTheDocument();
 });

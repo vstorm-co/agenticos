@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import { SettingsRow } from "./settings-section";
 import type { ChatCostPolicy, ChatCostVisibility } from "@/lib/console-experience-api";
 
 const POLICIES: readonly ChatCostVisibility[] = ["everyone", "spend_privileged", "nobody"];
@@ -67,27 +68,35 @@ export function PersonalChatCostControl({
   const t = useTranslations("consoleExperience");
   const id = useId();
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{t("costs.personalLabel")}</Label>
-      <Select
-        value={policy.preference == null ? "inherit" : policy.preference ? "show" : "hide"}
-        disabled={disabled || !policy.permitted}
-        onValueChange={(next) => onChange(next === "inherit" ? null : next === "show")}
-      >
-        <SelectTrigger id={id} aria-describedby={`${id}-hint`}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="inherit">
-            {t(policy.permitted ? "inheritShown" : "inheritHidden")}
-          </SelectItem>
-          <SelectItem value="show">{t("show")}</SelectItem>
-          <SelectItem value="hide">{t("hide")}</SelectItem>
-        </SelectContent>
-      </Select>
-      <p id={`${id}-hint`} className="text-muted-foreground text-xs leading-5">
-        {t(policy.permitted ? "costs.personalHint" : "costs.restricted")}
-      </p>
-    </div>
+    <SettingsRow
+      className="mt-4"
+      tour="personal-chat-costs"
+      label={t("costs.personalLabel")}
+      htmlFor={id}
+      description={policy.permitted ? undefined : t("costs.restricted")}
+      descriptionId={`${id}-hint`}
+      control={
+        <Select
+          value={policy.preference == null ? "inherit" : policy.preference ? "show" : "hide"}
+          disabled={disabled || !policy.permitted}
+          onValueChange={(next) => onChange(next === "inherit" ? null : next === "show")}
+        >
+          <SelectTrigger
+            id={id}
+            className="w-56 max-w-full"
+            aria-describedby={policy.permitted ? undefined : `${id}-hint`}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="inherit">
+              {t(policy.permitted ? "inheritShown" : "inheritHidden")}
+            </SelectItem>
+            <SelectItem value="show">{t("show")}</SelectItem>
+            <SelectItem value="hide">{t("hide")}</SelectItem>
+          </SelectContent>
+        </Select>
+      }
+    />
   );
 }

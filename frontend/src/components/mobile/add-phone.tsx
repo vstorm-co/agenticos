@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Smartphone } from "lucide-react";
 
 import { QrCode } from "@/components/mobile/qr-code";
 import { SectionCard } from "@/components/settings/settings-section";
@@ -47,19 +46,17 @@ export function AddPhone() {
   const live = shown !== null && left > 0;
 
   return (
-    <SectionCard title={t("title")} description={t("description")}>
-      <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
-        <div className="bg-muted flex size-[224px] shrink-0 items-center justify-center rounded-xl">
-          {live ? (
+    <SectionCard framed title={t("title")} description={t("description")}>
+      <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+        {live && (
+          <div className="bg-muted flex size-[224px] shrink-0 items-center justify-center rounded-xl">
             <QrCode
               value={pairingLink(window.location.origin, shown.pairing.code)}
               label={t("qrLabel")}
             />
-          ) : (
-            <Smartphone className="text-muted-foreground size-10" aria-hidden />
-          )}
-        </div>
-        <div className="space-y-3">
+          </div>
+        )}
+        <div className="w-full space-y-3">
           <ol className="text-muted-foreground list-inside list-decimal space-y-1 text-sm">
             <li>{t("step1")}</li>
             <li>{t("step2")}</li>
