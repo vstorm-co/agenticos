@@ -22,6 +22,7 @@ import { ArchitectChatContext, MainChatContext } from "./main-chat-context";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { initialCall } from "@/lib/voice/call-reducer";
+import { useChatListPreferencesStore } from "@/stores/chat-sidebar-store";
 import {
   useAgentSelectionStore,
   useAuthStore,
@@ -330,6 +331,8 @@ beforeEach(() => {
   useComposerIntentStore.setState({ intent: null, shared: null });
   useConversationStore.getState().reset();
   useChatStore.getState().clearMessages();
+  useChatListPreferencesStore.setState({ expandedByUser: {} });
+  useWorkingStore.getState().reset();
   voiceCall.call = initialCall;
 });
 
@@ -1416,11 +1419,13 @@ describe("the chat container - an answer still being written after its person le
   // while the server was still answering it.
   const LEFT = "c-left";
   let running: string | null;
+  let runningRunIds: string[] | undefined;
   // How many reads of the transcript still find only the question.
   let unsaved: number;
 
   beforeEach(() => {
     running = new Date(Date.now() - 30_000).toISOString();
+    runningRunIds = undefined;
     unsaved = Number.POSITIVE_INFINITY;
     window.history.replaceState(null, "", `/chat?id=${LEFT}`);
     const answered = vi.fn();
@@ -1443,6 +1448,7 @@ describe("the chat container - an answer still being written after its person le
               updated_at: null,
               is_archived: false,
               running_since: running,
+              running_run_ids: runningRunIds,
             },
           ],
           total: 1,
@@ -1490,6 +1496,46 @@ describe("the chat container - an answer still being written after its person le
     receive("tool_call", { tool_name: "get_project", args: {}, tool_call_id: "read-1" });
     await waitFor(() => expect(useWorkingStore.getState().since[LEFT]).toBe(started));
   });
+
+  it.each([false, true])(
+    "settles a followed run before the sidebar listing refreshes (overlapping work: %s)",
+    async (overlapping) => {
+      runningRunIds = overlapping ? ["finished-run", "other-run"] : ["finished-run"];
+      const originalGet = get.getMockImplementation()!;
+      let holdList = false;
+      const pendingList = Promise.withResolvers<{ items: unknown[]; total: number }>();
+      const refreshList = vi.fn(() => pendingList.promise);
+      get.mockImplementation((url: string) =>
+        holdList && url.startsWith("/conversations?") ? refreshList() : originalGet(url),
+      );
+      useConversationStore.getState().setCurrentConversationId(LEFT);
+      useChatListPreferencesStore.getState().setExpanded(SIGNED_IN.id, true);
+      mount(undefined, false, <ConversationSidebar />);
+      const sidebar = within(screen.getByRole("complementary"));
+      await sidebar.findByRole("button", { name: "A rollout plan" });
+      expect(await sidebar.findByText(/Working for /)).toBeVisible();
+      holdList = true;
+      unsaved = 0;
+
+      receive("turn_attached", { conversation_id: LEFT });
+      receive("model_request_start", {});
+      receive("text_delta", { index: 0, content: "Here is the rollout plan" });
+      receive("message_saved", { message_id: "m-2" });
+      receive("complete", { conversation_id: LEFT, run_id: "finished-run" });
+
+      expect(await screen.findByText("Here is the rollout plan")).toBeVisible();
+      await waitFor(() => expect(refreshList).toHaveBeenCalled());
+      expect(sidebar.queryByText(/Working for /)).not.toBeInTheDocument();
+      if (overlapping) expect(sidebar.getByText("Working…")).toBeVisible();
+      else expect(sidebar.queryByText("Working…")).not.toBeInTheDocument();
+
+      receive("turn_followed_to_end", { conversation_id: LEFT, run_id: "finished-run" });
+      running = overlapping ? new Date().toISOString() : null;
+      runningRunIds = overlapping ? ["other-run"] : [];
+      await act(async () => pendingList.resolve(await originalGet("/conversations?")));
+      if (overlapping) expect(await sidebar.findByText(/Working for /)).toBeVisible();
+    },
+  );
 
   it("says the agent is still answering, and fetches the answer when its run ends", async () => {
     // The thread as a reload finds it: the question, and nothing after it.

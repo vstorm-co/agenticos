@@ -983,9 +983,13 @@ export function useChat(options: UseChatOptions = {}) {
         // stored answer - its id, its cost, its rating - replaces the one drawn
         // from the frames.
         case "turn_followed_to_end": {
+          const { conversation_id, run_id } = wsEvent.data as {
+            conversation_id: string;
+            run_id?: string;
+          };
           declinedRef.current = null;
-          if (followingRef.current === null) break;
-          useWorkingStore.getState().finish(followingRef.current, resumedRunIdRef.current);
+          if (followingRef.current !== conversation_id) break;
+          useWorkingStore.getState().finish(conversation_id, run_id ?? resumedRunIdRef.current);
           followingRef.current = null;
           resumedRunIdRef.current = undefined;
           if (currentMessageIdRef.current) {
@@ -1786,10 +1790,16 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "complete": {
-          if ((wsEvent.data as { stopped?: boolean }).stopped) pauseQueued();
+          const { conversation_id, run_id, stopped, usage } = wsEvent.data as {
+            conversation_id?: string | null;
+            run_id?: string | null;
+            stopped?: boolean;
+            usage?: TurnUsage | null;
+          };
+          if (stopped) pauseQueued();
           if (
             continueAfterComputerRef.current &&
-            !(wsEvent.data as { stopped?: boolean }).stopped &&
+            !stopped &&
             !stopRequestedRef.current &&
             followingRef.current === null
           ) {
@@ -1804,7 +1814,9 @@ export function useChat(options: UseChatOptions = {}) {
           }
           if (followingRef.current === null) {
             const finished =
-              conversationApi.getState().currentConversationId ?? activeConversationId;
+              conversation_id ??
+              conversationApi.getState().currentConversationId ??
+              activeConversationId;
             const completedMessage = chatApi
               .getState()
               .messages.find(
@@ -1814,10 +1826,12 @@ export function useChat(options: UseChatOptions = {}) {
             const parked = completedMessage?.toolCalls?.some(
               (call) => call.status === "awaiting_approval" || call.status === "awaiting_answer",
             );
-            if (finished && completedMessage && !parked)
-              useWorkingStore.getState().finish(finished, completedMessage.runId);
+            if (finished && (run_id || (completedMessage && !parked)))
+              useWorkingStore.getState().finish(finished, run_id ?? completedMessage?.runId);
             setIsProcessing(false);
             refreshPersonalStart(queryClient);
+          } else if (run_id && conversation_id === followingRef.current) {
+            useWorkingStore.getState().finish(conversation_id, run_id);
           }
           // A connection prompt belongs to the live turn. Durable approval and
           // question cards outlive this socket's turn and resume their own runs.
@@ -1827,17 +1841,9 @@ export function useChat(options: UseChatOptions = {}) {
           computerRequestRef.current = null;
           awaitingConnectionRef.current = false;
           awaitingComputerRef.current = false;
-          // `wsEvent.data`, not `event.data`: the latter is the raw JSON string
-          // this handler parsed, and reading a field off it silently yields
-          // `undefined` - which looked exactly like a turn nobody measured.
-          //
           // Absent is left absent, rather than clearing a number the previous
           // turn legitimately reported: the strip would flicker to nothing.
           {
-            const { usage, stopped } = wsEvent.data as {
-              usage?: TurnUsage | null;
-              stopped?: boolean;
-            };
             // **`complete` is not the cue to tear a delegation down.** It says the
             // *parent* is finished, and a background delegation reports after that -
             // so the panels are left exactly as they are and each closes on its own

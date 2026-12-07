@@ -1233,6 +1233,7 @@ class AgentSession:
         # which exists for the paths where `turn` was never assigned and so
         # cannot be consulted.
         answered = False
+        finished_run_id: str | None = None
 
         # Declared above the `try` because the `finally` reads all five, and a
         # failure inside it - the history, the attachment lookup - must not turn
@@ -1507,10 +1508,13 @@ class AgentSession:
                     "error", {"message": _UNSAVED_REPLY_NOTICE, "code": "message_save_failed"}
                 )
 
+            if turn.run_id is not None and not (turn.parked or turn.questions):
+                finished_run_id = str(turn.run_id)
             await self._emit(
                 "complete",
                 {
                     "conversation_id": self.current_conversation_id,
+                    "run_id": finished_run_id,
                     # What the turn cost, on the frame that says it is over.
                     # Its own event would be one the client could receive after
                     # `complete` and draw against the next turn.
@@ -1547,12 +1551,12 @@ class AgentSession:
                         parts=timeline.stored(),
                     )
             finally:
-                await self._end_live_turn(steering)
+                await self._end_live_turn(steering, finished_run_id)
 
-    async def _end_live_turn(self, steering: SteeringInbox) -> None:
+    async def _end_live_turn(self, steering: SteeringInbox, finished_run_id: str | None) -> None:
         """Close the turn this socket was writing: its trace, and what it held for it."""
         if self._live_turn is not None:
-            await live_turn.end(self._live_turn)
+            await live_turn.end(self._live_turn, run_id=finished_run_id)
         finished, self._live = self._live, None
         self._live_turn = None
         self._current_timeline = None

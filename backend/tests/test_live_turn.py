@@ -368,9 +368,16 @@ class TestKeepingATurn:
             await live_turn.publish(turn, "model_request_start", {})
             await live_turn.publish(turn, "text_delta", {"content": "Already answered"})
             await live_turn.publish(turn, "message_saved", {"message_id": "saved"})
-            await live_turn.publish(turn, "complete", {"conversation_id": CONVERSATION})
-            assert [kind for kind, _ in await _followed()] == [live_turn.END]
+            run_id = str(uuid4())
+            data = {"conversation_id": CONVERSATION, "run_id": run_id}
+            await live_turn.publish(turn, "complete", data)
+            assert await _followed() == [(live_turn.END, data)]
             assert await live_turn.live_token(CONVERSATION) is None
+            await live_turn.end(turn, run_id=run_id)
+            assert [
+                (frame["type"], frame["data"])
+                async for frame in live_turn.follow(CONVERSATION, turn.token)
+            ] == [(live_turn.END, data)]
         finally:
             await live_turn.end(turn)
 
@@ -827,7 +834,8 @@ class TestFollowingFromAnotherSocket:
         self, store: _Store
     ) -> None:
         session = _session()
-        with _chat(AsyncMock(return_value=_finished_turn())):
+        turn = _finished_turn()
+        with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
 
         (trace,) = [
@@ -843,6 +851,7 @@ class TestFollowingFromAnotherSocket:
         assert frames[0]["data"]["reply_to"] is None
         # The question first: a follower in the room has no other way to see it.
         assert kept == ["turn_prompt", "message_saved", "complete", live_turn.END]
+        assert frames[-1]["data"] == {"conversation_id": _CONVERSATION, "run_id": str(turn.run_id)}
         assert await live_turn.live_token(_CONVERSATION) is None
 
 
