@@ -1264,6 +1264,7 @@
     },
     "archiveImpact": {
       "stops": "Arrête aussi {list}.",
+      "failed": "Impossible de lire ce que l’archivage arrêterait. Fermez cette fenêtre et réessayez.",
       "routine": "{count, plural, =1 {1 routine} other {# routines}}",
       "watch": "{count, plural, =1 {1 veille} other {# veilles}}",
       "eval_suite": "{count, plural, =1 {1 suite d’évaluation} other {# suites d’évaluation}}",

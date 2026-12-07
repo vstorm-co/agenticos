@@ -1259,6 +1259,7 @@
     },
     "archiveImpact": {
       "stops": "Also stops {list}.",
+      "failed": "Could not read what archiving would stop. Close this and try again.",
       "routine": "{count, plural, =1 {1 routine} other {# routines}}",
       "watch": "{count, plural, =1 {1 watch} other {# watches}}",
       "eval_suite": "{count, plural, =1 {1 eval suite} other {# eval suites}}",

@@ -79,6 +79,7 @@ import { runsAgents, usableForAgents } from "@/lib/model-profiles";
 import { glideOrJump } from "@/lib/motion";
 import { insertVariable } from "@/lib/variable-completion";
 import { useAgentTabAttention } from "@/hooks/use-agent-tab-attention";
+import { useArchiveImpact } from "@/hooks/use-agent-archive";
 import { useRemoteDraft } from "@/hooks/use-remote-draft";
 import { AssistantStrip } from "@/components/authoring/assistant-strip";
 import { AlertsPanel } from "@/components/agents/alerts-panel";
@@ -412,6 +413,7 @@ function AgentBuilderPage({ params }: PageProps) {
   const [fixes, setFixes] = useState<SpecFix[]>([]);
   const [fixing, setFixing] = useState(false);
   const [confirming, setConfirming] = useState<"archive" | "delete" | null>(null);
+  const archiveImpact = useArchiveImpact(confirming === "archive" ? id : null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const tPortability = useTranslations("portability");
@@ -1751,6 +1753,7 @@ function AgentBuilderPage({ params }: PageProps) {
             description={t("stopsAnsweringEverywhereAvailable")}
             confirmLabel={t("archive")}
             loading={archive.isPending}
+            confirmDisabled={!archiveImpact.current}
             onConfirm={async () => {
               await archive.mutateAsync(id);
               setConfirming(null);

@@ -7658,6 +7658,7 @@
     },
     "archiveImpact": {
       "stops": "Ayrıca durdurur: {list}.",
+      "failed": "Arşivlemenin neyi durduracağı okunamadı. Bunu kapatıp yeniden deneyin.",
       "routine": "{count, plural, =1 {1 routine} other {# routine}}",
       "watch": "{count, plural, =1 {1 watch} other {# watch}}",
       "eval_suite": "{count, plural, =1 {1 eval paketi} other {# eval paketi}}",
