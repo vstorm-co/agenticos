@@ -87,7 +87,11 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         head_runs=[],
         parked={},
         asked={},
+        views={},
     )
+
+    async def latest_view(run_id: str) -> str | None:
+        return fakes.views.get(run_id)
 
     async def answer_heads(*_a: object, run_ids: list[UUID], **_k: object) -> dict[UUID, str]:
         fakes.head_runs.extend(run_ids)
@@ -134,6 +138,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module, "visible_resource_ids", visible_ids)
     monkeypatch.setattr(module.agent_presence_repo, "answer_heads", answer_heads)
     monkeypatch.setattr(module, "AgentRunnerService", Runner)
+    monkeypatch.setattr(module.live_browse, "latest_view", latest_view)
     return fakes
 
 
@@ -203,6 +208,22 @@ async def test_a_waiting_run_carries_what_it_asks_to_settle_it_in_the_row(
     assert by_name["Support Triage"].questions == [question]
     assert by_name["Support Triage"].approvals == []
     assert repos.head_runs == []
+
+
+async def test_a_run_under_way_offers_the_screen_it_has_open(repos: SimpleNamespace) -> None:
+    browsing, parked, done = _agent("Browser"), _agent("Signer"), _agent("Done")
+    _known(repos, browsing, parked, done)
+    running = _row(browsing, RunStatus.RUNNING, step="browser_click")
+    waiting = _row(parked, RunStatus.AWAITING_APPROVAL)
+    ended = _row(done, RunStatus.COMPLETED)
+    repos.rows = [running, waiting, ended]
+    repos.unread = {ended.run.conversation_id}
+    repos.views = {str(row.run.id): f"call-{index}" for index, row in enumerate(repos.rows)}
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    views = {item.name: item.runs[0].live_view for item in result.items}
+    assert views == {"Browser": "call-0", "Signer": "call-1", "Done": None}
 
 
 async def test_an_ended_run_says_in_one_line_what_came_of_it(repos: SimpleNamespace) -> None:

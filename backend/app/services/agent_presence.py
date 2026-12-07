@@ -13,7 +13,8 @@ has not opened, by the same rule the chat list marks a conversation unread
 Each shown run carries what it asks of the person or what came of it, so the
 sidebar can say it in the row and settle it from there: the calls a waiting run
 parked and the questions it asked, read by the runner's own rules for deciding
-and answering, and one line of a finished run's answer or a stopped run's reason.
+and answering; the browser or screen it has open, to watch or take over; and one
+line of a finished run's answer or a stopped run's reason.
 """
 
 from collections import defaultdict
@@ -37,6 +38,7 @@ from app.schemas.agent_presence import (
     PresenceRun,
     PresenceState,
 )
+from app.services import live_browse
 from app.services.access import AGENT, visible_resource_ids
 from app.services.agent_runner import AgentRunnerService
 
@@ -250,7 +252,9 @@ class AgentPresenceService:
     async def _settled(
         self, ctx: AuthContext, run: PresenceRun, row: AgentRun, heads: dict[UUID, str]
     ) -> PresenceRun:
-        """`run` with what it asks of the person, or one line of what came of it."""
+        """`run` with what it asks of the person, its open screen, or what came of it."""
+        if row.status in ACTIVE:
+            run = run.model_copy(update={"live_view": await live_browse.latest_view(str(row.id))})
         if run.waiting_for == "approval":
             calls = await AgentRunnerService(self.db).parked_calls(ctx, row, for_decision=True)
             return run.model_copy(update={"approvals": calls})

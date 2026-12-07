@@ -70,6 +70,13 @@ class PresenceRun(BaseSchema):
             "reads it, to answer with `POST /runs/{run_id}/answers`."
         ),
     )
+    live_view: str | None = Field(
+        default=None,
+        description=(
+            "For a run still under way with its browser or screen open: the call to watch "
+            "at `/browse/{run_id}/{call_id}`, where its person can also take it over."
+        ),
+    )
     headline: str | None = Field(
         default=None,
         description=(
