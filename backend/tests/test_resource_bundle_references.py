@@ -65,6 +65,37 @@ def test_agent_inventory_covers_top_level_and_nested_bindings_without_touching_p
     }
 
 
+def test_native_capability_account_pins_exclude_mcp_servers() -> None:
+    load_builtins()
+    account, backup = uuid4(), uuid4()
+    spec = AgentSpec(
+        name="Researcher",
+        capabilities=[
+            CapabilityBindingSpec(
+                id="gmail",
+                config={
+                    "account": "organization",
+                    "connection_id": str(account),
+                    "connection_ids": [str(backup)],
+                },
+            )
+        ],
+    )
+
+    assert {(pin.path, pin.kind, pin.source_id) for pin in agent_pins(spec)} == {
+        (
+            ("capabilities", 0, "config", "connection_id"),
+            BundleResourceKind.CONNECTED_ACCOUNT,
+            account,
+        ),
+        (
+            ("capabilities", 0, "config", "connection_ids", 0),
+            BundleResourceKind.CONNECTED_ACCOUNT,
+            backup,
+        ),
+    }
+
+
 def test_union_discrimination_keeps_personal_accounts_without_an_organization_binding() -> None:
     load_builtins()
     connection = uuid4()

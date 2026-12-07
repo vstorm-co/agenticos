@@ -1,5 +1,5 @@
 ---
-source_sha: "416796ddf3b9"
+source_sha: "d511904b1c59"
 ---
 
 # Comandos { #commands }
@@ -546,6 +546,14 @@ uv run agenticos cmd channel-add-bot \
     --api-base-url https://mattermost.acme.internal \
     --webhook-secret <token-from-mattermost>
 
+# WhatsApp: --token es el token de acceso permanente y --webhook-secret el app
+# secret de Meta. El verify token lo eliges tú; pégalo, con la callback URL que
+# muestra el bot, en la app de Meta.
+uv run agenticos cmd channel-add-bot \
+    --platform whatsapp --name "Support" --token <access-token> \
+    --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
+    --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -553,12 +561,23 @@ uv run agenticos cmd channel-list-bots --platform telegram
 # address are right. --chat-id is a Telegram chat id or a Mattermost channel id.
 uv run agenticos cmd channel-test-message --bot-id <uuid> --chat-id <chat> --text "ping"
 
+# Comprueba si Meta permite enviar al bot de WhatsApp, sin enviar nada.
+uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
+
 # Webhook delivery, or delete the webhook to fall back to polling. Telegram is
 # the only platform with an API for this; for Slack and Mattermost the command
 # prints the URL to paste into their own settings.
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+En WhatsApp, una prueba correcta significa que Meta aceptó la solicitud.
+Comprueba la entrega en el dispositivo del destinatario. Si un webhook firmado
+informa de `failed`, consulta los códigos numéricos del evento
+`whatsapp_status_failed` en los registros. `channel-whatsapp-health` usa el token
+del bot para comprobar el número, la cuenta de WhatsApp Business, la cartera
+empresarial y la aplicación. Requiere el permiso `whatsapp_business_management`
+de Meta. Un estado correcto no descarta restricciones de un destinatario concreto.
 
 Registrar un bot desde la CLI es la única vía en un despliegue sin un navegador
 apuntándole, que es lo que suele ser un servidor Mattermost detrás de una VPN.

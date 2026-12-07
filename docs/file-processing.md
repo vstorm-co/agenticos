@@ -1600,7 +1600,11 @@ Where the decision is taken differs between them, because a remote file's bytes
 cost something to fetch. `update_only` needs no bytes to skip a file it has never
 seen, so that answer is given before the download; a hash needs them, so an
 unchanged file is recognised after one and before the embedding, which is the
-expensive half. A stored document carrying no `content_hash` is re-ingested
+expensive half. A connector that reports a revision which follows content, as
+Dropbox's content hash does, lets a later run skip an unchanged file before the
+download as well.
+
+A stored document carrying no `content_hash` is re-ingested
 rather than assumed current: skipping a file that may have changed is the answer
 nothing later corrects. A file that was replaced is counted as an **update**
 rather than an ingestion, read off `replaced_document_id` rather than off the
@@ -1768,8 +1772,8 @@ reasons are worth stating so it is not proposed again as an obvious win:
 
 So the rule for whoever creates a source, and the thing a wizard step has to
 say: **scope the credential, not just the config.** A service account shared into
-one folder, an Entra app consented to one site rather than a tenant, a
-Confluence token limited to a space — that is the half of the reach an edit to
+one folder, an Entra app consented to one site rather than a tenant, a Dropbox
+app with App folder access, a Confluence token limited to a space — that is the half of the reach an edit to
 the source cannot widen. Pointing a broad credential at a `personal` collection
 narrows the readers but not what was ingested; a narrow credential on an `org`
 collection is the shape to aim for.
@@ -1884,7 +1888,9 @@ documentation ([#987](https://github.com/vstorm-co/agenticos/issues/987)), and
 then Azure Blob and GCS, whose condition is met: `S3Connector` is an
 `ObjectStoreConnector` subclass, so each of those is a client and a
 `CONNECTOR_TYPE` rather than a second copy of the listing loop
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, outside
+that list, shipped as the `dropbox` connector - see [Dropbox
+setup](howto/configure-sync-sources.md#dropbox-setup).
 
 Notion, Slack and email archives are decided **against** for now, each for a reason recorded
 there — the last two because a conversation retrieves badly and the channel

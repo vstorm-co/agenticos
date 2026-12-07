@@ -228,6 +228,8 @@ Administration is reached from the account menu. Its settings use the shared tab
 
 Under **Admin → Deployment → Identity → Console availability**, an operator chooses which navigation entries and optional product prompts organizations may offer. Organizations configure **Console for each role** in **AI & services**: select a built-in role, draft its navigation, review the preview and save. **Simple assistant** selects Chat, Inbox, Projects and Documents; it is an optional preset, not a new default for existing accounts.
 
+In that role editor, **Search → Settings** controls whether personal settings pages appear in command search. **Simple assistant** leaves this choice off. Members can still open Settings from their account menu.
+
 Members can narrow that selection under **Settings → Profile → My navigation**. Its editor puts **Use**, **Build** and **Administer** in one choice above the list - the roles the onboarding role step asks about, producing the same navigation. **Use** keeps Overview, Chat, Inbox, Projects, Apps and Documents. **Build** is the organization's default: the inherited selection, which follows the organization and deployment as they change. **Administer**, offered to people who hold the organization's settings, saves every page the organization offers as the person's own list.
 
 The editor has no preview of its own: the sidebar beside it is the result. It lists the sections in one column, top to bottom like the sidebar it edits, keeps only Discard and Save in its footer, and opens as a bottom sheet on phones.
@@ -345,9 +347,11 @@ snapshot you meant to keep.
 
 ## Routines and watches
 
-New routines automatically use the agent's available configuration at creation, within an approved access and behavior ceiling. No initial access review is required; missing optional MCP accounts do not block unrelated work. Later source or tool expansions and changes to instructions, skills, context or delegates require the creator's review before running. Model-only updates and safe removals stay within the ceiling. Agent approvals, mandatory platform approvals and native folder consent still apply. The access dialog can instead keep a reviewed snapshot; existing restricted routines retain that policy until the owner changes it.
+Creating a routine reviews its access at once: reads run, tools that change something run freely only when you may allow them, and everything else asks. The shield on a routine's row opens **Routine access**: a **Tools** tab with **Run freely**, **Ask first** or **Off** for each tool and one row for delegate agents, and a **Sources** tab with what the routine may reach.
 
-New routines default to eligible tools running automatically under the agent's approval rules, with runs collected in one read-only chat. Choose a separate chat per run to continue the conversation directly, or fork the shared history. In **Routine tools**, **Follow agent**, **Ask every time** and **Off** retain or tighten the agent's rules; required approvals still apply. Saving restrictions on an older routine explicitly removes its previous standing approvals, as the dialog warns. See [Routine tools](governance.md#routine-action-consent).
+Growth beyond the reviewed sources, a changed binding or a changed prompt blocks the routine until you review it; removals and instruction or model changes do not. Agent approvals, mandatory platform approvals and native folder consent still apply. Where allowed, **Trust the agent** lets a schedule follow its agent and shows a **Trusts agent** badge. See [Routine access](governance.md#routine-access).
+
+Runs of a new routine are collected in one read-only chat. Choose a separate chat per run to continue the conversation directly, or fork the shared history.
 
 If **Skip this run** prevents an overlapping occurrence, history records the reason without starting or charging another run. You can stop a waiting run directly in this history when the server permits it. Stopping preserves its spend and lets the next scheduled occurrence proceed. Repeated skips behind the same unfinished run share one history entry.
 

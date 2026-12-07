@@ -30,6 +30,7 @@ def actor() -> AuthContext:
         ("skill_fork", "SkillVersionService.list_forks", "items"),
         ("model_profile", "ModelProfileService.list_profiles", "list"),
         ("mcp_connection", "McpConnectionService.list_for_org", "page"),
+        ("connected_account", "McpConnectionService.list_accounts", "list"),
         ("secret", "OrganizationSecretService.list_secrets", "list"),
         ("knowledge_base", "KnowledgeBaseService.list_accessible", "list"),
         ("local_service", "ServiceConnectionService.list_visible", "list"),
@@ -66,11 +67,13 @@ async def test_names_are_listed_under_destination_authority_without_loading_defi
         else "v3"
         if kind == "skill_version"
         else "Provider"
-        if kind in ("model_profile", "mcp_connection")
+        if kind in ("model_profile", "mcp_connection", "connected_account")
         else "Policy"
     )
     assert "NEVER RETURN THIS" not in data.model_dump_json()
     assert listing.await_args.args[0] == ctx
+    if kind == "connected_account":
+        assert listing.await_args.kwargs == {"for_organization": True, "provider": None}
     if kind in ("agent_version", "skill_version", "skill_fork"):
         assert listing.await_args.args[1] == query.parent_id
 
@@ -92,17 +95,28 @@ async def test_catalog_search_sort_and_paging_never_promote_uploaded_names(
     assert [item.name for item in result.items] == ["Zulu key"]
 
 
-async def test_unlabelled_mcp_connections_keep_their_authorized_name(
-    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "kind,method",
+    [
+        (BundleResourceKind.MCP_CONNECTION, "list_for_org"),
+        (BundleResourceKind.CONNECTED_ACCOUNT, "list_accounts"),
+    ],
+)
+async def test_unlabelled_connections_keep_their_authorized_name(
+    mock_db_session: AsyncMock,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: BundleResourceKind,
+    method: str,
 ) -> None:
+    rows = [SimpleNamespace(id=uuid4(), name="work", label=None)]
     monkeypatch.setattr(
-        "app.services.portability.destinations.McpConnectionService.list_for_org",
-        AsyncMock(return_value=([SimpleNamespace(id=uuid4(), name="github", label=None)], 1)),
+        f"app.services.portability.destinations.McpConnectionService.{method}",
+        AsyncMock(return_value=(rows, 1) if kind == BundleResourceKind.MCP_CONNECTION else rows),
     )
     result = await BundleDestinations(mock_db_session).list(
-        actor(), BundleDestinationQuery(kind=BundleResourceKind.MCP_CONNECTION)
+        actor(), BundleDestinationQuery(kind=kind)
     )
-    assert result.items[0].name == "github"
+    assert result.items[0].name == "work"
 
 
 @pytest.mark.parametrize("kind", ["agent_version", "skill_version", "skill_fork"])
@@ -125,7 +139,9 @@ async def test_unavailable_name_filter_is_not_silently_ignored(
         )
 
 
-@pytest.mark.parametrize("kind", ["model_profile", "mcp_connection", "sandbox_connection"])
+@pytest.mark.parametrize(
+    "kind", ["model_profile", "mcp_connection", "connected_account", "sandbox_connection"]
+)
 @pytest.mark.security
 async def test_catalog_permission_refusal_precedes_the_lookup(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, kind: str

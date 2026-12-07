@@ -45,6 +45,7 @@ class InFlight:
 
     inbox: SteeringInbox
     sender: str
+    authorization_generation: UUID | None = None
 
 
 def aside_question(text: str) -> str | None:

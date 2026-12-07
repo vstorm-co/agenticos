@@ -1,5 +1,5 @@
 ---
-source_sha: "172356963eb0"
+source_sha: "b442c24ac3f9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -238,6 +238,8 @@ Administracja jest dostępna w menu konta. Jej ustawienia używają wspólnych z
 
 W **Admin → Deployment → Tożsamość → Dostępność konsoli** operator wybiera sekcje menu i opcjonalne podpowiedzi dostępne dla organizacji. Organizacja ustawia **Konsolę dla każdej roli** w **AI i usługi**: wybiera wbudowaną rolę, zmienia menu, sprawdza podgląd i zapisuje. **Prosty asystent** wybiera Chat, Inbox, Projekty i Dokumenty. To opcjonalny preset, a nie nowa konfiguracja obecnych kont.
 
+W edytorze roli opcja **Szukaj → Ustawienia** określa, czy strony ustawień osobistych pojawiają się w wynikach wyszukiwania. **Prosty asystent** pozostawia tę opcję wyłączoną. Użytkownicy nadal mogą otworzyć Ustawienia z menu konta.
+
 Użytkownik może zawęzić ten wybór w **Ustawienia → Profil → Moje menu**. Edytor ma **Korzystam** (Use), **Buduję** (Build) i **Administruję** (Administer) jako jeden wybór nad listą - to role, o które pyta krok wyboru roli w onboardingu, i dają to samo menu. **Korzystam** zostawia Przegląd, Czat, Inbox, Projekty, Aplikacje i Dokumenty. **Buduję** to domyślne menu organizacji: wybór odziedziczony, który podąża za organizacją i deploymentem, gdy te się zmieniają. **Administruję**, dostępne dla osób z uprawnieniem do ustawień organizacji, zapisuje każdą stronę udostępnioną przez organizację jako własną listę.
 
 Edytor nie ma własnego podglądu: wynikiem jest sidebar obok. Wypisuje sekcje w jednej kolumnie, z góry na dół jak sidebar, który edytuje, w stopce zostawia tylko Odrzuć i Zapisz, a na telefonie otwiera się jako arkusz od dołu.
@@ -356,9 +358,11 @@ migawkę, którą chciałeś zachować.
 
 ## Rutyny i obserwacje { #routines-and-watches }
 
-Nowe rutyny automatycznie korzystają z dostępnej konfiguracji agenta przy tworzeniu, w zatwierdzonej granicy dostępu i zachowania. Wstępny przegląd dostępu nie jest wymagany; brak opcjonalnego konta MCP nie blokuje niezwiązanej z nim pracy. Późniejsze rozszerzenia źródeł lub narzędzi oraz zmiany instrukcji, skills, kontekstu albo delegatów wymagają przeglądu twórcy przed uruchomieniem. Zmiany samego modelu i bezpieczne ograniczenia pozostają w zatwierdzonej granicy. Nadal obowiązują zgody agenta, obowiązkowe zgody platformy i zgoda na lokalny folder. Okno dostępu pozwala też zachować zatwierdzony snapshot; istniejące ograniczone rutyny zachowują swoją politykę do zmiany przez właściciela.
+Utworzenie rutyny od razu przegląda jej dostęp: odczyty działają, narzędzia zmieniające coś działają bez pytania tylko wtedy, gdy możesz na to pozwolić, a wszystko inne pyta. Ikona tarczy w wierszu rutyny otwiera **Dostęp rutyny** (**Routine access**): zakładkę **Narzędzia** z ustawieniem **Bez pytania**, **Najpierw zapytaj** lub **Wyłączone** dla każdego narzędzia i jednym wierszem dla agentów delegowanych oraz zakładkę **Źródła** z tym, do czego rutyna może sięgać.
 
-Domyślnie dozwolone narzędzia nowych rutyn działają automatycznie według reguł zatwierdzania agenta, a uruchomienia trafiają do jednego czatu tylko do odczytu. Osobny czat na run pozwala od razu kontynuować rozmowę; wspólną historię można sforkować. W **Narzędziach rutyny** opcje **Jak u agenta**, **Pytaj za każdym razem** i **Wyłączone** zachowują lub zaostrzają reguły agenta; wymagane zgody nadal obowiązują. Zapis ograniczeń starszej rutyny usuwa poprzednie stałe zgody, o czym dialog ostrzega. Zobacz [Narzędzia rutyny](governance.md#routine-action-consent).
+Przyrost poza zatwierdzone źródła, zmienione powiązanie lub zmieniony prompt blokują rutynę do czasu Twojego przeglądu; usunięcia oraz zmiany instrukcji lub modelu jej nie blokują. Nadal obowiązują zgody agenta, obowiązkowe zgody platformy i zgoda na lokalny folder. Tam, gdzie to dozwolone, **Zaufaj agentowi** pozwala harmonogramowi podążać za agentem i pokazuje oznaczenie **Ufa agentowi**. Zobacz [Dostęp rutyny](governance.md#routine-access).
+
+Uruchomienia nowej rutyny trafiają do jednego czatu tylko do odczytu. Osobny czat na run pozwala od razu kontynuować rozmowę; wspólną historię można sforkować.
 
 Gdy **Skip this run** pomija termin z powodu trwającego uruchomienia, historia zapisuje przyczynę bez nowego uruchomienia ani opłat. Jeśli serwer przyznaje Ci prawo do zatrzymania oczekującego uruchomienia, możesz zrobić to bezpośrednio w historii. Zatrzymanie zachowuje naliczone koszty i odblokowuje kolejny termin harmonogramu. Kolejne pominięcia przez ten sam niedokończony przebieg mają jeden wspólny wpis w historii.
 

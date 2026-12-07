@@ -246,7 +246,7 @@ test("phone MCP form freezes a refused write, retries and persists configuration
     expect(saved.label).toBe("Company workspace");
     expect(saved.url).toBe(SEEDED_ORG_MCP_URL);
     await page.reload();
-    await page.getByRole("textbox", { name: "Search servers…", exact: true }).fill(prefix);
+    await page.getByRole("textbox", { name: "Search integrations…", exact: true }).fill(prefix);
     const card = page.getByRole("group", { name: prefix, exact: true });
     await expect(card).toBeVisible();
     await card.getByRole("button", { name: /^Manage / }).click();

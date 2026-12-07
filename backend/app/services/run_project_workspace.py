@@ -40,6 +40,7 @@ from app.core.permissions import AuthContext
 from app.db.models.project import Project
 from app.db.session import get_db_context
 from app.repositories import agent_workspace as workspace_repo
+from app.schemas.presented_file import PresentedFile, PresentedFileOrigin, PresentedFileResult
 from app.services.access import member_context
 from app.services.api_key import ApiKeyService
 from app.services.channels.attachments import workspace_snapshot
@@ -146,9 +147,11 @@ class RunProjectWorkspace(Workspace):
         run_id: UUID | None = None,
         conversation_id: UUID | None = None,
         filesystem_binding_id: UUID | None = None,
+        agent_workspace_id: UUID | None = None,
     ) -> None:
         super().__init__(original or Workspace(_UnavailableWorkspace()))
         self.original = original
+        self.agent_workspace_id = agent_workspace_id
         self.ctx = ctx
         self.require_project = require_project
         self.audience = audience
@@ -246,6 +249,7 @@ class RunProjectWorkspace(Workspace):
             open_agent_executor=shared_executor if self.open_agent_executor is not None else None,
             agent_execution_available=self.agent_execution_available,
             admitted_actor=self.admitted_actor,
+            agent_workspace_id=self.agent_workspace_id,
         )
         selected.restore(
             self.project_id,
@@ -656,6 +660,63 @@ class RunProjectWorkspace(Workspace):
                 sha256(data).digest()
             )
         return json.dumps({"path": relative, "namespace": "project", "saved": True})
+
+    async def present(self, path: str, *, project: bool = False) -> str:
+        """Name an existing file for a chat card, without copying or changing it (#3686).
+
+        `project` looks in the selected project's files, as the project file tools
+        do; otherwise the file is where the generic file tools read it - the
+        selected executor, the project's runtime or the agent's own workspace. The
+        answer is only a reference: whoever opens the card reads the file through
+        that origin's own routes, with their own access.
+
+        Raises:
+            AuthorizationError: If no project is selected, or it is no longer the
+                run's to read.
+            BadRequestError: If the path is a folder, or its workspace is not one
+                the console can address.
+            FileNotFoundError: If nothing is there.
+        """
+        self._require_open()
+        if project or self.execution_target == "project":
+            project_id = self._require_selection()
+            async with self._open() as workspace:
+                relative = await self._file_path(workspace, path)
+                entry = await workspace.stat(relative)
+            origin = PresentedFileOrigin(kind="project", project_id=project_id)
+        else:
+            async with self._open_agent_files() as workspace:
+                relative = await workspace.resolve(path)
+                entry = await workspace.stat(relative)
+            opened = self._lifecycle_owner.agent_workspace
+            workspace_id = (
+                opened.row_id
+                if self.open_agent_executor is not None and opened is not None
+                else self.agent_workspace_id
+            )
+            if workspace_id is None:
+                raise BadRequestError(
+                    message="Files in this workspace cannot be shown as cards. Save the result in a project, then present it from there.",
+                    details={},
+                )
+            origin = PresentedFileOrigin(kind="agent", workspace_id=workspace_id)
+        if entry.is_dir:
+            raise BadRequestError(
+                message="That path is a folder. Present the files inside it one by one.",
+                details={"path": path},
+            )
+        return PresentedFileResult(
+            presented_file=PresentedFile(
+                origin=origin,
+                path=relative,
+                name=posixpath.basename(relative.replace("\\", "/")) or relative,
+                size=entry.size,
+            ),
+            note=(
+                "Shown under your answer as a card with Open and Download. It is the "
+                "stored file itself; do not copy it or link it again."
+            ),
+        ).model_dump_json()
 
     async def select_execution(self, target: Literal["agent", "project"]) -> str:
         """Select a command target without moving or copying files."""
