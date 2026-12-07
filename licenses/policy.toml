@@ -127,6 +127,12 @@ status = "accepted"
 obligations = "The arm64 build of the same libvips library; the same obligations as the x64 build."
 fulfilled_by = "As for @img/sharp-libvips-linux-x64."
 
+[review.npm."elkjs"]
+license = "EPL-2.0 OR GPL-3.0-or-later"
+status = "accepted"
+obligations = "Taken under EPL-2.0, the first of the two options. Module-level copyleft like the MPL entries here: the EPL-covered code keeps its licence and its source is made available. A layout engine that mermaid 12 depends on, loaded with mermaid only when an answer holds a diagram."
+fulfilled_by = "Unmodified; its LICENSE.md is collected into the image under /app/licenses/node_modules/elkjs/ and the package is named with its source in THIRD_PARTY_NOTICES.md; source at https://github.com/kieler/elkjs."
+
 [review.npm."caniuse-lite"]
 license = "CC-BY-4.0"
 status = "accepted"
