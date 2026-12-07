@@ -2353,7 +2353,9 @@
       "transferringProjectFile": "Projectbestand overdragen…",
       "transferredProjectFile": "Projectbestand overgedragen",
       "previewingVisual": "Een visual bekijken",
-      "previewVisual": "Een visual bekijken"
+      "previewVisual": "Een visual bekijken",
+      "passingTheTurn": "Geeft het woord door",
+      "passedTheTurn": "Gaf het woord door"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -2478,11 +2480,12 @@
       "kind": {
         "mcp": "MCP-servers",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Specialisten aan wie hij delegeert",
         "collection": "Kennisbanken",
         "skill": "Skills",
         "context": "Contextbestanden",
         "member": "Personen",
+        "participant": "Bij deze chat halen",
         "project": "Projecten",
         "conversation": "Chats"
       },
@@ -10584,7 +10587,13 @@
         }
       },
       "starterAgentMissing": "Deze rol doet nu niets: de AgenticOS-starteragent waaronder hij is vastgelegd, ontbreekt, is niet gepubliceerd of is hernoemd. Publiceer hem opnieuw onder de handle agenticos."
-    }
+    },
+    "agentsPerChat": "Agents in één chat",
+    "agentsPerChatDescription": "Hoeveel agents mensen met @ bij één chat kunnen halen, de eerste meegerekend. Elke agent antwoordt als zichzelf en leest wat de anderen zeiden.",
+    "agentsPerChatOne": "1 · alleen de agent waarmee hij begon",
+    "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
+    "agentsPerChatSaved": "Eén chat kan nu tot {count} agents hebben",
+    "agentsPerChatFailed": "Kon het aantal agents per chat niet wijzigen"
   },
   "theme": {
     "darkMode": "Donkere modus",

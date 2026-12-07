@@ -158,6 +158,11 @@ export interface Organization {
   speech_to_text_language: string | null;
   /** The longest dictation in seconds (10-600); the composer's timer stops there. */
   dictation_max_seconds: number;
+  /**
+   * How many agents may take part in one console chat: the one it started with
+   * and those brought in with `@`. Absent on older servers, which allow one.
+   */
+  max_agents_per_chat?: number;
   created_at: string;
   updated_at: string | null;
 }

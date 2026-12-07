@@ -2326,7 +2326,9 @@
       "selectingExecutionTarget": "Đang chọn đích thực thi lệnh…",
       "selectedExecutionTarget": "Đã chọn đích thực thi lệnh",
       "transferringProjectFile": "Đang chuyển tệp dự án…",
-      "transferredProjectFile": "Đã chuyển tệp dự án"
+      "transferredProjectFile": "Đã chuyển tệp dự án",
+      "passingTheTurn": "Đang chuyển lượt",
+      "passedTheTurn": "Đã chuyển lượt"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -2450,11 +2452,12 @@
       "kind": {
         "mcp": "Máy chủ MCP",
         "capability": "Capability",
-        "agent": "Agent",
+        "agent": "Chuyên gia mà nó giao việc",
         "collection": "Kho tri thức",
         "skill": "Skill",
         "context": "Tệp ngữ cảnh",
         "member": "Mọi người",
+        "participant": "Mời vào cuộc trò chuyện",
         "project": "Dự án",
         "conversation": "Trò chuyện"
       },
@@ -10661,7 +10664,13 @@
         }
       },
       "starterAgentMissing": "Vai trò này hiện không làm gì: agent khởi đầu AgenticOS mà nó được ghi nhận bên dưới đã bị thiếu, chưa xuất bản hoặc bị đổi tên. Hãy xuất bản lại dưới handle agenticos."
-    }
+    },
+    "agentsPerChat": "Số tác tử trong một cuộc trò chuyện",
+    "agentsPerChatDescription": "Mọi người có thể mời bao nhiêu tác tử vào một cuộc trò chuyện bằng @, tính cả tác tử ban đầu. Mỗi tác tử trả lời với tư cách của chính nó và đọc những gì các tác tử khác đã nói.",
+    "agentsPerChatOne": "1 · chỉ tác tử ban đầu",
+    "agentsPerChatCount": "{count, plural, other {# tác tử}}",
+    "agentsPerChatSaved": "Một cuộc trò chuyện giờ có thể có tối đa {count} tác tử",
+    "agentsPerChatFailed": "Không thể thay đổi số tác tử trong một cuộc trò chuyện"
   },
   "theme": {
     "darkMode": "Chế độ tối",

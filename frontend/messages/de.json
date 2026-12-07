@@ -2349,7 +2349,9 @@
       "selectingExecutionTarget": "Ausführungsziel auswählen…",
       "selectedExecutionTarget": "Ausführungsziel ausgewählt",
       "transferringProjectFile": "Projektdatei wird übertragen…",
-      "transferredProjectFile": "Projektdatei übertragen"
+      "transferredProjectFile": "Projektdatei übertragen",
+      "passingTheTurn": "Gibt das Wort weiter",
+      "passedTheTurn": "Hat das Wort weitergegeben"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -2474,11 +2476,12 @@
       "kind": {
         "mcp": "MCP-Server",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Spezialisten, an die er delegiert",
         "collection": "Wissensbasen",
         "skill": "Skills",
         "context": "Kontextdateien",
         "member": "Personen",
+        "participant": "In diesen Chat holen",
         "project": "Projekte",
         "conversation": "Chats"
       },
@@ -10507,7 +10510,13 @@
         }
       },
       "starterAgentMissing": "Diese Rolle tut gerade nichts: Der AgenticOS-Starter-Agent, unter dem sie aufgezeichnet wird, fehlt, ist nicht veröffentlicht oder umbenannt. Veröffentlichen Sie ihn erneut unter dem Handle agenticos."
-    }
+    },
+    "agentsPerChat": "Agenten in einem Chat",
+    "agentsPerChatDescription": "Wie viele Agenten mit @ in einen Chat geholt werden können, einschließlich des ersten. Jeder antwortet als er selbst und liest, was die anderen gesagt haben.",
+    "agentsPerChatOne": "1 · nur der Agent, mit dem er begann",
+    "agentsPerChatCount": "{count, plural, one {# Agent} other {# Agenten}}",
+    "agentsPerChatSaved": "Ein Chat kann jetzt bis zu {count} Agenten haben",
+    "agentsPerChatFailed": "Die Zahl der Agenten pro Chat konnte nicht geändert werden"
   },
   "theme": {
     "darkMode": "Dunkler Modus",

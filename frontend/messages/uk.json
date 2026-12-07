@@ -2326,7 +2326,9 @@
       "transferringProjectFile": "Перенесення файла проєкту...",
       "transferredProjectFile": "Файл проєкту перенесено",
       "previewingVisual": "Перегляд візуалізації",
-      "previewVisual": "Переглянути візуалізацію"
+      "previewVisual": "Переглянути візуалізацію",
+      "passingTheTurn": "Передає хід",
+      "passedTheTurn": "Передав хід"
     },
     "turnWasStopped": "зупинено",
     "unfavourite": "Вилучити з улюблених",
@@ -2451,11 +2453,12 @@
       "kind": {
         "mcp": "MCP серверів",
         "capability": "Capabilities",
-        "agent": "Агенти",
+        "agent": "Спеціалісти, яким він делегує",
         "collection": "Бази знань",
         "skill": "Навички",
         "context": "Контекстні файли",
         "member": "Люди",
+        "participant": "Додати до чату",
         "project": "Проєкти",
         "conversation": "Чати"
       },
@@ -10442,7 +10445,13 @@
         }
       },
       "starterAgentMissing": "Ця роль зараз нічого не робить: початкового агента AgenticOS, під яким її обліковують, немає, його не опубліковано або перейменовано. Опублікуйте його знову з ідентифікатором agenticos."
-    }
+    },
+    "agentsPerChat": "Агенти в одному чаті",
+    "agentsPerChatDescription": "Скільки агентів можна додати до одного чату через @, разом із тим, з якого він почався. Кожен відповідає від себе й читає, що сказали інші.",
+    "agentsPerChatOne": "1 · лише агент, з якого він почався",
+    "agentsPerChatCount": "{count, plural, one {# агент} few {# агенти} many {# агентів} other {# агента}}",
+    "agentsPerChatSaved": "Тепер в одному чаті може бути до {count} агентів",
+    "agentsPerChatFailed": "Не вдалося змінити кількість агентів в одному чаті"
   },
   "theme": {
     "darkMode": "Темний режим",

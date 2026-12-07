@@ -2,7 +2,8 @@
  * What a person can point an agent at with `@` in the composer (#2189). A
  * `project` is the composer's alone - picking one starts the chat in it - and
  * never goes out as a mention. A `member` is a teammate the message is for
- * (#3746): told about it, and never put in front of the agent.
+ * (#3746): told about it, and never put in front of the agent. A `participant`
+ * is another agent brought into the chat, which answers the message.
  */
 export type MentionKind =
   | "mcp"
@@ -13,6 +14,7 @@ export type MentionKind =
   | "context"
   | "conversation"
   | "member"
+  | "participant"
   | "project";
 
 /** How a mentioned person who cannot open the chat yet is given it. */

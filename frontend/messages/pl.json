@@ -1302,7 +1302,9 @@
       "selectingExecutionTarget": "Wybieranie miejsca wykonania poleceń…",
       "selectedExecutionTarget": "Wybrano miejsce wykonania poleceń",
       "transferringProjectFile": "Przesyłanie pliku projektu…",
-      "transferredProjectFile": "Plik projektu przesłany"
+      "transferredProjectFile": "Plik projektu przesłany",
+      "passingTheTurn": "Przekazuje turę",
+      "passedTheTurn": "Przekazał turę"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -1427,11 +1429,12 @@
       "kind": {
         "mcp": "Serwery MCP",
         "capability": "Capabilities",
-        "agent": "Agenci",
+        "agent": "Specjaliści, którym deleguje",
         "collection": "Bazy wiedzy",
         "skill": "Skille",
         "context": "Pliki kontekstu",
         "member": "Osoby",
+        "participant": "Dołącz do czatu",
         "project": "Projekty",
         "conversation": "Czaty"
       },
@@ -6809,7 +6812,13 @@
         }
       },
       "starterAgentMissing": "Ta rola teraz nic nie robi: agent startowy AgenticOS, pod którym jest zapisywana, nie istnieje, nie jest opublikowany albo zmieniono jego nazwę. Opublikuj go ponownie pod uchwytem agenticos."
-    }
+    },
+    "agentsPerChat": "Agenci w jednym czacie",
+    "agentsPerChatDescription": "Ilu agentów można dołączyć do jednego czatu przez @, licząc tego, od którego się zaczął. Każdy odpowiada jako on sam i czyta, co powiedzieli pozostali.",
+    "agentsPerChatOne": "1 · tylko agent, od którego się zaczął",
+    "agentsPerChatCount": "{count, plural, one {# agent} few {# agentów} many {# agentów} other {# agenta}}",
+    "agentsPerChatSaved": "Jeden czat może mieć teraz do {count} agentów",
+    "agentsPerChatFailed": "Nie udało się zmienić liczby agentów w jednym czacie"
   },
   "theme": {
     "darkMode": "Tryb ciemny",

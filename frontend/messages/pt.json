@@ -2353,7 +2353,9 @@
       "transferringProjectFile": "A transferir ficheiro do projeto…",
       "transferredProjectFile": "Ficheiro do projeto transferido",
       "previewingVisual": "Visualizando um visual",
-      "previewVisual": "Visualizar um visual"
+      "previewVisual": "Visualizar um visual",
+      "passingTheTurn": "Passando a vez",
+      "passedTheTurn": "Passou a vez"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -2478,11 +2480,12 @@
       "kind": {
         "mcp": "Servidores MCP",
         "capability": "Capacidades",
-        "agent": "Agentes",
+        "agent": "Especialistas a quem delega",
         "collection": "Bases de conhecimento",
         "skill": "Skills",
         "context": "Arquivos de contexto",
         "member": "Pessoas",
+        "participant": "Trazer para esta conversa",
         "project": "Projetos",
         "conversation": "Chats"
       },
@@ -10584,7 +10587,13 @@
         }
       },
       "starterAgentMissing": "Esta função não faz nada no momento: o agente inicial do AgenticOS em que ela está registrada está ausente, não publicado ou foi renomeado. Publique-o novamente com o identificador agenticos."
-    }
+    },
+    "agentsPerChat": "Agentes numa conversa",
+    "agentsPerChatDescription": "Quantos agentes as pessoas podem trazer para uma conversa com @, contando o inicial. Cada um responde como ele mesmo e lê o que os outros disseram.",
+    "agentsPerChatOne": "1 · só o agente inicial",
+    "agentsPerChatCount": "{count, plural, one {# agente} other {# agentes}}",
+    "agentsPerChatSaved": "Uma conversa pode agora ter até {count} agentes",
+    "agentsPerChatFailed": "Não foi possível alterar quantos agentes uma conversa pode ter"
   },
   "theme": {
     "darkMode": "Modo escuro",

@@ -305,6 +305,42 @@ describe("useChat - attributing the answer", () => {
     expect(assistant?.agentId).toBe("agent-1");
   });
 
+  it("draws the answer of an agent handed the turn as its own bubble", () => {
+    useAgentSelectionStore.getState().select("agent-1");
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Legal should check this." });
+    receive("complete", {});
+    expect(result.current.isProcessing).toBe(false);
+
+    receive("turn_passed", {
+      conversation_id: null,
+      agent_id: "agent-legal",
+      from_agent_id: "agent-1",
+      note: "Clause 4.",
+    });
+    expect(result.current.isProcessing).toBe(true);
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Clause 4 is fine." });
+
+    const answers = useChatStore.getState().messages.filter((m) => m.role === "assistant");
+    expect(answers.map((answer) => [answer.agentId, answer.content])).toEqual([
+      ["agent-1", "Legal should check this."],
+      ["agent-legal", "Clause 4 is fine."],
+    ]);
+    expect(answers[0]?.isStreaming).toBe(false);
+  });
+
+  it("ignores a hand-over in a chat this tab neither writes nor follows", () => {
+    useConversationStore.getState().setCurrentConversationId("c-1");
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+
+    receive("turn_passed", { conversation_id: "c-other", agent_id: "agent-legal" });
+
+    expect(result.current.isProcessing).toBe(false);
+  });
+
   it("leaves an assistant turn unattributed", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     act(() => result.current.sendMessage("hello"));

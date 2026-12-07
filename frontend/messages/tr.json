@@ -10452,7 +10452,9 @@
       "selectingExecutionTarget": "Komut hedefi seçiliyor…",
       "selectedExecutionTarget": "Komut hedefi seçildi",
       "transferringProjectFile": "Proje dosyası aktarılıyor…",
-      "transferredProjectFile": "Proje dosyası aktarıldı"
+      "transferredProjectFile": "Proje dosyası aktarıldı",
+      "passingTheTurn": "Sırayı devrediyor",
+      "passedTheTurn": "Sırayı devretti"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -10577,11 +10579,12 @@
       "kind": {
         "mcp": "MCP server'ları",
         "capability": "Capability'ler",
-        "agent": "Agent'lar",
+        "agent": "Görev devrettiği uzmanlar",
         "collection": "Bilgi tabanları",
         "skill": "Skill'ler",
         "context": "Context dosyaları",
         "member": "Kişiler",
+        "participant": "Bu sohbete dahil et",
         "project": "Project'ler",
         "conversation": "Chat'ler"
       },
@@ -12385,7 +12388,13 @@
       "switchOrganization": "{name} kuruluşuna geç",
       "runAttribution": "Öneriler ayrı bir model kullanır; izleme, seçilen temsilcinin modelini kullanır. Her iki özellik de üye başına aylık arka plan çalışma bütçesini paylaşır.",
       "summary": "Öneriler, izleme ve teslimat zamanları."
-    }
+    },
+    "agentsPerChat": "Bir sohbetteki ajanlar",
+    "agentsPerChatDescription": "Kişilerin @ ile bir sohbete kaç ajan dahil edebileceği, başlangıçtaki dahil. Her biri kendisi olarak yanıt verir ve diğerlerinin söylediklerini okur.",
+    "agentsPerChatOne": "1 · yalnızca başlangıçtaki ajan",
+    "agentsPerChatCount": "{count, plural, other {# ajan}}",
+    "agentsPerChatSaved": "Bir sohbette artık en fazla {count} ajan olabilir",
+    "agentsPerChatFailed": "Bir sohbetteki ajan sayısı değiştirilemedi"
   },
   "groups": {
     "title": "Gruplar",

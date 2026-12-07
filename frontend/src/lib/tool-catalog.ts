@@ -992,6 +992,20 @@ export const CALL_TOOLS: Record<string, ToolEntry> = {
 };
 
 /**
+ * Tools a console chat adds where several agents take part, which no capability
+ * registers. `pass_turn` hands the person's message to another agent in the chat,
+ * which answers next. The backend checks this table against the tool's own name.
+ */
+export const CHAT_TOOLS: Record<string, ToolEntry> = {
+  pass_turn: {
+    kind: "delegate",
+    render: "generic",
+    captionKey: "passingTheTurn",
+    displayNameKey: "passedTheTurn",
+  },
+};
+
+/**
  * Tools no agent emits any more, kept for the conversations that recorded them.
  *
  * A stored turn holds the tool name it actually called and the result it actually
@@ -1062,6 +1076,7 @@ export function toolEntry(name: string): ToolEntry | null {
     FRAMEWORK_TOOLS[name === "read_skill" ? "load_capability" : name] ??
     PLATFORM_TOOLS[name] ??
     CALL_TOOLS[name] ??
+    CHAT_TOOLS[name] ??
     LEGACY_TOOLS[name] ??
     null
   );

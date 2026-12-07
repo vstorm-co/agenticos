@@ -16,6 +16,7 @@ export const MAX_MENTIONS = 10;
  */
 export const MENTION_KIND_ORDER: readonly MentionKind[] = [
   "member",
+  "participant",
   "agent",
   "mcp",
   "collection",

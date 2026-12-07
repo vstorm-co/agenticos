@@ -2316,7 +2316,9 @@
       "transferringProjectFile": "Transfert du fichier du projet…",
       "transferredProjectFile": "Fichier du projet transféré",
       "previewingVisual": "Prévisualisation d’un visuel",
-      "previewVisual": "Prévisualiser un visuel"
+      "previewVisual": "Prévisualiser un visuel",
+      "passingTheTurn": "Passe la parole",
+      "passedTheTurn": "A passé la parole"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -2441,11 +2443,12 @@
       "kind": {
         "mcp": "Serveurs MCP",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Spécialistes auxquels il délègue",
         "collection": "Bases de connaissances",
         "skill": "Skills",
         "context": "Fichiers de contexte",
         "member": "Personnes",
+        "participant": "Inviter dans cette conversation",
         "project": "Projets",
         "conversation": "Chats"
       },
@@ -10391,7 +10394,13 @@
         }
       },
       "starterAgentMissing": "Ce rôle ne fait rien pour l’instant : l’agent de démarrage AgenticOS sous lequel il est enregistré est manquant, non publié ou renommé. Publiez-le à nouveau sous le handle agenticos."
-    }
+    },
+    "agentsPerChat": "Agents dans une conversation",
+    "agentsPerChatDescription": "Combien d’agents on peut inviter dans une conversation avec @, en comptant celui du début. Chacun répond en son nom et lit ce que les autres ont dit.",
+    "agentsPerChatOne": "1 · seulement l’agent du début",
+    "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
+    "agentsPerChatSaved": "Une conversation peut maintenant compter jusqu’à {count} agents",
+    "agentsPerChatFailed": "Impossible de modifier le nombre d’agents par conversation"
   },
   "theme": {
     "darkMode": "Mode sombre",

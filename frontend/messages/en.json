@@ -2353,7 +2353,9 @@
       "selectingExecutionTarget": "Selecting command target…",
       "selectedExecutionTarget": "Command target selected",
       "transferringProjectFile": "Transferring project file…",
-      "transferredProjectFile": "Project file transferred"
+      "transferredProjectFile": "Project file transferred",
+      "passingTheTurn": "Passing the turn",
+      "passedTheTurn": "Passed the turn"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -2478,11 +2480,12 @@
       "kind": {
         "mcp": "MCP servers",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Specialists it delegates to",
         "collection": "Knowledge bases",
         "skill": "Skills",
         "context": "Context files",
         "member": "People",
+        "participant": "Bring into this chat",
         "project": "Projects",
         "conversation": "Chats"
       },
@@ -10700,7 +10703,13 @@
         }
       },
       "starterAgentMissing": "This role does nothing right now: the AgenticOS starter agent it is recorded under is missing, unpublished or renamed. Publish it again under the agenticos handle."
-    }
+    },
+    "agentsPerChat": "Agents in one chat",
+    "agentsPerChatDescription": "How many agents people can bring into one chat with @, counting the one it started with. Each answers as itself and reads what the others said.",
+    "agentsPerChatOne": "1 · only the agent it started with",
+    "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
+    "agentsPerChatSaved": "One chat can now have up to {count} agents",
+    "agentsPerChatFailed": "Could not change how many agents one chat can have"
   },
   "theme": {
     "darkMode": "Dark mode",
