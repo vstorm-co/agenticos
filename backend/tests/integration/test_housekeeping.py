@@ -235,12 +235,19 @@ class TestRules:
     ) -> None:
         old = await tenant.agent(created_days=61)
         await tenant.agent(created_days=59)
-        await tenant.agent(created_days=90, status=AgentStatus.PUBLISHED, published=True)
+        published = await tenant.agent(
+            created_days=90, status=AgentStatus.PUBLISHED, published=True
+        )
 
         await HousekeepingService(db).compute(tenant.org.id, now=NOW)
 
-        finding = await db.scalar(select(HousekeepingFinding))
-        assert await _open(db, tenant.org) == {("agent", old.id, "no_history")}
+        finding = await db.scalar(
+            select(HousekeepingFinding).where(HousekeepingFinding.rule == "no_history")
+        )
+        assert await _open(db, tenant.org) == {
+            ("agent", old.id, "no_history"),
+            ("agent", published.id, "agent_unused"),
+        }
         assert finding is not None
         assert finding.reason_key == "never_published"
         assert finding.params["days"] == 61

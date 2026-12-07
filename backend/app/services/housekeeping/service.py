@@ -22,6 +22,7 @@ from app.db.models.housekeeping import (
 )
 from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo, organization_repo
+from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.housekeeping import (
     HousekeepingDependant,
@@ -38,6 +39,7 @@ from app.schemas.housekeeping import (
     SnoozeDuration,
     resolve_settings,
 )
+from app.services.agent_archive import AgentArchiveService
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
@@ -60,6 +62,8 @@ SNOOZE_DURATIONS: dict[SnoozeDuration, timedelta] = {
 }
 COST_WINDOW = timedelta(days=30)
 READ_WINDOW = timedelta(days=60)
+AGENT_DEPENDANT_KINDS = frozenset({"watch", "eval_suite", "exposure", "embed"})
+"""What an agent's archive stops besides its routines, which are listed whatever their state."""
 
 
 @dataclass(frozen=True)
@@ -181,7 +185,7 @@ class HousekeepingService:
         wanted = {
             key: candidate
             for key, candidate in wanted.items()
-            if candidate.belongs_to is None or candidate.belongs_to not in flagged
+            if not any(served in flagged for served in candidate.belongs_to)
         }
         opened = refreshed = closed = 0
         for finding in await housekeeping_repo.open_findings(
@@ -532,7 +536,11 @@ class HousekeepingService:
     async def _dependants(
         self, ctx: AuthContext, resource_type: str, resource_id: UUID
     ) -> tuple[list[HousekeepingDependant], int]:
-        """What stops working without the resource: named, and a count of those not visible."""
+        """What stops working without the resource: named, and a count of those not visible.
+
+        An agent's are its routines, whatever else its archive stops and the workflows with a
+        step on it; other members' watches are only counted.
+        """
         if resource_type == "knowledge_base":
             agents, hidden = await agents_binding(
                 self.db, ctx, kind="knowledge_base", resource_id=resource_id
@@ -546,12 +554,29 @@ class HousekeepingService:
         routines = await housekeeping_repo.routines_of_agent(
             self.db, organization_id=ctx.organization_id, agent_id=resource_id
         )
+        impact = await AgentArchiveService(self.db).impact(ctx, resource_id)
+        workflows = await workflow_repo.calling_agent(
+            self.db, organization_id=ctx.organization_id, agent_id=resource_id
+        )
         return [
-            HousekeepingDependant(
-                resource_type="routine", resource_id=routine.id, name=routine.name or ""
-            )
-            for routine in routines
-        ], 0
+            *(
+                HousekeepingDependant(
+                    resource_type="routine", resource_id=routine.id, name=routine.name or ""
+                )
+                for routine in routines
+            ),
+            *(
+                HousekeepingDependant(resource_type=item.kind, resource_id=item.id, name=item.name)
+                for item in impact.items
+                if item.kind in AGENT_DEPENDANT_KINDS
+            ),
+            *(
+                HousekeepingDependant(
+                    resource_type="workflow", resource_id=workflow.id, name=workflow.name
+                )
+                for workflow in workflows
+            ),
+        ], impact.others_watches
 
     async def _visible(
         self, ctx: AuthContext, findings: list[HousekeepingFinding]

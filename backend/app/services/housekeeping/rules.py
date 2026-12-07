@@ -29,8 +29,8 @@ class Candidate:
     owner_user_id: UUID | None = None
     """Set for a personal resource: the finding is then shown to this person only."""
     estimated_monthly_usd: Decimal | None = None
-    belongs_to: tuple[str, UUID] | None = None
-    """The resource this one serves; when that one is flagged too, only it is shown."""
+    belongs_to: tuple[tuple[str, UUID], ...] = ()
+    """The resources this one serves; while any of them is flagged too, only they are shown."""
 
 
 @dataclass(frozen=True)
