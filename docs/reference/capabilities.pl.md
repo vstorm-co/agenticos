@@ -1,5 +1,5 @@
 ---
-source_sha: "43a37e7368f7"
+source_sha: "d0e86ed88ccf"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1794,7 +1794,7 @@ wygenerowanych plików organizacji: run musi sam zrobić ten obraz.
 
 | Konfiguracja | Domyślnie | Wartości |
 | --- | --- | --- |
-| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba` |
+| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba`, `giky` |
 | `model` | `gemini-omni-1.1-flash` | Modele tego providera z `app/core/catalog/video_models.json` |
 | `resolution` | pierwsza modelu | Domyślna; agent może poprosić o inną dla każdego klipu, do `max_resolution` |
 | `max_resolution` | brak: dowolna, którą renderuje model | Najwyższa, o jaką może poprosić agent; co najmniej `resolution` |
@@ -1808,7 +1808,7 @@ wygenerowanych plików organizacji: run musi sam zrobić ten obraz.
 
 **To, co potrafi każdy model, to dane.** Katalog podaje zakres długości modelu,
 proporcje obrazu, rozdzielczości, czy klipy mają dźwięk i czy model może zacząć
-od obrazu, a Builder oferuje tylko to. BytePlus jest [celem sekretu](../secrets.md)
+od obrazu, a Builder oferuje tylko to. BytePlus i Giky są [celami sekretów](../secrets.md)
 w vault; Google, xAI i Alibaba Cloud już są providerami modeli. Brakuje OpenAI:
 jego API wideo wyłączono 24.09.2026.
 
@@ -1823,10 +1823,10 @@ zwykłą wartością jako domyślną, a dźwięk jest oferowany tylko tam, gdzie
 robi go opcjonalnym.
 
 **Klip to zadanie, na które czeka się jak na obraz.** Gemini odpowiada w samym
-żądaniu; BytePlus, xAI i Alibaba przyjmują zadanie, o które się odpytuje. W obu
-przypadkach wywołanie czeka minutę albo kilka, najwyżej `timeout_seconds`.
+żądaniu; BytePlus, xAI, Alibaba i Giky przyjmują zadanie, o które się odpytuje. W
+obu przypadkach wywołanie czeka minutę albo kilka, najwyżej `timeout_seconds`.
 Zadanie po tym czasie jest anulowane tam, gdzie provider na to pozwala - w
-BytePlus, póki czeka w kolejce - a wywołanie dostaje odpowiedź zamiast ponowienia,
+BytePlus i Giky, póki czeka w kolejce - a wywołanie dostaje odpowiedź zamiast ponowienia,
 bo xAI i Alibaba nie dokumentują anulowania i mogą dokończyć oraz rozliczyć
 zadanie. Klip jest pobierany, zanim wygaśnie adres providera, a klucz nigdy nie
 trafia do hosta z plikami.
@@ -1850,7 +1850,32 @@ ponowienia przy odmowie zachęcałaby do jej obejścia. Zadanie po limicie czasu
 anulowane razem z przebiegiem jest księgowane według szacunku, o ile jego żądanie
 mogło już dotrzeć do providera, bo provider może je jeszcze dokończyć i rozliczyć. Klip zrobiony, ale nie
 do pobrania, też jest księgowany i zwracany jako wynik, a nie kierowany z powrotem
-do modelu: druga próba zostałaby rozliczona ponownie.
+do modelu: druga próba zostałaby rozliczona ponownie. Tak samo jest z zadaniem,
+które wywołanie straciło z oczu po przyjęciu go przez providera - odczyt stanu
+został odrzucony albo zawiódł w sposób, którego nie warto ponawiać, stanu nie da
+się odczytać albo identyfikatora zadania nie da się zmieścić w żadnym adresie - bo wciąż może
+zostać zrobione i rozliczone.
+
+**Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na
+koncie Giky API.** Oferuje Wan 3.0 (`wan-3-0`), od 2 do 30 sekund w 480p, 720p
+albo 1080p, z opcjonalnym dźwiękiem, z tekstu albo z obrazu początkowego, w tej
+samej cenie. Giky przyjmuje obraz tylko pod adresem, więc obraz początkowy jest
+najpierw wysyłany do tymczasowego magazynu Giky, a zadanie podaje zwrócony
+podpisany adres. Nieudane wysłanie albo takie, po którym zostaje mniej niż 30
+sekund limitu czasu - za mało na jakikolwiek klip - kończy wywołanie, zanim
+powstanie jakiekolwiek zadanie, więc nic nie jest księgowane. Wywołanie wysyła
+najwyżej jedno zadanie, z własnym `Idempotency-Key` i nigdy nie wysyła go
+ponownie. Zadanie w stanie `needs_review` jest w trakcie uzgadniania, a nie
+nieudane: wywołanie dalej je odpytuje, a po limicie czasu dostaje odpowiedź i
+jest księgowane jak każde inne zadanie po limicie. Zadanie w kolejce, którego
+anulowanie Giky potwierdzi, nigdy nie zostało rozliczone i nic nie jest
+księgowane. Odpowiedź 5xx na wysłanie mogła już utworzyć zadanie, więc jest
+księgowana i zwracana jak żądanie, którego odpowiedź zginęła. Wyniki są czytane
+tylko z zadania `succeeded` i pobierane bez klucza. Cena z katalogu dla
+rozdzielczości i długości to szacunek, z którym pyta się budżet. Gdy zadanie
+podaje rozliczone `billed_usd`, księgowana jest ta kwota zamiast szacunku, nawet
+gdy klipu potem nie da się pobrać. Dopóki jest null, rachunek jest nieznany i
+zostaje szacunek.
 
 ## Coding agent { #coding-agent }
 

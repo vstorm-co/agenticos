@@ -20,13 +20,14 @@ export interface DesktopScreenshotPayload {
 export function parseDesktopScreenshot(
   result: string,
   surface: MediaSurface = SESSION_SURFACE,
+  organizationId?: string | null,
 ): DesktopScreenshotPayload | null {
   try {
     const p = JSON.parse(result);
     if (p && typeof p === "object" && p.kind === "desktop_screenshot") {
       return {
         caption: typeof p.caption === "string" ? p.caption : "",
-        url: generatedMediaUrl(p, surface),
+        url: generatedMediaUrl(p, surface, organizationId),
       };
     }
   } catch {

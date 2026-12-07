@@ -1730,7 +1730,7 @@ the run must have made the image itself.
 
 | Config | Default | Values |
 |---|---|---|
-| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba` |
+| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba`, `giky` |
 | `model` | `gemini-omni-1.1-flash` | That provider's models, from `app/core/catalog/video_models.json` |
 | `resolution` | the model's first | The default; the agent may ask for another per clip, up to `max_resolution` |
 | `max_resolution` | none: any the model renders | The highest the agent may ask for; at least `resolution` |
@@ -1744,8 +1744,8 @@ the run must have made the image itself.
 
 **What each model can make is data.** The catalog states each model's length
 range, aspect ratios, resolutions, whether its clips carry sound and whether it
-starts from an image, and the Builder offers only those. BytePlus is a
-[secret purpose](../secrets.md) in the vault; Google, xAI and Alibaba Cloud are
+starts from an image, and the Builder offers only those. BytePlus and Giky are
+[secret purposes](../secrets.md) in the vault; Google, xAI and Alibaba Cloud are
 model providers already. OpenAI is absent: its video API was shut down on
 2026-09-24.
 
@@ -1760,11 +1760,11 @@ with the usual one as the default, and sound is offered only where the model
 makes it optional.
 
 **A clip is a job, waited for like a picture.** Gemini answers in the request;
-BytePlus, xAI and Alibaba take a job that is polled. Either way the call waits,
-for a minute or several, up to `timeout_seconds`. A job past it is cancelled
-where the provider allows it - BytePlus, while still queued - and the call is
-answered rather than retried, because xAI and Alibaba document no cancel and may
-still finish and bill the job. The clip is downloaded before the provider's
+BytePlus, xAI, Alibaba and Giky take a job that is polled. Either way the call
+waits, for a minute or several, up to `timeout_seconds`. A job past it is
+cancelled where the provider allows it - BytePlus and Giky, while still queued -
+and the call is answered rather than retried, because xAI and Alibaba document no
+cancel and may still finish and bill the job. The clip is downloaded before the provider's
 address expires, and the key is never sent to a storage host.
 
 **The budget is asked with the clip's price.** Every provider bills by the second
@@ -1785,7 +1785,29 @@ around it. A job past the time limit, or cancelled with the run, is booked at it
 estimate once its request may have reached the provider, since the provider may
 still finish and bill it.
 A clip that was made but could not be fetched is booked too, and answered rather
-than steered: a second attempt would be billed again.
+than steered: a second attempt would be billed again. So is a job the call lost
+track of after the provider took it - a status read refused, or failed in a way
+not worth retrying, a status it cannot read, or a job id no address can carry -
+since it may still be made and billed.
+
+**Giky is opt-in, for a team that already bills video to a Giky API account.**
+It offers Wan 3.0 (`wan-3-0`), 2 to 30 seconds at 480p, 720p or 1080p, with
+optional sound, from text or from a starting image at the same price. Giky takes
+an image only by address, so a starting image is first uploaded to Giky's
+temporary storage, and the task names the signed address it returns. A failed
+upload, or one that leaves less than 30 seconds of the time limit - too little
+for any clip - ends the call before any task exists, so nothing is booked. A
+call submits at most one task, with its own `Idempotency-Key` and never submits
+it again. A task in `needs_review` is under reconciliation, not failed: the call
+keeps polling it, and at the time limit it is answered and booked as any other
+job past its limit. A queued task Giky confirms cancelling was never charged and
+books nothing. A 5xx answer to the submission may still have created the task,
+so it is booked and answered as a request whose answer was lost. Outputs are
+read only from a `succeeded` task and fetched without the key. The catalog's
+price for the resolution and length is the estimate the budget is asked with.
+When the task states a settled `billed_usd`, that figure is booked in place of
+the estimate, even if the clip then cannot be fetched. While it is null, the
+bill is unknown and the estimate stays booked.
 
 ## Coding agent { #coding-agent }
 

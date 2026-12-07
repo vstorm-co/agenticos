@@ -1,5 +1,5 @@
 ---
-source_sha: "43a37e7368f7"
+source_sha: "d0e86ed88ccf"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1905,7 +1905,7 @@ gemacht haben.
 
 | Konfiguration | Standard | Werte |
 | --- | --- | --- |
-| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba` |
+| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba`, `giky` |
 | `model` | `gemini-omni-1.1-flash` | Die Modelle dieses Providers aus `app/core/catalog/video_models.json` |
 | `resolution` | die erste des Modells | Die Voreinstellung; der Agent darf pro Clip eine andere verlangen, bis `max_resolution` |
 | `max_resolution` | keine: jede, die das Modell rendert | Die höchste, die der Agent verlangen darf; mindestens `resolution` |
@@ -1920,7 +1920,7 @@ gemacht haben.
 **Was jedes Modell erzeugen kann, sind Daten.** Der Katalog nennt für jedes
 Modell den Längenbereich, die Seitenverhältnisse, die Auflösungen, ob seine Clips
 Ton haben und ob es mit einem Bild beginnen kann, und der Builder bietet nur das
-an. BytePlus ist ein [Secret-Zweck](../secrets.md) im Vault; Google, xAI und
+an. BytePlus und Giky sind [Secret-Zwecke](../secrets.md) im Vault; Google, xAI und
 Alibaba Cloud sind bereits Modell-Provider. OpenAI fehlt: Seine Video-API wurde
 am 24.09.2026 abgeschaltet.
 
@@ -1935,10 +1935,10 @@ Seitenverhältnis und Auflösung erreichen das Modell als `enum` mit der üblich
 als Voreinstellung, und Ton wird nur angeboten, wo das Modell ihn optional macht.
 
 **Ein Clip ist ein Job, auf den gewartet wird wie auf ein Bild.** Gemini antwortet
-in der Anfrage selbst; BytePlus, xAI und Alibaba nehmen einen Job an, der abgefragt
-wird. In beiden Fällen wartet der Aufruf eine Minute oder mehrere, höchstens
-`timeout_seconds`. Ein Job darüber hinaus wird abgebrochen, wo der Provider es
-erlaubt - bei BytePlus, solange er wartet -, und der Aufruf wird beantwortet statt
+in der Anfrage selbst; BytePlus, xAI, Alibaba und Giky nehmen einen Job an, der
+abgefragt wird. In beiden Fällen wartet der Aufruf eine Minute oder mehrere,
+höchstens `timeout_seconds`. Ein Job darüber hinaus wird abgebrochen, wo der
+Provider es erlaubt - bei BytePlus und Giky, solange er wartet -, und der Aufruf wird beantwortet statt
 wiederholt, weil xAI und Alibaba keinen Abbruch dokumentieren und den Job noch
 fertigstellen und abrechnen können. Der Clip wird heruntergeladen, bevor die
 Adresse des Providers abläuft, und der Schlüssel geht nie an einen Speicher-Host.
@@ -1964,7 +1964,31 @@ oder einer, der mit dem Lauf abgebrochen wird, wird mit seiner Schätzung gebuch
 sobald seine Anfrage den Provider erreicht haben kann, weil der Provider ihn noch beenden und abrechnen kann.
 Ein Clip, der erstellt, aber nicht abgerufen werden konnte, wird ebenfalls gebucht
 und als Ergebnis beantwortet statt an das Modell zurückgegeben: ein zweiter
-Versuch würde erneut abgerechnet.
+Versuch würde erneut abgerechnet. Ebenso ein Job, den der Aufruf nach der Annahme
+durch den Provider aus den Augen verliert - eine Statusabfrage wird abgelehnt oder
+scheitert so, dass sich eine Wiederholung nicht lohnt, ein Status ist nicht
+lesbar, oder eine Job-ID passt in keine Adresse -, weil er noch erstellt und abgerechnet werden kann.
+
+**Giky ist Opt-in, für ein Team, das Video bereits über ein Giky-API-Konto
+abrechnet.** Es bietet Wan 3.0 (`wan-3-0`), 2 bis 30 Sekunden in 480p, 720p oder
+1080p, mit optionalem Ton, aus Text oder aus einem Startbild zum selben Preis.
+Giky nimmt ein Bild nur per Adresse an, also wird ein Startbild zuerst in Gikys
+temporären Speicher hochgeladen, und der Task nennt die signierte Adresse, die
+zurückkommt. Ein fehlgeschlagener Upload, oder einer, nach dem weniger als 30
+Sekunden des Zeitlimits bleiben - zu wenig für jeden Clip -, beendet den Aufruf,
+bevor ein Task existiert, also wird nichts gebucht. Ein Aufruf reicht höchstens
+einen Task mit eigenem `Idempotency-Key` ein und reicht ihn nie erneut ein. Ein
+Task in `needs_review` wird abgeglichen und ist nicht fehlgeschlagen: Der Aufruf
+fragt ihn weiter ab und wird beim Zeitlimit wie jeder andere Job über dem Limit
+beantwortet und gebucht. Ein wartender Task, dessen Abbruch Giky bestätigt,
+wurde nie abgerechnet und bucht nichts. Eine 5xx-Antwort auf die Einreichung
+kann den Task trotzdem angelegt haben, also wird er wie eine Anfrage gebucht und
+beantwortet, deren Antwort verloren ging. Ausgaben werden nur aus einem Task mit
+`succeeded` gelesen und ohne den Schlüssel abgerufen. Der Katalogpreis für
+Auflösung und Länge ist die Schätzung, mit der das Budget gefragt wird. Nennt
+der Task ein abgerechnetes `billed_usd`, wird dieser Betrag statt der Schätzung
+gebucht, auch wenn der Clip danach nicht abgerufen werden kann. Solange es null
+ist, ist die Rechnung unbekannt und die Schätzung bleibt gebucht.
 
 ## Coding Agent { #coding-agent }
 
