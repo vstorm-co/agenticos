@@ -14,13 +14,18 @@ import type { ArchiveImpact, ArchiveStopList, ArchiveStopOutcome } from "@/types
  * Never cached: a routine set up a minute ago belongs in the list.
  */
 export function useArchiveImpact(agentId: string | null) {
-  const { data, isLoading } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryKey: qk.agents.archiveImpact(agentId ?? ""),
     queryFn: () => apiClient.get<ArchiveImpact>(`/agents/${agentId}/archive-impact`),
     enabled: !!agentId,
     staleTime: 0,
   });
-  return { impact: data ?? null, isLoading };
+  return {
+    impact: data ?? null,
+    /** A current answer is in hand: not a cached one being re-read, not a failure. */
+    current: data !== undefined && !isFetching && error === null,
+    failed: error !== null,
+  };
 }
 
 /**

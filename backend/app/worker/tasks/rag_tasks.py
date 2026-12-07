@@ -262,6 +262,11 @@ async def _untracked_by_others(
         return False
 
 
+ARCHIVED_UPLOAD = (
+    "The knowledge base was archived before this document was read. Restore it, then retry."
+)
+
+
 async def _still_ingestable(document_id: str, collection_name: str) -> bool:
     """Whether a parsed file may still be indexed: its tracking row exists and its
     collection is not mid-teardown.
@@ -553,6 +558,14 @@ async def _run_ingestion(
             else None
         )
         scope = kb.vector_scope if kb is not None else VectorScope(tenant=None)
+        archived = kb is not None and kb.archived_at is not None
+
+    if archived:
+        logger.info("Ingestion of %s refused: its knowledge base is archived", source_path)
+        await _fail_document(
+            rag_document_id, error_message=ARCHIVED_UPLOAD, attempt=attempt, final=True
+        )
+        return {"status": "refused", "filename": source_path, "message": ARCHIVED_UPLOAD}
 
     ledger = SpendLedger(organization_id=organization_id)
     async with (

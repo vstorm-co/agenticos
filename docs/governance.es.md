@@ -1,5 +1,5 @@
 ---
-source_sha: "f1ca6a7b98de"
+source_sha: "52e1ce25661e"
 ---
 
 # Governance { #governance }
@@ -2685,6 +2685,8 @@ Hoy se generan estas sugerencias:
   conocimiento por defecto no se puede borrar y nunca se sugiere.
 - **Borrar** un borrador de agent que nunca se publicó ni se usó, cuando es más
   antiguo que el umbral de los agents.
+- Un agent creado antes de que este despliegue empezara a registrar usos nunca
+  se sugiere para borrar, ni archivado ni como borrador: no se sabe si se usó.
 - **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados
   nadie ha leído durante el umbral de rutinas.
 - **Archivar** una rutina o vigilancia que lleva en pausa más que su umbral.

@@ -1,5 +1,5 @@
 ---
-source_sha: "f1ca6a7b98de"
+source_sha: "52e1ce25661e"
 ---
 
 # Governance { #governance }
@@ -2665,6 +2665,9 @@ Dziś pojawiają się te podpowiedzi:
   bazy wiedzy nie da się usunąć, więc nigdy nie jest podpowiadana.
 - **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
   jest starszy niż próg dla agentów.
+- Agent utworzony, zanim to wdrożenie zaczęło zapisywać użycia, nigdy nie jest
+  podpowiadany do usunięcia, ani zarchiwizowany, ani jako szkic: nie wiadomo,
+  czy był używany.
 - **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której
   wyników nikt nie czytał przez próg dla rutyn.
 - **Zarchiwizuj** rutynę lub obserwację wstrzymaną dłużej niż jej próg.

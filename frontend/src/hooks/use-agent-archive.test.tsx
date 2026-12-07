@@ -31,6 +31,16 @@ it("reads the impact only for an agent being archived", async () => {
     expect(result.current.impact).toEqual({ counts: {}, items: [], others_watches: 0 }),
   );
   expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/archive-impact");
+  expect(result.current.current).toBe(true);
+  expect(result.current.failed).toBe(false);
+});
+
+it("reports a failed impact read, and no current answer", async () => {
+  vi.mocked(apiClient.get).mockRejectedValue(new Error("down"));
+  const { result } = renderHook(() => useArchiveImpact("a1"), { wrapper });
+
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  expect(result.current.current).toBe(false);
 });
 
 it("turns items on and says when some were refused", async () => {

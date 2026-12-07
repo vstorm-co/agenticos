@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { ConfirmDialog } from "@/components/ui";
 import { useAgents } from "@/hooks";
+import { useArchiveImpact } from "@/hooks/use-agent-archive";
 import { ArchiveImpactLine } from "./archive-impact";
 
 interface ArchiveAgentDialogProps {
@@ -19,6 +20,7 @@ export function ArchiveAgentDialog({ agent, onClose }: ArchiveAgentDialogProps) 
   const t = useTranslations("pages.agents");
   const tc = useTranslations("common");
   const { archive } = useAgents({ enabled: false });
+  const { current } = useArchiveImpact(agent.id);
   return (
     <ConfirmDialog
       open
@@ -27,6 +29,7 @@ export function ArchiveAgentDialog({ agent, onClose }: ArchiveAgentDialogProps) 
       description={t("stopsAnsweringEverywhereAvailable2")}
       confirmLabel={t("archive2")}
       loading={archive.isPending}
+      confirmDisabled={!current}
       onConfirm={() => archive.mutate(agent.id, { onSuccess: onClose })}
     >
       <ArchiveImpactLine agentId={agent.id} />

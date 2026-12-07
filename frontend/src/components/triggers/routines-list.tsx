@@ -99,7 +99,9 @@ function RoutineResults({
     shown === "review"
       ? openFinding(resourceType, row) !== undefined
       : (row.archived_at != null) === (shown === "archived");
-  const taskRows = tasks.triggers.filter((row) =>
+  const allTasks =
+    agentId === null ? orgTasks.triggers : [...agentTasks.triggers, ...agentTasks.archived];
+  const taskRows = allTasks.filter((row) =>
     routineId === null ? inView("routine", row) : row.id === routineId,
   );
   const watchRows =

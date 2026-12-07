@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render as renderBare, screen, waitFor } from "@testing-library/react";
+import { render as renderBare, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useOrgStore } from "@/stores/org-store";
@@ -12,6 +12,7 @@ const push = vi.fn();
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace }),
+  usePathname: () => "/invitations/link",
 }));
 
 const auth = { isAuthenticated: true };
@@ -89,13 +90,12 @@ describe("somebody who is signed in", () => {
 
     render(<AcceptInvitation token={TOKEN} />);
 
-    const card = () => screen.getByRole("region", { name: "Team invitation" });
-    await waitFor(() => expect(card()).toHaveTextContent("Join Acme"));
-    expect(card()).toHaveTextContent("Your role: Member");
+    const row = within(await screen.findByRole("row", { name: /Acme/ }));
+    expect(row.getByRole("cell", { name: /Member/ })).toBeInTheDocument();
     expect(stage).toHaveBeenCalledWith(TOKEN);
     expect(acceptStaged).not.toHaveBeenCalled();
 
-    screen.getByRole("button", { name: "Accept invitation" }).click();
+    row.getByRole("button", { name: "Accept invitation" }).click();
 
     await screen.findByText(/joined/i);
     expect(acceptStaged).toHaveBeenCalledWith(FLOW);

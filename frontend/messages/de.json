@@ -1258,6 +1258,7 @@
     },
     "archiveImpact": {
       "stops": "Stoppt außerdem {list}.",
+      "failed": "Was das Archivieren anhalten würde, ließ sich nicht lesen. Schließe dies und versuche es erneut.",
       "routine": "{count, plural, =1 {1 Routine} other {# Routinen}}",
       "watch": "{count, plural, =1 {1 Beobachtung} other {# Beobachtungen}}",
       "eval_suite": "{count, plural, =1 {1 Eval-Suite} other {# Eval-Suiten}}",
