@@ -3960,7 +3960,8 @@
           "agent": "Agents {count}",
           "workflow": "Workflows {count}",
           "routine": "Routines {count}",
-          "watch": "Surveillances {count}"
+          "watch": "Surveillances {count}",
+          "knowledge_base": "Bases de connaissances {count}"
         },
         "open": "Ouvrir",
         "unnamed": "Routine sans nom"

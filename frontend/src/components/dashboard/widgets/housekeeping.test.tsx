@@ -153,11 +153,12 @@ describe("the housekeeping card", () => {
       item(),
       item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" }),
       item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
+      item({ resource_type: "knowledge_base", count: 2, estimated_monthly_usd: null }),
     ]);
     const { container } = show();
 
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
-    expect(screen.getByText(/6 things to review/)).toBeVisible();
+    expect(screen.getByText(/8 things to review/)).toBeVisible();
     expect(screen.getByText(/about \$46\.00 a month/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Routines 3" })).toHaveAttribute(
       "href",
@@ -167,8 +168,12 @@ describe("the housekeeping card", () => {
       "href",
       "/routines?show=review",
     );
+    expect(screen.getByRole("link", { name: "Knowledge bases 2" })).toHaveAttribute(
+      "href",
+      "/rag?show=review",
+    );
     expect(screen.getByText("Agents 2")).not.toHaveAttribute("href");
-    expect(state.types).toEqual(["agent", "workflow", "routine", "watch"]);
+    expect(state.types).toEqual(["agent", "workflow", "routine", "watch", "knowledge_base"]);
   });
 
   it("leaves the amount out for somebody who may not see spending", () => {
@@ -238,6 +243,7 @@ describe("the housekeeping card", () => {
     [finding({ resource_type: "routine", resource_id: "r9" }), "/routines?routine=r9"],
     [finding({ resource_type: "watch", resource_id: "w9" }), "/routines?show=review"],
     [finding({ resource_type: "workflow", resource_id: "wf9" }), "/workflows/wf9"],
+    [finding({ resource_type: "knowledge_base", resource_id: "kb9" }), "/rag/kb9"],
     [
       finding({ resource_type: "agent", resource_id: "a9", reason_key: "archived_long" }),
       "/agents/a9",

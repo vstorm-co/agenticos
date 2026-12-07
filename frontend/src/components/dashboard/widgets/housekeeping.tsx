@@ -15,7 +15,13 @@ import { WidgetFrame } from "../widget-frame";
 import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
 import type { DashboardWidgetProps } from "./types";
 
-const TYPES: readonly HousekeepingResourceType[] = ["agent", "workflow", "routine", "watch"];
+const TYPES: readonly HousekeepingResourceType[] = [
+  "agent",
+  "workflow",
+  "routine",
+  "watch",
+  "knowledge_base",
+];
 
 /** How many suggestions the card lists; the rest wait on their tabs. */
 const SHOWN = 3;
@@ -26,6 +32,7 @@ const TYPE_HREF: Record<HousekeepingResourceType, string | null> = {
   workflow: null,
   routine: `${ROUTES.ROUTINES}?show=review`,
   watch: `${ROUTES.ROUTINES}?show=review`,
+  knowledge_base: `${ROUTES.RAG}?show=review`,
 };
 
 function resourceHref(finding: HousekeepingFinding): string {
@@ -38,6 +45,8 @@ function resourceHref(finding: HousekeepingFinding): string {
       return `${ROUTES.ROUTINES}?routine=${finding.resource_id}`;
     case "watch":
       return `${ROUTES.ROUTINES}?show=review`;
+    case "knowledge_base":
+      return ROUTES.RAG_DETAIL(finding.resource_id);
   }
 }
 

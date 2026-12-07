@@ -8588,7 +8588,8 @@
           "agent": "Agent'lar {count}",
           "workflow": "Workflow'lar {count}",
           "routine": "Rutinler {count}",
-          "watch": "İzlemeler {count}"
+          "watch": "İzlemeler {count}",
+          "knowledge_base": "Bilgi tabanları {count}"
         },
         "open": "Aç",
         "unnamed": "Adsız rutin"

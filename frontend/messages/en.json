@@ -4042,7 +4042,8 @@
           "agent": "Agents {count}",
           "workflow": "Workflows {count}",
           "routine": "Routines {count}",
-          "watch": "Watches {count}"
+          "watch": "Watches {count}",
+          "knowledge_base": "Knowledge bases {count}"
         },
         "open": "Open",
         "unnamed": "Unnamed routine"

@@ -6184,7 +6184,8 @@
           "agent": "Agenci {count}",
           "workflow": "Workflowy {count}",
           "routine": "Rutyny {count}",
-          "watch": "Obserwacje {count}"
+          "watch": "Obserwacje {count}",
+          "knowledge_base": "Bazy wiedzy {count}"
         },
         "open": "Otwórz",
         "unnamed": "Rutyna bez nazwy"

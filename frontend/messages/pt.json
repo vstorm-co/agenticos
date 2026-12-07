@@ -4042,7 +4042,8 @@
           "agent": "Agents {count}",
           "workflow": "Workflows {count}",
           "routine": "Rotinas {count}",
-          "watch": "Monitoramentos {count}"
+          "watch": "Monitoramentos {count}",
+          "knowledge_base": "Bases de conhecimento {count}"
         },
         "open": "Abrir",
         "unnamed": "Rotina sem nome"

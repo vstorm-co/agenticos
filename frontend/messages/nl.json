@@ -4042,7 +4042,8 @@
           "agent": "Agents {count}",
           "workflow": "Workflows {count}",
           "routine": "Routines {count}",
-          "watch": "Bewakingen {count}"
+          "watch": "Bewakingen {count}",
+          "knowledge_base": "Kennisbanken {count}"
         },
         "open": "Openen",
         "unnamed": "Naamloze routine"

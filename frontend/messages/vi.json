@@ -4003,7 +4003,8 @@
           "agent": "Agent {count}",
           "workflow": "Workflow {count}",
           "routine": "Tác vụ định kỳ {count}",
-          "watch": "Theo dõi {count}"
+          "watch": "Theo dõi {count}",
+          "knowledge_base": "Kho tri thức {count}"
         },
         "open": "Mở",
         "unnamed": "Tác vụ định kỳ chưa đặt tên"

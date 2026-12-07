@@ -4015,7 +4015,8 @@
           "agent": "Агенти {count}",
           "workflow": "Робочі процеси {count}",
           "routine": "Регулярні завдання {count}",
-          "watch": "Спостереження {count}"
+          "watch": "Спостереження {count}",
+          "knowledge_base": "Бази знань {count}"
         },
         "open": "Відкрити",
         "unnamed": "Регулярне завдання без назви"
