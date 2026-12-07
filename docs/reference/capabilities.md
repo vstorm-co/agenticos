@@ -1738,8 +1738,8 @@ still finish and bill it.
 A clip that was made but could not be fetched is booked too, and answered rather
 than steered: a second attempt would be billed again. So is a job the call lost
 track of after the provider took it - a status read refused, or failed in a way
-not worth retrying, or a job id no address can carry - since it may still be made
-and billed.
+not worth retrying, a status it cannot read, or a job id no address can carry -
+since it may still be made and billed.
 
 **Giky is opt-in, for a team that already bills video to a Giky API account.**
 It offers Wan 3.0 text to video (`wan-3-0`), 2 to 30 seconds at 480p, 720p or

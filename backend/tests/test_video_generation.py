@@ -827,6 +827,7 @@ class TestGiky:
         [
             (503, VideoFailure.UNAVAILABLE, ["sent"]),
             (502, VideoFailure.UNAVAILABLE, ["sent"]),
+            (520, VideoFailure.UNAVAILABLE, ["sent"]),
             (429, VideoFailure.RATE_LIMITED, []),
             (402, VideoFailure.RATE_LIMITED, []),
             (400, VideoFailure.REJECTED, []),
@@ -836,7 +837,7 @@ class TestGiky:
     async def test_only_a_submission_left_uncertain_may_have_made_a_task(
         self, status, failure, stages
     ):
-        """A 503 may have created the task; a refusal did not."""
+        """A 5xx may have created the task; a refusal did not."""
         seen: list[str] = []
         routes = {
             ("POST", self.TASKS): _json({"error": {"code": "x", "retryable": True}}, status=status)
@@ -1426,8 +1427,14 @@ class TestAnAnswerOfTheWrongShape:
 
     @pytest.mark.parametrize(
         "uri",
-        ["/v1beta/files/a#b", "/v1beta/files/..", "/v1beta/files/\\udc00"],
-        ids=["fragment", "parent", "lone surrogate"],
+        [
+            "/v1beta/files/a#b",
+            "/v1beta/files/..",
+            "/v1beta/files/\\udc00",
+            "/v1beta/files/../files/other",
+            "/v1beta/files/a b/files/other",
+        ],
+        ids=["fragment", "parent", "lone surrogate", "a later segment", "a later segment again"],
     )
     async def test_a_file_name_no_url_can_carry_is_unusable(self, uri):
         content = f'[{{"type": "video", "uri": "{uri}"}}]'
@@ -1440,34 +1447,63 @@ class TestAnAnswerOfTheWrongShape:
         assert len(requests) == 1
 
     @pytest.mark.parametrize(
-        ("provider", "model", "routes"),
+        ("provider", "model", "submit", "poll", "answer"),
         [
             (
                 "byteplus",
                 "dreamina-seedance-2-0-260128",
-                {
-                    ("POST", "/api/v3/contents/generations/tasks"): _json({"id": "c"}),
-                    ("GET", "/api/v3/contents/generations/tasks/c"): _json({"status": ["running"]}),
-                },
+                ("/api/v3/contents/generations/tasks", {"id": "c"}),
+                "/api/v3/contents/generations/tasks/c",
+                lambda status: {"status": status},
+            ),
+            (
+                "xai",
+                "grok-imagine-video-1.5",
+                ("/v1/videos/generations", {"request_id": "r"}),
+                "/v1/videos/r",
+                lambda status: {"status": status},
             ),
             (
                 "alibaba",
                 "wan3.0-video",
-                {
-                    ("POST", "/api/v1/services/aigc/video-generation/video-synthesis"): _json(
-                        {"output": {"task_id": "t"}}
-                    ),
-                    ("GET", "/api/v1/tasks/t"): _json({"output": {"task_status": {"s": 1}}}),
-                },
+                (
+                    "/api/v1/services/aigc/video-generation/video-synthesis",
+                    {"output": {"task_id": "t"}},
+                ),
+                "/api/v1/tasks/t",
+                lambda status: {"output": {"task_status": status}},
             ),
         ],
-        ids=["byteplus", "alibaba"],
+        ids=["byteplus", "xai", "alibaba"],
     )
-    async def test_a_status_that_is_no_string_settles_as_a_failure(self, provider, model, routes):
+    @pytest.mark.parametrize(
+        "status", [["running"], {"s": 1}, None, 7], ids=["list", "object", "null", "number"]
+    )
+    async def test_a_status_it_cannot_read_leaves_the_job_unknown(
+        self, provider, model, submit, poll, answer, status
+    ):
+        """Not a failure: the accepted job may still be made and billed, so it is
+        booked and answered rather than retried."""
+        seen: list[str] = []
+        routes = {("POST", submit[0]): _json(submit[1]), ("GET", poll): _json(answer(status))}
         with _answering(routes), pytest.raises(VideoProviderError) as caught:
-            await _make(provider, model)
+            await _make(provider, model, reached=seen.append)
 
         assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert seen == ["submitted", "sent"]
+
+    async def test_an_alibaba_output_that_is_no_object_leaves_the_job_unknown(self):
+        seen: list[str] = []
+        routes = {
+            ("POST", "/api/v1/services/aigc/video-generation/video-synthesis"): _json(
+                {"output": {"task_id": "t"}}
+            ),
+            ("GET", "/api/v1/tasks/t"): _json({"output": "x"}),
+        }
+        with _answering(routes), pytest.raises(VideoProviderError):
+            await _make("alibaba", "wan3.0-video", reached=seen.append)
+
+        assert seen == ["submitted", "sent"]
 
 
 @pytest.mark.parametrize(

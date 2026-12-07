@@ -1,5 +1,5 @@
 ---
-source_sha: "f9e24bb1360e"
+source_sha: "33b2e12d1502"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1847,8 +1847,8 @@ terminarlo y cobrarlo. Un clip hecho que no se pudo descargar también se
 contabiliza, y se responde como resultado en lugar de devolverse al modelo: un
 segundo intento se cobraría de nuevo. Igual ocurre con un trabajo del que la
 llamada pierde el rastro después de que el provider lo acepta - una consulta de
-estado rechazada, o fallida de un modo que no vale la pena reintentar, o un
-identificador de trabajo que ninguna dirección puede llevar - porque aún puede
+estado rechazada, o fallida de un modo que no vale la pena reintentar, un estado
+que no puede leer, o un identificador de trabajo que ninguna dirección puede llevar - porque aún puede
 hacerse y cobrarse.
 
 **Giky es opcional, para un equipo que ya factura vídeo a una cuenta de Giky

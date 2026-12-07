@@ -1,5 +1,5 @@
 ---
-source_sha: "f9e24bb1360e"
+source_sha: "33b2e12d1502"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1803,8 +1803,8 @@ mogło już dotrzeć do providera, bo provider może je jeszcze dokończyć i ro
 do pobrania, też jest księgowany i zwracany jako wynik, a nie kierowany z powrotem
 do modelu: druga próba zostałaby rozliczona ponownie. Tak samo jest z zadaniem,
 które wywołanie straciło z oczu po przyjęciu go przez providera - odczyt stanu
-został odrzucony albo zawiódł w sposób, którego nie warto ponawiać, albo
-identyfikatora zadania nie da się zmieścić w żadnym adresie - bo wciąż może
+został odrzucony albo zawiódł w sposób, którego nie warto ponawiać, stanu nie da
+się odczytać albo identyfikatora zadania nie da się zmieścić w żadnym adresie - bo wciąż może
 zostać zrobione i rozliczone.
 
 **Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na koncie

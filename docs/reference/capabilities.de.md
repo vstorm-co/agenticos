@@ -1,5 +1,5 @@
 ---
-source_sha: "f9e24bb1360e"
+source_sha: "33b2e12d1502"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1916,8 +1916,8 @@ Ein Clip, der erstellt, aber nicht abgerufen werden konnte, wird ebenfalls gebuc
 und als Ergebnis beantwortet statt an das Modell zurückgegeben: ein zweiter
 Versuch würde erneut abgerechnet. Ebenso ein Job, den der Aufruf nach der Annahme
 durch den Provider aus den Augen verliert - eine Statusabfrage wird abgelehnt oder
-scheitert so, dass sich eine Wiederholung nicht lohnt, oder eine Job-ID passt in
-keine Adresse -, weil er noch erstellt und abgerechnet werden kann.
+scheitert so, dass sich eine Wiederholung nicht lohnt, ein Status ist nicht
+lesbar, oder eine Job-ID passt in keine Adresse -, weil er noch erstellt und abgerechnet werden kann.
 
 **Giky ist Opt-in, für ein Team, das Video bereits über ein Giky-API-Konto
 abrechnet.** Es bietet Wan 3.0 von Text zu Video (`wan-3-0`), 2 bis 30 Sekunden

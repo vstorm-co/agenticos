@@ -527,11 +527,23 @@ def _lost(call: VideoCall) -> None:
 
     A refused status read - a rotated key, a restriction that hides the task, a
     task gone from the API - or one that failed in a way not worth retrying, such
-    as a proxy refusing, says nothing about the job itself, which may still be
-    made and billed. Reported as `sent`, so the caller books it and answers rather
+    as a proxy refusing, or an answer about the job this call cannot read, says
+    nothing about the job itself, which may still be made and billed. Reported as `sent`, so the caller books it and answers rather
     than starting a second, billed job.
     """
     call.reached("sent")
+
+
+def _status(call: VideoCall, value: object) -> str:
+    """A settled job's status, which must be a string.
+
+    A missing or malformed one says nothing about the job, which may still be made
+    and billed, so it is lost rather than failed.
+    """
+    if not isinstance(value, str):
+        _lost(call)
+        raise _unusable(call)
+    return value
 
 
 def _json(call: VideoCall, response: httpx.Response) -> dict[str, Any]:
@@ -611,10 +623,13 @@ async def gemini_interactions(client: httpx.AsyncClient, call: VideoCall, deadli
             return Clip(data=base64.b64decode(video["data"], validate=True), seconds=None)
         except binascii.Error:
             raise _unusable(call) from None
-    found = re.search(rf"/files/({_PATH_SEGMENT})(?:[:?]|$)", str(video.get("uri") or ""))
-    if found is None:
+    # The first `/files/` segment names the file, up to `:download` or a query; a
+    # later one is never searched for in its place.
+    found = re.search(r"/files/([^/]*)", str(video.get("uri") or ""))
+    name = re.split(r"[:?]", found.group(1), maxsplit=1)[0] if found else ""
+    if not re.fullmatch(_PATH_SEGMENT, name):
         raise _unusable(call)
-    file_url = f"{call.base_url}/files/{found.group(1)}"
+    file_url = f"{call.base_url}/files/{name}"
     ready = await _poll(
         client,
         call,
@@ -695,7 +710,7 @@ async def byteplus_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: f
         settled=lambda job: job.get("status") not in ("queued", "running"),
         cancel=cancel,
     )
-    if task.get("status") != "succeeded":
+    if _status(call, task.get("status")) != "succeeded":
         error = task.get("error")
         raise _job_failure(call, error.get("code") if isinstance(error, dict) else "")
     call.reached("made")
@@ -748,7 +763,7 @@ async def xai_videos(client: httpx.AsyncClient, call: VideoCall, deadline: float
         every=POLL_SECONDS["xai_videos"],
         settled=lambda job: job.get("status") != "pending",
     )
-    if job.get("status") != "done":
+    if _status(call, job.get("status")) != "done":
         error = job.get("error")
         raise _job_failure(call, error.get("code") if isinstance(error, dict) else "")
     video = _dict(call, job.get("video"))
@@ -802,14 +817,17 @@ async def dashscope_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: 
         url=f"{call.base_url}/tasks/{task_id}",
         headers=headers,
         every=POLL_SECONDS["dashscope_tasks"],
-        # An `output` that is no object settles the poll, to be refused below.
+        # An `output` that is no object settles the poll, to be read below.
         settled=lambda job: (
             not isinstance(job.get("output"), dict)
             or job["output"].get("task_status") not in ("PENDING", "RUNNING")
         ),
     )
-    output = _dict(call, task.get("output"))
-    if output.get("task_status") != "SUCCEEDED":
+    output = task.get("output")
+    if not isinstance(output, dict):
+        _lost(call)
+        raise _unusable(call)
+    if _status(call, output.get("task_status")) != "SUCCEEDED":
         raise _job_failure(call, output.get("code"))
     call.reached("made")
     url = _storage_url(call, output.get("video_url"))
@@ -828,9 +846,10 @@ is held like a running one rather than read as a failure, which would invite a
 second, billed job. A tuple, so a status that is no string is compared rather than
 hashed."""
 
-_GIKY_UNCERTAIN = frozenset({500, 502, 503, 504})
+_GIKY_UNCERTAIN = range(500, 600)
 """Answers to a Giky submission after which the task may exist: its contract says
-a 503 leaves the submission uncertain, and a gateway's 5xx says no more."""
+a 503 leaves the submission uncertain, and any other 5xx, a gateway's included,
+says no more."""
 
 _BILLED = re.compile(r"[0-9]+\.[0-9]{6}")
 
