@@ -4,7 +4,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { IntegrationAccountFields } from "./integration-account-fields";
 
 const accounts = vi.hoisted(() => vi.fn());
-const setup = vi.hoisted(() => vi.fn(() => null));
+const setup = vi.hoisted(() =>
+  vi.fn(({ onClose }: { onClose: () => void }) => (
+    <button type="button" onClick={onClose}>
+      Close account setup
+    </button>
+  )),
+);
 vi.mock("@/hooks/use-connected-accounts", () => ({ useConnectedAccounts: accounts }));
 vi.mock("@/components/vault/connected-account-setup", () => ({ ConnectedAccountSetup: setup }));
 beforeEach(() => {
@@ -50,6 +56,9 @@ it("starts the personal account flow with the Toolbox product selected", async (
     }),
     undefined,
   );
+  await userEvent.click(screen.getByRole("button", { name: "Close account setup" }));
+  expect(screen.queryByRole("button", { name: "Close account setup" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Connect an account" })).toBeEnabled();
   expect(change).not.toHaveBeenCalled();
 });
 it("selects organization accounts by label and stores only their IDs", async () => {
@@ -115,6 +124,23 @@ it("shows a publish refusal beside the account field", () => {
     />,
   );
   expect(screen.getByText("Choose an account in this organization")).toBeInTheDocument();
+});
+
+it("reports an organization account lookup failure beside the picker", () => {
+  accounts.mockReturnValue({
+    accounts: [],
+    isLoading: false,
+    error: new Error("Could not load organization accounts"),
+  });
+  render(
+    <IntegrationAccountFields
+      productId="gmail"
+      provider="google"
+      config={{ account: "organization" }}
+      onChange={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("Could not load organization accounts");
 });
 
 it("preserves a saved account restriction until its author explicitly removes it", async () => {
