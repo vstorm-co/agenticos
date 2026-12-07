@@ -20,6 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useAgents, useConversations } from "@/hooks";
 import { ConversationSearchDialog } from "@/components/chat/conversation-search-dialog";
+import { AgentPresenceSection } from "@/components/chat/agent-presence-section";
 import {
   Button,
   Dialog,
@@ -588,6 +589,8 @@ interface ConversationListProps {
   /** Other people's threads shared with the reader. */
   shared?: Conversation[];
   onLeaveShared?: (id: string) => void;
+  /** A new chat with this agent answering, from the Agents section above the list. */
+  onStartWith?: (agentId: string) => void;
 }
 
 /**
@@ -889,6 +892,7 @@ function ConversationList({
   datedOrder,
   shared,
   onLeaveShared,
+  onStartWith,
   flat = false,
 }: ConversationListProps) {
   const t = useTranslations("chat");
@@ -1004,6 +1008,19 @@ function ConversationList({
           }
         }}
       >
+        {/* Who works for the reader, above what they talked about: the active
+            list only, since an agent waiting on you is not archive or a filter
+            match. */}
+        {onStartWith && !isArchivedView && !isFiltered && (
+          <AgentPresenceSection
+            currentConversationId={currentConversationId}
+            onOpenConversation={handleSelect}
+            onStartWith={(agentId) => {
+              onStartWith(agentId);
+              onNavigate?.();
+            }}
+          />
+        )}
         {isLoading && conversations.length === 0 ? (
           <div className="space-y-2 py-2">
             {[1, 2, 3, 4].map((i) => (
@@ -1152,6 +1169,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const collapse = () => setExpanded(reader, false);
   const expand = () => setExpanded(reader, true);
   const { isOpen, close } = useChatSidebarStore();
+  const selectionApi = useAgentSelectionStore.useApi();
   // Seeded from the URL and written back to it, so a reload lands on the list
   // somebody was reading rather than on the default one. Written with
   // `setUrlParam` - a `replaceState`, like `?id=` beside it - because a router
@@ -1310,6 +1328,9 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     flat: !grouped,
     shared,
     onLeaveShared: (id: string) => void leave(id),
+    onStartWith: (agentId: string) => {
+      void startNewChat().then(() => selectionApi.getState().select(agentId));
+    },
   };
 
   const filters = (onBoardNavigate?: () => void) => (

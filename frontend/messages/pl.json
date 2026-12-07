@@ -1998,7 +1998,38 @@
       "shared": "Udostępniony tobie"
     },
     "runFailedNoAnswer": "Agent nie odpowiedział.",
-    "viewRun": "Zobacz run"
+    "viewRun": "Zobacz run",
+    "presence": {
+      "heading": "Agenci",
+      "thinking": "Myśli",
+      "waitingApproval": "Czeka na Twoją zgodę",
+      "waitingAnswer": "Ma do Ciebie pytanie",
+      "stopped": "Zatrzymany",
+      "done": "Odpowiedź gotowa",
+      "forAgent": "Dla {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showRuns": "Co robi {name}",
+      "pin": "Przypnij {name}",
+      "unpin": "Odepnij {name}",
+      "runsOf": "Uruchomienia: {name}",
+      "place": {
+        "chat": "Czat",
+        "routine": "Rutyna",
+        "channel": "Kanał",
+        "delegation": "Zlecone",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Bezczynny",
+        "thinking": "Myśli",
+        "working": "Pracuje",
+        "waiting": "Czeka na Ciebie",
+        "stopped": "Zatrzymany",
+        "done": "Odpowiedź gotowa"
+      }
+    }
   },
   "errors": {
     "authorizationFailed": "Autoryzacja nie powiodła się",
@@ -3955,7 +3986,6 @@
       "revokesEveryActiveSession": "To unieważnia każdą aktywną sesję i wylogowuje Cię także z tego urządzenia.",
       "saveChanges": "Zapisz zmiany",
       "saving2": "Zapisywanie…",
-
       "sentInvitation": "Zaproszenie do organizacji",
       "sentInvitationTrigger": "Gdy członek zaprasza adres e-mail do organizacji.",
       "sentPasswordReset": "Reset hasła",

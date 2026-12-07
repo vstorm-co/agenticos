@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **The chat sidebar has an Agents section: who is working for you, and who is waiting on you.** It lists your pinned agents, the ones you used recently, and any agent running on your behalf, with the most demanding first. A ring round each face shows its state: a turning green arc while it thinks or runs a tool, amber when it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. The line under the name says the current step and how long it has run. Resting on a row lists every run behind it (chats, routines, channels, work another agent delegated), and clicking opens the conversation or the run, or starts a new chat with an idle agent. Only your own runs light it up. Pins are per person.
+
+### Upgrading
+
+- Migration `0414_agent_presence` adds `agent_runs.current_step` and `current_step_at`, which the run heartbeat writes while a tool runs, and the `agent_pins` table.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added

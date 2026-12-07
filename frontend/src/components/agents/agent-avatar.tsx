@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui";
-import { AvatarFace } from "@/components/ui/avatar-face";
+import { AvatarFace, type AvatarMood } from "@/components/ui/avatar-face";
 import { agentAvatarUrl } from "@/lib/agent-avatar-url";
 import { useOrgStore } from "@/stores/org-store";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,8 @@ export interface AgentAvatarProps {
    * where a turn is actually in flight - it costs inline SVG per face.
    */
   thinking?: boolean;
+  /** Working, waiting on the reader, stopped, or done: see `AvatarFace`'s `mood`. */
+  mood?: AvatarMood;
   /** Unframed portrait treatment shared across the console. */
   unframed?: boolean;
   /** The one face a screen is built around: see `AvatarFace`'s `alive`. */
@@ -74,6 +76,7 @@ export function AgentAvatar({
   size = "md",
   version,
   thinking,
+  mood,
   className,
   unframed = true,
   alive,
@@ -109,6 +112,7 @@ export function AgentAvatar({
             seed={slug}
             colorSlot={colorSlot}
             thinking={thinking}
+            mood={mood}
             alive={alive}
             background={!unframed}
             className={unframed ? "scale-110" : undefined}

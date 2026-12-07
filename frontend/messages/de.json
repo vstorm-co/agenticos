@@ -3035,7 +3035,38 @@
       "shared": "Mit Ihnen geteilt"
     },
     "runFailedNoAnswer": "Der Agent hat nicht geantwortet.",
-    "viewRun": "Run ansehen"
+    "viewRun": "Run ansehen",
+    "presence": {
+      "heading": "Agenten",
+      "thinking": "Denkt nach",
+      "waitingApproval": "Braucht deine Freigabe",
+      "waitingAnswer": "Hat eine Frage an dich",
+      "stopped": "Angehalten",
+      "done": "Antwort bereit",
+      "forAgent": "Für {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showRuns": "Was {name} gerade tut",
+      "pin": "{name} anheften",
+      "unpin": "{name} lösen",
+      "runsOf": "Läufe von {name}",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Kanal",
+        "delegation": "Delegiert",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Untätig",
+        "thinking": "Denkt nach",
+        "working": "Arbeitet",
+        "waiting": "Wartet auf dich",
+        "stopped": "Angehalten",
+        "done": "Antwort bereit"
+      }
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Bereits genehmigt: {action}",
@@ -8129,7 +8160,6 @@
       "revokesEveryActiveSession": "Das widerruft jede aktive Sitzung und meldet Sie auch auf diesem Gerät ab.",
       "saveChanges": "Änderungen speichern",
       "saving2": "Wird gespeichert …",
-
       "sentInvitation": "Einladung in eine Organisation",
       "sentInvitationTrigger": "Wenn ein Mitglied eine E-Mail-Adresse in eine Organisation einlädt.",
       "sentPasswordReset": "Passwort zurücksetzen",

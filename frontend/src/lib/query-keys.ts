@@ -192,6 +192,12 @@ export const qk = {
       ["agents", "card", organizationId, subjectId, id] as const,
     /** Every agent the caller sees, all pages read - the eval start dialog's picker. */
     every: () => ["agents", "every"] as const,
+    /**
+     * What the caller's agents are doing for them - the chat sidebar's Agents.
+     * Per person and organization: it is their runs, and nobody else's.
+     */
+    presence: (organizationId: string | null, subjectId: string | null) =>
+      ["agents", "presence", organizationId, subjectId] as const,
     // What `@` offers in the composer for one agent - under `agents`, so a
     // republish that changes its servers or knowledge refreshes the menu.
     mentionables: (agentId: string, draft: boolean) =>

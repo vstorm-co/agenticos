@@ -3919,7 +3919,6 @@
       "revokesEveryActiveSession": "Bu işlem tüm etkin oturumları iptal eder ve bu cihazdaki oturumunuzu da kapatır.",
       "saveChanges": "Değişiklikleri kaydet",
       "saving2": "Kaydediliyor…",
-
       "sentInvitation": "Kuruluş daveti",
       "sentInvitationTrigger": "Bir üye bir e-posta adresini kuruluşa davet ettiğinde.",
       "sentPasswordReset": "Parola sıfırlama",
@@ -11124,7 +11123,38 @@
       "shared": "Sizinle paylaşıldı"
     },
     "runFailedNoAnswer": "Agent yanıt vermedi.",
-    "viewRun": "Run'ı görüntüle"
+    "viewRun": "Run'ı görüntüle",
+    "presence": {
+      "heading": "Ajanlar",
+      "thinking": "Düşünüyor",
+      "waitingApproval": "Onayını bekliyor",
+      "waitingAnswer": "Sana bir sorusu var",
+      "stopped": "Durdu",
+      "done": "Yanıt hazır",
+      "forAgent": "{name} için",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showRuns": "{name} ne yapıyor",
+      "pin": "{name} sabitle",
+      "unpin": "{name} sabitlemeyi kaldır",
+      "runsOf": "{name} çalıştırmaları",
+      "place": {
+        "chat": "Sohbet",
+        "routine": "Rutin",
+        "channel": "Kanal",
+        "delegation": "Devredildi",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Boşta",
+        "thinking": "Düşünüyor",
+        "working": "Çalışıyor",
+        "waiting": "Seni bekliyor",
+        "stopped": "Durdu",
+        "done": "Yanıt hazır"
+      }
+    }
   },
   "admin": {
     "accountActions": "Hesap işlemleri",

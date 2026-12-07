@@ -3049,7 +3049,38 @@
       "shared": "Met je gedeeld"
     },
     "runFailedNoAnswer": "De agent heeft niet geantwoord.",
-    "viewRun": "Run bekijken"
+    "viewRun": "Run bekijken",
+    "presence": {
+      "heading": "Agents",
+      "thinking": "Denkt na",
+      "waitingApproval": "Wacht op je goedkeuring",
+      "waitingAnswer": "Heeft een vraag voor je",
+      "stopped": "Gestopt",
+      "done": "Antwoord klaar",
+      "forAgent": "Voor {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showRuns": "Wat {name} doet",
+      "pin": "{name} vastzetten",
+      "unpin": "{name} losmaken",
+      "runsOf": "Runs van {name}",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Kanaal",
+        "delegation": "Gedelegeerd",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Inactief",
+        "thinking": "Denkt na",
+        "working": "Aan het werk",
+        "waiting": "Wacht op jou",
+        "stopped": "Gestopt",
+        "done": "Antwoord klaar"
+      }
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Al goedgekeurd: {action}",
@@ -8809,7 +8840,6 @@
       "revokesEveryActiveSession": "Dit trekt elke actieve sessie in en logt je ook op dit apparaat uit.",
       "saveChanges": "Wijzigingen opslaan",
       "saving2": "Opslaan…",
-
       "sentInvitation": "Uitnodiging voor een organisatie",
       "sentInvitationTrigger": "Wanneer een lid een e-mailadres uitnodigt voor een organisatie.",
       "sentPasswordReset": "Wachtwoord resetten",

@@ -2998,7 +2998,38 @@
       "shared": "Partagée avec vous"
     },
     "runFailedNoAnswer": "L'agent n'a pas répondu.",
-    "viewRun": "Voir le run"
+    "viewRun": "Voir le run",
+    "presence": {
+      "heading": "Agents",
+      "thinking": "Réfléchit",
+      "waitingApproval": "Attend votre approbation",
+      "waitingAnswer": "A une question pour vous",
+      "stopped": "Arrêté",
+      "done": "Réponse prête",
+      "forAgent": "Pour {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showRuns": "Ce que fait {name}",
+      "pin": "Épingler {name}",
+      "unpin": "Désépingler {name}",
+      "runsOf": "Exécutions de {name}",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Canal",
+        "delegation": "Délégué",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Inactif",
+        "thinking": "Réfléchit",
+        "working": "Travaille",
+        "waiting": "Vous attend",
+        "stopped": "Arrêté",
+        "done": "Réponse prête"
+      }
+    }
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",
@@ -8627,7 +8658,6 @@
       "revokesEveryActiveSession": "Cela révoque toutes les sessions actives et vous déconnecte aussi de cet appareil.",
       "saveChanges": "Enregistrer les modifications",
       "saving2": "Enregistrement…",
-
       "sentInvitation": "Invitation à une organisation",
       "sentInvitationTrigger": "Lorsqu’un membre invite une adresse e-mail dans une organisation.",
       "sentPasswordReset": "Réinitialisation du mot de passe",

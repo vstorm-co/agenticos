@@ -3022,7 +3022,38 @@
       "shared": "Được chia sẻ với bạn"
     },
     "runFailedNoAnswer": "Agent không trả lời.",
-    "viewRun": "Xem run"
+    "viewRun": "Xem run",
+    "presence": {
+      "heading": "Tác tử",
+      "thinking": "Đang suy nghĩ",
+      "waitingApproval": "Cần bạn phê duyệt",
+      "waitingAnswer": "Có câu hỏi cho bạn",
+      "stopped": "Đã dừng",
+      "done": "Đã có câu trả lời",
+      "forAgent": "Cho {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showRuns": "{name} đang làm gì",
+      "pin": "Ghim {name}",
+      "unpin": "Bỏ ghim {name}",
+      "runsOf": "Lượt chạy của {name}",
+      "place": {
+        "chat": "Trò chuyện",
+        "routine": "Quy trình",
+        "channel": "Kênh",
+        "delegation": "Được giao",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Rảnh",
+        "thinking": "Đang suy nghĩ",
+        "working": "Đang làm việc",
+        "waiting": "Đang chờ bạn",
+        "stopped": "Đã dừng",
+        "done": "Đã có câu trả lời"
+      }
+    }
   },
   "common": {
     "archiveNamedConfirm": "Lưu trữ {name}?",
@@ -8886,7 +8917,6 @@
       "revokesEveryActiveSession": "Thao tác này thu hồi mọi phiên đang hoạt động và cũng đăng xuất bạn khỏi thiết bị này.",
       "saveChanges": "Lưu thay đổi",
       "saving2": "Đang lưu…",
-
       "sentInvitation": "Lời mời vào tổ chức",
       "sentInvitationTrigger": "Khi một thành viên mời một địa chỉ email vào tổ chức.",
       "sentPasswordReset": "Đặt lại mật khẩu",

@@ -3022,7 +3022,38 @@
       "shared": "Поділилися з вами"
     },
     "runFailedNoAnswer": "Агент не відповів.",
-    "viewRun": "Переглянути запуск"
+    "viewRun": "Переглянути запуск",
+    "presence": {
+      "heading": "Агенти",
+      "thinking": "Думає",
+      "waitingApproval": "Потрібне ваше схвалення",
+      "waitingAnswer": "Має до вас запитання",
+      "stopped": "Зупинено",
+      "done": "Відповідь готова",
+      "forAgent": "Для {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showRuns": "Що робить {name}",
+      "pin": "Закріпити {name}",
+      "unpin": "Відкріпити {name}",
+      "runsOf": "Запуски: {name}",
+      "place": {
+        "chat": "Чат",
+        "routine": "Рутина",
+        "channel": "Канал",
+        "delegation": "Доручено",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Бездіяльний",
+        "thinking": "Думає",
+        "working": "Працює",
+        "waiting": "Чекає на вас",
+        "stopped": "Зупинено",
+        "done": "Відповідь готова"
+      }
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Вже схвалено: {action}",
@@ -8667,7 +8698,6 @@
       "revokesEveryActiveSession": "За допомогою цього пункту можна скасувати виконання всіх активних сеансів і позначити і вас.",
       "saveChanges": "Зберегти зміни",
       "saving2": "Збереження…",
-
       "sentInvitation": "Запрошення організації",
       "sentInvitationTrigger": "Коли хтось запрошує до організації адресу електронної пошти.",
       "sentPasswordReset": "Відновлення паролів",

@@ -3049,7 +3049,38 @@
       "shared": "Shared with you"
     },
     "runFailedNoAnswer": "The agent did not answer.",
-    "viewRun": "View run"
+    "viewRun": "View run",
+    "presence": {
+      "heading": "Agents",
+      "thinking": "Thinking",
+      "waitingApproval": "Needs your approval",
+      "waitingAnswer": "Has a question for you",
+      "stopped": "Stopped",
+      "done": "Answer ready",
+      "forAgent": "For {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showRuns": "What {name} is doing",
+      "pin": "Pin {name}",
+      "unpin": "Unpin {name}",
+      "runsOf": "{name}'s runs",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Channel",
+        "delegation": "Delegated",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Idle",
+        "thinking": "Thinking",
+        "working": "Working",
+        "waiting": "Waiting for you",
+        "stopped": "Stopped",
+        "done": "Answer ready"
+      }
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",
@@ -8925,7 +8956,6 @@
       "revokesEveryActiveSession": "This revokes every active session and signs you out of this device too.",
       "saveChanges": "Save changes",
       "saving2": "Saving…",
-
       "sentInvitation": "Organization invitation",
       "sentInvitationTrigger": "When a member invites an email address to an organization.",
       "sentPasswordReset": "Password reset",
