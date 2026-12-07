@@ -117,6 +117,34 @@ class TestGemini:
             {"steps": [{"type": "thought"}, {"type": "model_output", "content": [content]}]}
         )
 
+    async def test_a_clip_made_after_the_deadline_is_still_fetched(self):
+        """The interaction has made and billed the clip; with nothing to withdraw,
+        its file is read rather than given up on."""
+        made = self._answer(
+            {
+                "type": "video",
+                "uri": "https://generativelanguage.googleapis.com/v1beta/files/abc123:download?alt=media",
+            }
+        )
+
+        def late(request: httpx.Request) -> httpx.Response:
+            time.sleep(0.1)
+            return made(request)
+
+        routes = {
+            ("POST", f"{self.BASE}/interactions"): late,
+            ("GET", f"{self.BASE}/files/abc123"): _json({"state": "ACTIVE"}),
+            ("GET", f"{self.BASE}/files/abc123:download"): _bytes(),
+        }
+        stages: list[str] = []
+        with _answering(routes):
+            clip = await _make(
+                "google", "gemini-omni-1.1-flash", timeout_seconds=0.05, reached=stages.append
+            )
+
+        assert clip.data == MP4
+        assert stages == ["submitted", "made"]
+
     async def test_asks_for_a_file_then_downloads_it_with_the_key(self):
         routes = {
             ("POST", f"{self.BASE}/interactions"): self._answer(

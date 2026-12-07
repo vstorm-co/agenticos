@@ -490,9 +490,10 @@ async def _read_until_settled(
             await cancel()
         raise VideoProviderError(VideoFailure.TIMED_OUT, provider=call.provider)
 
-    if loop.time() >= deadline:
+    if cancel is not None and loop.time() >= deadline:
         # Accepted only after the deadline: a status read first would give the
-        # provider time to claim a task the cancel could still withdraw.
+        # provider time to claim a task the cancel could still withdraw. Without a
+        # cancel the read is still owed - Gemini's clip is already made and billed.
         await give_up("accepted after it")
     while True:
         remaining = deadline - loop.time()
