@@ -27,7 +27,7 @@ import uuid
 from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, NoReturn
 
 import anyio
 import httpx
@@ -421,6 +421,10 @@ async def _download(
                 logger.warning(
                     "Video download from %s failed in transit; trying again", call.provider
                 )
+            # httpx decodes a redirect's address while it answers, so a host that
+            # cannot be decoded, such as `xn--`, fails here rather than below.
+            except UnicodeError:
+                raise _unusable(call) from None
             remaining = ends - loop.time()
             if remaining <= 0:
                 raise VideoProviderError(VideoFailure.TIMED_OUT, provider=call.provider)
@@ -479,6 +483,17 @@ async def _read_until_settled(
     cancel: Callable[[], Awaitable[None]] | None,
 ) -> dict[str, Any]:
     loop = asyncio.get_running_loop()
+
+    async def give_up(cause: str) -> NoReturn:
+        logger.warning("Video job at %s ran past its deadline (%s)", call.provider, cause)
+        if cancel is not None:
+            await cancel()
+        raise VideoProviderError(VideoFailure.TIMED_OUT, provider=call.provider)
+
+    if loop.time() >= deadline:
+        # Accepted only after the deadline: a status read first would give the
+        # provider time to claim a task the cancel could still withdraw.
+        await give_up("accepted after it")
     while True:
         remaining = deadline - loop.time()
         try:
@@ -515,10 +530,7 @@ async def _read_until_settled(
                     cause = "still running"
         remaining = deadline - loop.time()
         if remaining <= 0:
-            logger.warning("Video job at %s ran past its deadline (%s)", call.provider, cause)
-            if cancel is not None:
-                await cancel()
-            raise VideoProviderError(VideoFailure.TIMED_OUT, provider=call.provider)
+            await give_up(cause)
         await _pause(min(every, remaining))
 
 
@@ -864,16 +876,19 @@ def _billed_usd(value: object) -> Decimal | None:
     return Decimal(value)
 
 
+_UUID = r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}"
+"""A UUID as written, which `uuid.UUID` is too lenient to check: it also takes
+braces, a URN prefix and the underscores `int` allows between digits."""
+
+
 def _giky_task_id(call: VideoCall, value: object) -> object:
     """The task's id, which must be a UUID: it becomes part of the next URL.
 
     Kept as Giky wrote it rather than rewritten in canonical form, which a path
     matched case-sensitively would not find.
     """
-    try:
-        uuid.UUID(str(value))
-    except ValueError:
-        raise _unusable(call) from None
+    if not isinstance(value, str) or not re.fullmatch(_UUID, value):
+        raise _unusable(call)
     return value
 
 

@@ -767,6 +767,43 @@ class TestGiky:
         assert caught.value.failure is VideoFailure.TIMED_OUT
         assert stages == ["submitted", "withdrawn"]
 
+    async def test_a_task_accepted_after_the_deadline_is_withdrawn_before_any_read(self):
+        """A status read first would give Giky time to claim a task the cancel
+        could still withdraw for free."""
+
+        def late(_request: httpx.Request) -> httpx.Response:
+            time.sleep(0.1)
+            return httpx.Response(202, json=self._task("queued"))
+
+        routes = {
+            ("POST", self.TASKS): late,
+            ("POST", f"{self.TASKS}/{self.ID}/cancel"): _json(
+                {"id": self.ID, "status": "failed", "error_code": "cancelled_before_submit"}
+            ),
+        }
+        stages: list[str] = []
+        with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, timeout_seconds=0.05, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert stages == ["submitted", "withdrawn"]
+        assert [request.method for request in seen] == ["POST", "POST"]
+
+    async def test_a_redirect_to_a_host_that_cannot_be_decoded_is_unusable(self):
+        """httpx decodes the address while it answers; the settled bill is told first."""
+        bills: list[Decimal] = []
+        stages: list[str] = []
+        routes = {
+            **self._routes(self._done(billed_usd="0.690000")),
+            ("GET", "/out/v.mp4"): _redirect("https://xn--/v.mp4"),
+        }
+        with _answering(routes), pytest.raises(VideoProviderError) as caught:
+            await _make("giky", self.MODEL, duration=5, billed=bills.append, reached=stages.append)
+
+        assert caught.value.failure is VideoFailure.UNAVAILABLE
+        assert stages == ["submitted", "made"]
+        assert bills == [Decimal("0.690000")]
+
     @pytest.mark.parametrize(
         "answer",
         [
@@ -876,7 +913,15 @@ class TestGiky:
         assert seen[1].url.path == f"{self.TASKS}/{upper}"
 
     @pytest.mark.parametrize(
-        "task_id", [None, "../balance", "t-1", "{" + "0" * 32 + "}", "urn:uuid:" + "0" * 32]
+        "task_id",
+        [
+            None,
+            "../balance",
+            "t-1",
+            "{" + "0" * 32 + "}",
+            "urn:uuid:" + "0" * 32,
+            "0" + "_0" * 15 + "0",
+        ],
     )
     async def test_an_id_that_is_no_uuid_is_never_put_in_a_url(self, task_id):
         seen: list[str] = []
@@ -1158,10 +1203,11 @@ class TestTheKeyAndTheStorageHost:
             ),
             ("GET", "/v.mp4"): lambda _r: httpx.Response(503),
         }
-        with _answering(routes), pytest.raises(VideoProviderError) as caught:
-            await _make("xai", "grok-imagine-video-1.5", timeout_seconds=0.01)
+        with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
+            await _make("xai", "grok-imagine-video-1.5", timeout_seconds=0.3)
 
         assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert [request.url.path for request in seen].count("/v.mp4") > 1
 
     async def test_a_transient_failure_that_outlasts_the_deadline_is_not_tried_again(
         self, monkeypatch
@@ -1620,7 +1666,7 @@ async def test_a_host_trickling_bytes_past_the_grace_period_times_out(monkeypatc
 
     async def trickle():
         yield b"a"
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)
         yield b"b"
 
     routes = {
@@ -1631,7 +1677,7 @@ async def test_a_host_trickling_bytes_past_the_grace_period_times_out(monkeypatc
         ("GET", "/v.mp4"): lambda _r: httpx.Response(200, content=trickle()),
     }
     with _answering(routes), pytest.raises(VideoProviderError) as caught:
-        await _make("xai", "grok-imagine-video-1.5", timeout_seconds=0.0)
+        await _make("xai", "grok-imagine-video-1.5", timeout_seconds=0.2)
 
     assert caught.value.failure is VideoFailure.TIMED_OUT
 
