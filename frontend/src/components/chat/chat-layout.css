@@ -560,8 +560,10 @@
   scrollbar-width: none;
 }
 
+/* Wide enough for the greeting to sit on one line beside the face and for the
+   starters to run in one row on a laptop; the transcript keeps its own width. */
 .chat-layout .chat-home-timeline {
-  --chat-content-width: 43rem;
+  --chat-content-width: 52rem;
   --chat-welcome-mark-width: 3rem;
   --chat-welcome-gap: 1rem;
   padding-block: 1rem 1.5rem;
