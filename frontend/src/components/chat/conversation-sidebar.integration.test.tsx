@@ -177,6 +177,7 @@ afterEach(() => vi.useRealTimers());
 beforeEach(() => {
   vi.clearAllMocks();
   useAuthStore.setState({ user: null });
+  useAgentSelectionStore.setState({ selectedAgentId: null });
   // These tests read the open list; the folded default has its own below.
   useChatListPreferencesStore.setState({
     groupedByUser: {},
@@ -827,6 +828,12 @@ describe("the collapsed rail", () => {
     const general = within(rail).getByRole("button", { name: "General notes" });
     expect(within(general).getByTestId("brand-glyph")).toBeVisible();
     expect(general.querySelector("[data-agent-avatar]")).toBeNull();
+
+    await userEvent.click(
+      within(rail).getByRole("button", { name: "Expand conversations sidebar" }),
+    );
+    const expanded = within(list()).getByRole("button", { name: "General notes" });
+    expect(expanded.parentElement?.querySelector('[data-testid="brand-glyph"]')).toBeVisible();
   });
 
   it("shows a shared chat with a new answer too", async () => {
@@ -1144,17 +1151,19 @@ describe("who a row is with", () => {
     },
   );
 
-  it("shows the addressed agent on the open thread before any run has named one", async () => {
-    // A thread whose first run failed, or has not been listed yet, used to wear
-    // a generic chat mark - while the console knew exactly whom it had asked.
-    serve([conversation("c-1", "Quarterly numbers"), conversation("c-2", "Older thread")]);
-    useConversationStore.getState().setCurrentConversationId("c-1");
-    useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+  it("keeps the brand mark when a chat without participants is opened and an agent is picked", async () => {
     mount();
 
-    await screen.findAllByText("Quarterly numbers");
-    expect(list().querySelectorAll("[data-agent-avatar]")).toHaveLength(1);
-    expect(list().querySelector("[data-agent-avatar]")).toHaveAttribute("data-agent-avatar", "a-1");
+    const chat = await within(list()).findByRole("button", { name: "Quarterly numbers" });
+    const row = chat.parentElement;
+    expect(row?.querySelector('[data-testid="brand-glyph"]')).toBeVisible();
+    await userEvent.click(chat);
+    await waitFor(() => expect(chat).toHaveAttribute("aria-current", "page"));
+    act(() => useAgentSelectionStore.setState({ selectedAgentId: "a-1" }));
+
+    expect(row?.querySelector('[data-testid="brand-glyph"]')).toBeVisible();
+    expect(row?.querySelector("[data-agent-avatar]")).toBeNull();
+    expect(row).not.toHaveTextContent("Analyst");
   });
 });
 
@@ -1261,6 +1270,12 @@ describe("sidebar layout previews", () => {
   it.each(["compact", "comfortable", "workspace"])(
     "keeps actions and active chat in the %s preview",
     async (layout) => {
+      serve([
+        {
+          ...conversation("c-1", "Quarterly numbers"),
+          agents: [{ id: "a-1", slug: "analyst", name: "Analyst", has_avatar: false }],
+        },
+      ]);
       urlParams = new URLSearchParams(`sidebar=${layout}&id=c-1`);
       useConversationStore.getState().setCurrentConversationId("c-1");
       mount();

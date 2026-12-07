@@ -59,6 +59,7 @@ export interface ConsolePresentation {
   navigation_base_default?: string[];
   navigation_default?: string[];
   navigation: string[];
+  settings_in_search?: boolean;
   preferences: ConsolePreferences;
   notices_available: ConsoleNotices;
   organization_notices: ConsoleNotices;

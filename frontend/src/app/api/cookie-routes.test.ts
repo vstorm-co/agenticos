@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as health } from "./health/route";
 import { DELETE as declineInvitation } from "./invitations/[token]/route";
 import { GET as listIntegrations, POST as createIntegration } from "./orgs/[id]/integrations/route";
+import { POST as checkIntegration } from "./orgs/[id]/integrations/check/route";
 import { GET as connectors } from "./orgs/[id]/integrations/connectors/route";
 import { DELETE as deleteIntegration } from "./orgs/[id]/integrations/[sourceId]/route";
 import { POST as triggerIntegration } from "./orgs/[id]/integrations/[sourceId]/trigger/route";
@@ -65,6 +66,17 @@ const COOKIE_GATED: [string, (signedIn: boolean) => Promise<Response>][] = [
       createIntegration(
         request("http://localhost:3000/api/orgs/org-1/integrations", {
           body: { name: "Drive" },
+          signedIn: s,
+        }),
+        org,
+      ),
+  ],
+  [
+    "testing an integration",
+    (s) =>
+      checkIntegration(
+        request("http://localhost:3000/api/orgs/org-1/integrations/check", {
+          body: { connector_type: "sharepoint" },
           signedIn: s,
         }),
         org,

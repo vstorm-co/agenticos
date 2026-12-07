@@ -1,5 +1,5 @@
 ---
-source_sha: "cca49070e3d9"
+source_sha: "3985b80e7b90"
 ---
 
 # Funktionen { #features }
@@ -180,6 +180,8 @@ Einmal veröffentlichen. Derselbe Runner antwortet auf all diesen:
 - **Die HTTP-API** und ein rohes WebSocket für Streaming
 - **Slack**, **Telegram**, **Mattermost**, **Discord** und **Matrix**, wo eine `@mention` als die Person
   läuft, die sie geschickt hat — nicht als der Bot
+- **WhatsApp**, in Direktchats, mit Antworten in Text und einem Mitglied, das per Code
+  aus dem Chat verknüpft wird
 
 Spracherkennung läuft auch hier über den eigenen Provider der Organisation:
 Diktieren im Web-Chat, auf einer gehosteten Seite und im Widget sowie

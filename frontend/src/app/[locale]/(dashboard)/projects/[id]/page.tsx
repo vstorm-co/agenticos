@@ -4,7 +4,7 @@ import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import { use, useId } from "react";
 import Link from "next/link";
-import { Plus, AppWindow, Layers, ListTodo, Settings } from "lucide-react";
+import { Plus, AppWindow, Layers, ListChecks, ListTodo, Settings } from "lucide-react";
 import { DocumentIcon as Files, ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -13,6 +13,7 @@ import { ProjectTrackingControl } from "@/components/projects/project-tracking-c
 import { ProjectResources } from "@/components/projects/project-resources";
 import { ProjectApps } from "@/components/projects/project-apps";
 import { ProjectChats } from "@/components/projects/project-chats";
+import { ProjectWorkflowRuns } from "@/components/projects/project-workflow-runs";
 import { FileExplorer } from "@/components/sandboxes/workspace-explorer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectFiles } from "@/components/projects/project-files";
@@ -29,7 +30,7 @@ import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 
-const TABS = ["chats", "tasks", "resources", "files", "apps", "settings"] as const;
+const TABS = ["chats", "tasks", "resources", "files", "apps", "runs", "settings"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -175,6 +176,10 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             <AppWindow className="size-4 shrink-0" aria-hidden />
             {t("apps")}
           </TabsTrigger>
+          <TabsTrigger disabled={isLoading} value="runs">
+            <ListChecks className="size-4 shrink-0" aria-hidden />
+            {t("runs.title")}
+          </TabsTrigger>
           <TabsTrigger disabled={isLoading} value="settings">
             <Settings className="size-4 shrink-0" aria-hidden />
             {tNav("settings")}
@@ -212,6 +217,13 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
               variant="skeleton-cards"
               className="grid-cols-1 sm:grid-cols-1 md:grid-cols-2"
             />
+          )}
+        </TabsContent>
+        <TabsContent value="runs" className="flex min-h-0 flex-1 flex-col overflow-auto">
+          {project ? (
+            <ProjectWorkflowRuns project={project} />
+          ) : (
+            <LoadingState variant="skeleton-list" rows={3} />
           )}
         </TabsContent>
         <TabsContent value="settings" className="min-h-0 flex-1 overflow-auto">

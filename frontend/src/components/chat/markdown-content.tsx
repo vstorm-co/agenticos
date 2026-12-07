@@ -25,6 +25,8 @@ export interface MarkdownContentProps {
    * run was read. Chat does not pass it - there the reader wrote the thread.
    */
   inertImages?: boolean;
+  /** Show link and image destinations as text without opening or fetching them. */
+  inertLinks?: boolean;
   /** Document media: render direct video links with playback controls. */
   documentMedia?: boolean;
   /**
@@ -49,10 +51,10 @@ export interface MarkdownContentProps {
  * markdown output once ready.
  */
 // next/dynamic does not pass the renderer's props to its loading component.
-const PendingMarkdown = createContext("");
+const PendingMarkdown = createContext({ content: "", showLinkDestinations: false });
 
 function MarkdownFallback() {
-  return <MarkdownFallbackText content={useContext(PendingMarkdown)} />;
+  return <MarkdownFallbackText {...useContext(PendingMarkdown)} />;
 }
 
 const loadRenderer = () => import("./markdown-content.impl");
@@ -75,17 +77,19 @@ export const MarkdownContent = memo(function MarkdownContent({
   onCiteClick,
   bareCode,
   inertImages,
+  inertLinks,
   documentMedia,
   streaming,
   highlightVariables,
 }: MarkdownContentProps) {
   return (
-    <PendingMarkdown.Provider value={content}>
+    <PendingMarkdown.Provider value={{ content, showLinkDestinations: Boolean(inertLinks) }}>
       <MarkdownContentImpl
         content={content}
         onCiteClick={onCiteClick}
         bareCode={bareCode}
         inertImages={inertImages}
+        inertLinks={inertLinks}
         documentMedia={documentMedia}
         streaming={streaming}
         highlightVariables={highlightVariables}

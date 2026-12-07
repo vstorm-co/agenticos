@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useLocalClock } from "@/hooks/use-local-clock";
 
 import {
@@ -78,6 +79,7 @@ interface ChatEmptyStateProps {
   showSuggestions?: boolean;
   showGreeting?: boolean;
   showDiscoveryHints?: boolean;
+  notice?: ReactNode;
 }
 
 export function ChatEmptyState({
@@ -86,6 +88,7 @@ export function ChatEmptyState({
   showSuggestions = true,
   showGreeting = true,
   showDiscoveryHints = true,
+  notice,
 }: ChatEmptyStateProps) {
   // Whoever will answer, so the page opens on them rather than on a generic
   // sparkle and a line about streaming and tool calls. The list is the one the
@@ -115,6 +118,7 @@ export function ChatEmptyState({
       showSuggestions={showSuggestions}
       showGreeting={showGreeting}
       showDiscoveryHints={showDiscoveryHints}
+      notice={notice}
       onPick={onPick}
     />
   );
@@ -136,6 +140,7 @@ function Welcome({
   showSuggestions,
   showGreeting,
   showDiscoveryHints,
+  notice,
 }: WelcomeProps) {
   const t = useTranslations("chat.empty");
   const th = useTranslations("workspaceHome");
@@ -168,6 +173,7 @@ function Welcome({
       showGreeting={showGreeting}
       showLead={!isStarter || showDiscoveryHints}
       showSuggestions={showSuggestions}
+      notice={notice}
       loading={loading}
       suggestionsSlot={suggestionsSlot}
       mark={

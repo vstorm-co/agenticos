@@ -11,7 +11,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from itertools import groupby
 from typing import Any, Literal
@@ -28,7 +28,7 @@ from pydantic_ai_harness.media import externalize_media, restore_media
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.ask_user import parked_status
+from app.agents.ask_user import native_question_exchanges, parked_status, replayed_exchange
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.capabilities.media import prefix_for, restore_stored_media
 from app.agents.capabilities.media._store import (
@@ -215,8 +215,29 @@ _HISTORY_TOOL_STATUSES = frozenset(
 )
 
 
-def _tool_history_note(row: Message) -> str:
-    """Record the visible call timeline without replaying any caller's data."""
+def _answered_questions(row: Message) -> dict[str, list[str]]:
+    """The person's answers to this turn's native questions, by tool call id (#3694).
+
+    Replayed as the person's own words, like a legacy `ask_user` part: they are
+    what a human typed or picked, visible on the card to everyone in the chat,
+    so a shared or project history carries them where it carries no other tool's
+    result. Without them the next turn asked the same questionnaire again.
+    """
+    if row.role != "assistant" or row.guardrail_refused or not row.tool_calls:
+        return {}
+    answered: dict[str, list[str]] = {}
+    for call in sorted(row.tool_calls, key=lambda call: (call.started_at, call.tool_call_id)):
+        exchanges = native_question_exchanges(call)
+        if exchanges:
+            answered[call.tool_call_id] = [replayed_exchange(exchange) for exchange in exchanges]
+    return answered
+
+
+def _tool_history_note(row: Message, replayed: Collection[str] = ()) -> str:
+    """Record the visible call timeline without replaying any caller's data.
+
+    `replayed` names calls whose human exchange the history already carries.
+    """
     if row.role != "assistant" or row.guardrail_refused or not row.tool_calls:
         return ""
     parts = row.parts or []
@@ -236,7 +257,7 @@ def _tool_history_note(row: Message) -> str:
     calls = (
         (call.tool_name, call.status if call.status in _HISTORY_TOOL_STATUSES else "unknown")
         for call in ordered
-        if _HISTORY_TOOL_NAME.fullmatch(call.tool_name)
+        if _HISTORY_TOOL_NAME.fullmatch(call.tool_name) and call.tool_call_id not in replayed
     )
     runs = []
     for (name, status), group in groupby(calls):
@@ -273,6 +294,8 @@ def _as_history(
         # of moving every answer before the text that originally asked for it.
         ordered: list[HistoryMessage] = []
         texts: list[str] = []
+        answered = _answered_questions(row)
+        replayed = set(answered)
         if not row.guardrail_refused:
             for part in row.parts or []:
                 kind = part.get("type")
@@ -295,10 +318,24 @@ def _as_history(
                     ordered.append(
                         {"role": "user", "content": f"Question: {question}\nAnswer: {answer}"}
                     )
+                elif (
+                    kind == "tool"
+                    and isinstance(call_id := part.get("tool_call_id"), str)
+                    and call_id in answered
+                ):
+                    ordered.extend(
+                        {"role": "user", "content": text} for text in answered.pop(call_id)
+                    )
         ordered = _preserve_blank_text(ordered)
-        evidence = _tool_history_note(row)
+        evidence = _tool_history_note(row, replayed)
+        # A row with no timeline - written by a channel or the API - puts its
+        # answers after what the agent said, which is where it asked them.
+        unplaced: list[HistoryMessage] = [
+            {"role": "user", "content": text} for lines in answered.values() for text in lines
+        ]
         if _replays_content(texts, row.content):
             _anchor_replayed_answer(ordered, row.context_used_tokens)
+            ordered.extend(unplaced)
             if evidence:
                 ordered.append({"role": "assistant", "content": evidence})
             history.extend(ordered)
@@ -326,6 +363,7 @@ def _as_history(
             }
         )
         _anchor_replayed_answer(ordered, row.context_used_tokens)
+        ordered.extend(unplaced)
         if evidence:
             ordered.append({"role": "assistant", "content": evidence})
         history.extend(ordered)
