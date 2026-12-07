@@ -78,7 +78,7 @@ export function BriefAnswer({
 
   return (
     <div className="space-y-4">
-      <div className="font-display text-[1.2rem] leading-snug font-bold tracking-tight sm:text-[1.4rem] [&_p]:mb-0">
+      <div className="font-display text-[1.0625rem] leading-snug font-semibold tracking-tight sm:text-[1.4rem] sm:font-bold [&_p]:mb-0">
         <MarkdownContent content={lead} onCiteClick={onCiteClick} />
       </div>
       {numbers.length > 0 && <MarkdownContent content={numbers.join("\n\n")} />}

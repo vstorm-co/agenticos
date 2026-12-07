@@ -13,7 +13,7 @@ import { LinkFavicon } from "./link-favicon";
 /** The width a diagram is drawn at before it shrinks: its own, up to a page's. */
 function readableWidth(svg: string | null): number {
   const width = svg === null ? NaN : Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]);
-  return Number.isFinite(width) ? Math.min(Math.round(width), 640) : 0;
+  return Number.isFinite(width) ? Math.min(Math.round(width), 520) : 0;
 }
 
 /**

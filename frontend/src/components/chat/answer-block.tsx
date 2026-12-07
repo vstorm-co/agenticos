@@ -238,13 +238,18 @@ function Comparison({ block, frame }: { block: Of<"comparison">; frame: BlockFra
       {frame === "bare" && block.title && (
         <p className="mb-2 text-[15px] font-semibold">{block.title}</p>
       )}
-      <ul className={cn("space-y-2 @xl:hidden", frame === "card" && "p-3")}>
+      {/* Inside a block's card the options are rows, not cards within a card. */}
+      <ul
+        className={cn("@xl:hidden", frame === "card" ? "divide-border/60 divide-y" : "space-y-2")}
+      >
         {block.options.map((option, index) => (
           <li
             key={option.name}
             className={cn(
-              "rounded-xl border px-3.5 py-3",
-              option.recommended ? "border-foreground/30 bg-foreground/[0.03]" : "border-border",
+              "px-3.5 py-3",
+              frame === "bare" && "rounded-xl border",
+              frame === "bare" && (option.recommended ? "border-foreground/30" : "border-border"),
+              option.recommended && "bg-foreground/[0.03]",
             )}
           >
             <p className="flex items-baseline justify-between gap-3">
