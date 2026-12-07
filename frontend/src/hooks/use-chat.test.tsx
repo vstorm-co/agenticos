@@ -1028,6 +1028,44 @@ describe("useChat - failures and interruptions", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it("keeps a live question visible until the server confirms the stop", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+    receive("model_request_start", {});
+    receive("ask_user", {
+      questions: [{ question: "Continue?", allow_custom: true }],
+      runtime_question_id: "runtime-1",
+    });
+    act(() => result.current.stopGeneration());
+
+    expect(result.current.pendingQuestions?.[0]?.question).toBe("Continue?");
+    expect(result.current.isStopping).toBe(true);
+    receive("complete", { stopped: true });
+
+    expect(result.current.pendingQuestions).toBeNull();
+    expect(result.current.isStopping).toBe(false);
+    expect(streaming()?.wasStopped).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("reports an unsent unfollow and keeps receiving the other turn", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    receive("turn_attached", { conversation_id: "c-1" });
+    receive("model_request_start", {});
+    receive("text_delta", { content: "Their reply." });
+    sent.mockReturnValueOnce(false);
+
+    act(() => result.current.stopGeneration());
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not send the request to stop following. The connection is closed.",
+    );
+    expect(result.current.isProcessing).toBe(true);
+    expect(result.current.isStopping).toBe(false);
+    receive("text_delta", { content: " It continues." });
+    expect(streaming()).toMatchObject({ isStreaming: true, content: "Their reply. It continues." });
+  });
+
   it("stops a turn on request and clears everything waiting on it", async () => {
     post.mockResolvedValue("Not performed: the run was stopped.");
     const { result } = renderHook(() => useChat(), { wrapper });
