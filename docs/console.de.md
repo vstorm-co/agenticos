@@ -1,5 +1,5 @@
 ---
-source_sha: "66434ad85e3b"
+source_sha: "534b06585bc6"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -220,7 +220,7 @@ Anhänge bleiben innerhalb des Eingabefelds in einer horizontal scrollbaren Zeil
 
 Neue Chats zeigen bis zu vier Einstiege des aktiven Agenten unter dem Eingabefeld, auf dem Telefon zwei darüber. Ein Klick fügt den Einstieg zum bearbeitbaren Entwurf hinzu. Beim Schreiben verschwinden die Vorschläge, ohne das Eingabefeld zu verschieben; ein leerer Entwurf stellt sie wieder her. Der statische Hinweis auf `/`-Befehle und `@`-Ressourcen bleibt beim Fokussieren des leeren Feldes sichtbar. Die Bestätigung eines IME-Zeichens sendet keine Nachricht.
 
-Das Posteingangsjournal steht unter der Begrüßung. Es zeigt die nächste offene Genehmigung und bis zu drei Posteingangseinträge mit Quelle und relativer Zeit. Ein Klick auf einen Eintrag füllt den bearbeitbaren Entwurf. **Posteingang öffnen** führt zur vollständigen Liste.
+Das Posteingangsjournal erscheint unter der Begrüßung, wenn Einträge vorliegen. Es zeigt die nächste offene Genehmigung und bis zu drei Posteingangseinträge mit Quelle und relativer Zeit. Ein Klick auf einen Eintrag füllt den bearbeitbaren Entwurf. **Posteingang öffnen** führt zur vollständigen Liste.
 
 Der Hauptchat bietet ein breites Eingabefeld. Die Modellbibliothek zeigt verbundene Anbieter zuerst, mit Logos und großgeschriebenen Namen, mit einer gemeinsamen Liste Models und einem separaten Tab für Konto oder Schlüssel. Ein Klick wählt das Modell direkt aus. Fehlende Zugangsdaten lassen sich über die bestehenden Vault-Formulare im Auswahlfenster hinzufügen, auch mehrteilige Anbieterzugangsdaten. Berechtigungen und Modellvalidierung bleiben wirksam. Mikrofon und Senden wechseln beim Schreiben fließend.
 

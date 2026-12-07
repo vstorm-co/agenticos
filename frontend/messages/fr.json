@@ -2889,7 +2889,6 @@
       "title": "Briefing quotidien",
       "urgent": "Prioritaire",
       "approvals": "{count, plural, one {# approbation requiert votre attention} other {# approbations requièrent votre attention}}",
-      "empty": "Vous êtes à jour. Les nouveaux constats et les sujets importants apparaîtront ici.",
       "failed": "Impossible de charger votre boîte de réception.",
       "refreshFailed": "Impossible d’actualiser votre boîte de réception. Affichage des derniers éléments chargés."
     },

@@ -2947,7 +2947,6 @@
       "title": "Daily briefing",
       "urgent": "Priority",
       "approvals": "{count, plural, one {# approval needs your attention} other {# approvals need your attention}}",
-      "empty": "You’re all caught up. New findings and important topics will appear here.",
       "failed": "Your inbox could not be loaded.",
       "refreshFailed": "Could not refresh your inbox. Showing the last loaded items."
     },

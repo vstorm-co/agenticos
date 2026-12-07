@@ -5,7 +5,6 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { SuggestionPriority } from "./suggestion-priority";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useActionPhrase } from "@/hooks/use-approval-action";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useSuggestions } from "@/hooks/use-suggestions";
@@ -37,6 +36,8 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
     suggested.suggestions.toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
   ).slice(0, PREVIEW_LIMIT);
   const hasContent = pending.count > 0 || items.length > 0;
+  if (!hasContent && !failed) return null;
+
   const request = pending.tools[0];
   const step = pending.steps[0];
   const detail = request ? action(request.tool_id) : step?.title;
@@ -45,7 +46,12 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
     : step?.workflow_name;
 
   return (
-    <section className="min-w-0 space-y-3" aria-label={nav("inbox")} aria-busy={loading}>
+    <section
+      data-chat-welcome-notice
+      className="min-w-0 space-y-3"
+      aria-label={nav("inbox")}
+      aria-busy={loading}
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <h3 className="text-muted-foreground text-sm font-medium">{nav("inbox")}</h3>
         <Link
@@ -134,14 +140,6 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
           ))}
         </ol>
       )}
-      {!hasContent &&
-        (loading ? (
-          <Skeleton className="h-14 rounded-lg" />
-        ) : (
-          !failed && (
-            <p className="text-muted-foreground text-[13px] leading-relaxed">{t("empty")}</p>
-          )
-        ))}
     </section>
   );
 }

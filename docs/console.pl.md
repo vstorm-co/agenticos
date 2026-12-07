@@ -1,5 +1,5 @@
 ---
-source_sha: "66434ad85e3b"
+source_sha: "534b06585bc6"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -216,7 +216,7 @@ Załączniki pozostają wewnątrz pola wiadomości w jednym przewijanym wierszu.
 
 Nowy czat pokazuje do czterech promptów bieżącego agenta pod polem wiadomości lub dwa nad nim na telefonie. Kliknięcie dodaje prompt do edytowalnego szkicu. Pisanie ukrywa propozycje bez przesuwania pola wiadomości; wyczyszczenie szkicu je przywraca. Fokus w pustym polu pozostawia widoczną stałą wskazówkę o komendach `/` i zasobach `@`. Zatwierdzenie znaku za pomocą IME nie wysyła wiadomości.
 
-Dziennik Inboxa jest pod powitaniem. Pokazuje kolejną sprawę do akceptacji i do trzech wpisów ze skrzynki wraz ze źródłami i czasem dodania. Wybranie wpisu uzupełnia edytowalny szkic. **Otwórz skrzynkę** prowadzi do pełnej listy. Osoby, które mogą decydować wyłącznie o własnych wywołaniach platformy, przechodzą do nich przez Inbox. Skrzynka i kolejki zatwierdzeń od razu korzystają z pamięci podręcznej podczas nawigacji; dane pozostają świeże przez 30 sekund, a nieużywane wpisy są przechowywane przez 30 minut. Błąd odświeżania pozostawia widoczne zapisane elementy wraz z ostrzeżeniem. Zmiana konta lub organizacji nadal czyści pamięć podręczną.
+Dziennik Inboxa pojawia się pod powitaniem, gdy skrzynka zawiera wpisy. Pokazuje kolejną sprawę do akceptacji i do trzech wpisów ze skrzynki wraz ze źródłami i czasem dodania. Wybranie wpisu uzupełnia edytowalny szkic. **Otwórz skrzynkę** prowadzi do pełnej listy. Osoby, które mogą decydować wyłącznie o własnych wywołaniach platformy, przechodzą do nich przez Inbox. Skrzynka i kolejki zatwierdzeń od razu korzystają z pamięci podręcznej podczas nawigacji; dane pozostają świeże przez 30 sekund, a nieużywane wpisy są przechowywane przez 30 minut. Błąd odświeżania pozostawia widoczne zapisane elementy wraz z ostrzeżeniem. Zmiana konta lub organizacji nadal czyści pamięć podręczną.
 
 Główny czat ma szerokie pole wiadomości. Biblioteka modeli pokazuje najpierw podłączonych dostawców, z logotypami i nazwami od wielkiej litery, z jedną listą Models i osobną zakładką konta lub klucza. Kliknięcie modelu od razu go wybiera. Brakujące poświadczenia można dodać w formularzach Vaulta z poziomu wyboru modelu, również dla dostawców wymagających kilku pól; nadal obowiązują dotychczasowe uprawnienia i walidacja modeli. Mikrofon i przycisk wysyłania płynnie zmieniają stan podczas pisania.
 

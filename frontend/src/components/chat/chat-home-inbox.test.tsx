@@ -147,24 +147,25 @@ it("does not turn a failed read into an empty inbox and retries both reads", asy
   state.pendingError = new Error("offline");
   render(<ChatHomeInbox onDiscuss={vi.fn()} />);
   expect(screen.getByRole("status")).toHaveTextContent("Your inbox could not be loaded.");
-  expect(screen.queryByText(/all caught up/)).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(state.refetch).toHaveBeenCalledOnce();
   expect(state.refetchPending).toHaveBeenCalledOnce();
 });
 
-it("identifies an empty inbox only after its reads finish", () => {
+it("hides the journal while loading without content and when the inbox is empty", () => {
+  const onDiscuss = vi.fn();
   state.loading = true;
-  const { rerender } = render(<ChatHomeInbox onDiscuss={vi.fn()} />);
-  const region = screen.getByRole("region", { name: "Inbox" });
-  expect(region).toHaveAttribute("aria-busy", "true");
-  expect(screen.queryByText(/all caught up/)).not.toBeInTheDocument();
+  const { rerender } = render(<ChatHomeInbox onDiscuss={onDiscuss} />);
+  expect(screen.queryByRole("region", { name: "Inbox" })).not.toBeInTheDocument();
   state.loading = false;
-  rerender(<ChatHomeInbox onDiscuss={vi.fn()} />);
-  expect(region).toHaveAttribute("aria-busy", "false");
-  expect(screen.getByText(/all caught up/)).toBeVisible();
-  expect(screen.getByRole("link", { name: "Open inbox" })).toHaveAttribute("href", "/inbox");
-  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  rerender(<ChatHomeInbox onDiscuss={onDiscuss} />);
+  expect(screen.queryByRole("region", { name: "Inbox" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Open inbox" })).not.toBeInTheDocument();
+
+  state.items = [suggestion("new")];
+  rerender(<ChatHomeInbox onDiscuss={onDiscuss} />);
+  expect(screen.getByRole("region", { name: "Inbox" })).toHaveAttribute("aria-busy", "false");
+  expect(screen.getByRole("button", { name: /Topic new/ })).toBeVisible();
 });
 
 it("keeps cached topics visible when a background refresh fails", () => {
@@ -175,7 +176,6 @@ it("keeps cached topics visible when a background refresh fails", () => {
     "Could not refresh your inbox. Showing the last loaded items.",
   );
   expect(screen.getByRole("button", { name: /Topic cached/ })).toBeVisible();
-  expect(screen.queryByText(/all caught up/)).not.toBeInTheDocument();
 });
 
 it("prefills the generated actionable request only when its row is chosen", async () => {

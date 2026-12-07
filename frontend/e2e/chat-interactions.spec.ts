@@ -481,15 +481,17 @@ for (const theme of ["light", "dark"] as const) {
     await settings.getByRole("button", { name: "Close", exact: true }).click();
     await expect(settings).toHaveCount(0);
     const populated = await composer.boundingBox();
+    const input = page.getByRole("textbox", { name: /^Message / });
+    await input.focus();
+    await expect(inbox).toBeHidden();
     showInbox = false;
-    await page.reload();
-    await expect(inbox).toHaveAttribute("aria-busy", "false");
-    await expect(inbox.getByText(/^You’re all caught up\./)).toBeVisible();
-    await expect(inbox.getByRole("list")).toHaveCount(0);
-    await expect(inbox.getByRole("link", { name: "Open inbox", exact: true })).toHaveAttribute(
-      "href",
-      "/inbox",
+    const suggestionsLoaded = page.waitForResponse(
+      (response) => response.url().endsWith("/api/me/suggestions") && response.ok(),
     );
+    await page.reload();
+    await suggestionsLoaded;
+    await expect(inbox).toHaveCount(0);
+    await expect(page.locator("[data-chat-welcome-notice]")).toHaveCount(0);
     await expect
       .poll(async () => (await composer.boundingBox())?.y)
       .toBeCloseTo(populated?.y ?? -1, 0);

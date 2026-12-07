@@ -116,52 +116,57 @@ export function PendingApproval({
         className={cn("flex items-start gap-3 px-5 py-4", className)}
       >
         <AgentFace agentId={approval.agent_id} className="size-9 shrink-0" />
-        <div className="min-w-0 flex-1 space-y-3">
-          <div>
-            <p className="text-sm">
-              {t.rich("wantsTo", {
-                actor,
-                tool: lowerFirst(phrase(approval.tool_id)),
-                strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
-              })}
-            </p>
-            <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <AccountBadge account={approval.account} />
-              {askedLine && <span>{askedLine}</span>}
-              {ago !== null && (
-                <span title={formatDateTime(approval.created_at as string, locale)}>{ago}</span>
-              )}
-              {onOpenRun && (
-                <button
-                  type="button"
-                  onClick={onOpenRun}
-                  className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"
-                >
-                  {t("openTheRun")}
-                </button>
-              )}
-            </p>
+        <div className="grid min-w-0 flex-1 gap-3" data-approval-body>
+          <div className="min-w-0 space-y-3">
+            <div>
+              <p className="text-sm">
+                {t.rich("wantsTo", {
+                  actor,
+                  tool: lowerFirst(phrase(approval.tool_id)),
+                  strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
+                })}
+              </p>
+              <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <AccountBadge account={approval.account} />
+                {askedLine && <span>{askedLine}</span>}
+                {ago !== null && (
+                  <span title={formatDateTime(approval.created_at as string, locale)}>{ago}</span>
+                )}
+                {onOpenRun && (
+                  <button
+                    type="button"
+                    onClick={onOpenRun}
+                    className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-4"
+                  >
+                    {t("openTheRun")}
+                  </button>
+                )}
+              </p>
+            </div>
+            {summary !== null && (
+              <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
+                {summary}
+              </p>
+            )}
+            <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
+            <ApprovalDetails
+              toolName={approval.tool_id}
+              args={approval.tool_args}
+              platformCall={approval.platform_call}
+              channelMessage={channelMessage}
+              fallback={
+                tableLine !== null && (
+                  <p className="text-foreground/80 truncate text-sm" title={tableLine}>
+                    {tableLine}
+                  </p>
+                )
+              }
+            />
           </div>
-          {summary !== null && (
-            <p className="text-foreground/80 line-clamp-2 text-sm wrap-anywhere" title={summary}>
-              {summary}
-            </p>
-          )}
-          <ApprovalDelegate name={approval.subagent_name} agentId={approval.subagent_agent_id} />
-          <ApprovalDetails
-            toolName={approval.tool_id}
-            args={approval.tool_args}
-            platformCall={approval.platform_call}
-            channelMessage={channelMessage}
-            fallback={
-              tableLine !== null && (
-                <p className="text-foreground/80 truncate text-sm" title={tableLine}>
-                  {tableLine}
-                </p>
-              )
-            }
-          />
-          <div className="touch:[&>button]:min-h-11 touch:[&>button]:min-w-11 flex flex-wrap items-center gap-2">
+          <div
+            data-approval-actions
+            className="touch:[&>button]:min-h-11 touch:[&>button]:min-w-11 flex flex-wrap items-center gap-2"
+          >
             {mayApprove ? (
               <Button size="sm" disabled={deciding} onClick={() => onDecide(true)}>
                 <CheckCircle2 className="h-4 w-4" aria-hidden />

@@ -236,7 +236,7 @@ export function ChatWelcome({
         </p>
       </div>
 
-      {notice && <div data-chat-welcome-notice>{notice}</div>}
+      {notice}
 
       {suggestionsSlot === undefined
         ? hints

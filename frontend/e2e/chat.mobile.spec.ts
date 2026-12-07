@@ -27,13 +27,8 @@ test.describe("Chat on a phone", () => {
     await expect(
       page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
     ).toBeVisible();
-    // Measure the composer after the journal has finished loading.
-    const briefing = page.locator(".chat-home-timeline").getByRole("region", { name: "Inbox" });
-    await expect(briefing).toBeAttached();
-    await expect(briefing).not.toHaveAttribute("aria-busy", "true");
     await input.tap();
     await expect(page.locator("[data-chat-welcome-hints]")).toBeHidden();
-    await expect(briefing).toBeHidden();
     const composer = page.locator(".composer-box");
     const before = await composer.boundingBox();
     if (!before) throw new Error("Expected the live composer on screen");

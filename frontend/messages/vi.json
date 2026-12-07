@@ -2908,7 +2908,6 @@
       "title": "Bản tin hằng ngày",
       "urgent": "Ưu tiên",
       "approvals": "{count, plural, other {# phê duyệt cần bạn chú ý}}",
-      "empty": "Bạn đã xem hết rồi. Các phát hiện mới và chủ đề quan trọng sẽ hiển thị ở đây.",
       "failed": "Không thể tải hộp thư của bạn.",
       "refreshFailed": "Không thể làm mới hộp thư của bạn. Đang hiển thị các mục đã tải gần nhất."
     },
