@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render as renderBare, screen, waitFor } from "@testing-library/react";
+import { render as renderBare, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
@@ -11,7 +11,10 @@ import type { User } from "@/types";
 import { InvitationAcceptCard } from "./invitation-accept-card";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => "/invitations/link",
+}));
 
 const logout = vi.fn();
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ logout }) }));
@@ -44,9 +47,24 @@ afterEach(() => {
 });
 
 describe("what the card says before anything happens", () => {
-  it("names the organization and the role the invitation is for", () => {
+  it("shows a confirmation table with the organization, role and accept action", () => {
     render(<InvitationAcceptCard accept={vi.fn()} flow={FLOW} invitation={ACME} />);
 
+    expect(screen.getByRole("heading", { name: "Team invitation" })).toBeVisible();
+    const table = within(screen.getByRole("table"));
+    expect(table.getByRole("columnheader", { name: "Organization" })).toBeInTheDocument();
+    expect(table.getByRole("columnheader", { name: "Role" })).toBeInTheDocument();
+    const row = within(table.getByRole("row", { name: /Acme/ }));
+    expect(row.getByRole("cell", { name: /Builder/ })).toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Accept invitation" })).toBeEnabled();
+  });
+
+  it("names the organization and role in the inline card", () => {
+    render(
+      <InvitationAcceptCard accept={vi.fn()} flow={FLOW} invitation={ACME} presentation="inline" />,
+    );
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     const card = screen.getByRole("region", { name: "Team invitation" });
     expect(card).toHaveTextContent("Join Acme");
     expect(card).toHaveTextContent("Your role: Builder");
@@ -61,15 +79,15 @@ describe("what the card says before anything happens", () => {
       />,
     );
 
-    expect(screen.getByText("Your role: auditor")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: /auditor/ })).toBeInTheDocument();
   });
 
   it("falls back to the plain invitation until the invitation is read", () => {
     render(<InvitationAcceptCard accept={vi.fn()} flow={FLOW} />);
 
-    const card = screen.getByRole("region", { name: "Team invitation" });
-    expect(card).toHaveTextContent("Team invitation");
-    expect(card).toHaveTextContent("You've been invited to join an organization.");
+    expect(screen.getByRole("heading", { name: "Team invitation" })).toBeVisible();
+    expect(screen.getByText("You've been invited to join an organization.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Accept invitation" })).toBeEnabled();
   });
 
   it("joins on arrival without a button beside the words, when it is automatic", async () => {
