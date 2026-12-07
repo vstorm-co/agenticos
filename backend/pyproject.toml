@@ -20,12 +20,12 @@ dependencies = [
     # is what makes the request's transaction commit before the response is sent
     # (#353), and an older FastAPI answers `TypeError` at import rather than
     # quietly reverting. CI exercises the version recorded in uv.lock.
-    "fastapi>=0.165.0",
+    "fastapi>=0.165.1",
     "uvicorn[standard]>=0.54.0",
     "pydantic[email]>=2.14.4",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
-    "logfire[fastapi,asyncpg,redis,httpx]>=6.0.1",
+    "logfire[fastapi,asyncpg,redis,httpx]>=6.1.0",
     "sqlalchemy[asyncio]>=2.1.9",
     "asyncpg>=0.32.0",
     # Alembic's, not the application's. Every application URL is
@@ -142,7 +142,7 @@ dependencies = [
     # platform's three skills tools collapsed to one: the catalog is the model's
     # own capability list, `load_capability` opens a skill, and only
     # `read_skill_resource` survives as a tool (#1658).
-    "pydantic-ai-skills>=2.1.2",
+    "pydantic-ai-skills>=2.1.3",
     # `console` for the tools, `workspaces` for the workspace capabilities,
     # `remote` for the Files panel's archive client and `daytona` for Daytona
     # connections (the `daytona` package; the old `daytona-sdk` never imported).
