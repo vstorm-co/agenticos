@@ -1287,7 +1287,9 @@ class TestGiky:
     @pytest.mark.parametrize(
         "timeout_seconds", [0.05, 29.0, 30.05], ids=["past", "short", "used up by the upload"]
     )
-    async def test_an_upload_that_leaves_too_little_time_submits_no_task(self, timeout_seconds):
+    async def test_an_upload_that_leaves_too_little_time_submits_no_task(
+        self, timeout_seconds, caplog
+    ):
         """A task that cannot finish in time would be abandoned, and possibly
         billed, by a call that has already given up. The time left is read after
         the upload, which can take the call below the margin it started above."""
@@ -1309,6 +1311,21 @@ class TestGiky:
             )
 
         assert caught.value.failure is VideoFailure.TIMED_OUT
+        assert stages == []
+        assert [request.url.path for request in seen] == ["/v1/uploads"]
+        assert "left too little time after its upload" in caplog.text
+
+    async def test_a_run_cancelled_during_the_upload_submits_no_task(self):
+        """Stopped while the image is uploading, no task exists to book."""
+
+        def stopped(_request: httpx.Request) -> httpx.Response:
+            raise asyncio.CancelledError
+
+        stages: list[str] = []
+        routes = {**self._routes(self._done()), ("POST", "/v1/uploads"): stopped}
+        with _answering(routes) as seen, pytest.raises(asyncio.CancelledError):
+            await _make("giky", self.MODEL, duration=5, first_frame=PNG, reached=stages.append)
+
         assert stages == []
         assert [request.url.path for request in seen] == ["/v1/uploads"]
 
