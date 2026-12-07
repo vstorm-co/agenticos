@@ -338,7 +338,7 @@ def build_video_toolset(
                 # estimate is booked, or the next clip would spend the same money -
                 # unless the provider confirmed cancelling it before any charge.
                 if stages & {"sent", "submitted"} and "withdrawn" not in stages:
-                    record_ambient_cost(ledger_name, estimate)
+                    record_ambient_cost(ledger_name, settled[-1] if settled else estimate)
                 raise
             except VideoProviderError as exc:
                 if "made" in stages:

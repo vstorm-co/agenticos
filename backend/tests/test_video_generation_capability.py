@@ -1122,6 +1122,20 @@ class TestAFailedJob:
         assert result.startswith("Not made:")
         assert ledger.entries == []
 
+    async def test_a_run_cancelled_while_fetching_a_settled_clip_books_the_settlement(
+        self, generation
+    ):
+        generation.stages = ("submitted", "made")
+        generation.bills = (Decimal("0.690000"),)
+        generation.hang = True
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            with anyio.move_on_after(0.05):
+                await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        [entry] = ledger.entries
+        assert entry.cost_usd == Decimal("0.690000")
+
     async def test_a_run_cancelled_with_the_job_withdrawn_books_nothing(self, generation):
         generation.stages = ("submitted", "withdrawn")
         generation.hang = True

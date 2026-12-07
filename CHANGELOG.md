@@ -25,7 +25,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- A video job whose status the provider refused to report after accepting it - a rotated key, a task the key can no longer see - is booked at its estimate and answered, instead of being steered into a second, billed attempt.
+- A video job the call lost track of after the provider accepted it - a status read refused (a rotated key, a task the key can no longer see) or failed in a way not worth retrying (a proxy refusing) - is booked at its estimate and answered, instead of being steered into a second, billed attempt.
 
 ## [1.111.0] - 2026-12-06
 

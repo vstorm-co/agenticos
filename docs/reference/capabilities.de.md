@@ -1,5 +1,5 @@
 ---
-source_sha: "c3b4debbe5f6"
+source_sha: "da22c0015a76"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1914,9 +1914,10 @@ oder einer, der mit dem Lauf abgebrochen wird, wird mit seiner Schätzung gebuch
 sobald seine Anfrage den Provider erreicht haben kann, weil der Provider ihn noch beenden und abrechnen kann.
 Ein Clip, der erstellt, aber nicht abgerufen werden konnte, wird ebenfalls gebucht
 und als Ergebnis beantwortet statt an das Modell zurückgegeben: ein zweiter
-Versuch würde erneut abgerechnet. Ebenso ein Job, dessen Status der Provider nach
-der Annahme nicht mehr herausgibt, weil er noch erstellt und abgerechnet werden
-kann.
+Versuch würde erneut abgerechnet. Ebenso ein Job, den der Aufruf nach der Annahme
+durch den Provider aus den Augen verliert - eine Statusabfrage wird abgelehnt oder
+scheitert so, dass sich eine Wiederholung nicht lohnt -, weil er noch erstellt und
+abgerechnet werden kann.
 
 **Giky ist Opt-in, für ein Team, das Video bereits über ein Giky-API-Konto
 abrechnet.** Es bietet Wan 3.0 von Text zu Video (`wan-3-0`), 2 bis 30 Sekunden

@@ -1238,11 +1238,14 @@ class TestAStatusReadThatFails:
             ("POST", "/v1/videos/generations"): _json({"request_id": "rf"}),
             ("GET", "/v1/videos/rf"): lambda _r: httpx.Response(400, text="bad id"),
         }
+        stages: list[str] = []
         with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
-            await _make("xai", "grok-imagine-video-1.5")
+            await _make("xai", "grok-imagine-video-1.5", reached=stages.append)
 
         assert caught.value.failure is VideoFailure.REJECTED
         assert len([r for r in seen if r.method == "GET"]) == 1
+        # The job was taken and may still be made: lost track of, not refused.
+        assert stages == ["submitted", "sent"]
 
     async def test_a_proxy_that_refuses_is_not_retried_until_the_deadline(self):
         def proxy(request: httpx.Request) -> httpx.Response:
@@ -1252,11 +1255,13 @@ class TestAStatusReadThatFails:
             ("POST", "/v1/videos/generations"): _json({"request_id": "rp"}),
             ("GET", "/v1/videos/rp"): proxy,
         }
+        stages: list[str] = []
         with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
-            await _make("xai", "grok-imagine-video-1.5")
+            await _make("xai", "grok-imagine-video-1.5", reached=stages.append)
 
         assert caught.value.failure is VideoFailure.UNAVAILABLE
         assert len([r for r in seen if r.method == "GET"]) == 1
+        assert stages == ["submitted", "sent"]
 
     async def test_one_slow_request_past_the_deadline_is_a_timeout(self):
         def slow(request: httpx.Request) -> httpx.Response:

@@ -1,5 +1,5 @@
 ---
-source_sha: "c3b4debbe5f6"
+source_sha: "da22c0015a76"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1801,9 +1801,10 @@ ponowienia przy odmowie zachęcałaby do jej obejścia. Zadanie po limicie czasu
 anulowane razem z przebiegiem jest księgowane według szacunku, o ile jego żądanie
 mogło już dotrzeć do providera, bo provider może je jeszcze dokończyć i rozliczyć. Klip zrobiony, ale nie
 do pobrania, też jest księgowany i zwracany jako wynik, a nie kierowany z powrotem
-do modelu: druga próba zostałaby rozliczona ponownie. Tak samo jest z zadaniem, o
-którego stan provider odmówił odpowiedzi po jego przyjęciu, bo wciąż może zostać
-zrobione i rozliczone.
+do modelu: druga próba zostałaby rozliczona ponownie. Tak samo jest z zadaniem,
+które wywołanie straciło z oczu po przyjęciu go przez providera - odczyt stanu
+został odrzucony albo zawiódł w sposób, którego nie warto ponawiać - bo wciąż może
+zostać zrobione i rozliczone.
 
 **Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na koncie
 Giky API.** Oferuje Wan 3.0 z tekstu do wideo (`wan-3-0`), od 2 do 30 sekund w

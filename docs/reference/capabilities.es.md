@@ -1,5 +1,5 @@
 ---
-source_sha: "c3b4debbe5f6"
+source_sha: "da22c0015a76"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1845,9 +1845,10 @@ contabiliza con su estimación en cuanto su solicitud pudo llegar al provider,
 porque el provider aún puede
 terminarlo y cobrarlo. Un clip hecho que no se pudo descargar también se
 contabiliza, y se responde como resultado en lugar de devolverse al modelo: un
-segundo intento se cobraría de nuevo. Igual ocurre con un trabajo cuyo estado el
-provider se niega a informar después de aceptarlo, porque aún puede hacerse y
-cobrarse.
+segundo intento se cobraría de nuevo. Igual ocurre con un trabajo del que la
+llamada pierde el rastro después de que el provider lo acepta - una consulta de
+estado rechazada, o fallida de un modo que no vale la pena reintentar - porque aún
+puede hacerse y cobrarse.
 
 **Giky es opcional, para un equipo que ya factura vídeo a una cuenta de Giky
 API.** Ofrece Wan 3.0 de texto a vídeo (`wan-3-0`), de 2 a 30 segundos en 480p,

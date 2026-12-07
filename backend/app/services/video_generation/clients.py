@@ -479,6 +479,9 @@ async def _read_until_settled(
         except _TRANSIENT_ERRORS as failed:
             cause = type(failed).__name__
             logger.warning("Status read at %s failed (%s); reading again", call.provider, cause)
+        except httpx.HTTPError:
+            _lost(call)
+            raise
         else:
             if response.status_code in _TRANSIENT_STATUSES:
                 cause = str(response.status_code)
@@ -514,7 +517,8 @@ def _lost(call: VideoCall) -> None:
     """The provider took the job and this call lost track of it.
 
     A refused status read - a rotated key, a restriction that hides the task, a
-    task gone from the API - says nothing about the job itself, which may still be
+    task gone from the API - or one that failed in a way not worth retrying, such
+    as a proxy refusing, says nothing about the job itself, which may still be
     made and billed. Reported as `sent`, so the caller books it and answers rather
     than starting a second, billed job.
     """
