@@ -533,11 +533,10 @@ async def _read_until_settled(
         remaining = deadline - loop.time()
         if remaining <= 0:
             await give_up(cause)
+        # A pause that runs to the deadline is still followed by a read: a job
+        # that finished during it is collected, not cancelled - for BytePlus a
+        # cancel would delete a paid clip's record.
         await _pause(min(every, remaining))
-        if cancel is not None and remaining <= every:
-            # The pause ran to the deadline. Another read would hold the cancel
-            # back for as long as it takes, time in which the task can be claimed.
-            await give_up(cause)
 
 
 def _lost(call: VideoCall) -> None:

@@ -903,26 +903,29 @@ class TestGiky:
         assert seen[-1].url.path == f"{self.TASKS}/{self.ID}/cancel"
         assert stages == ["submitted", "withdrawn"]
 
-    async def test_the_cancel_is_sent_when_the_last_pause_reaches_the_deadline(
+    async def test_a_clip_finished_during_the_last_pause_is_collected(
         self, monkeypatch: pytest.MonkeyPatch
     ):
-        """Another status read at the deadline would hold the cancel back for as
-        long as it takes, time in which Giky can claim the task."""
+        """The read at the deadline catches a task that finished while the call
+        slept; cancelling first would abandon a clip already charged for."""
         monkeypatch.setattr(clients_module, "_pause", REAL_PAUSE)
-        routes = {
-            ("POST", self.TASKS): _json(self._task("queued"), status=202),
-            ("GET", f"{self.TASKS}/{self.ID}"): _json(self._task("queued")),
-            ("POST", f"{self.TASKS}/{self.ID}/cancel"): _json(
-                {"id": self.ID, "status": "failed", "error_code": "cancelled_before_submit"}
-            ),
-        }
+        routes = self._routes(self._task("running"), self._done(billed_usd="0.714290"))
         stages: list[str] = []
-        with _answering(routes) as seen, pytest.raises(VideoProviderError) as caught:
-            await _make("giky", self.MODEL, duration=5, timeout_seconds=0.2, reached=stages.append)
+        bills: list[Decimal] = []
+        with _answering(routes) as seen:
+            clip = await _make(
+                "giky",
+                self.MODEL,
+                duration=5,
+                timeout_seconds=0.2,
+                reached=stages.append,
+                billed=bills.append,
+            )
 
-        assert caught.value.failure is VideoFailure.TIMED_OUT
-        assert stages == ["submitted", "withdrawn"]
-        assert [request.method for request in seen] == ["POST", "GET", "POST"]
+        assert clip.data == MP4
+        assert stages == ["submitted", "made"]
+        assert bills == [Decimal("0.714290")]
+        assert not any(request.url.path.endswith("/cancel") for request in seen)
 
     @pytest.mark.parametrize(
         ("redirected", "stages"),
