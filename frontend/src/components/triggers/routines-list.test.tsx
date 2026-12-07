@@ -51,6 +51,10 @@ vi.mock("@/hooks/use-triggers", () => ({
     state.agentQuery(agentId);
     return {
       triggers: agentId === "support" ? [{ id: "handoff", name: "Morning handoff" }] : [],
+      archived:
+        agentId === "support"
+          ? [{ id: "retired", name: "Retired handoff", archived_at: "2026-12-01" }]
+          : [],
       refetch: state.refetchTasks,
       error: null,
       isLoading: false,
@@ -256,6 +260,14 @@ it("looks up the chosen agent without requesting the organization-wide list", ()
   expect(screen.getByText("Morning handoff")).toBeVisible();
   expect(screen.queryByText("Client mail")).toBeNull();
   expect(screen.getByText("1 routine")).toBeVisible();
+});
+
+it("lists the chosen agent's archived routines under the Archived filter", () => {
+  window.history.replaceState(null, "", "/routines?agent=support&show=archived");
+  render(<RoutinesList />);
+
+  expect(screen.getByText("Retired handoff")).toBeVisible();
+  expect(screen.queryByText("Morning handoff")).toBeNull();
 });
 
 it("does not show a watch or other routine when the linked routine is unavailable", () => {
