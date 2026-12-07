@@ -977,6 +977,24 @@ class TestGiky:
         assert caught.value.failure is VideoFailure.TIMED_OUT
         assert stages == ["submitted"]
 
+    @pytest.mark.parametrize("charset", ["utf-16", "rot_13", "no-such-codec"])
+    async def test_a_refusal_in_a_charset_that_cannot_decode_it_is_still_read(self, charset):
+        """A refused status read after acceptance still leaves the task unknown."""
+
+        def refused(_request: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                404,
+                content=b'{"error": {"code": "not_found"}}',
+                headers={"content-type": f"application/json; charset={charset}"},
+            )
+
+        routes = {**self._routes(), ("GET", f"{self.TASKS}/{self.ID}"): refused}
+        stages: list[str] = []
+        with _answering(routes), pytest.raises(VideoProviderError):
+            await _make("giky", self.MODEL, duration=5, reached=stages.append)
+
+        assert stages == ["submitted", "sent"]
+
     async def test_an_acceptance_nested_too_deep_to_read_leaves_the_task_unknown(self):
         routes = {("POST", self.TASKS): lambda _r: httpx.Response(202, content=DEEP.encode())}
         stages: list[str] = []
@@ -1006,7 +1024,11 @@ class TestGiky:
 
         assert clip.data == MP4
 
-    @pytest.mark.parametrize("key", ["sk-kłucz", "sk-key\n"], ids=["not ascii", "control"])
+    @pytest.mark.parametrize(
+        "key",
+        ["sk-kłucz", "sk-key\n", "sk-key ", " sk-key", "sk key"],
+        ids=["not ascii", "control", "trailing space", "leading space", "inner space"],
+    )
     async def test_a_key_no_header_can_carry_is_refused_before_anything_is_sent(self, key):
         """Failing as the request is built would read as a request that left."""
         stages: list[str] = []

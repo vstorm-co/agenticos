@@ -7,6 +7,7 @@ the same refusal a provider's own error would be.
 
 import asyncio
 import logging
+import re
 from collections.abc import Callable
 from decimal import Decimal
 
@@ -84,9 +85,10 @@ async def generate_video(
         raise ValueError(f"{model} does not start from an image")
     if not prompt.strip():
         raise ValueError("There is no prompt")
-    if not (api_key.isascii() and api_key.isprintable()):
-        # No header can carry it, and it fails as the request is built - which
-        # would read as a request that left, and be booked as one.
+    if not re.fullmatch(r"[\x21-\x7e]+", api_key):
+        # No header can carry it - a character outside ASCII, a control or a
+        # space pasted at either end - and it fails as the request is built,
+        # which would read as a request that left and be booked as one.
         raise VideoProviderError(VideoFailure.CREDENTIALS, provider=provider.provider)
     call = VideoCall(
         provider=provider.provider,

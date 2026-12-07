@@ -208,7 +208,10 @@ def _raise_for(call: VideoCall, response: httpx.Response) -> None:
     """Refuse a non-2xx answer, logging only the provider's error code."""
     if response.is_success:
         return
-    body = response.text
+    # Read as UTF-8, as JSON is written, rather than by the charset the answer
+    # names: a charset that cannot decode it, or is no text codec at all, would
+    # fail here, before a job the provider may hold is accounted for.
+    body = response.content.decode("utf-8", errors="replace")
     logger.warning(
         "Video request to %s for model %s failed (%s): %s",
         call.provider,
