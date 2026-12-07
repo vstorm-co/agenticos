@@ -61,6 +61,7 @@ def production() -> Handlers:
         conversation_environment_tasks,
         conversation_tasks,
         diagnostics_tasks,
+        dropbox_tasks,
         eval_suite_tasks,
         eval_tasks,
         event_source_tasks,
@@ -94,6 +95,10 @@ def production() -> Handlers:
             Handler(jobs.PROCESS_CHANNEL_MESSAGE, channel_tasks.process_channel_message),
             Handler(jobs.PROCESS_CHANNEL_DELIVERY, channel_tasks.process_channel_delivery),
             Handler(jobs.PROCESS_EMAIL_DELIVERY, channel_tasks.process_email_delivery),
+            Handler(jobs.PROCESS_WHATSAPP_DELIVERY, channel_tasks.process_whatsapp_delivery),
+            Handler(
+                jobs.PROCESS_WHATSAPP_WINDOW_REFUSAL, channel_tasks.process_whatsapp_window_refusal
+            ),
             Handler(jobs.DELIVER_CHANNEL_REPLY, channel_tasks.deliver_initial_reply),
             Handler(jobs.DELIVER_CHANNEL_HANDBACK, channel_tasks.deliver_handback),
             Handler(jobs.ROUTINE_CHAT_ANSWER, channel_tasks.deliver_routine_answer),
@@ -156,6 +161,7 @@ def production() -> Handlers:
             Handler(jobs.CLEANUP_EXTERNAL_STATE, teardown_tasks.run_external_state_cleanup),
             Handler(jobs.DISCARD_VECTOR_DOCUMENT, teardown_tasks.discard_vector_document),
             Handler(jobs.WIPE_SUBSCRIPTION_ACCOUNTS, wipe_scopes),
+            Handler(jobs.RETIRE_DROPBOX_GRANT, dropbox_tasks.retire_dropbox_grant),
             Handler(jobs.CHECK_AGENT_TRIGGERS, _each_tick(trigger_tasks.check_agent_triggers)),
             Handler(jobs.POLL_PORTAL_GRANTS, _each_tick(trigger_tasks.poll_portal_grants)),
             Handler(
@@ -169,6 +175,7 @@ def production() -> Handlers:
             Handler(jobs.SWEEP_MCP_CONNECTIONS, _each_tick(mcp_tasks.sweep_mcp_connections)),
             Handler(jobs.SYNC_DISCORD_ROLES, _each_tick(channel_tasks.sync_discord_roles)),
             Handler(jobs.EXPIRE_APPROVALS, _each_tick(approval_tasks.expire_approvals)),
+            Handler(jobs.WHATSAPP_NUDGES, _each_tick(channel_tasks.send_whatsapp_nudges)),
             Handler(jobs.EXPIRE_INVITATIONS, _each_tick(invitation_tasks.expire_invitations)),
             Handler(jobs.SEND_ADDRESS_PROOF, account_mail_tasks.send_address_proof),
             Handler(jobs.SEND_SECURITY_NOTICE, account_mail_tasks.send_security_notice),
@@ -243,6 +250,7 @@ def _settlers() -> dict[str, Settler]:
         channel_tasks,
         conversation_environment_tasks,
         conversation_tasks,
+        dropbox_tasks,
         eval_tasks,
         key_coverage_tasks,
         portability_tasks,
@@ -282,6 +290,9 @@ def _settlers() -> dict[str, Settler]:
         ),
         jobs.SYNC_SOURCE.kind: _settler(jobs.SYNC_SOURCE, rag_tasks.settle_lost_source_sync),
         jobs.RUN_EVAL.kind: _settler(jobs.RUN_EVAL, eval_tasks.settle_lost_eval),
+        jobs.RETIRE_DROPBOX_GRANT.kind: _settler(
+            jobs.RETIRE_DROPBOX_GRANT, dropbox_tasks.settle_dropbox_grant
+        ),
         jobs.RUN_AUTHORING.kind: _settler(
             jobs.RUN_AUTHORING, authoring_tasks.settle_lost_authoring
         ),

@@ -157,7 +157,8 @@ async def connect_github_app_portal(
     prerequisite, and an installation GitHub will not mint a token for is a 503
     naming what to check rather than a grant that matches no delivery.
     """
-    return await service.connect_github_app(ctx, installation_id=data.installation_id)
+    connection = await service.connect_github_app(ctx, installation_id=data.installation_id)
+    return McpConnectionRead.from_model(connection)
 
 
 @router.post(

@@ -6,8 +6,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PageHeader } from "@/components/dashboard/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable } from "@/components/ui/data-table";
+import { EntityAvatar } from "@/components/ui/entity-avatar";
+import { ListCard } from "@/components/ui/list-card";
 import { useAuth } from "@/hooks/use-auth";
 import { ROUTES } from "@/lib/constants";
 import { invitationFailure, type InvitationFailure } from "@/lib/invitation-failure";
@@ -45,7 +50,10 @@ export function InvitationAcceptCard({
   /** The staged flow being accepted; signing out to switch accounts returns to it. */
   flow: string | null;
   /** What the invitation offers, once read: the card names the organization and role. */
-  invitation?: Pick<StagedInvitationPreview, "organization_name" | "role">;
+  invitation?: Pick<
+    StagedInvitationPreview,
+    "organization_name" | "organization_avatar_color" | "role"
+  >;
   presentation?: Presentation;
   /** Replaces navigation after the accepted organization becomes active. */
   onAccepted?: (organizationId: string) => void;
@@ -59,6 +67,8 @@ export function InvitationAcceptCard({
 }) {
   const t = useTranslations("pages.invitations");
   const invitations = useTranslations("invitations");
+  const nav = useTranslations("nav");
+  const orgs = useTranslations("pages.orgs");
   const router = useRouter();
   const queryClient = useQueryClient();
   const setActiveOrgId = useOrgStore((state) => state.setActiveOrgId);
@@ -99,6 +109,65 @@ export function InvitationAcceptCard({
       : invitation.role
     : null;
 
+  const awaitingConfirmation =
+    !automatic && (status.phase === "idle" || status.phase === "loading");
+  const acceptLabel = status.phase === "loading" ? t("joining") : t("acceptInvitation");
+
+  if (presentation === "page" && awaitingConfirmation && organization && role) {
+    return (
+      <InvitationFrame presentation="page" title={t("teamInvitation")} flush>
+        <DataTable
+          stackOnNarrow
+          className="rounded-none border-0 bg-transparent"
+          rows={[{ organization, role }]}
+          getRowKey={(row) => row.organization}
+          columns={[
+            {
+              key: "organization",
+              header: nav("organization"),
+              className: "pl-5 @max-md/table:w-full",
+              cell: (row) => (
+                <div className="flex min-w-0 items-center gap-3">
+                  <EntityAvatar
+                    seed={row.organization}
+                    name={row.organization}
+                    colorSlot={invitation?.organization_avatar_color}
+                    className="size-8 shrink-0 text-[11px]"
+                    ariaHidden
+                  />
+                  <span className="font-medium [overflow-wrap:anywhere] break-words">
+                    {row.organization}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              key: "role",
+              header: orgs("role2"),
+              className: "@max-md/table:flex-1 @max-md/table:pl-5",
+              cell: (row) => <Badge>{row.role}</Badge>,
+            },
+            {
+              key: "actions",
+              header: "",
+              align: "right",
+              className: "w-0 pe-5 @max-md/table:w-full @max-md/table:px-5",
+              cell: () => (
+                <Button
+                  onClick={handleAccept}
+                  disabled={status.phase === "loading"}
+                  className="@max-md/table:w-full"
+                >
+                  {acceptLabel}
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </InvitationFrame>
+    );
+  }
+
   return (
     <InvitationFrame
       presentation={presentation}
@@ -107,7 +176,10 @@ export function InvitationAcceptCard({
     >
       {status.phase === "joined" && (
         <>
-          <CheckCircle2 className="text-foreground h-12 w-12" />
+          <CheckCircle2
+            className={cn("text-foreground", presentation === "page" ? "size-6" : "size-12")}
+            aria-hidden
+          />
           <p className="text-sm font-medium">{t("youJoinedOrganization")}</p>
         </>
       )}
@@ -121,18 +193,28 @@ export function InvitationAcceptCard({
         />
       )}
       {automatic && status.phase === "loading" && (
-        <div role="status" className="flex flex-col items-center gap-3">
+        <div
+          role="status"
+          className={cn(
+            "flex items-center gap-3",
+            presentation === "page" ? "flex-row" : "flex-col",
+          )}
+        >
           <Loader2 className="text-primary h-8 w-8 animate-spin" aria-hidden />
           <p className="text-muted-foreground text-sm">
             {organization ? invitations("staged.joining", { organization }) : t("joining")}
           </p>
         </div>
       )}
-      {!automatic && (status.phase === "idle" || status.phase === "loading") && (
+      {awaitingConfirmation && (
         <>
           <p className="text-muted-foreground text-sm">{t("clickBelowAcceptInvitation")}</p>
-          <Button onClick={handleAccept} disabled={status.phase === "loading"} className="w-full">
-            {status.phase === "loading" ? t("joining") : t("acceptInvitation")}
+          <Button
+            onClick={handleAccept}
+            disabled={status.phase === "loading"}
+            className={presentation === "inline" ? "w-full" : undefined}
+          >
+            {acceptLabel}
           </Button>
         </>
       )}
@@ -140,39 +222,46 @@ export function InvitationAcceptCard({
   );
 }
 
-/** The card around every invitation state, centred on a page or fitted inline. */
+/** The standalone page uses the console's list layout. Onboarding embeds a card. */
 export function InvitationFrame({
   presentation,
   title,
   description,
+  flush = false,
   children,
 }: {
   presentation: Presentation;
   title: string;
-  description: string;
+  description?: string;
+  flush?: boolean;
   children: React.ReactNode;
 }) {
   const t = useTranslations("pages.invitations");
-  return (
-    <div
-      className={
-        presentation === "page" ? "flex min-h-screen items-center justify-center p-4" : "w-full"
-      }
-    >
-      <Card
-        className={cn("w-full", presentation === "page" && "max-w-md")}
-        role="region"
-        aria-label={t("teamInvitation")}
-      >
-        <CardHeader className={presentation === "page" ? "text-center" : undefined}>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-4 text-center">
+  if (presentation === "page") {
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6 sm:py-7">
+        <PageHeader title={title} description={description} descriptionMode="summary" />
+        <ListCard
+          namedByPage
+          title={title}
+          role="region"
+          aria-label={t("teamInvitation")}
+          className={flush ? "overflow-hidden" : undefined}
+          contentClassName={flush ? "p-0" : "flex flex-col items-start gap-4 py-4 sm:py-5"}
+        >
           {children}
-        </CardContent>
-      </Card>
-    </div>
+        </ListCard>
+      </div>
+    );
+  }
+  return (
+    <Card className="w-full" role="region" aria-label={t("teamInvitation")}>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent className="flex flex-col items-center gap-4 text-center">{children}</CardContent>
+    </Card>
   );
 }
 
@@ -272,13 +361,16 @@ export function InvitationFailureNotice({
 
   return (
     <>
-      <XCircle className="text-destructive h-12 w-12" aria-hidden />
+      <XCircle
+        className={cn("text-destructive", presentation === "page" ? "size-6" : "size-12")}
+        aria-hidden
+      />
       <div role="alert" className="space-y-1">
         <p className="text-sm font-medium">{heading}</p>
         <p className="text-muted-foreground text-xs">{body}</p>
       </div>
       {(action || (retry && onRetry) || offerStart) && (
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className={cn("flex flex-wrap gap-2", presentation === "inline" && "justify-center")}>
           {action}
           {retry && onRetry && (
             <Button variant="outline" onClick={onRetry}>

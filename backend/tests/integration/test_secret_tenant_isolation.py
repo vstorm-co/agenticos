@@ -246,6 +246,51 @@ class TestGetByKindReadsTheOrgsSecretOfThatKind:
         )
 
 
+class TestEverySecretOfAKindInOneOrganization:
+    async def test_private_ones_count_and_other_organizations_and_kinds_do_not(self, db) -> None:
+        """`list_by_kind` is how the vault learns whether a token has another holder.
+
+        Unlike the listing that picks a credential to spend, it must see a
+        member's private row too - a private secret holding the same Dropbox
+        token is a reason not to revoke it - and nobody else's.
+        """
+        mine, mine_owner = await _org(db, name="Holders")
+        theirs, theirs_owner = await _org(db, name="Strangers")
+        ctx = _ctx(mine, mine_owner)
+        service = OrganizationSecretService(db)
+        shared = await service.create(
+            ctx,
+            name="Shared key",
+            value=ApiKeySecret(api_key="wx-shared-1111"),
+            purpose="custom",
+        )
+        private = await service.create(
+            ctx,
+            name="Private key",
+            value=ApiKeySecret(api_key="wx-private-2222"),
+            purpose="custom",
+            visibility=Visibility.PRIVATE,
+        )
+        await OrganizationSecretService(db).create(
+            _ctx(theirs, theirs_owner),
+            name="Their key",
+            value=ApiKeySecret(api_key="wx-theirs-3333"),
+            purpose="custom",
+        )
+
+        found = await organization_secret_repo.list_by_kind(
+            db, organization_id=mine.id, kind=SecretKind.API_KEY.value
+        )
+
+        assert {row.id for row in found} == {shared.id, private.id}
+        assert (
+            await organization_secret_repo.list_by_kind(
+                db, organization_id=mine.id, kind=SecretKind.DROPBOX_APP.value
+            )
+            == []
+        )
+
+
 class TestATranscriptionKeyIsTheOrganizationsOwn:
     async def test_only_the_named_key_in_this_org_is_spent(self, db) -> None:
         """The key named next to a speech-to-text pair (#1797), against real rows.

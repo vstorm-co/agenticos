@@ -22,8 +22,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0414_app_tasks"
-down_revision: str | None = "0413_merge_chat_embedding"
+revision: str = "0415_app_tasks"
+down_revision: str | None = "0414_merge_native_channels"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

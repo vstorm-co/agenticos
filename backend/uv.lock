@@ -44,6 +44,7 @@ dependencies = [
     { name = "logfire", extra = ["asyncpg", "fastapi", "httpx", "redis"] },
     { name = "markdown-it-py" },
     { name = "mcp" },
+    { name = "mirage-ai", extra = ["email"] },
     { name = "odfpy" },
     { name = "olefile" },
     { name = "openpyxl" },
@@ -55,9 +56,8 @@ dependencies = [
     { name = "pydantic", extra = ["email"] },
     { name = "pydantic-ai-backend", extra = ["browser", "console", "daytona", "desktop", "remote", "workspaces"] },
     { name = "pydantic-ai-harness", extra = ["boxd", "code-mode", "e2b", "opensandbox", "repair-tool-arguments"] },
-    { name = "pydantic-ai-otari" },
     { name = "pydantic-ai-skills" },
-    { name = "pydantic-ai-slim", extra = ["anthropic", "cohere", "duckduckgo", "elevenlabs-realtime", "google", "google-realtime", "groq", "huggingface", "mcp", "mistral", "openai-realtime", "openrouter", "typesafe", "web-fetch", "xai", "xai-realtime"] },
+    { name = "pydantic-ai-slim", extra = ["anthropic", "cohere", "duckduckgo", "elevenlabs-realtime", "google", "google-realtime", "groq", "huggingface", "mcp", "mistral", "openai", "openai-realtime", "openrouter", "typesafe", "web-fetch", "xai", "xai-realtime"] },
     { name = "pydantic-monty" },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -154,6 +154,7 @@ requires-dist = [
     { name = "logfire", extras = ["fastapi", "asyncpg", "redis", "httpx"], specifier = ">=6.0.1" },
     { name = "markdown-it-py", specifier = ">=4.3.0" },
     { name = "mcp", specifier = ">=2.3.0" },
+    { name = "mirage-ai", extras = ["email"], specifier = "==0.1.0" },
     { name = "mirage-ai", extras = ["pydantic-ai", "ssh", "mongodb", "gridfs", "postgres", "redis", "email", "nextcloud", "hf-buckets", "chroma", "mem0", "langfuse", "qdrant", "lancedb"], marker = "extra == 'mirage'", specifier = "==0.1.0" },
     { name = "odfpy", specifier = ">=1.4.1" },
     { name = "olefile", specifier = ">=0.47" },
@@ -166,10 +167,9 @@ requires-dist = [
     { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
     { name = "pydantic-ai-backend", extras = ["browser", "console", "daytona", "desktop", "remote", "workspaces"], specifier = ">=0.3.0" },
     { name = "pydantic-ai-harness", extras = ["boxd", "code-mode", "e2b", "opensandbox", "repair-tool-arguments"], specifier = ">=0.76.0" },
-    { name = "pydantic-ai-otari", specifier = ">=0.1.0,<0.2" },
     { name = "pydantic-ai-skills", specifier = ">=2.1.2" },
     { name = "pydantic-ai-slim", extras = ["mcp"], specifier = ">=2.76.0" },
-    { name = "pydantic-ai-slim", extras = ["typesafe", "openrouter", "anthropic", "google", "duckduckgo", "web-fetch", "groq", "mistral", "cohere", "huggingface", "xai", "openai-realtime", "google-realtime", "xai-realtime", "elevenlabs-realtime"], specifier = ">=2.76.0" },
+    { name = "pydantic-ai-slim", extras = ["openai", "typesafe", "openrouter", "anthropic", "google", "duckduckgo", "web-fetch", "groq", "mistral", "cohere", "huggingface", "xai", "openai-realtime", "google-realtime", "xai-realtime", "elevenlabs-realtime"], specifier = ">=2.76.0" },
     { name = "pydantic-monty", specifier = "==1.7.0" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "pyjwt", specifier = ">=2.15.1" },
@@ -3773,18 +3773,6 @@ repair-tool-arguments = [
 ]
 skills = [
     { name = "pyyaml" },
-]
-
-[[package]]
-name = "pydantic-ai-otari"
-version = "0.1.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "pydantic-ai-slim", extra = ["openai"] },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/a0/8b4582b7f7263da1f696086ccadacac05d6e529fac7eb04cc11a45ef3936/pydantic_ai_otari-0.1.0.tar.gz", hash = "sha256:2d7a7b178df5c04d068d3898bd35a79aaee9a5abfbd8068d25c9b39b5954aec7", size = 8753, upload-time = "2026-10-14T14:39:40.632Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/f2/15ef3133572050a350ba14e488daf5ccff5d48530c08697a8ef63ff88293/pydantic_ai_otari-0.1.0-py3-none-any.whl", hash = "sha256:a7bd6945ea8fcf5becc0d87bd0fa6127db547a245af668e477bd5a0d55db8ac9", size = 8429, upload-time = "2026-10-14T14:39:39.354Z" },
 ]
 
 [[package]]
