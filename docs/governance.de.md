@@ -1,5 +1,5 @@
 ---
-source_sha: "0b621cdbc6f8"
+source_sha: "c10d891370a0"
 ---
 
 # Governance { #governance }
@@ -2790,7 +2790,9 @@ schlägt nur vor: Nichts wird archiviert oder gelöscht, bevor ein Mensch es tut
 Der Durchlauf startet, nachdem die tägliche Kopie der letzten Nutzung jeder
 Ressource festgeschrieben ist, und rechnet mit den Daten, die diese Kopie
 abdeckt. Jeder Vorschlag gilt daher zu einem genannten Datum. Ein Vorschlag,
-der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf.
+der nicht mehr zutrifft, schließt sich beim nächsten Durchlauf. Bis dahin wird
+ein Vorschlag zu einer Ressource, die inzwischen jemand archiviert hat, nicht
+mehr angezeigt, es sei denn, er schlägt vor, die archivierte Ressource zu löschen.
 
 ### Schwellen { #housekeeping-thresholds }
 

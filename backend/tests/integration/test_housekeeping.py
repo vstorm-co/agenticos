@@ -394,6 +394,29 @@ class TestVisibility:
         assert member_summary.items[0].estimated_monthly_usd is None
         assert (await service.findings(member)).items[0].estimated_monthly_usd is None
 
+    async def test_a_suggestion_about_a_resource_archived_since_is_no_longer_listed(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        draft = await tenant.agent(created_days=61)
+        archived = await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+
+        draft.status = AgentStatus.ARCHIVED.value
+        draft.archived_at = NOW
+        await db.flush()
+
+        assert [f.resource_id for f in (await service.findings(tenant.owner)).items] == [
+            archived.id
+        ]
+        assert [
+            (i.resource_type, i.count) for i in (await service.summary(tenant.owner)).items
+        ] == [("agent", 1)]
+        assert await _open(db, tenant.org) == {
+            ("agent", archived.id, "archived_long"),
+            ("agent", draft.id, "no_history"),
+        }
+
     async def test_filters_and_pages_apply_after_visibility(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

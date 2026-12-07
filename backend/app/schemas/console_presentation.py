@@ -71,12 +71,7 @@ class StoredConsolePreferences(ConsoleNotices):
 
 
 class MemberConsolePreferences(ConsolePreferences):
-    """What one member sets for themself, beyond what a deployment may also cap."""
-
-    housekeeping_hint_seen: StrictBool | None = Field(
-        default=None,
-        description="The one-time housekeeping hint was dismissed; null shows it again.",
-    )
+    housekeeping_hint_seen: StrictBool | None = None
 
 
 class StoredMemberConsolePreferences(StoredConsolePreferences):

@@ -74,11 +74,10 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
   const summary = useHousekeepingSummary();
   const suggestions = useHousekeepingFindings(TYPES);
   const [archiving, setArchiving] = useState<HousekeepingFinding | null>(null);
-  const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
 
   const items = summary.data?.items ?? [];
   const count = items.reduce((total, item) => total + item.count, 0);
-  const empty = summary.isLoading || (summary.data !== undefined && count === 0);
+  const empty = summary.isLoading || (!summary.error && summary.data !== undefined && count === 0);
   const amounts = items.flatMap((item) =>
     item.estimated_monthly_usd === null ? [] : [Number(item.estimated_monthly_usd)],
   );
@@ -86,10 +85,7 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
     summary.data?.money_visible && amounts.length > 0
       ? money.format(String(amounts.reduce((total, value) => total + value, 0)), locale)
       : null;
-  const top = topFindings(
-    suggestions.findings.filter((finding) => !handled.has(finding.resource_id)),
-    SHOWN,
-  );
+  const top = topFindings(suggestions.findings, SHOWN);
 
   const actionsFor = (finding: HousekeepingFinding) =>
     finding.resource_type === "agent" && finding.reason_key !== "archived_long"
@@ -165,7 +161,6 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
         <ArchiveAgentDialog
           agent={{ id: archiving.resource_id, name: archiving.resource_name }}
           onClose={() => setArchiving(null)}
-          onArchived={() => setHandled((held) => new Set(held).add(archiving.resource_id))}
         />
       )}
     </div>

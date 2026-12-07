@@ -42,27 +42,10 @@ vi.mock("@/hooks/use-console-experience", () => ({
   }),
 }));
 vi.mock("@/components/agents/archive-agent-dialog", () => ({
-  ArchiveAgentDialog: ({
-    agent,
-    onClose,
-    onArchived,
-  }: {
-    agent: { name: string };
-    onClose: () => void;
-    onArchived: () => void;
-  }) => (
+  ArchiveAgentDialog: ({ agent, onClose }: { agent: { name: string }; onClose: () => void }) => (
     <div role="dialog" aria-label={`archive ${agent.name}`}>
-      <button
-        type="button"
-        onClick={() => {
-          onArchived();
-          onClose();
-        }}
-      >
-        confirm
-      </button>
       <button type="button" onClick={onClose}>
-        cancel
+        close
       </button>
     </div>
   ),
@@ -150,6 +133,19 @@ describe("the housekeeping card", () => {
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /retry/i }));
     expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a failed refetch visible after a read that found nothing", () => {
+    state.summary = {
+      data: { items: [], as_of: "2026-12-01T00:00:00Z", money_visible: true },
+      isLoading: false,
+      error: new Error("502"),
+      refetch: vi.fn(),
+    };
+    const { container } = show();
+
+    expect(container.querySelector("[data-widget-empty]")).toBeNull();
+    expect(screen.getByRole("button", { name: /retry/i })).toBeVisible();
   });
 
   it("counts what waits, what it saves and each type, linking the types that have a tab", () => {
@@ -264,7 +260,7 @@ describe("the housekeeping card", () => {
     expect(screen.getByRole("link", { name: "Unnamed routine" })).toBeVisible();
   });
 
-  it("archives an unused agent through its confirmation and drops the row once done", async () => {
+  it("archives an unused agent through the shared confirmation", async () => {
     summarize([item({ resource_type: "agent", count: 1 })]);
     state.findings = [
       finding({
@@ -280,15 +276,11 @@ describe("the housekeeping card", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
     await userEvent.click(
       within(screen.getByRole("dialog", { name: "archive Helpdesk" })).getByRole("button", {
-        name: "cancel",
+        name: "close",
       }),
     );
-    expect(screen.getByRole("link", { name: "Helpdesk" })).toBeVisible();
 
-    await userEvent.click(screen.getByRole("button", { name: "Review" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
-    await userEvent.click(screen.getByRole("button", { name: "confirm" }));
-    expect(screen.queryByRole("link", { name: "Helpdesk" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("says when the suggestions could not be read, and retries them", async () => {

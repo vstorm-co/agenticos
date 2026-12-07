@@ -293,6 +293,7 @@ export function useAgents({
         qk.evalSuites.all(),
         qk.exposures.all(),
         qk.embeds.all(),
+        qk.housekeeping.everywhere(),
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
 

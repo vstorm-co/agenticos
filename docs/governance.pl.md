@@ -1,5 +1,5 @@
 ---
-source_sha: "0b621cdbc6f8"
+source_sha: "c10d891370a0"
 ---
 
 # Governance { #governance }
@@ -2624,7 +2624,9 @@ nic nie zostaje zarchiwizowane ani usunięte, dopóki nie zrobi tego człowiek.
 Przebieg rusza po zatwierdzeniu dziennej kopii ostatniego użycia każdego zasobu
 i liczy na danych, które ta kopia obejmuje, więc każda podpowiedź jest aktualna
 na podaną datę. Podpowiedź, która przestała mieć zastosowanie, zamyka się przy
-następnym przebiegu.
+następnym przebiegu. Do tego czasu podpowiedź o zasobie, który ktoś w międzyczasie
+zarchiwizował, nie jest już pokazywana, chyba że proponuje usunięcie
+zarchiwizowanego zasobu.
 
 ### Progi { #housekeeping-thresholds }
 

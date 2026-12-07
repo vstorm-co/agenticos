@@ -2493,7 +2493,9 @@ suggests: nothing is archived or deleted until a person does it.
 
 The pass runs after the daily copy of each resource's last use has committed,
 over the usage that copy covers, so every suggestion is as of a stated date. A
-suggestion that no longer applies closes on the next pass.
+suggestion that no longer applies closes on the next pass. Until then, a
+suggestion about a resource somebody has archived since is no longer listed,
+unless it suggests deleting the archived resource.
 
 ### Thresholds { #housekeeping-thresholds }
 

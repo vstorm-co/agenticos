@@ -188,6 +188,8 @@ export const qk = {
     directoryMappings: (orgId: string) => ["organizations", orgId, "directory-mappings"] as const,
   },
   housekeeping: {
+    /** Every organization's housekeeping reads, for a change made where the tenant is not to hand. */
+    everywhere: () => ["housekeeping"] as const,
     all: (orgId: string | null) => ["housekeeping", orgId] as const,
     findings: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "findings", resourceType] as const,

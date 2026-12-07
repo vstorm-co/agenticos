@@ -1,5 +1,5 @@
 ---
-source_sha: "0b621cdbc6f8"
+source_sha: "c10d891370a0"
 ---
 
 # Governance { #governance }
@@ -2644,7 +2644,8 @@ ni se borra hasta que lo hace una persona.
 La pasada se ejecuta después de que se confirme la copia diaria del último uso
 de cada recurso, sobre el uso que esa copia cubre, así que cada sugerencia vale
 a una fecha indicada. Una sugerencia que ya no aplica se cierra en la siguiente
-pasada.
+pasada. Hasta entonces, una sugerencia sobre un recurso que alguien ha archivado
+entretanto deja de mostrarse, salvo que proponga borrar el recurso archivado.
 
 ### Umbrales { #housekeeping-thresholds }
 

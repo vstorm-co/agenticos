@@ -26,15 +26,11 @@ beforeEach(() => {
   archive.mutate.mockReset();
 });
 
-function open(onArchived?: () => void) {
+function open() {
   const onClose = vi.fn();
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <ArchiveAgentDialog
-        agent={{ id: "a-1", name: "Helpdesk" }}
-        onClose={onClose}
-        onArchived={onArchived}
-      />
+      <ArchiveAgentDialog agent={{ id: "a-1", name: "Helpdesk" }} onClose={onClose} />
     </NextIntlClientProvider>,
   );
   return onClose;
@@ -48,34 +44,21 @@ it("names the agent and what its archive stops, without reading the agent list",
   expect(agentsArgs.value).toEqual({ enabled: false });
 });
 
-it("archives, tells the caller, then closes", async () => {
-  archive.mutate.mockImplementation((_id, settled) => settled.onSuccess());
-  const onArchived = vi.fn();
-  const onClose = open(onArchived);
-
-  await userEvent.click(screen.getByRole("button", { name: "Archive" }));
-
-  await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(archive.mutate).toHaveBeenCalledWith("a-1", expect.anything());
-  expect(onArchived).toHaveBeenCalledOnce();
-});
-
-it("closes after archiving for a caller with nothing to be told", async () => {
+it("archives, then closes", async () => {
   archive.mutate.mockImplementation((_id, settled) => settled.onSuccess());
   const onClose = open();
 
   await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
   await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(archive.mutate).toHaveBeenCalledWith("a-1", expect.anything());
 });
 
 it("stays open when the archive is refused", async () => {
-  const onArchived = vi.fn();
-  const onClose = open(onArchived);
+  const onClose = open();
 
   await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
   await waitFor(() => expect(archive.mutate).toHaveBeenCalled());
-  expect(onArchived).not.toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
 });
