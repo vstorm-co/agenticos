@@ -49,6 +49,7 @@ def _row(
     trigger: tuple[UUID, str] | None = None,
     parent_agent: UUID | None = None,
     age: timedelta = timedelta(minutes=2),
+    project: tuple[UUID, str] | None = None,
 ) -> PresenceRunRow:
     run = AgentRun(
         id=uuid4(),
@@ -69,6 +70,8 @@ def _row(
         conversation_title=title,
         trigger_name=trigger[1] if trigger else None,
         parent_agent_id=parent_agent,
+        project_id=project[0] if project else None,
+        project_name=project[1] if project else None,
     )
 
 
@@ -300,6 +303,20 @@ async def test_the_place_names_where_the_work_happens(repos: SimpleNamespace) ->
     places = {(run.place, run.place_label) for run in by_name["AgenticOS"].runs}
     assert places == {("routine", "Morning briefing"), ("channel", "#support"), ("api", None)}
     assert all(run.for_agent_id is None for run in by_name["AgenticOS"].runs)
+
+
+async def test_a_run_in_a_project_names_its_project(repos: SimpleNamespace) -> None:
+    agent = _agent("Analyst")
+    _known(repos, agent)
+    launch = (uuid4(), "Q1 launch")
+    repos.rows = [_row(agent, RunStatus.RUNNING, project=launch), _row(agent, RunStatus.RUNNING)]
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    assert {(run.project_id, run.project_name) for run in result.items[0].runs} == {
+        launch,
+        (None, None),
+    }
 
 
 async def test_the_most_demanding_agent_comes_first_then_pinned_then_recent(

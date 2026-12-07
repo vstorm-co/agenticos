@@ -15,6 +15,7 @@ from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.conversation import Conversation, Message
+from app.db.models.project import Project
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,8 @@ class PresenceRunRow:
     conversation_title: str | None
     trigger_name: str | None
     parent_agent_id: UUID | None
+    project_id: UUID | None = None
+    project_name: str | None = None
 
 
 async def pinned_agent_ids(db: AsyncSession, *, user_id: UUID) -> list[UUID]:
@@ -86,8 +89,16 @@ async def presence_runs(
     """
     parent = aliased(AgentRun)
     result = await db.execute(
-        select(AgentRun, Conversation.title, AgentTrigger.name, parent.agent_id)
+        select(
+            AgentRun,
+            Conversation.title,
+            AgentTrigger.name,
+            parent.agent_id,
+            Project.id,
+            Project.name,
+        )
         .outerjoin(Conversation, Conversation.id == AgentRun.conversation_id)
+        .outerjoin(Project, Project.id == Conversation.project_id)
         .outerjoin(AgentTrigger, AgentTrigger.id == AgentRun.trigger_id)
         .outerjoin(parent, parent.id == AgentRun.parent_run_id)
         .where(
@@ -105,8 +116,15 @@ async def presence_runs(
         .limit(limit)
     )
     return [
-        PresenceRunRow(run=run, conversation_title=title, trigger_name=name, parent_agent_id=pid)
-        for run, title, name, pid in result.all()
+        PresenceRunRow(
+            run=run,
+            conversation_title=title,
+            trigger_name=name,
+            parent_agent_id=pid,
+            project_id=project_id,
+            project_name=project_name,
+        )
+        for run, title, name, pid, project_id, project_name in result.all()
     ]
 
 

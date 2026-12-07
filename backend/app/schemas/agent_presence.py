@@ -52,6 +52,10 @@ class PresenceRun(BaseSchema):
         default=None, description="The conversation's title, or the routine's name."
     )
     conversation_id: UUID | None = None
+    project_id: UUID | None = Field(
+        default=None, description="The project its conversation belongs to, if one does."
+    )
+    project_name: str | None = None
     trigger_id: UUID | None = None
     for_agent_id: UUID | None = Field(
         default=None, description="The agent that delegated this work, for a `delegation`."

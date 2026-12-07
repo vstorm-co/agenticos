@@ -18,6 +18,7 @@ from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.conversation import Conversation, Message
 from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.project import Project
 from app.db.models.user import User
 from app.repositories import agent_presence_repo, agent_run_repo
 
@@ -156,6 +157,33 @@ async def test_only_the_persons_own_runs_worth_showing_come_back(db: AsyncSessio
     titled = next(row for row in rows if row.run.id == running.id)
     assert titled.conversation_title == "Weekly report"
     assert titled.trigger_name is None
+    assert (titled.project_id, titled.project_name) == (None, None)
+
+
+async def test_a_run_in_a_project_chat_names_the_project(db: AsyncSession) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    agent = await _agent(db, org)
+    project = Project(organization_id=org.id, owner_user_id=person.id, name="Launch")
+    db.add(project)
+    await db.flush()
+    chat = await _chat(db, org, person)
+    chat.project_id = project.id
+    await db.flush()
+    running = await _run(db, org, agent, person, status=RunStatus.RUNNING, chat=chat)
+
+    (row,) = await agent_presence_repo.presence_runs(
+        db,
+        organization_id=org.id,
+        user_id=person.id,
+        active=ACTIVE,
+        ended=ENDED,
+        ended_since=datetime.now(UTC) - timedelta(days=7),
+        limit=50,
+    )
+
+    assert row.run.id == running.id
+    assert (row.project_id, row.project_name) == (project.id, "Launch")
 
 
 async def test_a_delegated_run_names_the_agent_that_delegated_it(db: AsyncSession) -> None:

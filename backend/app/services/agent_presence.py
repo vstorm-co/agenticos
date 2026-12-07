@@ -136,6 +136,8 @@ def _presence_run(row: PresenceRunRow) -> PresenceRun:
         place=_place(row),
         place_label=row.trigger_name or row.conversation_title,
         conversation_id=run.conversation_id,
+        project_id=row.project_id,
+        project_name=row.project_name,
         trigger_id=run.trigger_id,
         for_agent_id=row.parent_agent_id if run.parent_run_id is not None else None,
     )
