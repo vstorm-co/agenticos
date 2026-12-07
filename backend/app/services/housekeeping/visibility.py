@@ -14,10 +14,12 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.skill import Skill
+from app.db.models.skill_version import SkillFork
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo
-from app.services.access import AGENT, WORKFLOW, accessible_ids
+from app.services.access import AGENT, SKILL, WORKFLOW, accessible_ids
 from app.services.collection_access import writable_kb
 
 
@@ -46,12 +48,35 @@ async def actionable_ids(
         if not _decides_for_their_watches(ctx):
             return set()
         return {row.id for row in rows if isinstance(row, Watch) and row.user_id == ctx.user_id}
+    if resource_type == "skill":
+        skills = [row for row in rows if isinstance(row, Skill)]
+        return await accessible_ids(db, ctx, skills, Perm.SKILLS_EDIT, resource_type=SKILL)
+    if resource_type == "skill_fork":
+        return await _editable_forks(db, ctx, [row for row in rows if isinstance(row, SkillFork)])
     return await _manageable_routines(db, ctx, [r for r in rows if isinstance(r, AgentTrigger)])
 
 
 def _decides_for_their_watches(ctx: AuthContext) -> bool:
     """The watch pages' own rule: a key issued for `agents:run`, and the person in person."""
     return ctx.key_allows(Perm.AGENTS_RUN) and ctx.acts_in_person and current_impersonator() is None
+
+
+async def _editable_forks(db: AsyncSession, ctx: AuthContext, forks: list[SkillFork]) -> set[UUID]:
+    """The forks whose skill the caller may edit, which is what archiving a fork needs."""
+    skills = await housekeeping_repo.resources(
+        db,
+        organization_id=ctx.organization_id,
+        resource_type="skill",
+        ids=list({fork.skill_id for fork in forks}),
+    )
+    editable = await accessible_ids(
+        db,
+        ctx,
+        [skill for skill in skills if isinstance(skill, Skill)],
+        Perm.SKILLS_EDIT,
+        resource_type=SKILL,
+    )
+    return {fork.id for fork in forks if fork.skill_id in editable}
 
 
 async def _manageable_routines(

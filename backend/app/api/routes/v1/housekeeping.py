@@ -24,6 +24,7 @@ from app.schemas.housekeeping import (
     HousekeepingSnoozeRead,
     HousekeepingSummary,
     ResourceUsageRead,
+    UsageResourceType,
 )
 
 router = APIRouter()
@@ -108,7 +109,7 @@ async def unsnooze_housekeeping_finding(
 
 @router.get("/resources/{resource_type}/{resource_id}/usage", response_model=ResourceUsageRead)
 async def get_resource_usage(
-    resource_type: HousekeepingResourceType,
+    resource_type: UsageResourceType,
     resource_id: UUID,
     service: HousekeepingSvc,
     ctx: Auth,
