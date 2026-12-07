@@ -748,13 +748,14 @@ class TestFollowingFromAnotherSocket:
             (RunStatus.COMPLETED, False),
             (RunStatus.AWAITING_ANSWER, False),
             (None, False),
+            ("unavailable", False),
         ],
     )
     async def test_reloaded_owner_stops_the_original_socket_turn(
         self,
         store: _Store,
         monkeypatch: pytest.MonkeyPatch,
-        status: RunStatus | None,
+        status: RunStatus | str | None,
         lost_redis_reply: bool,
     ) -> None:
         original = _session()
@@ -791,13 +792,15 @@ class TestFollowingFromAnotherSocket:
 
         store.on_listen = follow_live
         async with asyncio.timeout(3):
-            saved = MagicMock(status=status) if status is not None else None
+            saved = AsyncMock(
+                return_value=MagicMock(status=status) if status is not None else None,
+                side_effect=RuntimeError("database unavailable")
+                if status == "unavailable"
+                else None,
+            )
             with (
                 _chat(AsyncMock(side_effect=slow_model)),
-                patch(
-                    "app.services.agent_session.agent_run_repo.get_run",
-                    AsyncMock(return_value=saved),
-                ),
+                patch("app.services.agent_session.agent_run_repo.get_run", saved),
             ):
                 await original.handle_frame(_message())
                 await running.wait()
