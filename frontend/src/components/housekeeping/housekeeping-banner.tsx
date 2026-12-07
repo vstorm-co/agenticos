@@ -53,7 +53,7 @@ function useStored(key: string): string | null {
 
 interface HousekeepingBannerProps {
   /** Which list this banner sits on: its dismissal is kept apart from other lists'. */
-  list: "routines" | "knowledge";
+  list: "routines" | "knowledge" | "agents";
   resourceTypes: readonly HousekeepingResourceType[];
   onReview: () => void;
 }
