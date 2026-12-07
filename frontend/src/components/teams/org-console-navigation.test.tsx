@@ -23,6 +23,8 @@ vi.mock("@/hooks/use-permissions", () => ({
       ? undefined
       : {
           roles: [
+            { name: "owner", permissions: [] },
+            { name: "admin", permissions: [] },
             { name: "member", permissions: [{ permission: "agents:view", scope: "shared" }] },
             {
               name: "builder",
@@ -33,6 +35,8 @@ vi.mock("@/hooks/use-permissions", () => ({
                 { permission: "skills:edit", scope: "shared" },
               ],
             },
+            { name: "operator", permissions: [] },
+            { name: "viewer", permissions: [] },
           ],
         },
     isLoading: env.loading,
@@ -64,7 +68,7 @@ it("previews presentation through the selected role, without impersonating anyon
   expect(within(preview).queryByText("Activity")).toBeNull();
   expect(within(preview).getByText("Agents")).toBeVisible();
   await userEvent.click(screen.getByRole("radio", { name: "Simple" }));
-  await waitFor(() => expect(screen.getByRole("combobox", { name: "Role" })).toBeDisabled());
+  await waitFor(() => expect(screen.getByRole("radio", { name: "Builder" })).toBeDisabled());
   expect(within(preview).queryByText("Agents")).toBeNull();
   expect(save).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -75,8 +79,17 @@ it("previews presentation through the selected role, without impersonating anyon
 it("changes the preview role while preserving the current user's permission ceiling", async () => {
   const props = { defaults: {}, presentation, disabled: false, onSave: vi.fn() };
   const view = render(<OrganizationConsoleNavigation {...props} />);
-  await userEvent.click(screen.getByRole("combobox", { name: "Role" }));
-  await userEvent.click(screen.getByRole("option", { name: "Builder" }));
+  const roles = within(screen.getByRole("group", { name: "Role" }));
+  for (const name of ["Owner", "Admin", "Builder", "Operator", "Member", "Viewer"]) {
+    expect(roles.getByRole("radio", { name })).toBeInTheDocument();
+  }
+  const member = roles.getByRole("radio", { name: "Member" });
+  expect(member).toBeChecked();
+  member.focus();
+  await userEvent.keyboard("{ArrowDown}");
+  const builder = roles.getByRole("radio", { name: "Builder" });
+  expect(builder).toBeChecked();
+  expect(builder).toHaveFocus();
   expect(within(screen.getByRole("complementary")).getByText("Activity")).toBeVisible();
   env.can = false;
   view.rerender(<OrganizationConsoleNavigation {...props} />);
