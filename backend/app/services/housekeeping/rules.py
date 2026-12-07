@@ -66,7 +66,7 @@ async def agents_run_since(
     }
 
 
-def _age(now: datetime, since: datetime) -> dict[str, JsonValue]:
+def age_params(now: datetime, since: datetime) -> dict[str, JsonValue]:
     return {"since": since.isoformat(), "days": (now - since).days}
 
 
@@ -124,7 +124,7 @@ class ArchivedLong:
                     reason_key="deactivated_long"
                     if resource_type == "channel_bot"
                     else "archived_long",
-                    params=_age(rule_input.now, archived_at),
+                    params=age_params(rule_input.now, archived_at),
                     owner_user_id=owner,
                 )
                 for resource_id, archived_at, owner in rows
@@ -165,7 +165,7 @@ class UnpublishedAgentDraft:
                 resource_type="agent",
                 resource_id=agent_id,
                 reason_key="never_published",
-                params=_age(rule_input.now, created_at),
+                params=age_params(rule_input.now, created_at),
             )
             for agent_id, created_at in rows
         ]

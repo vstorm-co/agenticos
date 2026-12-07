@@ -52,6 +52,10 @@ class ApiKey(Base, TimestampMixin):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    auto_revoke_warned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    """When its owner was warned that the unused-key policy will revoke it; cleared by a use."""
     # A credential the platform minted for its own use - the in-app assistant's,
     # for the person a run acts for (#1798). Never listed, and short-lived.
     internal: Mapped[bool] = mapped_column(

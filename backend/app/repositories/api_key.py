@@ -91,6 +91,31 @@ async def list_for_organization(
     return [(key, email) for key, email in result.all()]
 
 
+async def live_issued(db: AsyncSession, *, organization_id: UUID, now: datetime) -> list[ApiKey]:
+    """Keys people issued that still work: not revoked, not expired, not the platform's own
+    and not an OAuth client's access token."""
+    result = await db.execute(
+        select(ApiKey).where(
+            ApiKey.organization_id == organization_id,
+            ApiKey.oauth_grant_id.is_(None),
+            ApiKey.internal.is_(False),
+            ApiKey.revoked_at.is_(None),
+            (ApiKey.expires_at.is_(None)) | (ApiKey.expires_at > now),
+        )
+    )
+    return list(result.scalars().all())
+
+
+async def get_unrevoked_for_update(db: AsyncSession, key_id: UUID) -> ApiKey | None:
+    result = await db.execute(
+        select(ApiKey)
+        .where(ApiKey.id == key_id, ApiKey.revoked_at.is_(None))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def update(db: AsyncSession, *, key: ApiKey, update_data: dict[str, Any]) -> ApiKey:
     for field, value in update_data.items():
         setattr(key, field, value)

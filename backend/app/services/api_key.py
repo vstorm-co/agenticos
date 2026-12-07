@@ -361,20 +361,38 @@ class ApiKeyService:
         key = await api_key_repo.get(self.db, key_id, organization_id=ctx.organization_id)
         if key is None or (key.user_id != ctx.subject_id and not ctx.has(Perm.API_KEYS_MANAGE)):
             raise NotFoundError(message="API key not found", details={"api_key_id": key_id})
-        now = datetime.now(UTC)
         if key.revoked_at is None:
-            key = await api_key_repo.update(self.db, key=key, update_data={"revoked_at": now})
-            await record_audit(
-                self.db,
-                actor_user_id=ctx.subject_id,
-                organization_id=ctx.organization_id,
-                action="api_key.revoked",
-                target_type="api_key",
-                target_id=str(key.id),
-                details={"name": key.name, "prefix": key.prefix},
-            )
+            key = await self._revoke(key, actor_user_id=ctx.subject_id)
         issuer = await user_repo.get_by_id(self.db, key.user_id)
-        return _read(key, issuer.email if issuer is not None else "", now)
+        return _read(key, issuer.email if issuer is not None else "", datetime.now(UTC))
+
+    async def revoke_unused(self, key: ApiKey, *, days: int) -> ApiKey:
+        """Revoke a key for its organization's unused-key policy.
+
+        The audit entry names the policy and no person: nobody asked for this one.
+        """
+        return await self._revoke(
+            key,
+            actor_user_id=None,
+            policy={"policy": "housekeeping.api_key_auto_revoke", "unused_days": days},
+        )
+
+    async def _revoke(
+        self, key: ApiKey, *, actor_user_id: UUID | None, policy: dict[str, str | int] | None = None
+    ) -> ApiKey:
+        key = await api_key_repo.update(
+            self.db, key=key, update_data={"revoked_at": datetime.now(UTC)}
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=actor_user_id,
+            organization_id=key.organization_id,
+            action="api_key.revoked",
+            target_type="api_key",
+            target_id=str(key.id),
+            details={"name": key.name, "prefix": key.prefix, **(policy or {})},
+        )
+        return key
 
     async def run_agent_id(self, ctx: AuthContext) -> UUID | None:
         """The agent a platform-minted run credential was issued for, if it is in the organization.

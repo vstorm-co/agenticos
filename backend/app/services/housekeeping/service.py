@@ -27,6 +27,7 @@ from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.housekeeping import McpHolders
 from app.schemas.housekeeping import (
+    AUTO_REVOKE_KEY,
     HousekeepingDependant,
     HousekeepingFindingList,
     HousekeepingFindingRead,
@@ -135,10 +136,14 @@ class HousekeepingService:
             entry.update(values)
             stored[key] = entry
             changed.append(key)
+        resolved = resolve_settings(stored)
         if changed:
             await organization_repo.set_housekeeping_settings(
                 self.db, organization, settings=stored
             )
+            details: dict[str, JsonValue] = {"fields": list(changed)}
+            if AUTO_REVOKE_KEY in changed:
+                details[AUTO_REVOKE_KEY] = resolved.api_key_auto_revoke.model_dump()
             await record_audit(
                 self.db,
                 actor_user_id=ctx.subject_id,
@@ -146,9 +151,9 @@ class HousekeepingService:
                 action="housekeeping.settings_updated",
                 target_type="organization",
                 target_id=str(ctx.organization_id),
-                details={"fields": changed},
+                details=details,
             )
-        return resolve_settings(stored)
+        return resolved
 
     async def compute(self, organization_id: UUID, *, now: datetime | None = None) -> ComputeResult:
         """Bring the organization's open findings in line with its rules, idempotently.
@@ -685,7 +690,8 @@ class HousekeepingService:
 
         Only the delete suggestion is about an archived resource, so it stops
         applying once the resource is restored; any other stops applying once its
-        resource is archived. The next pass closes both.
+        resource is archived, or for a key once it is revoked. The next pass
+        closes both.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:

@@ -18,6 +18,10 @@ THRESHOLD_DAYS_MIN = 7
 THRESHOLD_DAYS_MAX = 730
 DELETE_AFTER_DAYS_MIN = 90
 DELETE_AFTER_DAYS_MAX = 1095
+AUTO_REVOKE_DAYS_MIN = 30
+AUTO_REVOKE_DAYS_MAX = 365
+AUTO_REVOKE_KEY = "api_key_auto_revoke"
+AUTO_REVOKE_DEFAULT = 90
 
 HousekeepingResourceType = Literal[
     "agent",
@@ -29,6 +33,8 @@ HousekeepingResourceType = Literal[
     "skill_fork",
     "mcp_connection",
     "channel_bot",
+    "api_key",
+    "secret",
 ]
 """The resources the engine can show a finding about and record a Keep on."""
 
@@ -84,6 +90,8 @@ class HousekeepingSettingsRead(BaseModel):
     kb_sync_cadence: HousekeepingSwitch
     """A knowledge base synced on a schedule more often than it is searched."""
     kb_noop_sync: HousekeepingSwitch
+    api_key_auto_revoke: HousekeepingRule
+    """A security policy, off unless switched on: revoke keys unused this long, after a warning."""
     """A knowledge base whose scheduled syncs nearly all change nothing."""
 
 
@@ -115,6 +123,8 @@ def day_bounds(key: str) -> tuple[int, int]:
     """The smallest and largest threshold a type accepts."""
     if key == "delete_after_archived":
         return DELETE_AFTER_DAYS_MIN, DELETE_AFTER_DAYS_MAX
+    if key == AUTO_REVOKE_KEY:
+        return AUTO_REVOKE_DAYS_MIN, AUTO_REVOKE_DAYS_MAX
     return THRESHOLD_DAYS_MIN, THRESHOLD_DAYS_MAX
 
 
@@ -126,8 +136,10 @@ def resolve_settings(stored: Mapping[str, JsonValue] | None) -> HousekeepingSett
     """
     stored = stored or {}
     resolved: dict[str, HousekeepingRule] = {}
-    for key, default_days in DEFAULT_DAYS.items():
-        rule = HousekeepingRule(enabled=True, days=default_days)
+    defaults = {key: (True, days) for key, days in DEFAULT_DAYS.items()}
+    defaults[AUTO_REVOKE_KEY] = (False, AUTO_REVOKE_DEFAULT)
+    for key, (default_enabled, default_days) in defaults.items():
+        rule = HousekeepingRule(enabled=default_enabled, days=default_days)
         override = stored.get(key)
         if isinstance(override, dict):
             enabled = override.get("enabled")
@@ -160,6 +172,13 @@ class _DeleteAfterUpdate(BaseModel):
     days: int | None = Field(default=None, ge=DELETE_AFTER_DAYS_MIN, le=DELETE_AFTER_DAYS_MAX)
 
 
+class _AutoRevokeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool | None = None
+    days: int | None = Field(default=None, ge=AUTO_REVOKE_DAYS_MIN, le=AUTO_REVOKE_DAYS_MAX)
+
+
 class _SwitchUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -186,6 +205,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     routine_unchanged: _SwitchUpdate | None = None
     kb_sync_cadence: _SwitchUpdate | None = None
     kb_noop_sync: _SwitchUpdate | None = None
+    api_key_auto_revoke: _AutoRevokeUpdate | None = None
 
 
 class HousekeepingFindingRead(BaseModel):

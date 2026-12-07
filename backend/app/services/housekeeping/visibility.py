@@ -13,15 +13,17 @@ from app.core.audit import current_impersonator
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.api_key import ApiKey
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillFork
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo
-from app.services.access import AGENT, MCP_CONNECTION, SKILL, WORKFLOW, accessible_ids
+from app.services.access import AGENT, MCP_CONNECTION, SECRET, SKILL, WORKFLOW, accessible_ids
 from app.services.collection_access import writable_kb
 
 
@@ -46,6 +48,11 @@ async def actionable_ids(
             for row in rows
             if isinstance(row, KnowledgeBase) and await writable_kb(db, ctx, row)
         }
+    if resource_type == "api_key":
+        return {row.id for row in rows if isinstance(row, ApiKey) and row.user_id == ctx.user_id}
+    if resource_type == "secret":
+        secrets = [row for row in rows if isinstance(row, OrganizationSecret)]
+        return await accessible_ids(db, ctx, secrets, Perm.SECRETS_EDIT, resource_type=SECRET)
     if resource_type == "watch":
         if not _decides_for_their_watches(ctx):
             return set()
