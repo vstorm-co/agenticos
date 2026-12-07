@@ -23,6 +23,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 - **Publishing a delegate can move the agents that pin it.** Before, a lead agent stayed on the delegate version it pinned until somebody republished the lead. Now the publish dialog lists the agents that delegate to this one, and republishes the ones you select in the same transaction with the pin moved to the new version. Their drafts take the same change. If one of them cannot be republished, nothing is published. Through the API, `GET /api/v1/agents/{agent_id}/callers` lists the callers, and `update_callers` on `POST /api/v1/agents/{agent_id}/publish` names the ones to move. The publish response adds `callers_updated`. See [Delegate vs inline specialist](docs/concepts.md#delegate-vs-inline-specialist).
 
+### Changed
+
+- Otari models now run on Pydantic AI's built-in Otari provider. Saved vault credentials, endpoints, model identifiers and pricing are carried over.
+
+### Upgrading
+
+- Otari routing aliases and selectors that only identify a multi-vendor host use Chat Completions defaults. If a saved profile relies on native JSON schema output or reasoning support, check the selection and use an explicit model-family selector supported by the gateway when needed.
+
 ## [1.111.0] - 2026-12-06
 
 ### Added
