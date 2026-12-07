@@ -41,6 +41,7 @@ import { SidebarSearch } from "@/components/layout/sidebar-search";
 import { SidebarShell } from "@/components/layout/sidebar-shell";
 import { useResponsiveChatShell } from "./responsive-chat-shell";
 import { useMounted } from "@/hooks/use-mounted";
+import { useMotionReady } from "@/hooks/use-motion-ready";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
@@ -328,9 +329,12 @@ export function AppSidebar() {
   // collapsed while the server rendered it expanded - two different trees,
   // which React reports as a hydration mismatch and repairs by rebuilding.
   // Both first renders agree on "expanded" now, and the rail arrives one
-  // render later. The width transition is held back with it, so that arrival
-  // is a jump rather than an animation somebody watches on every reload.
+  // render later. The width transition waits for the first painted frame, so
+  // that arrival is a jump rather than an animation somebody watches on every
+  // reload, while a collapse somebody makes - or the chat's own, on arriving
+  // there - slides.
   const mounted = useMounted();
+  const motionReady = useMotionReady();
   const stored = useSidebarStore((state) => state.isCollapsed);
   const chatExpanded = useSidebarStore((state) => state.chatNavigationExpanded);
   const automatic = responsive?.collapseNavigation ?? false;
@@ -375,7 +379,7 @@ export function AppSidebar() {
       data-collapsed={collapsed ? "" : undefined}
       className={cn(
         "bg-sidebar hidden shrink-0 md:flex md:flex-col",
-        mounted && !automatic && "sidebar-width-motion",
+        motionReady && !automatic && "sidebar-width-motion",
         collapsed ? "w-14" : "w-[240px]",
       )}
     >

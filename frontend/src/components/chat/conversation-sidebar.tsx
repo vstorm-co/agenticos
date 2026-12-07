@@ -1091,27 +1091,38 @@ function ConversationList({
                     />
                   </button>
                 )}
-                {!(heading !== null && isFolded(key)) &&
-                  rows.map((conversation) => (
-                    <ConversationItem
-                      layout={layout}
-                      key={conversation.id}
-                      conversation={conversation}
-                      isActive={conversation.id === currentConversationId}
-                      onSelect={() => handleSelect(conversation.id)}
-                      onDelete={() => onDelete(conversation.id)}
-                      onArchive={() => onArchive(conversation.id)}
-                      onUnarchive={() => onUnarchive(conversation.id)}
-                      onFavourite={(favourite) => onFavourite(conversation.id, favourite)}
-                      onRename={(title) => onRename(conversation.id, title)}
-                      onShare={() => {
-                        sharedFrom.current = conversation.id;
-                        setShareConversationId(conversation.id);
-                      }}
-                      shared={shared?.some((entry) => entry.id === conversation.id) === true}
-                      onLeave={() => onLeaveShared?.(conversation.id)}
-                    />
-                  ))}
+                {/* Kept in the page while folded, as the navigation's groups are,
+                    so folding and opening slide rather than jump; inert and
+                    hidden from assistive technology the moment it folds. */}
+                <div
+                  className="sidebar-group-content"
+                  data-open={!(heading !== null && isFolded(key)) || undefined}
+                  inert={heading !== null && isFolded(key)}
+                  aria-hidden={(heading !== null && isFolded(key)) || undefined}
+                >
+                  <div className="sidebar-group-links min-h-0 space-y-0.5">
+                    {rows.map((conversation) => (
+                      <ConversationItem
+                        layout={layout}
+                        key={conversation.id}
+                        conversation={conversation}
+                        isActive={conversation.id === currentConversationId}
+                        onSelect={() => handleSelect(conversation.id)}
+                        onDelete={() => onDelete(conversation.id)}
+                        onArchive={() => onArchive(conversation.id)}
+                        onUnarchive={() => onUnarchive(conversation.id)}
+                        onFavourite={(favourite) => onFavourite(conversation.id, favourite)}
+                        onRename={(title) => onRename(conversation.id, title)}
+                        onShare={() => {
+                          sharedFrom.current = conversation.id;
+                          setShareConversationId(conversation.id);
+                        }}
+                        shared={shared?.some((entry) => entry.id === conversation.id) === true}
+                        onLeave={() => onLeaveShared?.(conversation.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
@@ -1151,8 +1162,17 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const setExpanded = useChatListPreferencesStore((state) => state.setExpanded);
   const [searchOpen, setSearchOpen] = useState(false);
   const mobileSearch = useRef<HTMLButtonElement>(null);
-  const collapse = () => setExpanded(reader, false);
-  const expand = () => setExpanded(reader, true);
+  // Which way the column last moved by somebody's hand. Only that animates: a
+  // list restored folded or open on load arrives as it was left.
+  const [moved, setMoved] = useState<"folded" | "opened" | null>(null);
+  const collapse = () => {
+    setMoved("folded");
+    setExpanded(reader, false);
+  };
+  const expand = () => {
+    setMoved("opened");
+    setExpanded(reader, true);
+  };
   const { isOpen, close } = useChatSidebarStore();
   const selectionApi = useAgentSelectionStore.useApi();
   // Seeded from the URL and written back to it, so a reload lands on the list
@@ -1426,7 +1446,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           {...listProps}
           toolbar={toolbar(true)}
           onExpand={() => (automatic ? useChatSidebarStore.getState().open() : expand())}
-          className={className}
+          className={cn(moved === "folded" && !automatic && "chat-list-fold", className)}
         />
       )}
       {!isCollapsed && (
@@ -1440,6 +1460,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
             layout === "compact" && "xl:w-64",
             layout === "comfortable" && "w-72 xl:w-80",
             layout === "workspace" && "w-72",
+            moved === "opened" && "chat-list-open",
             className,
           )}
         >

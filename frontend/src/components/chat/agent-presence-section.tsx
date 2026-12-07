@@ -262,30 +262,37 @@ export function AgentPresenceSection({
           />
         </button>
       </h3>
-      <ul className="space-y-0.5" hidden={folded}>
-        {(all ? items : shown).map((agent) => (
-          <AgentRow
-            key={agent.agent_id}
-            agent={agent}
-            now={now}
-            nameOf={nameOf}
-            onOpenConversation={onOpenConversation}
-            onStartWith={onStartWith}
-          />
-        ))}
-        {hidden > 0 && (
-          <li>
-            <button
-              type="button"
-              aria-expanded={all}
-              onClick={() => setAll(!all)}
-              className="text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center rounded-md px-2 py-1 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
-            >
-              {all ? t("showFewer") : t("showAll", { count: hidden })}
-            </button>
-          </li>
-        )}
-      </ul>
+      <div
+        className="sidebar-group-content"
+        data-open={!folded || undefined}
+        inert={folded}
+        aria-hidden={folded || undefined}
+      >
+        <ul className="sidebar-group-links min-h-0 space-y-0.5">
+          {(all ? items : shown).map((agent) => (
+            <AgentRow
+              key={agent.agent_id}
+              agent={agent}
+              now={now}
+              nameOf={nameOf}
+              onOpenConversation={onOpenConversation}
+              onStartWith={onStartWith}
+            />
+          ))}
+          {hidden > 0 && (
+            <li>
+              <button
+                type="button"
+                aria-expanded={all}
+                onClick={() => setAll(!all)}
+                className="text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center rounded-md px-2 py-1 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+              >
+                {all ? t("showFewer") : t("showAll", { count: hidden })}
+              </button>
+            </li>
+          )}
+        </ul>
+      </div>
     </section>
   );
 }

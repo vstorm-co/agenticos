@@ -298,7 +298,8 @@ describe("AgentPresenceSection", () => {
       "aria-expanded",
       "false",
     );
-    expect(screen.queryByText("Legal")).not.toBeVisible();
+    // Folded rows stay in the page to slide away, out of reach.
+    expect(screen.queryByRole("button", { name: /^Legal/ })).toBeNull();
     cleanup();
 
     renderSection();

@@ -828,6 +828,24 @@ describe("the collapsed rail", () => {
       .parentElement as HTMLElement;
   }
 
+  it("slides between the rail and the column only when somebody folds or opens it", async () => {
+    mount();
+    await screen.findAllByRole("button", { name: "Collapse conversations sidebar" });
+    expect(document.querySelector(".chat-list-open, .chat-list-fold")).toBeNull();
+
+    await userEvent.click(
+      within(list()).getByRole("button", { name: "Collapse conversations sidebar" }),
+    );
+    expect(document.querySelector('[data-conversation-sidebar="collapsed"]')).toHaveClass(
+      "chat-list-fold",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Expand conversations sidebar" }));
+    expect(document.querySelector('[data-conversation-sidebar="workspace"]')).toHaveClass(
+      "chat-list-open",
+    );
+  });
+
   it("keeps earlier chats visible and reserves status marks for chats that need them", async () => {
     serve([
       { ...conversation("c-1", "Refund policy"), unread: true } as never,
@@ -1054,7 +1072,7 @@ describe("the favourites band", () => {
     await within(list()).findByText("Rota cover");
 
     await userEvent.click(within(list()).getByRole("button", { name: /Favourites/ }));
-    expect(within(list()).queryByText("Rota cover")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "Rota cover" })).toBeNull();
     expect(within(list()).getByRole("button", { name: /Favourites/ })).toHaveTextContent("2");
 
     await userEvent.click(within(list()).getByRole("button", { name: /Favourites/ }));
@@ -1101,7 +1119,7 @@ describe("the favourites band", () => {
 
     // The newest band - Previous 30 days here - stays open; Older folds.
     expect(await within(list()).findByText("Thread m0")).toBeVisible();
-    expect(within(list()).queryByText("Thread m10")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "Thread m10" })).toBeNull();
     expect(within(list()).getByRole("button", { name: /Older/ })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -1118,7 +1136,7 @@ describe("the favourites band", () => {
     const today = await within(list()).findByRole("button", { name: /Today/ });
     expect(today).toHaveAttribute("aria-expanded", "false");
     expect(useChatBandsStore.getState().folded).toEqual(["today"]);
-    expect(within(list()).queryByText("Just started")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "Just started" })).toBeNull();
     await userEvent.click(today);
     expect(within(list()).getByText("Just started")).toBeVisible();
   });
@@ -1665,7 +1683,7 @@ describe("a chat's work status", () => {
     const band = within(list()).getByRole("button", { name: /Done/ });
     expect(band).toHaveAttribute("aria-expanded", "false");
     expect(band).toHaveTextContent("1");
-    expect(within(list()).queryByText("Old invoice")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "Old invoice" })).toBeNull();
 
     await userEvent.click(band);
     expect(within(list()).getByText("Old invoice")).toBeInTheDocument();
