@@ -2535,11 +2535,12 @@ These suggestions are raised today:
 - **Delete** an agent draft that was never published and never used, once it
   is older than the agent threshold. Only whoever created the draft is offered
   **Delete**; anybody else who may edit it is offered **Archive**.
-- **Archive** a published agent nobody has run for the agent threshold. Only a
-  real run counts: a test in the Builder, an eval, an Improve run, a follow-up
-  suggestion or a proactive check does not, while a delegated run and a
-  routine's or a watch's run do. System agents and the AI Architect are never
-  suggested. The amount is what evaluating the agent cost in the last 30 days,
+- **Archive** a published agent nobody has run for the agent threshold,
+  counted from its first publication at the earliest. Only a real run counts: a
+  test in the Builder, an eval, an Improve run, a follow-up suggestion or a
+  proactive check does not, while a delegated run and a routine's or a watch's
+  run do. System agents, the AI Architect and an agent that belongs to a
+  workflow step are never suggested. The amount is what evaluating the agent cost in the last 30 days,
   which its archive stops. The agent's routines are not suggested separately
   while it is, because archiving it archives them.
 - **Pause or archive** a running routine or watch whose results nobody has read

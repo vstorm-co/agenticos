@@ -76,6 +76,7 @@ class Tenant:
         archived_days: int | None = None,
         created_days: int = 0,
         published: bool = False,
+        published_days: int | None = None,
     ) -> Agent:
         person = owner or self.owner
         agent = Agent(
@@ -93,7 +94,11 @@ class Tenant:
         await self.db.flush()
         if published:
             version = AgentVersion(
-                agent_id=agent.id, organization_id=self.org.id, version=1, spec={}
+                agent_id=agent.id,
+                organization_id=self.org.id,
+                version=1,
+                spec={},
+                created_at=_days_ago(created_days if published_days is None else published_days),
             )
             self.db.add(version)
             await self.db.flush()

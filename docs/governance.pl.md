@@ -1,5 +1,5 @@
 ---
-source_sha: "9398844ed647"
+source_sha: "5ec604e663cc"
 ---
 
 # Governance { #governance }
@@ -2667,10 +2667,11 @@ Dziś pojawiają się te podpowiedzi:
   jest starszy niż próg dla agentów. **Usuń** dostaje tylko twórca szkicu;
   każdy inny, kto może go edytować, dostaje **Zarchiwizuj**.
 - **Zarchiwizuj** opublikowanego agenta, którego nikt nie uruchomił przez próg
-  dla agentów. Liczy się tylko prawdziwy run: test w Builderze, ewaluacja, run
-  Improve, sugestia kontynuacji ani proaktywne sprawdzenie się nie liczą, a run
-  delegowany oraz run rutyny czy obserwacji tak. Agenty systemowe i AI Architect
-  nigdy nie są proponowane. Kwota to koszt ewaluacji agenta w ostatnich 30
+  dla agentów, liczony najwcześniej od jego pierwszej publikacji. Liczy się
+  tylko prawdziwy run: test w Builderze, ewaluacja, run Improve, sugestia
+  kontynuacji ani proaktywne sprawdzenie się nie liczą, a run delegowany oraz
+  run rutyny czy obserwacji tak. Agenty systemowe, AI Architect i agent
+  należący do kroku workflow nigdy nie są proponowane. Kwota to koszt ewaluacji agenta w ostatnich 30
   dniach, który jego archiwizacja zatrzymuje. Rutyny takiego agenta nie są
   proponowane osobno, bo archiwizacja agenta archiwizuje je.
 - **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której

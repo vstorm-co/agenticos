@@ -1,5 +1,5 @@
 ---
-source_sha: "9398844ed647"
+source_sha: "5ec604e663cc"
 ---
 
 # Governance { #governance }
@@ -2836,11 +2836,12 @@ Heute entstehen diese Vorschläge:
   nur, wer den Entwurf angelegt hat; jeder andere, der ihn bearbeiten darf,
   bekommt **Archivieren**.
 - **Archivieren** eines veröffentlichten Agents, den niemand während der
-  Schwelle für Agents ausgeführt hat. Nur ein echter Run zählt: ein Test im
-  Builder, ein Eval, ein Improve-Run, ein Folgevorschlag oder eine proaktive
-  Prüfung nicht, ein delegierter Run und der Run einer Routine oder
-  Beobachtung schon. System-Agents und der AI Architect werden nie
-  vorgeschlagen. Der Betrag ist, was das Evaluieren des Agents in den letzten
+  Schwelle für Agents ausgeführt hat, frühestens ab seiner ersten
+  Veröffentlichung gezählt. Nur ein echter Run zählt: ein Test im Builder, ein
+  Eval, ein Improve-Run, ein Folgevorschlag oder eine proaktive Prüfung nicht,
+  ein delegierter Run und der Run einer Routine oder Beobachtung schon.
+  System-Agents, der AI Architect und ein Agent, der zu einem Workflow-Schritt
+  gehört, werden nie vorgeschlagen. Der Betrag ist, was das Evaluieren des Agents in den letzten
   30 Tagen gekostet hat; sein Archivieren stoppt das. Seine Routinen werden
   nicht eigens vorgeschlagen, solange er es ist, denn sein Archivieren
   archiviert sie.

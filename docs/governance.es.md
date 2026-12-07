@@ -1,5 +1,5 @@
 ---
-source_sha: "9398844ed647"
+source_sha: "5ec604e663cc"
 ---
 
 # Governance { #governance }
@@ -2687,10 +2687,11 @@ Hoy se generan estas sugerencias:
   antiguo que el umbral de los agents. Solo quien creó el borrador recibe
   **Borrar**; cualquier otra persona que pueda editarlo recibe **Archivar**.
 - **Archivar** un agent publicado que nadie ha ejecutado durante el umbral de
-  los agents. Solo cuenta un run real: una prueba en el Builder, un eval, un run
-  de Improve, una sugerencia de seguimiento o una comprobación proactiva no
-  cuentan; un run delegado y el de una rutina o una vigilancia sí. Los agents
-  del sistema y el AI Architect nunca se sugieren. El importe es lo que costó
+  los agents, contado como muy pronto desde su primera publicación. Solo cuenta
+  un run real: una prueba en el Builder, un eval, un run de Improve, una
+  sugerencia de seguimiento o una comprobación proactiva no cuentan; un run
+  delegado y el de una rutina o una vigilancia sí. Los agents del sistema, el AI
+  Architect y un agent que pertenece a un paso de workflow nunca se sugieren. El importe es lo que costó
   evaluar el agent en los últimos 30 días, que su archivado detiene. Sus rutinas
   no se sugieren por separado mientras lo esté, porque archivarlo las archiva.
 - **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados

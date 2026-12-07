@@ -51,6 +51,7 @@ async def _run(
     cost: str = "0",
     is_test: bool = False,
     parent_run_id: uuid.UUID | None = None,
+    routine_kind: str = "trigger",
 ) -> AgentRun:
     run = await agent_run_repo.create_run(
         db,
@@ -64,6 +65,9 @@ async def _run(
         started_at=_days_ago(days_ago),
         is_test=is_test,
         parent_run_id=parent_run_id,
+        routine_kind=routine_kind,
+        routine_origin_id=uuid.uuid4() if routine_kind == "watch" else None,
+        routine_policy={} if routine_kind == "watch" else None,
     )
     run.cost_usd = Decimal(cost)
     await db.flush()
@@ -98,6 +102,23 @@ class TestUnused:
         assert flagged.estimated_monthly_usd is None
         assert await _finding(db, due) is not None
 
+    async def test_unused_time_starts_no_earlier_than_the_first_publication(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        recent = await tenant.agent(
+            status=AgentStatus.PUBLISHED, published=True, created_days=200, published_days=10
+        )
+        due = await tenant.agent(
+            status=AgentStatus.PUBLISHED, published=True, created_days=200, published_days=61
+        )
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert await _finding(db, recent) is None
+        flagged = await _finding(db, due)
+        assert flagged is not None
+        assert flagged.params["days"] == 61
+
     async def test_only_a_real_run_keeps_an_agent_in_use(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -105,7 +126,13 @@ class TestUnused:
         evaluated = await _published(tenant)
         delegate = await _published(tenant)
         used = await _published(tenant)
+        watched = await _published(tenant)
+        proactive = await _published(tenant)
         await _run(db, tenant, tested, days_ago=10, is_test=True)
+        await _run(
+            db, tenant, watched, days_ago=10, surface=RunSurface.PROACTIVE, routine_kind="watch"
+        )
+        await _run(db, tenant, proactive, days_ago=10, surface=RunSurface.PROACTIVE)
         await _run(db, tenant, evaluated, days_ago=10, surface=RunSurface.EVAL)
         parent = await _run(db, tenant, used, days_ago=10)
         await _run(db, tenant, delegate, days_ago=10, parent_run_id=parent.id)
@@ -116,15 +143,19 @@ class TestUnused:
         assert {rid for _, rid, rule in await _open(db, tenant.org) if rule == "agent_unused"} == {
             tested.id,
             evaluated.id,
+            proactive.id,
         }
 
-    async def test_system_agents_the_architect_drafts_and_archived_agents_are_never_flagged(
+    async def test_system_inline_architect_draft_and_archived_agents_are_never_flagged(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         judge = await _published(tenant)
         judge.kind = AgentKind.JUDGE.value
         architect = await _published(tenant)
         db.add(OrganizationAssistant(organization_id=tenant.org.id, agent_id=architect.id))
+        inline = await _published(tenant)
+        inline.workflow_id = (await tenant.workflow()).id
+        inline.workflow_node_id = uuid.uuid4()
         await tenant.agent(created_days=200)
         await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=10, created_days=200)
         await db.flush()
