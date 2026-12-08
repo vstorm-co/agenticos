@@ -4643,7 +4643,7 @@
     "pymupdfFormatText": "Texte brut",
     "pymupdfFormatTextHint": "Le texte seul, comme le produisaient les versions précédentes. Pour les documents simples.",
     "minimumPictureSize": "Taille minimale des images",
-    "minimumPictureSizeHint": "Les images plus petites que cette part de la page ne sont pas décrites. Les grandes images sont décrites même presque vides, comme les arrière-plans, ce qui coûte des appels au modèle. S’applique à PyMuPDF.",
+    "minimumPictureSizeHint": "Les images plus petites que cette part de la page ne sont pas décrites. Les grandes images sont décrites même presque vides, comme les arrière-plans, ce qui coûte des appels au modèle.",
     "minimumPictureSizeUnit": "% de la page",
     "problemPercentBetween": "Un nombre entre {min} et {max}.",
     "imageSizePreviewTitle": "Une page A4 avec des images courantes à l’échelle",
@@ -4654,7 +4654,9 @@
     "imageSizeItem_bullet": "Puce ({width} × {height} pt)",
     "imageSizeItem_icon": "Icône ({width} × {height} pt)",
     "imageSizeItem_warning": "Panneau d’avertissement ({width} × {height} pt)",
-    "imageSizeItem_photo": "Photo ({width} × {height} pt)"
+    "imageSizeItem_photo": "Photo ({width} × {height} pt)",
+    "rememberPictureDescriptions": "Mémoriser les descriptions d’images",
+    "rememberPictureDescriptionsHint": "Réessayer ou réindexer le même document réutilise ce que le modèle a dit de ses images au lieu de les payer à nouveau. Elles sont conservées avec le document jusqu’à sa suppression. Une synchronisation crée un nouveau document à chaque exécution et n’en profite donc pas."
   },
   "knowledgeBases": {
     "active": "Active",
@@ -9369,6 +9371,7 @@
     "cancelled": "Annulé",
     "done": "Terminé",
     "error": "Échec",
+    "picturesNotDescribed": "Images non décrites : {failed} sur {total}",
     "processing": "Traitement",
     "running": "En cours",
     "stored": "Stocké · non indexé"

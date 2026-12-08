@@ -55,9 +55,11 @@ export interface ImageDescriptionConfig {
   thinking: ThinkingEffort | null;
   /**
    * Pictures covering less than this share of the page (0-100) are not described.
-   * Only PyMuPDF reports where a picture sits, so only it applies this.
+   * LlamaParse reports no pictures to describe, so it has no use for it.
    */
   min_image_area_percent: number;
+  /** Reuse earlier descriptions when the same document is retried or reindexed. */
+  cache_descriptions: boolean;
 }
 
 /**
@@ -311,6 +313,8 @@ export interface KBDocument {
    */
   status: string;
   error_message: string | null;
+  /** Pictures the model could not describe, once ingestion finished; `null` when none failed. */
+  ingestion_warnings?: { image_description: { failed: number; total: number } } | null;
   vector_document_id: string | null;
   chunk_count: number;
   has_file: boolean;

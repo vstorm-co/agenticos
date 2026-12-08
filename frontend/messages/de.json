@@ -4736,7 +4736,7 @@
     "pymupdfFormatText": "Nur Text",
     "pymupdfFormatTextHint": "Nur Text, wie ihn frühere Versionen erzeugt haben. Für einfache Dokumente.",
     "minimumPictureSize": "Mindestgröße für Bilder",
-    "minimumPictureSizeHint": "Bilder, die kleiner als dieser Anteil der Seite sind, werden nicht beschrieben. Große Bilder werden auch dann beschrieben, wenn sie fast leer sind, etwa Hintergründe – das kostet Modellaufrufe. Gilt für PyMuPDF.",
+    "minimumPictureSizeHint": "Bilder, die kleiner als dieser Anteil der Seite sind, werden nicht beschrieben. Große Bilder werden auch dann beschrieben, wenn sie fast leer sind, etwa Hintergründe – das kostet Modellaufrufe.",
     "minimumPictureSizeUnit": "% der Seite",
     "problemPercentBetween": "Eine Zahl zwischen {min} und {max}.",
     "imageSizePreviewTitle": "Eine A4-Seite mit vertrauten Bildern, maßstabsgetreu",
@@ -4747,7 +4747,9 @@
     "imageSizeItem_bullet": "Aufzählungszeichen ({width} × {height} pt)",
     "imageSizeItem_icon": "Symbol ({width} × {height} pt)",
     "imageSizeItem_warning": "Warnschild ({width} × {height} pt)",
-    "imageSizeItem_photo": "Foto ({width} × {height} pt)"
+    "imageSizeItem_photo": "Foto ({width} × {height} pt)",
+    "rememberPictureDescriptions": "Bildbeschreibungen merken",
+    "rememberPictureDescriptionsHint": "Wird dasselbe Dokument erneut versucht oder neu indexiert, werden die Beschreibungen seiner Bilder wiederverwendet, statt sie noch einmal zu bezahlen. Sie bleiben beim Dokument, bis es gelöscht wird. Eine Synchronisierung legt bei jedem Lauf ein neues Dokument an und profitiert daher nicht davon."
   },
   "knowledgeBases": {
     "active": "Aktiv",
@@ -9484,6 +9486,7 @@
     "cancelled": "Abgebrochen",
     "done": "Fertig",
     "error": "Fehlgeschlagen",
+    "picturesNotDescribed": "Nicht beschriebene Bilder: {failed} von {total}",
     "processing": "Wird verarbeitet",
     "running": "Läuft",
     "stored": "Gespeichert · nicht indexiert"

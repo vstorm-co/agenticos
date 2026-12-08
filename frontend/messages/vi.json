@@ -4762,7 +4762,7 @@
     "pymupdfFormatText": "Văn bản thuần",
     "pymupdfFormatTextHint": "Chỉ văn bản, như các phiên bản trước tạo ra. Dành cho tài liệu đơn giản.",
     "minimumPictureSize": "Kích thước hình ảnh tối thiểu",
-    "minimumPictureSizeHint": "Hình ảnh nhỏ hơn phần trang này sẽ không được mô tả. Hình ảnh lớn vẫn được mô tả dù gần như trống, như ảnh nền, và tốn lượt gọi mô hình. Áp dụng cho PyMuPDF.",
+    "minimumPictureSizeHint": "Hình ảnh nhỏ hơn phần trang này sẽ không được mô tả. Hình ảnh lớn vẫn được mô tả dù gần như trống, như ảnh nền, và tốn lượt gọi mô hình.",
     "minimumPictureSizeUnit": "% trang",
     "problemPercentBetween": "Một số từ {min} đến {max}.",
     "imageSizePreviewTitle": "Một trang A4 với các hình ảnh quen thuộc vẽ theo tỉ lệ",
@@ -4773,7 +4773,9 @@
     "imageSizeItem_bullet": "Dấu đầu dòng ({width} × {height} pt)",
     "imageSizeItem_icon": "Biểu tượng ({width} × {height} pt)",
     "imageSizeItem_warning": "Biển cảnh báo ({width} × {height} pt)",
-    "imageSizeItem_photo": "Ảnh ({width} × {height} pt)"
+    "imageSizeItem_photo": "Ảnh ({width} × {height} pt)",
+    "rememberPictureDescriptions": "Ghi nhớ mô tả hình ảnh",
+    "rememberPictureDescriptionsHint": "Thử lại hoặc lập chỉ mục lại cùng một tài liệu sẽ dùng lại những gì mô hình đã nói về hình ảnh, thay vì trả phí lần nữa. Mô tả được giữ cùng tài liệu cho đến khi tài liệu bị xóa. Mỗi lần chạy, đồng bộ hóa tạo một tài liệu mới nên không được lợi từ việc này."
   },
   "knowledgeBases": {
     "active": "Đang hoạt động",
@@ -9630,6 +9632,7 @@
     "cancelled": "Đã huỷ",
     "done": "Xong",
     "error": "Thất bại",
+    "picturesNotDescribed": "Hình ảnh chưa được mô tả: {failed}/{total}",
     "processing": "Đang xử lý",
     "running": "Đang chạy",
     "stored": "Đã lưu · chưa lập chỉ mục"

@@ -444,7 +444,7 @@ describe("PyMuPDF output format and minimum picture size", () => {
     };
     for (const changes of [
       { describe_images: false },
-      { describe_images: true, pdf_parser: "liteparse" as const },
+      { describe_images: true, pdf_parser: "llamaparse" as const },
     ]) {
       const settled = settleHiddenFields(config({ ...changes, image_description: refused }), t);
       expect(settled.image_description.min_image_area_percent).toBe(0.5);
@@ -469,4 +469,50 @@ describe("PyMuPDF output format and minimum picture size", () => {
     expect(INGESTION_FORM_FIELDS).toContain("min_image_area_percent");
     expect(INGESTION_FORM_FIELDS).toContain("pymupdf_output_format");
   });
+});
+
+describe("remembering picture descriptions", () => {
+  it("is off by default", () => {
+    expect(DEFAULT_INGESTION_CONFIG.image_description.cache_descriptions).toBe(false);
+  });
+
+  it.each([true, false])("carries a collection value of %s into an override", (base) => {
+    const from = config({
+      image_description: {
+        ...DEFAULT_INGESTION_CONFIG.image_description,
+        cache_descriptions: base,
+      },
+    });
+    const to = config({
+      image_description: {
+        ...DEFAULT_INGESTION_CONFIG.image_description,
+        cache_descriptions: !base,
+      },
+    });
+    expect(ingestionOverride(from, to)).toEqual({
+      image_description: { cache_descriptions: !base },
+    });
+    expect(ingestionOverride(from, from)).toEqual({});
+    expect(sameIngestion(from, to)).toBe(false);
+  });
+
+  it.each([
+    ["pymupdf", "min_image_area_percent", false],
+    ["liteparse", "min_image_area_percent", false],
+    ["docling", "min_image_area_percent", false],
+    ["llamaparse", "min_image_area_percent", true],
+  ] as const)(
+    "settles a refused minimum under %s only when hidden",
+    (pdf_parser, field, hidden) => {
+      const settled = settleHiddenFields(
+        config({
+          pdf_parser,
+          describe_images: true,
+          image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, [field]: 500 },
+        }),
+        t,
+      );
+      expect(settled.image_description[field]).toBe(hidden ? 0.5 : 500);
+    },
+  );
 });

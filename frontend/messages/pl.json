@@ -2539,7 +2539,7 @@
     "pymupdfFormatText": "Zwykły tekst",
     "pymupdfFormatTextHint": "Sam tekst, taki jak w poprzednich wersjach. Do prostych dokumentów.",
     "minimumPictureSize": "Minimalny rozmiar obrazu",
-    "minimumPictureSizeHint": "Obrazy mniejsze niż ta część strony nie są opisywane. Duże obrazy są opisywane nawet wtedy, gdy są prawie puste, np. tła – to kosztuje wywołania modelu. Dotyczy PyMuPDF.",
+    "minimumPictureSizeHint": "Obrazy mniejsze niż ta część strony nie są opisywane. Duże obrazy są opisywane nawet wtedy, gdy są prawie puste, np. tła – to kosztuje wywołania modelu.",
     "minimumPictureSizeUnit": "% strony",
     "problemPercentBetween": "Liczba od {min} do {max}.",
     "imageSizePreviewTitle": "Strona A4 ze znanymi obrazami w skali",
@@ -2550,7 +2550,9 @@
     "imageSizeItem_bullet": "Punktor ({width} × {height} pt)",
     "imageSizeItem_icon": "Ikona ({width} × {height} pt)",
     "imageSizeItem_warning": "Znak ostrzegawczy ({width} × {height} pt)",
-    "imageSizeItem_photo": "Zdjęcie ({width} × {height} pt)"
+    "imageSizeItem_photo": "Zdjęcie ({width} × {height} pt)",
+    "rememberPictureDescriptions": "Zapamiętuj opisy obrazów",
+    "rememberPictureDescriptionsHint": "Ponowna próba lub ponowne indeksowanie tego samego dokumentu wykorzystuje to, co model powiedział o jego obrazach, zamiast płacić za nie jeszcze raz. Opisy są przechowywane z dokumentem do jego usunięcia. Synchronizacja przy każdym uruchomieniu tworzy nowy dokument, więc na tym nie skorzysta."
   },
   "legal": {
     "functional": "Funkcjonalne",
@@ -6864,7 +6866,8 @@
     "done": "Gotowe",
     "error": "Niepowodzenie",
     "cancelled": "Anulowano",
-    "stored": "Zapisany · bez indeksu"
+    "stored": "Zapisany · bez indeksu",
+    "picturesNotDescribed": "Nieopisane obrazy: {failed} z {total}"
   },
   "sandboxes": {
     "activityLogUnreadable": "Nie udało się odczytać tego logu aktywności",

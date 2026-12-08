@@ -816,7 +816,7 @@ export function IngestionSettings({
               />
             </OptionalSetting>
 
-            {value.pdf_parser === "pymupdf" && (
+            {value.pdf_parser !== "llamaparse" && (
               <OptionalSetting
                 htmlFor={id("min-image-size")}
                 label={t("minimumPictureSize")}
@@ -858,6 +858,17 @@ export function IngestionSettings({
                   )}
                 </div>
               </OptionalSetting>
+            )}
+
+            {value.pdf_parser !== "llamaparse" && (
+              <Toggle
+                htmlFor={id("cache-descriptions")}
+                label={t("rememberPictureDescriptions")}
+                description={t("rememberPictureDescriptionsHint")}
+                checked={value.image_description.cache_descriptions}
+                disabled={disabled}
+                onChange={(next) => setImage("cache_descriptions", next)}
+              />
             )}
 
             <div className="grid gap-6 sm:grid-cols-2">

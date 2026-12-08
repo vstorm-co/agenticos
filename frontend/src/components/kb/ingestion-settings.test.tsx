@@ -129,16 +129,41 @@ describe("IngestionSettings", () => {
     expect(screen.queryByLabelText("Output format")).toBeNull();
   });
 
-  it("shows the minimum picture size only when describing images under PyMuPDF", () => {
-    show({ pdf_parser: "pymupdf", describe_images: true });
-    expect(screen.getByLabelText("Minimum picture size")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /A4/ })).toBeInTheDocument();
-    cleanup();
+  it.each([
+    ["pymupdf", true],
+    ["liteparse", true],
+    ["docling", true],
+    ["llamaparse", false],
+  ] as const)("shows the minimum picture size under %s: %s", (pdf_parser, shown) => {
+    show({ pdf_parser, describe_images: true });
+    if (shown) {
+      expect(screen.getByLabelText("Minimum picture size")).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: /A4/ })).toBeInTheDocument();
+    } else {
+      expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
+    }
+  });
+
+  it("hides the minimum picture size while images are not described", () => {
     show({ pdf_parser: "pymupdf", describe_images: false });
     expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
-    cleanup();
-    show({ pdf_parser: "liteparse", describe_images: true });
-    expect(screen.queryByLabelText("Minimum picture size")).toBeNull();
+  });
+
+  it.each([
+    ["pymupdf", true],
+    ["liteparse", true],
+    ["docling", true],
+    ["llamaparse", false],
+  ] as const)("offers remembering descriptions under %s: %s", (pdf_parser, shown) => {
+    show({ pdf_parser, describe_images: true });
+    const toggle = screen.queryByRole("switch", { name: "Remember picture descriptions" });
+    expect(toggle !== null).toBe(shown);
+  });
+
+  it("sends the remember switch through onChange", async () => {
+    const onChange = show({ pdf_parser: "pymupdf", describe_images: true });
+    await userEvent.click(screen.getByRole("switch", { name: "Remember picture descriptions" }));
+    expect(onChange.mock.lastCall?.[0].image_description.cache_descriptions).toBe(true);
   });
 
   it("sends a typed minimum picture size through onChange", () => {

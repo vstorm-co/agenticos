@@ -4801,7 +4801,7 @@
     "pymupdfFormatText": "Plain text",
     "pymupdfFormatTextHint": "Text only, as earlier versions produced it. For simple documents.",
     "minimumPictureSize": "Minimum picture size",
-    "minimumPictureSizeHint": "Pictures smaller than this share of the page are not described. Large pictures are described even when nearly empty, such as backgrounds, which costs model calls. Applies to PyMuPDF.",
+    "minimumPictureSizeHint": "Pictures smaller than this share of the page are not described. Large pictures are described even when nearly empty, such as backgrounds, which costs model calls.",
     "minimumPictureSizeUnit": "% of the page",
     "problemPercentBetween": "A number between {min} and {max}.",
     "imageSizePreviewTitle": "An A4 page with familiar pictures drawn to scale",
@@ -4812,7 +4812,9 @@
     "imageSizeItem_bullet": "Bullet ({width} × {height} pt)",
     "imageSizeItem_icon": "Icon ({width} × {height} pt)",
     "imageSizeItem_warning": "Warning sign ({width} × {height} pt)",
-    "imageSizeItem_photo": "Photo ({width} × {height} pt)"
+    "imageSizeItem_photo": "Photo ({width} × {height} pt)",
+    "rememberPictureDescriptions": "Remember picture descriptions",
+    "rememberPictureDescriptionsHint": "Retrying or reindexing the same document reuses what the model said about its pictures instead of paying for them again. Kept with the document until it is deleted. A sync opens a new document each run, so it does not benefit."
   },
   "knowledgeBases": {
     "active": "Active",
@@ -9669,6 +9671,7 @@
     "cancelled": "Cancelled",
     "done": "Done",
     "error": "Failed",
+    "picturesNotDescribed": "Pictures not described: {failed} of {total}",
     "processing": "Processing",
     "running": "Running",
     "stored": "Stored · not indexed"

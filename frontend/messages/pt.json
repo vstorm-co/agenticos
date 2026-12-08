@@ -4801,7 +4801,7 @@
     "pymupdfFormatText": "Texto simples",
     "pymupdfFormatTextHint": "Só o texto, como as versões anteriores o produziam. Para documentos simples.",
     "minimumPictureSize": "Tamanho mínimo da imagem",
-    "minimumPictureSizeHint": "Imagens menores que esta parte da página não são descritas. Imagens grandes são descritas mesmo quase vazias, como fundos, o que custa chamadas ao modelo. Vale para o PyMuPDF.",
+    "minimumPictureSizeHint": "Imagens menores que esta parte da página não são descritas. Imagens grandes são descritas mesmo quase vazias, como fundos, o que custa chamadas ao modelo.",
     "minimumPictureSizeUnit": "% da página",
     "problemPercentBetween": "Um número entre {min} e {max}.",
     "imageSizePreviewTitle": "Uma página A4 com imagens comuns em escala",
@@ -4812,7 +4812,9 @@
     "imageSizeItem_bullet": "Marcador ({width} × {height} pt)",
     "imageSizeItem_icon": "Ícone ({width} × {height} pt)",
     "imageSizeItem_warning": "Sinal de aviso ({width} × {height} pt)",
-    "imageSizeItem_photo": "Foto ({width} × {height} pt)"
+    "imageSizeItem_photo": "Foto ({width} × {height} pt)",
+    "rememberPictureDescriptions": "Lembrar descrições de imagens",
+    "rememberPictureDescriptionsHint": "Tentar novamente ou reindexar o mesmo documento reutiliza o que o modelo disse sobre as imagens, em vez de pagar por elas outra vez. As descrições ficam guardadas com o documento até ele ser excluído. Uma sincronização abre um novo documento a cada execução e, por isso, não se beneficia."
   },
   "knowledgeBases": {
     "active": "Ativa",
@@ -9553,6 +9555,7 @@
     "cancelled": "Cancelado",
     "done": "Concluído",
     "error": "Falhou",
+    "picturesNotDescribed": "Imagens não descritas: {failed} de {total}",
     "processing": "Processando",
     "running": "Em execução",
     "stored": "Armazenado · não indexado"

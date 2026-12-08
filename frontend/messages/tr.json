@@ -767,6 +767,7 @@
     "cancelled": "İptal edildi",
     "done": "Tamamlandı",
     "error": "Başarısız oldu",
+    "picturesNotDescribed": "Açıklanamayan görseller: {total} görselden {failed}",
     "processing": "İşleniyor",
     "running": "Çalışıyor",
     "stored": "Saklandı · dizine eklenmedi"
@@ -11697,7 +11698,7 @@
     "pymupdfFormatText": "Düz metin",
     "pymupdfFormatTextHint": "Yalnızca metin, önceki sürümlerin ürettiği gibi. Basit belgeler için.",
     "minimumPictureSize": "En küçük görsel boyutu",
-    "minimumPictureSizeHint": "Sayfanın bu oranından küçük görseller açıklanmaz. Büyük görseller, arka planlar gibi neredeyse boş olsalar da açıklanır; bu model çağrısına mal olur. PyMuPDF için geçerlidir.",
+    "minimumPictureSizeHint": "Sayfanın bu oranından küçük görseller açıklanmaz. Büyük görseller, arka planlar gibi neredeyse boş olsalar da açıklanır; bu model çağrısına mal olur.",
     "minimumPictureSizeUnit": "sayfanın %'si",
     "problemPercentBetween": "{min} ile {max} arasında bir sayı.",
     "imageSizePreviewTitle": "Bilinen görsellerin ölçekli çizildiği bir A4 sayfası",
@@ -11708,7 +11709,9 @@
     "imageSizeItem_bullet": "Madde işareti ({width} × {height} pt)",
     "imageSizeItem_icon": "Simge ({width} × {height} pt)",
     "imageSizeItem_warning": "Uyarı işareti ({width} × {height} pt)",
-    "imageSizeItem_photo": "Fotoğraf ({width} × {height} pt)"
+    "imageSizeItem_photo": "Fotoğraf ({width} × {height} pt)",
+    "rememberPictureDescriptions": "Görsel açıklamalarını hatırla",
+    "rememberPictureDescriptionsHint": "Aynı belgeyi yeniden denemek veya yeniden dizinlemek, görselleri için ödemeyi tekrarlamak yerine modelin söylediklerini yeniden kullanır. Belge silinene kadar belgeyle birlikte saklanır. Eşitleme her çalıştırmada yeni bir belge açtığı için bundan yararlanmaz."
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",

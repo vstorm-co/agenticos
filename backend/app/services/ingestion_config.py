@@ -225,7 +225,7 @@ class ImageDescription(BaseModel):
         description=(
             "Pictures drawn smaller than this share of their page are not described: "
             "icons, bullets and rules cost a model call each and add nothing to search. "
-            "0 describes every picture. Applies to PyMuPDF."
+            "0 describes every picture."
         ),
     )
 

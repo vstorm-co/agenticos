@@ -4801,7 +4801,7 @@
     "pymupdfFormatText": "Platte tekst",
     "pymupdfFormatTextHint": "Alleen tekst, zoals eerdere versies die maakten. Voor eenvoudige documenten.",
     "minimumPictureSize": "Minimale afbeeldingsgrootte",
-    "minimumPictureSizeHint": "Afbeeldingen kleiner dan dit deel van de pagina worden niet beschreven. Grote afbeeldingen worden ook beschreven als ze bijna leeg zijn, zoals achtergronden; dat kost modelaanroepen. Geldt voor PyMuPDF.",
+    "minimumPictureSizeHint": "Afbeeldingen kleiner dan dit deel van de pagina worden niet beschreven. Grote afbeeldingen worden ook beschreven als ze bijna leeg zijn, zoals achtergronden; dat kost modelaanroepen.",
     "minimumPictureSizeUnit": "% van de pagina",
     "problemPercentBetween": "Een getal tussen {min} en {max}.",
     "imageSizePreviewTitle": "Een A4-pagina met bekende afbeeldingen op schaal",
@@ -4812,7 +4812,9 @@
     "imageSizeItem_bullet": "Opsommingsteken ({width} × {height} pt)",
     "imageSizeItem_icon": "Pictogram ({width} × {height} pt)",
     "imageSizeItem_warning": "Waarschuwingsbord ({width} × {height} pt)",
-    "imageSizeItem_photo": "Foto ({width} × {height} pt)"
+    "imageSizeItem_photo": "Foto ({width} × {height} pt)",
+    "rememberPictureDescriptions": "Afbeeldingsbeschrijvingen onthouden",
+    "rememberPictureDescriptionsHint": "Hetzelfde document opnieuw proberen of opnieuw indexeren hergebruikt wat het model over de afbeeldingen zei, in plaats van er opnieuw voor te betalen. Ze blijven bij het document bewaard tot het wordt verwijderd. Een synchronisatie maakt bij elke run een nieuw document aan en profiteert hier dus niet van."
   },
   "knowledgeBases": {
     "active": "Actief",
@@ -9553,6 +9555,7 @@
     "cancelled": "Geannuleerd",
     "done": "Klaar",
     "error": "Mislukt",
+    "picturesNotDescribed": "Niet beschreven afbeeldingen: {failed} van {total}",
     "processing": "Verwerken",
     "running": "Bezig",
     "stored": "Opgeslagen · niet geïndexeerd"
