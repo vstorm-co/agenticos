@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.115.0] - 2026-12-08
+
 ### Added
 
 - An agent can show a knowledge base picture in the text it writes as `![caption](picture:<id>)`: the console draws it for readers of the knowledge base, and a table's rich text column keeps its own copy so the table's readers see it. The new workflow step **Markdown to email** turns a rich text cell or an answer into an HTML email body with its table and document images attached inline, ready for the Outlook *Send mail* step.
@@ -24337,7 +24339,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...HEAD
+[1.115.0]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...v1.115.0
 [1.114.0]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...v1.114.0
 [1.113.0]: https://github.com/vstorm-co/agenticos/compare/v1.112.0...v1.113.0
 [1.112.0]: https://github.com/vstorm-co/agenticos/compare/v1.111.0...v1.112.0
