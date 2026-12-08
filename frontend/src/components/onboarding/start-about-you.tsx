@@ -243,7 +243,8 @@ export function HoursStep({ onDone }: { onDone: () => void }) {
             busy={busy}
             onChoose={(choice) => {
               if (choice === "own") {
-                setOwn(USUAL_WEEK);
+                // A week being edited, else the saved one, else the usual one.
+                setOwn((draft) => draft ?? saved?.working_hours ?? USUAL_WEEK);
                 setWeek("own");
               } else void keep(choice, choice === "usual" ? USUAL_WEEK : null);
             }}
