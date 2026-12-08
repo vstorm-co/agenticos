@@ -57,6 +57,9 @@ Two things are versioned separately from this file and worth knowing about:
 - **A web chat run whose continuation could not move it is ended.** The approvals sweep, which ended only channel runs, now also ends a web chat run still parked 15 minutes after its last decision once its `continue-web-chat` job has finished, and the conversation says why. A job still queued behind other runs, and a web run decided through the API with no job queued, are left alone. The sweep runs every five minutes instead of hourly, so the 15 minutes are not stretched to 75; it also denies expired approvals on that tick.
 - Model provider classes are imported when the API starts rather than inside the first run that builds one. Importing a provider SDK could take tens of seconds on a loaded host and blocked the event loop, long enough for the watchdog to end the process in the middle of a run.
 
+- With a picked model, the chat usage ring uses that profile's window and
+  applies any smaller window set explicitly in Long conversations (#3847).
+
 ## [1.113.0] - 2026-12-08
 
 ### Changed

@@ -1,5 +1,5 @@
 ---
-source_sha: "998551417908"
+source_sha: "cc4157af75ad"
 ---
 
 # Governance { #governance }
@@ -351,11 +351,13 @@ Eine Historie von 500.000 Token ist die Hälfte eines Modells mit 1M Context und
 Provider rundheraus ablehnt. Ein mit dem Messwert eingefrorener Anteil würde
 weiterhin „50 %" lesen.
 
-Also wird der Nenner dort aufgelöst, wo die Auswahl bekannt ist, aus dem eigenen
-erfassten Window des Modellprofils und der Preis-Registry dahinter. Wo keines von
-beiden etwas sagen kann, wird **überhaupt kein Anteil gezeichnet** — ein
-Prozentwert gegen ein angenommenes Window ist eine Schätzung, die als Messung
-auftritt.
+Die Konsole berechnet den Anteil anhand des Kontextfensters des aktiven
+Modells. Ein ausdrücklich gesetztes `context_window` unter **Lange
+Unterhaltungen** bestimmt das Fenster für die Kompaktierung des Agenten.
+Wird ein anderes Profil gewählt, verwendet die Konsole den kleineren Wert
+aus dieser Einstellung und dem im Profil hinterlegten Fenster. Fehlt im
+gewählten Profil ein Fenster, entfällt die Prozentanzeige. Beim veröffentlichten
+Modell kann die Preis-Registry den fehlenden Profilwert ergänzen.
 
 Dieser Wechsel ist auch das, wofür die Kompaktierung da ist. Ihr Auslöser ist ein
 **pro Anfrage aufgelöster Bruchteil** gegen das Modell, an das die Anfrage geht,
