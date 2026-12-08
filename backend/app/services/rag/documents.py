@@ -271,12 +271,16 @@ def _holds_centre(outer: _Box, inner: _Box) -> bool:
     return outer[0] <= x <= outer[2] and outer[1] <= y <= outer[3]
 
 
-def _sits_above(table: _Box, block: _Box) -> bool:
-    """Whether a block overlaps a table's box while its centre is above the table's."""
-    overlaps = (
+def _overlaps(table: _Box, block: _Box) -> bool:
+    """Whether a block and a table's box share an area; touching edges do not count."""
+    return (
         block[0] < table[2] and block[2] > table[0] and block[1] < table[3] and block[3] > table[1]
     )
-    return overlaps and block[1] + block[3] < table[1] + table[3]
+
+
+def _sits_above(table: _Box, block: _Box) -> bool:
+    """Whether a block overlaps a table's box while its centre is above the table's."""
+    return _overlaps(table, block) and block[1] + block[3] < table[1] + table[3]
 
 
 def _cell_line_text(text: str) -> str:
@@ -341,32 +345,46 @@ def _table_cells(table: PDFTable) -> list[list[_Box | None]]:
     return [list(row.cells) for row in table.rows]
 
 
-def _outside_cells(page: PDFPage, table: PDFTable, block: _Box) -> list[tuple[float, str]]:
-    """The lines of a text block that lie outside every cell of a table, with their tops.
+_BlockLine = tuple[float, list[tuple[float, float, str]]]
+"""A raw text line of a block: its top, and each character's centre and text."""
 
-    PyMuPDF can group a caption or a paragraph with the cell text beside it into one
-    block. The table keeps the characters in its cells; these are the rest.
+
+def _block_lines(page: PDFPage, block: _Box) -> list[_BlockLine]:
+    """The raw lines of a text block, keeping the characters whose centre is in the block.
+
+    PyMuPDF can group a caption or a paragraph with the cell text beside it into
+    one block, even across several tables.
     """
-    index = _CellIndex(_table_cells(table))
-    lines: list[tuple[float, str]] = []
+    lines: list[_BlockLine] = []
     for raw in page.get_text("rawdict", clip=block)["blocks"]:
         if raw["type"] != 0:
             continue
         for line in raw["lines"]:
-            chars = [
-                char["c"]
-                for span in line["spans"]
-                for char in span["chars"]
-                if _holds_centre(block, _box(char["bbox"]))
-                and index.at(
-                    (char["bbox"][0] + char["bbox"][2]) / 2, (char["bbox"][1] + char["bbox"][3]) / 2
-                )
-                is None
-            ]
-            text = " ".join("".join(chars).split())
-            if text:
-                lines.append((line["bbox"][1], text))
+            chars: list[tuple[float, float, str]] = []
+            for span in line["spans"]:
+                for char in span["chars"]:
+                    x0, y0, x1, y1 = char["bbox"]
+                    if _holds_centre(block, (x0, y0, x1, y1)):
+                        chars.append(((x0 + x1) / 2, (y0 + y1) / 2, char["c"]))
+            lines.append((line["bbox"][1], chars))
     return lines
+
+
+def _outside_cells(lines: list[_BlockLine], indexes: list[_CellIndex]) -> list[tuple[float, str]]:
+    """The lines of a text block that lie outside every cell of the given tables, with their tops.
+
+    The tables keep the characters in their cells; these are the rest.
+    """
+    found: list[tuple[float, str]] = []
+    for top, chars in lines:
+        text = " ".join(
+            "".join(
+                char for x, y, char in chars if all(index.at(x, y) is None for index in indexes)
+            ).split()
+        )
+        if text:
+            found.append((top, text))
+    return found
 
 
 def _table_rows(page: PDFPage, table: PDFTable) -> list[list[str]]:
@@ -508,6 +526,39 @@ def _bounded(
         return [(text, image_count)]
     placed = {line for line in lines.values() if line}
     return [(piece, sum(piece.count(line) for line in placed)) for piece in pieces]
+
+
+_Drawing = dict[str, Any]
+"""One path as `Page.get_drawings` returns it; PyMuPDF types these dicts as untyped."""
+
+
+def _encloses(outer: _Box, inner: _Box) -> bool:
+    return (
+        outer[0] <= inner[0]
+        and outer[1] <= inner[1]
+        and outer[2] >= inner[2]
+        and outer[3] >= inner[3]
+    )
+
+
+def _visible_paths(drawings: list[_Drawing]) -> list[_Drawing]:
+    """The paths of a page without the fills painted over the same colour.
+
+    A fill-only path lying inside an earlier kept fill-only path of the same colour
+    and opacity shows nothing, so it is left out. Strokes and fills with a stroke are
+    always kept.
+    """
+    painted: dict[tuple[object, object], list[_Box]] = {}
+    visible: list[_Drawing] = []
+    for path in drawings:
+        if path["type"] == "f":
+            box = _box(path["rect"])
+            earlier = painted.setdefault((path["fill"], path.get("fill_opacity")), [])
+            if any(_encloses(other, box) for other in earlier):
+                continue
+            earlier.append(box)
+        visible.append(path)
+    return visible
 
 
 def _unrotated_size(page: PDFPage) -> tuple[float, float]:
@@ -853,12 +904,23 @@ class PyMuPDFParser(BaseDocumentParser):
     def _detect_tables(self, page: PDFPage) -> list[tuple[PDFTable, str]]:
         """The page's tables with their markdown; one that fails is left as plain text.
 
+        A shaded cell that an exporter paints twice, once inset by the cell margin,
+        would make the edges of the inset fill read as column lines. Fills painted
+        over the same colour are therefore left out of the search. A rotated page is
+        searched as it is, because the paths given to the search are not derotated.
+        A fill hidden under a different colour that covers it is still left out.
+
         Only the page number is logged: a table's text is the document's.
         """
         assert page.number is not None  # Pages are attached to the open PDF throughout extraction.
         number = page.number + 1
         try:
-            found = page.find_tables().tables
+            drawings = page.get_drawings() if page.rotation == 0 else []
+            visible = _visible_paths(drawings)
+            if len(visible) == len(drawings):
+                found = page.find_tables().tables
+            else:
+                found = page.find_tables(paths=visible).tables
         except Exception as exc:
             logger.warning(
                 "Reading tables on page %d failed (%s); the page is read without them",
@@ -891,11 +953,15 @@ class PyMuPDFParser(BaseDocumentParser):
     ) -> str:
         """The page as markdown: each table where its text sat, plain text escaped.
 
-        Text blocks whose centre lies inside a table belong to it; the table takes
-        the place of the first of them. Lines of such a block that lie outside the
-        table's cells are kept: those above the table go before it, the rest after.
-        A block that overlaps the table's box with its centre above the table's is
-        a caption and goes before it, its lines in the cells again left to the table. A table covering no block goes after the text.
+        A table writes every character that lies in one of its cells, and no other
+        text writes it again. A text block belongs to the table its centre is inside
+        and to every table holding one of its characters in a cell; each such table
+        takes the place of the first block that belongs to it. The block's other
+        lines are kept: a line goes before the first of those tables that starts
+        below it, else after the last. A block that has no character in a cell but
+        overlaps a table's box with its centre above the table's is a caption and
+        goes before that table as a whole. A table covering no block goes after the
+        text.
 
         A picture's token goes where its block sits, skipping the caption rule; one
         whose centre is inside a table goes right after that table, and one with no
@@ -904,6 +970,13 @@ class PyMuPDFParser(BaseDocumentParser):
         if tables is None:
             tables = self._detect_tables(page)
         boxes = [_box(table.bbox) for table, _ in tables]
+        indexes: dict[int, _CellIndex] = {}
+
+        def cells_of(table: int) -> _CellIndex:
+            if table not in indexes:
+                indexes[table] = _CellIndex(_table_cells(tables[table][0]))
+            return indexes[table]
+
         flow: list[str | int] = []  # text, or the index of the table that sits there
         captions: dict[int, list[tuple[float, str]]] = {}
         trailing: dict[int, list[tuple[float, str]]] = {}
@@ -929,21 +1002,38 @@ class PyMuPDFParser(BaseDocumentParser):
             if not text or index in furniture:
                 continue
             box = _box(b[:4])
-            inside = next((i for i, other in enumerate(boxes) if _holds_centre(other, box)), None)
-            holder = (
-                inside
-                if inside is not None
-                else next((i for i, other in enumerate(boxes) if _sits_above(other, box)), None)
-            )
-            if holder is None:
-                flow.append(escape_block_markup(text))
+            near = [
+                i
+                for i, other in enumerate(boxes)
+                if _overlaps(other, box) or _holds_centre(other, box)
+            ]
+            touched: list[int] = []
+            lines: list[_BlockLine] = []
+            if near:
+                lines = _block_lines(page, box)
+                centred = next((i for i in near if _holds_centre(boxes[i], box)), None)
+                touched = [
+                    i
+                    for i in near
+                    if i == centred
+                    or any(
+                        cells_of(i).at(x, y) is not None for _, chars in lines for x, y, _ in chars
+                    )
+                ]
+            if not touched:
+                above = next((i for i, other in enumerate(boxes) if _sits_above(other, box)), None)
+                if above is None:
+                    flow.append(escape_block_markup(text))
+                else:
+                    captions.setdefault(above, []).append((box[1], escape_block_markup(text)))
                 continue
-            if inside is not None and inside not in flow:
-                flow.append(inside)
-            # Either way the block can hold cell text too, which the table keeps.
-            for top, line in _outside_cells(page, tables[holder][0], box):
-                side = captions if top < boxes[holder][1] else trailing
-                side.setdefault(holder, []).append((top, escape_block_markup(line)))
+            flow += [i for i in touched if i not in flow]
+            for top, line in _outside_cells(lines, [cells_of(i) for i in touched]):
+                before = next((i for i in touched if boxes[i][1] > top), None)
+                if before is None:
+                    trailing.setdefault(touched[-1], []).append((top, escape_block_markup(line)))
+                else:
+                    captions.setdefault(before, []).append((top, escape_block_markup(line)))
         flow += [index for index in range(len(tables)) if index not in flow]
         parts: list[str] = []
         for item in flow:
