@@ -553,6 +553,31 @@ async def retry_ingestion(
     return RAGRetryResponse(id=str(doc.id), status="processing", message="Retry queued")
 
 
+@router.post(
+    "/documents/{doc_id}/parse",
+    response_model=RAGRetryResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def parse_document(
+    doc_id: str,
+    rag_doc_svc: RAGDocumentSvc,
+    access: CollectionAccessSvc,
+    ctx: Auth,
+    body: RAGRetryRequest | None = None,
+) -> Any:
+    """Parse a stored original for a preview, with document edit access; nothing is indexed.
+
+    It parses as an index would, with the collection's settings as they are now
+    and a body's `ingestion_override` as on retry. The document's `parse_state`
+    goes `parsing`, then `parsed` - its parsed content is then readable - or
+    `failed`, with the reason in `error_message`.
+    """
+    tracked = await access.writable_document(ctx, doc_id)
+    override = None if body is None else (body.ingestion_override or IngestionOverride())
+    doc = await rag_doc_svc.request_parse(str(tracked.id), override=override)
+    return RAGRetryResponse(id=str(doc.id), status="parsing", message="Parse queued")
+
+
 @router.get(
     "/sync/logs",
     response_model=RAGSyncLogList,

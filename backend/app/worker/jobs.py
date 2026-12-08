@@ -244,6 +244,15 @@ class IngestDocument(Payload):
     """A retry's replace: only what no *other* row tracks, never another upload's copy."""
 
 
+class ParseDocument(Payload):
+    """Parse a stored original for a preview: its snapshot, never its vectors."""
+
+    rag_document_id: UUID
+    collection_name: str
+    filepath: str
+    source_path: str
+
+
 class SyncCollection(Payload):
     sync_log_id: UUID
     source: str
@@ -617,6 +626,17 @@ INGEST_DOCUMENT = Task(
     payload_type=IngestDocument,
     pool=Pool.INGEST,
     max_attempts=2,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+    cancellable=False,
+)
+# One attempt: a preview is asked for by somebody watching it, and a failed one
+# is parsed again from the console rather than behind their back.
+PARSE_DOCUMENT = Task(
+    kind="parse-document",
+    payload_type=ParseDocument,
+    pool=Pool.INGEST,
+    max_attempts=1,
     timeout=timedelta(hours=1),
     priority=Priority.INTERACTIVE,
     cancellable=False,
@@ -1199,6 +1219,7 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_PORTABLE_TRANSFERS,
         REVERT_CODING_TASK,
         INGEST_DOCUMENT,
+        PARSE_DOCUMENT,
         SYNC_COLLECTION,
         SYNC_SOURCE,
         FIRE_TRIGGER,

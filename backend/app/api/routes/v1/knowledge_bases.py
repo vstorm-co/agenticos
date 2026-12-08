@@ -256,6 +256,14 @@ async def upload_kb_document(
     ctx: Auth,
     file: UploadFile = File(...),
     replace: bool = Query(False),
+    index: bool = Query(
+        True,
+        description=(
+            "False keeps the file as a stored original without indexing it: parse it "
+            "with `POST /rag/documents/{doc_id}/parse` to preview, and index it with "
+            "`POST /rag/documents/{doc_id}/retry`."
+        ),
+    ),
     ingestion: str | None = Form(
         default=None,
         description=(
@@ -296,6 +304,7 @@ async def upload_kb_document(
         organizational_unit=organizational_unit,
         organization_id=ctx.organization_id,
         knowledge_base_id=kb.id,
+        index=index,
     )
 
 

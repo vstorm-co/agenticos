@@ -213,6 +213,7 @@ class TestCompletionAlwaysWritesTheColumn:
             collection_name="docs",
             filename="a.pdf",
             ingestion_attempt=1,
+            parse_state=None,
             organization_id=uuid.uuid4(),
             knowledge_base_id=uuid.uuid4(),
             filetype="pdf",
@@ -265,6 +266,7 @@ class TestTheListingShowsIt:
             ingestion_override=None,
             organizational_unit=None,
             ingestion_warnings=warnings,
+            parse_state=None,
         )
 
     def test_a_warning_reaches_the_item(self) -> None:

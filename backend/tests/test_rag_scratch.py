@@ -722,6 +722,7 @@ class TestWorkerLocalS3Copies:
             organizational_unit=None,
             knowledge_base_id=None,
             storage_path="rag/handbooks/stored.md",
+            parse_state=None,
         )
         documents = MagicMock(
             get_document=AsyncMock(return_value=record),

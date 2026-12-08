@@ -368,6 +368,7 @@ def _failed_document() -> SimpleNamespace:
         collection_name="handbooks",
         filename="policy.txt",
         ingestion_attempt=1,
+        parse_state=None,
         organization_id=uuid4(),
         knowledge_base_id=uuid4(),
         filetype="txt",

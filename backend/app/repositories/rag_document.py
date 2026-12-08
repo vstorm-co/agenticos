@@ -36,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestError
 from app.db.base import Base
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
 from app.db.models.sync_source import SyncSource
 from app.db.vector_tables import VECTOR_TABLE_PREFIX, VectorWriterKind, validate_collection_name
@@ -304,6 +304,60 @@ async def create(
         db.add(RAGDocumentClaim(rag_document_id=doc.id, sync_source_id=sync_source_id))
         await db.flush()
     return doc
+
+
+async def start_parse(db: AsyncSession, doc_id: UUID) -> RAGDocument | None:
+    """Mark a stored original as parsing, unless it is not stored or already parsing.
+
+    Conditional in the statement, so two clicks cannot both queue a parse. The
+    previous snapshot is unlinked from the row here; the caller removes its file.
+    """
+    result = await db.execute(
+        sql_update(RAGDocument)
+        .where(
+            RAGDocument.id == doc_id,
+            RAGDocument.status == DocumentStatus.STORED,
+            or_(
+                RAGDocument.parse_state.is_(None),
+                RAGDocument.parse_state != ParseState.PARSING,
+            ),
+        )
+        .values(parse_state=ParseState.PARSING, error_message=None, parsed_content_path=None)
+        .returning(RAGDocument)
+        .execution_options(synchronize_session="fetch")
+    )
+    return result.scalar_one_or_none()
+
+
+async def settle_parse(
+    db: AsyncSession,
+    doc_id: UUID,
+    *,
+    state: ParseState,
+    parsed_content_path: str | None = None,
+    error_message: str | None = None,
+) -> bool:
+    """End a preview parse, if the row is still a stored original waiting on one.
+
+    False when it is not - deleted, indexed or parsed again meanwhile - and the
+    caller then owns the snapshot it wrote.
+    """
+    result = await db.execute(
+        sql_update(RAGDocument)
+        .where(
+            RAGDocument.id == doc_id,
+            RAGDocument.status == DocumentStatus.STORED,
+            RAGDocument.parse_state == ParseState.PARSING,
+        )
+        .values(
+            parse_state=state,
+            parsed_content_path=parsed_content_path,
+            error_message=error_message,
+        )
+        .returning(RAGDocument.id)
+        .execution_options(synchronize_session="fetch")
+    )
+    return result.scalar_one_or_none() is not None
 
 
 async def update_status(

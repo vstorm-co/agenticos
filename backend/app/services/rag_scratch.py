@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -86,6 +86,11 @@ def scratch_path(document_id: UUID, *, attempt: int, filename: str) -> Path:
     name it would remove the copy the retry just wrote.
     """
     return scratch_dir() / f"{document_id}-{attempt}{_suffix(filename)}"
+
+
+def preview_scratch_path(document_id: UUID, *, filename: str) -> Path:
+    """Where one preview parse of a document puts its copy, named per dispatch."""
+    return scratch_dir() / f"{document_id}-preview-{uuid4().hex}{_suffix(filename)}"
 
 
 def discard(path: str | Path) -> bool:

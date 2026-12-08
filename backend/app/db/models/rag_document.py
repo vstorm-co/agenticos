@@ -30,6 +30,19 @@ class DocumentStatus(enum.StrEnum):
     ERROR = "error"
 
 
+class ParseState(enum.StrEnum):
+    """Where a stored original's preview parse is: parsed without being indexed.
+
+    Null on a row nobody asked to preview. A preview writes the parsed-text
+    snapshot (`parsed_content_path`) and leaves the row `STORED`; indexing it is
+    a separate, explicit step.
+    """
+
+    PARSING = "parsing"
+    PARSED = "parsed"
+    FAILED = "failed"
+
+
 class RAGDocument(TimestampMixin, Base):
     """Tracks ingested documents with processing status."""
 
@@ -80,6 +93,7 @@ class RAGDocument(TimestampMixin, Base):
         String(20), nullable=False, default=DocumentStatus.PROCESSING
     )
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    parse_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
     vector_document_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     chunk_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # A collection's configuration changes; a document does not get re-parsed

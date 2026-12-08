@@ -23,7 +23,7 @@ from app.core.secret_kinds import SecretKind, StorableSecret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_name, try_hold_subject_on_connection
 from app.db.models.knowledge_base import KnowledgeBase
-from app.db.models.rag_document import DocumentStatus
+from app.db.models.rag_document import DocumentStatus, ParseState
 from app.db.models.sync_source import SyncSource
 from app.db.session import get_worker_connection, get_worker_db_context
 from app.db.vector_tables import VectorScope
@@ -42,6 +42,7 @@ from app.services.embedding_resolution import (
     ResolvedEmbeddings,
     embeddings_for_collection,
 )
+from app.services.file_storage import get_file_storage
 from app.services.ingestion_config import (
     IngestionConfig,
     IngestionConfigService,
@@ -64,7 +65,13 @@ from app.services.rag.vectorstore import PgVectorStore as VectorStore
 from app.services.spend import assert_organization_within_budget
 from app.services.sync_source import PAUSED_SOURCE, SyncSourceService, SyncState, sync_fingerprint
 from app.worker.attempt import is_final_attempt
-from app.worker.jobs import IngestDocument, SyncCollection, SyncConnectorSource, sync_source_key
+from app.worker.jobs import (
+    IngestDocument,
+    ParseDocument,
+    SyncCollection,
+    SyncConnectorSource,
+    sync_source_key,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -351,6 +358,105 @@ async def ingest_document(job: IngestDocument) -> dict[str, Any]:
             _discard_scratch(job.filepath)
 
 
+async def parse_document(job: ParseDocument) -> dict[str, Any]:
+    """Parse a stored original for its preview: the snapshot, never the vectors.
+
+    Reads the document with the settings on its row, as an index would, and
+    writes each chunk as a line of the parsed-text snapshot the document's
+    Parsed view reads. Pictures are described and kept in the document's
+    description cache, so indexing it afterwards does not pay for them again.
+    A failure is put on the row, summarized, and the job is not retried: the
+    person who asked parses it again. The scratch copy goes in every case.
+    """
+    logger.info("Parsing for a preview: %s", job.source_path)
+    try:
+        return await _run_preview(job)
+    except Exception as exc:
+        logger.exception("Preview parse failed for %s", job.source_path)
+        await _fail_preview(
+            str(job.rag_document_id),
+            failure_summary(exc, stage=IngestionStage.PARSE),
+            settling=False,
+        )
+        raise
+    finally:
+        _discard_scratch(job.filepath)
+
+
+async def _run_preview(job: ParseDocument) -> dict[str, Any]:
+    from app.services.rag.parsed_snapshot import ParsedSnapshotChunk
+    from app.services.rag_document import RAGDocumentService
+
+    rag_document_id = str(job.rag_document_id)
+    async with get_worker_db_context() as db:
+        try:
+            record = await RAGDocumentService(db).get_document(rag_document_id)
+        except NotFoundError:
+            logger.info("Document %s was deleted before its preview", rag_document_id)
+            return {"status": "deleted", "filename": job.source_path}
+        organization_id = record.organization_id
+        storage_path = record.storage_path if settings.FILE_STORAGE_BACKEND == "s3" else None
+        processor = await IngestionConfigService(db).build_processor(
+            organization_id,
+            IngestionConfig.model_validate(record.ingestion_config),
+            description_cache=_DocumentDescriptionCache(rag_document_id),
+            remember_descriptions=True,
+        )
+
+    ledger = SpendLedger(organization_id=organization_id)
+    try:
+        async with rag_scratch.parse_source(
+            Path(job.filepath), storage_path=storage_path
+        ) as file_path:
+            with metered_by(ledger):
+                document = await processor.process_file(file_path)
+    finally:
+        await _record_embedding_spend(
+            ledger, organization_id=organization_id, rag_document_id=job.rag_document_id
+        )
+
+    lines = [
+        ParsedSnapshotChunk(
+            page_num=chunk.page_num, chunk_num=chunk.chunk_num, content=chunk.chunk_content
+        ).model_dump_json()
+        for chunk in document.chunked_pages or []
+    ]
+    storage = get_file_storage()
+    snapshot = await storage.save(
+        f"rag/{job.collection_name}/_parsed",
+        f"{rag_document_id}.jsonl",
+        "\n".join(lines).encode(),
+    )
+    async with get_worker_db_context() as db:
+        recorded = await RAGDocumentService(db).complete_parse(
+            rag_document_id, parsed_content_path=snapshot
+        )
+    if not recorded:
+        # Deleted, indexed or parsed again while this ran: the row points at
+        # no snapshot of this run's, so the file is nobody's.
+        await storage.delete(snapshot)
+        return {"status": "ended", "filename": job.source_path}
+    logger.info("Preview parse complete: %s (%d chunks)", job.source_path, len(lines))
+    return {"status": "parsed", "filename": job.source_path, "chunks": len(lines)}
+
+
+async def _fail_preview(rag_document_id: str, error_message: str, *, settling: bool) -> None:
+    """Put a preview's failure on its row, if the row is still waiting for it.
+
+    `settling` is the queue's settler calling: a failure to write is raised so
+    the job's end stays owed, as `_fail_document` does for an ingest.
+    """
+    from app.services.rag_document import RAGDocumentService
+
+    try:
+        async with get_worker_db_context() as db:
+            await RAGDocumentService(db).fail_parse(rag_document_id, error_message=error_message)
+    except SQLAlchemyError:
+        if settling:
+            raise
+        logger.exception("Could not record the failed preview of %s", rag_document_id)
+
+
 def _discard_scratch(filepath: str) -> None:
     """Remove a job's scratch copy; `discard` logs a failed unlink rather than raising."""
     from app.services import rag_scratch
@@ -586,6 +692,8 @@ async def _run_ingestion(
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
             description_cache=_DocumentDescriptionCache(rag_document_id),
+            # A previewed document's pictures were described by its preview.
+            remember_descriptions=record.parse_state == ParseState.PARSED,
         )
         # The collection's own scope, off the knowledge base this document is
         # tracked under: the base itself (#2537) and its tenant - its organization
@@ -2157,6 +2265,23 @@ async def settle_lost_ingest(job: IngestDocument, reason: str) -> None:
             str(job.rag_document_id),
             error_message=_stopped(reason),
             attempt=job.attempt,
+            settling=True,
+        )
+    finally:
+        _discard_scratch(job.filepath)
+
+
+async def settle_lost_parse(job: ParseDocument, reason: str) -> None:
+    """A preview whose job ended for good without the handler saying so.
+
+    A child killed for its memory cannot mark its row, which would stay
+    `parsing` and refuse both a new parse and an index.
+    """
+    try:
+        logger.warning("Preview parse stopped before completion: %s", reason)
+        await _fail_preview(
+            str(job.rag_document_id),
+            "The parse stopped before completion. Parse the document again.",
             settling=True,
         )
     finally:

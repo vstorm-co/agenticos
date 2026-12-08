@@ -169,6 +169,9 @@ class RAGTrackedDocumentItem(BaseSchema):
     chunk_count: int = 0
     has_file: bool = False
     has_parsed_content: bool = False
+    # A stored original's preview parse: `parsing`, `parsed` or `failed`, and
+    # null when nobody asked for one. Its failure is in `error_message`.
+    parse_state: str | None = None
     created_at: str | None = None
     completed_at: str | None = None
     # What actually read this document, rather than what the collection is

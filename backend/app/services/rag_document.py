@@ -15,7 +15,7 @@ from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.vector_tables import VectorWriterKind, VectorScope
 from app.services.rag.config import get_supported_formats
 from app.services.rag.documents import has_indexable_text
@@ -56,8 +56,10 @@ from app.services.ingestion_config import (
 from app.worker.jobs import (
     DISCARD_VECTOR_DOCUMENT,
     INGEST_DOCUMENT,
+    PARSE_DOCUMENT,
     DiscardVectorDocument,
     IngestDocument,
+    ParseDocument,
 )
 
 logger = logging.getLogger(__name__)
@@ -92,6 +94,7 @@ def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
         vector_document_id=doc.vector_document_id,
         chunk_count=doc.chunk_count,
         has_file=bool(doc.storage_path),
+        parse_state=doc.parse_state,
         has_parsed_content=bool(
             (doc.status == DocumentStatus.STORED and doc.parsed_content_path)
             or (doc.status == DocumentStatus.DONE and doc.vector_document_id)
@@ -229,6 +232,7 @@ class RAGDocumentService:
         initiated_by_user_id: UUID | None = None,
         knowledge_gap_topic_id: UUID | None = None,
         writer_kind: VectorWriterKind = VectorWriterKind.DOCUMENT,
+        status: DocumentStatus = DocumentStatus.PROCESSING,
     ) -> RAGDocument:
         """Create a new RAG document tracking record.
 
@@ -302,6 +306,7 @@ class RAGDocumentService:
             initiated_by_user_id=initiated_by_user_id,
             knowledge_gap_topic_id=knowledge_gap_topic_id,
             writer_kind=writer_kind,
+            status=status,
         )
 
     async def _filing_scope(self, knowledge_base_id: UUID | None) -> CollectionScope | None:
@@ -330,8 +335,13 @@ class RAGDocumentService:
         knowledge_base_id: UUID | None = None,
         organizational_unit: str | None = None,
         knowledge_gap_topic_id: UUID | None = None,
+        index: bool = True,
     ) -> RAGIngestResponse:
         """Validate, persist, and queue an uploaded file for ingestion.
+
+        With `index` false the file is kept as a stored original (`STORED`) and
+        nothing is queued: it is parsed for a preview (`request_parse`) and
+        indexed (`retry_ingestion`) when the uploader asks.
 
         Takes the `knowledge_bases` row rather than a collection name, because
         the row is what says how its documents are read. The caller has already
@@ -432,10 +442,19 @@ class RAGDocumentService:
             organizational_unit=blank_is_absent(organizational_unit),
             initiated_by_user_id=ctx.user_id,
             knowledge_gap_topic_id=knowledge_gap_topic_id,
+            status=DocumentStatus.PROCESSING if index else DocumentStatus.STORED,
         )
         doc_id = rag_doc.id
 
         await vector_store.create_collection(collection_name)
+        if not index:
+            return RAGIngestResponse(
+                id=str(doc_id),
+                status=DocumentStatus.STORED,
+                filename=filename,
+                collection=collection_name,
+                message="File stored. Parse it to preview, or index it.",
+            )
 
         await self._queue_parse(
             doc_id,
@@ -849,6 +868,11 @@ class RAGDocumentService:
                 message="This document is filed under no knowledge base; upload it again",
                 details={"doc_id": doc_id, "filename": doc.filename},
             )
+        if doc.parse_state == ParseState.PARSING:
+            raise BadRequestError(
+                message="This document is still being parsed; index it once the parse ends",
+                details={"doc_id": doc_id},
+            )
         if doc.status == DocumentStatus.STORED:
             if doc.filesize > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
                 raise BadRequestError(
@@ -896,6 +920,80 @@ class RAGDocumentService:
             replace_own_only=True,
         )
         return updated
+
+    async def request_parse(
+        self, doc_id: str, *, override: IngestionOverride | None
+    ) -> RAGDocument:
+        """Parse a stored original for a preview, without indexing it.
+
+        Reads it with its base's current settings and `override` as an index
+        would (`_take_current_settings`), and queues a `parse-document` job that
+        writes the parsed-text snapshot the document's Parsed view reads. The
+        previous snapshot's file is removed once this commits.
+
+        Raises:
+            BadRequestError: If the document is not a stored original with its
+                file, is filed under no knowledge base, or is already parsing.
+        """
+        doc = await self.get_document(doc_id)
+        storage_path = doc.storage_path
+        if doc.status != DocumentStatus.STORED or not storage_path:
+            raise BadRequestError(
+                message="Only a stored original can be parsed before it is indexed",
+                details={"doc_id": doc_id, "status": doc.status},
+            )
+        if doc.knowledge_base_id is None:
+            raise BadRequestError(message="Choose a knowledge base before parsing this original")
+        if doc.parse_state == ParseState.PARSING:
+            raise BadRequestError(
+                message="This document is already being parsed", details={"doc_id": doc_id}
+            )
+        if doc.organization_id is not None:
+            await assert_organization_within_budget(self.db, doc.organization_id)
+        await self._take_current_settings(doc, override=override)
+        previous = doc.parsed_content_path
+        started = await rag_document_repo.start_parse(self.db, doc.id)
+        if started is None:
+            raise BadRequestError(
+                message="This document is already being parsed", details={"doc_id": doc_id}
+            )
+        if previous:
+            from app.core.background import spawn_after_commit
+            from app.services.file_storage import delete_files_best_effort
+
+            spawn_after_commit(
+                self.db, delete_files_best_effort([previous]), name="delete-parsed-snapshot"
+            )
+        scratch = rag_scratch.preview_scratch_path(started.id, filename=started.filename)
+        if settings.FILE_STORAGE_BACKEND == "local":
+            file_data = await get_file_storage().load(storage_path)
+            scratch.parent.mkdir(parents=True, exist_ok=True)
+            async with await anyio.open_file(scratch, "wb") as file:
+                await file.write(file_data)
+        await enqueue(
+            self.db,
+            PARSE_DOCUMENT,
+            ParseDocument(
+                rag_document_id=started.id,
+                collection_name=started.collection_name,
+                filepath=str(scratch),
+                source_path=started.filename,
+            ),
+            organization_id=started.organization_id,
+        )
+        return started
+
+    async def complete_parse(self, doc_id: str, *, parsed_content_path: str) -> bool:
+        """Record a preview's snapshot; False when the row stopped waiting for it."""
+        return await rag_document_repo.settle_parse(
+            self.db, UUID(doc_id), state=ParseState.PARSED, parsed_content_path=parsed_content_path
+        )
+
+    async def fail_parse(self, doc_id: str, *, error_message: str) -> bool:
+        """Put a preview's failure on the row; False when the row stopped waiting for it."""
+        return await rag_document_repo.settle_parse(
+            self.db, UUID(doc_id), state=ParseState.FAILED, error_message=error_message
+        )
 
     async def vector_scope(self, doc: RAGDocument) -> VectorScope:
         """The scope this document's chunks are stamped and read under (#1684, #2537).
