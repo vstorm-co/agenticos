@@ -4915,6 +4915,7 @@
     "previewOpenSettings": "Відкрити налаштування",
     "previewPicturesDescribedBy": "Описано зображень: {described} з {total}, модель {model}",
     "previewPicturesDescribed": "Описано зображень: {described} з {total}",
+    "documentSideBySide": "Оригінал і розбір",
     "previewPageOf": "сторінка {page} / {total}",
     "previewPicturePending": "Зображення {number} · опис під час індексування",
     "previewPicturesWaiting": "{count, plural, =1 {1 зображення чекає на індексування} one {# зображення чекає на індексування} few {# зображення чекають на індексування} other {# зображень чекають на індексування}}",

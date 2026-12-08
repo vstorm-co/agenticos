@@ -4903,6 +4903,7 @@
     "previewOpenSettings": "Mở cài đặt",
     "previewPicturesDescribedBy": "Hình ảnh đã mô tả: {described} trên {total}, bởi {model}",
     "previewPicturesDescribed": "Hình ảnh đã mô tả: {described} trên {total}",
+    "documentSideBySide": "Bản gốc và bản phân tích",
     "previewPageOf": "trang {page} / {total}",
     "previewPicturePending": "Hình {number} · được mô tả khi lập chỉ mục",
     "previewPicturesWaiting": "{count, plural, =1 {1 hình ảnh chờ lập chỉ mục} other {# hình ảnh chờ lập chỉ mục}}",

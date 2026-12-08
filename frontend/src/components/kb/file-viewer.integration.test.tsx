@@ -40,23 +40,37 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function show() {
+function show(filename = "handbook.pdf", filetype = "application/pdf") {
   render(
-    <FileViewer
-      kbId="kb-1"
-      open
-      onClose={vi.fn()}
-      doc={{ id: "doc-1", filename: "handbook.pdf", filetype: "application/pdf" }}
-    />,
+    <FileViewer kbId="kb-1" open onClose={vi.fn()} doc={{ id: "doc-1", filename, filetype }} />,
     { wrapper },
   );
 }
+
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path.endsWith("/parsed")) return PARSED;
+    if (path.endsWith("/pages")) return { pages: [{ page_num: 1, width: 600, height: 800 }] };
     return { items: [], total: 0 };
+  });
+});
+
+describe("a PDF, opened", () => {
+  it("reads beside its drawn pages, as the upload preview does, in place of two tabs", async () => {
+    show();
+
+    expect(screen.getByRole("tab", { name: "Original and parsed" })).toHaveAttribute(
+      "data-state",
+      "active",
+    );
+    expect(screen.queryByRole("tab", { name: "Parsed" })).toBeNull();
+    expect(await screen.findByRole("listitem", { name: "Chunk 1" })).toBeInTheDocument();
+    expect(screen.getByText("2 chunks")).toBeVisible();
+    expect(await screen.findByText("page 1 / 1")).toBeVisible();
+    expect(screen.getByRole("tab", { name: "JSON" })).toBeInTheDocument();
   });
 });
 
@@ -97,7 +111,7 @@ describe("the records a document became", () => {
   });
 
   it("names the parser on both tabs, and counts characters on neither but this one", async () => {
-    show();
+    show("handbook.docx", DOCX);
     await userEvent.click(screen.getByRole("tab", { name: "Parsed" }));
 
     expect(await screen.findByText("liteparse")).toBeInTheDocument();
@@ -110,7 +124,7 @@ describe("the records a document became", () => {
   it("reads the parse once for both tabs", async () => {
     // Two tabs over one payload. A second request would be a second answer to a
     // question whose answer cannot change - the parse is stored, not recomputed.
-    show();
+    show("handbook.docx", DOCX);
     await userEvent.click(screen.getByRole("tab", { name: "Parsed" }));
     await screen.findByText("the first chunk");
     await userEvent.click(screen.getByRole("tab", { name: "JSON" }));

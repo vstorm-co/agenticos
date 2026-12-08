@@ -2643,6 +2643,7 @@
     "previewOpenSettings": "Otwórz ustawienia",
     "previewPicturesDescribedBy": "Opisane obrazy: {described} z {total}, model {model}",
     "previewPicturesDescribed": "Opisane obrazy: {described} z {total}",
+    "documentSideBySide": "Oryginał i parsowanie",
     "previewPageOf": "strona {page} / {total}",
     "previewPicturePending": "Obraz {number} · opis przy indeksowaniu",
     "previewPicturesWaiting": "{count, plural, =1 {1 obraz czeka na indeksowanie} few {# obrazy czekają na indeksowanie} other {# obrazów czeka na indeksowanie}}",

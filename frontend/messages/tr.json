@@ -12710,6 +12710,7 @@
     "previewOpenSettings": "Ayarları aç",
     "previewPicturesDescribedBy": "Açıklanan görseller: {total} içinden {described}, {model}",
     "previewPicturesDescribed": "Açıklanan görseller: {total} içinden {described}",
+    "documentSideBySide": "Orijinal ve ayrıştırılmış",
     "previewPageOf": "sayfa {page} / {total}",
     "previewPicturePending": "Görsel {number} · dizinlenirken açıklanır",
     "previewPicturesWaiting": "{count, plural, =1 {1 görsel dizinlemeyi bekliyor} other {# görsel dizinlemeyi bekliyor}}",

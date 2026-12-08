@@ -4942,6 +4942,7 @@
     "previewOpenSettings": "Open settings",
     "previewPicturesDescribedBy": "Pictures described: {described} of {total}, by {model}",
     "previewPicturesDescribed": "Pictures described: {described} of {total}",
+    "documentSideBySide": "Original and parsed",
     "previewPageOf": "page {page} / {total}",
     "previewPicturePending": "Picture {number} · described when indexed",
     "previewPicturesWaiting": "{count, plural, =1 {1 picture waits for indexing} other {# pictures wait for indexing}}",

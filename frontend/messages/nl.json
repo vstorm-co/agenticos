@@ -4942,6 +4942,7 @@
     "previewOpenSettings": "Instellingen openen",
     "previewPicturesDescribedBy": "Beschreven afbeeldingen: {described} van {total}, door {model}",
     "previewPicturesDescribed": "Beschreven afbeeldingen: {described} van {total}",
+    "documentSideBySide": "Origineel en geparst",
     "previewPageOf": "pagina {page} / {total}",
     "previewPicturePending": "Afbeelding {number} · beschreven bij indexeren",
     "previewPicturesWaiting": "{count, plural, =1 {1 afbeelding wacht op indexeren} other {# afbeeldingen wachten op indexeren}}",

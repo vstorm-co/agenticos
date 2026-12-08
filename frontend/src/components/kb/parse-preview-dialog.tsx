@@ -1,40 +1,13 @@
 "use client";
 
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  useCallback,
-  useRef,
-  useState,
-  type HTMLAttributes,
-  type ReactNode,
-  type Ref,
-} from "react";
-import {
-  CheckCircle2,
-  CircleDashed,
-  Clock,
-  FileText,
-  ImageOff,
-  Info,
-  Loader2,
-  Sparkles,
-  TriangleAlert,
-  X,
-} from "lucide-react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { CheckCircle2, CircleDashed, FileText, Loader2, TriangleAlert, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { FileContent } from "@/components/files/file-content";
 import { FileIcon } from "@/components/files/file-icon";
-import { NothingReadable, ParsedPages } from "@/components/kb/file-viewer";
-import {
-  OriginalPages,
-  PreviewChunk,
-  UnreadPictures,
-  shortModel,
-  useSyncedScroll,
-} from "@/components/kb/preview-pages";
-import { IconTooltip } from "@/components/ui/tooltip";
+import { BesideOriginal, ParsedCounts, ParsedPreview } from "@/components/kb/beside-original";
 import {
   Button,
   Dialog,
@@ -50,14 +23,12 @@ import { resolveFileKind } from "@/lib/file-kinds";
 import { qk } from "@/lib/query-keys";
 import {
   getKBDocument,
-  getKBDocumentPages,
   getParsedKBDocument,
   indexKBDocument,
-  kbDocumentAccess,
   parseKBDocument,
 } from "@/lib/rag-api";
 import { cn } from "@/lib/utils";
-import type { KBDocument, KBParsedContent } from "@/types";
+import type { KBDocument } from "@/types";
 
 /** One file added to the preview: in flight, stored, or refused by the upload. */
 export interface StagedFile {
@@ -382,13 +353,6 @@ function SelectedFile({
   const documentId = item.documentId;
   const kind = resolveFileKind(item.filename, row?.filetype);
   const stored = documentId !== undefined && state !== "uploading" && state !== "uploadFailed";
-  const { data: pages } = useQuery({
-    queryKey: qk.kb.documentPages(kbId, documentId ?? ""),
-    queryFn: () => getKBDocumentPages(kbId, documentId!),
-    enabled: stored && kind === "pdf",
-    staleTime: Infinity,
-    retry: false,
-  });
   const { data: parsed, error } = useQuery({
     queryKey: qk.kb.documentParsed(kbId, documentId ?? ""),
     queryFn: () => getParsedKBDocument(kbId, documentId!),
@@ -396,7 +360,6 @@ function SelectedFile({
     staleTime: Infinity,
     retry: false,
   });
-  const sync = useSyncedScroll();
 
   if (state === "uploading")
     return (
@@ -414,330 +377,72 @@ function SelectedFile({
       />
     );
 
-  const drawn = pages !== undefined && pages.length > 0;
-
   return (
-    <div className="grid min-h-0 gap-3 lg:grid-cols-2">
-      <Pane
-        title={t("previewOriginal")}
-        meta={
-          drawn ? (
-            <span className="text-muted-foreground font-mono text-xs">
-              {t("previewPageOf", { page: sync.page, total: pages.length })}
-            </span>
-          ) : undefined
-        }
-        scrollRef={drawn ? sync.original : undefined}
-        scrollProps={sync.lead("original")}
-      >
-        {drawn ? (
-          <OriginalPages
-            kbId={kbId}
-            docId={documentId}
-            pages={pages}
-            pictures={parsed?.pictures ?? []}
-          />
-        ) : (
-          <FileContent
-            access={kbDocumentAccess(kbId, { id: documentId, filename: item.filename })}
-            kind={kind}
-            name={item.filename}
-            bare
-          />
-        )}
-      </Pane>
-      <Pane
-        title={t("previewParsedTitle")}
-        meta={
-          state === "parsed" && parsed !== undefined ? <ParsedCounts parsed={parsed} /> : undefined
-        }
-        scrollRef={drawn ? sync.parsed : undefined}
-        scrollProps={sync.lead("parsed")}
-        action={
-          state === "stored" || state === "parsed" || state === "parseFailed" ? (
-            <Button
-              size="sm"
-              variant={state === "stored" ? "default" : "outline"}
-              disabled={busy}
-              onClick={onParse}
-            >
-              {state === "stored" ? t("previewParse") : t("previewParseAgain")}
-            </Button>
-          ) : undefined
-        }
-      >
-        {state === "stored" && (
+    <BesideOriginal
+      kbId={kbId}
+      documentId={documentId}
+      filename={item.filename}
+      kind={kind}
+      pictures={parsed?.pictures ?? []}
+      parsedMeta={
+        state === "parsed" && parsed !== undefined ? <ParsedCounts parsed={parsed} /> : undefined
+      }
+      parsedAction={
+        state === "stored" || state === "parsed" || state === "parseFailed" ? (
+          <Button
+            size="sm"
+            variant={state === "stored" ? "default" : "outline"}
+            disabled={busy}
+            onClick={onParse}
+          >
+            {state === "stored" ? t("previewParse") : t("previewParseAgain")}
+          </Button>
+        ) : undefined
+      }
+    >
+      {state === "stored" && (
+        <Placeholder
+          icon={<FileText className="h-5 w-5" />}
+          title={t("previewNotParsed")}
+          detail={t("previewNotParsedHint")}
+        />
+      )}
+      {state === "parsing" && (
+        <Placeholder
+          icon={<Loader2 className="h-5 w-5 animate-spin" />}
+          title={t("previewParsing")}
+          detail={t("previewParsingHint")}
+        />
+      )}
+      {state === "parseFailed" && (
+        <Placeholder
+          icon={<TriangleAlert className="text-destructive h-5 w-5" />}
+          title={t("previewParseFailed")}
+          detail={row?.error_message ?? undefined}
+        />
+      )}
+      {state === "parsed" &&
+        (error !== null ? (
           <Placeholder
-            icon={<FileText className="h-5 w-5" />}
-            title={t("previewNotParsed")}
-            detail={t("previewNotParsedHint")}
+            icon={<TriangleAlert className="text-destructive h-5 w-5" />}
+            title={t("failedLoadParsedContent")}
+            detail={getErrorMessage(error, tErrors)}
           />
-        )}
-        {state === "parsing" && (
+        ) : parsed === undefined ? (
           <Placeholder
             icon={<Loader2 className="h-5 w-5 animate-spin" />}
             title={t("previewParsing")}
-            detail={t("previewParsingHint")}
           />
-        )}
-        {state === "parseFailed" && (
-          <Placeholder
-            icon={<TriangleAlert className="text-destructive h-5 w-5" />}
-            title={t("previewParseFailed")}
-            detail={row?.error_message ?? undefined}
+        ) : (
+          <ParsedPreview
+            kbId={kbId}
+            documentId={documentId}
+            parsed={parsed}
+            readsPictures={kind === "pdf"}
+            onOpenSettings={onOpenSettings}
           />
-        )}
-        {state === "parsed" &&
-          (error !== null ? (
-            <Placeholder
-              icon={<TriangleAlert className="text-destructive h-5 w-5" />}
-              title={t("failedLoadParsedContent")}
-              detail={getErrorMessage(error, tErrors)}
-            />
-          ) : parsed === undefined ? (
-            <Placeholder
-              icon={<Loader2 className="h-5 w-5 animate-spin" />}
-              title={t("previewParsing")}
-            />
-          ) : (
-            <ParsedPreview
-              kbId={kbId}
-              documentId={documentId}
-              parsed={parsed}
-              readsPictures={kind === "pdf"}
-              onOpenSettings={onOpenSettings}
-            />
-          ))}
-      </Pane>
-    </div>
-  );
-}
-
-/** What the parse became, each picture description shown as the model's. */
-function ParsedPreview({
-  kbId,
-  documentId,
-  parsed,
-  readsPictures,
-  onOpenSettings,
-}: {
-  kbId: string;
-  documentId: string;
-  parsed: KBParsedContent;
-  /** Whether the file is one whose pictures a parser could read. */
-  readsPictures: boolean;
-  onOpenSettings?: () => void;
-}) {
-  const pictures = parsed.pictures ?? [];
-  const model = parsed.image_model ?? null;
-  const onPage = (pageNum: number) => pictures.filter((picture) => picture.page_num === pageNum);
-  const lead = readsPictures ? (
-    <PicturesNote parsed={parsed} onOpenSettings={onOpenSettings} />
-  ) : undefined;
-
-  if (!parsed.has_text)
-    return (
-      <>
-        {lead}
-        <NothingReadable parsed={parsed} />
-      </>
-    );
-  return (
-    <ParsedPages
-      parsed={parsed}
-      numbered
-      lead={lead}
-      pageLead={(pageNum) => (
-        <UnreadPictures kbId={kbId} docId={documentId} pictures={onPage(pageNum)} />
-      )}
-      renderChunk={(chunk, pageNum) => (
-        <PreviewChunk
-          kbId={kbId}
-          docId={documentId}
-          chunk={chunk}
-          pageNum={pageNum}
-          pictures={pictures}
-          model={model}
-        />
-      )}
-    />
-  );
-}
-
-/**
- * Whether a model reads this file's pictures and scanned pages, and which.
- *
- * Off is said rather than left out: a diagram that reaches no chunk looks the
- * same as one that was never in the file. A preview sends nothing to a model,
- * so what it found waits for the index, and the note says so in one place.
- */
-function PicturesNote({
-  parsed,
-  onOpenSettings,
-}: {
-  parsed: KBParsedContent;
-  onOpenSettings?: () => void;
-}) {
-  const t = useTranslations("kb");
-  const model = parsed.image_model ?? null;
-  const all = parsed.pictures ?? [];
-  const scans = all.filter((picture) => picture.scan).length;
-  const pictures = all.filter((picture) => !picture.scan);
-  const pending = pictures.filter((picture) => picture.fate === "pending").length;
-  const described = pictures.filter((picture) => picture.fate === "described").length;
-  const tooSmall = pictures.filter((picture) => picture.fate === "too_small").length;
-  const scanLine =
-    scans > 0
-      ? model === null
-        ? t("previewScansPending", { count: scans })
-        : t("previewScansPendingBy", { count: scans, model: shortModel(model) })
-      : null;
-
-  if (!parsed.describes_pictures)
-    return (
-      <>
-        <div className="border-border bg-muted/40 mt-3 flex items-center gap-3 rounded-lg border px-3 py-2">
-          <ImageOff className="text-muted-foreground h-4 w-4 shrink-0" />
-          <p className="text-muted-foreground min-w-0 flex-1 text-xs">{t("previewPicturesOff")}</p>
-          {onOpenSettings !== undefined && (
-            <Button size="sm" variant="outline" onClick={onOpenSettings}>
-              {t("previewOpenSettings")}
-            </Button>
-          )}
-        </div>
-        {scanLine !== null && <WaitingNote title={scanLine} />}
-      </>
-    );
-  if (described > 0)
-    return (
-      <p className="text-brand mt-3 flex items-center gap-1.5 text-xs">
-        <Sparkles className="h-3.5 w-3.5 shrink-0" />
-        {model === null
-          ? t("previewPicturesDescribed", { described, total: pictures.length })
-          : t("previewPicturesDescribedBy", { described, total: pictures.length, model })}
-      </p>
-    );
-  if (pending === 0 && scanLine === null)
-    return (
-      <p className="text-muted-foreground mt-3 text-xs">
-        {tooSmall > 0
-          ? t("previewPicturesSkipped_too_small", { count: tooSmall })
-          : t("previewNoPictures")}
-      </p>
-    );
-  return (
-    <WaitingNote
-      title={pending > 0 ? t("previewPicturesWaiting", { count: pending }) : scanLine!}
-      lines={[
-        ...(pending > 0
-          ? [
-              model === null
-                ? t("previewPicturesWaitingHint")
-                : t("previewPicturesWaitingHintBy", { model: shortModel(model) }),
-            ]
-          : []),
-        ...(pending > 0 && scanLine !== null ? [scanLine] : []),
-      ]}
-      tooSmall={tooSmall}
-    />
-  );
-}
-
-/** What a model reads only when the document is indexed, in one callout. */
-function WaitingNote({
-  title,
-  lines = [],
-  tooSmall = 0,
-}: {
-  title: string;
-  lines?: string[];
-  tooSmall?: number;
-}) {
-  const t = useTranslations("kb");
-  return (
-    <div className="border-brand-line bg-brand-subtle mt-3 flex items-start gap-3 rounded-lg border px-3.5 py-3">
-      <Clock className="text-brand mt-0.5 h-4 w-4 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-foreground text-sm font-medium">{title}</p>
-        {lines.map((line) => (
-          <p key={line} className="text-muted-foreground text-xs">
-            {line}
-          </p>
         ))}
-      </div>
-      {tooSmall > 0 && (
-        <span className="border-border text-muted-foreground inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs">
-          {t("previewTooSmall", { count: tooSmall })}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** A parse's size, as chips beside the pane's title; the overlap caveat on its mark. */
-function ParsedCounts({ parsed }: { parsed: KBParsedContent }) {
-  const t = useTranslations("kb");
-  const characters = parsed.pages.reduce(
-    (total, page) => total + page.chunks.reduce((sum, chunk) => sum + chunk.length, 0),
-    0,
-  );
-  const chip =
-    "bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full px-2 font-mono text-xs";
-  return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <span className={chip}>{t("chunkCount", { count: parsed.chunk_count })}</span>
-      <span className={chip}>{t("characterCount", { count: characters })}</span>
-      {/* The one caveat among the counts: the same words repeated across a chunk
-          boundary, which a reader sees a few lines down. */}
-      {parsed.chunk_count > 1 && (
-        <IconTooltip label={t("overlapRepeats")}>
-          <button
-            type="button"
-            aria-label={t("overlapRepeats")}
-            className="text-muted-foreground hover:text-foreground rounded-full"
-          >
-            <Info className="h-3.5 w-3.5" />
-          </button>
-        </IconTooltip>
-      )}
-    </span>
-  );
-}
-
-function Pane({
-  title,
-  meta,
-  action,
-  scrollRef,
-  scrollProps,
-  children,
-}: {
-  title: string;
-  /** Beside the title: what the pane holds, counted. */
-  meta?: ReactNode;
-  action?: ReactNode;
-  /** The scrolling body, for a pane that follows another. */
-  scrollRef?: Ref<HTMLDivElement>;
-  scrollProps?: HTMLAttributes<HTMLDivElement>;
-  children: ReactNode;
-}) {
-  return (
-    <section className="border-border bg-background flex min-h-0 flex-col overflow-hidden rounded-xl border">
-      <header className="border-border flex min-h-11 shrink-0 items-center justify-between gap-2 border-b py-1.5 pr-2 pl-3.5">
-        <span className="flex min-w-0 items-center gap-2">
-          <h3 className="text-foreground shrink-0 text-sm font-medium">{title}</h3>
-          {meta}
-        </span>
-        {action}
-      </header>
-      <div
-        ref={scrollRef}
-        {...scrollProps}
-        className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3.5"
-      >
-        {children}
-      </div>
-    </section>
+    </BesideOriginal>
   );
 }
 
