@@ -809,6 +809,12 @@ those. Come back while it is still answering - to the conversation, from
 another tab, after a reload - and the chat picks the answer up where it is,
 with everything it has done so far, and goes on drawing it as it arrives.
 
+**Stop generating** cancels a turn you started, including after you reload the
+chat. The composer shows the request as pending until the server replies. The
+chat tells you if it cannot send the request or confirm the outcome. In a shared
+chat, **Stop following** closes the live view of another person's turn while
+their agent continues answering.
+
 **On a phone** the chat behaves like a messaging app: the composer stays above
 the keyboard and the conversation stays on its last message while it opens,
 Enter starts a new line, and attaching a file or dictating sits behind one

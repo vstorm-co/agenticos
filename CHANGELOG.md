@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Stop generating** can cancel your active chat run after a reload. The composer waits for confirmation and reports failed or unconfirmed requests. When you watch another person's reply, **Stop following** closes the live stream while their run continues (#3843, #3844).
+
+- The chat sidebar clears a completed run as soon as the chat hears it ended, including after reconnecting. Other active runs in the same chat still show as working (#3845).
+
 ## [1.113.0] - 2026-12-08
 
 ### Changed

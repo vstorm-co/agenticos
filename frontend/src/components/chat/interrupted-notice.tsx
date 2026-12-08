@@ -9,9 +9,7 @@ interface InterruptedNoticeProps {
   /**
    * True once the reader has asked something else instead of waiting.
    *
-   * The earlier answer is still being written and will land in the transcript
-   * after the later question - which is confusing exactly once, and only when
-   * nothing said it would.
+   * An earlier answer can land in the transcript after the later question.
    */
   detached?: boolean;
   /**
@@ -38,12 +36,8 @@ interface InterruptedNoticeProps {
  * mid-answer ends nothing on screen: the composer spun until somebody reloaded
  * the page, and there was no reading of that screen except "it has broken".
  *
- * The answer itself is not lost - `AgentSession.shutdown` lets the turn reach its
- * end and write itself to the transcript - so this says the one true thing about
- * that state and offers the one action that resolves it. It sits above the
- * composer, beside `CompactionNotice`, for the same reason that one does:
- * nothing here is persisted, and a reopened conversation must not find a step
- * describing plumbing.
+ * The turn can finish after the connection drops. Checking the transcript
+ * recovers the saved reply when one exists.
  *
  * The re-read is a button rather than a poll because the turn finishes when it
  * finishes. A reader who has waited long enough presses it; one who would rather

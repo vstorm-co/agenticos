@@ -8998,7 +8998,16 @@ class AgentRunnerService:
             yield None
             return
         conversation_id = str(run.conversation_id)
-        turn = await live_turn.begin(conversation_id)
+        # HTTP continuations have no socket sink, but still belong to the run's starter.
+        owner = (
+            live_turn.TurnOwner(run.organization_id, run.user_id)
+            if run.user_id is not None
+            else None
+        )
+        if owner is not None:
+            turn = await live_turn.begin(conversation_id, owner=owner)
+        else:
+            turn = await live_turn.begin(conversation_id)
         if turn is None and live_surface is None:
             yield None
             return
@@ -9016,6 +9025,7 @@ class AgentRunnerService:
 
             prepared.built.deps.subagent_events = narrate
 
+        interrupted = False
         try:
             await emit(
                 "background_task_turn",
@@ -9031,9 +9041,39 @@ class AgentRunnerService:
             # now so their results do not disappear before `model_request_start`.
             await emit("model_request_start", {})
             yield RunFrames(emit=emit)
+        except asyncio.CancelledError:
+            interrupted = True
+            raise
         finally:
             if turn is not None:
-                await live_turn.end(turn)
+                status = None if interrupted else run.status
+                if interrupted and owner is not None:
+                    try:
+                        async with get_db_context() as db:
+                            saved = await agent_run_repo.get_run(
+                                db, run.id, organization_id=run.organization_id
+                            )
+                            if saved is not None:
+                                status = saved.status
+                    except Exception:
+                        logger.exception("Could not confirm cancellation of chat run %s", run.id)
+                if status == RunStatus.CANCELLED.value:
+                    await live_turn.end(turn, run_id=str(run.id), stopped=True)
+                elif status in (
+                    RunStatus.COMPLETED.value,
+                    RunStatus.FAILED.value,
+                    RunStatus.BUDGET_EXCEEDED.value,
+                    RunStatus.GUARDRAIL_BLOCKED.value,
+                    RunStatus.LOOP_STOPPED.value,
+                ):
+                    await live_turn.end(turn, run_id=str(run.id))
+                elif not interrupted and status in (
+                    RunStatus.AWAITING_ANSWER.value,
+                    RunStatus.AWAITING_APPROVAL.value,
+                ):
+                    await live_turn.end(turn, parked=True)
+                else:
+                    await live_turn.end(turn)
 
     async def resume(
         self,

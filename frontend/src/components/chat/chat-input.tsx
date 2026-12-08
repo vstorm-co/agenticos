@@ -160,6 +160,7 @@ interface ChatInputProps {
   /** A live or parked run can be stopped even while the composer is disabled. */
   canStop?: boolean;
   stopDisabled?: boolean;
+  isFollowingOtherTurn?: boolean;
   /** When set, a stop control replaces the send button for a stoppable run. */
   onStop?: () => void;
   /** Local actions for slash commands. Wire from <ChatContainer>. */
@@ -284,6 +285,7 @@ export function ChatInput({
   isProcessing,
   canStop = isProcessing,
   stopDisabled = false,
+  isFollowingOtherTurn = false,
   onStop,
   slashContext,
   commands,
@@ -992,8 +994,12 @@ export function ChatInput({
   const showDictate = mainChat && (showCall || primary === "send");
   const toggleDictation = server ? startDictation : toggleMic;
   const micLabel = isListening ? t("stopRecording") : t("voiceInput");
-  const primaryLabel =
-    primary === "mic" ? micLabel : primary === "stop" ? t("stopGenerating") : t("send");
+  const stopLabel = stopDisabled
+    ? t("stopping")
+    : isFollowingOtherTurn
+      ? t("stopFollowing")
+      : t("stopGenerating");
+  const primaryLabel = primary === "mic" ? micLabel : primary === "stop" ? stopLabel : t("send");
   const sendDisabled = disabled || isUploading || confirmingMentions || !hasDraft;
 
   const stopButtonRef = useRef<HTMLButtonElement>(null);
@@ -1231,8 +1237,12 @@ export function ChatInput({
                 <span className="composer-action-icon" data-active={primary === "send"}>
                   <ArrowUp className="composer-primary-glyph stroke-[2.5]" />
                 </span>
-                {primary === "stop" && <span className="size-3 rounded-[3px] bg-current" />}
-                {primary === "busy" && <Spinner className="size-4" />}
+                {primary === "stop" && !stopDisabled && (
+                  <span className="size-3 rounded-[3px] bg-current" />
+                )}
+                {(primary === "busy" || (primary === "stop" && stopDisabled)) && (
+                  <Spinner className="size-4" />
+                )}
               </span>
             </Button>
           ) : (
@@ -1265,12 +1275,16 @@ export function ChatInput({
                   disabled={stopDisabled}
                   variant="ghost"
                   className="chat-input-primary group h-9 w-9 shrink-0 rounded-lg hover:bg-transparent active:bg-transparent"
-                  title={t("stopGenerating")}
+                  title={stopLabel}
                 >
                   <span className={PRIMARY_ACTION_FACE} aria-hidden>
-                    <span className="size-3 rounded-[3px] bg-current" />
+                    {stopDisabled ? (
+                      <Spinner className="size-4" />
+                    ) : (
+                      <span className="size-3 rounded-[3px] bg-current" />
+                    )}
                   </span>
-                  <span className="sr-only">{t("stopGenerating")}</span>
+                  <span className="sr-only">{stopLabel}</span>
                 </Button>
               ) : idleSlot && !isProcessing && !message.trim() && attachedFiles.length === 0 ? (
                 idleSlot
