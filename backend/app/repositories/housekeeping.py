@@ -414,8 +414,6 @@ async def bot_chats_since(
     db: AsyncSession, *, organization_id: UUID, bot_ids: Sequence[UUID], since: datetime
 ) -> dict[UUID, int]:
     """Per bot, how many of its chats had a message since `since`."""
-    if not bot_ids:
-        return {}
     rows = await db.execute(
         select(ChannelSession.bot_id, func.count())
         .join(ChannelBot, ChannelBot.id == ChannelSession.bot_id)
