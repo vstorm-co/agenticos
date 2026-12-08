@@ -4083,7 +4083,8 @@
           "knowledge_base": "Knowledge bases {count}",
           "skill": "Skills {count}",
           "skill_fork": "Skill forks {count}",
-          "mcp_connection": "MCP servers {count}"
+          "mcp_connection": "MCP servers {count}",
+          "channel_bot": "Channel bots {count}"
         },
         "open": "Open",
         "unnamed": "Unnamed routine"
@@ -7102,6 +7103,10 @@
       "channels-mattermost-setup": {
         "title": "Choose how to connect Mattermost",
         "body": "Use an existing bot token or install the Mattermost plugin to create and connect the bot from your own server."
+      },
+      "channels-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the bots nobody has messaged for a while, and bots switched off long ago. Review shows them; nothing changes until you act."
       }
     },
     "chooseLanguage": "Language",
@@ -8543,7 +8548,12 @@
       "mattermostPluginOrganization": "Organization ID: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin and installation instructions",
       "mattermostPluginFinishHint": "After connecting in Mattermost, refresh the channels here. Each person must link their own AgenticOS account before chatting.",
-      "mattermostPluginRefresh": "Refresh channels"
+      "mattermostPluginRefresh": "Refresh channels",
+      "showLabel": "Show",
+      "showAll": "All bots",
+      "showReview": "To review",
+      "reviewEmptyTitle": "No bot to review",
+      "showAllBots": "Show all bots"
     },
     "invitations": {
       "acceptInvitation": "Accept invitation",
@@ -30689,7 +30699,9 @@
       "no_real_run": "No real run in {days, plural, one {# day} other {# days}}",
       "not_loaded": "Not loaded in {days, plural, one {# day} other {# days}}",
       "fork_unused": "Fork unused for {days, plural, one {# day} other {# days}}",
-      "not_called": "Not called in {days, plural, one {# day} other {# days}}"
+      "not_called": "Not called in {days, plural, one {# day} other {# days}}",
+      "no_message": "No message in {days, plural, one {# day} other {# days}}",
+      "deactivated_long": "Deactivated {days, plural, one {# day} other {# days}}"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -30704,7 +30716,9 @@
       "no_real_run": "Nobody has run it for {days, plural, one {# day} other {# days}}. Builder tests and evals do not count.",
       "not_loaded": "No run has loaded it for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. Builder tests and evals do not count.",
       "fork_unused": "No run was served this fork for {days, plural, one {# day} other {# days}}, and no agent reads it.",
-      "not_called": "No agent has called its tools for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. {checks, plural, =0 {It is switched off.} other {Archiving stops its health check, which runs up to # times a day; it raised {alerts, plural, =0 {no outage alert} one {# outage alert} other {# outage alerts}} in 30 days.}}"
+      "not_called": "No agent has called its tools for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. {checks, plural, =0 {It is switched off.} other {Archiving stops its health check, which runs up to # times a day; it raised {alerts, plural, =0 {no outage alert} one {# outage alert} other {# outage alerts}} in 30 days.}}",
+      "no_message": "Nobody has messaged it for {days, plural, one {# day} other {# days}}. Deactivating stops it answering; its settings and agent stay.",
+      "deactivated_long": "Switched off for {days, plural, one {# day} other {# days}}."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -30724,7 +30738,8 @@
       "pauseSync": "Pause scheduled syncs",
       "changeSchedule": "Change schedule",
       "openToReview": "Open to review",
-      "archiveFork": "Archive fork"
+      "archiveFork": "Archive fork",
+      "deactivate": "Deactivate"
     },
     "keep": {
       "title": "Keep it",
@@ -30752,7 +30767,8 @@
       "watchDescription": "The watch stops for good and is deleted. What it already found stays in the findings. Type its name to confirm.",
       "confirm": "Delete",
       "skillDescription": "The skill is deleted with its versions and forks. No agent uses it. Its test questions, if it has them, stay in Datasets as an ordinary dataset. Type its name to confirm.",
-      "serverDescription": "The connection is deleted with its credential and tool selection. No agent binds it, and no routine, watch or published workflow uses it. Its audit entries and the run history stay. Type its name to confirm."
+      "serverDescription": "The connection is deleted with its credential and tool selection. No agent binds it, and no routine, watch or published workflow uses it. Its audit entries and the run history stay. Type its name to confirm.",
+      "botDescription": "The bot is deleted with its chats and its agent binding. Its conversations stay for as long as retention keeps them, and the audit log keeps its entries. Type its name to confirm."
     },
     "kb": {
       "scheduleTitle": "Change how often {source} syncs?",
@@ -30793,7 +30809,10 @@
       "lastCalledBy": "Last called {when} by {name}",
       "checks": "{count, plural, =0 {Not checked while switched off} one {Checked up to # time a day} other {Checked up to # times a day}}",
       "outageAlerts": "{count, plural, =0 {no outage alert in 30 days} one {# outage alert in 30 days} other {# outage alerts in 30 days}}",
-      "heldBy": "Also used by {routines, plural, =0 {no routine} one {# routine} other {# routines}}, {watches, plural, =0 {no watch} one {# watch} other {# watches}} and {workflows, plural, =0 {no published workflow} one {# published workflow} other {# published workflows}}"
+      "heldBy": "Also used by {routines, plural, =0 {no routine} one {# routine} other {# routines}}, {watches, plural, =0 {no watch} one {# watch} other {# watches}} and {workflows, plural, =0 {no published workflow} one {# published workflow} other {# published workflows}}",
+      "neverMessaged": "Nobody has messaged it since {since}",
+      "lastMessaged": "Last message {when}",
+      "chats": "{count, plural, =0 {No chat} one {# chat} other {# chats}} in 30 days"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
@@ -30805,7 +30824,8 @@
       "hintDismiss": "Got it",
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} to review since {since}",
       "skillsToReview": "{count, plural, one {# skill or fork} other {# skills and forks}} to review since {since}",
-      "serversToReview": "{count, plural, one {# MCP server} other {# MCP servers}} to review since {since}"
+      "serversToReview": "{count, plural, one {# MCP server} other {# MCP servers}} to review since {since}",
+      "botsToReview": "{count, plural, one {# channel bot} other {# channel bots}} to review since {since}"
     }
   },
   "accountActivity": {

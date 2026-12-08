@@ -24,6 +24,7 @@ const TYPES: readonly HousekeepingResourceType[] = [
   "skill",
   "skill_fork",
   "mcp_connection",
+  "channel_bot",
 ];
 
 /** How many suggestions the card lists; the rest wait on their tabs. */
@@ -39,6 +40,7 @@ const TYPE_HREF: Record<HousekeepingResourceType, string | null> = {
   skill: `${ROUTES.SKILLS}?view=review`,
   skill_fork: `${ROUTES.SKILLS}?view=review`,
   mcp_connection: `${ROUTES.MCP_SERVERS}?show=review`,
+  channel_bot: `${ROUTES.CHANNELS}?show=review`,
 };
 
 function resourceHref(finding: HousekeepingFinding): string {
@@ -61,6 +63,8 @@ function resourceHref(finding: HousekeepingFinding): string {
       return typeof finding.params.server_key === "string"
         ? `${ROUTES.MCP_SERVERS}?server=${encodeURIComponent(finding.params.server_key)}`
         : `${ROUTES.MCP_SERVERS}?show=review`;
+    case "channel_bot":
+      return `${ROUTES.CHANNELS}?show=review`;
   }
 }
 

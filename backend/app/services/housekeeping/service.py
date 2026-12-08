@@ -42,7 +42,7 @@ from app.schemas.housekeeping import (
     SnoozeDuration,
     resolve_settings,
 )
-from app.services.access import WORKFLOW, accessible_ids
+from app.services.access import AGENT, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
@@ -502,6 +502,16 @@ class HousekeepingService:
                 )
             ).get(resource_id, 0)
         mcp = await self._mcp_usage(ctx, resource_id) if resource_type == "mcp_connection" else None
+        chats: int | None = None
+        if resource_type == "channel_bot":
+            chats = (
+                await housekeeping_repo.bot_chats_since(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    bot_ids=[resource_id],
+                    since=now - COST_WINDOW,
+                )
+            ).get(resource_id, 0)
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
         return ResourceUsageRead(
             resource_type=resource_type,
@@ -516,6 +526,7 @@ class HousekeepingService:
             read_days_60d=read_days,
             syncs_30d=syncs,
             mcp=mcp,
+            chats_30d=chats,
             dependants=dependants,
             hidden_dependants=hidden,
         )
@@ -547,6 +558,20 @@ class HousekeepingService:
             workflows=held.workflows,
         )
 
+    async def _bot_agent(
+        self, ctx: AuthContext, bot_id: UUID
+    ) -> tuple[list[HousekeepingDependant], int]:
+        bound = await housekeeping_repo.bound_agents(
+            self.db, organization_id=ctx.organization_id, bot_ids=[bot_id]
+        )
+        agents = list(bound.values())
+        viewable = await accessible_ids(self.db, ctx, agents, Perm.AGENTS_VIEW, resource_type=AGENT)
+        return [
+            HousekeepingDependant(resource_type="agent", resource_id=agent.id, name=agent.name)
+            for agent in agents
+            if agent.id in viewable
+        ], sum(agent.id not in viewable for agent in agents)
+
     async def _workflow_baseline(self, ctx: AuthContext, workflow_id: UUID) -> datetime | None:
         """When a workflow with no run on record has been idle since: its creation.
 
@@ -575,8 +600,10 @@ class HousekeepingService:
         An agent's are its routines, whatever else its archive stops and the workflows with a
         step on it; other members' watches and workflows the caller may not view are only
         counted. A knowledge base's, a skill's and an MCP connection's are the live
-        agents binding it.
+        agents binding it, and a channel bot's the live agent it answers as.
         """
+        if resource_type == "channel_bot":
+            return await self._bot_agent(ctx, resource_id)
         if resource_type == "mcp_connection":
             using, hidden = await agents_binding_mcp(self.db, ctx, connection_id=resource_id)
             return [
@@ -668,7 +695,7 @@ class HousekeepingService:
             for row in await housekeeping_repo.resources(
                 self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
             ):
-                if row.archived_at is not None:
+                if housekeeping_repo.put_away(row):
                     archived.add((resource_type, row.id))
         return [
             finding

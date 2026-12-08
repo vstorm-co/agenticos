@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 
 from app.services.housekeeping.agent_rules import AgentUnused
+from app.services.housekeeping.channel_rules import BotUnused
 from app.services.housekeeping.knowledge_rules import (
     KnowledgeNoopSync,
     KnowledgeSyncCadence,
@@ -32,5 +33,6 @@ RULES: Sequence[Rule] = (
     SkillUnused(),
     ForkUnused(),
     McpUnused(),
+    BotUnused(),
 )
 RULES_BY_KEY: dict[str, Rule] = {rule.key: rule for rule in RULES}

@@ -12,17 +12,45 @@ import { ChannelBotsTable } from "@/components/channels/channel-bots-table";
 import { DiscordRoleMappingsDialog } from "@/components/channels/discord-role-mappings-dialog";
 import type { PublishAnswer } from "@/components/channels/unbind-slot";
 import { BindAgentDialog } from "@/components/channels/bind-agent-dialog";
+import { BotReview, DeleteBotDialog } from "@/components/channels/bot-review";
 import { EditChannelDialog } from "@/components/channels/edit-channel-dialog";
+import { HousekeepingBanner } from "@/components/housekeeping";
 import { ErrorState } from "@/components/states";
-import { Button, ConfirmDialog, ListCard, ListCardEmpty } from "@/components/ui";
+import {
+  Button,
+  ConfirmDialog,
+  ListCard,
+  ListCardEmpty,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
 import { useAgents, useBotBindings, useChannelBots, usePermissions } from "@/hooks";
+import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
+import { useUrlState } from "@/hooks/use-url-state";
 import { getErrorMessage } from "@/lib/api-error";
+import { stillApplies } from "@/lib/housekeeping-api";
 import type { BotAgent, ChannelBot } from "@/types/channels";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 
+const BOT_TYPES = ["channel_bot"] as const;
+const NO_TYPES = [] as const;
+
+type Shown = "all" | "review";
+
 /** The shared list-card, with this page's title and count line filled in. */
-function BotsCard({ count, children }: { count: number | null; children: ReactNode }) {
+function BotsCard({
+  count,
+  controls,
+  children,
+}: {
+  count: number | null;
+  controls?: ReactNode;
+  children: ReactNode;
+}) {
   const t = useTranslations("pages.channels");
   return (
     <ListCard
@@ -32,6 +60,7 @@ function BotsCard({ count, children }: { count: number | null; children: ReactNo
       namedByPage
       title={t("bots")}
       empty={count === 0}
+      controls={controls}
       contentClassName="p-0"
     >
       {children}
@@ -91,6 +120,31 @@ export default function ChannelsPage() {
   const [customersOf, setCustomersOf] = useState<ChannelBot | null>(null);
   const [binding, setBinding] = useState<ChannelBot | null>(null);
   const [unbinding, setUnbinding] = useState<{ bot: ChannelBot; agent: BotAgent } | null>(null);
+  const [purging, setPurging] = useState<ChannelBot | null>(null);
+  const [shownParam, setShownParam] = useUrlState("show");
+  const reviewing = canManage && shownParam === "review";
+  const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
+  const suggestions = useHousekeepingFindings(canManage ? BOT_TYPES : NO_TYPES);
+  const findingOf = (bot: ChannelBot) => {
+    const finding = suggestions.findingFor("channel_bot", bot.id);
+    return finding && stillApplies(finding, { active: bot.is_active, archived: !bot.is_active })
+      ? finding
+      : undefined;
+  };
+  const shownBots = reviewing ? bots.filter((bot) => findingOf(bot) !== undefined) : bots;
+  const listError = error ?? (reviewing ? suggestions.error : null);
+  const listLoading = isLoading || (reviewing && suggestions.isLoading);
+  const review = (bot: ChannelBot) => {
+    const finding = findingOf(bot);
+    return finding ? (
+      <BotReview
+        bot={bot}
+        finding={finding}
+        onDeactivate={(target) => setActive.mutate({ botId: target.id, isActive: false })}
+        onDelete={setPurging}
+      />
+    ) : null;
+  };
   const mayPublish = useMemo<PublishAnswer>(() => {
     if (agentsLoading) return "pending";
     if (agentsError) return "failed";
@@ -138,9 +192,35 @@ export default function ChannelsPage() {
         }
       />
 
+      {canManage && (
+        <HousekeepingBanner
+          list="channels"
+          resourceTypes={BOT_TYPES}
+          onReview={() => setShown("review")}
+        />
+      )}
+
       <BindingRequestsCard />
-      <BotsCard count={error || permissionsError ? null : bots.length}>
-        {isLoading || permissionsLoading ? (
+      <BotsCard
+        count={listError || permissionsError ? null : bots.length}
+        controls={
+          canManage && (
+            <Select
+              value={reviewing ? "review" : "all"}
+              onValueChange={(v) => setShown(v as Shown)}
+            >
+              <SelectTrigger size="sm" className="w-36" aria-label={t("showLabel")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("showAll")}</SelectItem>
+                <SelectItem value="review">{t("showReview")}</SelectItem>
+              </SelectContent>
+            </Select>
+          )
+        }
+      >
+        {listLoading || permissionsLoading ? (
           <ChannelBotsTable
             bots={[]}
             busy
@@ -149,16 +229,17 @@ export default function ChannelsPage() {
             onToggleActive={(bot) => setActive.mutate({ botId: bot.id, isActive: !bot.is_active })}
             onDelete={setDeleting}
           />
-        ) : error || permissionsError ? (
+        ) : listError || permissionsError ? (
           // A failed read has no rows either, and "No channels yet" over a 502
           // is a refusal dressed as reassurance (#32's shape).
           <ErrorState
-            description={getErrorMessage(error ?? permissionsError, tErrors)}
+            description={getErrorMessage(listError ?? permissionsError, tErrors)}
             cta={{
               label: common("retry"),
               onClick: () => {
                 if (permissionsError) void retryPermissions();
-                else void refetch();
+                else if (error) void refetch();
+                else suggestions.refetch();
               },
             }}
             className="m-5"
@@ -166,24 +247,32 @@ export default function ChannelsPage() {
         ) : (
           <ChannelBotsTable
             empty={
-              <ListCardEmpty
-                icon={MessagesSquare}
-                title={t("noChannelsYet")}
-                description={t("addOneBecomesBindable")}
-                // Its own words, not the header's: two buttons reading "Add
-                // channel" is one control a screen reader announces twice.
-                cta={{
-                  label: (
-                    <>
-                      <Plus className="h-3.5 w-3.5" />
-                      {t("addChannel")}
-                    </>
-                  ),
-                  onClick: () => setAdding(true),
-                }}
-              />
+              reviewing ? (
+                <ListCardEmpty
+                  icon={MessagesSquare}
+                  title={t("reviewEmptyTitle")}
+                  cta={{ label: t("showAllBots"), onClick: () => setShown("all") }}
+                />
+              ) : (
+                <ListCardEmpty
+                  icon={MessagesSquare}
+                  title={t("noChannelsYet")}
+                  description={t("addOneBecomesBindable")}
+                  // Its own words, not the header's: two buttons reading "Add
+                  // channel" is one control a screen reader announces twice.
+                  cta={{
+                    label: (
+                      <>
+                        <Plus className="h-3.5 w-3.5" />
+                        {t("addChannel")}
+                      </>
+                    ),
+                    onClick: () => setAdding(true),
+                  }}
+                />
+              )
             }
-            bots={bots}
+            bots={shownBots}
             busy={setActive.isPending || remove.isPending}
             onEdit={setEditing}
             onToggleActive={(bot) => setActive.mutate({ botId: bot.id, isActive: !bot.is_active })}
@@ -193,6 +282,7 @@ export default function ChannelsPage() {
             onBind={canBind ? setBinding : undefined}
             onUnbind={canBind ? startUnbind : undefined}
             mayPublish={mayPublish}
+            review={review}
           />
         )}
       </BotsCard>
@@ -221,6 +311,16 @@ export default function ChannelsPage() {
       )}
 
       <WhatsAppCustomersSheet bot={customersOf} onClose={() => setCustomersOf(null)} />
+
+      {purging && canManage && (
+        <DeleteBotDialog
+          bot={purging}
+          pending={remove.isPending}
+          onConfirm={() => remove.mutate(purging.id, { onSuccess: () => setPurging(null) })}
+          onClose={() => setPurging(null)}
+        />
+      )}
+
       {binding && canBind && (
         <BindAgentDialog
           bot={binding}

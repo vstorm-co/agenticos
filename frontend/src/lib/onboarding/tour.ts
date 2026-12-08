@@ -1709,6 +1709,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "channels-list",
     permission: Perm.agentsView,
   },
+  // Only for a manager while housekeeping has bots to review and the banner was not dismissed.
+  {
+    id: "channels-review-banner",
+    page: ROUTES.CHANNELS,
+    target: "channels-review-banner",
+    permission: Perm.channelsManage,
+    optional: true,
+  },
   {
     id: "channels-phone",
     page: ROUTES.CHANNELS,

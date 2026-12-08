@@ -4069,7 +4069,8 @@
           "knowledge_base": "Wissensdatenbanken {count}",
           "skill": "Skills {count}",
           "skill_fork": "Skill-Forks {count}",
-          "mcp_connection": "MCP-Server {count}"
+          "mcp_connection": "MCP-Server {count}",
+          "channel_bot": "Kanal-Bots {count}"
         },
         "open": "Öffnen",
         "unnamed": "Unbenannte Routine"
@@ -6916,6 +6917,10 @@
       "channels-mattermost-setup": {
         "title": "Mattermost-Verbindung auswählen",
         "body": "Verwenden Sie ein vorhandenes Bot-Token oder installieren Sie das Mattermost-Plugin, um den Bot auf Ihrem eigenen Server zu erstellen und zu verbinden."
+      },
+      "channels-review-banner": {
+        "title": "Einen Blick wert",
+        "body": "Die Aufräumhilfe zählt Bots, denen länger niemand geschrieben hat, und Bots, die lange ausgeschaltet sind. Prüfen zeigt sie; nichts ändert sich, bevor du handelst."
       }
     },
     "chooseLanguage": "Sprache",
@@ -7742,7 +7747,12 @@
       "mattermostPluginOrganization": "Organisations-ID: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin und Installationsanleitung",
       "mattermostPluginFinishHint": "Aktualisieren Sie hier nach der Verbindung in Mattermost die Kanäle. Jede Person muss vor dem Chat ihr eigenes AgenticOS-Konto verknüpfen.",
-      "mattermostPluginRefresh": "Kanäle aktualisieren"
+      "mattermostPluginRefresh": "Kanäle aktualisieren",
+      "showLabel": "Anzeigen",
+      "showAll": "Alle Bots",
+      "showReview": "Zu prüfen",
+      "reviewEmptyTitle": "Kein Bot zu prüfen",
+      "showAllBots": "Alle Bots anzeigen"
     },
     "invitations": {
       "acceptInvitation": "Einladung annehmen",
@@ -30075,7 +30085,9 @@
       "no_real_run": "Kein echter Run seit {days, plural, one {# Tag} other {# Tagen}}",
       "not_loaded": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht geladen",
       "fork_unused": "Fork seit {days, plural, one {# Tag} other {# Tagen}} ungenutzt",
-      "not_called": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht aufgerufen"
+      "not_called": "Seit {days, plural, one {# Tag} other {# Tagen}} nicht aufgerufen",
+      "no_message": "Seit {days, plural, one {# Tag} other {# Tagen}} keine Nachricht",
+      "deactivated_long": "Seit {days, plural, one {# Tag} other {# Tagen}} deaktiviert"
     },
     "details": {
       "output_unread": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand die Ergebnisse geöffnet.",
@@ -30090,7 +30102,9 @@
       "no_real_run": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihn niemand ausgeführt. Tests im Builder und Evals zählen nicht.",
       "not_loaded": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihn kein Run geladen, und kein Agent, der ihn bindet, lief in dieser Zeit. Tests im Builder und Evals zählen nicht.",
       "fork_unused": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Run diesen Fork erhalten, und kein Agent liest ihn.",
-      "not_called": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Agent seine Tools aufgerufen, und kein Agent, der ihn bindet, lief in dieser Zeit. {checks, plural, =0 {Er ist ausgeschaltet.} other {Archivieren beendet seine Prüfung, bis zu # Mal am Tag; in 30 Tagen gab es {alerts, plural, =0 {keinen Ausfallalarm} one {# Ausfallalarm} other {# Ausfallalarme}}.}}"
+      "not_called": "Seit {days, plural, one {# Tag} other {# Tagen}} hat kein Agent seine Tools aufgerufen, und kein Agent, der ihn bindet, lief in dieser Zeit. {checks, plural, =0 {Er ist ausgeschaltet.} other {Archivieren beendet seine Prüfung, bis zu # Mal am Tag; in 30 Tagen gab es {alerts, plural, =0 {keinen Ausfallalarm} one {# Ausfallalarm} other {# Ausfallalarme}}.}}",
+      "no_message": "Seit {days, plural, one {# Tag} other {# Tagen}} hat ihm niemand geschrieben. Deaktivieren beendet seine Antworten; Einstellungen und Agent bleiben.",
+      "deactivated_long": "Seit {days, plural, one {# Tag} other {# Tagen}} ausgeschaltet."
     },
     "saving": "Spart etwa {amount} im Monat",
     "spends": "Kostet etwa {amount} im Monat",
@@ -30110,7 +30124,8 @@
       "pauseSync": "Geplante Syncs pausieren",
       "changeSchedule": "Zeitplan ändern",
       "openToReview": "Zum Prüfen öffnen",
-      "archiveFork": "Fork archivieren"
+      "archiveFork": "Fork archivieren",
+      "deactivate": "Deaktivieren"
     },
     "keep": {
       "title": "Behalten",
@@ -30138,7 +30153,8 @@
       "watchDescription": "Die Beobachtung endet endgültig und wird gelöscht. Was sie schon gefunden hat, bleibt bei den Funden. Gib zur Bestätigung ihren Namen ein.",
       "confirm": "Löschen",
       "skillDescription": "Der Skill wird mit seinen Versionen und Forks gelöscht. Kein Agent nutzt ihn. Seine Testfragen, falls vorhanden, bleiben als gewöhnliches Dataset unter Datasets. Gib zur Bestätigung seinen Namen ein.",
-      "serverDescription": "Die Verbindung wird mit ihren Zugangsdaten und der Tool-Auswahl gelöscht. Kein Agent bindet sie, und keine Routine, Beobachtung oder veröffentlichter Workflow nutzt sie. Audit-Einträge und Run-Verlauf bleiben. Gib zur Bestätigung ihren Namen ein."
+      "serverDescription": "Die Verbindung wird mit ihren Zugangsdaten und der Tool-Auswahl gelöscht. Kein Agent bindet sie, und keine Routine, Beobachtung oder veröffentlichter Workflow nutzt sie. Audit-Einträge und Run-Verlauf bleiben. Gib zur Bestätigung ihren Namen ein.",
+      "botDescription": "Der Bot wird mit seinen Chats und seiner Agent-Bindung gelöscht. Seine Unterhaltungen bleiben, solange die Aufbewahrung sie hält, und das Audit-Log behält seine Einträge. Gib zur Bestätigung seinen Namen ein."
     },
     "kb": {
       "scheduleTitle": "Ändern, wie oft {source} synchronisiert?",
@@ -30179,7 +30195,10 @@
       "lastCalledBy": "Zuletzt aufgerufen {when} von {name}",
       "checks": "{count, plural, =0 {Nicht geprüft, solange er ausgeschaltet ist} other {Bis zu # Mal am Tag geprüft}}",
       "outageAlerts": "{count, plural, =0 {kein Ausfallalarm in 30 Tagen} one {# Ausfallalarm in 30 Tagen} other {# Ausfallalarme in 30 Tagen}}",
-      "heldBy": "Auch genutzt von {routines, plural, =0 {keiner Routine} one {# Routine} other {# Routinen}}, {watches, plural, =0 {keiner Beobachtung} one {# Beobachtung} other {# Beobachtungen}} und {workflows, plural, =0 {keinem veröffentlichten Workflow} one {# veröffentlichten Workflow} other {# veröffentlichten Workflows}}"
+      "heldBy": "Auch genutzt von {routines, plural, =0 {keiner Routine} one {# Routine} other {# Routinen}}, {watches, plural, =0 {keiner Beobachtung} one {# Beobachtung} other {# Beobachtungen}} und {workflows, plural, =0 {keinem veröffentlichten Workflow} one {# veröffentlichten Workflow} other {# veröffentlichten Workflows}}",
+      "neverMessaged": "Seit {since} hat ihm niemand geschrieben",
+      "lastMessaged": "Letzte Nachricht {when}",
+      "chats": "{count, plural, =0 {Kein Chat} one {# Chat} other {# Chats}} in 30 Tagen"
     },
     "banner": {
       "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",
@@ -30191,7 +30210,8 @@
       "hintDismiss": "Verstanden",
       "agentsToReview": "{count, plural, one {# Agent} other {# Agents}} zu prüfen seit {since}",
       "skillsToReview": "{count, plural, one {# Skill oder Fork} other {# Skills und Forks}} zu prüfen seit {since}",
-      "serversToReview": "{count, plural, one {# MCP-Server} other {# MCP-Server}} zu prüfen seit {since}"
+      "serversToReview": "{count, plural, one {# MCP-Server} other {# MCP-Server}} zu prüfen seit {since}",
+      "botsToReview": "{count, plural, one {# Kanal-Bot} other {# Kanal-Bots}} zu prüfen seit {since}"
     }
   },
   "accountActivity": {

@@ -1,5 +1,5 @@
 ---
-source_sha: "126e0172296b"
+source_sha: "235e356f26ec"
 ---
 
 # Governance { #governance }
@@ -2926,6 +2926,12 @@ Heute entstehen diese Vorschläge:
   MCP-Server, den ein aktiver Agent bindet oder gegen den er testet, oder den
   eine aktive Routine, eine aktive Beobachtung oder ein veröffentlichter
   Workflow nutzt.
+- **Löschen** eines Kanal-Bots, der länger als dieselbe letzte Schwelle
+  ausgeschaltet ist. Ein Bot hat keinen archivierten Zustand, daher lautet der
+  Vorschlag „Seit N Tagen deaktiviert“ und zählt ab dem letzten Ausschalten.
+  Das Löschen entfernt den Bot, seine Chats und seine Agent-Bindung; seine
+  Unterhaltungen bleiben, solange die Aufbewahrung sie hält, und das Audit-Log
+  behält seine Einträge.
 - **Löschen** eines Agent-Entwurfs, der nie veröffentlicht und nie genutzt
   wurde, sobald er älter als die Schwelle für Agents ist. **Löschen** bekommt
   nur, wer den Entwurf angelegt hat; jeder andere, der ihn bearbeiten darf,
@@ -2998,6 +3004,12 @@ Heute entstehen diese Vorschläge:
   Ausfallalarme er in 30 Tagen auslöste, was das Archivieren beendet. Eigene
   Verbindungen von Mitgliedern und die Postfachkonten, die Routinen und
   Beobachtungen lesen, werden nicht vorgeschlagen.
+- **Deaktivieren** eines eingeschalteten Kanal-Bots, dem während der Schwelle
+  für Kanal-Bots niemand geschrieben hat. Eine Nachricht in irgendeinem seiner
+  Chats zählt, und ein Bot, dem nie jemand schrieb, zählt ab seiner Anlage.
+  Solange der Agent, als der der Bot antwortet, selbst vorgeschlagen ist, wartet
+  der Bot hinter ihm; das Archivieren des Agents löst die Bindung, und danach
+  wird der Bot für sich beurteilt. Einen Betrag gibt es nicht.
 - **Seltener synchronisieren**, wenn eine Quelle in 30 Tagen mindestens 10
   geplante Syncs lief und mindestens 90 % davon ohne Fehler endeten, ohne eine
   Datei aufzunehmen, zu aktualisieren, zu entfernen oder daran zu scheitern.
@@ -3013,10 +3025,14 @@ ein Vorschlag auf der Seite Routinen erscheint, beschreibt
 zeigt **Zu prüfen** die Datenbanken mit einem Vorschlag, und die Seite jeder
 Datenbank zeigt ihre Nutzung und die vorgeschlagene Aktion. Auf der Seite
 **Skills** zeigt **Zu prüfen** die Skills und Forks mit einem Vorschlag, und die
-Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat. Auf der Seite
+Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat.
+
+Auf der Seite
 **MCP-Server** zeigt **Zu prüfen** die Server der Organisation mit einem
 Vorschlag, und der Verbindungsdialog eines Servers sagt, wann ein Agent ihn
-zuletzt aufgerufen hat.
+zuletzt aufgerufen hat. Auf der Seite **Kanäle** grenzt **Zu prüfen** die
+Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
+sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
 öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
@@ -3045,9 +3061,12 @@ und für eine Routine ihr Ersteller mit `agents:run` oder jeder mit
 schreiben darf: `collections:edit` oder eine Bearbeitungsfreigabe für eine
 Datenbank der Organisation, und der Eigentümer für eine persönliche. Für einen
 Skill oder einen seiner Forks ist es, wer den Skill bearbeiten darf:
-`skills:edit` oder eine Bearbeitungsfreigabe. Für einen MCP-Server der
+`skills:edit` oder eine Bearbeitungsfreigabe.
+
+Für einen MCP-Server der
 Organisation ist es, wer `mcp:manage` hat und diesen Server verwalten darf, wie
-es die Seite MCP-Server erlaubt.
+es die Seite MCP-Server erlaubt. Für einen Kanal-Bot ist es, wer
+`channels:manage` hat.
 
 Geschätzte Beträge sehen nur Mitglieder mit `runs:view` oder
 `budgets:manage`; die anderen sehen den Vorschlag ohne sie.
@@ -3077,7 +3096,7 @@ der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
 Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
-Beobachtungen, Wissensdatenbanken, Skills, Forks und MCP-Servern, die Sie sehen dürfen, nach Art, mit dem
+Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern und Kanal-Bots, die Sie sehen dürfen, nach Art, mit dem
 monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
 Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
 Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.

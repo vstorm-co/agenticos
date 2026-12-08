@@ -3368,7 +3368,12 @@
       "mattermostPluginOrganization": "ID organizacji: <code>{id}</code>",
       "mattermostPluginInstructions": "Plugin i instrukcja instalacji",
       "mattermostPluginFinishHint": "Po połączeniu w Mattermoście odśwież tutaj listę kanałów. Przed rozmową każda osoba musi powiązać własne konto AgenticOS.",
-      "mattermostPluginRefresh": "Odśwież kanały"
+      "mattermostPluginRefresh": "Odśwież kanały",
+      "showLabel": "Pokaż",
+      "showAll": "Wszystkie boty",
+      "showReview": "Do przejrzenia",
+      "reviewEmptyTitle": "Brak botów do przejrzenia",
+      "showAllBots": "Pokaż wszystkie boty"
     },
     "invitations": {
       "acceptInvitation": "Przyjmij zaproszenie",
@@ -6437,7 +6442,8 @@
           "knowledge_base": "Bazy wiedzy {count}",
           "skill": "Skille {count}",
           "skill_fork": "Forki skilli {count}",
-          "mcp_connection": "Serwery MCP {count}"
+          "mcp_connection": "Serwery MCP {count}",
+          "channel_bot": "Boty kanałów {count}"
         },
         "open": "Otwórz",
         "unnamed": "Rutyna bez nazwy"
@@ -8916,6 +8922,10 @@
       "channels-mattermost-setup": {
         "title": "Wybierz sposób połączenia z Mattermostem",
         "body": "Podaj token istniejącego bota lub zainstaluj plugin Mattermost, aby utworzyć i podłączyć bota z własnego serwera."
+      },
+      "channels-review-banner": {
+        "title": "Warto zerknąć",
+        "body": "Porządki liczą boty, do których od dawna nikt nie pisał, i boty wyłączone dawno temu. Przegląd je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
       }
     },
     "chooseLanguage": "Język",
@@ -30456,7 +30466,9 @@
       "no_real_run": "Bez prawdziwego runu od {days, plural, one {# dnia} other {# dni}}",
       "not_loaded": "Nieładowany od {days, plural, one {# dnia} other {# dni}}",
       "fork_unused": "Fork nieużywany od {days, plural, one {# dnia} other {# dni}}",
-      "not_called": "Bez wywołania od {days, plural, one {# dnia} other {# dni}}"
+      "not_called": "Bez wywołania od {days, plural, one {# dnia} other {# dni}}",
+      "no_message": "Bez wiadomości od {days, plural, one {# dnia} other {# dni}}",
+      "deactivated_long": "Dezaktywowany od {days, plural, one {# dnia} other {# dni}}"
     },
     "details": {
       "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
@@ -30471,7 +30483,9 @@
       "no_real_run": "Nikt go nie uruchomił od {days, plural, one {# dnia} other {# dni}}. Testy w Builderze i ewaluacje się nie liczą.",
       "not_loaded": "Żaden run go nie załadował od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. Testy w Builderze i ewaluacje się nie liczą.",
       "fork_unused": "Żaden run nie dostał tego forka od {days, plural, one {# dnia} other {# dni}} i żaden agent go nie czyta.",
-      "not_called": "Żaden agent nie wywołał jego narzędzi od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. {checks, plural, =0 {Jest wyłączony.} other {Archiwizacja zatrzyma sprawdzanie stanu, do # razy dziennie; w 30 dni zgłosił {alerts, plural, =0 {zero alertów o awarii} one {# alert o awarii} few {# alerty o awarii} many {# alertów o awarii} other {# alertu o awarii}}.}}"
+      "not_called": "Żaden agent nie wywołał jego narzędzi od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. {checks, plural, =0 {Jest wyłączony.} other {Archiwizacja zatrzyma sprawdzanie stanu, do # razy dziennie; w 30 dni zgłosił {alerts, plural, =0 {zero alertów o awarii} one {# alert o awarii} few {# alerty o awarii} many {# alertów o awarii} other {# alertu o awarii}}.}}",
+      "no_message": "Nikt nie napisał do niego od {days, plural, one {# dnia} other {# dni}}. Dezaktywacja sprawi, że przestanie odpowiadać; jego ustawienia i agent zostaną.",
+      "deactivated_long": "Wyłączony od {days, plural, one {# dnia} other {# dni}}."
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -30491,7 +30505,8 @@
       "pauseSync": "Wstrzymaj zaplanowane synchronizacje",
       "changeSchedule": "Zmień harmonogram",
       "openToReview": "Otwórz do przejrzenia",
-      "archiveFork": "Archiwizuj fork"
+      "archiveFork": "Archiwizuj fork",
+      "deactivate": "Dezaktywuj"
     },
     "keep": {
       "title": "Zachowaj",
@@ -30519,7 +30534,8 @@
       "watchDescription": "Obserwacja zatrzyma się na stałe i zostanie usunięta. To, co już znalazła, zostaje w znaleziskach. Wpisz jej nazwę, aby potwierdzić.",
       "confirm": "Usuń",
       "skillDescription": "Skill zostanie usunięty razem z wersjami i forkami. Żaden agent go nie używa. Jego pytania testowe, jeśli je ma, zostają w Datasets jako zwykły dataset. Wpisz jego nazwę, aby potwierdzić.",
-      "serverDescription": "Połączenie zostanie usunięte razem z poświadczeniem i wyborem narzędzi. Nie wiąże go żaden agent i nie używa go żadna rutyna, obserwacja ani opublikowany workflow. Wpisy audytu i historia runów zostają. Wpisz jego nazwę, aby potwierdzić."
+      "serverDescription": "Połączenie zostanie usunięte razem z poświadczeniem i wyborem narzędzi. Nie wiąże go żaden agent i nie używa go żadna rutyna, obserwacja ani opublikowany workflow. Wpisy audytu i historia runów zostają. Wpisz jego nazwę, aby potwierdzić.",
+      "botDescription": "Bot zostanie usunięty razem z czatami i powiązaniem z agentem. Jego rozmowy zostaną tak długo, jak pozwala retencja, a log audytu zachowa swoje wpisy. Wpisz jego nazwę, aby potwierdzić."
     },
     "kb": {
       "scheduleTitle": "Zmienić, jak często synchronizuje się {source}?",
@@ -30560,7 +30576,10 @@
       "lastCalledBy": "Ostatnio wywołany {when} przez: {name}",
       "checks": "{count, plural, =0 {Nie jest sprawdzany, dopóki jest wyłączony} one {Sprawdzany do # razu dziennie} other {Sprawdzany do # razy dziennie}}",
       "outageAlerts": "{count, plural, =0 {zero alertów o awarii w 30 dni} one {# alert o awarii w 30 dni} few {# alerty o awarii w 30 dni} many {# alertów o awarii w 30 dni} other {# alertu o awarii w 30 dni}}",
-      "heldBy": "Używają go też: {routines, plural, =0 {żadna rutyna} one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}}, {watches, plural, =0 {żadna obserwacja} one {# obserwacja} few {# obserwacje} many {# obserwacji} other {# obserwacji}} i {workflows, plural, =0 {żaden opublikowany workflow} one {# opublikowany workflow} few {# opublikowane workflowy} many {# opublikowanych workflowów} other {# opublikowanego workflowu}}"
+      "heldBy": "Używają go też: {routines, plural, =0 {żadna rutyna} one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}}, {watches, plural, =0 {żadna obserwacja} one {# obserwacja} few {# obserwacje} many {# obserwacji} other {# obserwacji}} i {workflows, plural, =0 {żaden opublikowany workflow} one {# opublikowany workflow} few {# opublikowane workflowy} many {# opublikowanych workflowów} other {# opublikowanego workflowu}}",
+      "neverMessaged": "Nikt nie napisał do niego od {since}",
+      "lastMessaged": "Ostatnia wiadomość {when}",
+      "chats": "{count, plural, =0 {Żadnego czatu} one {# czat} few {# czaty} many {# czatów} other {# czatu}} w 30 dni"
     },
     "banner": {
       "toReview": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}} do przejrzenia od {since}",
@@ -30572,7 +30591,8 @@
       "hintDismiss": "Rozumiem",
       "agentsToReview": "{count, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} do przejrzenia od {since}",
       "skillsToReview": "{count, plural, one {# skill lub fork} few {# skille i forki} many {# skilli i forków} other {# skilla lub forka}} do przejrzenia od {since}",
-      "serversToReview": "{count, plural, one {# serwer MCP} few {# serwery MCP} many {# serwerów MCP} other {# serwera MCP}} do przejrzenia od {since}"
+      "serversToReview": "{count, plural, one {# serwer MCP} few {# serwery MCP} many {# serwerów MCP} other {# serwera MCP}} do przejrzenia od {since}",
+      "botsToReview": "{count, plural, one {# bot} few {# boty} many {# botów} other {# bota}} do przejrzenia od {since}"
     }
   },
   "accountActivity": {

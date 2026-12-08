@@ -1,5 +1,5 @@
 ---
-source_sha: "126e0172296b"
+source_sha: "235e356f26ec"
 ---
 
 # Governance { #governance }
@@ -2751,6 +2751,11 @@ Dziś pojawiają się te podpowiedzi:
   bo jego usunięcie zmieniłoby tego agenta. To samo dotyczy serwera MCP, który
   wiąże żywy agent albo na którym testuje, albo którego używa aktywna rutyna,
   aktywna obserwacja lub opublikowany workflow.
+- **Usuń** bota kanału wyłączonego dłużej niż ten sam ostatni próg. Bot nie ma
+  stanu archiwum, więc podpowiedź brzmi „Dezaktywowany od N dni” i liczy od
+  chwili, gdy bota ostatnio wyłączono. Usunięcie kasuje bota, jego czaty i
+  powiązanie z agentem; jego rozmowy zostają tak długo, jak pozwala retencja,
+  a log audytu zachowuje swoje wpisy.
 - **Usuń** szkic agenta, który nigdy nie został opublikowany ani użyty, gdy
   jest starszy niż próg dla agentów. **Usuń** dostaje tylko twórca szkicu;
   każdy inny, kto może go edytować, dostaje **Zarchiwizuj**.
@@ -2813,6 +2818,11 @@ Dziś pojawiają się te podpowiedzi:
   podpowiedź mówi, jak często, najwyżej, serwer jest sprawdzany i ile alertów o awarii
   zgłosił w 30 dni, co archiwizacja zatrzymuje. Własne połączenia członków i
   konta skrzynek, które czytają rutyny i obserwacje, nie są podpowiadane.
+- **Dezaktywuj** włączonego bota kanału, do którego nikt nie napisał przez próg
+  dla botów kanałów. Liczy się wiadomość w dowolnym z jego czatów, a bot, do
+  którego nikt nigdy nie napisał, liczy od utworzenia. Dopóki agent, jako który
+  bot odpowiada, sam czeka na przejrzenie, bot czeka za nim; archiwizacja
+  agenta odpina go od bota, a potem bot jest oceniany sam. Kwoty nie ma.
 - **Synchronizuj rzadziej**, gdy źródło wykonało w 30 dni co najmniej 10
   zaplanowanych synchronizacji, a co najmniej 90 % z nich skończyło się bez błędu
   i bez pobrania, aktualizacji, usunięcia ani nieudanego pliku. Propozycja to
@@ -2829,7 +2839,9 @@ jej użycie i podpowiadane działanie. Na stronie **Skille** filtr **Do
 przejrzenia** pokazuje skille i forki z podpowiedzią, a strona skilla mówi,
 kiedy run ostatnio go wczytał. Na stronie **Serwery MCP** filtr **Do
 przejrzenia** pokazuje serwery organizacji z podpowiedzią, a okno połączeń
-serwera mówi, kiedy agent ostatnio go wywołał.
+serwera mówi, kiedy agent ostatnio go wywołał. Na stronie **Kanały** filtr **Do
+przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota mówią,
+kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
 zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
@@ -2856,8 +2868,11 @@ albo każdy z `agents:edit` dla jej agenta. Dla bazy wiedzy jest to ten, kto mo�
 do niej zapisywać: `collections:edit` albo uprawnienie do edycji dla bazy
 organizacji, a właściciel dla bazy osobistej. Dla skilla albo jednego z jego
 forków jest to ten, kto może edytować skill: `skills:edit` albo uprawnienie do
-edycji. Dla serwera MCP organizacji jest to ten, kto ma `mcp:manage` i może
-zarządzać tym serwerem, tak jak pozwala na to strona Serwery MCP.
+edycji.
+
+Dla serwera MCP organizacji jest to ten, kto ma `mcp:manage` i może
+zarządzać tym serwerem, tak jak pozwala na to strona Serwery MCP. Dla bota
+kanału jest to ten, kto ma `channels:manage`.
 
 Szacowane kwoty widzą tylko członkowie z `runs:view` albo `budgets:manage`;
 pozostali widzą podpowiedź bez nich.
@@ -2885,7 +2900,7 @@ rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów, obserwacji, baz wiedzy, skilli, forków i serwerów MCP, które możesz zobaczyć, z miesięczną kwotą,
+routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP i botów kanałów, które możesz zobaczyć, z miesięczną kwotą,
 jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
 warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
 najstarszą, gdy kwoty są ukryte lub równe.

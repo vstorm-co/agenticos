@@ -59,6 +59,8 @@ interface ChannelBotsTableProps {
   onUnbind?: (bot: ChannelBot, agent: BotAgent) => void;
   /** Which agents the viewer may publish, once the agents read has answered. */
   mayPublish?: PublishAnswer;
+  /** A bot's housekeeping suggestion and its actions, under its name. */
+  review?: (bot: ChannelBot) => ReactNode;
 }
 
 /**
@@ -122,6 +124,7 @@ export function ChannelBotsTable({
   onBind,
   onUnbind,
   mayPublish,
+  review,
 }: ChannelBotsTableProps) {
   const t = useTranslations("pages.channels");
 
@@ -135,19 +138,22 @@ export function ChannelBotsTable({
         header: t("columnBot"),
         className: "pl-5",
         cell: (bot) => (
-          <div className={cn("flex items-center gap-3", paused(bot))}>
-            <ChannelPlatformIcon platform={bot.platform} />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{bot.name}</p>
-              <p className="text-muted-foreground truncate text-xs">
-                {/* The server, where a platform has one of its own.
-                    Mattermost is self-hosted, so "Mattermost" alone does
-                    not say which of them this row is about. */}
-                {bot.api_base_url
-                  ? `${PLATFORM_LABEL[bot.platform] ?? bot.platform} · ${bot.api_base_url}`
-                  : (PLATFORM_LABEL[bot.platform] ?? bot.platform)}
-              </p>
+          <div className="space-y-2">
+            <div className={cn("flex items-center gap-3", paused(bot))}>
+              <ChannelPlatformIcon platform={bot.platform} />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{bot.name}</p>
+                <p className="text-muted-foreground truncate text-xs">
+                  {/* The server, where a platform has one of its own.
+                      Mattermost is self-hosted, so "Mattermost" alone does
+                      not say which of them this row is about. */}
+                  {bot.api_base_url
+                    ? `${PLATFORM_LABEL[bot.platform] ?? bot.platform} · ${bot.api_base_url}`
+                    : (PLATFORM_LABEL[bot.platform] ?? bot.platform)}
+                </p>
+              </div>
             </div>
+            {review?.(bot)}
           </div>
         ),
       },
@@ -303,6 +309,7 @@ export function ChannelBotsTable({
       onBind,
       onUnbind,
       mayPublish,
+      review,
       t,
     ],
   );

@@ -3659,7 +3659,12 @@
       "mattermostPluginOrganization": "Kuruluş kimliği: <code>{id}</code>",
       "mattermostPluginInstructions": "Eklenti ve kurulum talimatları",
       "mattermostPluginFinishHint": "Mattermost bağlantısından sonra buradaki kanalları yenileyin. Sohbetten önce herkes kendi AgenticOS hesabını bağlamalıdır.",
-      "mattermostPluginRefresh": "Kanalları yenile"
+      "mattermostPluginRefresh": "Kanalları yenile",
+      "showLabel": "Göster",
+      "showAll": "Tüm botlar",
+      "showReview": "İncelenecek",
+      "reviewEmptyTitle": "İncelenecek bot yok",
+      "showAllBots": "Tüm botları göster"
     },
     "agents": {
       "shippedUpdate": {
@@ -9483,7 +9488,8 @@
           "knowledge_base": "Bilgi tabanları {count}",
           "skill": "Skill'ler {count}",
           "skill_fork": "Skill fork'ları {count}",
-          "mcp_connection": "MCP sunucuları {count}"
+          "mcp_connection": "MCP sunucuları {count}",
+          "channel_bot": "Kanal botları {count}"
         },
         "open": "Aç",
         "unnamed": "Adsız rutin"
@@ -10629,6 +10635,10 @@
       "channels-mattermost-setup": {
         "title": "Mattermost bağlantı yöntemini seçin",
         "body": "Mevcut bot belirtecini kullanın veya botu kendi sunucunuzda oluşturup bağlamak için Mattermost eklentisini kurun."
+      },
+      "channels-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Düzenleme, bir süredir kimsenin yazmadığı botları ve uzun süredir kapalı olanları sayar. İncele bunları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
       }
     }
   },
@@ -27528,7 +27538,9 @@
       "no_real_run": "{days, plural, other {# gündür}} gerçek run yok",
       "not_loaded": "{days, plural, other {# gündür}} yüklenmedi",
       "fork_unused": "Fork {days, plural, other {# gündür}} kullanılmıyor",
-      "not_called": "{days, plural, other {# gündür}} çağrılmadı"
+      "not_called": "{days, plural, other {# gündür}} çağrılmadı",
+      "no_message": "{days, plural, other {# gündür}} mesaj yok",
+      "deactivated_long": "{days, plural, other {# gündür}} devre dışı"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -27543,7 +27555,9 @@
       "no_real_run": "{days, plural, other {# gündür}} kimse çalıştırmadı. Builder testleri ve evals sayılmaz.",
       "not_loaded": "{days, plural, other {# gündür}} hiçbir run onu yüklemedi ve onu bağlayan hiçbir agent bu sürede çalışmadı. Builder testleri ve evals sayılmaz.",
       "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor.",
-      "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde en fazla # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}"
+      "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde en fazla # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}",
+      "no_message": "{days, plural, other {# gündür}} kimse ona yazmadı. Devre dışı bırakmak yanıt vermesini durdurur; ayarları ve agent'ı kalır.",
+      "deactivated_long": "{days, plural, other {# gündür}} kapalı."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -27563,7 +27577,8 @@
       "pauseSync": "Zamanlanmış eşitlemeleri duraklat",
       "changeSchedule": "Zamanlamayı değiştir",
       "openToReview": "İncelemek için aç",
-      "archiveFork": "Fork'u arşivle"
+      "archiveFork": "Fork'u arşivle",
+      "deactivate": "Devre dışı bırak"
     },
     "keep": {
       "title": "Sakla",
@@ -27591,7 +27606,8 @@
       "watchDescription": "İzleme kalıcı olarak durur ve silinir. Şimdiye kadar bulduğu bulgularda kalır. Onaylamak için adını yazın.",
       "confirm": "Sil",
       "skillDescription": "Skill, sürümleri ve fork'larıyla birlikte silinir. Hiçbir agent onu kullanmıyor. Test soruları varsa Datasets içinde sıradan bir dataset olarak kalır. Onaylamak için adını yazın.",
-      "serverDescription": "Bağlantı, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir agent onu bağlamıyor ve hiçbir rutin, izleme veya yayımlanmış workflow kullanmıyor. Denetim kayıtları ve run geçmişi kalır. Onaylamak için adını yazın."
+      "serverDescription": "Bağlantı, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir agent onu bağlamıyor ve hiçbir rutin, izleme veya yayımlanmış workflow kullanmıyor. Denetim kayıtları ve run geçmişi kalır. Onaylamak için adını yazın.",
+      "botDescription": "Bot, sohbetleri ve agent bağlantısıyla birlikte silinir. Konuşmaları saklama süresi boyunca kalır ve denetim günlüğü kayıtlarını tutar. Onaylamak için adını yazın."
     },
     "kb": {
       "scheduleTitle": "{source} kaynağının eşitleme sıklığı değiştirilsin mi?",
@@ -27632,7 +27648,10 @@
       "lastCalledBy": "Son çağrı {when}, {name}",
       "checks": "{count, plural, =0 {Kapalıyken kontrol edilmez} other {Günde en fazla # kez kontrol edilir}}",
       "outageAlerts": "{count, plural, =0 {30 günde kesinti uyarısı yok} other {30 günde # kesinti uyarısı}}",
-      "heldBy": "Ayrıca kullananlar: {routines, plural, =0 {rutin yok} other {# rutin}}, {watches, plural, =0 {izleme yok} other {# izleme}} ve {workflows, plural, =0 {yayımlanmış workflow yok} other {# yayımlanmış workflow}}"
+      "heldBy": "Ayrıca kullananlar: {routines, plural, =0 {rutin yok} other {# rutin}}, {watches, plural, =0 {izleme yok} other {# izleme}} ve {workflows, plural, =0 {yayımlanmış workflow yok} other {# yayımlanmış workflow}}",
+      "neverMessaged": "{since} tarihinden beri kimse ona yazmadı",
+      "lastMessaged": "Son mesaj {when}",
+      "chats": "30 günde {count, plural, =0 {sohbet yok} other {# sohbet}}"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
@@ -27644,7 +27663,8 @@
       "hintDismiss": "Anladım",
       "agentsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# agent}}",
       "skillsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# skill ve fork}}",
-      "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# MCP sunucusu}}"
+      "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# MCP sunucusu}}",
+      "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}"
     }
   },
   "accountActivity": {

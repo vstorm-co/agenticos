@@ -28,11 +28,19 @@ HousekeepingResourceType = Literal[
     "skill",
     "skill_fork",
     "mcp_connection",
+    "channel_bot",
 ]
 """The resources the engine can show a finding about and record a Keep on."""
 
 UsageResourceType = Literal[
-    "agent", "workflow", "routine", "watch", "knowledge_base", "skill", "mcp_connection"
+    "agent",
+    "workflow",
+    "routine",
+    "watch",
+    "knowledge_base",
+    "skill",
+    "mcp_connection",
+    "channel_bot",
 ]
 """The resources with a Usage card; a fork's use is shown on its skill's page."""
 
@@ -299,6 +307,8 @@ class ResourceUsageRead(BaseModel):
     """Syncs a knowledge base started in the last 30 days; null for other resources."""
     mcp: McpServerUsage | None = None
     """Set for an MCP connection only."""
+    chats_30d: int | None = None
+    """Chats a channel bot had a message in during the last 30 days; null for others."""
     dependants: list[HousekeepingDependant]
     hidden_dependants: int = 0
     """Dependants the caller may not see, counted but not named."""

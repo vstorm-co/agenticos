@@ -55,6 +55,8 @@ async def actionable_ids(
         return await accessible_ids(db, ctx, skills, Perm.SKILLS_EDIT, resource_type=SKILL)
     if resource_type == "skill_fork":
         return await _editable_forks(db, ctx, [row for row in rows if isinstance(row, SkillFork)])
+    if resource_type == "channel_bot":
+        return {row.id for row in rows} if ctx.has(Perm.CHANNELS_MANAGE) else set()
     if resource_type == "mcp_connection":
         return await _manageable_servers(
             db, ctx, [row for row in rows if isinstance(row, McpConnection)]
