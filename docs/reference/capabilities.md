@@ -1065,6 +1065,25 @@ A hosted browser
 Steel or one of your own - with the binding's secret as its key, added to the
 address's query under `hosted_key_param` (`apiKey` by default).
 
+Some services hand out one complete address with the key already in it, such as
+`wss://browser.example.com/connect/br_123?token=…`, under a query parameter of their
+own. Split it before saving: the address without the key goes in `hosted_url`, the
+parameter's name in `hosted_key_param`, and the key's value in the vault, stored for
+that address - a key added from the binding's form is. The browse puts it back
+together when it connects. An address that still carries its key parameter is
+refused at publish, because the key would otherwise sit in the spec, its YAML export
+and every version of it.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # the token, stored for the address below
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
+
 A hosted browser never
 starts with a person's kept sign-ins: its address is the agent's author's choice,
 not an operator's. Each browse gets a browser context of its own there too, and a

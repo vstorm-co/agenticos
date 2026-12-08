@@ -1,5 +1,5 @@
 ---
-source_sha: "d0e86ed88ccf"
+source_sha: "d36c51feeabf"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1108,6 +1108,25 @@ Przeglądarka hostowana (`hosted_url`)
 zamiast tego podłącza się przez `wss://` do usługi przeglądarki - Browserbase, Steel
 albo własnej - z sekretem bindingu jako kluczem, dopisywanym do zapytania w adresie
 pod `hosted_key_param` (domyślnie `apiKey`).
+
+Niektóre usługi wydają jeden kompletny adres z kluczem już w środku, na przykład
+`wss://browser.example.com/connect/br_123?token=…`, pod własnym parametrem zapytania.
+Przed zapisaniem trzeba go rozdzielić: adres bez klucza trafia do `hosted_url`, nazwa
+parametru do `hosted_key_param`, a wartość klucza do sejfu, zapisana dla tego adresu -
+klucz dodany z formularza bindingu jest tak zapisywany. Przeglądanie składa adres z
+powrotem przy połączeniu. Adres, który nadal zawiera parametr klucza, jest odrzucany
+przy publikacji, bo inaczej klucz leżałby w specyfikacji, jej eksporcie YAML i każdej
+jej wersji.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # token, zapisany dla adresu poniżej
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
 
 Przeglądarka hostowana nigdy nie
 startuje z zapisanymi logowaniami osoby: jej adres wybiera autor agenta, a nie
