@@ -8,7 +8,8 @@ from unittest.mock import patch
 import pymupdf
 import pytest
 
-from app.services.rag.config import RAGSettings
+from app.services.rag._pictures import picture_token
+from app.services.rag.config import PdfParser, RAGSettings
 from app.services.rag.documents import DocumentProcessor, PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document, DocumentImage, DocumentMetadata, DocumentPage
@@ -142,7 +143,7 @@ async def test_an_image_the_pdf_cannot_give_up_is_skipped_without_its_content_in
     assert "secret text" not in caplog.text
 
 
-async def test_a_picture_placed_twice_on_a_page_gets_one_description_line(tmp_path: Path) -> None:
+async def test_a_picture_placed_twice_on_a_page_gets_a_line_at_each_place(tmp_path: Path) -> None:
     path = tmp_path / "twice.pdf"
     with pymupdf.open() as doc:
         page = doc.new_page()
@@ -155,8 +156,8 @@ async def test_a_picture_placed_twice_on_a_page_gets_one_description_line(tmp_pa
     document = await DocumentProcessor(RAGSettings(), describer).process_file(path)
 
     assert len(describer.calls) == 1
-    assert document.pages[0].content.count("[Image: Picture 1.]") == 1
-    assert {chunk.image_count for chunk in document.chunked_pages} == {1}
+    assert document.pages[0].content.count("[Image: Picture 1.]") == 2
+    assert sum(chunk.image_count or 0 for chunk in document.chunked_pages) == 2
 
 
 def _icon_pdf(tmp_path: Path) -> Path:
@@ -248,14 +249,10 @@ class FixedDescriber(BaseImageDescriber):
 
 
 def _page_with(images: list[bytes]) -> Document:
+    pictures = [DocumentImage(page_num=1, image_bytes=data) for data in images]
+    tokens = "".join(f"\n\n{picture_token(picture.image_id)}" for picture in pictures)
     return Document(
-        pages=[
-            DocumentPage(
-                page_num=1,
-                content="Text.",
-                images=[DocumentImage(page_num=1, image_bytes=data) for data in images],
-            )
-        ],
+        pages=[DocumentPage(page_num=1, content="Text." + tokens, images=pictures)],
         metadata=DocumentMetadata(filename="a.pdf", filetype="pdf", filesize=1),
     )
 
@@ -263,20 +260,18 @@ def _page_with(images: list[bytes]) -> Document:
 async def test_two_different_pictures_described_alike_keep_a_line_each():
     document = _page_with([_png(1), _png(2)])
 
-    await DocumentProcessor(RAGSettings(), FixedDescriber("A bar chart."))._describe_images(
-        document
-    )
+    await DocumentProcessor(RAGSettings(), FixedDescriber("A bar chart."))._place_pictures(document)
 
     assert document.pages[0].content.count("[Image: A bar chart.]") == 2
 
 
-async def test_one_picture_drawn_twice_on_a_page_is_one_line():
+async def test_one_picture_drawn_twice_on_a_page_keeps_a_line_for_each_place():
     picture = _png(3)
     document = _page_with([picture, picture])
 
-    await DocumentProcessor(RAGSettings(), FixedDescriber("A logo."))._describe_images(document)
+    await DocumentProcessor(RAGSettings(), FixedDescriber("A logo."))._place_pictures(document)
 
-    assert document.pages[0].content.count("[Image: A logo.]") == 1
+    assert document.pages[0].content.count("[Image: A logo.]") == 2
 
 
 async def test_control_characters_in_a_description_are_removed_before_chunking(tmp_path: Path):
@@ -293,4 +288,207 @@ async def test_control_characters_in_a_description_are_removed_before_chunking(t
 
     content = document.pages[0].content
     assert "\x00" not in content and "\r" not in content
-    assert "[Image: A chart\nwith a NUL.]" in content
+    assert "[Image: A chart with a NUL.]" in content
+
+
+class NamedDescriber(BaseImageDescriber):
+    """Answers each distinct picture by order of first sight; counts the model calls."""
+
+    def __init__(self, *answers: str) -> None:
+        self.answers = list(answers)
+        self.calls = 0
+
+    async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
+        self.calls += 1
+        return self.answers[self.calls - 1]
+
+
+def _between(page: pymupdf.Page) -> None:
+    page.insert_text((72, 80), "First paragraph above.")
+    page.insert_image(pymupdf.Rect(72, 120, 172, 220), stream=_png(11))
+    page.insert_text((72, 300), "Second paragraph below.")
+
+
+def _save(tmp_path: Path, build, name: str = "page.pdf") -> Path:
+    path = tmp_path / name
+    with pymupdf.open() as doc:
+        build(doc.new_page())
+        doc.save(path)
+    return path
+
+
+def _settings(output_format: str) -> RAGSettings:
+    return RAGSettings(pdf_parser=PdfParser(method="pymupdf", pymupdf_output_format=output_format))
+
+
+@pytest.mark.parametrize("output_format", ["markdown", "text"])
+async def test_a_picture_is_described_between_the_paragraphs_around_it(
+    tmp_path: Path, output_format: str
+) -> None:
+    path = _save(tmp_path, _between)
+
+    document = await DocumentProcessor(
+        _settings(output_format), NamedDescriber("A chart.")
+    ).process_file(path)
+
+    assert document.pages[0].content == (
+        "First paragraph above.\n\n[Image: A chart.]\n\nSecond paragraph below."
+    )
+
+
+@pytest.mark.parametrize("output_format", ["markdown", "text"])
+async def test_the_parser_leaves_a_token_where_the_picture_sits(
+    tmp_path: Path, output_format: str
+) -> None:
+    path = _save(tmp_path, _between)
+
+    document = await PyMuPDFParser(
+        image_describer=NamedDescriber("x"), output_format=output_format
+    ).parse(path)
+
+    [image] = document.pages[0].images
+    assert document.pages[0].content == (
+        f"First paragraph above.\n\n{picture_token(image.image_id)}\n\nSecond paragraph below."
+    )
+
+
+def _words(path: Path, pictures: dict[int, str] | None) -> list[list[str]]:
+    with pymupdf.open(path) as doc:
+        return [
+            " ".join(b[4] for b in PyMuPDFParser._page_blocks(page, pictures) if b[6] == 0).split()
+            for page in doc
+        ]
+
+
+async def test_the_picture_flag_keeps_every_word_in_order(tmp_path: Path) -> None:
+    """The flag may split a block where a picture sits beside its lines, never lose or move a word."""
+
+    def spaced(page: pymupdf.Page) -> None:
+        _between(page)
+        page.insert_text((72, 400), "Wide    gap and \ufb01ne ligature\nbroken exam-\nple here")
+
+    def beside(page: pymupdf.Page) -> None:
+        page.insert_image(pymupdf.Rect(72, 100, 272, 250), stream=_png(10))
+        page.insert_image(pymupdf.Rect(300, 100, 500, 250), stream=_png(11))
+        page.insert_text((72, 265), "(a) Left figure")
+        page.insert_text((300, 265), "(b) Right figure")
+
+    for path in (_save(tmp_path, spaced, "spaced.pdf"), _save(tmp_path, beside, "beside.pdf")):
+        assert _words(path, None) == _words(path, {0: "token"})
+
+
+async def test_a_picture_above_a_table_is_a_block_of_its_own_not_its_caption(
+    tmp_path: Path,
+) -> None:
+    def build(page: pymupdf.Page) -> None:
+        page.insert_text((72, 70), "Intro words.")
+        page.insert_image(pymupdf.Rect(72, 100, 172, 190), stream=_png(12))
+        for index in range(4):
+            page.draw_line((72, 200 + index * 24), (232, 200 + index * 24))
+        for x in (72, 152, 232):
+            page.draw_line((x, 200), (x, 272))
+        for row, (a, b) in enumerate([("Name", "Qty"), ("Alpha", "5"), ("Beta", "6")]):
+            page.insert_text((77, 216 + row * 24), a)
+            page.insert_text((157, 216 + row * 24), b)
+
+    document = await DocumentProcessor(RAGSettings(), NamedDescriber("A logo.")).process_file(
+        _save(tmp_path, build)
+    )
+
+    assert document.pages[0].content == (
+        "Intro words.\n\n[Image: A logo.]\n\n| Name | Qty |\n| --- | --- |\n| Alpha | 5 |\n| Beta | 6 |"
+    )
+
+
+async def test_a_picture_inside_a_table_is_described_after_the_table(tmp_path: Path) -> None:
+    def build(page: pymupdf.Page) -> None:
+        for index in range(4):
+            page.draw_line((72, 200 + index * 60), (232, 200 + index * 60))
+        for x in (72, 152, 232):
+            page.draw_line((x, 200), (x, 380))
+        for row, (a, b) in enumerate([("Name", "Qty"), ("Alpha", "5"), ("Beta", "6")]):
+            page.insert_text((77, 216 + row * 60), a)
+            page.insert_text((157, 216 + row * 60), b)
+        page.insert_image(pymupdf.Rect(160, 262, 200, 302), stream=_png(13))
+        page.insert_text((72, 450), "Closing words.")
+
+    document = await DocumentProcessor(
+        RAGSettings(min_image_area_percent=0), NamedDescriber("A cell icon.")
+    ).process_file(_save(tmp_path, build))
+
+    assert document.pages[0].content == (
+        "| Name | Qty |\n| --- | --- |\n| Alpha | 5 |\n| Beta | 6 |"
+        "\n\n[Image: A cell icon.]\n\nClosing words."
+    )
+
+
+async def test_a_placement_with_no_block_is_described_at_the_end_of_the_page(
+    tmp_path: Path,
+) -> None:
+    original = pymupdf.Page.get_text
+
+    def without_pictures(
+        self: pymupdf.Page, option: str = "text", *args: object, **kwargs: object
+    ) -> object:
+        found = original(self, option, *args, **kwargs)  # type: ignore[arg-type]
+        if option == "blocks":
+            return [block for block in found if block[6] == 0]  # type: ignore[union-attr]
+        return found
+
+    with patch.object(pymupdf.Page, "get_text", without_pictures):
+        document = await DocumentProcessor(RAGSettings(), NamedDescriber("A chart.")).process_file(
+            _save(tmp_path, _between)
+        )
+
+    assert document.pages[0].content == (
+        "First paragraph above.\n\nSecond paragraph below.\n\n[Image: A chart.]"
+    )
+
+
+async def test_a_scanned_page_keeps_the_models_markdown_and_gets_its_pictures_at_the_end(
+    tmp_path: Path,
+) -> None:
+    def build(page: pymupdf.Page) -> None:
+        page.insert_image(pymupdf.Rect(0, 0, 595, 842), stream=_png(14, side=64))
+
+    describer = NamedDescriber("# Scanned title\n\n1. first", "A full-page scan.")
+
+    document = await DocumentProcessor(RAGSettings(enable_ocr=True), describer).process_file(
+        _save(tmp_path, build)
+    )
+
+    assert document.pages[0].content == (
+        "# Scanned title\n\n1. first\n\n[Image: A full-page scan.]"
+    )
+
+
+async def test_a_page_with_only_a_picture_still_falls_back_to_ocr(tmp_path: Path) -> None:
+    def build(page: pymupdf.Page) -> None:
+        page.insert_image(pymupdf.Rect(0, 0, 595, 842), stream=_png(15, side=64))
+
+    describer = NamedDescriber("Recovered text of the scan, long enough to win.", "A scan.")
+
+    parsed = await PyMuPDFParser(enable_ocr=True, image_describer=describer).parse(
+        _save(tmp_path, build)
+    )
+
+    assert describer.calls == 1
+    assert parsed.pages[0].content.startswith("Recovered text of the scan")
+
+
+async def test_a_brochure_page_keeps_its_times_with_their_heading(tmp_path: Path) -> None:
+    def build(page: pymupdf.Page) -> None:
+        page.insert_text((72, 70), "Getting there")
+        page.insert_text((72, 100), "07:15 The bus leaves the station.")
+        page.insert_image(pymupdf.Rect(72, 130, 272, 330), stream=_png(16))
+        page.insert_text((72, 360), "Tickets are sold at the desk.")
+
+    document = await DocumentProcessor(
+        RAGSettings(chunk_size=400, chunk_overlap=0), NamedDescriber("A map of the route.")
+    ).process_file(_save(tmp_path, build))
+
+    assert document.chunked_pages
+    texts = [chunk.chunk_content for chunk in document.chunked_pages]
+    assert any("Getting there" in text and "07:15" in text for text in texts)
+    assert all("![](img_" not in text and "agenticos:picture" not in text for text in texts)
+    assert sum(chunk.image_count or 0 for chunk in document.chunked_pages) == 1

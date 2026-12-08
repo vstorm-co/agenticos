@@ -9,6 +9,7 @@ from app.db.vector_tables import VectorScope, VectorWriterKind
 from app.services.rag.docling import DoclingRefused
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.failures import IngestionStage, failure_summary
+from app.services.rag.image_describer import ImageModelUnusable
 from app.services.rag.models import Document, DocumentInfo, IngestionResult, IngestionStatus
 from app.services.rag.vectorstore import BaseVectorStore, KnowledgeBaseRemovedError
 
@@ -184,6 +185,13 @@ class IngestionService:
             # Its own refusal: retrying the same file against the same server
             # says the same thing, so the worker ends the document instead.
             logger.warning("Docling refused %s", filepath.name)
+            return self._failed(
+                exc, stage=IngestionStage.PARSE, filename=filepath.name, refused=True
+            )
+        except ImageModelUnusable as exc:
+            # The description model cannot be used (key, model, quota): another
+            # attempt says the same, and indexing without the pictures would hide it.
+            logger.warning("The image description model cannot be used for %s", filepath.name)
             return self._failed(
                 exc, stage=IngestionStage.PARSE, filename=filepath.name, refused=True
             )

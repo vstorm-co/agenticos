@@ -1000,6 +1000,8 @@ include = [
     # The structured chunking strategy: packs whole blocks into chunks and cuts an
     # oversized one along its rows, items or lines.
     "app/services/rag/_structured.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -2074,6 +2076,8 @@ include = [
     # The structured chunking strategy: packs whole blocks into chunks and cuts an
     # oversized one along its rows, items or lines.
     "app/services/rag/_structured.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG

@@ -5,7 +5,7 @@ import logging
 import re
 import tempfile
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +17,13 @@ from app.core.office_convert import (
 )
 from app.services.office_archive import safe_unzip
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
+from app.services.rag._pictures import (
+    count_pictures,
+    description_line,
+    picture_token,
+    place_pictures,
+    without_tokens,
+)
 from app.services.rag._splitters import (
     MarkdownHeaderSplitter,
     RecursiveCharacterSplitter,
@@ -33,13 +40,14 @@ from app.services.rag.config import (
     PdfParser,
     RAGSettings,
 )
-from app.services.rag.image_describer import BaseImageDescriber
+from app.services.rag.image_describer import BaseImageDescriber, ImageDescriptionFailed
 from app.services.rag.models import (
     Document,
     DocumentImage,
     DocumentMetadata,
     DocumentPage,
     DocumentPageChunk,
+    PictureOutcome,
 )
 
 if TYPE_CHECKING:
@@ -451,21 +459,50 @@ class PyMuPDFParser(BaseDocumentParser):
         threshold = len(doc) * 0.7
         return {t for t, c in text_counts.items() if c >= threshold}
 
-    def _extract_text(self, page: PDFPage, repeated: set[str]) -> str:
-        """The page's text in the configured output format."""
-        if self.output_format == "text":
-            return self._extract_plain(page, repeated)
-        return self._extract_markdown(page, repeated)
+    def _extract_text(
+        self, page: PDFPage, repeated: set[str], pictures: Mapping[int, str] | None = None
+    ) -> str:
+        """The page's text in the configured output format.
 
-    def _extract_plain(self, page: PDFPage, repeated: set[str]) -> str:
+        `pictures` maps a placement's number on the page to the token written where
+        the page's own reading order puts it.
+        """
+        if self.output_format == "text":
+            return self._extract_plain(page, repeated, pictures)
+        return self._extract_markdown(page, repeated, pictures)
+
+    @staticmethod
+    def _page_blocks(page: PDFPage, pictures: Mapping[int, str] | None) -> list[Any]:
+        """The page's blocks; with pictures to place, image blocks come in reading order.
+
+        The flag adds image blocks. Beside a picture it can also split a text block
+        in two (the lines on either side of the picture's column); the words and
+        their order stay the same.
+        """
+        if not pictures:
+            return list(page.get_text("blocks"))
+        import pymupdf
+
+        flags = pymupdf.TEXTFLAGS_BLOCKS | pymupdf.TEXT_PRESERVE_IMAGES
+        return list(page.get_text("blocks", flags=flags))
+
+    def _extract_plain(
+        self, page: PDFPage, repeated: set[str], pictures: Mapping[int, str] | None = None
+    ) -> str:
         """Text blocks joined, headers and footers filtered; no tables, no escaping."""
-        texts = []
-        for b in page.get_text("blocks"):
-            if b[6] != 0:  # skip image blocks
+        texts: list[str] = []
+        placed: set[int] = set()
+        for b in self._page_blocks(page, pictures):
+            if b[6] != 0:
+                token = (pictures or {}).get(int(b[5]))
+                if token is not None:
+                    texts.append(token)
+                    placed.add(int(b[5]))
                 continue
             text = b[4].strip()
             if text and text not in repeated:
                 texts.append(text)
+        texts += [token for number, token in (pictures or {}).items() if number not in placed]
         return str("\n\n".join(texts))
 
     def _detect_tables(self, page: PDFPage) -> list[tuple[PDFTable, str]]:
@@ -499,7 +536,9 @@ class PyMuPDFParser(BaseDocumentParser):
                 tables.append((table, rendered))
         return tables
 
-    def _extract_markdown(self, page: PDFPage, repeated: set[str]) -> str:
+    def _extract_markdown(
+        self, page: PDFPage, repeated: set[str], pictures: Mapping[int, str] | None = None
+    ) -> str:
         """The page as markdown: each table where its text sat, plain text escaped.
 
         Text blocks whose centre lies inside a table belong to it; the table takes
@@ -507,15 +546,34 @@ class PyMuPDFParser(BaseDocumentParser):
         table's cells are kept: those above the table go before it, the rest after.
         A block that overlaps the table's box with its centre above the table's is
         a caption and goes before it. A table covering no block goes after the text.
+
+        A picture's token goes where its block sits, skipping the caption rule; one
+        whose centre is inside a table goes right after that table, and one with no
+        block goes after everything.
         """
         tables = self._detect_tables(page)
         boxes = [_box(table.bbox) for table, _ in tables]
         flow: list[str | int] = []  # text, or the index of the table that sits there
         captions: dict[int, list[tuple[float, str]]] = {}
         trailing: dict[int, list[tuple[float, str]]] = {}
-        for b in page.get_text("blocks"):
+        after: dict[int, list[str]] = {}
+        placed: set[int] = set()
+        for b in self._page_blocks(page, pictures):
+            if b[6] != 0:
+                token = (pictures or {}).get(int(b[5]))
+                if token is None:
+                    continue
+                placed.add(int(b[5]))
+                holder = next(
+                    (i for i, other in enumerate(boxes) if _holds_centre(other, _box(b[:4]))), None
+                )
+                if holder is None:
+                    flow.append(token)
+                else:
+                    after.setdefault(holder, []).append(token)
+                continue
             text = b[4].strip()
-            if b[6] != 0 or not text or text in repeated:
+            if not text or text in repeated:
                 continue
             box = _box(b[:4])
             inside = next((i for i, other in enumerate(boxes) if _holds_centre(other, box)), None)
@@ -539,11 +597,16 @@ class PyMuPDFParser(BaseDocumentParser):
             else:
                 parts += [text for _, text in sorted(captions.get(item, []))]
                 parts.append(tables[item][1])
+                parts += after.get(item, [])
                 parts += [text for _, text in sorted(trailing.get(item, []))]
+        parts += [token for number, token in (pictures or {}).items() if number not in placed]
         return "\n\n".join(parts)
 
     async def _ocr_page(self, page: Any, image_describer: BaseImageDescriber | None = None) -> str:
         """OCR a scanned page by rendering it as an image and sending it to LLM vision.
+
+        A page the model fails on comes back as `""`; a model that cannot be used
+        at all raises `ImageModelUnusable`, which fails the document.
 
         Awaited on the caller's loop: a second loop via `run_until_complete`
         raised `RuntimeError` inside an already-running loop, so every
@@ -557,7 +620,12 @@ class PyMuPDFParser(BaseDocumentParser):
         except Exception as e:
             logger.warning("Rendering page %d as an image for OCR failed: %s", page.number + 1, e)
             return ""
-        return await image_describer.describe(image_bytes, "image/png")
+        try:
+            return await image_describer.describe(image_bytes, "image/png")
+        except ImageDescriptionFailed:
+            # This page only: the model is usable (an unusable one is not caught
+            # and fails the document), so the page is read without OCR.
+            return ""
 
     def _extract_images(
         self,
@@ -565,8 +633,10 @@ class PyMuPDFParser(BaseDocumentParser):
         page: PDFPage,
         *,
         image_cache: dict[int | bytes, tuple[bytes, str] | None],
-    ) -> list[DocumentImage]:
+    ) -> list[tuple[int, DocumentImage]]:
         """One image per place the page draws a picture, bytes shared by xref or digest.
+
+        Each comes with its placement number, the one the page's image blocks carry.
 
         The page's own placements decide what it shows: its resources also list
         pictures other pages draw. A picture on a shared xref is extracted once for
@@ -577,7 +647,7 @@ class PyMuPDFParser(BaseDocumentParser):
         assert page_number is not None  # Pages are attached to the open PDF throughout extraction.
         placements = page.get_image_info(xrefs=True, hashes=True)
         inline_blocks: dict[int, dict[str, Any]] | None = None
-        images: list[DocumentImage] = []
+        images: list[tuple[int, DocumentImage]] = []
         for placement in placements:
             xref = int(placement["xref"])
             key: int | bytes = xref if xref > 0 else bytes(placement["digest"])
@@ -607,11 +677,14 @@ class PyMuPDFParser(BaseDocumentParser):
             if cached is not None:
                 image_bytes, mime_type = cached
                 images.append(
-                    DocumentImage(
-                        page_num=page_number + 1,
-                        image_bytes=image_bytes,
-                        mime_type=mime_type,
-                        bbox=_clipped_box(page, tuple(placement["bbox"])),
+                    (
+                        int(placement["number"]),
+                        DocumentImage(
+                            page_num=page_number + 1,
+                            image_bytes=image_bytes,
+                            mime_type=mime_type,
+                            bbox=_clipped_box(page, tuple(placement["bbox"])),
+                        ),
                     )
                 )
         return images
@@ -635,18 +708,22 @@ class PyMuPDFParser(BaseDocumentParser):
             image_cache: dict[int | bytes, tuple[bytes, str] | None] = {}
             pages: list[DocumentPage] = []
             for page in doc:
-                text = self._extract_text(page, repeated)
-
-                if self.enable_ocr and len(text.strip()) < self.MIN_TEXT_LENGTH:
-                    ocr_text = await self._ocr_page(page, self._image_describer)
-                    if len(ocr_text.strip()) > len(text.strip()):
-                        text = ocr_text
-                        logger.info("OCR fallback used for page %d", page.number + 1)
-                images = (
+                numbered = (
                     self._extract_images(doc, page, image_cache=image_cache)
                     if self._image_describer is not None
                     else []
                 )
+                images = [image for _, image in numbered]
+                tokens = {number: picture_token(image.image_id) for number, image in numbered}
+                text = self._extract_text(page, repeated, tokens)
+
+                bare = without_tokens(text).strip()
+                if self.enable_ocr and len(bare) < self.MIN_TEXT_LENGTH:
+                    ocr_text = await self._ocr_page(page, self._image_describer)
+                    if len(ocr_text.strip()) > len(bare):
+                        # The model's own markdown, unescaped; the pictures follow it.
+                        text = "\n\n".join([ocr_text, *tokens.values()])
+                        logger.info("OCR fallback used for page %d", page.number + 1)
 
                 pages.append(
                     DocumentPage(
@@ -1126,30 +1203,49 @@ class DocumentProcessor:
                 if image.bbox is None or _box_area(image.bbox) / page_area * 100 >= minimum
             ]
 
-    async def _describe_images(self, document: Document) -> None:
-        """Generate text descriptions for all images in document pages."""
-        if self.image_describer is None:
-            return
-        descriptions: dict[bytes, str] = {}
+    async def _place_pictures(self, document: Document) -> None:
+        """Describe the pictures and write each description where its token sits.
+
+        Control characters leave the page text first, so the offsets of the lines
+        written afterwards stay valid through chunking. One model call is made per
+        distinct picture, but every place a picture is drawn keeps its own line.
+        A picture whose description failed, or came back empty, loses its token.
+        An `ImageModelUnusable` from the describer fails the document.
+        """
         for page in document.pages:
-            if not page.images:
-                continue
+            page.content = strip_control_characters(page.content)
+        issued = {image.image_id for page in document.pages for image in page.images}
+        self._drop_small_images(document)
+        describer = self.image_describer
+        answers: dict[bytes, str | None] = {}
+        digests: dict[bytes, str] = {}
+        failed = total = 0
+        limit = self.settings.chunk_size - 3
+        for page in document.pages:
+            lines: dict[str, str] = {}
             for image in page.images:
-                if image.image_bytes not in descriptions:
-                    descriptions[image.image_bytes] = await self.image_describer.describe(
-                        image.image_bytes, image.mime_type
-                    )
-                image.description = descriptions[image.image_bytes]
-            # A picture drawn twice on a page is one line, not two; two different
-            # pictures described alike are still two.
-            distinct = {img.image_bytes: img for img in reversed(page.images)}
-            img_descriptions = [
-                f"[Image: {img.description}]"
-                for img in page.images
-                if img.description and distinct.get(img.image_bytes) is img
-            ]
-            if img_descriptions:
-                page.content = f"{page.content}\n\n{chr(10).join(img_descriptions)}"
+                if describer is None:
+                    continue
+                total += 1
+                if image.image_bytes not in answers:
+                    digests[image.image_bytes] = hashlib.sha256(image.image_bytes).hexdigest()
+                    try:
+                        answers[image.image_bytes] = await describer.describe(
+                            image.image_bytes, image.mime_type
+                        )
+                    except ImageDescriptionFailed:
+                        answers[image.image_bytes] = None
+                image.sha256 = digests[image.image_bytes]
+                answer = answers[image.image_bytes]
+                if answer is None:
+                    failed += 1
+                    continue
+                image.description = answer
+                line = description_line(image.kind, answer, limit=limit)
+                if line:
+                    lines[image.image_id] = line
+            page.content, page.picture_spans = place_pictures(page.content, lines, issued)
+        document.picture_outcome = PictureOutcome(failed=failed, total=total) if total else None
 
     async def process_file(self, filepath: Path) -> Document:
         """Main entry point: filepath -> Document with chunks.
@@ -1189,21 +1285,14 @@ class DocumentProcessor:
                 f"Unsupported file type: {suffix}. "
                 f"{type(self.pdf_parser).__name__} reads {', '.join(self.pdf_parser.allowed)}"
             )
-        self._drop_small_images(document)
-        await self._describe_images(document)
-        # Before the chunker reads the text, and after the descriptions (a model's
-        # answer is page text like any other), so every strategy and every parser sees
-        # the same page: a NUL or a stray carriage return would otherwise reach the
-        # vector store, where PostgreSQL refuses the first and the chunker trips on
-        # the second.
-        for page in document.pages:
-            page.content = strip_control_characters(page.content)
+        await self._place_pictures(document)
 
         pages = document.pages
 
         chunked_pages: list[DocumentPageChunk] = []
         for page in pages:
-            for chunk_num, chunk in enumerate(self.splitter.split_page(page.content, page.dialect)):
+            chunks = self.splitter.split_page(page.content, page.dialect, page.picture_spans)
+            for chunk_num, chunk in enumerate(chunks):
                 chunked_pages.append(
                     DocumentPageChunk(
                         chunk_content=chunk.text,
@@ -1214,7 +1303,7 @@ class DocumentProcessor:
                         page_id=page.page_id,
                         page_num=page.page_num,
                         content=page.content,
-                        image_count=len({image.image_bytes for image in page.images}),
+                        image_count=count_pictures(chunk, page.content, page.picture_spans),
                     )
                 )
 

@@ -26,7 +26,8 @@ row, which is cut as text.
 
 import logging
 import re
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from itertools import chain
 
 from app.services.rag._blocks import Block, BlockKind, PageDialect, Span, read_blocks
@@ -142,11 +143,17 @@ class StructuredSplitter:
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
 
-    def split_page(self, text: str, dialect: PageDialect) -> list[Chunk]:
-        """Chunk a page, each chunk with the page segments it is made of."""
+    def split_page(
+        self, text: str, dialect: PageDialect, atomic: Sequence[Span] = ()
+    ) -> list[Chunk]:
+        """Chunk a page, each chunk with the page segments it is made of.
+
+        `atomic` spans (picture description lines) are never cut: each joins the
+        atomic spans of the block that holds it.
+        """
         chunks: list[list[_Entry]] = []
         current: list[_Entry] = []
-        for unit in _units(read_blocks(text, dialect)):
+        for unit in _units(_with_atomic(read_blocks(text, dialect), atomic)):
             entries = [_whole(block) for block in unit]
             if _length(text, _items(entries)) > self.chunk_size:
                 if current:
@@ -293,6 +300,22 @@ class StructuredSplitter:
         )
         inside = [(a - start, b - start) for a, b in atomic if a >= start and b <= end]
         return [(start + a, start + b) for a, b in splitter.split_spans(page[start:end], inside)]
+
+
+def _with_atomic(blocks: list[Block], atomic: Sequence[Span]) -> list[Block]:
+    """`blocks` with each given span added to the block that wholly contains it."""
+    if not atomic:
+        return blocks
+    return [
+        replace(
+            block,
+            atomic=(
+                *block.atomic,
+                *(span for span in atomic if block.start <= span[0] and span[1] <= block.end),
+            ),
+        )
+        for block in blocks
+    ]
 
 
 def _items(entries: list[_Entry]) -> list[Item]:

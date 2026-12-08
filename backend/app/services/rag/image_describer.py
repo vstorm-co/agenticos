@@ -3,10 +3,25 @@
 import logging
 from abc import ABC, abstractmethod
 
+from pydantic_ai.exceptions import (
+    FallbackExceptionGroup,
+    ModelAPIError,
+    ModelAuthenticationError,
+    ModelConnectionError,
+    ModelHTTPError,
+    ModelNotFoundError,
+    ModelQuotaExceededError,
+    ModelRateLimitError,
+    ModelRequestTimeout,
+    ModelServerError,
+    ModelUnavailableError,
+    UnexpectedModelBehavior,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 
 from app.agents.capabilities.budget import record_ambient_usage
+from app.core.exceptions import ExternalServiceError
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +30,69 @@ IMAGE_DESCRIPTION_PROMPT = (
     "or visual information that would be useful for document search and retrieval. "
     "Be concise but comprehensive."
 )
+
+
+class ImageDescriptionFailed(ExternalServiceError):
+    """One picture could not be described; the others are still tried."""
+
+    message = "A picture could not be described"
+    code = "IMAGE_DESCRIPTION_FAILED"
+
+
+class ImageModelUnusable(ExternalServiceError):
+    """The description model cannot be used at all: the document is refused, not retried."""
+
+    message = "The image description model cannot be used"
+    code = "IMAGE_MODEL_UNUSABLE"
+
+
+_UNUSABLE = (ModelAuthenticationError, ModelNotFoundError, ModelQuotaExceededError)
+_TEMPORARY = (
+    ModelRateLimitError,
+    ModelUnavailableError,
+    ModelServerError,
+    ModelConnectionError,
+    ModelRequestTimeout,
+)
+
+
+def _leaves(exc: BaseException) -> list[BaseException]:
+    if isinstance(exc, FallbackExceptionGroup):
+        return [leaf for inner in exc.exceptions for leaf in _leaves(inner)]
+    return [exc]
+
+
+def _is_temporary(exc: BaseException) -> bool:
+    if isinstance(exc, _TEMPORARY):
+        return True
+    return isinstance(exc, ModelHTTPError) and (exc.status_code == 429 or exc.status_code >= 500)
+
+
+def _classify(exc: Exception) -> ImageDescriptionFailed | ImageModelUnusable:
+    """Sort a model failure by what it says about the model: unusable, temporary, or this picture.
+
+    A fallback group is read by its leaves: any unusable leaf makes the model
+    unusable, else any temporary one makes it temporary. Only the exception's
+    class is kept, never its text: provider messages can carry request data.
+    """
+    leaves = _leaves(exc)
+    unusable = next((leaf for leaf in leaves if isinstance(leaf, _UNUSABLE)), None)
+    if unusable is not None:
+        name = type(unusable).__name__
+        logger.warning("The image description model cannot be used (%s)", name)
+        return ImageModelUnusable(
+            message=f"The image description model cannot be used ({name})",
+            details={"kind": name, "status": getattr(unusable, "status_code", None)},
+        )
+    temporary = next((leaf for leaf in leaves if _is_temporary(leaf)), None)
+    kind = "temporary" if temporary is not None else "rejected"
+    decisive = temporary if temporary is not None else leaves[0]
+    names = sorted({type(leaf).__name__ for leaf in leaves})
+    logger.warning("A picture could not be described (%s: %s)", kind, ", ".join(names))
+    return ImageDescriptionFailed(
+        message=f"A picture could not be described ({kind})",
+        details={"kind": kind, "status": getattr(decisive, "status_code", None)},
+    )
 
 
 class BaseImageDescriber(ABC):
@@ -49,26 +127,34 @@ class PydanticAIImageDescriber(BaseImageDescriber):
         self.model_settings = model_settings or ModelSettings()
 
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
-        try:
-            from pydantic_ai import Agent
-            from pydantic_ai.messages import BinaryContent
+        """Describe one image; an empty answer is `""`, not a failure.
 
-            agent = Agent(self.model, model_settings=self.model_settings)
+        Raises:
+            ImageModelUnusable: The model cannot be used at all (rejected key,
+                unknown model, used-up quota): no other picture will do better.
+            ImageDescriptionFailed: This picture could not be described; the
+                model may still describe the next one.
+            Exception: Anything that is not a model failure (a budget refusal,
+                a bug) is not caught.
+        """
+        from pydantic_ai import Agent
+        from pydantic_ai.messages import BinaryContent
+
+        agent = Agent(self.model, model_settings=self.model_settings)
+        try:
             result = await agent.run(
                 [
                     BinaryContent(data=image_bytes, media_type=mime_type),
                     self.prompt,
                 ]
             )
-            # Vision tokens are spend like any other: booked to the ingestion
-            # job that is metering. This agent carries no BudgetGuard - it is
-            # not a run - so its usage is reported here or nowhere, and a
-            # scanned deck of a hundred slides is not a rounding error.
-            record_ambient_usage(self.model.model_name, result.usage, provider=self.model.system)
-            return result.output if hasattr(result, "output") else str(result.data)
-        except Exception as e:
-            # One unreadable image must not fail a three-hundred-page document,
-            # but the description silently going missing is how "the diagram is
-            # not searchable" becomes unexplainable.
-            logger.error("Image description failed: %s", e)
-            return ""
+        except (ModelAPIError, UnexpectedModelBehavior, FallbackExceptionGroup) as exc:
+            # Only the model's own failures are sorted; anything else - a budget
+            # refusal, a bug of ours - is not a picture failure and fails the document.
+            raise _classify(exc) from exc
+        # Vision tokens are spend like any other: booked to the ingestion
+        # job that is metering. This agent carries no BudgetGuard - it is
+        # not a run - so its usage is reported here or nowhere, and a
+        # scanned deck of a hundred slides is not a rounding error.
+        record_ambient_usage(self.model.model_name, result.usage, provider=self.model.system)
+        return str(result.output)

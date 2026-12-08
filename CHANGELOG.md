@@ -29,12 +29,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 - PyMuPDF tables come out as tables in place. Before, a table's cells came out as loose lines, and a table built from them was appended at the end of the page only where pandas was installed. Text that would read as markup in a PDF page (a line starting `# 3`, `1.`, `- ` or `|`) is now escaped so it stays text.
 - PyMuPDF attaches a picture only to the pages that draw it. Before, a picture a page merely listed in its resources was described on every such page, and a picture drawn inline was missed.
+- PyMuPDF writes a picture's description where the picture sits on the page, in both output formats, instead of at the end of the page. Every place a picture is drawn keeps its own description line, and a chunk's picture count is the descriptions it holds.
+- A picture whose description fails no longer disappears silently: that picture is skipped and the rest are still described. A description model that cannot be used (a rejected key, a missing model or a used-up quota) now fails the document with a clear reason, without retries, instead of indexing it without its pictures.
 - The markdown chunking strategy keeps every line as written: no-break spaces, private-use characters (the code some PDFs use for a micro sign), tabs and indentation. It used to filter every line to printable characters and strip it.
 
 ### Upgrading
 
 - Every chunking strategy now removes control characters from a page before it is chunked: NUL, vertical tab and the like are dropped, and a carriage return becomes a line feed. Text that contained them is chunked differently when its document is ingested again; text without them is unchanged. To use the new strategy on an existing knowledge base, choose "By document structure" and ingest its documents again, because chunks already stored keep the strategy they were made with.
 - PyMuPDF collections read Markdown on their next ingest, because the stored configuration has no choice yet. Re-ingest a PyMuPDF collection to get its tables as tables. Choose Plain text in the ingestion settings to keep the previous PyMuPDF output. The ML `documents/analyze` API's PyMuPDF output now has tables and escaped line starts too; the escaping backslashes also reach every chunking strategy's chunks.
+- Ingest a PyMuPDF document again to get its picture descriptions in place.
 - Knowledge bases on the markdown chunking strategy get different chunk text on their next ingest wherever a line had tabs, leading or trailing spaces, no-break spaces or private-use characters, because lines are no longer stripped or filtered.
 
 ## [1.111.0] - 2026-12-06

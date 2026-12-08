@@ -68,8 +68,14 @@ class Chunk:
 class TextSplitter(Protocol):
     """What the ingestion pipeline asks of a splitter."""
 
-    def split_page(self, text: str, dialect: PageDialect) -> list[Chunk]:
-        """Cut one page, written in `dialect`, into chunks."""
+    def split_page(
+        self, text: str, dialect: PageDialect, atomic: Sequence[Span] = ()
+    ) -> list[Chunk]:
+        """Cut one page, written in `dialect`, into chunks.
+
+        `atomic` lists page spans that a splitter able to honour it never cuts:
+        the lines that carry a picture's description.
+        """
 
 
 def _split_keeping_separator(text: str, separator: str) -> list[str]:
@@ -128,8 +134,10 @@ class RecursiveCharacterSplitter:
         """Chunk `text`, largest separator first."""
         return [text[start:end] for start, end in self.split_spans(text)]
 
-    def split_page(self, text: str, dialect: PageDialect) -> list[Chunk]:
-        """Chunk a page with its positions. The dialect is not read: this splitter has no syntax."""
+    def split_page(
+        self, text: str, dialect: PageDialect, atomic: Sequence[Span] = ()
+    ) -> list[Chunk]:
+        """Chunk a page with its positions. Neither the dialect nor `atomic` is read: no syntax here."""
         return [Chunk(text[start:end], ((start, end),)) for start, end in self.split_spans(text)]
 
     def split_spans(self, text: str, atomic: Sequence[Span] = ()) -> list[Span]:
@@ -357,10 +365,13 @@ class MarkdownHeaderSplitter:
             chunks.extend(self._body.split_text(section))
         return chunks
 
-    def split_page(self, text: str, dialect: PageDialect) -> list[Chunk]:
+    def split_page(
+        self, text: str, dialect: PageDialect, atomic: Sequence[Span] = ()
+    ) -> list[Chunk]:
         """Chunk a page without positions: a section's chunks are not slices of the page.
 
         Sections are rejoined with two spaces and a newline, so the chunk text is
-        not found in the page and `segments` stays empty. The dialect is not read.
+        not found in the page and `segments` stays empty. Neither the dialect nor
+        `atomic` is read.
         """
         return [Chunk(chunk, ()) for chunk in self.split_text(text)]

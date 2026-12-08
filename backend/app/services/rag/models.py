@@ -4,12 +4,12 @@ Structures used to interface with the RAG feature."""
 
 import uuid
 from enum import StrEnum
-from typing import Any, NewType
+from typing import Any, Literal, NewType
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
 from app.db.vector_tables import VectorWriterKind
-from app.services.rag._blocks import PageDialect
+from app.services.rag._blocks import PageDialect, Span
 
 # The parser-created `Document.id` stamped on every chunk as `parent_doc_id`,
 # distinct from the relational `RAGDocument.id` UUID (which records it separately
@@ -29,6 +29,8 @@ class DocumentImage(BaseModel):
     image_bytes: bytes = b""
     description: str = ""
     mime_type: str = "image/png"
+    kind: Literal["picture"] = "picture"
+    sha256: str = ""
     bbox: tuple[float, float, float, float] | None = Field(
         default=None,
         description=(
@@ -49,6 +51,11 @@ class DocumentPage(BaseModel):
     page_size: tuple[float, float] | None = Field(
         default=None,
         description="Width and height in points of the unrotated page; None when not reported.",
+    )
+    picture_spans: list[Span] = Field(
+        default_factory=list,
+        exclude=True,
+        description="Where the description lines sit in `content`, as offsets into it.",
     )
     dialect: PageDialect = Field(
         default="markdown",
@@ -106,6 +113,13 @@ class DocumentMetadata(BaseModel):
     additional_info: dict[str, Any] | None = None
 
 
+class PictureOutcome(BaseModel):
+    """How many pictures of a document were given to the describer, and how many of those failed."""
+
+    failed: int = 0
+    total: int = 0
+
+
 class Document(BaseModel):
     """A Document object that describes an ingested file."""
 
@@ -113,6 +127,11 @@ class Document(BaseModel):
     pages: list[DocumentPage]
     chunked_pages: list[DocumentPageChunk] | None = None
     metadata: DocumentMetadata
+    picture_outcome: PictureOutcome | None = Field(
+        default=None,
+        exclude=True,
+        description="Pictures whose description failed, of all described; None when none were attempted.",
+    )
 
     @computed_field  # type: ignore[prop-decorator]
     @property

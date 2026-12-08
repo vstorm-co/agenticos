@@ -80,7 +80,7 @@ async def test_repeated_images_share_bytes_but_keep_each_pages_description(
     images = [page.images[0] for page in document.pages]
     assert [image.page_num for image in images] == [1, 2, 3]
     assert all(image.image_bytes is images[0].image_bytes for image in images)
-    assert all(page.content.count("[Image: A shared diagram.]") == 1 for page in document.pages)
+    assert all(page.content.count("[Image: A shared diagram.]") == 2 for page in document.pages)
     assert document.chunked_pages
     assert any(
         "[Image: A shared diagram.]" in chunk.chunk_content for chunk in document.chunked_pages
@@ -112,8 +112,8 @@ async def test_payload_free_chunks_preserve_image_metadata(illustrated_pdf: Path
     for chunk in document.chunked_pages:
         assert not chunk.images
         metadata = store._build_chunk_metadata(chunk, document, DEPLOYMENT_WIDE)
-        assert metadata["has_images"] is True
-        assert metadata["image_count"] == 1
+        assert metadata["has_images"] is (metadata["image_count"] > 0)
+    assert sum(chunk.image_count or 0 for chunk in document.chunked_pages) == 6
 
 
 @pytest.mark.parametrize("with_image", [False, True])
@@ -201,10 +201,10 @@ async def test_distinct_images_are_still_extracted_and_described(illustrated_pdf
     assert describer.calls[0][0] != describer.calls[1][0]
     assert [len(page.images) for page in document.pages] == [2, 3, 2]
     assert document.chunked_pages
-    store = PgVectorStore.__new__(PgVectorStore)
+    per_page = [0, 0, 0]
     for chunk in document.chunked_pages:
-        metadata = store._build_chunk_metadata(chunk, document, DEPLOYMENT_WIDE)
-        assert metadata["image_count"] == [1, 2, 1][chunk.page_num - 1]
+        per_page[chunk.page_num - 1] += chunk.image_count or 0
+    assert per_page == [2, 3, 2]
 
 
 @pytest.mark.parametrize("failure", [RuntimeError, asyncio.CancelledError])
