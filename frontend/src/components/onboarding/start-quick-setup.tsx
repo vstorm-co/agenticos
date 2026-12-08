@@ -128,11 +128,12 @@ export function StartQuickSetup({
   const [named] = useState(() => !!useAuthStore.getState().user?.full_name?.trim());
   const steps = useQuickSteps({ askName: !named });
   const greeting = useGreeting();
-  // A company organization answers the first question already: an owner who
-  // arrives through one, or who has just created it, carries on after it.
+  // A company organization answers the company's question already: an owner
+  // who arrives through one, or who has just created it, is not asked it.
   const hasCompany = activeOrg?.is_personal === false;
+  const asked = (item: QuickStep) => item !== "company" || !hasCompany;
   const requested = quickStepFrom(search.get("start-step"));
-  const first = steps.find((item) => item !== "company" || !hasCompany) ?? steps[0]!;
+  const first = steps.find(asked) ?? steps[0]!;
   const [step, setStep] = useState<QuickStep>(() =>
     change
       ? change.step
@@ -141,7 +142,7 @@ export function StartQuickSetup({
         : requested,
   );
   const index = steps.indexOf(step);
-  const after = (item: QuickStep) => steps[steps.indexOf(item) + 1] ?? "task";
+  const after = (item: QuickStep) => steps.slice(steps.indexOf(item) + 1).find(asked) ?? "task";
   // The later questions' data loads while the first ones are answered, so the
   // role's choices, the providers and the tools open ready rather than greyed
   // out or on a skeleton of another shape.
@@ -186,7 +187,7 @@ export function StartQuickSetup({
             step={step}
             name={name}
             chapter={chapter}
-            ahead={conversation.ahead}
+            ahead={conversation.ahead ? after(step) : null}
           />
         )
       }
@@ -201,16 +202,16 @@ export function StartQuickSetup({
                 <Exchange
                   key={item}
                   step={item}
-                  greeting={position === 0 && item !== "company" ? greeting : undefined}
+                  greeting={position === 0 ? greeting : undefined}
                   fresh={conversation.turn > 0 && position === index - 1}
                 />
               ))
       }
     >
       <AgentTurn key={step}>
-        {/* The company's question greets by itself; any other first one
-            is opened by a greeting, not dropped on the person cold. */}
-        {!change && index === 0 && step !== "company" && <p>{greeting}</p>}
+        {/* The first question is opened by a greeting, not dropped on the
+            person cold. */}
+        {!change && index === 0 && <p>{greeting}</p>}
         <p className={styles.question}>
           <StartTypedMessage message={t(`chat.${step}`)} />
         </p>

@@ -170,6 +170,8 @@ describe("quickStepsFor", () => {
     expect(
       quickStepsFor({ deployment: true, organization: true, invite: true, named: true }),
     ).toEqual([
+      // The language first: every later question is asked in it.
+      "language",
       "company",
       "access",
       "mfa",
@@ -177,7 +179,6 @@ describe("quickStepsFor", () => {
       "ai",
       "tools",
       "team",
-      "language",
       "job",
       "work",
       "hours",
@@ -195,7 +196,7 @@ describe("quickStepsFor", () => {
   it("skips the team for somebody who may set the organization up but not invite", () => {
     expect(
       quickStepsFor({ deployment: false, organization: true, invite: false, named: true }),
-    ).toEqual(["ai", "tools", "language", "job", "work", "hours", "role", "task"]);
+    ).toEqual(["language", "ai", "tools", "job", "work", "hours", "role", "task"]);
   });
 
   it("asks everybody else only about themselves", () => {

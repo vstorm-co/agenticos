@@ -1,5 +1,5 @@
 ---
-source_sha: "8608a5215a74"
+source_sha: "c27087a36584"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1457,7 +1457,9 @@ Kapiteln nach Rolle. Die Leiste nennt Kapitel und Frage, etwa
   die Person Mitglieder verwalten darf. Jeder dieser drei Schritte lässt sich
   überspringen. Das Verlassen des Kapitels speichert die Organisationsphase als
   abgeschlossen.
-- **Du**. Die Sprache bestimmt Konsole und Antworten. Nach dem Namen fragt
+- **Du**. Die Sprache wird zuerst gefragt, vor den Fragen zur Bereitstellung,
+  damit jede weitere Frage schon in ihr steht; sie bestimmt Konsole und
+  Antworten. Nach dem Namen fragt
   das Gespräch nur, wenn das Konto keinen hat. Ihre Rolle, woran Sie arbeiten
   und wann Sie arbeiten - die Zeitzone, aus dem Browser gelesen, und die übliche
   Woche, eigene Tage und Zeiten oder wechselnde Zeiten - füllen aus, was

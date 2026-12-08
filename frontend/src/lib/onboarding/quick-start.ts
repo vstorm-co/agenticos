@@ -1,10 +1,12 @@
 /**
  * First run as one conversation, in chapters by what the person runs.
  *
- * The deployment's owner answers for the deployment (the company, who may join,
+ * The language comes first, before any question has to be understood. Then the
+ * deployment's owner answers for the deployment (the company, who may join,
  * two-step sign-in, where newcomers land), then for the organization (AI,
- * tools, the team), then for themselves: the language, who they are, what they
- * work on and when - what every agent is told about them - and the sidebar. An
+ * tools, the team), then for themselves: who they are, what they work on and
+ * when - what every agent is told about them - and the sidebar. The language is
+ * the person's own, so it counts in their chapter wherever it is asked. An
  * organization's administrator starts at the organization; everybody else has
  * their own conversation. Every question is one turn; the rest keeps a working
  * default and waits on the dashboard's Finish setup list.
@@ -16,7 +18,12 @@ export const QUICK_CHAPTERS = {
 } as const;
 export type QuickChapter = keyof typeof QUICK_CHAPTERS;
 export type QuickStep = (typeof QUICK_CHAPTERS)[QuickChapter][number];
-export const QUICK_STEPS: readonly QuickStep[] = Object.values(QUICK_CHAPTERS).flat();
+export const QUICK_STEPS: readonly QuickStep[] = [
+  "language",
+  ...QUICK_CHAPTERS.deployment,
+  ...QUICK_CHAPTERS.organization,
+  ...QUICK_CHAPTERS.you.filter((step) => step !== "language"),
+];
 
 /** The chapter a step belongs to. */
 export function quickChapterOf(step: QuickStep): QuickChapter {

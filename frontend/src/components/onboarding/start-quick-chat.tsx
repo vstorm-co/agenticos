@@ -234,18 +234,18 @@ export function StepProgress<T extends string>({
   step,
   name,
   chapter,
-  ahead = false,
+  ahead = null,
 }: {
   steps: readonly T[];
   step: T;
   name: (step: T) => string;
   chapter?: (step: T) => string;
-  /** The answer to `step` is accepted and saving: show the next one already. */
-  ahead?: boolean;
+  /** The answer to `step` is accepted and saving: this question, next, is shown already. */
+  ahead?: T | null;
 }) {
   const t = useTranslations("start.quick");
-  const index = Math.min(steps.indexOf(step) + (ahead ? 1 : 0), steps.length - 1);
-  const shown = steps[index]!;
+  const shown = ahead !== null && steps.includes(ahead) ? ahead : step;
+  const index = steps.indexOf(shown);
   return (
     <div
       className={styles.progress}

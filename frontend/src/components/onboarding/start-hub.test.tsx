@@ -31,7 +31,10 @@ vi.mock("./start-administration", () => ({
     <h1>{appAdmin ? "Application setup" : "Organization setup"}</h1>
   ),
 }));
-vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: env.push }) }));
+vi.mock("@/lib/locale-navigation", () => ({
+  useRouter: () => ({ push: env.push }),
+  usePathname: () => "/onboarding",
+}));
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizations: () => ({ activeOrg: env.orgAdmin ? { id: "org", is_personal: false } : null }),
   useOrganizationList: () => ({

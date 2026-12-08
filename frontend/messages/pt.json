@@ -20584,8 +20584,8 @@
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Olá! Vou configurar tudo com você em algumas perguntas rápidas. Primeiro: qual é o nome da sua empresa?",
-        "language": "Agora algumas coisas sobre você. Qual idioma vamos usar?",
+        "company": "Agora a sua empresa: qual é o nome dela?",
+        "language": "Primeiro: qual idioma vamos usar?",
         "role": "Última pergunta: o que você vai fazer principalmente aqui?",
         "ai": "Agora o mais importante: como seus agentes devem acessar um modelo?",
         "tools": "Seus agentes devem acessar alguma ferramenta, como GitHub, Linear ou Notion? Esta etapa é opcional.",
@@ -20804,7 +20804,7 @@
       "greeting": "Olá! Boas-vindas a {workspace}. Algumas perguntas rápidas e você já pode começar.",
       "greetingNamed": "Olá, {name}! Boas-vindas a {workspace}. Algumas perguntas rápidas e você já pode começar.",
       "chat": {
-        "name": "Primeiro: como seus colegas devem chamar você?",
+        "name": "Como seus colegas devem chamar você?",
         "language": "Qual idioma vamos usar?",
         "role": "Entendi. O que você vai fazer aqui na maior parte do tempo?",
         "ai": "Antes de começar: nenhum agente pode responder a você aqui ainda. Um administrador conecta o modelo de IA e decide quais agentes você pode usar.",

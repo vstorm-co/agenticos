@@ -1,5 +1,5 @@
 ---
-source_sha: "8608a5215a74"
+source_sha: "c27087a36584"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1429,7 +1429,9 @@ ejemplo **Deployment · Sign-up**.
   ofrece el catálogo MCP. Equipo invita a personas por correo o con un enlace,
   si la persona puede gestionar miembros. Cada uno de estos tres pasos se puede
   omitir. Salir del capítulo registra la etapa de organización como terminada.
-- **Tú**. El idioma fija el de la consola y el de las respuestas. El nombre
+- **Tú**. El idioma se pregunta primero, antes que el despliegue, para que
+  cada pregunta siguiente ya esté en él; fija el de la consola y el de las
+  respuestas. El nombre
   solo se pregunta cuando la cuenta no tiene ninguno. Tu rol, en qué trabajas y
   cuándo trabajas - la zona horaria, leída del navegador, y la semana habitual,
   tus propios días y horas u horas variables - completan lo que **Settings →

@@ -127,7 +127,7 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
             steps={plan}
             step={step}
             name={(item) => t(`steps.${item}`)}
-            ahead={conversation.ahead}
+            ahead={conversation.ahead ? following(step) : null}
           />
         )
       }

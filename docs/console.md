@@ -1346,7 +1346,9 @@ chapters by role. The bar names the chapter and the question, such as
   catalog. Team invites people by email or with a link, to whoever may manage
   members. Each of the three can be skipped. Leaving the chapter records the
   organization stage as finished.
-- **You**. Language sets the console and answer language. The name is asked
+- **You**. Language is asked first, before the deployment's questions, so
+  every later question is in it; it sets the console and answer language.
+  The name is asked
   only when the account has none. Your role, what you work on and when you
   work - the time zone, read from the browser, and the usual week, your own
   days and hours, or hours that vary - fill in what **Settings → Profile**

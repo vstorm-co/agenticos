@@ -208,8 +208,10 @@ const send = () => screen.getByRole("button", { name: "Send" });
 const question = (text: string | RegExp) => screen.findByText(text, undefined, { timeout: 3000 });
 
 it("answers a 5,000-character paste by asking again, and sends nothing", async () => {
+  env.search = "start-step=quick.company";
   const user = userEvent.setup();
   render(<StartQuickSetup data={data} />, { wrapper });
+  await question("Now your company: what is it called?");
   await user.click(box());
   await user.paste("x".repeat(5000));
   expect(screen.getByText("5000 / 128")).toBeVisible();
@@ -226,8 +228,10 @@ it("answers a 5,000-character paste by asking again, and sends nothing", async (
 });
 
 it("keeps asking until the answer can name a company, then creates it", async () => {
+  env.search = "start-step=quick.company";
   const user = userEvent.setup();
   render(<StartQuickSetup data={data} />, { wrapper });
+  await question("Now your company: what is it called?");
   expect(send()).toBeDisabled();
   await user.type(box(), "ada@northwind.com{Enter}");
   expect(within(thread()).getByText("ada@northwind.com")).toBeVisible();
@@ -246,6 +250,7 @@ it("keeps asking until the answer can name a company, then creates it", async ()
 it("moves the progress on as an accepted answer is sent, and back if the server refuses it", async () => {
   // The bar used to wait for the save while the thread already glided to the
   // answer, so the two moved apart.
+  env.search = "start-step=quick.company";
   let refuse: (failure: Error) => void = () => {};
   env.createOrg.mockImplementation(
     () =>
@@ -255,21 +260,24 @@ it("moves the progress on as an accepted answer is sent, and back if the server 
   );
   const user = userEvent.setup();
   render(<StartQuickSetup data={data} />, { wrapper });
+  await question("Now your company: what is it called?");
   const progress = () => screen.getByRole("progressbar", { name: "Setup progress" });
   await user.type(box(), "ada@northwind.com{Enter}");
-  expect(progress()).toHaveAttribute("aria-valuenow", "1");
+  expect(progress()).toHaveAttribute("aria-valuenow", "2");
 
   await user.type(box(), "Northwind{Enter}");
-  expect(progress()).toHaveAttribute("aria-valuetext", "Step 2 of 13: Deployment · Sign-up");
+  expect(progress()).toHaveAttribute("aria-valuetext", "Step 3 of 13: Deployment · Sign-up");
 
   await act(async () => refuse(new Error("An organization with this name already exists")));
-  expect(progress()).toHaveAttribute("aria-valuenow", "1");
+  expect(progress()).toHaveAttribute("aria-valuenow", "2");
 });
 
 it("passes on the server's refusal as the agent's reply and stays on the question", async () => {
+  env.search = "start-step=quick.company";
   env.createOrg.mockRejectedValue(new Error("An organization with this name already exists"));
   const user = userEvent.setup();
   render(<StartQuickSetup data={data} />, { wrapper });
+  await question("Now your company: what is it called?");
   await user.type(box(), "Northwind{Enter}");
 
   expect(
@@ -279,15 +287,31 @@ it("passes on the server's refusal as the agent's reply and stays on the questio
   expect(box()).toBeEnabled();
 });
 
-it("starts at sign-up when the owner already works in a company, in the deployment's chapter", async () => {
-  env.personal = false;
+it("opens on the language, before any question has to be understood", async () => {
   render(<StartQuickSetup data={data} />, { wrapper });
-  expect(screen.queryByRole("textbox", { name: "Company name" })).toBeNull();
-  expect(within(thread()).getByText("Northwind Labs")).toBeVisible();
-  expect(await question("Thanks. Who should be able to create an account here?")).toBeVisible();
+  expect(
+    within(thread()).getByText(/I'll set this up with you in a few quick questions/),
+  ).toBeVisible();
+  expect(await question("First: which language should we use?")).toBeVisible();
   expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
     "aria-valuetext",
-    "Step 2 of 13: Deployment · Sign-up",
+    "Step 1 of 13: You · Language",
+  );
+  await userEvent.setup().keyboard("1");
+  expect(await question("Now your company: what is it called?")).toBeVisible();
+});
+
+it("goes from the language to sign-up when the owner already works in a company", async () => {
+  env.personal = false;
+  render(<StartQuickSetup data={data} />, { wrapper });
+  await question("First: which language should we use?");
+  await userEvent.setup().keyboard("1");
+  expect(await question("Thanks. Who should be able to create an account here?")).toBeVisible();
+  expect(screen.queryByRole("textbox", { name: "Company name" })).toBeNull();
+  expect(within(thread()).getByText("Northwind Labs")).toBeVisible();
+  expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
+    "aria-valuetext",
+    "Step 3 of 13: Deployment · Sign-up",
   );
 });
 
@@ -301,7 +325,7 @@ it("names each language in its own words and the page's, and takes one by its nu
   env.personal = false;
   env.search = "start-step=quick.language";
   render(<StartQuickSetup data={data} />, { wrapper });
-  await question(/Which language should we use\?/);
+  await question("First: which language should we use?");
   expect(
     within(screen.getByRole("list", { name: "Languages" })).getByRole("button", {
       name: /English/,
@@ -315,7 +339,7 @@ it("names each language in its own words and the page's, and takes one by its nu
     /English.*English/,
   );
   await userEvent.setup().keyboard("1");
-  expect(await question("Tell me a little about yourself. What's your role?")).toBeVisible();
+  expect(await question("Thanks. Who should be able to create an account here?")).toBeVisible();
 });
 
 it("sets the sidebar from the role picked by its number", async () => {
@@ -598,7 +622,7 @@ it("asks an account without a name for one, and greets a first question it did n
   ).toBeVisible();
   expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
     "aria-valuetext",
-    "Step 1 of 10: Organization · AI",
+    "Step 1 of 10: You · Language",
   );
 });
 
@@ -680,19 +704,21 @@ it("offers the team's invitations and lets the question be passed", async () => 
   await question("Want to invite your team now?");
   expect(await screen.findByRole("button", { name: "Invite by email" })).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Not now" }));
-  expect(await question(/Which language should we use\?/)).toBeVisible();
+  expect(await question("Tell me a little about yourself. What's your role?")).toBeVisible();
 });
 
 it("starts an organization's administrator at the organization, without the deployment", async () => {
   env.personal = false;
   useAuthStore.setState({ user: { id: "admin", full_name: "Ada", is_app_admin: false } as User });
   render(<StartQuickSetup data={data} />, { wrapper });
+  await question("First: which language should we use?");
+  await userEvent.setup().keyboard("1");
   expect(
     await question("Next, the important part: how should your agents reach a model?"),
   ).toBeVisible();
   expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
     "aria-valuetext",
-    "Step 1 of 9: Organization · AI",
+    "Step 2 of 9: Organization · AI",
   );
 });
 

@@ -20620,8 +20620,8 @@
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Xin chào! Tôi sẽ cùng bạn thiết lập qua vài câu hỏi nhanh. Trước tiên: công ty của bạn tên là gì?",
-        "language": "Giờ là vài điều về bạn. Chúng ta dùng ngôn ngữ nào?",
+        "company": "Giờ đến công ty của bạn: công ty tên là gì?",
+        "language": "Trước tiên: chúng ta dùng ngôn ngữ nào?",
         "role": "Câu cuối: bạn sẽ chủ yếu làm gì ở đây?",
         "ai": "Giờ đến phần quan trọng: các agent của bạn nên kết nối với mô hình bằng cách nào?",
         "tools": "Các agent của bạn có cần dùng công cụ nào không, như GitHub, Linear hoặc Notion? Bước này không bắt buộc.",
@@ -20840,7 +20840,7 @@
       "greeting": "Xin chào! Chào mừng bạn đến với {workspace}. Chỉ vài câu hỏi nhanh là bạn có thể bắt đầu.",
       "greetingNamed": "Xin chào {name}! Chào mừng bạn đến với {workspace}. Chỉ vài câu hỏi nhanh là bạn có thể bắt đầu.",
       "chat": {
-        "name": "Trước tiên: đồng nghiệp nên gọi bạn là gì?",
+        "name": "Đồng nghiệp nên gọi bạn là gì?",
         "language": "Chúng ta nên dùng ngôn ngữ nào?",
         "role": "Đã rõ. Bạn sẽ chủ yếu làm gì ở đây?",
         "ai": "Trước khi bắt đầu: hiện chưa agent nào có thể trả lời bạn ở đây. Quản trị viên sẽ kết nối mô hình AI và quyết định bạn được dùng những agent nào.",

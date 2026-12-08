@@ -20584,8 +20584,8 @@
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Hoi! Ik zet dit samen met je op in een paar korte vragen. Eerst: hoe heet je bedrijf?",
-        "language": "Nu een paar dingen over jou. Welke taal gebruiken we?",
+        "company": "Nu je bedrijf: hoe heet het?",
+        "language": "Eerst: welke taal gebruiken we?",
         "role": "Laatste vraag: wat ga je hier vooral doen?",
         "ai": "Nu het belangrijkste: hoe moeten je agents een model bereiken?",
         "tools": "Moeten je agents tools kunnen gebruiken, zoals GitHub, Linear of Notion? Deze stap is optioneel.",
@@ -20804,7 +20804,7 @@
       "greeting": "Hoi! Welkom bij {workspace}. Een paar korte vragen en je kunt aan de slag.",
       "greetingNamed": "Hoi {name}! Welkom bij {workspace}. Een paar korte vragen en je kunt aan de slag.",
       "chat": {
-        "name": "Eerst: hoe mogen je teamgenoten je noemen?",
+        "name": "Hoe mogen je teamgenoten je noemen?",
         "language": "Welke taal zullen we gebruiken?",
         "role": "Duidelijk. Wat ga je hier vooral doen?",
         "ai": "Voordat je begint: nog geen enkele agent kan je hier antwoorden. Een beheerder koppelt het AI-model en bepaalt welke agents je kunt gebruiken.",

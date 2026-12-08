@@ -20700,8 +20700,8 @@
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Hi! I'll set this up with you in a few quick questions. First: what is your company called?",
-        "language": "Now a few things about you. Which language should we use?",
+        "company": "Now your company: what is it called?",
+        "language": "First: which language should we use?",
         "role": "Last question: what will you mostly do here?",
         "ai": "Next, the important part: how should your agents reach a model?",
         "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
@@ -20920,7 +20920,7 @@
       "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
       "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
       "chat": {
-        "name": "First: what should your teammates call you?",
+        "name": "What should your teammates call you?",
         "language": "Which language should we use?",
         "role": "Got it. What will you mostly do here?",
         "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",

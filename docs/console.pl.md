@@ -1,5 +1,5 @@
 ---
-source_sha: "8608a5215a74"
+source_sha: "c27087a36584"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1370,7 +1370,9 @@ zależnych od roli. Pasek pokazuje rozdział i pytanie, na przykład
   zaprasza ludzi e-mailem albo linkiem, jeśli osoba może zarządzać członkami.
   Każdy z tych trzech kroków można pominąć. Wyjście z rozdziału zapisuje etap
   organizacji jako ukończony.
-- **Ty**. Język ustawia język konsoli i odpowiedzi. O imię rozmowa pyta tylko
+- **Ty**. O język rozmowa pyta na samym początku, przed pytaniami o wdrożenie,
+  więc każde kolejne pytanie jest już w nim; ustawia język konsoli i
+  odpowiedzi. O imię rozmowa pyta tylko
   wtedy, gdy konto go nie ma. Rola, czym się zajmujesz i kiedy pracujesz -
   strefa czasowa, odczytana z przeglądarki, oraz zwykły tydzień, własne dni i
   godziny albo godziny zmienne - uzupełniają to, co **Settings → Profile** nazywa

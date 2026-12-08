@@ -4,16 +4,16 @@ import type { StartStep } from "@/lib/onboarding-api";
  * An invited person's first run: the owner's conversation, asking only what the
  * account and the organization leave open.
  *
- * The name is asked when the account has none, the language when the account
- * never chose one, and who the person is, what they work on and when, while
+ * The language comes first, when the account never chose one, so every later
+ * question is in it; the name is asked when the account has none, and who the person is, what they work on and when, while
  * the profile does not say - all of it belongs to the account, so a second
  * organization does not ask again. The role is asked when there is more than one to choose; the
  * AI turn appears only when no agent can answer this person, since a member
  * cannot connect a model. The organization can hide the AI or first-task question.
  */
 export const MEMBER_STEPS = [
-  "name",
   "language",
+  "name",
   "job",
   "work",
   "hours",

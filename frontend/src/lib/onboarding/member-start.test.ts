@@ -34,7 +34,7 @@ describe("memberPlan", () => {
         roles: 2,
         answerable: false,
       }),
-    ).toEqual(["name", "language", "job", "work", "hours", "role", "ai", "task"]);
+    ).toEqual(["language", "name", "job", "work", "hours", "role", "ai", "task"]);
   });
 
   it("asks only what the profile does not already tell the agents", () => {
