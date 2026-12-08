@@ -7254,3 +7254,58 @@ entries:
         field: existing_tests
         note: "[] -> [backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation, backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation]. Both call McpConnectionService.create under _impersonating() (#1492): with auth_token it raises AuthorizationError and repo.create is not called; without a token repo.create is called once. All other judgment fields agree with backend/app/services/mcp_connection.py:961-962 and backend/app/services/impersonation.py:116-117 (AuthorizationError, 403 to the POST /api/v1/me/mcp-connections caller via backend/app/core/exceptions.py:119); no other R- entry covers this line."
         resolved: true
+  - id: R-234
+    name: _authenticate_api_key (route surface gate for API keys)
+    location:
+      file: backend/app/api/deps.py
+      line: 631
+      symbol: _authenticate_api_key
+      anchor: "if not public and not is_assistant_route(route):"
+    area: request
+    kind: auth_fact_check
+    resource: route
+    action: call_with_api_key
+    inputs: [credential_type]
+    monotonic: false
+    forbid_condition: "The request presents an API key and the route is not marked PUBLIC (a route marked INTERNAL counts as unmarked), and either is not marked ASSISTANT or the key's surface is not assistant or mcp: refused whatever the key's scopes or the issuer's role."
+    on_refusal: authorization_error
+    target_milestone: M5
+    description: >-
+      An organization API key is accepted only on routes marked PUBLIC, and on routes
+      marked for the platform's tools (ASSISTANT) only when the key is held on the
+      assistant or mcp surface. deps.py:631 refuses before the key is looked up, so an
+      invalid key gets the same answer; deps.py:641 refuses a valid key whose surface
+      an assistant route does not admit. Both raise "API keys are not accepted on this
+      endpoint". Several findings (F-201, F-205, F-207) are latent only because
+      this gate refuses keys before the service code they describe runs; loosening a
+      route's mark makes them live. For a valid key the two checks are redundant: the
+      surface check at :641 alone, or the route check at :631 alone, still refuses a
+      key on a console route; only :631 answers an unknown or revoked key with the
+      refusal rather than a 401, and before the rate-limit and key lookup.
+    finding_ids: []
+    existing_tests:
+      - backend/tests/integration/test_assistant_routes.py::TestWhoMayCall::test_an_organization_key_is_refused_as_on_a_console_route
+      - backend/tests/integration/test_api_keys.py::TestUsing::test_a_console_route_refuses_a_key_whatever_it_holds
+    filled_by: agent:coordinator
+    status: verified
+    verified_by: agent:rules-verifier-r234
+    evidence:
+      - ref: "backend/app/api/deps.py:631"
+        shows: "A route marked neither PUBLIC nor ASSISTANT refuses any key before it is authenticated."
+      - ref: "backend/app/api/deps.py:641"
+        shows: "A route that is not PUBLIC refuses a key whose surface is outside ASSISTANT_SURFACES."
+      - ref: "backend/app/api/public_api.py:48"
+        shows: "ASSISTANT_SURFACES is assistant and mcp."
+    disagreements:
+      - by: agent:rules-verifier-r234
+        field: existing_tests
+        note: "[] -> [backend/tests/integration/test_assistant_routes.py::TestWhoMayCall::test_an_organization_key_is_refused_as_on_a_console_route, backend/tests/integration/test_api_keys.py::TestUsing::test_a_console_route_refuses_a_key_whatever_it_holds]. Mutation in a throwaway copy: replacing the :641 condition with False fails the first test (an organization key on an ASSISTANT route gets 200 instead of 403); replacing the :631 condition alone fails nothing in test_api_keys, test_assistant_routes, test_api_key_service, test_rate_limit, test_api_key_routes, test_credential_revocation or test_administration_authority (194 pass), because :641 refuses a valid key on a console route with the same message; replacing both fails the second test and the first, plus test_a_key_cannot_reach_another_organization_through_the_path and test_a_key_is_in_no_log_line_response_or_published_document. No existing test pins :631 alone (an invalid key on a console route answering 403, not 401); candidates tests/api/test_cancel_parked_run.py, test_users.py, test_skill_improvement_routes.py (only is_assistant_route marks), test_workflow_run_routes.py, test_capability_card_routes.py and tests/test_external_agents.py do not send a key through deps and were not listed."
+        resolved: true
+      - by: agent:rules-verifier-r234
+        field: forbid_condition
+        note: "Reworded to say a route marked INTERNAL (openapi_extra x-agenticos-internal, public_api.py:_marked) counts as unmarked, and to state the combined condition: not PUBLIC and (not ASSISTANT or surface outside assistant/mcp), from deps.py:631 and :641."
+        resolved: true
+      - by: agent:rules-verifier-r234
+        field: description
+        note: "Added that the two checks are redundant for a valid key and that only :631 answers an unknown key with the refusal before the rate-limit and lookup (confirmed by mutation, see existing_tests). Location line 631, anchor, kind, resource, action, inputs, monotonic, on_refusal (AuthorizationError, 403), target_milestone and the three evidence refs agree with the code (public_api.py:48 is ASSISTANT_SURFACES)."
+        resolved: true

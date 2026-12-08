@@ -15,7 +15,7 @@ entries:
       check refuses every organization key, run credential and MCP token before
       the service runs (deps.py:631). It becomes live if the route is ever
       opened to keys.
-    source_ids: [R-002]
+    source_ids: [R-002, R-234]
     severity: security
     issue: pending
     fix_policy: separate_pr
@@ -238,7 +238,12 @@ entries:
       exists for this case and the member repository documents that get alone
       answers for a deactivated account. (The voice heartbeat of a telephone
       call was dropped from this finding: it rechecks the membership through
-      live_contact; its stale app admin flag is F-631.)
+      live_contact; its stale app admin flag is F-631.) M-RUN-083, 086 and 089
+      pin three sites; the personal coding recheck (CS-024,
+      PersonalCodingSessionFactory._active_in) has no matrix case, because its only
+      public entry needs a sandbox backend (maintainer decision 2026-12-08: a
+      documented gap, not a private-method case). The fix must cover all four
+      sites and add its own regression test for CS-024.
     source_ids: [CS-010, CS-019, CS-023, CS-024]
     severity: security
     issue: pending
@@ -532,7 +537,7 @@ entries:
       latent today: neither review route carries the PUBLIC or assistant mark, so
       deps.py refuses every API key before either service runs, and it is reachable
       only by calling the services directly.
-    source_ids: [R-023, R-031, M-RTN-061, M-RTN-062, M-RTN-063]
+    source_ids: [R-023, R-031, M-RTN-061, M-RTN-062, M-RTN-063, R-234]
     severity: consistency
     issue: pending
     fix_policy: separate_pr
@@ -620,7 +625,7 @@ entries:
       console-only, so deps.py refuses every API key before the service runs,
       and the role-name check matters only if a key ever reaches the service.
       It still bypasses the permission catalog and key scopes.
-    source_ids: [R-039, R-042]
+    source_ids: [R-039, R-042, R-234]
     severity: consistency
     issue: pending
     fix_policy: separate_pr

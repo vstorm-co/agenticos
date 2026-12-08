@@ -329,6 +329,7 @@ entries:
     entry_point: POST /api/v1/runs/{run_id}/cancel
     expected: authorization_error
     source:
+      - R-234
       - R-087
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-019]

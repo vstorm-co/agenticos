@@ -1354,6 +1354,7 @@ entries:
     entry_point: GET /api/v1/notifications
     expected: authorization_error
     source:
+      - R-234
       - R-039
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-078]
@@ -1373,6 +1374,7 @@ entries:
     entry_point: PATCH /api/v1/me/onboarding/scopes/{scope}
     expected: authorization_error
     source:
+      - R-234
       - R-330
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-079]

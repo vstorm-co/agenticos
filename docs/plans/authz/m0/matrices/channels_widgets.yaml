@@ -226,6 +226,7 @@ entries:
     entry_point: POST /api/v1/agents/embeds
     expected: authorization_error
     source:
+      - R-234
       - plan §M0 characterization tests (widgets/channels)
       - plan §3.3 key_scopes
     pinned_as: current
@@ -872,11 +873,12 @@ entries:
     source:
       - plan §M0 characterization tests (widgets/channels)
       - CS-045
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-646
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-035]
     filled_by: agent:channels_widgets-matrix-filler
+    note: "Current under the maintainer decision of 2026-12-04 (settled 2026-12-08): a channel turn is work with no deployment credential acting, so the sender runs under their member role without the app admin bypass. F-646 stays cited for the missing comment at this site (CS-045), not for the outcome."
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
