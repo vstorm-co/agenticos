@@ -80,10 +80,14 @@ async def test_repeated_images_share_bytes_but_keep_each_pages_description(
     images = [page.images[0] for page in document.pages]
     assert [image.page_num for image in images] == [1, 2, 3]
     assert all(image.image_bytes is images[0].image_bytes for image in images)
-    assert all(page.content.count("[Image: A shared diagram.]") == 2 for page in document.pages)
+    assert all(
+        page.content.count("<image_description>A shared diagram.</image_description>") == 2
+        for page in document.pages
+    )
     assert document.chunked_pages
     assert any(
-        "[Image: A shared diagram.]" in chunk.chunk_content for chunk in document.chunked_pages
+        "<image_description>A shared diagram.</image_description>" in chunk.chunk_content
+        for chunk in document.chunked_pages
     )
 
 
@@ -179,7 +183,7 @@ async def test_an_empty_description_is_cached_too(illustrated_pdf: Path) -> None
     document = await DocumentProcessor(RAGSettings(), describer).process_file(illustrated_pdf)
 
     assert len(describer.calls) == 1
-    assert all("[Image:" not in page.content for page in document.pages)
+    assert all("<image_description" not in page.content for page in document.pages)
 
 
 async def test_distinct_images_are_still_extracted_and_described(illustrated_pdf: Path) -> None:

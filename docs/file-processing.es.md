@@ -1,5 +1,5 @@
 ---
-source_sha: "9452336e2111"
+source_sha: "88bd36a77528"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2184,9 +2184,8 @@ con la visión de un LLM. Es un ajuste por colección: actívalo en la sección
 **Leído por un modelo** del diálogo Create o Edit de la base de conocimiento y
 elige allí un perfil de modelo con visión. Esa sección no queda plegada con el
 resto de los detalles de análisis, porque cada imagen que lee es una llamada al
-modelo cobrada a su clave; el prompt, la temperatura, el reasoning, el tamaño
-mínimo de imagen y las descripciones recordadas esperan en sus **Ajustes del
-modelo**.
+modelo cobrada a su clave; el prompt, la temperatura, el reasoning y el tamaño
+mínimo de imagen esperan en sus **Ajustes del modelo**.
 
 El selector es el del builder de agents: un provider, un modelo y su clave se
 definen sin salir del diálogo — un deployment sin perfiles de modelo no es un
@@ -2219,23 +2218,30 @@ son figuras. En una página girada no se buscan figuras dibujadas.
 
 #### Dónde va una descripción { #where-a-description-goes }
 
-Cada descripción se escribe **donde está su imagen**, como un párrafo propio:
+Cada descripción se escribe **donde está su imagen**, como un párrafo propio,
+dentro de una etiqueta que nombra la imagen guardada:
 
 ```text
 Cómo llegar
 
-[Image: Horario del autobús 12 - salidas 07:15, 07:45, 08:15 desde la estación]
+<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">Horario del autobús 12 - salidas 07:15, 07:45, 08:15 desde la estación</image_description>
 
 Precios
 ```
 
-La línea es siempre una sola: la respuesta del modelo se junta en una línea, los
-caracteres que en ella se leerían como markdown (`\`, `[`, `]`, `|`) se escapan,
-los caracteres de formato invisibles se eliminan, y se acorta con `…` para que
-quepa en un chunk. La estrategia **Por estructura del documento** nunca la corta;
-las demás estrategias la mantienen entera siempre que quepa. Una imagen dibujada
-dos veces se describe en ambos lugares con una sola llamada al modelo. El
-`image_count` de un chunk es el número de descripciones que contiene.
+La página se **divide en chunks antes de describir las imágenes**. Cada imagen
+guarda primero su sitio como una marca que ninguna estrategia corta; después la
+descripción se une al chunk que contiene la marca y no se vuelve a dividir. Por
+eso un chunk con imágenes es más largo que el tamaño de chunk en lo que miden sus
+descripciones, y los chunks que muestra la vista previa son los que se indexan. Un
+chunk que solo contenía una imagen sin descripción se descarta.
+
+La etiqueta es una sola línea: la respuesta del modelo se junta en una línea, `&`,
+`<` y `>` se escapan, los caracteres de formato invisibles se eliminan, y se corta
+con `…` tras 1500 caracteres. Una imagen dibujada dos veces se describe en ambos
+lugares con una sola llamada al modelo. El `image_count` de un chunk es el número
+de descripciones que contiene. Los documentos indexados antes de este cambio
+conservan sus líneas `[Image: …]` hasta que se vuelven a indexar.
 
 | Parser | Cómo se encuentra el lugar |
 |--------|----------------------------|
@@ -2263,7 +2269,8 @@ documento de 40 páginas con 30 imágenes. El worker rechaza un resultado mayor 
 
 | Qué falló | Qué ocurre |
 |-----------|------------|
-| El modelo rechazó esta imagen, no respondió nada útil, o el provider no estuvo disponible un momento (tras sus propios reintentos) | Esa imagen queda sin descripción; las demás se siguen describiendo |
+| El modelo rechazó esta imagen, o el provider no estuvo disponible un momento (tras sus propios reintentos) | La imagen se envía de nuevo, hasta tres intentos con unos segundos entre ellos. Si los tres fallan, queda sin descripción; las demás se siguen describiendo |
+| El modelo no respondió nada | Esa imagen queda sin descripción y no cuenta como fallida |
 | El modelo no se puede usar en absoluto: una clave rechazada, un modelo que no existe o no acepta imágenes, una cuota agotada | El documento falla con ese motivo y **no** se reintenta. Una sincronización se detiene en el primer documento así y su registro nombra la causa. Un modelo que no se encuentra o no acepta imágenes se nombra así; elija uno que lea imágenes |
 | Un rechazo por presupuesto o un error de la propia plataforma | El documento falla, como con cualquier otro error |
 
@@ -2283,21 +2290,27 @@ llamada al modelo. El ajuste se aplica a PyMuPDF, LiteParse y Docling, que infor
 de dónde está una imagen; la consola muestra una página con imágenes conocidas
 marcadas como descritas u omitidas con el valor elegido.
 
-#### Recordar las descripciones de imágenes { #remember-picture-descriptions }
+#### Descripciones e imágenes guardadas { #kept-descriptions-and-pictures }
 
-`image_description.cache_descriptions` (desactivado por defecto) guarda lo que el
-modelo dijo de cada imagen de un documento, de modo que un reintento o una
-reindexación **del mismo documento** lo reutiliza en lugar de pagar otra vez por las
-mismas imágenes. Una respuesta se guarda bajo los bytes de la imagen, el modelo y el
-prompt y los ajustes del modelo, así que cambiar cualquiera de ellos vuelve a
-describir las imágenes. Las respuestas fallidas o vacías nunca se guardan.
+Las imágenes se describen **una tras otra**, y cada descripción se guarda en el
+momento en que el modelo la da. Un documento que falla después, o que se reintenta
+o se reindexa, describe solo las imágenes que faltan. Una respuesta se guarda bajo
+los bytes de la imagen, el modelo y el prompt y los ajustes del modelo, así que
+cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas
+fallidas o vacías nunca se guardan.
 
-Una
-sincronización abre un documento nuevo en cada ejecución, así que los documentos
-sincronizados no se benefician. Las descripciones guardadas pertenecen a su
-documento y se borran con él, su base de conocimiento o su organización; contienen
-el mismo texto que ya llevan los chunks del documento. Puede activarlo cualquiera
-que pueda editar la base de conocimiento, para toda la base o para una sola subida.
+Cada imagen descrita también se guarda en el almacenamiento de archivos del
+despliegue, bajo el id que lleva su etiqueta. La herramienta `view_picture` de la
+capability Knowledge abre una imagen por ese id: el modelo ve la imagen y el chat
+la muestra con su documento y su página. Un agente solo abre imágenes de
+documentos que su propia búsqueda alcanza. El visor del documento muestra la
+imagen guardada junto a su descripción.
+
+Las descripciones y las imágenes pertenecen a su documento y se borran con él, su
+base de conocimiento o su organización. Una sincronización abre un documento nuevo
+en cada ejecución, así que los documentos sincronizados vuelven a describir sus
+imágenes. La sincronización de una carpeta local escribe las etiquetas sin id,
+porque sus documentos no guardan imágenes.
 
 ## Desde un canal { #from-a-channel }
 

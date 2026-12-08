@@ -877,6 +877,9 @@ export const qk = {
       ["kb", id, "documents", documentId, "pages"] as const,
     documentPage: (id: string, documentId: string, pageNum: number) =>
       ["kb", id, "documents", documentId, "pages", pageNum] as const,
+    // A picture an indexed description names; stored once, so it does not change.
+    documentPicture: (id: string, documentId: string, pictureId: string) =>
+      ["kb", id, "documents", documentId, "pictures", pictureId] as const,
     // One document's row, polled by the upload preview while its parse runs:
     // the listing pages, and the file just added may not be on the loaded one.
     documentRow: (id: string, documentId: string) =>

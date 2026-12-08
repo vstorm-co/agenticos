@@ -399,34 +399,10 @@ class TestWhatTheDeploymentSeedsANewCollectionWith:
         )
         assert rag_settings_for(changed).min_image_area_percent == 0
 
-    def test_descriptions_are_not_kept_unless_asked(self) -> None:
-        assert IngestionConfig().image_description.cache_descriptions is False
-
-    def test_an_upload_can_turn_keeping_on_and_otherwise_inherits_it(self) -> None:
-        base = IngestionConfig(image_description=ImageDescription(cache_descriptions=True))
-
-        changed = IngestionOverride(
-            image_description=ImageDescriptionOverride(cache_descriptions=False)
-        ).applied_to(base)
-
-        assert changed.image_description.cache_descriptions is False
-        assert (
-            IngestionOverride(image_description=ImageDescriptionOverride(prompt="x"))
-            .applied_to(base)
-            .image_description.cache_descriptions
-            is True
-        )
-
-    def test_keeping_cannot_be_null(self) -> None:
+    def test_the_retired_keeping_switch_is_refused(self) -> None:
+        """Descriptions are always kept now; a form still sending the switch is told so."""
         with pytest.raises(ValidationError):
-            ImageDescriptionOverride(cache_descriptions=None)
-
-    def test_an_override_off_the_form_names_keeping(self) -> None:
-        override = parse_override('{"image_description": {"cache_descriptions": true}}')
-
-        assert override is not None
-        assert override.image_description is not None
-        assert override.image_description.cache_descriptions is True
+            ImageDescriptionOverride.model_validate({"cache_descriptions": True})
 
     def test_an_override_off_the_form_names_the_minimum(self) -> None:
         override = parse_override('{"image_description": {"min_image_area_percent": 2.5}}')
@@ -983,41 +959,36 @@ class TestBuildingWhatActuallyRuns:
         assert describer.prompt == "read the axis labels"
         assert describer.model_settings == {"temperature": 0.3}
 
-    async def test_the_cache_reaches_the_processor_only_when_the_collection_asks_for_it(
+    async def test_the_cache_and_the_store_reach_a_processor_that_asks_the_model(
         self,
     ) -> None:
         profile, credential = _profile_and_credential()
-        cache = MagicMock()
-        asked = IngestionConfig(
-            describe_images=True,
-            image_description=ImageDescription(
-                model_profile_id=profile.id, cache_descriptions=True
-            ),
-        )
-        not_asked = IngestionConfig(
+        cache, store = MagicMock(), MagicMock()
+        config = IngestionConfig(
             describe_images=True, image_description=ImageDescription(model_profile_id=profile.id)
         )
         patches = _resolving_to(profile, credential)
 
         with patches[0], patches[1]:
-            kept = await IngestionConfigService(_db()).build_processor(
-                ORG, asked, description_cache=cache
+            indexing = await IngestionConfigService(_db()).build_processor(
+                ORG, config, description_cache=cache, picture_store=store
             )
-            dropped = await IngestionConfigService(_db()).build_processor(
-                ORG, not_asked, description_cache=cache
+            previewing = await IngestionConfigService(_db()).build_processor(
+                ORG, config, description_cache=cache, picture_store=store, defer_model=True
             )
 
-        assert kept.description_cache is cache
-        assert dropped.description_cache is None
+        assert indexing.description_cache is cache
+        assert indexing.picture_store is store
+        assert previewing.description_cache is None
+        assert previewing.picture_store is None
 
     async def test_nothing_is_kept_for_a_collection_that_describes_nothing(self) -> None:
-        config = IngestionConfig(image_description=ImageDescription(cache_descriptions=True))
-
         processor = await IngestionConfigService(_db()).build_processor(
-            ORG, config, description_cache=MagicMock()
+            ORG, IngestionConfig(), description_cache=MagicMock(), picture_store=MagicMock()
         )
 
         assert processor.description_cache is None
+        assert processor.picture_store is None
 
     async def test_an_ingestion_with_no_organization_is_refused_not_downgraded(self) -> None:
         """A document indexed with its diagrams silently missing looks exactly
@@ -1060,7 +1031,13 @@ class _RecordingProcessor:
     """Stands in for `DocumentProcessor` where a test reads only the settings it was given."""
 
     def __init__(
-        self, *, settings, image_describer, parser_task_store=None, description_cache=None
+        self,
+        *,
+        settings,
+        image_describer,
+        parser_task_store=None,
+        description_cache=None,
+        picture_store=None,
     ) -> None:
         self.settings = settings
 

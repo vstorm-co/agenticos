@@ -985,17 +985,6 @@ export function ModelReadingSettings({
                   </div>
                 </OptionalSetting>
               )}
-
-              {measured && (
-                <Toggle
-                  htmlFor={id("cache-descriptions")}
-                  label={t("rememberPictureDescriptions")}
-                  description={t("rememberPictureDescriptionsHint")}
-                  checked={value.image_description.cache_descriptions}
-                  disabled={disabled}
-                  onChange={(next) => setImage("cache_descriptions", next)}
-                />
-              )}
             </div>
           </MoreOptions>
         </div>

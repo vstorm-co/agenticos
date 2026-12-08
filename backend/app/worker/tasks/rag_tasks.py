@@ -604,8 +604,9 @@ class _DocumentParserTasks:
 class _DocumentDescriptionCache:
     """Where one document's picture descriptions are kept, in sessions of their own.
 
-    Two sessions per parse, one to read before the pictures are described and one
-    to write after, never one held open across the model calls.
+    One session to read before the pictures are described, one to write each
+    answer as it arrives and one to drop what the document no longer holds, never
+    one held open across the model calls.
     """
 
     def __init__(self, rag_document_id: str) -> None:
@@ -652,6 +653,38 @@ class _DocumentDescriptionCache:
             logger.warning(
                 "Could not keep the picture descriptions of %s (%s)", self._id, type(exc).__name__
             )
+
+
+class _DocumentPictures:
+    """Where one document's described pictures are stored, each in a session of its own."""
+
+    def __init__(self, rag_document_id: str) -> None:
+        self._id = rag_document_id
+
+    async def keep(self, digest: str, data: bytes, mime_type: str, page_num: int) -> str | None:
+        """Store a picture; `None` for a document deleted mid-parse, whose tags then carry no id.
+
+        Not a cache: a storage or database error fails the document, which a retry
+        parses again with its descriptions already kept.
+        """
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                return await RAGDocumentService(db).keep_picture(
+                    self._id, digest, data, mime_type=mime_type, page_num=page_num
+                )
+        except IntegrityError:
+            logger.info("Document %s was deleted while its pictures were stored", self._id)
+            return None
+
+    async def retain(self, digests: Collection[str]) -> None:
+        from app.services.file_storage import delete_files_best_effort
+        from app.services.rag_document import RAGDocumentService
+
+        async with get_worker_db_context() as db:
+            dropped = await RAGDocumentService(db).retain_pictures(self._id, digests)
+        await delete_files_best_effort(dropped)
 
 
 async def _run_ingestion(
@@ -701,6 +734,7 @@ async def _run_ingestion(
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
             description_cache=_DocumentDescriptionCache(rag_document_id),
+            picture_store=_DocumentPictures(rag_document_id),
         )
         # The collection's own scope, off the knowledge base this document is
         # tracked under: the base itself (#2537) and its tenant - its organization

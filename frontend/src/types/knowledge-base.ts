@@ -58,8 +58,6 @@ export interface ImageDescriptionConfig {
    * LlamaParse reports no pictures to describe, so it has no use for it.
    */
   min_image_area_percent: number;
-  /** Reuse earlier descriptions when the same document is retried or reindexed. */
-  cache_descriptions: boolean;
 }
 
 /**

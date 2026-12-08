@@ -75,6 +75,7 @@ from app.repositories import organization_secret_repo, service_connection_repo
 from app.services.access import SECRET, resolve_access
 from app.services.model_profile import ModelProfileService
 from app.services.rag import embedding_providers
+from app.services.rag._pictures import PictureStore
 from app.services.rag.config import (
     EMBEDDING_DIMENSIONS,
     PdfParser,
@@ -211,14 +212,6 @@ class ImageDescription(BaseModel):
         ),
     )
 
-    cache_descriptions: bool = Field(
-        default=False,
-        description=(
-            "Remember what the model said about each picture of a document, so that "
-            "retrying it or indexing it again does not pay for the same pictures twice. "
-            "Only the same document row benefits: a sync opens a new row on every run."
-        ),
-    )
     min_image_area_percent: float = Field(
         default=0.5,
         ge=0.0,
@@ -445,11 +438,10 @@ class ImageDescriptionOverride(BaseModel):
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     thinking: ThinkingEffort | None = None
     min_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
-    cache_descriptions: bool | None = None
 
-    @field_validator("min_image_area_percent", "cache_descriptions")
+    @field_validator("min_image_area_percent")
     @classmethod
-    def _not_null(cls, value: float | bool | None, info: ValidationInfo) -> float | bool:
+    def _not_null(cls, value: float | None, info: ValidationInfo) -> float:
         if value is None:
             raise ValueError(f"{info.field_name} cannot be null; omit it to inherit")
         return value
@@ -802,6 +794,7 @@ class IngestionConfigService:
         *,
         task_store: ParserTaskStore | None = None,
         description_cache: DescriptionCache | None = None,
+        picture_store: PictureStore | None = None,
         defer_model: bool = False,
     ) -> DocumentProcessor:
         """The parser/chunker pair a document is about to be run through.
@@ -810,8 +803,9 @@ class IngestionConfigService:
         resolved, so a profile that has gone is still refused, but asked nothing.
         What it would read is marked for the preview, and read when indexed.
 
-        `description_cache` is used only when the collection describes pictures
-        and asks to remember what was said about them.
+        `description_cache` keeps each picture's description as it arrives and
+        `picture_store` the described pictures; both are used only when the
+        collection describes pictures and the model is asked.
 
         Every credential and address is resolved here, before the document is
         ingested, so a connection that has gone, been turned off or lost its key
@@ -825,17 +819,15 @@ class IngestionConfigService:
             docling=await self._docling_target(organization_id, config),
         )
         describer = await self.build_describer(organization_id, config)
+        asked = describer is not None and not defer_model
         if describer is not None and defer_model:
             describer = DeferredDescriber()
         return DocumentProcessor(
             settings=rag_settings,
             image_describer=describer,
             parser_task_store=task_store,
-            description_cache=(
-                description_cache
-                if describer is not None and config.image_description.cache_descriptions
-                else None
-            ),
+            description_cache=description_cache if asked else None,
+            picture_store=picture_store if asked else None,
         )
 
     async def check_llamaparse_secret(

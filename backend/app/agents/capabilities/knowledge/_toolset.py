@@ -2,9 +2,10 @@
 
 import logging
 from datetime import date
+from typing import Literal
 
-from pydantic import ValidationError
-from pydantic_ai import Agent, RunContext
+from pydantic import BaseModel, ValidationError
+from pydantic_ai import Agent, BinaryContent, RunContext, ToolReturn
 from pydantic_ai.exceptions import (
     FallbackExceptionGroup,
     ModelAPIError,
@@ -17,6 +18,7 @@ from pydantic_ai.usage import UsageLimits
 
 from app.agents.capabilities._ambient import run_model_settings
 from app.agents.capabilities._failures import steer
+from app.agents.capabilities._generated import admit, store_generated
 from app.agents.capabilities._metered import MeteredModel
 from app.agents.capabilities.budget import BudgetExceeded
 from app.agents.capabilities.knowledge._log import KnowledgeSearchLog
@@ -31,11 +33,33 @@ from app.agents.capabilities.knowledge._self_query import (
 )
 from app.agents.deps import AgentDeps
 from app.agents.observability import inherited_instrumentation
+from app.core.exceptions import NotFoundError
+from app.db.session import get_db_context
 from app.services.rag.filters import DocumentType, RetrievalFilters, Source
 from app.services.rag.models import ParentContextMode
 from app.services.rag.query_analysis import GenerateText, QueryAnalysisMode, QueryExpansionFailed
+from app.services.rag_document import RAGDocumentService
 
 logger = logging.getLogger(__name__)
+
+_SHOWN_FORMATS = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
+"""The picture formats a model reads and a browser draws, with the extension each is kept under."""
+
+
+class DocumentPicture(BaseModel):
+    """What `view_picture` answers besides the picture itself: what it is and where the chat finds it.
+
+    `filename` and `url` are absent on a run with no organization to keep the
+    shown copy for (a preview, a test).
+    """
+
+    kind: Literal["document_picture"] = "document_picture"
+    picture_id: str
+    document: str
+    page: int
+    filename: str | None = None
+    url: str | None = None
+
 
 # A retry rather than a returned message: an error in the shape of a result reads
 # as "nothing found", and the model then answers from memory - confidently, and
@@ -126,7 +150,7 @@ def build_knowledge_toolset(
     parent_context: ParentContextMode = ParentContextMode.OFF,
     search_log: KnowledgeSearchLog | None = None,
 ) -> FunctionToolset[AgentDeps]:
-    """A toolset with one search tool, under the name it is declared with.
+    """A toolset with the search tool and the picture viewer, under the names they are declared with.
 
     The same search is "Search orders" for one agent and "Look up policies" for
     another - but that is said in the binding's `tool_overrides`, applied for
@@ -281,6 +305,58 @@ def build_knowledge_toolset(
             logger.exception("knowledge_search_failed")
             return steer(ctx, _UNAVAILABLE)
 
+    async def view_picture(ctx: RunContext[AgentDeps], picture_id: str) -> ToolReturn | str:
+        """Open a picture from a document, to look at it and show it to the user.
+
+        A passage from `search_documents` that describes a picture carries it as
+        `<image_description id="...">...</image_description>`. Pass that id to see
+        the picture itself, when its description does not answer the question or
+        the user asks to see it. The picture is also shown in the chat.
+
+        Args:
+            picture_id: The `id` of an `image_description` in a search result.
+
+        Returns:
+            Which document and page the picture is from, with the picture attached.
+        """
+        organization_id = ctx.deps.organization_id
+        if organization_id is None or not ctx.deps.kb_collection_names:
+            return "No organization context is available, so no picture can be opened."
+        try:
+            async with get_db_context() as db:
+                data, mime_type, doc, page = await RAGDocumentService(db).picture_for_agent(
+                    picture_id.strip(),
+                    organization_id=organization_id,
+                    collection_names=ctx.deps.kb_collection_names,
+                    vector_scopes=ctx.deps.kb_vector_scopes,
+                )
+        except NotFoundError:
+            return steer(
+                ctx,
+                f"No picture {picture_id!r} is in the documents this agent can read. Use "
+                "the id of an image_description from a search result, exactly as written.",
+            )
+        extension = _SHOWN_FORMATS.get(mime_type)
+        if extension is None:
+            return f"The picture is stored as {mime_type}, which cannot be shown."
+        slot = await admit(ctx, estimate_bytes=len(data), verdict="Not shown")
+        if isinstance(slot, str):
+            return slot
+        async with slot:
+            stored = await store_generated(ctx, data, filename=f"picture.{extension}", slot=slot)
+        answer = DocumentPicture(
+            picture_id=picture_id.strip(),
+            document=doc.filename,
+            page=page,
+            filename=stored.filename,
+            url=stored.url,
+        )
+        return ToolReturn(
+            return_value=answer.model_dump_json(),
+            content=[BinaryContent(data=data, media_type=mime_type)],
+        )
+
     toolset: FunctionToolset[AgentDeps] = FunctionToolset()
     toolset.add_function(search_documents, takes_ctx=True)
+    toolset.add_function(view_picture, takes_ctx=True)
     return toolset

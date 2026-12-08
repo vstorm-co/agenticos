@@ -11378,7 +11378,10 @@
       "passingTheTurn": "Sırayı devrediyor",
       "passedTheTurn": "Sırayı devretti",
       "presentingFile": "Dosya gösteriliyor…",
-      "presentedFile": "Dosya gösterildi"
+      "presentedFile": "Dosya gösterildi",
+      "openingPicture": "Görsel açılıyor",
+      "documentPicture": "Belge görseli",
+      "documentPictureFrom": "{document}, sayfa {page}"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -12679,8 +12682,6 @@
     "imageSizeItem_icon": "Simge ({width} × {height} pt)",
     "imageSizeItem_warning": "Uyarı işareti ({width} × {height} pt)",
     "imageSizeItem_photo": "Fotoğraf ({width} × {height} pt)",
-    "rememberPictureDescriptions": "Görsel açıklamalarını hatırla",
-    "rememberPictureDescriptionsHint": "Aynı belgeyi yeniden denemek veya yeniden dizinlemek, görselleri için ödemeyi tekrarlamak yerine modelin söylediklerini yeniden kullanır. Belge silinene kadar belgeyle birlikte saklanır. Eşitleme her çalıştırmada yeni bir belge açtığı için bundan yararlanmaz.",
     "previewTitle": "{name} bilgi tabanına belge ekle",
     "previewDescription": "Dosyalar kaydedildi ancak henüz aranabilir değil. Her birinin nasıl okunduğunu ve parçalara nasıl bölündüğünü görmek için ayrıştırın, sonra dizine ekleyin.",
     "previewFiles": "Bu yüklemedeki dosyalar",
@@ -12729,7 +12730,8 @@
     "chunkNumber": "Parça {number}",
     "editKnowledgeBase": "Bilgi tabanını düzenle",
     "whoCanSearchItLocked": "Bilgi tabanı oluşturulurken belirlendi. Kişilere veya gruplara erişim vermek için Paylaş'ı kullanın.",
-    "parsingAppliesFromNow": "Bundan sonra eklenen belgelere uygulanır. Zaten dizine eklenmiş hiçbir şey yeniden ayrıştırılmaz."
+    "parsingAppliesFromNow": "Bundan sonra eklenen belgelere uygulanır. Zaten dizine eklenmiş hiçbir şey yeniden ayrıştırılmaz.",
+    "previewStoredPicture": "Burada anlatılan görsel"
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",

@@ -2397,7 +2397,10 @@
       "passingTheTurn": "Passing the turn",
       "passedTheTurn": "Passed the turn",
       "presentingFile": "Showing file…",
-      "presentedFile": "File shown"
+      "presentedFile": "File shown",
+      "openingPicture": "Opening a picture",
+      "documentPicture": "Document picture",
+      "documentPictureFrom": "{document}, page {page}"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -4911,8 +4914,6 @@
     "imageSizeItem_icon": "Icon ({width} × {height} pt)",
     "imageSizeItem_warning": "Warning sign ({width} × {height} pt)",
     "imageSizeItem_photo": "Photo ({width} × {height} pt)",
-    "rememberPictureDescriptions": "Remember picture descriptions",
-    "rememberPictureDescriptionsHint": "Retrying or reindexing the same document reuses what the model said about its pictures instead of paying for them again. Kept with the document until it is deleted. A sync opens a new document each run, so it does not benefit.",
     "previewTitle": "Add documents to {name}",
     "previewDescription": "The files are stored but not searchable yet. Parse them to see how each one reads and splits into chunks, then index them.",
     "previewFiles": "Files in this upload",
@@ -4961,7 +4962,8 @@
     "chunkNumber": "Chunk {number}",
     "editKnowledgeBase": "Edit knowledge base",
     "whoCanSearchItLocked": "Set when the knowledge base was created. Use Share to give people or groups access.",
-    "parsingAppliesFromNow": "Applies to documents added from now on. Nothing already indexed is parsed again."
+    "parsingAppliesFromNow": "Applies to documents added from now on. Nothing already indexed is parsed again.",
+    "previewStoredPicture": "The picture this describes"
   },
   "knowledgeBases": {
     "active": "Active",

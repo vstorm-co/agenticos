@@ -1,5 +1,5 @@
 ---
-source_sha: "9452336e2111"
+source_sha: "88bd36a77528"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2283,8 +2283,8 @@ Abschnitt **Von einem Modell gelesen** des Create- oder Edit-Dialogs der
 Wissensdatenbank ein und wählen Sie dort ein bildfähiges Modellprofil. Dieser
 Abschnitt ist nicht mit den übrigen Parsing-Details eingeklappt, denn jedes
 Bild, das er liest, ist ein Modellaufruf auf Rechnung des Modellschlüssels;
-Prompt, Temperatur, Reasoning, Mindestgröße der Bilder und gemerkte
-Beschreibungen warten unter seinen **Modelleinstellungen**.
+Prompt, Temperatur, Reasoning und Mindestgröße der Bilder warten unter seinen
+**Modelleinstellungen**.
 
 Die Auswahl ist dieselbe, die der Agent-Builder nutzt, ein Provider, ein Modell
 und sein Schlüssel lassen sich also festlegen, ohne den Dialog zu verlassen —
@@ -2320,23 +2320,31 @@ gezeichneten Abbildungen gesucht.
 
 #### Wo eine Beschreibung landet { #where-a-description-goes }
 
-Jede Beschreibung wird **dort geschrieben, wo ihr Bild sitzt**, als eigener Absatz:
+Jede Beschreibung wird **dort geschrieben, wo ihr Bild sitzt**, als eigener Absatz,
+in einem Tag, das das gespeicherte Bild benennt:
 
 ```text
 Anfahrt
 
-[Image: Fahrplan der Buslinie 12 - Abfahrten 07:15, 07:45, 08:15 ab Bahnhof]
+<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">Fahrplan der Buslinie 12 - Abfahrten 07:15, 07:45, 08:15 ab Bahnhof</image_description>
 
 Preise
 ```
 
-Die Zeile ist immer genau eine Zeile: Die Antwort des Modells wird
-zusammengezogen, Zeichen, die darin als Markdown gelesen würden (`\`, `[`, `]`,
-`|`), werden maskiert, unsichtbare Formatzeichen entfernt, und sie wird mit `…`
-gekürzt, damit sie in einen Chunk passt. Die Strategie **Nach Dokumentstruktur**
-zerschneidet sie nie; die anderen Strategien lassen sie ganz, wann immer sie
-passt. Ein zweimal gezeichnetes Bild wird an beiden Stellen beschrieben, für einen
-Modellaufruf. `image_count` eines Chunks ist die Zahl der Beschreibungen darin.
+Die Seite wird **in Chunks geteilt, bevor die Bilder beschrieben werden**. Jedes
+Bild hält seinen Platz zuerst als Markierung, die keine Strategie zerschneidet;
+die Beschreibung kommt danach in den Chunk, der die Markierung enthält, und wird
+nicht noch einmal geteilt. Ein Chunk mit Bildern ist deshalb um deren
+Beschreibungen länger als die Chunk-Größe, und die Chunks der Vorschau sind die
+Chunks, die indiziert werden. Ein Chunk, der nur ein Bild ohne Beschreibung
+enthielt, entfällt.
+
+Das Tag ist eine Zeile: Die Antwort des Modells wird zusammengezogen, `&`, `<` und
+`>` werden maskiert, unsichtbare Formatzeichen entfernt, und nach 1.500 Zeichen
+wird sie mit `…` gekürzt. Ein zweimal gezeichnetes Bild wird an beiden Stellen
+beschrieben, für einen Modellaufruf. `image_count` eines Chunks ist die Zahl der
+Beschreibungen darin. Vor dieser Änderung indizierte Dokumente behalten ihre
+`[Image: …]`-Zeilen, bis sie neu indiziert werden.
 
 | Parser | Wie die Stelle gefunden wird |
 |--------|------------------------------|
@@ -2365,7 +2373,8 @@ Dokument mit 30 Bildern. Der Worker lehnt ein Ergebnis über `DOCLING_MAX_RESULT
 
 | Was schiefging | Was passiert |
 |----------------|--------------|
-| Das Modell hat dieses Bild abgelehnt, nichts Brauchbares geantwortet, oder der Provider war kurz nicht erreichbar (nach seinen eigenen Wiederholungen) | Dieses Bild bleibt ohne Beschreibung; die anderen werden weiter beschrieben |
+| Das Modell hat dieses Bild abgelehnt, oder der Provider war kurz nicht erreichbar (nach seinen eigenen Wiederholungen) | Das Bild wird erneut gesendet, bis zu drei Versuche im Abstand weniger Sekunden. Scheitern alle drei, bleibt es ohne Beschreibung; die anderen werden weiter beschrieben |
+| Das Modell hat nichts geantwortet | Dieses Bild bleibt ohne Beschreibung und zählt nicht als fehlgeschlagen |
 | Das Modell ist gar nicht nutzbar: abgelehnter Schlüssel, ein Modell, das es nicht gibt oder das keine Bilder annimmt, ein aufgebrauchtes Kontingent | Das Dokument schlägt mit diesem Grund fehl und wird **nicht** wiederholt. Eine Synchronisierung hält beim ersten solchen Dokument an, und ihr Log nennt die Ursache. Ein Modell, das nicht gefunden wurde oder keine Bilder annimmt, wird so benannt; wählen Sie eines, das Bilder liest |
 | Eine Budget-Ablehnung oder ein Fehler der Plattform selbst | Das Dokument schlägt fehl wie bei jedem anderen Fehler |
 
@@ -2386,22 +2395,27 @@ PyMuPDF, LiteParse und Docling, die alle melden, wo ein Bild sitzt; die Konsole
 zeigt eine Seite mit bekannten Bildern als beschrieben oder übersprungen beim
 gewählten Wert.
 
-#### Bildbeschreibungen merken { #remember-picture-descriptions }
+#### Behaltene Beschreibungen und Bilder { #kept-descriptions-and-pictures }
 
-`image_description.cache_descriptions` (standardmäßig aus) behält, was das Modell
-über jedes Bild eines Dokuments gesagt hat, sodass ein erneuter Versuch oder eine
-Neuindizierung **desselben Dokuments** es wiederverwendet, statt für dieselben
-Bilder noch einmal zu bezahlen. Eine Antwort wird unter den Bytes des Bildes, dem
-Modell sowie Prompt und Modelleinstellungen abgelegt; ändert sich eines davon,
-werden die Bilder neu beschrieben. Fehlgeschlagene und leere Antworten werden nie
-behalten.
+Bilder werden **nacheinander** beschrieben, und jede Beschreibung wird in dem
+Moment gespeichert, in dem das Modell sie liefert. Ein Dokument, das später
+fehlschlägt, erneut versucht oder neu indiziert wird, beschreibt nur die Bilder,
+die noch fehlen. Eine Antwort wird unter den Bytes des Bildes, dem Modell sowie
+Prompt und Modelleinstellungen abgelegt; ändert sich eines davon, werden die
+Bilder neu beschrieben. Fehlgeschlagene und leere Antworten werden nie behalten.
 
-Eine Synchronisierung legt bei jedem Lauf ein neues Dokument an, sodass
-synchronisierte Dokumente nicht profitieren. Die behaltenen Beschreibungen gehören
-zu ihrem Dokument und werden mit ihm, seiner Wissensbasis oder seiner Organisation
-gelöscht; sie enthalten denselben Text, den die Chunks des Dokuments schon tragen.
-Einschalten kann es jeder, der die Wissensbasis bearbeiten darf, für die ganze Basis
-oder für einen einzelnen Upload.
+Jedes beschriebene Bild wird außerdem im Dateispeicher des Deployments abgelegt,
+unter der ID, die sein Tag trägt. Das Werkzeug `view_picture` der Capability
+Knowledge öffnet ein Bild über diese ID: Das Modell sieht das Bild, und der Chat
+zeigt es mit Dokument und Seite. Ein Agent öffnet nur Bilder aus Dokumenten, die
+seine eigene Suche erreicht. Die Dokumentansicht zeigt das gespeicherte Bild neben
+seiner Beschreibung.
+
+Beschreibungen und Bilder gehören zu ihrem Dokument und werden mit ihm, seiner
+Wissensbasis oder seiner Organisation gelöscht. Eine Synchronisierung legt bei
+jedem Lauf ein neues Dokument an, sodass synchronisierte Dokumente ihre Bilder neu
+beschreiben. Eine Synchronisierung eines lokalen Ordners schreibt die Tags ohne ID,
+weil ihre Dokumente keine Bilder speichern.
 
 ## Aus einem Kanal { #from-a-channel }
 

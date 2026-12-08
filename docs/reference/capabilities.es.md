@@ -1,5 +1,5 @@
 ---
-source_sha: "1ca44ed70f14"
+source_sha: "ee946ed3a758"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -130,7 +130,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 
 | id | Nombre | Categoría | Herramientas | Scope | Clave | Voz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents` | `knowledge:read` | — | tal cual |
+| `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | tal cual |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adaptada |
 | `context` | Contexto | knowledge | `list_context`, `read_context` | — | — | tal cual |
 | `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
@@ -368,6 +368,18 @@ ingerida antes no necesita volver a ingerirse.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+`view_picture` — _Abre una imagen de un documento, para verla y mostrársela al
+usuario._
+
+Una imagen descrita llega al índice como
+`<image_description id="…">…</image_description>` dentro del chunk donde estaba.
+Cuando la etiqueta lleva un `id`, el modelo puede pasarlo a `view_picture`: la
+imagen vuelve al modelo como imagen y aparece en el chat con el nombre del
+documento y la página. Se aplica el mismo alcance que en la búsqueda: una imagen
+de una colección a la que el agent no está vinculado se informa como no
+encontrada. Una imagen que no sea PNG, JPEG, GIF o WebP se rechaza, y se aplica
+la cuota de archivos de la ejecución.
 
 `default_top_k` se aplica solo cuando el modelo no pide un número por su cuenta.
 

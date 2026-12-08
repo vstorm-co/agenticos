@@ -38,6 +38,7 @@ from app.repositories import (
     rag_document_repo,
     user_repo,
 )
+from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_image_description as image_description_repo
 from app.repositories.rag_document import CollectionScope, IngestionCounts
 from app.schemas.rag import (
@@ -121,6 +122,23 @@ def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
             if doc.ingestion_warnings
             else None
         ),
+    )
+
+
+def _picture_in_scope(doc: RAGDocument, scope: VectorScope | None, organization_id: UUID) -> bool:
+    """Whether a search under `scope` reads this document's chunks: the rule the vector filter applies."""
+    if scope is None or scope.knowledge_base_id is None:
+        tenant = organization_id if scope is None else scope.tenant
+        return doc.organization_id == tenant
+    if doc.knowledge_base_id is not None:
+        return doc.knowledge_base_id in (
+            scope.knowledge_base_id,
+            *scope.additional_knowledge_base_ids,
+        )
+    return (
+        scope.takes_unfiled
+        and doc.organization_id == scope.tenant
+        and (not scope.operator_unfiled_only or doc.writer_kind == VectorWriterKind.OPERATOR)
     )
 
 
@@ -664,6 +682,86 @@ class RAGDocumentService:
             digests=current,
         )
 
+    async def keep_picture(
+        self, doc_id: str, digest: str, data: bytes, *, mime_type: str, page_num: int
+    ) -> str:
+        """Store one described picture of a document and return the id its tag carries.
+
+        The path is the document's own and the picture's digest, so storing the
+        same picture again, on a retry or a reindex, overwrites the same file and
+        returns the row it already has.
+
+        Raises:
+            IntegrityError: The document was deleted while it was parsed.
+        """
+        storage_path = f"rag/pictures/{doc_id}/{digest}"
+        await get_file_storage().save_at(storage_path, data)
+        picture_id = await document_picture_repo.keep(
+            self.db,
+            rag_document_id=UUID(doc_id),
+            image_sha256=digest,
+            mime_type=mime_type,
+            page_num=page_num,
+            storage_path=storage_path,
+        )
+        return str(picture_id)
+
+    async def retain_pictures(self, doc_id: str, digests: Collection[str]) -> list[str]:
+        """Drop the stored pictures this document no longer holds; returns the files to delete."""
+        return await document_picture_repo.retain(
+            self.db, rag_document_id=UUID(doc_id), digests=digests
+        )
+
+    async def document_picture(self, doc_id: str, picture_id: UUID) -> tuple[bytes, str]:
+        """One stored picture of this document, and its media type.
+
+        Raises:
+            NotFoundError: The document holds no picture with this id.
+        """
+        picture = await document_picture_repo.get(self.db, picture_id)
+        if picture is None or str(picture.rag_document_id) != doc_id:
+            raise NotFoundError(
+                message="Picture not found", details={"picture_id": str(picture_id)}
+            )
+        return await get_file_storage().load(picture.storage_path), picture.mime_type
+
+    async def picture_for_agent(
+        self,
+        picture_id: str,
+        *,
+        organization_id: UUID,
+        collection_names: Collection[str],
+        vector_scopes: Mapping[str, VectorScope],
+    ) -> tuple[bytes, str, RAGDocument, int]:
+        """A stored picture an agent bound to these collections may open.
+
+        Held to the same scope as the agent's search: a document of a collection
+        the agent is not bound to, of another knowledge base on the same name, or
+        of another organization is not found, never refused, so an id says
+        nothing about what lies outside the agent's reach.
+
+        Returns:
+            The bytes, their media type, the document and the page the picture is on.
+
+        Raises:
+            NotFoundError: No picture with this id is in the agent's scope.
+        """
+        missing = NotFoundError(message="Picture not found", details={"picture_id": picture_id})
+        try:
+            key = UUID(picture_id)
+        except ValueError:
+            raise missing from None
+        picture = await document_picture_repo.get(self.db, key)
+        if picture is None:
+            raise missing
+        doc = await rag_document_repo.get_by_id(self.db, picture.rag_document_id)
+        if doc is None or doc.collection_name not in collection_names:
+            raise missing
+        if not _picture_in_scope(doc, vector_scopes.get(doc.collection_name), organization_id):
+            raise missing
+        data = await get_file_storage().load(picture.storage_path)
+        return data, picture.mime_type, doc, picture.page_num
+
     async def discard_untracked(
         self, collection_name: str, vector_document_id: str, *, scope: VectorScope
     ) -> None:
@@ -751,6 +849,9 @@ class RAGDocumentService:
             for path in (stale.storage_path, stale.parsed_content_path)
             if path
         ]
+        storage_paths += await document_picture_repo.storage_paths(
+            self.db, [stale.id for stale in superseded]
+        )
         for stale in superseded:
             await rag_document_repo.delete(self.db, stale.id)
         if storage_paths:
@@ -1263,13 +1364,22 @@ class RAGDocumentService:
         no longer lists holds the ingester for the collection, removes the
         vectors through it first and calls this only when that succeeded - so a
         failed vector delete leaves the row for the next run to try again,
-        rather than vectors nothing tracks. A synced document stores no file.
+        rather than vectors nothing tracks. A synced document stores no
+        original, only the pictures its description tags name.
         """
         doc = await rag_document_repo.get_by_id(self.db, UUID(doc_id))
         if doc is None:
             return
+        pictures = await document_picture_repo.storage_paths(self.db, [doc.id])
         await rag_document_repo.delete(self.db, doc.id)
         await self._content_changed(doc)
+        if pictures:
+            from app.core.background import spawn_after_commit
+            from app.services.file_storage import delete_files_best_effort
+
+            spawn_after_commit(
+                self.db, delete_files_best_effort(pictures), name="delete-document-pictures"
+            )
 
     async def get_parsed_content(
         self, doc_id: str, vector_store: BaseVectorStore

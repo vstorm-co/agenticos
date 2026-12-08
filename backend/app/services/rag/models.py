@@ -67,7 +67,7 @@ class DocumentPage(BaseModel):
     picture_spans: list[Span] = Field(
         default_factory=list,
         exclude=True,
-        description="Where the description lines sit in `content`, as offsets into it.",
+        description="Where the picture tokens, later their lines, sit in `content`, as offsets.",
     )
     dialect: PageDialect = Field(
         default="markdown",

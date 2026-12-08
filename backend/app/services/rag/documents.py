@@ -20,13 +20,14 @@ from app.services.rag._blocks import PageDialect, escape_block_markup, strip_con
 from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
 from app.services.rag._pictures import (
     PICTURE_LABELS,
-    count_pictures,
-    description_line,
+    PictureStore,
+    description_tag,
     picture_token,
     place_pictures,
     without_tokens,
 )
 from app.services.rag._splitters import (
+    Chunk,
     MarkdownHeaderSplitter,
     RecursiveCharacterSplitter,
     TextSplitter,
@@ -417,6 +418,39 @@ def _picture_record(page: DocumentPage, image: DocumentImage, fate: PictureFate)
         page_size=page.page_size,
         description=image.description[:4000] if fate is PictureFate.DESCRIBED else "",
     )
+
+
+DESCRIBE_ATTEMPTS = 3
+"""How many times one picture is sent to the model before it is left undescribed."""
+
+DESCRIBE_BACKOFF_SECONDS = (2.0, 8.0)
+"""The wait before the second and the third attempt."""
+
+
+async def _describe(describer: BaseImageDescriber, image: DocumentImage) -> str | None:
+    """The model's description of one picture, or `None` when every attempt failed.
+
+    An empty answer is an answer: the model saw nothing worth saying, and asking
+    again would pay for the same silence.
+
+    Raises:
+        ImageModelUnusable: The model cannot be used at all; retrying cannot help.
+        DescriptionDeferred: A preview parse, which asks the model nothing.
+    """
+    for attempt in range(DESCRIBE_ATTEMPTS):
+        if attempt:
+            await asyncio.sleep(DESCRIBE_BACKOFF_SECONDS[attempt - 1])
+        try:
+            return await describer.describe(image.image_bytes, image.mime_type)
+        except ImageDescriptionFailed:
+            continue
+    return None
+
+
+def _with_pictures(chunk: Chunk, lines: Mapping[str, str], issued: set[str]) -> tuple[str, int]:
+    """A chunk's text with its tokens replaced by their lines, and how many lines it holds."""
+    text, spans = place_pictures(chunk.text, lines, issued)
+    return text, len(spans)
 
 
 def _unrotated_size(page: PDFPage) -> tuple[float, float]:
@@ -1461,6 +1495,7 @@ class DocumentProcessor:
         image_describer: BaseImageDescriber | None = None,
         parser_task_store: ParserTaskStore | None = None,
         description_cache: DescriptionCache | None = None,
+        picture_store: PictureStore | None = None,
     ):
         """Initialize the document processor.
 
@@ -1477,7 +1512,12 @@ class DocumentProcessor:
                 service keeps the task it started, so a retry collects it
                 instead of submitting the file again. Only Docling uses it.
             description_cache: Where this document's picture descriptions are
-                kept between parses of it, or `None` to describe every time.
+                kept, each as soon as the model gives it, so a retry of the
+                document describes only the pictures still missing; `None` to
+                describe every time.
+            picture_store: Where the described pictures are kept for an agent to
+                open, by the id their description tag carries; `None` writes the
+                tags without an id.
         """
         self.settings = settings
         self.splitter = self._create_splitter(settings)
@@ -1486,6 +1526,7 @@ class DocumentProcessor:
         self.docx_parser = DocxDocumentParser()
         self.image_describer = image_describer
         self.description_cache = description_cache
+        self.picture_store = picture_store
         self.pdf_parser = PdfParserFactory.create(
             parser_name=settings.pdf_parser.method,
             settings=settings,
@@ -1544,91 +1585,109 @@ class DocumentProcessor:
             page.images = kept
         return dropped
 
-    async def _place_pictures(self, document: Document) -> None:
-        """Describe the pictures and write each description where its token sits.
+    def _mark_pictures(self, document: Document) -> tuple[set[str], dict[str, PictureRecord]]:
+        """Leave a token, a paragraph of its own, where each kept picture sits.
 
-        Control characters leave the page text first, so the offsets of the lines
-        written afterwards stay valid through chunking. One model call is made per
-        distinct picture, but every place a picture is drawn keeps its own line.
-        A picture whose description failed, or came back empty, loses its token.
-        An `ImageModelUnusable` from the describer fails the document. A picture
-        a `DeferredDescriber` leaves for the index keeps a numbered label line,
-        `[Image #3]`, so a preview shows where it sits, and is recorded as
-        pending, as is a scan the parser left unread for the same reason.
-
-        With a cache, a description kept from an earlier parse of this document
-        is used instead of a model call, and every new non-empty answer is kept
-        for the next one, also when the pass ends in a refusal.
+        Control characters leave the page text first, so the token spans found
+        here stay valid through chunking, where no chunker cuts them. A picture
+        drawn too small loses its token. Returns every id the parser issued (a
+        token text of any other id is the document's own words) and a record of
+        each picture dropped as too small.
         """
         for page in document.pages:
             page.content = strip_control_characters(page.content)
         issued = {image.image_id for page in document.pages for image in page.images}
-        order = [image.image_id for page in document.pages for image in page.images]
-        position = {image_id: index for index, image_id in enumerate(order)}
-        records = self._drop_small_images(document)
+        too_small = self._drop_small_images(document)
+        for page in document.pages:
+            tokens = {image.image_id: picture_token(image.image_id) for image in page.images}
+            page.content, page.picture_spans = place_pictures(page.content, tokens, issued)
+        return issued, too_small
+
+    async def _describe_pictures(
+        self, document: Document, order: list[str], records: dict[str, PictureRecord]
+    ) -> dict[str, str]:
+        """Describe the pictures one after another and return the line for each, by id.
+
+        One model call is made per distinct picture, tried up to
+        :data:`DESCRIBE_ATTEMPTS` times; every place a picture is drawn gets its
+        line. Each answer is kept in the cache the moment it arrives, so a document
+        that fails later, or is retried, never pays for it again, and each
+        described picture is stored for an agent to open. A picture whose every
+        attempt failed gets no line and counts as failed; one the model had
+        nothing to say about gets no line either, without counting. An `ImageModelUnusable`
+        from the describer fails the document. A picture a `DeferredDescriber`
+        leaves for the index gets a numbered placeholder, `[Image #3]` by its
+        place in `order`, so a preview shows where it sits, and is recorded as
+        pending, as is a scan the parser left unread for the same reason.
+        `records` holds what is already known of a picture, and gains the rest.
+        """
         describer = self.image_describer
-        digests = {
-            image.image_bytes: hashlib.sha256(image.image_bytes).hexdigest()
-            for page in document.pages
-            for image in page.images
-            if describer is not None
-        }
-        answers: dict[bytes, str | None] = {}
-        deferred: set[bytes] = set()
-        fresh: dict[str, str] = {}
-        key = None if describer is None else describer.cache_key
-        cache = self.description_cache if key is not None and digests else None
-        if cache is not None and key is not None:
-            kept = await cache.load(key, set(digests.values()))
-            answers.update({data: kept[sha] for data, sha in digests.items() if sha in kept})
+        lines: dict[str, str] = {}
         failed = total = 0
         if describer is not None:
+            digests = {
+                image.image_bytes: hashlib.sha256(image.image_bytes).hexdigest()
+                for page in document.pages
+                for image in page.images
+            }
+            key = describer.cache_key
+            cache = self.description_cache if key is not None and digests else None
+            answers: dict[str, str | None] = {}
+            if cache is not None and key is not None:
+                answers.update(await cache.load(key, set(digests.values())))
+            stored: dict[str, str | None] = {}
+            deferred: set[str] = set()
             # Pictures the parser saw named but could not extract are lost to the reader.
             failed = total = sum(page.missing_pictures for page in document.pages)
-        limit = self.settings.chunk_size - 3
-        try:
-            for page in document.pages:
-                lines: dict[str, str] = {}
-                for image in page.images:
-                    if describer is None:
-                        continue
-                    if image.image_bytes not in answers and image.image_bytes not in deferred:
-                        try:
-                            answer = await describer.describe(image.image_bytes, image.mime_type)
-                        except DescriptionDeferred:
-                            deferred.add(image.image_bytes)
-                        except ImageDescriptionFailed:
-                            answers[image.image_bytes] = None
-                        else:
-                            answers[image.image_bytes] = answer
-                            if answer.strip():
-                                fresh[digests[image.image_bytes]] = answer
-                    image.sha256 = digests[image.image_bytes]
-                    if image.image_bytes in deferred:
-                        # Numbered by its place in `document.pictures`, which a
-                        # preview lists every picture in: a chunk overlap repeats
-                        # the line, so its order among the lines says nothing.
-                        number = position[image.image_id] + 1
-                        lines[image.image_id] = f"[{PICTURE_LABELS[image.kind]} #{number}]"
-                        records[image.image_id] = _picture_record(page, image, PictureFate.PENDING)
-                        continue
-                    total += 1
-                    answer = answers[image.image_bytes]
-                    if answer is None:
-                        failed += 1
-                        records[image.image_id] = _picture_record(page, image, PictureFate.FAILED)
-                        continue
-                    image.description = answer
-                    line = description_line(image.kind, answer, limit=limit)
-                    if line:
-                        lines[image.image_id] = line
-                    records[image.image_id] = _picture_record(
-                        page, image, PictureFate.DESCRIBED if line else PictureFate.FAILED
-                    )
-                page.content, page.picture_spans = place_pictures(page.content, lines, issued)
-        finally:
-            if cache is not None and key is not None:
-                await cache.save(key, fresh, set(digests.values()))
+            position = {image_id: index for index, image_id in enumerate(order)}
+            try:
+                for page in document.pages:
+                    for image in page.images:
+                        sha = image.sha256 = digests[image.image_bytes]
+                        if sha not in answers and sha not in deferred:
+                            try:
+                                answer = await _describe(describer, image)
+                            except DescriptionDeferred:
+                                deferred.add(sha)
+                            else:
+                                answers[sha] = answer
+                                if answer and answer.strip() and cache is not None and key:
+                                    await cache.save(key, {sha: answer}, set(digests.values()))
+                        if sha in deferred:
+                            # Numbered by its place in `document.pictures`, which a
+                            # preview lists every picture in: a chunk overlap repeats
+                            # the line, so its order among the lines says nothing.
+                            number = position[image.image_id] + 1
+                            lines[image.image_id] = f"[{PICTURE_LABELS[image.kind]} #{number}]"
+                            records[image.image_id] = _picture_record(
+                                page, image, PictureFate.PENDING
+                            )
+                            continue
+                        total += 1
+                        answer = answers[sha]
+                        if answer is None or not description_tag(answer, picture_id=None):
+                            # An empty answer is not a failure, but it says nothing.
+                            failed += answer is None
+                            records[image.image_id] = _picture_record(
+                                page, image, PictureFate.FAILED
+                            )
+                            continue
+                        if self.picture_store is not None and sha not in stored:
+                            stored[sha] = await self.picture_store.keep(
+                                sha, image.image_bytes, image.mime_type, page.page_num
+                            )
+                        image.description = answer
+                        lines[image.image_id] = description_tag(answer, picture_id=stored.get(sha))
+                        records[image.image_id] = _picture_record(
+                            page, image, PictureFate.DESCRIBED
+                        )
+            finally:
+                if cache is not None and key is not None:
+                    # Drops what an earlier parse kept for a picture no longer here.
+                    await cache.save(key, {}, set(digests.values()))
+            if self.picture_store is not None and not deferred:
+                # Not for a preview, which keeps nothing and must not drop what is kept.
+                await self.picture_store.retain(set(digests.values()))
         document.picture_outcome = PictureOutcome(failed=failed, total=total) if total else None
         document.pictures = [
             *(records[image_id] for image_id in order if image_id in records),
@@ -1644,6 +1703,7 @@ class DocumentProcessor:
                 if page.scan_deferred
             ),
         ]
+        return lines
 
     async def process_file(self, filepath: Path) -> Document:
         """Main entry point: filepath -> Document with chunks.
@@ -1683,17 +1743,28 @@ class DocumentProcessor:
                 f"Unsupported file type: {suffix}. "
                 f"{type(self.pdf_parser).__name__} reads {', '.join(self.pdf_parser.allowed)}"
             )
-        await self._place_pictures(document)
-
+        order = [image.image_id for page in document.pages for image in page.images]
+        issued, records = self._mark_pictures(document)
         pages = document.pages
+        # Chunked before the pictures are described: a description joins the chunk
+        # holding its token rather than moving every boundary after it, so the
+        # chunks a preview shows are the chunks that are indexed.
+        split = [
+            self.splitter.split_page(page.content, page.dialect, page.picture_spans)
+            for page in pages
+        ]
+        lines = await self._describe_pictures(document, order, records)
 
         chunked_pages: list[DocumentPageChunk] = []
-        for page in pages:
-            chunks = self.splitter.split_page(page.content, page.dialect, page.picture_spans)
-            for chunk_num, chunk in enumerate(chunks):
+        for page, chunks in zip(pages, split, strict=True):
+            page.content, page.picture_spans = place_pictures(page.content, lines, issued)
+            placed = [_with_pictures(chunk, lines, issued) for chunk in chunks]
+            for chunk_num, (text, image_count) in enumerate(
+                (text, count) for text, count in placed if text.strip()
+            ):
                 chunked_pages.append(
                     DocumentPageChunk(
-                        chunk_content=chunk.text,
+                        chunk_content=text,
                         chunk_num=chunk_num,
                         parent_doc_id=document.id,
                         # Keep the page text by reference; serializing the page
@@ -1701,7 +1772,7 @@ class DocumentProcessor:
                         page_id=page.page_id,
                         page_num=page.page_num,
                         content=page.content,
-                        image_count=count_pictures(chunk, page.content, page.picture_spans),
+                        image_count=image_count,
                     )
                 )
 

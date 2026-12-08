@@ -2015,8 +2015,7 @@ per-collection setting: turn it on under **Read by a model** in the knowledge
 base's Create or Edit dialog and pick a vision-capable model profile there. That
 section is not folded away with the other parsing details, because every picture
 it reads is a model call billed to the model's key; the prompt, temperature,
-reasoning, minimum picture size and remembered descriptions wait under its
-**Model settings**.
+reasoning and minimum picture size wait under its **Model settings**.
 
 The picker is the one the agent builder uses, so a provider, a model and its key
 can be defined without leaving the dialog — a deployment with no model profiles
@@ -2047,22 +2046,30 @@ picture are not figures. A rotated page is not searched for drawn figures.
 
 #### Where a description goes
 
-Each description is written **where its picture sits**, as a paragraph of its own:
+Each description is written **where its picture sits**, as a paragraph of its own,
+in a tag that names the stored picture:
 
 ```text
 Getting there
 
-[Image: Timetable of bus 12 - departures 07:15, 07:45, 08:15 from the station]
+<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">Timetable of bus 12 - departures 07:15, 07:45, 08:15 from the station</image_description>
 
 Prices
 ```
 
-The line is one line, never more: the model's answer is collapsed, characters that
-would read as markdown inside it (`\`, `[`, `]`, `|`) are escaped, invisible
-format characters are dropped, and it is shortened with `…` to fit in one chunk.
-The **By document structure** strategy never cuts it; the other strategies keep it
-whole whenever it fits. A picture drawn twice is described in both places for one
-model call. A chunk's `image_count` is the number of descriptions in that chunk.
+The page is **chunked before the pictures are described**. Each picture first
+holds its place as a marker no strategy cuts; the description then joins the chunk
+that holds the marker and is never split again. A chunk with pictures is
+therefore longer than the chunk size by their descriptions, and the chunks a
+preview shows are the chunks that are indexed. A chunk that held nothing but a
+picture with no description is dropped.
+
+The tag is one line: the model's answer is collapsed, `&`, `<` and `>` are
+escaped, invisible format characters are dropped, and it is cut with `…` after
+1,500 characters. A picture drawn twice is described in both places for one model
+call. A chunk's `image_count` is the number of descriptions in that chunk.
+Documents indexed before this change keep their `[Image: …]` lines until they are
+indexed again.
 
 | Parser | How the place is found |
 |--------|------------------------|
@@ -2088,7 +2095,8 @@ names the setting; see [Configuration](configuration.md).
 
 | What went wrong | What happens |
 |-----------------|--------------|
-| The model rejected this picture, or answered with nothing usable, or the provider was briefly unavailable (after its own retries) | That picture gets no description; the others are still described |
+| The model rejected this picture, or the provider was briefly unavailable (after its own retries) | The picture is sent again, up to three attempts, a few seconds apart. If all three fail it gets no description; the others are still described |
+| The model answered with nothing | That picture gets no description and is not counted as failed |
 | The model cannot be used at all: a rejected key, a model that does not exist or does not accept images, a used-up quota | The document fails with that reason and is **not** retried. A sync stops at the first such document and its log names the cause. A model that is not found or does not accept images is named as such, so choose one that reads images |
 | A budget refusal or an error of the platform's own | The document fails, as any other failure |
 
@@ -2108,19 +2116,24 @@ call. It applies to PyMuPDF, LiteParse and Docling, which all report where a
 picture sits; the console shows a page with familiar pictures marked described or
 skipped at the chosen value.
 
-#### Remember picture descriptions
+#### Kept descriptions and pictures
 
-`image_description.cache_descriptions` (off by default) keeps what the model said
-about each picture of a document, so a retry or a reindex of **the same document**
-reuses it instead of paying for the same pictures again. An answer is filed under
+Pictures are described **one after another**, and each description is saved the
+moment the model gives it. A document that fails later, or is retried or
+reindexed, describes only the pictures still missing. An answer is filed under
 the picture's bytes, the model and the prompt and model settings, so changing any
 of them describes the pictures afresh. Failed and empty answers are never kept.
 
-A sync opens a new document on every run, so synced documents do not benefit.
-The kept descriptions belong to their document and are deleted with it, its
-knowledge base or its organization; they hold the same text the document's chunks
-already carry. Anyone who may edit the knowledge base can turn it on, for the base
-or for one upload.
+Each described picture is also stored, in the deployment's file storage, under
+the id its tag carries. The knowledge capability's `view_picture` tool opens a
+picture by that id: the model sees the picture and the chat shows it with its
+document and page. An agent opens only pictures of documents its own search can
+reach. The document viewer shows the stored picture beside its description.
+
+Descriptions and pictures belong to their document and are deleted with it, its
+knowledge base or its organization. A sync opens a new document on every run, so
+synced documents describe their pictures again. A local folder sync writes the
+tags without an id, because its documents store no pictures.
 
 ## From a channel
 

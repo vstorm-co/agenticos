@@ -2393,7 +2393,10 @@
       "passingTheTurn": "Gibt das Wort weiter",
       "passedTheTurn": "Hat das Wort weitergegeben",
       "presentingFile": "Datei wird angezeigt…",
-      "presentedFile": "Datei angezeigt"
+      "presentedFile": "Datei angezeigt",
+      "openingPicture": "Bild wird geöffnet",
+      "documentPicture": "Bild aus Dokument",
+      "documentPictureFrom": "{document}, Seite {page}"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -4840,8 +4843,6 @@
     "imageSizeItem_icon": "Symbol ({width} × {height} pt)",
     "imageSizeItem_warning": "Warnschild ({width} × {height} pt)",
     "imageSizeItem_photo": "Foto ({width} × {height} pt)",
-    "rememberPictureDescriptions": "Bildbeschreibungen merken",
-    "rememberPictureDescriptionsHint": "Wird dasselbe Dokument erneut versucht oder neu indexiert, werden die Beschreibungen seiner Bilder wiederverwendet, statt sie noch einmal zu bezahlen. Sie bleiben beim Dokument, bis es gelöscht wird. Eine Synchronisierung legt bei jedem Lauf ein neues Dokument an und profitiert daher nicht davon.",
     "previewTitle": "Dokumente zu {name} hinzufügen",
     "previewDescription": "Die Dateien sind gespeichert, aber noch nicht durchsuchbar. Parsen Sie sie, um zu sehen, wie jede gelesen und in Chunks aufgeteilt wird, und indexieren Sie sie dann.",
     "previewFiles": "Dateien in diesem Upload",
@@ -4890,7 +4891,8 @@
     "chunkNumber": "Chunk {number}",
     "editKnowledgeBase": "Wissensdatenbank bearbeiten",
     "whoCanSearchItLocked": "Beim Erstellen der Wissensdatenbank festgelegt. Mit Teilen geben Sie Personen oder Gruppen Zugriff.",
-    "parsingAppliesFromNow": "Gilt für Dokumente, die ab jetzt hinzugefügt werden. Bereits Indexiertes wird nicht erneut geparst."
+    "parsingAppliesFromNow": "Gilt für Dokumente, die ab jetzt hinzugefügt werden. Bereits Indexiertes wird nicht erneut geparst.",
+    "previewStoredPicture": "Das hier beschriebene Bild"
   },
   "knowledgeBases": {
     "active": "Aktiv",

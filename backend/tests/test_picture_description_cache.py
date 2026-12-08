@@ -24,6 +24,7 @@ from app.services.rag.image_describer import (
 from app.services.rag.models import Document, DocumentImage, DocumentMetadata, DocumentPage
 from app.services.rag_document import RAGDocumentService
 from app.worker.tasks import rag_tasks
+from tests.rag_processing import process
 
 pytestmark = pytest.mark.anyio
 
@@ -98,10 +99,13 @@ def _document(*pictures: bytes) -> Document:
 async def _place(
     document: Document, describer: BaseImageDescriber, cache: _Cache | None
 ) -> Document:
-    await DocumentProcessor(RAGSettings(), describer, description_cache=cache)._place_pictures(
-        document
+    return await process(
+        DocumentProcessor(RAGSettings(), describer, description_cache=cache), document
     )
-    return document
+
+
+def _tag(text: str) -> str:
+    return f"<image_description>{text}</image_description>"
 
 
 class TestWhatTheProcessorAsksTheCache:
@@ -112,19 +116,32 @@ class TestWhatTheProcessorAsksTheCache:
         document = await _place(_document(b"a"), describer, cache)
 
         assert describer.calls == 0
-        assert document.pages[0].content == "Text of the page.\n\n[Image: Kept.]"
+        assert document.pages[0].content == f"Text of the page.\n\n{_tag('Kept.')}"
         assert document.picture_outcome is not None
         assert (document.picture_outcome.failed, document.picture_outcome.total) == (0, 1)
 
-    async def test_a_miss_asks_the_model_and_keeps_the_answer(self) -> None:
+    async def test_a_miss_asks_the_model_and_keeps_the_answer_at_once(self) -> None:
         cache = _Cache()
         describer = _Describer("Fresh.")
 
         document = await _place(_document(b"a"), describer, cache)
 
         assert describer.calls == 1
-        assert document.pages[0].content == "Text of the page.\n\n[Image: Fresh.]"
-        assert cache.saves == [(KEY, {_sha(b"a"): "Fresh."}, {_sha(b"a")})]
+        assert document.pages[0].content == f"Text of the page.\n\n{_tag('Fresh.')}"
+        assert cache.saves[0] == (KEY, {_sha(b"a"): "Fresh."}, {_sha(b"a")})
+
+    async def test_each_answer_is_kept_before_the_next_picture_is_asked_about(self) -> None:
+        cache = _Cache()
+        seen: list[int] = []
+
+        class _Watching(_Describer):
+            async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
+                seen.append(len(cache.saves))
+                return await super().describe(image_bytes, mime_type)
+
+        await _place(_document(b"a", b"b"), _Watching("One.", "Two."), cache)
+
+        assert seen == [0, 1]
 
     async def test_only_the_pictures_not_kept_reach_the_model(self) -> None:
         cache = _Cache({_sha(b"a"): "Kept."})
@@ -133,20 +150,46 @@ class TestWhatTheProcessorAsksTheCache:
         document = await _place(_document(b"a", b"b"), describer, cache)
 
         assert describer.calls == 1
-        assert "[Image: Kept.]" in document.pages[0].content
-        assert "[Image: Fresh.]" in document.pages[0].content
+        assert _tag("Kept.") in document.pages[0].content
+        assert _tag("Fresh.") in document.pages[0].content
         assert cache.loads == [(KEY, {_sha(b"a"), _sha(b"b")})]
         assert cache.saves[0][1] == {_sha(b"b"): "Fresh."}
 
-    async def test_a_failed_and_an_empty_answer_are_not_kept(self) -> None:
+    async def test_a_picture_is_tried_three_times_before_it_is_left_out(self) -> None:
         cache = _Cache()
-        describer = _Describer(ImageDescriptionFailed(), "", "Good.")
+        describer = _Describer(
+            ImageDescriptionFailed(),
+            ImageDescriptionFailed(),
+            ImageDescriptionFailed(),
+            "Second.",
+        )
 
-        document = await _place(_document(b"a", b"b", b"c"), describer, cache)
+        document = await _place(_document(b"a", b"b"), describer, cache)
 
-        assert cache.saves == [(KEY, {_sha(b"c"): "Good."}, {_sha(x) for x in (b"a", b"b", b"c")})]
+        assert describer.calls == 4
+        assert document.pages[0].content == f"Text of the page.\n\n{_tag('Second.')}"
+        assert [found for _, found, _ in cache.saves if found] == [{_sha(b"b"): "Second."}]
         assert document.picture_outcome is not None
-        assert document.picture_outcome.failed == 1
+        assert (document.picture_outcome.failed, document.picture_outcome.total) == (1, 2)
+
+    async def test_an_empty_answer_is_neither_retried_nor_kept(self) -> None:
+        cache = _Cache()
+        describer = _Describer("")
+
+        await _place(_document(b"a"), describer, cache)
+
+        assert describer.calls == 1
+        assert [found for _, found, _ in cache.saves if found] == []
+
+    async def test_a_retry_that_succeeds_is_kept(self) -> None:
+        cache = _Cache()
+
+        document = await _place(
+            _document(b"a"), _Describer(ImageDescriptionFailed(), "Late."), cache
+        )
+
+        assert _tag("Late.") in document.pages[0].content
+        assert cache.saves[0][1] == {_sha(b"a"): "Late."}
 
     async def test_what_the_page_no_longer_holds_is_dropped_from_the_cache(self) -> None:
         """`current` is every picture left after the small ones went, kept or not."""
@@ -154,7 +197,7 @@ class TestWhatTheProcessorAsksTheCache:
 
         await _place(_document(b"a", b"a", b"b"), _Describer("One.", "Two."), cache)
 
-        assert cache.saves[0][2] == {_sha(b"a"), _sha(b"b")}
+        assert cache.saves[-1] == (KEY, {}, {_sha(b"a"), _sha(b"b")})
 
     async def test_an_answer_reached_before_a_refusal_is_still_kept(self) -> None:
         cache = _Cache()
@@ -163,7 +206,7 @@ class TestWhatTheProcessorAsksTheCache:
         with pytest.raises(ImageModelUnusable):
             await _place(_document(b"a", b"b"), describer, cache)
 
-        assert cache.saves == [(KEY, {_sha(b"a"): "One."}, {_sha(b"a"), _sha(b"b")})]
+        assert cache.saves[0] == (KEY, {_sha(b"a"): "One."}, {_sha(b"a"), _sha(b"b")})
 
     async def test_without_a_cache_nothing_is_asked_or_kept(self) -> None:
         describer = _Describer("One.")
@@ -171,7 +214,7 @@ class TestWhatTheProcessorAsksTheCache:
         document = await _place(_document(b"a"), describer, None)
 
         assert describer.calls == 1
-        assert "[Image: One.]" in document.pages[0].content
+        assert _tag("One.") in document.pages[0].content
 
     async def test_a_describer_that_files_nothing_never_touches_the_cache(self) -> None:
         cache = _Cache({_sha(b"a"): "Kept."})
@@ -180,7 +223,7 @@ class TestWhatTheProcessorAsksTheCache:
         document = await _place(_document(b"a"), describer, cache)
 
         assert describer.calls == 1
-        assert "[Image: Fresh.]" in document.pages[0].content
+        assert _tag("Fresh.") in document.pages[0].content
         assert cache.loads == [] and cache.saves == []
 
     async def test_a_document_with_no_pictures_does_not_touch_the_cache(self) -> None:

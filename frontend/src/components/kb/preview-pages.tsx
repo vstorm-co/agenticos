@@ -16,7 +16,7 @@ import { useTranslations } from "next-intl";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { useBlobUrl } from "@/hooks/use-file-content";
 import { qk } from "@/lib/query-keys";
-import { readKBDocumentPage } from "@/lib/rag-api";
+import { readKBDocumentPage, readKBDocumentPicture } from "@/lib/rag-api";
 import { cn } from "@/lib/utils";
 import type { KBDocumentPage, KBParsedPicture } from "@/types";
 
@@ -233,25 +233,71 @@ function PictureCrop({
   );
 }
 
-const PICTURE_LINE = /^\[Image: ([\s\S]*)\]$/;
+/** A description as indexed: `<image_description id="...">...</image_description>`. */
+const TAGGED_LINE = /^<image_description(?: id="([0-9a-f-]+)")?>([\s\S]*)<\/image_description>$/;
+
+/** A description indexed before pictures were kept: `[Image: ...]`, with no picture to show. */
+const LEGACY_LINE = /^\[Image: ([\s\S]*)\]$/;
 
 /** Where a preview left a picture for the index: `[Image #3]`, numbered in `pictures`. */
 const PENDING_LINE = /^\[Image #(\d+)\]$/;
 
-/** A description line as the model said it: unescaped, without the cut's ellipsis. */
-function lineText(body: string): string {
-  return body.replace(/\\([\\[\]|])/g, "$1").replace(/…$/, "");
+/** A description as the model said it: unescaped, without the cut's ellipsis. */
+function taggedText(body: string): string {
+  return body.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/…$/, "");
+}
+
+/** The picture an indexed description names, drawn from the copy kept when it was indexed. */
+function StoredPicture({
+  kbId,
+  docId,
+  pictureId,
+  className,
+}: {
+  kbId: string;
+  docId: string;
+  pictureId: string;
+  className?: string;
+}) {
+  const t = useTranslations("kb");
+  const { data, isError } = useQuery({
+    queryKey: qk.kb.documentPicture(kbId, docId, pictureId),
+    queryFn: () => readKBDocumentPicture(kbId, docId, pictureId),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const url = useBlobUrl(data ?? null);
+  if (url === null) {
+    return (
+      <span
+        className={cn(
+          "bg-muted text-muted-foreground flex aspect-video items-center justify-center rounded-md",
+          className,
+        )}
+      >
+        {isError ? <ImageIcon className="h-4 w-4" /> : <Loader2 className="h-4 w-4 animate-spin" />}
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a blob URL, which next/image cannot load
+    <img
+      src={url}
+      alt={t("previewStoredPicture")}
+      className={cn("h-auto rounded-md border object-contain", className)}
+    />
+  );
 }
 
 function collapsed(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** The described picture a description line on this page was written for, if one is. */
-function pictureOfLine(line: string, pictures: KBParsedPicture[]): KBParsedPicture | undefined {
-  const said = collapsed(lineText(line));
+/** The described picture a description on this page was written for, if one is. */
+function pictureOfLine(said: string, pictures: KBParsedPicture[]): KBParsedPicture | undefined {
   return pictures.find(
-    (picture) => picture.fate === "described" && collapsed(picture.description).startsWith(said),
+    (picture) =>
+      picture.fate === "described" && collapsed(picture.description).startsWith(collapsed(said)),
   );
 }
 
@@ -316,27 +362,34 @@ export function PreviewChunk({
       );
       continue;
     }
-    const line = PICTURE_LINE.exec(paragraph.trim());
-    if (line === null) {
+    const tagged = TAGGED_LINE.exec(paragraph.trim());
+    const legacy = tagged === null ? LEGACY_LINE.exec(paragraph.trim()) : null;
+    if (tagged === null && legacy === null) {
       prose.push(paragraph);
       continue;
     }
     flush();
-    const picture = pictureOfLine(line[1]!, onPage);
+    const said = tagged === null ? legacy![1]! : taggedText(tagged[2]!);
+    const storedId = tagged?.[1];
+    const picture = storedId === undefined ? pictureOfLine(said, onPage) : undefined;
     segments.push(
       <figure
         key={segments.length}
         className="border-brand/30 bg-brand-subtle my-2 flex gap-3 rounded-lg border p-2"
       >
-        {picture !== undefined && (
-          <PictureCrop kbId={kbId} docId={docId} picture={picture} className="w-28 shrink-0" />
+        {storedId !== undefined ? (
+          <StoredPicture kbId={kbId} docId={docId} pictureId={storedId} className="w-28 shrink-0" />
+        ) : (
+          picture !== undefined && (
+            <PictureCrop kbId={kbId} docId={docId} picture={picture} className="w-28 shrink-0" />
+          )
         )}
         <figcaption className="min-w-0 space-y-1 text-sm">
           <span className="text-brand flex items-center gap-1 text-xs font-medium">
             <Sparkles className="h-3.5 w-3.5" />
             {model === null ? t("previewDescribedByModel") : t("previewDescribedBy", { model })}
           </span>
-          <span className="text-foreground block">{lineText(line[1]!)}</span>
+          <span className="text-foreground block">{said}</span>
         </figcaption>
       </figure>,
     );

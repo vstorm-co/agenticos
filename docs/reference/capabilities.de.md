@@ -1,5 +1,5 @@
 ---
-source_sha: "1ca44ed70f14"
+source_sha: "ee946ed3a758"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -130,7 +130,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 
 | id | Name | Kategorie | Tools | Scope | Schlüssel | Sprachanruf |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Wissenssuche | knowledge | `search_documents` | `knowledge:read` | — | unverändert |
+| `knowledge` | Wissenssuche | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | unverändert |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | angepasst |
 | `context` | Kontext | knowledge | `list_context`, `read_context` | — | — | unverändert |
 | `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
@@ -369,6 +369,18 @@ früher ingestierte Collection keine erneute Ingestion braucht.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+`view_picture` — _Öffnet ein Bild aus einem Dokument, um es anzusehen und dem Nutzer
+zu zeigen._
+
+Ein beschriebenes Bild gelangt als
+`<image_description id="…">…</image_description>` in den Chunk, in dem es stand.
+Trägt das Tag eine `id`, kann das Modell sie an `view_picture` übergeben: Das Bild
+kommt als Bild zum Modell zurück und erscheint im Chat mit Dokumentname und Seite.
+Es gilt derselbe Bereich wie bei der Suche - ein Bild aus einer Sammlung, an die
+der Agent nicht gebunden ist, wird als nicht gefunden gemeldet. Ein Bild, das
+nicht PNG, JPEG, GIF oder WebP ist, wird abgelehnt, und das Dateikontingent des
+Runs gilt.
 
 `default_top_k` greift nur, wenn das Modell nicht selbst eine Anzahl verlangt.
 

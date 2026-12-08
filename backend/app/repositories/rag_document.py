@@ -41,6 +41,7 @@ from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
 from app.db.models.sync_source import SyncSource
 from app.db.vector_tables import VECTOR_TABLE_PREFIX, VectorWriterKind, validate_collection_name
+from app.repositories import rag_document_picture as document_picture_repo
 
 logger = logging.getLogger(__name__)
 
@@ -937,13 +938,15 @@ async def delete_by_collection(db: AsyncSession, collection_name: str) -> list[s
     has to unlink; a `NULL` one (nothing was stored) is dropped. The bulk delete
     used to return only a rowcount, so the files were orphaned on disk (#1265).
     """
+    where = RAGDocument.collection_name == collection_name
+    pictures = await document_picture_repo.storage_paths_where(db, where)
     result = await db.execute(
         sql_delete(RAGDocument)
-        .where(RAGDocument.collection_name == collection_name)
+        .where(where)
         .returning(RAGDocument.storage_path, RAGDocument.parsed_content_path)
     )
     await db.flush()
-    return [path for row in result.all() for path in row if path]
+    return [path for row in result.all() for path in row if path] + pictures
 
 
 async def delete_by_knowledge_base(db: AsyncSession, kb_id: UUID) -> list[str]:
@@ -1169,6 +1172,8 @@ async def mark_unindexed(db: AsyncSession, collection_name: str) -> None:
 
 
 async def _delete_returning(db: AsyncSession, where: ColumnElement[bool]) -> DeletedDocuments:
+    # Read first: the picture rows go with their documents, and their paths with them.
+    pictures = await document_picture_repo.storage_paths_where(db, where)
     result = await db.execute(
         sql_delete(RAGDocument)
         .where(where)
@@ -1181,7 +1186,10 @@ async def _delete_returning(db: AsyncSession, where: ColumnElement[bool]) -> Del
     await db.flush()
     rows = result.all()
     return DeletedDocuments(
-        storage_paths=[path for original, parsed, _ in rows for path in (original, parsed) if path],
+        storage_paths=[
+            *(path for original, parsed, _ in rows for path in (original, parsed) if path),
+            *pictures,
+        ],
         vector_document_ids=[doc_id for _, _, doc_id in rows if doc_id],
     )
 

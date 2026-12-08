@@ -45,6 +45,7 @@ from app.services.rag.models import (
 from app.services.rag.sources.base import BaseDocumentSource, SourceFile
 from app.services.rag_document import RAGDocumentService, _tracked_item
 from app.worker.tasks import rag_tasks
+from tests.rag_processing import process
 
 pytestmark = pytest.mark.anyio
 
@@ -144,12 +145,12 @@ class TestTheResultCarriesTheWarning:
         )
         processor = DocumentProcessor(RAGSettings(), describer)
 
-        async def process(_path: Path) -> Document:
-            await processor._place_pictures(document)
-            document.chunked_pages = []
-            return document
+        async def process_file(_path: Path) -> Document:
+            processed = await process(processor, document)
+            processed.chunked_pages = []
+            return processed
 
-        service = _ingester(MagicMock(process_file=process))
+        service = _ingester(MagicMock(process_file=process_file))
         service.store.find_existing_document = AsyncMock(return_value=None)
         with caplog.at_level(logging.DEBUG):
             result = await service.ingest_file(

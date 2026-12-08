@@ -42,6 +42,7 @@ from app.services.rag.models import (
     DocumentPage,
     PictureFate,
 )
+from tests.rag_processing import process
 
 pytestmark = pytest.mark.anyio
 
@@ -204,13 +205,16 @@ def _document(*pictures: bytes) -> Document:
 
 
 async def test_a_failed_picture_is_counted_and_the_next_is_described() -> None:
-    describer = _Scripted(ImageDescriptionFailed(), "Second.", ImageDescriptionFailed())
+    failed = ImageDescriptionFailed()
+    describer = _Scripted(failed, failed, failed, "Second.", failed, failed, failed)
     document = _document(b"a", b"b", b"c")
 
-    await DocumentProcessor(RAGSettings(), describer)._place_pictures(document)
+    await process(DocumentProcessor(RAGSettings(), describer), document)
 
-    assert describer.calls == 3
-    assert document.pages[0].content == "Text of the page.\n\n[Image: Second.]"
+    assert describer.calls == 7
+    assert document.pages[0].content == (
+        "Text of the page.\n\n<image_description>Second.</image_description>"
+    )
     assert document.picture_outcome is not None
     assert (document.picture_outcome.failed, document.picture_outcome.total) == (2, 3)
 
@@ -219,9 +223,7 @@ async def test_an_unusable_model_stops_the_calls_and_fails_the_document() -> Non
     describer = _Scripted("One.", ImageModelUnusable(), "never")
 
     with pytest.raises(ImageModelUnusable):
-        await DocumentProcessor(RAGSettings(), describer)._place_pictures(
-            _document(b"a", b"b", b"c")
-        )
+        await process(DocumentProcessor(RAGSettings(), describer), _document(b"a", b"b", b"c"))
 
     assert describer.calls == 2
 
@@ -231,7 +233,7 @@ async def test_a_budget_error_fails_the_document() -> None:
     describer = _Scripted(BadRequestError(message="budget"), "never")
 
     with pytest.raises(AppException):
-        await DocumentProcessor(RAGSettings(), describer)._place_pictures(_document(b"a", b"b"))
+        await process(DocumentProcessor(RAGSettings(), describer), _document(b"a", b"b"))
 
     assert describer.calls == 1
 
@@ -239,7 +241,7 @@ async def test_a_budget_error_fails_the_document() -> None:
 async def test_an_empty_answer_leaves_no_line_and_no_failure() -> None:
     document = _document(b"a")
 
-    await DocumentProcessor(RAGSettings(), _Scripted(""))._place_pictures(document)
+    await process(DocumentProcessor(RAGSettings(), _Scripted("")), document)
 
     assert document.pages[0].content == "Text of the page."
     assert document.picture_outcome is not None
@@ -293,7 +295,7 @@ async def test_a_picture_the_parser_named_but_could_not_extract_counts_as_failed
     document = _document(b"a")
     document.pages[0].missing_pictures = 2
 
-    await DocumentProcessor(RAGSettings(), _Scripted("A chart."))._place_pictures(document)
+    await process(DocumentProcessor(RAGSettings(), _Scripted("A chart.")), document)
 
     assert document.picture_outcome is not None
     assert (document.picture_outcome.failed, document.picture_outcome.total) == (2, 3)
@@ -303,7 +305,7 @@ async def test_without_a_describer_nothing_is_counted() -> None:
     document = _document()
     document.pages[0].missing_pictures = 2
 
-    await DocumentProcessor(RAGSettings(), None)._place_pictures(document)
+    await process(DocumentProcessor(RAGSettings(), None), document)
 
     assert document.picture_outcome is None
 
@@ -327,11 +329,10 @@ async def test_every_picture_found_is_recorded_with_what_became_of_it() -> None:
     boxes = [(0.0, 0.0, 1.0, 1.0), (0.0, 0.0, 50.0, 50.0), None, (10.0, 10.0, 60.0, 60.0)]
     for image, box in zip(page.images, boxes, strict=True):
         image.bbox = box
-    describer = _Scripted("A chart.", ImageDescriptionFailed(), "")
+    failed = ImageDescriptionFailed()
+    describer = _Scripted("A chart.", failed, failed, failed, "")
 
-    await DocumentProcessor(RAGSettings(min_image_area_percent=1), describer)._place_pictures(
-        document
-    )
+    await process(DocumentProcessor(RAGSettings(min_image_area_percent=1), describer), document)
 
     assert [(p.fate, p.bbox, p.description) for p in document.pictures] == [
         (PictureFate.TOO_SMALL, (0.0, 0.0, 1.0, 1.0), ""),
@@ -345,7 +346,7 @@ async def test_every_picture_found_is_recorded_with_what_became_of_it() -> None:
 async def test_a_recorded_description_is_kept_to_its_limit() -> None:
     document = _document(b"a")
 
-    await DocumentProcessor(RAGSettings(), _Scripted("x" * 5000))._place_pictures(document)
+    await process(DocumentProcessor(RAGSettings(), _Scripted("x" * 5000)), document)
 
     [picture] = document.pictures
     assert picture.description == "x" * 4000
@@ -372,9 +373,9 @@ async def test_a_deferred_describer_asks_nothing_and_marks_every_picture_pending
     ):
         image.bbox = box
 
-    await DocumentProcessor(
-        RAGSettings(min_image_area_percent=1), DeferredDescriber()
-    )._place_pictures(document)
+    await process(
+        DocumentProcessor(RAGSettings(min_image_area_percent=1), DeferredDescriber()), document
+    )
 
     assert [p.fate for p in document.pictures] == [
         PictureFate.TOO_SMALL,
@@ -393,7 +394,7 @@ async def test_a_deferred_scan_is_recorded_as_a_whole_page_pending() -> None:
     page.page_size = (595.0, 842.0)
     page.scan_deferred = True
 
-    await DocumentProcessor(RAGSettings(), DeferredDescriber())._place_pictures(document)
+    await process(DocumentProcessor(RAGSettings(), DeferredDescriber()), document)
 
     assert [(p.fate, p.scan, p.bbox) for p in document.pictures] == [
         (PictureFate.PENDING, True, (0, 0, 595.0, 842.0))

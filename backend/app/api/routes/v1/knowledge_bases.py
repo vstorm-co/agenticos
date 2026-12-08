@@ -399,6 +399,29 @@ async def render_kb_document_page(
     )
 
 
+@router.get("/{kb_id}/documents/{doc_id}/pictures/{picture_id}", response_model=None)
+async def get_kb_document_picture(
+    kb_id: UUID,
+    doc_id: UUID,
+    picture_id: UUID,
+    service: KnowledgeBaseSvc,
+    rag_doc_svc: RAGDocumentSvc,
+    access: CollectionAccessSvc,
+    ctx: Auth,
+) -> Response:
+    """A picture of a KB document whose description was indexed, as it was found in the file.
+
+    The id is the one the indexed text names it by, `<image_description id="...">`.
+    """
+    kb = await service.get(kb_id, ctx=ctx)
+    await access.kb_document(kb, str(doc_id))
+    data, mime_type = await rag_doc_svc.document_picture(str(doc_id), picture_id)
+    # Stored once per picture's bytes, so its id always names the same picture.
+    return Response(
+        content=data, media_type=mime_type, headers={"Cache-Control": "private, max-age=86400"}
+    )
+
+
 @router.get("/{kb_id}/documents/{doc_id}/parsed", response_model=RAGParsedContent)
 async def get_kb_document_parsed(
     kb_id: UUID,

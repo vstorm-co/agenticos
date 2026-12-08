@@ -2370,7 +2370,10 @@
       "passingTheTurn": "Đang chuyển lượt",
       "passedTheTurn": "Đã chuyển lượt",
       "presentingFile": "Đang hiển thị tệp…",
-      "presentedFile": "Đã hiển thị tệp"
+      "presentedFile": "Đã hiển thị tệp",
+      "openingPicture": "Đang mở hình ảnh",
+      "documentPicture": "Hình ảnh trong tài liệu",
+      "documentPictureFrom": "{document}, trang {page}"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -4872,8 +4875,6 @@
     "imageSizeItem_icon": "Biểu tượng ({width} × {height} pt)",
     "imageSizeItem_warning": "Biển cảnh báo ({width} × {height} pt)",
     "imageSizeItem_photo": "Ảnh ({width} × {height} pt)",
-    "rememberPictureDescriptions": "Ghi nhớ mô tả hình ảnh",
-    "rememberPictureDescriptionsHint": "Thử lại hoặc lập chỉ mục lại cùng một tài liệu sẽ dùng lại những gì mô hình đã nói về hình ảnh, thay vì trả phí lần nữa. Mô tả được giữ cùng tài liệu cho đến khi tài liệu bị xóa. Mỗi lần chạy, đồng bộ hóa tạo một tài liệu mới nên không được lợi từ việc này.",
     "previewTitle": "Thêm tài liệu vào {name}",
     "previewDescription": "Các tệp đã được lưu nhưng chưa thể tìm kiếm. Hãy phân tích để xem từng tệp được đọc và chia thành các đoạn như thế nào, rồi lập chỉ mục.",
     "previewFiles": "Các tệp trong lần tải lên này",
@@ -4922,7 +4923,8 @@
     "chunkNumber": "Đoạn {number}",
     "editKnowledgeBase": "Chỉnh sửa cơ sở tri thức",
     "whoCanSearchItLocked": "Được đặt khi tạo cơ sở tri thức. Dùng Chia sẻ để cấp quyền cho người hoặc nhóm.",
-    "parsingAppliesFromNow": "Áp dụng cho tài liệu được thêm từ bây giờ. Không có gì đã lập chỉ mục bị phân tích lại."
+    "parsingAppliesFromNow": "Áp dụng cho tài liệu được thêm từ bây giờ. Không có gì đã lập chỉ mục bị phân tích lại.",
+    "previewStoredPicture": "Hình ảnh được mô tả ở đây"
   },
   "knowledgeBases": {
     "active": "Đang hoạt động",

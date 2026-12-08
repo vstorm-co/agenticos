@@ -513,31 +513,7 @@ describe("PyMuPDF output format and minimum picture size", () => {
   });
 });
 
-describe("remembering picture descriptions", () => {
-  it("is off by default", () => {
-    expect(DEFAULT_INGESTION_CONFIG.image_description.cache_descriptions).toBe(false);
-  });
-
-  it.each([true, false])("carries a collection value of %s into an override", (base) => {
-    const from = config({
-      image_description: {
-        ...DEFAULT_INGESTION_CONFIG.image_description,
-        cache_descriptions: base,
-      },
-    });
-    const to = config({
-      image_description: {
-        ...DEFAULT_INGESTION_CONFIG.image_description,
-        cache_descriptions: !base,
-      },
-    });
-    expect(ingestionOverride(from, to)).toEqual({
-      image_description: { cache_descriptions: !base },
-    });
-    expect(ingestionOverride(from, from)).toEqual({});
-    expect(sameIngestion(from, to)).toBe(false);
-  });
-
+describe("settling a hidden minimum picture size", () => {
   it.each([
     ["pymupdf", "min_image_area_percent", false],
     ["liteparse", "min_image_area_percent", false],

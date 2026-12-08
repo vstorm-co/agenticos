@@ -2397,7 +2397,10 @@
       "passingTheTurn": "Geeft het woord door",
       "passedTheTurn": "Gaf het woord door",
       "presentingFile": "Bestand tonen…",
-      "presentedFile": "Bestand getoond"
+      "presentedFile": "Bestand getoond",
+      "openingPicture": "Afbeelding openen",
+      "documentPicture": "Afbeelding uit document",
+      "documentPictureFrom": "{document}, pagina {page}"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -4911,8 +4914,6 @@
     "imageSizeItem_icon": "Pictogram ({width} × {height} pt)",
     "imageSizeItem_warning": "Waarschuwingsbord ({width} × {height} pt)",
     "imageSizeItem_photo": "Foto ({width} × {height} pt)",
-    "rememberPictureDescriptions": "Afbeeldingsbeschrijvingen onthouden",
-    "rememberPictureDescriptionsHint": "Hetzelfde document opnieuw proberen of opnieuw indexeren hergebruikt wat het model over de afbeeldingen zei, in plaats van er opnieuw voor te betalen. Ze blijven bij het document bewaard tot het wordt verwijderd. Een synchronisatie maakt bij elke run een nieuw document aan en profiteert hier dus niet van.",
     "previewTitle": "Documenten toevoegen aan {name}",
     "previewDescription": "De bestanden zijn opgeslagen maar nog niet doorzoekbaar. Parse ze om te zien hoe elk bestand wordt gelezen en in chunks wordt verdeeld, en indexeer ze daarna.",
     "previewFiles": "Bestanden in deze upload",
@@ -4961,7 +4962,8 @@
     "chunkNumber": "Chunk {number}",
     "editKnowledgeBase": "Kennisbank bewerken",
     "whoCanSearchItLocked": "Vastgelegd bij het aanmaken van de kennisbank. Gebruik Delen om personen of groepen toegang te geven.",
-    "parsingAppliesFromNow": "Geldt voor documenten die vanaf nu worden toegevoegd. Wat al geïndexeerd is, wordt niet opnieuw geparsed."
+    "parsingAppliesFromNow": "Geldt voor documenten die vanaf nu worden toegevoegd. Wat al geïndexeerd is, wordt niet opnieuw geparsed.",
+    "previewStoredPicture": "De hier beschreven afbeelding"
   },
   "knowledgeBases": {
     "active": "Actief",

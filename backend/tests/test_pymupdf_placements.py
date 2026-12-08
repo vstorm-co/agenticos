@@ -13,6 +13,7 @@ from app.services.rag.config import PdfParser, RAGSettings
 from app.services.rag.documents import DocumentProcessor, PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document, DocumentImage, DocumentMetadata, DocumentPage
+from tests.rag_processing import process
 
 pytestmark = pytest.mark.anyio
 
@@ -156,7 +157,7 @@ async def test_a_picture_placed_twice_on_a_page_gets_a_line_at_each_place(tmp_pa
     document = await DocumentProcessor(RAGSettings(), describer).process_file(path)
 
     assert len(describer.calls) == 1
-    assert document.pages[0].content.count("[Image: Picture 1.]") == 2
+    assert document.pages[0].content.count("<image_description>Picture 1.</image_description>") == 2
     assert sum(chunk.image_count or 0 for chunk in document.chunked_pages) == 2
 
 
@@ -260,18 +261,20 @@ def _page_with(images: list[bytes]) -> Document:
 async def test_two_different_pictures_described_alike_keep_a_line_each():
     document = _page_with([_png(1), _png(2)])
 
-    await DocumentProcessor(RAGSettings(), FixedDescriber("A bar chart."))._place_pictures(document)
+    await process(DocumentProcessor(RAGSettings(), FixedDescriber("A bar chart.")), document)
 
-    assert document.pages[0].content.count("[Image: A bar chart.]") == 2
+    assert (
+        document.pages[0].content.count("<image_description>A bar chart.</image_description>") == 2
+    )
 
 
 async def test_one_picture_drawn_twice_on_a_page_keeps_a_line_for_each_place():
     picture = _png(3)
     document = _page_with([picture, picture])
 
-    await DocumentProcessor(RAGSettings(), FixedDescriber("A logo."))._place_pictures(document)
+    await process(DocumentProcessor(RAGSettings(), FixedDescriber("A logo.")), document)
 
-    assert document.pages[0].content.count("[Image: A logo.]") == 2
+    assert document.pages[0].content.count("<image_description>A logo.</image_description>") == 2
 
 
 async def test_control_characters_in_a_description_are_removed_before_chunking(tmp_path: Path):
@@ -288,7 +291,7 @@ async def test_control_characters_in_a_description_are_removed_before_chunking(t
 
     content = document.pages[0].content
     assert "\x00" not in content and "\r" not in content
-    assert "[Image: A chart with a NUL.]" in content
+    assert "<image_description>A chart with a NUL.</image_description>" in content
 
 
 class NamedDescriber(BaseImageDescriber):
@@ -332,7 +335,7 @@ async def test_a_picture_is_described_between_the_paragraphs_around_it(
     ).process_file(path)
 
     assert document.pages[0].content == (
-        "First paragraph above.\n\n[Image: A chart.]\n\nSecond paragraph below."
+        "First paragraph above.\n\n<image_description>A chart.</image_description>\n\nSecond paragraph below."
     )
 
 
@@ -396,7 +399,7 @@ async def test_a_picture_above_a_table_is_a_block_of_its_own_not_its_caption(
     )
 
     assert document.pages[0].content == (
-        "Intro words.\n\n[Image: A logo.]\n\n| Name | Qty |\n| --- | --- |\n| Alpha | 5 |\n| Beta | 6 |"
+        "Intro words.\n\n<image_description>A logo.</image_description>\n\n| Name | Qty |\n| --- | --- |\n| Alpha | 5 |\n| Beta | 6 |"
     )
 
 
@@ -418,7 +421,7 @@ async def test_a_picture_inside_a_table_is_described_after_the_table(tmp_path: P
 
     assert document.pages[0].content == (
         "| Name | Qty |\n| --- | --- |\n| Alpha | 5 |\n| Beta | 6 |"
-        "\n\n[Image: A cell icon.]\n\nClosing words."
+        "\n\n<image_description>A cell icon.</image_description>\n\nClosing words."
     )
 
 
@@ -441,7 +444,7 @@ async def test_a_placement_with_no_block_is_described_at_the_end_of_the_page(
         )
 
     assert document.pages[0].content == (
-        "First paragraph above.\n\nSecond paragraph below.\n\n[Image: A chart.]"
+        "First paragraph above.\n\nSecond paragraph below.\n\n<image_description>A chart.</image_description>"
     )
 
 
@@ -458,7 +461,7 @@ async def test_a_scanned_page_keeps_the_models_markdown_and_gets_its_pictures_at
     )
 
     assert document.pages[0].content == (
-        "# Scanned title\n\n1. first\n\n[Image: A full-page scan.]"
+        "# Scanned title\n\n1. first\n\n<image_description>A full-page scan.</image_description>"
     )
 
 

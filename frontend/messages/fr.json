@@ -2345,7 +2345,10 @@
       "passingTheTurn": "Passe la parole",
       "passedTheTurn": "A passé la parole",
       "presentingFile": "Affichage du fichier…",
-      "presentedFile": "Fichier affiché"
+      "presentedFile": "Fichier affiché",
+      "openingPicture": "Ouverture d’une image",
+      "documentPicture": "Image du document",
+      "documentPictureFrom": "{document}, page {page}"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -4726,8 +4729,6 @@
     "imageSizeItem_icon": "Icône ({width} × {height} pt)",
     "imageSizeItem_warning": "Panneau d’avertissement ({width} × {height} pt)",
     "imageSizeItem_photo": "Photo ({width} × {height} pt)",
-    "rememberPictureDescriptions": "Mémoriser les descriptions d’images",
-    "rememberPictureDescriptionsHint": "Réessayer ou réindexer le même document réutilise ce que le modèle a dit de ses images au lieu de les payer à nouveau. Elles sont conservées avec le document jusqu’à sa suppression. Une synchronisation crée un nouveau document à chaque exécution et n’en profite donc pas.",
     "previewTitle": "Ajouter des documents à {name}",
     "previewDescription": "Les fichiers sont enregistrés mais pas encore consultables. Analysez-les pour voir comment chacun est lu et découpé en chunks, puis indexez-les.",
     "previewFiles": "Fichiers de cet envoi",
@@ -4776,7 +4777,8 @@
     "chunkNumber": "Chunk {number}",
     "editKnowledgeBase": "Modifier la base de connaissances",
     "whoCanSearchItLocked": "Défini à la création de la base de connaissances. Utilisez Partager pour donner accès à des personnes ou des groupes.",
-    "parsingAppliesFromNow": "S’applique aux documents ajoutés à partir de maintenant. Rien de ce qui est déjà indexé n’est analysé à nouveau."
+    "parsingAppliesFromNow": "S’applique aux documents ajoutés à partir de maintenant. Rien de ce qui est déjà indexé n’est analysé à nouveau.",
+    "previewStoredPicture": "L’image décrite ici"
   },
   "knowledgeBases": {
     "active": "Active",

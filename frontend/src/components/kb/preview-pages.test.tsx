@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OriginalPages, PreviewChunk, UnreadPictures, useSyncedScroll } from "./preview-pages";
-import { readKBDocumentPage } from "@/lib/rag-api";
+import { readKBDocumentPage, readKBDocumentPicture } from "@/lib/rag-api";
 import type { KBParsedPicture } from "@/types";
 
-vi.mock("@/lib/rag-api", () => ({ readKBDocumentPage: vi.fn() }));
+vi.mock("@/lib/rag-api", () => ({ readKBDocumentPage: vi.fn(), readKBDocumentPicture: vi.fn() }));
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -19,7 +19,7 @@ const CHART: KBParsedPicture = {
   fate: "described",
   bbox: [100, 200, 300, 400],
   page_size: [600, 800],
-  description: "A bar chart of sales [2025] by quarter, rising each quarter.",
+  description: "A bar chart of sales <2025> & costs by quarter, rising each quarter.",
 };
 const LOGO: KBParsedPicture = {
   page_num: 1,
@@ -64,13 +64,14 @@ afterEach(() => {
 });
 
 describe("PreviewChunk", () => {
-  it("draws a description line apart: its picture, its model and its words", async () => {
+  it("draws a description apart: its picture, its model and its words", async () => {
     const { container } = render(
       <PreviewChunk
         kbId="kb"
         docId="doc"
         chunk={
-          "Quarterly results.\n\n[Image: A bar chart of sales \\[2025\\] by quarter…]\n\nThe end."
+          "Quarterly results.\n\n<image_description>A bar chart of sales &lt;2025&gt; &amp; " +
+          "costs by quarter…</image_description>\n\nThe end."
         }
         pageNum={1}
         pictures={[CHART, LOGO]}
@@ -81,7 +82,9 @@ describe("PreviewChunk", () => {
 
     const figure = screen.getByText("Described by openai:gpt-4o").closest("figure")!;
     // Unescaped and without the cut's ellipsis: what the model said, not the index's markup.
-    expect(within(figure).getByText("A bar chart of sales [2025] by quarter")).toBeVisible();
+    expect(
+      within(figure).getByText("A bar chart of sales <2025> & costs by quarter"),
+    ).toBeVisible();
     expect(screen.getByText("Quarterly results.")).toBeVisible();
     expect(screen.getByText("The end.")).toBeVisible();
 
@@ -93,6 +96,44 @@ describe("PreviewChunk", () => {
     expect(crop.style.left).toBe("-50%");
     expect(readKBDocumentPage).toHaveBeenCalledWith("kb", "doc", 1, 1000);
     expect(container.querySelectorAll("figure")).toHaveLength(1);
+  });
+
+  it("shows the picture an indexed description names, as it was kept", async () => {
+    vi.mocked(readKBDocumentPicture).mockResolvedValue(new Blob(["png"], { type: "image/png" }));
+    const id = "5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17";
+    render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk={`<image_description id="${id}">A wiring diagram.</image_description>`}
+        pageNum={1}
+        pictures={[]}
+        model={null}
+      />,
+      { wrapper },
+    );
+
+    const figure = screen.getByText("A wiring diagram.").closest("figure")!;
+    await waitFor(() => expect(within(figure).getByRole("img")).toBeVisible());
+    expect(within(figure).getByRole("img")).toHaveAccessibleName("The picture this describes");
+    expect(readKBDocumentPicture).toHaveBeenCalledWith("kb", "doc", id);
+    expect(readKBDocumentPage).not.toHaveBeenCalled();
+  });
+
+  it("still reads a description indexed before pictures were kept", () => {
+    render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk="[Image: An old chart.]"
+        pageNum={1}
+        pictures={[]}
+        model={null}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByText("An old chart.").closest("figure")).not.toBeNull();
   });
 
   it("does not say which model when the preview does not know", () => {

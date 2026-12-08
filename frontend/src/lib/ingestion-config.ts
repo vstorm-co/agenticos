@@ -85,7 +85,6 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
     temperature: null,
     thinking: null,
     min_image_area_percent: 0.5,
-    cache_descriptions: false,
   },
 };
 
@@ -497,8 +496,7 @@ function sameImageDescription(a: ImageDescriptionConfig, b: ImageDescriptionConf
     a.prompt === b.prompt &&
     a.temperature === b.temperature &&
     a.thinking === b.thinking &&
-    a.min_image_area_percent === b.min_image_area_percent &&
-    a.cache_descriptions === b.cache_descriptions
+    a.min_image_area_percent === b.min_image_area_percent
   );
 }
 
@@ -544,9 +542,6 @@ function imageDescriptionOverride(
   if (edited.thinking !== base.thinking) override.thinking = edited.thinking;
   if (edited.min_image_area_percent !== base.min_image_area_percent) {
     override.min_image_area_percent = edited.min_image_area_percent;
-  }
-  if (edited.cache_descriptions !== base.cache_descriptions) {
-    override.cache_descriptions = edited.cache_descriptions;
   }
   return Object.keys(override).length === 0 ? null : override;
 }

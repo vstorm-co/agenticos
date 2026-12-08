@@ -1324,7 +1324,10 @@
       "passingTheTurn": "Przekazuje turę",
       "passedTheTurn": "Przekazał turę",
       "presentingFile": "Pokazywanie pliku…",
-      "presentedFile": "Pokazano plik"
+      "presentedFile": "Pokazano plik",
+      "openingPicture": "Otwieranie obrazu",
+      "documentPicture": "Obraz z dokumentu",
+      "documentPictureFrom": "{document}, strona {page}"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -2612,8 +2615,6 @@
     "imageSizeItem_icon": "Ikona ({width} × {height} pt)",
     "imageSizeItem_warning": "Znak ostrzegawczy ({width} × {height} pt)",
     "imageSizeItem_photo": "Zdjęcie ({width} × {height} pt)",
-    "rememberPictureDescriptions": "Zapamiętuj opisy obrazów",
-    "rememberPictureDescriptionsHint": "Ponowna próba lub ponowne indeksowanie tego samego dokumentu wykorzystuje to, co model powiedział o jego obrazach, zamiast płacić za nie jeszcze raz. Opisy są przechowywane z dokumentem do jego usunięcia. Synchronizacja przy każdym uruchomieniu tworzy nowy dokument, więc na tym nie skorzysta.",
     "previewTitle": "Dodaj dokumenty do {name}",
     "previewDescription": "Pliki są zapisane, ale jeszcze niewyszukiwalne. Sparsuj je, żeby zobaczyć, jak każdy się czyta i dzieli na chunki, a potem je zaindeksuj.",
     "previewFiles": "Pliki w tym przesłaniu",
@@ -2662,7 +2663,8 @@
     "chunkNumber": "Chunk {number}",
     "editKnowledgeBase": "Edytuj bazę wiedzy",
     "whoCanSearchItLocked": "Ustalone przy tworzeniu bazy wiedzy. Użyj Udostępnij, żeby dać dostęp osobom lub grupom.",
-    "parsingAppliesFromNow": "Dotyczy dokumentów dodanych od teraz. Nic już zaindeksowanego nie jest parsowane ponownie."
+    "parsingAppliesFromNow": "Dotyczy dokumentów dodanych od teraz. Nic już zaindeksowanego nie jest parsowane ponownie.",
+    "previewStoredPicture": "Obraz, który opisuje ten fragment"
   },
   "legal": {
     "functional": "Funkcjonalne",

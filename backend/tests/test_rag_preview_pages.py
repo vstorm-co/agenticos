@@ -167,7 +167,11 @@ def _parsed_doc(status: str) -> RAGDocument:
 
 async def test_a_previewed_parse_carries_its_pictures_and_who_read_them(monkeypatch) -> None:
     async def snapshot(storage: object, path: str) -> AsyncIterator[ParsedSnapshotChunk]:
-        yield ParsedSnapshotChunk(page_num=1, chunk_num=0, content="[Image: A wiring diagram.]")
+        yield ParsedSnapshotChunk(
+            page_num=1,
+            chunk_num=0,
+            content="<image_description>A wiring diagram.</image_description>",
+        )
 
     monkeypatch.setattr(rag_document_module, "stored_snapshot_chunks", snapshot)
     service = _service(monkeypatch, _parsed_doc("stored"), _Storage(path=None))
@@ -177,7 +181,12 @@ async def test_a_previewed_parse_carries_its_pictures_and_who_read_them(monkeypa
     assert parsed.describes_pictures is True
     assert parsed.image_model == "openai:gpt-4.1"
     assert [picture.model_dump() for picture in parsed.pictures] == [
-        {**_PICTURE, "bbox": (10.0, 20.0, 110.0, 220.0), "page_size": (595.0, 842.0)}
+        {
+            **_PICTURE,
+            "bbox": (10.0, 20.0, 110.0, 220.0),
+            "page_size": (595.0, 842.0),
+            "scan": False,
+        }
     ]
 
 
@@ -254,3 +263,20 @@ async def test_a_page_or_width_out_of_bounds_is_refused(
 
     assert response.status_code == 422
     documents.render_original_page.assert_not_awaited()
+
+
+async def test_a_kept_picture_is_served_by_its_id(
+    client: AsyncClient, documents: MagicMock
+) -> None:
+    picture = uuid.uuid4()
+    documents.document_picture = AsyncMock(return_value=(b"png-bytes", "image/png"))
+
+    response = await client.get(
+        f"{settings.API_V1_STR}/kb/{_KB.id}/documents/{_DOC}/pictures/{picture}"
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["cache-control"] == "private, max-age=86400"
+    assert response.content == b"png-bytes"
+    documents.document_picture.assert_awaited_once_with(str(_DOC), picture)

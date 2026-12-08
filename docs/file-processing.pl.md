@@ -1,5 +1,5 @@
 ---
-source_sha: "9452336e2111"
+source_sha: "88bd36a77528"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2137,8 +2137,8 @@ ustawieniem per kolekcja: włącz go w sekcji **Czytane przez model** dialogu
 Create albo Edit bazy wiedzy i wybierz tam profil modelu ze zdolnością wizyjną.
 Ta sekcja nie jest zwinięta razem z pozostałymi szczegółami parsowania, bo każdy
 odczytany przez nią obraz to wywołanie modelu rozliczane na jego klucz; prompt,
-temperatura, reasoning, minimalny rozmiar obrazu i zapamiętywane opisy czekają w
-jej **Ustawieniach modelu**.
+temperatura, reasoning i minimalny rozmiar obrazu czekają w jej **Ustawieniach
+modelu**.
 
 Picker jest ten sam, którego używa builder agentów, więc provider, model i jego
 klucz da się zdefiniować bez wychodzenia z dialogu — wdrożenie bez żadnego
@@ -2170,23 +2170,30 @@ przeszukiwana pod kątem rysunków.
 
 #### Gdzie trafia opis { #where-a-description-goes }
 
-Każdy opis jest zapisywany **tam, gdzie leży jego obraz**, jako osobny akapit:
+Każdy opis jest zapisywany **tam, gdzie leży jego obraz**, jako osobny akapit, w
+znaczniku, który wskazuje zapisany obraz:
 
 ```text
 Dojazd
 
-[Image: Rozkład autobusu 12 - odjazdy 07:15, 07:45, 08:15 z dworca]
+<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">Rozkład autobusu 12 - odjazdy 07:15, 07:45, 08:15 z dworca</image_description>
 
 Ceny
 ```
 
-Opis to zawsze jedna linia: odpowiedź modelu jest sklejana w jedną linię, znaki,
-które czytałyby się w niej jak markdown (`\`, `[`, `]`, `|`), są poprzedzane
-backslashem, niewidoczne znaki formatujące są usuwane, a całość jest skracana z `…`,
-żeby zmieściła się w jednym chunku. Strategia **Według struktury dokumentu** nigdy
-jej nie tnie; pozostałe strategie zostawiają ją w całości, gdy tylko się mieści.
-Obraz narysowany dwa razy jest opisany w obu miejscach za jedno wywołanie modelu.
-`image_count` chunka to liczba opisów w tym chunku.
+Strona jest **dzielona na chunki, zanim obrazy zostaną opisane**. Każdy obraz
+najpierw zajmuje swoje miejsce jako znacznik, którego żadna strategia nie tnie;
+opis dołącza potem do chunka, który ten znacznik zawiera, i nie jest już dzielony.
+Chunk z obrazami jest więc dłuższy od rozmiaru chunka o ich opisy, a chunki
+pokazane w podglądzie to te same chunki, które trafiają do indeksu. Chunk, który
+zawierał tylko obraz bez opisu, jest pomijany.
+
+Znacznik to jedna linia: odpowiedź modelu jest sklejana w jedną linię, `&`, `<` i
+`>` są zamieniane na encje, niewidoczne znaki formatujące są usuwane, a po 1500
+znakach opis jest ucinany z `…`. Obraz narysowany dwa razy jest opisany w obu
+miejscach za jedno wywołanie modelu. `image_count` chunka to liczba opisów w tym
+chunku. Dokumenty zaindeksowane przed tą zmianą zachowują linie `[Image: …]`, dopóki
+nie zostaną zaindeksowane ponownie.
 
 | Parser | Jak znajdowane jest miejsce |
 |--------|-----------------------------|
@@ -2213,7 +2220,8 @@ nazwę tego ustawienia; zobacz [Konfigurację](configuration.md).
 
 | Co poszło nie tak | Co się dzieje |
 |-------------------|---------------|
-| Model odrzucił ten obraz, nie odpowiedział niczym użytecznym albo provider był chwilowo niedostępny (po własnych ponowieniach) | Ten obraz zostaje bez opisu; pozostałe są nadal opisywane |
+| Model odrzucił ten obraz albo provider był chwilowo niedostępny (po własnych ponowieniach) | Obraz jest wysyłany ponownie, maksymalnie trzy próby w odstępie kilku sekund. Jeśli wszystkie trzy zawiodą, zostaje bez opisu; pozostałe są nadal opisywane |
+| Model odpowiedział pustym tekstem | Ten obraz zostaje bez opisu i nie liczy się jako nieopisany |
 | Modelu w ogóle nie da się użyć: odrzucony klucz, model, który nie istnieje albo nie przyjmuje obrazów, wyczerpany limit | Dokument kończy się błędem z tym powodem i **nie** jest ponawiany. Synchronizacja zatrzymuje się na pierwszym takim dokumencie, a jej log podaje przyczynę. Model, którego nie znaleziono albo który nie przyjmuje obrazów, jest tak nazwany, więc wybierz taki, który czyta obrazy |
 | Odmowa budżetu albo błąd samej platformy | Dokument kończy się błędem, jak przy każdym innym błędzie |
 
@@ -2233,21 +2241,26 @@ dotyczy PyMuPDF, LiteParse i Doclinga, które podają, gdzie leży obraz; konsol
 pokazuje stronę ze znajomymi obrazami oznaczonymi jako opisane albo pominięte przy
 wybranej wartości.
 
-#### Zapamiętuj opisy obrazów { #remember-picture-descriptions }
+#### Zachowane opisy i obrazy { #kept-descriptions-and-pictures }
 
-`image_description.cache_descriptions` (domyślnie wyłączone) przechowuje to, co
-model powiedział o każdym obrazie dokumentu, żeby ponowienie albo ponowne
-indeksowanie **tego samego dokumentu** użyło tego zamiast płacić za te same obrazy
-jeszcze raz. Odpowiedź jest zapisywana pod bajtami obrazu, modelem oraz promptem i
-ustawieniami modelu, więc zmiana któregokolwiek z nich opisuje obrazy od nowa.
-Nieudane i puste odpowiedzi nigdy nie są przechowywane.
+Obrazy są opisywane **jeden po drugim**, a każdy opis jest zapisywany w chwili, gdy
+model go poda. Dokument, który zakończy się błędem później, albo zostanie ponowiony
+lub zaindeksowany ponownie, opisuje tylko brakujące obrazy. Odpowiedź jest zapisana
+pod bajtami obrazu, modelem oraz promptem i ustawieniami modelu, więc zmiana
+któregokolwiek z nich opisuje obrazy od nowa. Nieudane i puste odpowiedzi nigdy nie
+są przechowywane.
 
-Synchronizacja przy każdym
-uruchomieniu tworzy nowy dokument, więc synchronizowane dokumenty na tym nie
-korzystają. Przechowane opisy należą do swojego dokumentu i są usuwane razem z nim,
-jego bazą wiedzy lub organizacją; zawierają ten sam tekst, który niosą już chunki
-dokumentu. Włączyć je może każdy, kto może edytować bazę wiedzy, dla całej bazy albo
-dla jednego przesłanego pliku.
+Każdy opisany obraz jest też zapisywany w magazynie plików wdrożenia, pod id, które
+niesie jego znacznik. Narzędzie `view_picture` capability Knowledge otwiera obraz po
+tym id: model widzi obraz, a czat pokazuje go z nazwą dokumentu i numerem strony.
+Agent otwiera tylko obrazy dokumentów, do których sięga jego własne wyszukiwanie.
+Podgląd dokumentu pokazuje zapisany obraz obok jego opisu.
+
+Opisy i obrazy należą do swojego dokumentu i są usuwane razem z nim, jego bazą
+wiedzy lub organizacją. Synchronizacja przy każdym uruchomieniu tworzy nowy
+dokument, więc synchronizowane dokumenty opisują swoje obrazy od nowa.
+Synchronizacja folderu lokalnego zapisuje znaczniki bez id, bo jej dokumenty nie
+przechowują obrazów.
 
 ## Z kanału { #from-a-channel }
 

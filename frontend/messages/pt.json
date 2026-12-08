@@ -2397,7 +2397,10 @@
       "passingTheTurn": "Passando a vez",
       "passedTheTurn": "Passou a vez",
       "presentingFile": "A mostrar ficheiro…",
-      "presentedFile": "Ficheiro mostrado"
+      "presentedFile": "Ficheiro mostrado",
+      "openingPicture": "Abrindo uma imagem",
+      "documentPicture": "Imagem do documento",
+      "documentPictureFrom": "{document}, página {page}"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -4911,8 +4914,6 @@
     "imageSizeItem_icon": "Ícone ({width} × {height} pt)",
     "imageSizeItem_warning": "Sinal de aviso ({width} × {height} pt)",
     "imageSizeItem_photo": "Foto ({width} × {height} pt)",
-    "rememberPictureDescriptions": "Lembrar descrições de imagens",
-    "rememberPictureDescriptionsHint": "Tentar novamente ou reindexar o mesmo documento reutiliza o que o modelo disse sobre as imagens, em vez de pagar por elas outra vez. As descrições ficam guardadas com o documento até ele ser excluído. Uma sincronização abre um novo documento a cada execução e, por isso, não se beneficia.",
     "previewTitle": "Adicionar documentos a {name}",
     "previewDescription": "Os arquivos estão armazenados, mas ainda não podem ser pesquisados. Analise-os para ver como cada um é lido e dividido em chunks e depois indexe-os.",
     "previewFiles": "Arquivos neste envio",
@@ -4961,7 +4962,8 @@
     "chunkNumber": "Chunk {number}",
     "editKnowledgeBase": "Editar base de conhecimento",
     "whoCanSearchItLocked": "Definido quando a base de conhecimento foi criada. Use Compartilhar para dar acesso a pessoas ou grupos.",
-    "parsingAppliesFromNow": "Vale para documentos adicionados a partir de agora. Nada já indexado é analisado de novo."
+    "parsingAppliesFromNow": "Vale para documentos adicionados a partir de agora. Nada já indexado é analisado de novo.",
+    "previewStoredPicture": "A imagem descrita aqui"
   },
   "knowledgeBases": {
     "active": "Ativa",

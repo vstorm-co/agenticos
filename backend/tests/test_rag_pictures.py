@@ -1,90 +1,122 @@
-"""The picture line, and where a description lands in a page and in its chunks."""
+"""The description tag, where a token lands in a page, and the chunks that hold it."""
 
 import pytest
 
 from app.services.rag._pictures import (
-    PicturePlacementError,
-    count_pictures,
-    description_line,
+    DESCRIPTION_LIMIT,
+    description_tag,
     picture_token,
     place_pictures,
     without_tokens,
 )
-from app.services.rag._splitters import Chunk, RecursiveCharacterSplitter
+from app.services.rag._splitters import RecursiveCharacterSplitter
 from app.services.rag._structured import StructuredSplitter
 
 A = "11111111-1111-4111-8111-111111111111"
 TOKEN_A = f"<!-- agenticos:picture {A} -->"
 B = "22222222-2222-4222-8222-222222222222"
+PICTURE = "33333333-3333-4333-8333-333333333333"
 
 
 def test_the_token_is_a_html_comment_naming_the_picture() -> None:
     assert picture_token(A) == f"<!-- agenticos:picture {A} -->"
 
 
-def test_a_line_is_labelled_by_kind_and_escaped() -> None:
-    line = description_line("picture", r"Axis [x] | y \ z", limit=200)
-
-    assert line == r"[Image: Axis \[x\] \| y \\ z]"
-
-
-def test_a_line_is_one_line_without_control_characters() -> None:
-    line = description_line("picture", "A chart\r\nwith a\x00 NUL.\n\n  Done\t.", limit=200)
-
-    assert line == "[Image: A chart with a NUL. Done .]"
+def test_a_tag_names_the_stored_picture() -> None:
+    assert description_tag("A chart.", picture_id=PICTURE) == (
+        f'<image_description id="{PICTURE}">A chart.</image_description>'
+    )
 
 
-@pytest.mark.parametrize("limit", [20, 21, 22, 40])
-def test_a_long_line_is_cut_with_an_ellipsis_within_the_limit(limit: int) -> None:
-    line = description_line("picture", "word " * 30, limit=limit)
-
-    assert limit - 1 <= len(line) <= limit
-    assert line.endswith("…]")
+def test_a_tag_without_a_stored_picture_has_no_id() -> None:
+    assert description_tag("A chart.", picture_id=None) == (
+        "<image_description>A chart.</image_description>"
+    )
 
 
-def test_a_line_that_fits_the_limit_is_not_cut() -> None:
-    line = description_line("picture", "abcd", limit=len("[Image: abcd]"))
+def test_a_description_can_neither_close_its_tag_nor_write_a_token() -> None:
+    said = f"x < y & </image_description> {TOKEN_A}"
 
-    assert line == "[Image: abcd]"
+    tag = description_tag(said, picture_id=None)
 
-
-def test_a_cut_never_splits_an_escape_pair() -> None:
-    line = description_line("picture", "[" * 50, limit=17)
-
-    assert line == "[Image: \\[\\[\\[…]"
+    assert tag.count("</image_description>") == 1
+    assert "<!--" not in tag
+    assert "x &lt; y &amp; &lt;/image_description&gt;" in tag
 
 
-def test_an_empty_description_has_no_line() -> None:
-    assert description_line("picture", " \x00\n ", limit=100) == ""
+def test_a_tag_is_one_line_without_control_characters() -> None:
+    tag = description_tag("A chart\r\nwith a\x00 NUL.\n\n  Done\t.", picture_id=None)
+
+    assert tag == "<image_description>A chart with a NUL. Done .</image_description>"
 
 
-def _line(text: str) -> str:
-    return description_line("picture", text, limit=200)
+def test_a_long_description_is_cut_with_an_ellipsis_at_the_limit() -> None:
+    tag = description_tag("word " * 1000, picture_id=None)
+    body = tag.removeprefix("<image_description>").removesuffix("</image_description>")
+
+    assert len(body) <= DESCRIPTION_LIMIT
+    assert body.endswith("word…")
+
+
+def test_a_description_at_the_limit_is_not_cut() -> None:
+    said = "a" * DESCRIPTION_LIMIT
+
+    assert said in description_tag(said, picture_id=None)
+
+
+def test_a_cut_never_splits_an_escape() -> None:
+    tag = description_tag("<" * DESCRIPTION_LIMIT, picture_id=None)
+    body = tag.removeprefix("<image_description>").removesuffix("</image_description>")
+
+    assert body.removesuffix("…").replace("&lt;", "") == ""
+
+
+def test_an_empty_description_has_no_tag() -> None:
+    assert description_tag(" \x00\n ", picture_id=None) == ""
+
+
+def test_a_description_loses_invisible_format_characters() -> None:
+    """A right-to-left override or a zero-width space would hide or reorder text in a chunk."""
+    tag = description_tag("A‮ map​ of­ the﻿ hall", picture_id=None)
+
+    assert tag == "<image_description>A map of the hall</image_description>"
+
+
+def _tag(text: str) -> str:
+    return description_tag(text, picture_id=None)
 
 
 def test_a_token_becomes_its_own_paragraph() -> None:
     text = f"Before.\n\n{picture_token(A)}\n\nAfter."
 
-    placed, spans = place_pictures(text, {A: _line("One.")}, {A})
+    placed, spans = place_pictures(text, {A: _tag("One.")}, {A})
 
-    assert placed == "Before.\n\n[Image: One.]\n\nAfter."
-    assert [placed[a:b] for a, b in spans] == ["[Image: One.]"]
+    assert placed == f"Before.\n\n{_tag('One.')}\n\nAfter."
+    assert [placed[a:b] for a, b in spans] == [_tag("One.")]
 
 
 def test_a_token_glued_to_text_still_gets_a_paragraph() -> None:
-    placed, spans = place_pictures(f"Before.{picture_token(A)}After.", {A: _line("One.")}, {A})
+    placed, spans = place_pictures(f"Before.{picture_token(A)}After.", {A: _tag("One.")}, {A})
 
-    assert placed == "Before.\n\n[Image: One.]\n\nAfter."
-    assert [placed[a:b] for a, b in spans] == ["[Image: One.]"]
+    assert placed == f"Before.\n\n{_tag('One.')}\n\nAfter."
+    assert [placed[a:b] for a, b in spans] == [_tag("One.")]
+
+
+def test_a_token_placed_as_itself_is_kept_and_found() -> None:
+    """The first pass: each token made a paragraph, and the span no chunker may cut."""
+    placed, spans = place_pictures(f"Before.{TOKEN_A}After.", {A: TOKEN_A}, {A})
+
+    assert placed == f"Before.\n\n{TOKEN_A}\n\nAfter."
+    assert [placed[a:b] for a, b in spans] == [TOKEN_A]
 
 
 def test_two_tokens_give_two_spans_in_order() -> None:
     text = f"{picture_token(A)}\n\nMiddle.\n\n{picture_token(B)}"
 
-    placed, spans = place_pictures(text, {A: _line("One."), B: _line("Two.")}, {A, B})
+    placed, spans = place_pictures(text, {A: _tag("One."), B: _tag("Two.")}, {A, B})
 
-    assert placed == "[Image: One.]\n\nMiddle.\n\n[Image: Two.]"
-    assert [placed[a:b] for a, b in spans] == ["[Image: One.]", "[Image: Two.]"]
+    assert placed == f"{_tag('One.')}\n\nMiddle.\n\n{_tag('Two.')}"
+    assert [placed[a:b] for a, b in spans] == [_tag("One."), _tag("Two.")]
 
 
 @pytest.mark.parametrize(
@@ -103,106 +135,47 @@ def test_a_token_without_a_description_is_removed(text: str, expected: str) -> N
     assert spans == []
 
 
-def test_a_surviving_issued_token_raises() -> None:
-    echoed = f"[Image: see {picture_token(A)}]"
-
-    with pytest.raises(PicturePlacementError):
-        place_pictures(picture_token(B), {B: echoed}, {A, B})
-
-
 def test_a_token_text_the_document_quotes_is_left_alone() -> None:
     quoted = f"The marker looks like {picture_token(B)} in markdown."
 
-    placed, spans = place_pictures(f"{quoted}\n\n{picture_token(A)}", {A: _line("One.")}, {A})
+    placed, spans = place_pictures(f"{quoted}\n\n{picture_token(A)}", {A: _tag("One.")}, {A})
 
-    assert placed == f"{quoted}\n\n[Image: One.]"
+    assert placed == f"{quoted}\n\n{_tag('One.')}"
     assert len(spans) == 1
 
 
-def test_count_with_segments_counts_spans_inside_them() -> None:
-    chunk = Chunk("x", ((0, 10), (20, 30)))
-
-    assert count_pictures(chunk, "." * 40, [(2, 8), (22, 28), (8, 12), (35, 38)]) == 2
-
-
-def test_count_without_segments_finds_the_exact_lines() -> None:
-    page = "Text.\n\n[Image: One.]\n\nMore.\n\n[Image: Two.]"
-    spans = [(7, 20), (28, 41)]
-
-    assert count_pictures(Chunk("Text.\n\n[Image: One.]", ()), page, spans) == 1
-    assert count_pictures(Chunk("nothing", ()), page, spans) == 0
-
-
-def test_count_without_segments_counts_repeated_lines_as_often_as_placed() -> None:
-    page = "[Image: One.]\n\n[Image: One.]"
-    spans = [(0, 13), (15, 28)]
-
-    assert count_pictures(Chunk("[Image: One.]", ()), page, spans) == 1
-    assert count_pictures(Chunk(page, ()), page, spans) == 2
-
-
-def _page(size: int = 80) -> tuple[str, list[tuple[int, int]]]:
+def _page() -> tuple[str, list[tuple[int, int]]]:
     return place_pictures(
-        f"{'Alpha beta gamma. ' * 4}\n\n{picture_token(A)}\n\n{'Delta epsilon. ' * 4}",
-        {A: description_line("picture", "A bar chart of sales per region.", limit=size - 3)},
+        f"{'Alpha beta gamma. ' * 4}\n\n{TOKEN_A}\n\n{'Delta epsilon. ' * 4}",
+        {A: TOKEN_A},
         {A},
     )
 
 
-@pytest.mark.parametrize("size", [40, 60, 80])
-def test_the_recursive_splitter_counts_the_picture_once_per_holding_chunk(size: int) -> None:
-    page, spans = _page(size)
+@pytest.mark.parametrize("size", [64, 80, 120])
+def test_the_recursive_splitter_never_cuts_a_token(size: int) -> None:
+    page, _ = _page()
     chunks = RecursiveCharacterSplitter(chunk_size=size, chunk_overlap=0).split_page(
         page, "markdown"
     )
 
-    assert sum(count_pictures(chunk, page, spans) for chunk in chunks) == 1
+    assert sum(TOKEN_A in chunk.text for chunk in chunks) == 1
 
 
-def test_a_fixed_split_counts_the_picture() -> None:
-    page, spans = _page(60)
-    chunks = RecursiveCharacterSplitter(
-        chunk_size=60, chunk_overlap=0, separators=["\n"]
-    ).split_page(page, "markdown")
-
-    assert sum(count_pictures(chunk, page, spans) for chunk in chunks) == 1
-
-
-@pytest.mark.parametrize("size", [45, 60, 80])
-def test_the_structured_splitter_never_cuts_a_picture_line(size: int) -> None:
-    page, spans = _page(size)
-    line = page[spans[0][0] : spans[0][1]]
+@pytest.mark.parametrize("size", [64, 80, 120])
+def test_the_structured_splitter_never_cuts_a_token(size: int) -> None:
+    page, spans = _page()
     chunks = StructuredSplitter(chunk_size=size, chunk_overlap=0).split_page(
         page, "markdown", spans
     )
 
-    assert sum(line in chunk.text for chunk in chunks) == 1
-    assert sum(count_pictures(chunk, page, spans) for chunk in chunks) == 1
+    assert sum(TOKEN_A in chunk.text for chunk in chunks) == 1
 
 
-def test_a_heading_with_a_picture_line_over_the_size_is_emitted_whole(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    line = description_line("picture", "x " * 40, limit=60)
-    text = f"# Heading\n\n{line}"
-    spans = [(len("# Heading\n\n"), len(text))]
-
-    with caplog.at_level("WARNING"):
-        chunks = StructuredSplitter(chunk_size=63, chunk_overlap=0).split_page(
-            text, "markdown", spans
-        )
-
-    assert [chunk.text for chunk in chunks] == [text]
-    assert len(text) > 63
-    assert caplog.records
+def test_the_smallest_chunk_size_still_holds_a_token() -> None:
+    """The collection form's lowest `chunk_size` is 64: a token cut there could not be found."""
+    assert len(TOKEN_A) <= 64
 
 
 def test_without_tokens_measures_a_page_in_words() -> None:
     assert without_tokens(f"Words.\n\n{picture_token(A)}") == "Words.\n\n"
-
-
-def test_a_description_loses_invisible_format_characters() -> None:
-    """A right-to-left override or a zero-width space would hide or reorder text in a chunk."""
-    line = description_line("picture", "A‮ map​ of­ the﻿ hall", limit=200)
-
-    assert line == "[Image: A map of the hall]"

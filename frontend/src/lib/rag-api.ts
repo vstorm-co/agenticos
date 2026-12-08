@@ -153,6 +153,16 @@ export async function readKBDocumentPage(
   return response.blob();
 }
 
+/** A picture whose description was indexed, by the id its `image_description` tag carries. */
+export async function readKBDocumentPicture(
+  kbId: string,
+  docId: string,
+  pictureId: string,
+): Promise<Blob> {
+  const response = await apiClient.raw(`/kb/${kbId}/documents/${docId}/pictures/${pictureId}`);
+  return response.blob();
+}
+
 export async function getParsedKBDocument(kbId: string, docId: string): Promise<KBParsedContent> {
   return apiClient.get<KBParsedContent>(`/kb/${kbId}/documents/${docId}/parsed`);
 }
