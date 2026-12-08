@@ -30753,6 +30753,7 @@
       "not_loaded": "Not loaded in {days, plural, one {# day} other {# days}}",
       "fork_unused": "Fork unused for {days, plural, one {# day} other {# days}}",
       "not_called": "Not called in {days, plural, one {# day} other {# days}}",
+      "personal_not_called": "Not called by you in {days, plural, one {# day} other {# days}}",
       "no_message": "No message in {days, plural, one {# day} other {# days}}",
       "deactivated_long": "Deactivated {days, plural, one {# day} other {# days}}",
       "unused": "Unused for {days, plural, one {# day} other {# days}}",
@@ -30777,6 +30778,7 @@
       "not_loaded": "No run has loaded it for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. Builder tests and evals do not count.",
       "fork_unused": "No run was served this fork for {days, plural, one {# day} other {# days}}, and no agent reads it.",
       "not_called": "No agent has called its tools for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. {checks, plural, =0 {It is switched off.} other {Archiving stops its health check, which runs up to # times a day; it raised {alerts, plural, =0 {no outage alert} one {# outage alert} other {# outage alerts}} in 30 days.}}",
+      "personal_not_called": "You have not called its tools for {days, plural, one {# day} other {# days}}, and no agent that uses your own account for this service ran for you in that time. Archived, it leaves your chats and agents until you restore it.",
       "no_message": "Nobody has messaged it for {days, plural, one {# day} other {# days}}. Deactivating stops it answering; its settings and agent stay.",
       "deactivated_long": "Switched off for {days, plural, one {# day} other {# days}}.",
       "unused": "Nobody has used this key for {days, plural, one {# day} other {# days}}.",
@@ -30837,6 +30839,7 @@
       "confirm": "Delete",
       "skillDescription": "The skill is deleted with its versions and forks. No agent uses it. Its test questions, if it has them, stay in Datasets as an ordinary dataset. Type its name to confirm.",
       "serverDescription": "The connection is deleted with its credential and tool selection. No agent binds it, and no routine, watch or published workflow uses it. Its audit entries and the run history stay. Type its name to confirm.",
+      "personalServerDescription": "Your connection is deleted with its credential and tool selection. No routine or watch of yours uses it. Type its name to confirm.",
       "botDescription": "The bot is deleted with its chats and its agent binding. Its conversations stay for as long as retention keeps them, and the audit log keeps its entries. Type its name to confirm.",
       "workflowDescription": "The workflow is deleted with its versions, runs, stored files and shares. Its audit entries stay. Type its name to confirm.",
       "modelDescription": "The model is deleted from this organization. Nothing has used it, so no agent changes. Type its name to confirm."

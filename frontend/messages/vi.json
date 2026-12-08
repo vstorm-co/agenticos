@@ -30753,6 +30753,7 @@
       "not_loaded": "Không được tải trong {days, plural, other {# ngày}}",
       "fork_unused": "Fork không dùng trong {days, plural, other {# ngày}}",
       "not_called": "Không được gọi trong {days, plural, other {# ngày}}",
+      "personal_not_called": "Bạn chưa gọi trong {days, plural, other {# ngày}}",
       "no_message": "Không có tin nhắn trong {days, plural, other {# ngày}}",
       "deactivated_long": "Đã vô hiệu hoá {days, plural, other {# ngày}}",
       "unused": "Không dùng trong {days, plural, other {# ngày}}",
@@ -30777,6 +30778,7 @@
       "not_loaded": "Không run nào tải nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. Kiểm thử trong Builder và evals không được tính.",
       "fork_unused": "Không run nào nhận fork này trong {days, plural, other {# ngày}}, và không agent nào đọc nó.",
       "not_called": "Không agent nào gọi công cụ của nó trong {days, plural, other {# ngày}}, và không agent nào gắn nó chạy trong thời gian đó. {checks, plural, =0 {Nó đang tắt.} other {Lưu trữ sẽ dừng việc kiểm tra, tối đa # lần mỗi ngày; nó đã phát {alerts, plural, =0 {không cảnh báo sự cố nào} other {# cảnh báo sự cố}} trong 30 ngày.}}",
+      "personal_not_called": "Bạn chưa gọi công cụ của nó trong {days, plural, other {# ngày}}, và trong thời gian đó không agent nào dùng tài khoản riêng của bạn cho dịch vụ này đã chạy cho bạn. Khi lưu trữ, nó rời khỏi các cuộc trò chuyện và agent của bạn cho đến khi bạn khôi phục.",
       "no_message": "Không ai nhắn cho bot trong {days, plural, other {# ngày}}. Vô hiệu hoá khiến bot ngừng trả lời; cài đặt và agent vẫn giữ nguyên.",
       "deactivated_long": "Đã tắt {days, plural, other {# ngày}}.",
       "unused": "Không ai dùng khóa này trong {days, plural, other {# ngày}}.",
@@ -30837,6 +30839,7 @@
       "confirm": "Xóa",
       "skillDescription": "Skill bị xóa cùng các phiên bản và fork của nó. Không agent nào dùng nó. Câu hỏi kiểm thử của nó, nếu có, vẫn nằm trong Datasets như một dataset thường. Nhập tên để xác nhận.",
       "serverDescription": "Kết nối bị xóa cùng thông tin xác thực và lựa chọn công cụ. Không agent nào gắn nó, và không tác vụ định kỳ, theo dõi hay workflow đã xuất bản nào dùng nó. Mục kiểm toán và lịch sử run vẫn còn. Nhập tên để xác nhận.",
+      "personalServerDescription": "Kết nối của bạn bị xóa cùng thông tin xác thực và lựa chọn công cụ. Không tác vụ định kỳ hay theo dõi nào của bạn dùng nó. Nhập tên để xác nhận.",
       "botDescription": "Bot bị xoá cùng các cuộc chat và liên kết với agent. Các cuộc hội thoại được giữ lại theo thời hạn lưu trữ, và nhật ký kiểm tra giữ các mục của nó. Nhập tên bot để xác nhận.",
       "workflowDescription": "Quy trình bị xoá cùng các phiên bản, run, tệp đã lưu và quyền chia sẻ. Các mục nhật ký kiểm tra được giữ lại. Nhập tên để xác nhận.",
       "modelDescription": "Mô hình bị xoá khỏi tổ chức này. Không có gì dùng nó, nên không agent nào thay đổi. Nhập tên để xác nhận."

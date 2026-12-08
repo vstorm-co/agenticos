@@ -30637,6 +30637,7 @@
       "not_loaded": "Não carregado há {days, plural, one {# dia} other {# dias}}",
       "fork_unused": "Fork sem uso há {days, plural, one {# dia} other {# dias}}",
       "not_called": "Não chamado há {days, plural, one {# dia} other {# dias}}",
+      "personal_not_called": "Não chamado por você há {days, plural, one {# dia} other {# dias}}",
       "no_message": "Sem mensagens há {days, plural, one {# dia} other {# dias}}",
       "deactivated_long": "Desativado há {days, plural, one {# dia} other {# dias}}",
       "unused": "Sem uso há {days, plural, one {# dia} other {# dias}}",
@@ -30661,6 +30662,7 @@
       "not_loaded": "Nenhuma execução o carregou há {days, plural, one {# dia} other {# dias}}, e nenhum agente que o vincula rodou nesse período. Testes no Builder e evals não contam.",
       "fork_unused": "Nenhuma execução recebeu este fork há {days, plural, one {# dia} other {# dias}}, e nenhum agente o lê.",
       "not_called": "Nenhum agente chamou as ferramentas dele há {days, plural, one {# dia} other {# dias}}, e nenhum agente que o vincula foi executado nesse período. {checks, plural, =0 {Ele está desativado.} other {Arquivar interrompe a verificação, até # vezes por dia; ele gerou {alerts, plural, =0 {nenhum alerta de queda} one {# alerta de queda} other {# alertas de queda}} em 30 dias.}}",
+      "personal_not_called": "Você não chama as ferramentas dela há {days, plural, one {# dia} other {# dias}}, e nenhum agente que usa a sua própria conta para esse serviço foi executado para você nesse período. Arquivada, ela sai dos seus chats e agentes até você restaurá-la.",
       "no_message": "Ninguém lhe escreveu há {days, plural, one {# dia} other {# dias}}. Desativá-lo faz com que pare de responder; as configurações e o agent ficam.",
       "deactivated_long": "Desligado há {days, plural, one {# dia} other {# dias}}.",
       "unused": "Ninguém usa esta chave há {days, plural, one {# dia} other {# dias}}.",
@@ -30721,6 +30723,7 @@
       "confirm": "Excluir",
       "skillDescription": "O skill é excluído com suas versões e forks. Nenhum agente o usa. Suas perguntas de teste, se houver, ficam em Datasets como um dataset comum. Digite o nome para confirmar.",
       "serverDescription": "A conexão é excluída com a credencial e a seleção de ferramentas. Nenhum agente a vincula, e nenhuma rotina, monitoramento ou workflow publicado a usa. As entradas de auditoria e o histórico de execuções permanecem. Digite o nome para confirmar.",
+      "personalServerDescription": "A sua conexão é excluída com a credencial e a seleção de ferramentas. Nenhuma rotina ou monitoramento seu a usa. Digite o nome para confirmar.",
       "botDescription": "O bot é excluído com as suas conversas e a ligação ao agent. As conversas ficam enquanto a retenção as mantiver, e o registo de auditoria guarda as suas entradas. Digite o nome para confirmar.",
       "workflowDescription": "O workflow é excluído com suas versões, execuções, arquivos armazenados e compartilhamentos. As entradas de auditoria ficam. Digite o nome para confirmar.",
       "modelDescription": "O modelo é excluído desta organização. Nada o usou, então nenhum agent muda. Digite o nome para confirmar."

@@ -138,7 +138,7 @@ function registryEntry(overrides: Partial<McpCatalogEntry> = {}): McpCatalogEntr
 let permissions: Permission[] = [Perm.mcpManage, Perm.connectionsManage];
 /** A member's archived accounts, which only the Archived view reads. */
 let archivedOwn: McpConnectionRecord[] = [];
-/** What housekeeping suggests reviewing, which only managers' banner and view read. */
+/** What housekeeping suggests reviewing, which the banner and the review view read. */
 let reviewSummary: HousekeepingSummary = { items: [], as_of: null, money_visible: true };
 let reviewFindings: HousekeepingFinding[] = [];
 
@@ -2088,14 +2088,27 @@ describe("the servers to review", () => {
     expect(await screen.findByText("old-github")).toBeVisible();
   });
 
-  it("offers nothing to review to somebody who cannot manage the organization's servers", async () => {
+  it("offers somebody who cannot manage the organization's servers their own", async () => {
     permissions = [Perm.connectionsManage];
+    reviewFindings = [
+      {
+        ...unused,
+        id: "f-p1",
+        resource_id: "p1",
+        resource_name: "My notes",
+        rule: "mcp_personal_unused",
+        reason_key: "personal_not_called",
+        params: { days: 75, last_called_at: null, server_key: "github" },
+        personal: true,
+      },
+    ];
     window.history.replaceState({}, "", "/mcp-servers?show=review");
-    await mount({ canManageOrganization: false });
+    serve([], []);
+    render(<McpServerList canManageOrganization={false} />, { wrapper });
 
-    expect(screen.queryByText(/to review since/)).toBeNull();
+    expect(await screen.findByText("Not called by you in 75 days")).toBeVisible();
+    expect(screen.getByText(/1 MCP server to review since/)).toBeVisible();
     await userEvent.click(screen.getByLabelText("Connection state"));
-    expect(screen.queryByRole("option", { name: "To review" })).toBeNull();
-    expect(apiClient.get).not.toHaveBeenCalledWith("/housekeeping/summary");
+    expect(screen.getByRole("option", { name: "To review" })).toBeVisible();
   });
 });

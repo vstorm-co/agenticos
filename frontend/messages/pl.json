@@ -30520,6 +30520,7 @@
       "not_loaded": "Nieładowany od {days, plural, one {# dnia} other {# dni}}",
       "fork_unused": "Fork nieużywany od {days, plural, one {# dnia} other {# dni}}",
       "not_called": "Bez wywołania od {days, plural, one {# dnia} other {# dni}}",
+      "personal_not_called": "Bez Twojego wywołania od {days, plural, one {# dnia} other {# dni}}",
       "no_message": "Bez wiadomości od {days, plural, one {# dnia} other {# dni}}",
       "deactivated_long": "Dezaktywowany od {days, plural, one {# dnia} other {# dni}}",
       "unused": "Nieużywany od {days, plural, one {# dnia} other {# dni}}",
@@ -30544,6 +30545,7 @@
       "not_loaded": "Żaden run go nie załadował od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. Testy w Builderze i ewaluacje się nie liczą.",
       "fork_unused": "Żaden run nie dostał tego forka od {days, plural, one {# dnia} other {# dni}} i żaden agent go nie czyta.",
       "not_called": "Żaden agent nie wywołał jego narzędzi od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. {checks, plural, =0 {Jest wyłączony.} other {Archiwizacja zatrzyma sprawdzanie stanu, do # razy dziennie; w 30 dni zgłosił {alerts, plural, =0 {zero alertów o awarii} one {# alert o awarii} few {# alerty o awarii} many {# alertów o awarii} other {# alertu o awarii}}.}}",
+      "personal_not_called": "Nie wywołujesz jego narzędzi od {days, plural, one {# dnia} other {# dni}} i w tym czasie nie działał dla Ciebie żaden agent, który używa do tej usługi Twojego własnego konta. Po zarchiwizowaniu znika z Twoich czatów i agentów, dopóki go nie przywrócisz.",
       "no_message": "Nikt nie napisał do niego od {days, plural, one {# dnia} other {# dni}}. Dezaktywacja sprawi, że przestanie odpowiadać; jego ustawienia i agent zostaną.",
       "deactivated_long": "Wyłączony od {days, plural, one {# dnia} other {# dni}}.",
       "unused": "Nikt nie użył tego klucza od {days, plural, one {# dnia} other {# dni}}.",
@@ -30604,6 +30606,7 @@
       "confirm": "Usuń",
       "skillDescription": "Skill zostanie usunięty razem z wersjami i forkami. Żaden agent go nie używa. Jego pytania testowe, jeśli je ma, zostają w Datasets jako zwykły dataset. Wpisz jego nazwę, aby potwierdzić.",
       "serverDescription": "Połączenie zostanie usunięte razem z poświadczeniem i wyborem narzędzi. Nie wiąże go żaden agent i nie używa go żadna rutyna, obserwacja ani opublikowany workflow. Wpisy audytu i historia runów zostają. Wpisz jego nazwę, aby potwierdzić.",
+      "personalServerDescription": "Twoje połączenie zostanie usunięte razem z poświadczeniem i wyborem narzędzi. Nie używa go żadna Twoja rutyna ani obserwacja. Wpisz jego nazwę, aby potwierdzić.",
       "botDescription": "Bot zostanie usunięty razem z czatami i powiązaniem z agentem. Jego rozmowy zostaną tak długo, jak pozwala retencja, a log audytu zachowa swoje wpisy. Wpisz jego nazwę, aby potwierdzić.",
       "workflowDescription": "Workflow zostanie usunięty razem z wersjami, runami, zapisanymi plikami i udostępnieniami. Wpisy w dzienniku audytu zostają. Wpisz jego nazwę, aby potwierdzić.",
       "modelDescription": "Model zostanie usunięty z tej organizacji. Nic go nie użyło, więc żaden agent się nie zmieni. Wpisz jego nazwę, aby potwierdzić."

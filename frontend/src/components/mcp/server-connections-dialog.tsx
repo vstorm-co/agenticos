@@ -22,7 +22,7 @@ import { useTranslations } from "next-intl";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { UsedBy } from "@/components/agents/used-by";
-import { UsageCard } from "@/components/housekeeping";
+import { FindingBadge, UsageCard } from "@/components/housekeeping";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { ArchiveMcpConnectionDialog } from "./archive-mcp-connection-dialog";
 import { McpCallLog } from "./mcp-call-log";
@@ -43,13 +43,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { useOrganizations } from "@/hooks";
+import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { connectionState, MCP_STATE_LABEL } from "@/lib/mcp-servers";
 import type { McpServerRow } from "@/lib/mcp-servers";
 import type { McpArchiveScope } from "@/lib/mcp-connection-archive-api";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import { cn } from "@/lib/utils";
 import type { Scope } from "./mcp-server-list-types";
+
+const SERVER_TYPES = ["mcp_connection"] as const;
 
 /**
  * Every account on one server, and what each is for.
@@ -97,6 +101,7 @@ export function ServerConnectionsDialog({
   const [watchOf, setWatchOf] = useState<McpConnectionRecord | null>(null);
   const { activeOrg } = useOrganizations();
   const watchable = activeOrg?.proactive_watches_enabled === true;
+  const { findingFor } = useHousekeepingFindings(SERVER_TYPES);
 
   return (
     <>
@@ -188,7 +193,15 @@ export function ServerConnectionsDialog({
                   // substituted whether or not it is marked, so a switch beside it
                   // would be a control that changes nothing (#1342).
                   onNominate={row.personals.length > 1 ? onNominate : undefined}
+                  findingOf={(connection) => findingFor("mcp_connection", connection.id)}
                 />
+                {row.personals.map((connection) => (
+                  <UsageCard
+                    key={connection.id}
+                    resourceType="mcp_connection"
+                    resourceId={connection.id}
+                  />
+                ))}
               </div>
             </>
           )}
@@ -245,6 +258,7 @@ function Owners({
   onAudience,
   onCalls,
   onWatch,
+  findingOf,
   offerToAgents = false,
 }: {
   row: McpServerRow;
@@ -267,6 +281,8 @@ function Owners({
   onCalls?: (connection: McpConnectionRecord) => void;
   /** Have the platform watch it - the reader's own accounts only (#2301). */
   onWatch?: (connection: McpConnectionRecord) => void;
+  /** What housekeeping suggests about an account - the reader's own accounts only. */
+  findingOf?: (connection: McpConnectionRecord) => HousekeepingFinding | undefined;
   /** Offer "Add to an agent" on each usable account: the organization's, which agents bind. */
   offerToAgents?: boolean;
 }) {
@@ -317,6 +333,7 @@ function Owners({
               onAudience={onAudience ? () => onAudience(connection) : undefined}
               onCalls={onCalls ? () => onCalls(connection) : undefined}
               onWatch={onWatch ? () => onWatch(connection) : undefined}
+              finding={findingOf?.(connection)}
               offerToAgents={offerToAgents}
               onNominate={
                 onNominate && connection.catalog_key !== null
@@ -365,6 +382,7 @@ function Account({
   onAudience,
   onCalls,
   onWatch,
+  finding,
   offerToAgents = false,
 }: {
   row: McpServerRow;
@@ -385,6 +403,7 @@ function Account({
   onAudience?: () => void;
   onCalls?: () => void;
   onWatch?: () => void;
+  finding?: HousekeepingFinding;
   offerToAgents?: boolean;
 }) {
   const t = useTranslations("mcp");
@@ -437,6 +456,11 @@ function Account({
           )}
         </span>
         <UsedBy agents={connection.used_by ?? undefined} className="mt-0.5" />
+        {finding && (
+          <span className="mt-1 flex">
+            <FindingBadge finding={finding} />
+          </span>
+        )}
         {offerToAgents && (state === "connected" || state === "error") && (
           <AddToAgent
             resource={{ kind: "mcp", id: connection.id }}

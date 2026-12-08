@@ -28860,6 +28860,7 @@
       "not_loaded": "Non chargé depuis {days, plural, one {# jour} other {# jours}}",
       "fork_unused": "Fork inutilisé depuis {days, plural, one {# jour} other {# jours}}",
       "not_called": "Non appelé depuis {days, plural, one {# jour} other {# jours}}",
+      "personal_not_called": "Non appelé par vous depuis {days, plural, one {# jour} other {# jours}}",
       "no_message": "Aucun message depuis {days, plural, one {# jour} other {# jours}}",
       "deactivated_long": "Désactivé depuis {days, plural, one {# jour} other {# jours}}",
       "unused": "Inutilisée depuis {days, plural, one {# jour} other {# jours}}",
@@ -28884,6 +28885,7 @@
       "not_loaded": "Aucun run ne l’a chargé depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. Les tests du Builder et les evals ne comptent pas.",
       "fork_unused": "Aucun run n’a reçu ce fork depuis {days, plural, one {# jour} other {# jours}}, et aucun agent ne le lit.",
       "not_called": "Aucun agent n’a appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui le lie n’a tourné pendant ce temps. {checks, plural, =0 {Il est désactivé.} other {L’archiver arrête sa vérification, jusqu’à # fois par jour ; il a déclenché {alerts, plural, =0 {aucune alerte de panne} one {# alerte de panne} other {# alertes de panne}} en 30 jours.}}",
+      "personal_not_called": "Vous n’avez pas appelé ses outils depuis {days, plural, one {# jour} other {# jours}}, et aucun agent qui utilise votre propre compte pour ce service n’a tourné pour vous pendant ce temps. Archivée, elle n’est plus disponible dans vos chats ni pour vos agents jusqu’à ce que vous la restauriez.",
       "no_message": "Personne ne lui a écrit depuis {days, plural, one {# jour} other {# jours}}. Le désactiver l'empêche de répondre ; ses réglages et son agent restent.",
       "deactivated_long": "Éteint depuis {days, plural, one {# jour} other {# jours}}.",
       "unused": "Personne n’a utilisé cette clé depuis {days, plural, one {# jour} other {# jours}}.",
@@ -28944,6 +28946,7 @@
       "confirm": "Supprimer",
       "skillDescription": "Le skill est supprimé avec ses versions et ses forks. Aucun agent ne l’utilise. Ses questions de test, s’il en a, restent dans Datasets comme un dataset ordinaire. Saisissez son nom pour confirmer.",
       "serverDescription": "La connexion est supprimée avec ses identifiants et sa sélection d’outils. Aucun agent ne la lie, et aucune routine, surveillance ni aucun workflow publié ne l’utilise. Les entrées d’audit et l’historique des runs restent. Saisissez son nom pour confirmer.",
+      "personalServerDescription": "Votre connexion est supprimée avec ses identifiants et sa sélection d’outils. Aucune de vos routines ou surveillances ne l’utilise. Saisissez son nom pour confirmer.",
       "botDescription": "Le bot est supprimé avec ses discussions et sa liaison à l'agent. Ses conversations restent aussi longtemps que la rétention les garde, et le journal d'audit conserve ses entrées. Saisissez son nom pour confirmer.",
       "workflowDescription": "Le workflow est supprimé avec ses versions, ses runs, ses fichiers enregistrés et ses partages. Ses entrées d'audit restent. Saisissez son nom pour confirmer.",
       "modelDescription": "Le modèle est supprimé de cette organisation. Rien ne l'a utilisé, donc aucun agent ne change. Saisissez son nom pour confirmer."

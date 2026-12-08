@@ -214,3 +214,60 @@ describe("the MCP servers to review", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("one's own connections to review", () => {
+  const OWN = finding({
+    resource_id: "p1",
+    resource_name: "My notes",
+    rule: "mcp_personal_unused",
+    reason_key: "personal_not_called",
+    params: { days: 75, last_called_at: null, server_key: "notion" },
+    personal: true,
+  });
+  const OWN_ARCHIVED = finding({
+    resource_id: "p2",
+    resource_name: "Old mail",
+    rule: "archived_long",
+    reason_key: "archived_long",
+    params: { days: 200, server_key: "gmail" },
+    personal: true,
+  });
+
+  beforeEach(() => {
+    suggestions = [UNUSED, OWN, OWN_ARCHIVED];
+  });
+
+  it("marks them as the reader's own and says why", async () => {
+    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+
+    const own = await row("My notes");
+    expect(within(own).getByText("Yours")).toBeVisible();
+    expect(within(own).getByText("Not called by you in 75 days")).toBeVisible();
+    expect(within(await row("Team wiki")).queryByText("Yours")).toBeNull();
+    await userEvent.click(within(own).getByRole("button", { name: "Review" }));
+    expect(screen.getByText(/You have not called its tools for 75 days/)).toBeVisible();
+  });
+
+  it("archives one through the reader's own connections", async () => {
+    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    await review("My notes", "Archive");
+
+    const dialog = await screen.findByRole("dialog", { name: "Archive My notes?" });
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Archive" }));
+
+    expect(apiClient.get).toHaveBeenCalledWith("/me/mcp-connections/p1/archive-impact");
+    expect(apiClient.post).toHaveBeenCalledWith("/me/mcp-connections/p1/archive");
+  });
+
+  it("deletes one archived long through the reader's own connections", async () => {
+    render(<McpReview search="" onOpen={vi.fn()} />, { wrapper });
+    await review("Old mail", "Delete…");
+
+    const dialog = await screen.findByRole("dialog", { name: "Delete Old mail?" });
+    expect(within(dialog).getByText(/No routine or watch of yours uses it/)).toBeVisible();
+    await userEvent.type(within(dialog).getByRole("textbox"), "Old mail");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(apiClient.delete).toHaveBeenCalledWith("/me/mcp-connections/p2");
+  });
+});

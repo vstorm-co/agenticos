@@ -21,6 +21,7 @@ const REASONS = [
   "not_loaded",
   "fork_unused",
   "not_called",
+  "personal_not_called",
   "no_message",
   "deactivated_long",
   "unused",

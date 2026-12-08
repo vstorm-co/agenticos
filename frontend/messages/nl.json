@@ -30637,6 +30637,7 @@
       "not_loaded": "Niet geladen in {days, plural, one {# dag} other {# dagen}}",
       "fork_unused": "Fork ongebruikt in {days, plural, one {# dag} other {# dagen}}",
       "not_called": "Niet aangeroepen in {days, plural, one {# dag} other {# dagen}}",
+      "personal_not_called": "Niet door jou aangeroepen in {days, plural, one {# dag} other {# dagen}}",
       "no_message": "Geen bericht in {days, plural, one {# dag} other {# dagen}}",
       "deactivated_long": "Gedeactiveerd sinds {days, plural, one {# dag} other {# dagen}}",
       "unused": "{days, plural, one {# dag} other {# dagen}} ongebruikt",
@@ -30661,6 +30662,7 @@
       "not_loaded": "Geen run heeft hem in {days, plural, one {# dag} other {# dagen}} geladen, en geen agent die hem bindt, draaide in die tijd. Tests in de Builder en evals tellen niet mee.",
       "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem.",
       "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, tot # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}",
+      "personal_not_called": "Je hebt de tools ervan {days, plural, one {# dag} other {# dagen}} niet aangeroepen, en in die tijd draaide er voor jou geen agent die voor deze dienst je eigen account gebruikt. Gearchiveerd is ze niet beschikbaar in je chats en voor je agents tot je haar herstelt.",
       "no_message": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} een bericht gestuurd. Deactiveren stopt zijn antwoorden; instellingen en agent blijven.",
       "deactivated_long": "Al {days, plural, one {# dag} other {# dagen}} uitgeschakeld.",
       "unused": "Niemand heeft deze sleutel in {days, plural, one {# dag} other {# dagen}} gebruikt.",
@@ -30721,6 +30723,7 @@
       "confirm": "Verwijderen",
       "skillDescription": "De skill wordt verwijderd met zijn versies en forks. Geen agent gebruikt hem. Zijn testvragen, als hij die heeft, blijven in Datasets als een gewone dataset. Typ de naam om te bevestigen.",
       "serverDescription": "De verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen agent bindt haar, en geen routine, bewaking of gepubliceerde workflow gebruikt haar. De auditregels en de rungeschiedenis blijven. Typ de naam om te bevestigen.",
+      "personalServerDescription": "Je verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen routine of bewaking van jou gebruikt haar. Typ de naam om te bevestigen.",
       "botDescription": "De bot wordt verwijderd met zijn chats en zijn agent-koppeling. Zijn gesprekken blijven zolang de bewaartermijn ze houdt, en het auditlog houdt zijn regels. Typ zijn naam om te bevestigen.",
       "workflowDescription": "De workflow wordt verwijderd met zijn versies, runs, opgeslagen bestanden en deelinstellingen. Zijn auditregels blijven. Typ zijn naam om te bevestigen.",
       "modelDescription": "Het model wordt uit deze organisatie verwijderd. Niets heeft het gebruikt, dus geen agent verandert. Typ de naam om te bevestigen."

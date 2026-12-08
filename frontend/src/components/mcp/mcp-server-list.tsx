@@ -120,13 +120,12 @@ const LIST_STATES: readonly ListState[] = [
   "review",
 ];
 
-function bookmarkedState(persisted: boolean, canReview: boolean): ListState {
+function bookmarkedState(persisted: boolean): ListState {
   /* v8 ignore next -- an SSR guard, and the test environment is jsdom */
   if (typeof window === "undefined") return "all";
   if (!persisted) return "all";
   const shown = new URL(window.location.href).searchParams.get(SHOW_PARAM);
-  const state = LIST_STATES.find((each) => each === shown) ?? "all";
-  return state === "review" && !canReview ? "all" : state;
+  return LIST_STATES.find((each) => each === shown) ?? "all";
 }
 
 /** Where a consent started here comes back to: this page, with the server open. */
@@ -234,11 +233,9 @@ export function McpServerList({
   const [category, setCategory] = useState<string>("all");
   // "archived" lists the archived connections instead of the catalog: they hold
   // no server row of their own, since every listing behind the catalog leaves
-  // them out. "review" lists the organization's servers housekeeping suggests
-  // reviewing, for whoever manages them.
-  const [state, setShownState] = useState<ListState>(() =>
-    bookmarkedState(persistSelection, canManageOrganization),
-  );
+  // them out. "review" lists the servers housekeeping suggests reviewing: the
+  // organization's for whoever manages them, and the reader's own.
+  const [state, setShownState] = useState<ListState>(() => bookmarkedState(persistSelection));
   const setState = (next: ListState) => {
     setShownState(next);
     // Suggestions carry no integration type, category or auth kind, so the review
@@ -811,7 +808,7 @@ export function McpServerList({
           </Button>
         </div>
       )}
-      {canManageOrganization && !onboarding && (
+      {!onboarding && (
         <HousekeepingBanner
           list="mcp"
           resourceTypes={SERVER_REVIEW_TYPES}
@@ -934,9 +931,7 @@ export function McpServerList({
                       </SelectItem>
                       <SelectItem value="not-connected">{t("notConnected")}</SelectItem>
                       <SelectItem value="archived">{t("archive.filter")}</SelectItem>
-                      {canManageOrganization && (
-                        <SelectItem value="review">{t("reviewFilter")}</SelectItem>
-                      )}
+                      <SelectItem value="review">{t("reviewFilter")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

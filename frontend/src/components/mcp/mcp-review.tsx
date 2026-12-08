@@ -6,14 +6,20 @@ import { useTranslations } from "next-intl";
 
 import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, ConfirmDialog, ListCardEmpty } from "@/components/ui";
+import { Badge, Button, ConfirmDialog, ListCardEmpty } from "@/components/ui";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { useMcpConnectionArchive } from "@/hooks/use-mcp-connection-archive";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import type { McpArchiveScope } from "@/lib/mcp-connection-archive-api";
 import { ArchiveMcpConnectionDialog } from "./archive-mcp-connection-dialog";
 
 const SERVER_TYPES = ["mcp_connection"] as const;
+
+/** Whose connection a suggestion is about: a member's own goes through their own flows. */
+function scopeOf(finding: HousekeepingFinding): McpArchiveScope {
+  return finding.personal ? "personal" : "organization";
+}
 
 /**
  * The list key a server suggestion opens: its catalog key, or for a custom
@@ -34,13 +40,13 @@ function DeleteArchivedServer({
   onClose: () => void;
 }) {
   const t = useTranslations("housekeeping.delete");
-  const { remove } = useMcpConnectionArchive("organization");
+  const { remove } = useMcpConnectionArchive(scopeOf(finding));
   return (
     <ConfirmDialog
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("title", { name: finding.resource_name })}
-      description={t("serverDescription")}
+      description={t(finding.personal ? "personalServerDescription" : "serverDescription")}
       confirmLabel={t("confirm")}
       confirmText={finding.resource_name}
       destructive
@@ -58,9 +64,10 @@ function DeleteArchivedServer({
 }
 
 /**
- * The organization's MCP servers housekeeping suggests reviewing, read from the
- * suggestions themselves: the catalog is paged by the server, and an archived
- * server holds no catalog row at all.
+ * The MCP servers housekeeping suggests reviewing, read from the suggestions
+ * themselves: the catalog is paged by the server, and an archived server holds no
+ * catalog row at all. The organization's servers reach whoever manages them; a
+ * member's own connection reaches that member alone, marked as theirs.
  */
 export function McpReview({ search, onOpen }: { search: string; onOpen: (key: string) => void }) {
   const t = useTranslations("housekeeping");
@@ -125,6 +132,7 @@ export function McpReview({ search, onOpen }: { search: string; onOpen: (key: st
                     {finding.resource_name}
                   </Button>
                 )}
+                {finding.personal && <Badge variant="secondary">{tMcp("yours")}</Badge>}
                 <FindingBadge finding={finding} />
               </span>
               <FindingActions finding={finding} actions={actionsFor(finding)} />
@@ -134,7 +142,7 @@ export function McpReview({ search, onOpen }: { search: string; onOpen: (key: st
       </ul>
       {archiving && (
         <ArchiveMcpConnectionDialog
-          scope="organization"
+          scope={scopeOf(archiving)}
           connection={{ id: archiving.resource_id, name: archiving.resource_name, label: null }}
           open
           onOpenChange={(open) => !open && setArchiving(null)}
