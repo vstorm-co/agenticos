@@ -11,6 +11,7 @@ from app.agents.capabilities._failures import steer
 from app.agents.capabilities.github_git._credentials import GithubCredentials
 from app.agents.capabilities.github_git._git import (
     alternates,
+    git_command,
     git_environment,
     hardened_environment,
     parse_remote,
@@ -78,14 +79,17 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
         return None if token is None else token.get_secret_value()
 
     async def _run(
-        ctx: RunContext[Any], argv: list[str], environment: dict[str, str] | None = None
+        ctx: RunContext[Any], arguments: list[str], environment: dict[str, str] | None = None
     ) -> CommandResult:
-        return await ctx.workspace.run(argv, env=environment, timeout=GIT_TIMEOUT_SECONDS)
+        """One call of the system's git with `arguments`, never a `git` found on `PATH`."""
+        return await ctx.workspace.run(
+            git_command(*arguments), env=environment, timeout=GIT_TIMEOUT_SECONDS
+        )
 
     async def _origin(ctx: RunContext[Any], path: str) -> tuple[str, str] | str:
         """The repository's GitHub origin, or the reason it cannot be used."""
         remote = await _run(
-            ctx, ["git", "-C", path, "remote", "get-url", "origin"], hardened_environment()
+            ctx, ["-C", path, "remote", "get-url", "origin"], hardened_environment()
         )
         if remote.exit_code != 0:
             return (
@@ -100,10 +104,10 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
             )
         # Everything git would read here, include files and `config.worktree`
         # with it, and none of the person's or the system's.
-        listing = ["git", "-C", path, "config", "--list", "--name-only"]
+        listing = ["-C", path, "config", "--list", "--name-only"]
         settings = await _run(ctx, listing, hardened_environment())
         counted = await _run(
-            ctx, ["git", "-C", path, "count-objects", "-v"], hardened_environment()
+            ctx, ["-C", path, "count-objects", "-v"], hardened_environment()
         )
         if settings.exit_code != 0 or counted.exit_code != 0:
             return f"git could not inspect `{path}`, so the credential is not used in it."
@@ -165,7 +169,7 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
         if secret is None:
             return NOT_CONNECTED
         chosen = ["--branch", branch] if branch else []
-        argv = ["git", "clone", *chosen, "--", repository_url(owner, name), target]
+        argv = ["clone", *chosen, "--", repository_url(owner, name), target]
         try:
             result = await _run(ctx, argv, git_environment(secret))
         except WorkspaceError as error:
@@ -201,7 +205,7 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
         if secret is None:
             return NOT_CONNECTED
         branches = "+refs/heads/*:refs/remotes/origin/*"
-        argv = ["git", "-C", path, "fetch", "--prune", "--", repository_url(*origin), branches]
+        argv = ["-C", path, "fetch", "--prune", "--", repository_url(*origin), branches]
         try:
             result = await _run(ctx, argv, git_environment(secret))
         except WorkspaceError as error:
@@ -246,7 +250,7 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
         refspec = f"refs/heads/{branch}:refs/heads/{branch}"
         overwrite = ["--force"] if force else []
         address = repository_url(*origin)
-        argv = ["git", "-C", path, "push", "--porcelain", *overwrite, "--", address, refspec]
+        argv = ["-C", path, "push", "--porcelain", *overwrite, "--", address, refspec]
         try:
             result = await _run(ctx, argv, git_environment(secret))
         except WorkspaceError as error:
@@ -257,7 +261,7 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
         # The push named a URL, not the remote, so git kept no tracking ref; this
         # one is local and lets `git status` compare with what was pushed.
         tracking = f"refs/remotes/origin/{branch}"
-        await _run(ctx, ["git", "-C", path, "update-ref", tracking, f"refs/heads/{branch}"])
+        await _run(ctx, ["-C", path, "update-ref", tracking, f"refs/heads/{branch}"])
         owner, name = origin
         # `#` and `%` are legal in a branch name; GitHub's compare route takes `/` as is.
         compared = quote(branch, safe="/")
