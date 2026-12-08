@@ -9009,12 +9009,13 @@ class AgentRunnerService:
             if turn is not None:
                 await live_turn.publish(turn, kind, payload)
 
-        if live_surface is not None:
+        # A continuation the server runs after a web chat decision has no response
+        # to carry its delegations' outcomes, so the trace is the only place a
+        # waiting delegation panel can learn that its delegate finished.
+        async def narrate(event: SubagentEvent) -> None:
+            await emit(event.kind, event.model_dump(mode="json"))
 
-            async def narrate(event: SubagentEvent) -> None:
-                await emit(event.kind, event.model_dump(mode="json"))
-
-            prepared.built.deps.subagent_events = narrate
+        prepared.built.deps.subagent_events = narrate
 
         try:
             await emit(

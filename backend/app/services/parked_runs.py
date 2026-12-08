@@ -246,9 +246,14 @@ class ParkedRunService:
         )
         if run is None or run.surface != RunSurface.WEB.value or run.conversation_id is None:
             return None
-        return await agent_run_repo.claim_parked_run(
+        claimed = await agent_run_repo.claim_parked_run(
             self.db, run.id, organization_id=ctx.organization_id
         )
+        # A live native approval is decided while its run is still `running`, with no
+        # parked state: nothing here may continue that run, which goes on by itself.
+        if claimed is None or claimed.paused_state is None:
+            return None
+        return claimed
 
     async def _claimed_chat_run(self, ctx: AuthContext, approval_id: UUID) -> AgentRun | None:
         """The approval's run, held, when it is a channel run; None for any other."""

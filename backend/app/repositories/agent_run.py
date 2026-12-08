@@ -49,6 +49,7 @@ from app.db.models.agent_run import (
     ToolApproval,
 )
 from app.db.models.authoring import AuthoringRequest
+from app.db.models.background_job import BackgroundJob
 from app.db.models.case_generation import CaseGeneration
 from app.db.models.case_key_draft import CaseKeyDraft
 from app.db.models.channel_bot import ChannelBot
@@ -67,6 +68,7 @@ from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.system_agent_profile import DAILY_BRIEFING
 from app.db.models.user import User
 from app.db.models.voice_call import VoiceCall
+from app.repositories.background_job import ACTIVE_STATUSES
 from app.repositories.conversation import mark_run_messages_refused
 
 
@@ -3166,6 +3168,7 @@ async def list_stranded_runs(
     *,
     decided_before: datetime,
     surfaces: Collection[str],
+    continued_by: str | None = None,
     limit: int = 500,
 ) -> list[tuple[AgentRun, datetime]]:
     """Runs waiting on approval whose every call was decided before `decided_before`.
@@ -3178,11 +3181,28 @@ async def list_stranded_runs(
     Not scoped to an organization, for the reason :func:`list_stale_approvals`
     gives: its caller is the sweep, which ends each run in its own organization.
     Do not copy this shape into anything a route can reach. Oldest run first.
+
+    With `continued_by`, a job kind, only runs whose current park queued such a
+    job (`paused_state.chat_continuation_approval_id`, one of the park's own
+    approvals), and whose every job for that decision has finished. Filtered here
+    rather than by the caller, so runs it would skip cannot fill the `limit`.
     """
     last_decided = func.max(ToolApproval.decided_at)
+    query = select(AgentRun, last_decided)
+    if continued_by is not None:
+        queued_for = AgentRun.paused_state["chat_continuation_approval_id"].astext
+        jobs = select(BackgroundJob.id).where(
+            BackgroundJob.kind == continued_by,
+            BackgroundJob.organization_id == AgentRun.organization_id,
+            BackgroundJob.payload["approval_id"].astext == queued_for,
+        )
+        query = query.where(
+            AgentRun.paused_state["tool_call_ids"].has_key(queued_for),
+            jobs.exists(),
+            ~jobs.where(BackgroundJob.status.in_(ACTIVE_STATUSES)).exists(),
+        )
     result = await db.execute(
-        select(AgentRun, last_decided)
-        .join(ToolApproval, ToolApproval.run_id == AgentRun.id)
+        query.join(ToolApproval, ToolApproval.run_id == AgentRun.id)
         .where(
             ToolApproval.mcp_app_tool_call_id.is_(None),
             AgentRun.status == RunStatus.AWAITING_APPROVAL.value,

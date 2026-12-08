@@ -114,9 +114,16 @@ def _chat_run(**overrides: object) -> MagicMock:
     return run
 
 
-def _web_chat_run() -> MagicMock:
-    """A parked run from the console's chat, in a conversation."""
-    run = _parked_run(paused_state={"messages": [], "tool_call_ids": {str(uuid.uuid4()): "c1"}})
+def _web_chat_run(*, continued: bool = True) -> MagicMock:
+    """A parked run from the console's chat, in a conversation.
+
+    `continued`: a decision on this park queued its continuation job.
+    """
+    approval_id = str(uuid.uuid4())
+    state: dict[str, object] = {"messages": [], "tool_call_ids": {approval_id: "c1"}}
+    if continued:
+        state["chat_continuation_approval_id"] = approval_id
+    run = _parked_run(paused_state=state)
     run.surface = RunSurface.WEB.value
     run.conversation_id = uuid.uuid4()
     run.chat_notice_sent_at = None
@@ -779,6 +786,9 @@ class TestStrandedRuns:
         channels, web = (call.kwargs for call in listed.await_args_list)
         assert set(channels["surfaces"]) == {surface.value for surface in CHANNEL_SURFACES}
         assert web["surfaces"] == [RunSurface.WEB.value]
+        # Filtered in the query, so parks the sweep leaves cannot fill its page.
+        assert web["continued_by"] == "continue-web-chat"
+        assert "continued_by" not in channels
         # A web chat is ended sooner: its continuation is a job, and someone is watching.
         assert web["decided_before"] > channels["decided_before"]
 
@@ -847,9 +857,20 @@ class TestStrandedRuns:
         assert mocks["job_active"].call_args.kwargs == {
             "kind": "continue-web-chat",
             "organization_id": run.organization_id,
-            "payload_key": "run_id",
-            "payload_value": run.id,
+            "payload_key": "approval_id",
+            "payload_value": uuid.UUID(run.paused_state["chat_continuation_approval_id"]),
         }
+
+    async def test_a_park_no_continuation_was_queued_for_is_left_whatever_jobs_ran_before(
+        self,
+    ):
+        """A job that continued an earlier park of the run says nothing about this one."""
+        ended, mocks = await self._end_one(
+            _web_chat_run(continued=False), decided_ago=timedelta(minutes=40), continuation=False
+        )
+        assert ended == 0
+        mocks["finish"].assert_not_called()
+        mocks["job_active"].assert_not_called()
 
     async def test_a_web_run_no_continuation_was_queued_for_is_left_to_its_caller(self):
         ended, mocks = await self._end_one(

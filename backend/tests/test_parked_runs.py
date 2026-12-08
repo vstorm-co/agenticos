@@ -434,6 +434,20 @@ class TestDecidingInTheWebChat:
         assert p.enqueued == []
         assert decided.continues_in_chat is False
 
+    async def test_a_call_decided_while_its_run_is_still_running_continues_nothing(
+        self,
+    ) -> None:
+        """A live native request is decided with its run `running` and nothing parked."""
+        run = _web_run()
+        run.status = "running"
+        run.paused_state = None
+        with _Patched(run) as p:
+            decided = await p.service.decide(_person(), APPROVAL, approved=True, note=None)
+        assert p.events == ["claim run", "decide"]
+        assert p.spawned == []
+        assert p.enqueued == []
+        assert decided.continues_in_chat is False
+
     async def test_a_call_an_mcp_app_asked_for_is_left_to_the_app(self) -> None:
         with _Patched(_web_run()) as p:
             p.get_approval.return_value = MagicMock(run_id=RUN, mcp_app_tool_call_id="app-call")

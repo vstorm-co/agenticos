@@ -918,17 +918,24 @@ class ApprovalService:
     async def _continuation_outstanding(self, run: AgentRun) -> bool:
         """Whether a web run's continuation may still move it, so the sweep leaves it.
 
-        A web run is stranded only once the `continue-web-chat` job its decision
-        queued has finished and left it parked. One still queued may be waiting
-        behind long runs in the agent pool, and a run with no such job - decided
-        through the API, which resumes it itself - was never this sweep's to end.
+        A web run is stranded only once the `continue-web-chat` job its current
+        park's decision queued has finished and left it parked. One still queued may
+        be waiting behind long runs in the agent pool, and a park no such job was
+        queued for - decided through the API, which resumes it itself - was never
+        this sweep's to end, even when a job continued an earlier park of the run.
+        Rechecked on the claimed row: the listing read it before the claim.
         """
+        state = run.paused_state or {}
+        queued = state.get("chat_continuation_approval_id")
+        calls = state.get("tool_call_ids")
+        if not isinstance(queued, str) or not isinstance(calls, dict) or queued not in calls:
+            return True
         active = await job_repo.payload_job_active(
             self.db,
             kind=CONTINUE_WEB_CHAT.kind,
             organization_id=run.organization_id,
-            payload_key="run_id",
-            payload_value=run.id,
+            payload_key="approval_id",
+            payload_value=UUID(queued),
         )
         return active is not False
 
@@ -961,6 +968,7 @@ class ApprovalService:
                 self.db,
                 decided_before=now - STRANDED_WEB_AFTER,
                 surfaces=[RunSurface.WEB.value],
+                continued_by=CONTINUE_WEB_CHAT.kind,
             ),
         ]
         claimed = [
