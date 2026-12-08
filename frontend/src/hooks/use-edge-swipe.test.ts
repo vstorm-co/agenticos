@@ -147,6 +147,19 @@ describe("useEdgeSwipe", () => {
     expect(state()).toBeNull();
   });
 
+  it("cleans up a closed drawer when its document has no animation frame", () => {
+    const target = document.implementation.createHTMLDocument();
+    const close = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: true, open: vi.fn(), close, target }));
+    touch("touchstart", 200, 300, 0, target.body);
+    touch("touchmove", 20, 300, 16, target.body);
+    fingers("touchend", [], 20, target.body);
+    vi.advanceTimersByTime(SETTLE_MS);
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(target.documentElement.getAttribute("data-edge-drawer")).toBeNull();
+  });
+
   it("leaves a drag away from the edge, mostly vertical, or the wrong way, to the page", () => {
     const open = vi.fn();
     const close = vi.fn();

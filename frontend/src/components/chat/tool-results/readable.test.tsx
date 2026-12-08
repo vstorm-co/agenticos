@@ -57,6 +57,64 @@ describe("a tool result, read", () => {
     expect(screen.getByText("Row 10")).toBeInTheDocument();
   });
 
+  it("keeps a mixed list readable and reveals the rest on request", async () => {
+    const items = [null, ...Array.from({ length: 12 }, (_, index) => `Note ${index}`), { id: 21 }];
+    render(<ReadableToolResult toolCall={toolCall()} resultText={JSON.stringify(items)} />);
+
+    expect(screen.getByText("—")).toBeVisible();
+    expect(screen.getByText("Note 0")).toBeVisible();
+    expect(screen.queryByText("21")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show 2 more" }));
+    expect(screen.getByText("21")).toBeVisible();
+  });
+
+  it.each(["{}", "[]"])("shows the empty result %s without inventing fields", (resultText) => {
+    render(<ReadableToolResult toolCall={toolCall()} resultText={resultText} />);
+
+    expect(screen.getByText("—")).toBeVisible();
+  });
+
+  it("renders a short list of tags", () => {
+    render(<ReadableToolResult toolCall={toolCall()} resultText='["alpha","beta"]' />);
+
+    expect(screen.getByText("alpha")).toBeVisible();
+    expect(screen.getByText("beta")).toBeVisible();
+  });
+
+  it("opens nested fields and exposes their remaining values on request", async () => {
+    const counters = Object.fromEntries(
+      Array.from({ length: 25 }, (_, index) => [`item_${index}`, index === 24 ? true : index]),
+    );
+    render(
+      <ReadableToolResult
+        toolCall={toolCall({ args: { settings: counters, values: ["report", undefined] } })}
+        resultText=""
+      />,
+    );
+
+    expect(screen.queryByText("Item 24")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Settings/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Show 1 more" }));
+    expect(screen.getByText("Item 24")).toBeVisible();
+    expect(screen.getByText("true")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /Values/ }));
+    expect(screen.getByText("report")).toBeVisible();
+    expect(screen.getByText("—")).toBeVisible();
+  });
+
+  it("keeps malformed links and impossible dates as plain text", () => {
+    render(
+      <ReadableToolResult
+        toolCall={toolCall()}
+        resultText='{"link":"https://[bad","date":"2026-99-31"}'
+      />,
+    );
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByText("https://[bad")).toBeVisible();
+    expect(screen.getByText("2026-99-31")).toBeVisible();
+  });
+
   it("reads an outside server's answer without the fence the model read it in", () => {
     render(<ReadableToolResult toolCall={toolCall()} resultText={FRAMED('{"total":42}')} />);
 

@@ -58,9 +58,8 @@ function parsedStructure(text: string): Fields | readonly unknown[] | null {
   try {
     const value: unknown = JSON.parse(text);
     return isRecord(value) || Array.isArray(value) ? value : null;
-  } catch (error) {
-    if (error instanceof SyntaxError) return null;
-    throw error;
+  } catch {
+    return null;
   }
 }
 
@@ -136,9 +135,8 @@ function webUrl(text: string): URL | null {
   if (!/^https?:\/\/\S+$/.test(text)) return null;
   try {
     return new URL(text);
-  } catch (error) {
-    if (error instanceof TypeError) return null;
-    throw error;
+  } catch {
+    return null;
   }
 }
 

@@ -355,6 +355,30 @@ describe("diagnostic details", () => {
     expect(screen.getByText(partial)).toBeVisible();
   });
 
+  it.each([
+    ["read_memory", "This customer prefers email.", "Your memory"],
+    ["write_plan", "Plan updated: 1 step(s).\n\n1. [x] Read the diff", "Read the diff"],
+    ["read_file", "Contents of the delivery note.", "Contents of the delivery note."],
+    [
+      "load_capability",
+      { instructions: "# Skill: refunds\n\nAsk for a receipt." },
+      "Ask for a receipt.",
+    ],
+    [
+      "load_skill",
+      "<skill><name>refunds</name><description>Look up the receipt.</description></skill>",
+      "Look up the receipt.",
+    ],
+    ["list_skills", { refunds: "Handles return requests." }, "Handles return requests."],
+    ["list_context", "- glossary: Names of the parts.", "Names of the parts."],
+  ])("opens %s with its dedicated result", async (name, result, detail) => {
+    card({ name, result });
+
+    await open();
+
+    expect(screen.getByText(detail)).toBeVisible();
+  });
+
   it("falls back to the humanised name when no server claims the prefix", () => {
     // A server deleted since the turn ran, or one this caller cannot list. The step
     // still reads as English; it just does not name the product.

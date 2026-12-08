@@ -148,6 +148,17 @@ describe("BackgroundWork", () => {
     expect(document.querySelectorAll("[data-background-run]")).toHaveLength(RECENT_BACKGROUND_RUNS);
   });
 
+  it("names the watch that failed on its latest check", () => {
+    watches.mockReturnValue([watch({ consecutive_failures: 1 })]);
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(
+      within(screen.getByRole("region", { name: "Needs attention" })).getByText(
+        "Watch Inbox failed on its last check",
+      ),
+    ).toBeVisible();
+  });
+
   it("asks for no runs and shows none to a reader without runs:view", () => {
     render(<BackgroundWork agentId="a1" canViewRuns={false} />);
 

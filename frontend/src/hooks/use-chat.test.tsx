@@ -342,6 +342,26 @@ describe("useChat - attributing the answer", () => {
     expect(result.current.isProcessing).toBe(false);
   });
 
+  it("settles the current bubble and its unfinished calls at hand-over", () => {
+    useAgentSelectionStore.getState().select("agent-1");
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Handing this over." });
+    receive("tool_call", { tool_call_id: "one", tool_name: "read_file", args: {} });
+
+    receive("turn_passed", { conversation_id: null, agent_id: "agent-legal" });
+
+    const answer = useChatStore.getState().messages.find((message) => message.role === "assistant");
+    expect(answer).toMatchObject({
+      agentId: "agent-1",
+      content: "Handing this over.",
+      isStreaming: false,
+      toolCalls: [{ id: "one", status: "unfinished" }],
+    });
+    expect(result.current.isProcessing).toBe(true);
+  });
+
   it("leaves an assistant turn unattributed", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     act(() => result.current.sendMessage("hello"));

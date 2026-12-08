@@ -654,6 +654,12 @@ describe("the raw view behind every tool", () => {
     expect(screen.getByText("No arguments")).toBeInTheDocument();
   });
 
+  it.each([null, undefined, "   ", "{}"])("recognizes empty arguments streamed as %j", (args) => {
+    render(<RawToolView toolCall={toolCall({ args: args as never })} resultText="" />);
+
+    expect(screen.getByText("No arguments")).toBeVisible();
+  });
+
   it("shows no result section for a tool that has not answered", () => {
     render(<RawToolView toolCall={toolCall({ args: { a: 1 } })} resultText="" />);
 
