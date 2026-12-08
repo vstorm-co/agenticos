@@ -4,8 +4,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0418_routine_payload_fields"
-down_revision = "0417_member_setup"
+revision = "0419_routine_payload_fields"
+down_revision = "0418_retention_fk_indexes"
 branch_labels = None
 depends_on = None
 
