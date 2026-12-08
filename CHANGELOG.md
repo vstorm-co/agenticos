@@ -21,17 +21,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- The bundled agent framework moves to Pydantic AI 2.77, harness 0.77 and pydantic-ai-skills 2.1.3. Forking a conversation still refuses a stored summary with a damaged media reference: AgenticOS now checks the reference itself, because harness 0.77 no longer rejects one.
-
-- Stav's billed cost is read from `usage.cost` and `usage.cost_currency` in its answers and streams through Pydantic AI's own model hooks, without a patched OpenAI client. The `x-stav-cost` header, which Stav documents as a copy of the same amount on non-streamed answers, is no longer read on its own.
-
 - **An opened tool step reads its result instead of printing it.** A web search shows the sites it found and a knowledge search its passages again, and every other tool, an MCP server's included, shows its input and output as fields, a table for a list of records, links, dates and Markdown rather than raw JSON. **Show raw** beside the step shows the exact arguments and output.
 
 - On a phone: diagrams fit the screen, a tool step's details use the full width without a frame round them, notification settings keep the channel names pinned above the switches, a routine's agent stays on one line with its schedule, the knowledge-base tabs size to their labels, and the admin user list no longer runs its badges into the 2FA column. A run working for over an hour says `4h 44m` rather than `284m 56s`.
 
 ### Upgrading
-
-- Finish paused code executions before upgrading. A code execution that is waiting for an approval was saved by harness 0.76 and is rejected after the upgrade: the approved call does not run, completed calls are not repeated, and the agent is told that the execution cannot continue.
 
 - Migration `0418_agent_presence` adds `agent_runs.current_step` and `current_step_at`, which the run heartbeat writes while a tool runs, and the `agent_pins` table.
 
@@ -40,10 +34,6 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - Inbox shows questions from workflow runs waiting for your input. **Answer** opens the form for that specific step. The question contributes to the Inbox and Dashboard waiting counts until you answer, the question expires or the run ends.
-
-- Organization administrators can hide Models and First task for invited members, choose their starting agent, and set a default model for the model-independent AgenticOS starter (#3835). Web chat uses an agent’s published model for members without permission to manage connections, including when a browser sends a model it saved during setup (#3836).
-
-- Video generation can bill to a Giky API account. It is opt-in: choose the `giky` provider and its Wan 3.0 model (`wan-3-0`), from text or a starting image, in the capability, and store the key under the new **Giky API** vault purpose. A starting image is first uploaded to Giky's temporary storage, which keeps it for 24 hours by default. Each clip is one task submitted once with its own idempotency key. A task under review is held, not retried. The budget is asked with the catalog's per-second price, and Giky's settled `billed_usd` is booked in its place when the task reports one. A queued task Giky confirms cancelling books nothing.
 
 - **The chat sidebar has an Agents section: who is working for you, and who is waiting on you.** It lists your pinned agents, the ones you used recently, and any agent running on your behalf, with the most demanding first. A ring round each face shows its state: a turning green arc while it thinks or runs a tool, amber when it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. The line under the name says the current step and how long it has run. Resting on a row lists every run behind it (chats, routines, channels, work another agent delegated), and clicking opens the conversation or the run, or starts a new chat with an idle agent. Every row also starts a new chat with that agent, busy or not, and a routine's run opens its own chat, whether the routine writes a new chat each run or one shared chat. Only your own runs light it up. Pins are per person. The line under the name says what a run asks of you, the action to approve or its question, or the first line of a finished answer or of why it stopped; from its runs you can approve or reject the parked call and answer a plain question without opening the chat. A run with its browser or desktop open shows a monitor mark and **Watch the screen**, which opens the live view to watch or take over, and a run in a project chat names the project. Presence runs now carry `approvals`, `questions`, `headline`, `live_view`, `project_id` and `project_name`.
 
@@ -57,12 +47,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- CSV import picks comma or semicolon from the first record, counting only separators outside quotes. A quote opens a field only at the start of a cell. A quoted header cell with semicolons and a line break no longer makes a comma-separated file split on semicolons, and a quote inside an unquoted header cell no longer hides the separators after it.
-
-- Importing a cURL command keeps a short option whose value is attached to it, such as `-XPUT`, `-d'{...}'` or `-HAccept:...`. Before, these were skipped, so the imported request became a GET with no body or headers.
-
-- Signed-in playback of generated speech, images and video names the selected organization, so a member of several organizations can play the file instead of being refused with 400 (#3823).
-
 - A link to a chat conversation no longer opens an empty chat when the conversation loads slowly or the request fails: the address keeps its `?id=` and the error is shown. Only a conversation that is gone or not yours is closed.
 
 - The chat usage ring divides by the tighter of the selected agent's listed
@@ -70,6 +54,36 @@ Two things are versioned separately from this file and worth knowing about:
 - **Stop generating** can cancel your active chat run after a reload. The composer waits for confirmation and reports failed or unconfirmed requests. When you watch another person's reply, **Stop following** closes the live stream while their run continues (#3843, #3844).
 
 - The chat sidebar clears a completed run as soon as the chat hears it ended, including after reconnecting. Other active runs in the same chat still show as working (#3845).
+
+## [1.113.0] - 2026-12-08
+
+### Changed
+
+- The bundled agent framework moves to Pydantic AI 2.77, harness 0.77 and pydantic-ai-skills 2.1.3. Forking a conversation still refuses a stored summary with a damaged media reference: AgenticOS now checks the reference itself, because harness 0.77 no longer rejects one.
+
+- Stav's billed cost is read from `usage.cost` and `usage.cost_currency` in its answers and streams through Pydantic AI's own model hooks, without a patched OpenAI client. The `x-stav-cost` header, which Stav documents as a copy of the same amount on non-streamed answers, is no longer read on its own.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution that is waiting for an approval was saved by harness 0.76 and is rejected after the upgrade: the approved call does not run, completed calls are not repeated, and the agent is told that the execution cannot continue.
+
+### Added
+
+- Organization administrators can hide Models and First task for invited members, choose their starting agent, and set a default model for the model-independent AgenticOS starter (#3835). Web chat uses an agent’s published model for members without permission to manage connections, including when a browser sends a model it saved during setup (#3836).
+
+- Video generation can bill to a Giky API account. It is opt-in: choose the `giky` provider and its Wan 3.0 model (`wan-3-0`), from text or a starting image, in the capability, and store the key under the new **Giky API** vault purpose. A starting image is first uploaded to Giky's temporary storage, which keeps it for 24 hours by default. Each clip is one task submitted once with its own idempotency key. A task under review is held, not retried. The budget is asked with the catalog's per-second price, and Giky's settled `billed_usd` is booked in its place when the task reports one. A queued task Giky confirms cancelling books nothing.
+
+### Fixed
+
+- CSV import picks comma or semicolon from the first record, counting only separators outside quotes. A quote opens a field only at the start of a cell. A quoted header cell with semicolons and a line break no longer makes a comma-separated file split on semicolons, and a quote inside an unquoted header cell no longer hides the separators after it.
+
+- Importing a cURL command keeps a short option whose value is attached to it, such as `-XPUT`, `-d'{...}'` or `-HAccept:...`. Before, these were skipped, so the imported request became a GET with no body or headers.
+
+- Signed-in playback of generated speech, images and video names the selected organization, so a member of several organizations can play the file instead of being refused with 400 (#3823).
+
+- A video job the call lost track of after the provider accepted it - a status read refused (a rotated key, a task the key can no longer see) or failed in a way not worth retrying (a proxy refusing) - is booked at its estimate and answered, instead of being steered into a second, billed attempt.
+
+- A video provider's answer holding an address or a job id no URL can carry - a lone surrogate, which JSON can escape, a host that cannot be decoded, a `/`, `?` or `#` in an id, or an id too long for any address - is refused as unusable instead of failing the tool with an unhandled error or sending the key to another path. A job named that way, or one whose answer redirects to such an address or to one that grows past httpx's length limit once resolved, is booked as one whose answer was lost. An answer nested too deep to parse, or a refusal in a charset that cannot decode it, is read like any other, rather than failing the tool, and a key no HTTP header can carry - spaces included - is refused as a credentials problem before anything is sent, rather than booked as a request that left. So is a prompt holding a lone surrogate, which the tool asks the model to write again. A clip length past a float's range is read as no length, rather than failing a call whose clip was made and paid for. A proxy that refuses the tunnel is a request that never left, and a provider's cookie is no longer sent back, where one no header can carry failed the next request as it was built. A job status that is missing or not a string, or a finished xAI job whose video is missing or not an object, leaves the job unknown, booked at its estimate and answered, instead of failing the tool or being taken for a failure.
 
 ## [1.112.0] - 2026-12-07
 
@@ -232,8 +246,6 @@ Two things are versioned separately from this file and worth knowing about:
 - A synced file is indexed and searched under its own name, not its id, and follows a rename at the source; files indexed earlier take their name the next time a sync skips them as unchanged.
 
 - An organization invitation opened by a signed-in user shows the organization, role and accept action in a table styled like the Members page.
-- A video job the call lost track of after the provider accepted it - a status read refused (a rotated key, a task the key can no longer see) or failed in a way not worth retrying (a proxy refusing) - is booked at its estimate and answered, instead of being steered into a second, billed attempt.
-- A video provider's answer holding an address or a job id no URL can carry - a lone surrogate, which JSON can escape, a host that cannot be decoded, a `/`, `?` or `#` in an id, or an id too long for any address - is refused as unusable instead of failing the tool with an unhandled error or sending the key to another path. A job named that way, or one whose answer redirects to such an address or to one that grows past httpx's length limit once resolved, is booked as one whose answer was lost. An answer nested too deep to parse, or a refusal in a charset that cannot decode it, is read like any other, rather than failing the tool, and a key no HTTP header can carry - spaces included - is refused as a credentials problem before anything is sent, rather than booked as a request that left. So is a prompt holding a lone surrogate, which the tool asks the model to write again. A clip length past a float's range is read as no length, rather than failing a call whose clip was made and paid for. A proxy that refuses the tunnel is a request that never left, and a provider's cookie is no longer sent back, where one no header can carry failed the next request as it was built. A job status that is missing or not a string, or a finished xAI job whose video is missing or not an object, leaves the job unknown, booked at its estimate and answered, instead of failing the tool or being taken for a failure.
 
 ### Upgrading
 
@@ -24243,7 +24255,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.112.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...HEAD
+[1.113.0]: https://github.com/vstorm-co/agenticos/compare/v1.112.0...v1.113.0
 [1.112.0]: https://github.com/vstorm-co/agenticos/compare/v1.111.0...v1.112.0
 [1.111.0]: https://github.com/vstorm-co/agenticos/compare/v1.110.0...v1.111.0
 [1.110.0]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...v1.110.0
