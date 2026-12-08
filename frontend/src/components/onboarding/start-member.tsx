@@ -59,7 +59,8 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
   const localeChosen = useAuthStore((store) => !!store.user?.locale);
   const hasJob = useAuthStore((store) => !!store.user?.job_title?.trim());
   const hasWork = useAuthStore((store) => !!store.user?.about?.trim());
-  const hasHours = useAuthStore((store) => !!store.user?.time_zone && !!store.user?.working_hours);
+  // "It varies" saves the zone with no hours: that is an answer, not a gap.
+  const hasHours = useAuthStore((store) => !!store.user?.time_zone || !!store.user?.working_hours);
   const { can } = usePermissions();
   const roles = offeredRoles({ build: can(Perm.agentsEdit), administer: can(Perm.orgSettings) });
   const turns = useTurns(data);

@@ -31,7 +31,7 @@ export interface MemberFacts {
   hasJob: boolean;
   /** The profile already says what they work on (`about`). */
   hasWork: boolean;
-  /** The profile already holds their time zone and working hours. */
+  /** The profile already says when they work: a time zone or working hours (#3930). */
   hasHours: boolean;
   /** How many roles the person may pick from. */
   roles: number;

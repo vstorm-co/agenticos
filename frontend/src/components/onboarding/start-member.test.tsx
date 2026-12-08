@@ -402,6 +402,15 @@ it("asks who the person is, what they work on and when, while the profile does n
   expect(within(thread()).getByText(`Mon–Fri · 09:00–17:00 · ${zone}`)).toBeVisible();
 });
 
+it("does not ask again when the person answered that their week varies", () => {
+  useAuthStore.setState({
+    user: { ...ACCOUNT, time_zone: "Europe/Warsaw", working_hours: null },
+  });
+  render(<StartMember data={data} />);
+  expect(screen.queryByText("And when do you usually work?")).toBeNull();
+  expect(screen.queryByRole("button", { name: /It varies/ })).toBeNull();
+});
+
 it("keeps the person's own days and hours, or none when their week varies", async () => {
   useAuthStore.setState({ user: { ...ACCOUNT, time_zone: null, working_hours: null } });
   const user = userEvent.setup();
