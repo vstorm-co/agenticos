@@ -4,11 +4,13 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_IMAGE_PROMPT,
   DEFAULT_INGESTION_CONFIG,
+  hintOf,
   INGESTION_FORM_FIELDS,
   ingestionOverride,
   ingestionProblems,
   overrideSize,
   PDF_PARSERS,
+  PYMUPDF_OUTPUT_FORMATS,
   readsWithModel,
   sameIngestion,
   settleHiddenFields,
@@ -533,4 +535,11 @@ describe("settling a hidden minimum picture size", () => {
       expect(settled.image_description[field]).toBe(hidden ? 0.5 : 500);
     },
   );
+});
+
+describe("a choice's hint", () => {
+  it("is the translated hint of a known choice, and nothing for one this build does not know", () => {
+    expect(hintOf(PYMUPDF_OUTPUT_FORMATS, "text", t)).toBe(t("pymupdfFormatTextHint"));
+    expect(hintOf(PYMUPDF_OUTPUT_FORMATS, "html", t)).toBe("");
+  });
 });
