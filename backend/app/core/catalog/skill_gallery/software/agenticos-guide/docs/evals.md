@@ -665,6 +665,16 @@ Any combination of:
   schedule catches.
 - **Run now** - by hand, as whoever presses it.
 
+A scheduled run checks something new only when the version or what it reads
+changed since the suite last ran. So each suite records when that last
+happened - a publish or a promotion that moves the version it checks, or a
+change to a dependency that version reads, whether the suite runs on that
+change or not - and each scheduled result records whether it followed such a
+change. Housekeeping suggests **Run on change only** for a suite whose
+scheduled runs mostly followed none; see
+[Housekeeping](https://vstorm-co.github.io/agenticos/governance/#housekeeping). The suite's results show how many
+of its scheduled runs in 30 days followed a change.
+
 A suite waiting to check a version absorbs the next trigger for the same
 version, so a publish followed by the promotion of that version is one run. A
 suite runs one eval run at a time; a change that arrives while it runs waits

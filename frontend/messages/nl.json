@@ -4086,7 +4086,8 @@
           "mcp_connection": "MCP-servers {count}",
           "channel_bot": "Kanaalbots {count}",
           "api_key": "API-sleutels {count}",
-          "secret": "Vault-sleutels {count}"
+          "secret": "Vault-sleutels {count}",
+          "eval_suite": "Eval-suites {count}"
         },
         "open": "Openen",
         "unnamed": "Naamloze routine"
@@ -6429,6 +6430,10 @@
       "evals-all": {
         "title": "Elke eval-run",
         "body": "De runs van elke agent die je mag zien, nieuwste eerst. Elke run opent op het oordeel; het tabblad Evals van een agent bevat dezelfde runs voor alleen die agent."
+      },
+      "evals-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt geplande suites waarvan de runs meestal op geen wijziging aan de agent of wat die leest volgden. Bekijken toont ze; er verandert niets tot je iets doet."
       },
       "routines-watches": {
         "title": "Wat je accounts bewaakt",
@@ -11095,7 +11100,8 @@
         "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",
         "kb_sync_cadence": "Kennisbank die vaker synchroniseert dan hij doorzocht wordt",
         "kb_noop_sync": "Kennisbank waarvan de geplande synchronisaties niets veranderen",
-        "key_auto_revoke_policy": "Trek een API-sleutel in die zo lang ongebruikt is; de eigenaar krijgt een week eerder een waarschuwing"
+        "key_auto_revoke_policy": "Trek een API-sleutel in die zo lang ongebruikt is; de eigenaar krijgt een week eerder een waarschuwing",
+        "eval_schedule_unchanged": "Geplande eval-suite waarvan de runs niets gewijzigds controleren"
       }
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",
@@ -18619,6 +18625,7 @@
       "saved": "Suite opgeslagen",
       "resumedToast": "Suite hervat",
       "pausedToast": "Suite gepauzeerd",
+      "onChangeOnlyToast": "Draait alleen als iets wat ze controleert verandert",
       "runningToast": "Suite gestart",
       "pinMoved": "De bewaker controleert de dataset nu zoals die nu is",
       "pin": {
@@ -18800,7 +18807,13 @@
         "title": "Nog geen eval-runs",
         "body": "Start er een vanaf het tabblad Evals van een agent of vanuit een dataset.",
         "cta": "Datasets openen"
-      }
+      },
+      "showLabel": "Tonen",
+      "showRunsOption": "Runs",
+      "showReview": "Te bekijken",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDescription": "Opruimen stelt geplande suites voor waarvan de runs meestal niets nieuws controleren. Er wacht er nu geen.",
+      "showRuns": "Runs tonen"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 testgeval is veranderd} other {# testgevallen zijn veranderd}} sinds de basislijn antwoordde, dus {count, plural, =1 {het wordt} other {ze worden}} niet vergeleken.",
     "baselineNotRerun": "Deze testgevallen zijn niet opnieuw aan de basislijn gevraagd, dus de veranderingen zijn niet bevestigd.",
@@ -30616,7 +30629,8 @@
       "deactivated_long": "Gedeactiveerd sinds {days, plural, one {# dag} other {# dagen}}",
       "unused": "{days, plural, one {# dag} other {# dagen}} ongebruikt",
       "never_used": "In {days, plural, one {# dag} other {# dagen}} nooit gebruikt",
-      "unreferenced": "Niets gebruikt hem"
+      "unreferenced": "Niets gebruikt hem",
+      "schedule_unchanged": "{runs, plural, one {# run} other {# runs}}, {changed} na een wijziging"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -30636,7 +30650,8 @@
       "deactivated_long": "Al {days, plural, one {# dag} other {# dagen}} uitgeschakeld.",
       "unused": "Niemand heeft deze sleutel in {days, plural, one {# dag} other {# dagen}} gebruikt.",
       "never_used": "{days, plural, one {# dag} other {# dagen}} geleden gemaakt en nooit gebruikt.",
-      "unreferenced": "Geen agent, verbinding, workflow of run verwijst naar deze sleutel, en hij is {days, plural, one {# dag} other {# dagen}} geleden opgeslagen."
+      "unreferenced": "Geen agent, verbinding, workflow of run verwijst naar deze sleutel, en hij is {days, plural, one {# dag} other {# dagen}} geleden opgeslagen.",
+      "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -30657,7 +30672,8 @@
       "changeSchedule": "Schema wijzigen",
       "openToReview": "Openen om te bekijken",
       "archiveFork": "Fork archiveren",
-      "deactivate": "Deactiveren"
+      "deactivate": "Deactiveren",
+      "runOnChangeOnly": "Alleen bij wijziging uitvoeren"
     },
     "keep": {
       "title": "Behouden",
@@ -30730,7 +30746,12 @@
       "heldBy": "Ook gebruikt door {routines, plural, =0 {geen routine} one {# routine} other {# routines}}, {watches, plural, =0 {geen bewaking} one {# bewaking} other {# bewakingen}} en {workflows, plural, =0 {geen gepubliceerde workflow} one {# gepubliceerde workflow} other {# gepubliceerde workflows}}",
       "neverMessaged": "Niemand heeft hem een bericht gestuurd sinds {since}",
       "lastMessaged": "Laatste bericht {when}",
-      "chats": "{count, plural, =0 {Geen chat} one {# chat} other {# chats}} in 30 dagen"
+      "chats": "{count, plural, =0 {Geen chat} one {# chat} other {# chats}} in 30 dagen",
+      "neverChecked": "Niet uitgevoerd sinds {since}",
+      "lastChecked": "Laatst uitgevoerd {when}",
+      "suiteRuns": "{count, plural, =0 {Geen run} one {# run} other {# runs}} in 30 dagen",
+      "scheduledAfterChange": "{changed} van {scheduled, plural, one {# geplande run} other {# geplande runs}} na een wijziging",
+      "checksAgent": "{named, plural, =0 {Controleert een agent die je niet ziet} other {Controleert {name}}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
@@ -30745,7 +30766,8 @@
       "serversToReview": "{count, plural, one {# MCP-server} other {# MCP-servers}} te bekijken sinds {since}",
       "botsToReview": "{count, plural, one {# kanaalbot} other {# kanaalbots}} te bekijken sinds {since}",
       "keysToReview": "{count, plural, one {# API-sleutel} other {# API-sleutels}} te bekijken sinds {since}",
-      "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}"
+      "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}",
+      "suitesToReview": "{count, plural, one {# eval-suite} other {# eval-suites}} te bekijken sinds {since}"
     }
   },
   "accountActivity": {

@@ -2590,7 +2590,7 @@ them read-only. Each type has its own number of days and can be switched off.
 | Revoke an API key unused this long (off by default) | 90 days | 30–365 |
 | Archived, before suggesting to delete it | 180 days | 90–1095 |
 
-Two pattern types have fixed parameters and are only switched on or off:
+The pattern types have fixed parameters and are only switched on or off:
 
 | Type | Default |
 |---|---|
@@ -2598,6 +2598,7 @@ Two pattern types have fixed parameters and are only switched on or off:
 | Routine that gives the same answer every time | On |
 | Knowledge base synced on a schedule more often than it is searched | On |
 | Knowledge base whose scheduled syncs change nothing | On |
+| Scheduled eval suite whose runs check nothing that changed | On |
 
 These suggestions are raised today:
 
@@ -2684,6 +2685,15 @@ These suggestions are raised today:
   form offers (hourly, every 6 hours, daily or weekly) nearest above the median
   gap between the syncs that did change something, or weekly with fewer than
   two of them. It is made only when it is longer than the current schedule.
+- **Run on change only** for an eval suite on a schedule that ran at least 4
+  scheduled runs in 30 days, at least 75 % of which followed no change to the
+  version it checks or to what that version reads. The suggestion reads "Ran N
+  times, M after a change". The action stops the schedule and runs the suite
+  instead when the version it checks moves (a publish its environment follows,
+  or a promotion) or a dependency changes; **Pause** is offered too. The amount is
+  what the runs that followed no change cost. A scheduled run counts only when
+  the suite ran before it. While the suite's agent is itself suggested, the suite waits behind it. See
+  [When a suite runs](evals.md#when-a-suite-runs).
 
 The other thresholds are kept for the suggestions that read them. See
 [Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
@@ -2698,6 +2708,11 @@ suggestion, and a server's connections dialog says when an agent last called
 it. On the **Channels** page, **To review** narrows the bot list to the bots
 with a suggestion, and a bot's settings say when it last had a message and in
 how many chats in 30 days.
+
+On the **Eval runs** page, **To review** lists the
+suites with a suggestion, each linked to its agent's Evals tab; there, the
+suite's row carries the suggestion, and its results say how many of its
+scheduled runs in 30 days followed a change.
 
 A routine's results count as read when somebody opens a conversation that
 holds them. Each nightly pass records the day of the latest read, at most one
@@ -2770,7 +2785,11 @@ skill: `skills:edit` or an edit grant.
 
 For an organization MCP server it is
 whoever holds `mcp:manage` and may manage that server, as the MCP servers page
-allows. For a channel bot it is whoever holds `channels:manage`.
+allows. For a channel bot it is whoever holds `channels:manage`. For an eval
+suite it is whoever may change the suite: a person signed in, not an API key
+nor an administrator acting as them, with `runs:view` and both `agents:edit`
+and `agents:run` on its agent. Acting on the suggestion saves the suite, which
+makes that person its owner.
 
 Estimated amounts are shown only to members with `runs:view` or
 `budgets:manage`; others see the suggestion without them.
@@ -2798,7 +2817,7 @@ the types that changed. The routes are under `/api/v1/housekeeping`.
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
 every member, counts the agent, workflow, routine, watch, knowledge base, skill,
-fork, MCP server and channel bot suggestions you may see, by type, with the monthly amount they would
+fork, MCP server, channel bot and eval suite suggestions you may see, by type, with the monthly amount they would
 save when amounts are shown to you. It lists the three worth acting on first:
 one per resource, the largest saving first and the oldest where amounts are
 hidden or equal.

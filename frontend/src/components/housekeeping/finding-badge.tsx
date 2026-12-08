@@ -26,6 +26,7 @@ const REASONS = [
   "unused",
   "never_used",
   "unreferenced",
+  "schedule_unchanged",
 ] as const;
 
 type Reason = (typeof REASONS)[number];
@@ -62,7 +63,11 @@ export function FindingBadge({ finding }: { finding: HousekeepingFinding }) {
       <Broom aria-hidden className="h-3 w-3" />
       {reason === null
         ? t("other")
-        : t(reason, { days: count(finding.params.days), runs: count(finding.params.runs) })}
+        : t(reason, {
+            days: count(finding.params.days),
+            runs: count(finding.params.runs),
+            changed: count(finding.params.changed),
+          })}
     </Badge>
   );
 }
@@ -91,6 +96,7 @@ export function FindingDetail({ finding }: { finding: HousekeepingFinding }) {
             proposed: scheduleName(params.proposed_schedule_minutes),
             checks: count(params.checks_per_day),
             alerts: count(params.outage_alerts),
+            changed: count(params.changed),
           })}
         </span>
       )}

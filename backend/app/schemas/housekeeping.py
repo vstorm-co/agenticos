@@ -35,6 +35,7 @@ HousekeepingResourceType = Literal[
     "channel_bot",
     "api_key",
     "secret",
+    "eval_suite",
 ]
 """The resources the engine can show a finding about and record a Keep on."""
 
@@ -47,6 +48,7 @@ UsageResourceType = Literal[
     "skill",
     "mcp_connection",
     "channel_bot",
+    "eval_suite",
 ]
 """The resources with a Usage card; a fork's use is shown on its skill's page."""
 
@@ -93,6 +95,8 @@ class HousekeepingSettingsRead(BaseModel):
     """A knowledge base whose scheduled syncs nearly all change nothing."""
     key_auto_revoke_policy: HousekeepingRule
     """A security policy, off unless switched on: revoke keys unused this long, after a warning."""
+    eval_schedule_unchanged: HousekeepingSwitch
+    """A scheduled eval suite whose runs nearly all check nothing that changed."""
 
 
 DEFAULT_DAYS: dict[str, int] = {
@@ -115,6 +119,7 @@ SWITCH_KEYS: tuple[str, ...] = (
     "routine_unchanged",
     "kb_sync_cadence",
     "kb_noop_sync",
+    "eval_schedule_unchanged",
 )
 """Suggestion types fixed by their own pattern, which an organization only switches on or off."""
 
@@ -206,6 +211,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     kb_sync_cadence: _SwitchUpdate | None = None
     kb_noop_sync: _SwitchUpdate | None = None
     key_auto_revoke_policy: _AutoRevokeUpdate | None = None
+    eval_schedule_unchanged: _SwitchUpdate | None = None
 
 
 class HousekeepingFindingRead(BaseModel):
@@ -306,6 +312,15 @@ class McpServerUsage(BaseModel):
     workflows: int
 
 
+class EvalSuiteUsage(BaseModel):
+    """What an eval suite's Usage card adds: how much of its running checked something new."""
+
+    runs_30d: int
+    scheduled_30d: int
+    after_change_30d: int
+    """Scheduled runs that followed a change to the agent or what it reads."""
+
+
 class ResourceUsageRead(BaseModel):
     """What the Usage card of one resource shows."""
 
@@ -329,6 +344,8 @@ class ResourceUsageRead(BaseModel):
     """Set for an MCP connection only."""
     chats_30d: int | None = None
     """Chats a channel bot had a message in during the last 30 days; null for others."""
+    eval_suite: EvalSuiteUsage | None = None
+    """Set for an eval suite only."""
     dependants: list[HousekeepingDependant]
     hidden_dependants: int = 0
     """Dependants the caller may not see, counted but not named."""

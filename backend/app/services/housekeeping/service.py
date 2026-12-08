@@ -14,6 +14,8 @@ from app.core.audit import record_audit
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
+from app.db.models.agent import Agent
+from app.db.models.eval_suite import EvalSuite
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
     HousekeepingFinding,
@@ -22,12 +24,18 @@ from app.db.models.housekeeping import (
 )
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow import Workflow
-from app.repositories import housekeeping_repo, organization_repo, secret_references_repo
+from app.repositories import (
+    eval_suite_repo,
+    housekeeping_repo,
+    organization_repo,
+    secret_references_repo,
+)
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.housekeeping import McpHolders
 from app.schemas.housekeeping import (
     AUTO_REVOKE_KEY,
+    EvalSuiteUsage,
     HousekeepingDependant,
     HousekeepingFindingList,
     HousekeepingFindingRead,
@@ -438,6 +446,10 @@ class HousekeepingService:
                 self.db, organization_id=ctx.organization_id, workflow_id=resource_id
             )
             unused_since = last_used_at or await self._workflow_baseline(ctx, resource_id)
+        elif resource_type == "eval_suite":
+            last_used_at = await eval_suite_repo.last_started_at(
+                self.db, resource_id, organization_id=ctx.organization_id
+            )
         else:
             last_use = (await usage.last_uses(ctx.organization_id, resource_type, [resource_id]))[
                 resource_id
@@ -517,6 +529,23 @@ class HousekeepingService:
                     since=now - COST_WINDOW,
                 )
             ).get(resource_id, 0)
+        suite_usage: EvalSuiteUsage | None = None
+        if resource_type == "eval_suite":
+            activity = await housekeeping_repo.suite_activity(
+                self.db,
+                organization_id=ctx.organization_id,
+                suite_id=resource_id,
+                since=now - COST_WINDOW,
+            )
+            suite_usage = EvalSuiteUsage(
+                runs_30d=len(activity.run_ids),
+                scheduled_30d=activity.scheduled,
+                after_change_30d=activity.after_change,
+            )
+            # Only a holder of `runs:view` reaches a suite here, and that sees money.
+            cost = await housekeeping_repo.eval_runs_cost(
+                self.db, organization_id=ctx.organization_id, eval_run_ids=activity.run_ids
+            )
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
         return ResourceUsageRead(
             resource_type=resource_type,
@@ -532,6 +561,7 @@ class HousekeepingService:
             syncs_30d=syncs,
             mcp=mcp,
             chats_30d=chats,
+            eval_suite=suite_usage,
             dependants=dependants,
             hidden_dependants=hidden,
         )
@@ -569,7 +599,26 @@ class HousekeepingService:
         bound = await housekeeping_repo.bound_agents(
             self.db, organization_id=ctx.organization_id, bot_ids=[bot_id]
         )
-        agents = list(bound.values())
+        return await self._named_agents(ctx, list(bound.values()))
+
+    async def _suite_agent(
+        self, ctx: AuthContext, suite_id: UUID
+    ) -> tuple[list[HousekeepingDependant], int]:
+        suites = await housekeeping_repo.resources(
+            self.db, organization_id=ctx.organization_id, resource_type="eval_suite", ids=[suite_id]
+        )
+        agents = await housekeeping_repo.resources(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type="agent",
+            ids=[suite.agent_id for suite in suites if isinstance(suite, EvalSuite)],
+        )
+        return await self._named_agents(ctx, [row for row in agents if isinstance(row, Agent)])
+
+    async def _named_agents(
+        self, ctx: AuthContext, agents: list[Agent]
+    ) -> tuple[list[HousekeepingDependant], int]:
+        """These agents, named where the caller may view them and otherwise only counted."""
         viewable = await accessible_ids(self.db, ctx, agents, Perm.AGENTS_VIEW, resource_type=AGENT)
         return [
             HousekeepingDependant(resource_type="agent", resource_id=agent.id, name=agent.name)
@@ -609,6 +658,8 @@ class HousekeepingService:
         """
         if resource_type == "channel_bot":
             return await self._bot_agent(ctx, resource_id)
+        if resource_type == "eval_suite":
+            return await self._suite_agent(ctx, resource_id)
         if resource_type == "mcp_connection":
             using, hidden = await agents_binding_mcp(self.db, ctx, connection_id=resource_id)
             return [

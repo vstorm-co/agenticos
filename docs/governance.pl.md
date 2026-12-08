@@ -1,5 +1,5 @@
 ---
-source_sha: "20942875b8b5"
+source_sha: "1eb1a97098c1"
 ---
 
 # Governance { #governance }
@@ -2733,7 +2733,7 @@ tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
 | Unieważnij klucz API nieużywany tak długo (domyślnie wyłączone) | 90 dni | 30–365 |
 | W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
 
-Dwa typy wzorców mają stałe parametry i można je tylko włączyć albo wyłączyć:
+Typy wzorców mają stałe parametry i można je tylko włączyć albo wyłączyć:
 
 | Typ | Domyślnie |
 |---|---|
@@ -2741,6 +2741,7 @@ Dwa typy wzorców mają stałe parametry i można je tylko włączyć albo wył�
 | Rutyna, która za każdym razem daje tę samą odpowiedź | Włączony |
 | Baza wiedzy synchronizowana według harmonogramu częściej, niż ktoś ją przeszukuje | Włączony |
 | Baza wiedzy, której zaplanowane synchronizacje nic nie zmieniają | Włączony |
+| Zaplanowana suita ewaluacji, której runy nie sprawdzają niczego, co się zmieniło | Włączony |
 
 Dziś pojawiają się te podpowiedzi:
 
@@ -2831,6 +2832,17 @@ Dziś pojawiają się te podpowiedzi:
   albo raz w tygodniu) najbliższy powyżej mediany odstępu między
   synchronizacjami, które coś zmieniły, albo raz w tygodniu, gdy były mniej niż
   dwie takie. Pojawia się tylko wtedy, gdy jest dłuższy niż obecny harmonogram.
+- **Uruchamiaj tylko po zmianie** dla suity ewaluacji z harmonogramem, która w
+  30 dni wykonała co najmniej 4 zaplanowane runy, a co najmniej 75 % z nich nie
+  poprzedziła żadna zmiana sprawdzanej wersji ani tego, co ta wersja czyta.
+  Podpowiedź brzmi „N runów, M po zmianie”. Działanie zatrzymuje harmonogram i
+  uruchamia suitę, gdy zmieni się sprawdzana wersja (publikacja, za którą idzie
+  jej środowisko, albo promocja) lub zależność; do wyboru jest też
+  **Wstrzymaj**.
+  Kwota to koszt runów, których nie poprzedziła zmiana. Zaplanowany run liczy
+  się tylko wtedy, gdy suita działała już wcześniej. Dopóki sam agent suity
+  czeka na przejrzenie, suita czeka za nim. Zobacz
+  [Kiedy suita się uruchamia](evals.md#when-a-suite-runs).
 
 Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowiedź
 wygląda na stronie Rutyny, opisuje
@@ -2843,6 +2855,11 @@ przejrzenia** pokazuje serwery organizacji z podpowiedzią, a okno połączeń
 serwera mówi, kiedy agent ostatnio go wywołał. Na stronie **Kanały** filtr **Do
 przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota mówią,
 kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni.
+
+Na stronie
+**Runy ewaluacji** filtr **Do przejrzenia** pokazuje suity z podpowiedzią, każdą
+z linkiem do zakładki Evals jej agenta; tam wiersz suity niesie podpowiedź, a
+jej wyniki mówią, ile zaplanowanych runów w 30 dni poprzedziła zmiana.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
 zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
@@ -2923,7 +2940,11 @@ edycji.
 
 Dla serwera MCP organizacji jest to ten, kto ma `mcp:manage` i może
 zarządzać tym serwerem, tak jak pozwala na to strona Serwery MCP. Dla bota
-kanału jest to ten, kto ma `channels:manage`.
+kanału jest to ten, kto ma `channels:manage`. Dla suity ewaluacji jest to ten,
+kto może zmienić suitę: osoba zalogowana osobiście, nie klucz API ani
+administrator działający w jej imieniu, z `runs:view` oraz `agents:edit` i
+`agents:run` dla jej agenta. Działanie na podpowiedzi zapisuje suitę, a to
+czyni tę osobę jej właścicielem.
 
 Szacowane kwoty widzą tylko członkowie z `runs:view` albo `budgets:manage`;
 pozostali widzą podpowiedź bez nich.
@@ -2951,7 +2972,7 @@ rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP i botów kanałów, które możesz zobaczyć, z miesięczną kwotą,
+routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów i suit ewaluacji, które możesz zobaczyć, z miesięczną kwotą,
 jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
 warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
 najstarszą, gdy kwoty są ukryte lub równe.

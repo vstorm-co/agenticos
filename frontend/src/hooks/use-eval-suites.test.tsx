@@ -11,6 +11,7 @@ import {
   useAgentEvalSuites,
   useEvalSuiteResults,
   useEvalSuites,
+  useSuiteReview,
   useVisibleEvalSuites,
 } from "./use-eval-suites";
 
@@ -216,5 +217,38 @@ describe("useVisibleEvalSuites", () => {
 
     expect(apiClient.get).not.toHaveBeenCalled();
     expect(result.current.suites).toEqual([]);
+  });
+});
+
+describe("useSuiteReview", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("stops the schedule for runs on change, or pauses, sending only that", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue(evalSuite());
+    const { result } = renderHook(() => useSuiteReview(), { wrapper });
+    const target = { agentId: "agent-1", suiteId: "suite-1" };
+
+    await act(() => result.current.runOnChange.mutateAsync(target));
+    await act(() => result.current.pause.mutateAsync(target));
+
+    expect(apiClient.patch).toHaveBeenCalledWith("/agents/agent-1/eval-suites/suite-1", {
+      schedule: null,
+      on_promotion: true,
+      on_dependency_change: true,
+    });
+    expect(apiClient.patch).toHaveBeenCalledWith("/agents/agent-1/eval-suites/suite-1", {
+      is_active: false,
+    });
+    expect(toast.success).toHaveBeenCalledWith("Runs only when something it checks changes");
+    expect(toast.success).toHaveBeenCalledWith("Suite paused");
+  });
+
+  it("says why a change was refused", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("nope"));
+    const { result } = renderHook(() => useSuiteReview(), { wrapper });
+
+    act(() => result.current.runOnChange.mutate({ agentId: "agent-1", suiteId: "suite-1" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 });

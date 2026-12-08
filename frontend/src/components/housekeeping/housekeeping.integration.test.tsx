@@ -123,6 +123,10 @@ describe("the finding badge", () => {
     [{ reason_key: "unused", params: { days: 120 } }, "Unused for 120 days"],
     [{ reason_key: "never_used", params: { days: 31 } }, "Never used in 31 days"],
     [{ reason_key: "unreferenced", params: { days: 45 } }, "Nothing uses it"],
+    [
+      { reason_key: "schedule_unchanged", params: { runs: 30, changed: 2 } },
+      "Ran 30 times, 2 after a change",
+    ],
     [{ reason_key: "something_new" }, "To review"],
   ])("names %o in a few words", (overrides, text) => {
     render(<FindingBadge finding={finding(overrides as Partial<HousekeepingFinding>)} />);
@@ -213,6 +217,22 @@ describe("the review menu", () => {
         "118 of 120 syncs in 30 days changed nothing. Syncing less often avoids about 1 sync.",
       ),
     ).toBeVisible();
+  });
+
+  it("counts the scheduled suite runs that followed no change, and what they cost", async () => {
+    await open(
+      finding({
+        reason_key: "schedule_unchanged",
+        params: { runs: 30, changed: 2, unchanged: 28, days: 30 },
+      }),
+    );
+
+    expect(
+      screen.getByText(
+        "28 of 30 scheduled runs in 30 days followed no change to the agent or what it reads. Run on change only checks each change once.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/Saves about/)).toBeVisible();
   });
 
   it("names no reason it does not know, and no amount without money", async () => {
@@ -417,6 +437,45 @@ describe("the usage card", () => {
     expect(screen.queryByText(/Also used by/)).toBeNull();
   });
 
+  it("counts an eval suite's runs, those after a change, and the agent it checks", async () => {
+    const suitePath = "/housekeeping/resources/eval_suite/e1/usage";
+    routes[suitePath] = usage({
+      resource_type: "eval_suite",
+      resource_id: "e1",
+      fires_30d: null,
+      read_days_60d: null,
+      dependants: [{ resource_type: "agent", resource_id: "a1", name: "Support" }],
+      eval_suite: { runs_30d: 31, scheduled_30d: 30, after_change_30d: 2 },
+    });
+    const { unmount } = render(<UsageCard resourceType="eval_suite" resourceId="e1" />, {
+      wrapper,
+    });
+    expect(await screen.findByText(/^Last ran/)).not.toHaveTextContent(" by ");
+    expect(screen.getByText("Checks Support")).toBeVisible();
+    expect(
+      screen.getByText("31 runs in 30 days · 2 of 30 scheduled runs after a change"),
+    ).toBeVisible();
+    expect(screen.getByText(/spent in 30 days/)).toBeVisible();
+    expect(screen.queryByText(/Used by/)).toBeNull();
+    unmount();
+
+    routes[suitePath] = usage({
+      resource_type: "eval_suite",
+      resource_id: "e1",
+      last_used_at: null,
+      last_used_by_user_id: null,
+      dependants: [],
+      hidden_dependants: 1,
+      eval_suite: { runs_30d: 0, scheduled_30d: 0, after_change_30d: 0 },
+    });
+    render(<UsageCard resourceType="eval_suite" resourceId="e1" />, { wrapper });
+    expect(await screen.findByText("Not run since Nov 30, 2026")).toBeVisible();
+    expect(screen.getByText("Checks an agent you cannot see")).toBeVisible();
+    expect(
+      screen.getByText("No run in 30 days · 0 of 0 scheduled runs after a change"),
+    ).toBeVisible();
+  });
+
   describe("of a knowledge base", () => {
     const KB_PATH = "/housekeeping/resources/knowledge_base/kb1/usage";
     const kbUsage = (overrides: Partial<ResourceUsage> = {}) =>
@@ -613,6 +672,28 @@ describe("the review banner", () => {
 
     const text = await screen.findByText(/3 MCP servers to review since Nov 12, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "mcp-review-banner");
+  });
+
+  it("counts eval suites on the eval runs list, anchored for its tour stop", async () => {
+    routes[SUMMARY] = {
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: true,
+      items: [
+        {
+          resource_type: "eval_suite",
+          count: 2,
+          oldest_since: "2026-11-12T00:00:00Z",
+          newest_since: "2026-11-20T00:00:00Z",
+          estimated_monthly_usd: null,
+        },
+      ],
+    };
+    render(<HousekeepingBanner list="evals" resourceTypes={["eval_suite"]} onReview={vi.fn()} />, {
+      wrapper,
+    });
+
+    const text = await screen.findByText(/2 eval suites to review since Nov 12, 2026/);
+    expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "evals-review-banner");
   });
 
   it("counts agents on the agents list, anchored for its tour stop", async () => {

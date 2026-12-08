@@ -1081,6 +1081,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "evals-all",
     permission: Perm.runsView,
   },
+  // Only while housekeeping has suites to review and the banner was not dismissed.
+  {
+    id: "evals-review-banner",
+    page: ROUTES.EVALS,
+    target: "evals-review-banner",
+    permission: Perm.runsView,
+    optional: true,
+  },
   // One dataset: writing a case, having the generator draft some, and the drafts
   // waiting for a decision - the last only while some wait.
   {

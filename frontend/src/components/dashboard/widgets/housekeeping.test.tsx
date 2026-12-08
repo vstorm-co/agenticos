@@ -161,11 +161,12 @@ describe("the housekeeping card", () => {
       item({ resource_type: "channel_bot", count: 1, estimated_monthly_usd: null }),
       item({ resource_type: "api_key", count: 1, estimated_monthly_usd: null }),
       item({ resource_type: "secret", count: 2, estimated_monthly_usd: null }),
+      item({ resource_type: "eval_suite", count: 1, estimated_monthly_usd: null }),
     ]);
     const { container } = show();
 
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
-    expect(screen.getByText(/17 things to review/)).toBeVisible();
+    expect(screen.getByText(/18 things to review/)).toBeVisible();
     expect(screen.getByText(/about \$46\.00 a month/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Routines 3" })).toHaveAttribute(
       "href",
@@ -202,6 +203,10 @@ describe("the housekeeping card", () => {
       "href",
       "/vault?show=review",
     );
+    expect(screen.getByRole("link", { name: "Eval suites 1" })).toHaveAttribute(
+      "href",
+      "/evals?show=review",
+    );
     expect(screen.getByText("Workflows 1")).not.toHaveAttribute("href");
     expect(state.types).toEqual([
       "agent",
@@ -215,6 +220,7 @@ describe("the housekeeping card", () => {
       "channel_bot",
       "api_key",
       "secret",
+      "eval_suite",
     ]);
   });
 
@@ -303,6 +309,11 @@ describe("the housekeeping card", () => {
     ],
     [finding({ resource_type: "mcp_connection", resource_id: "c8" }), "/mcp-servers?show=review"],
     [finding({ resource_type: "channel_bot", resource_id: "b9" }), "/channels?show=review"],
+    [
+      finding({ resource_type: "eval_suite", resource_id: "e1", params: { agent_id: "a3" } }),
+      "/agents/a3?tab=evals",
+    ],
+    [finding({ resource_type: "eval_suite", resource_id: "e2" }), "/evals?show=review"],
     [
       finding({ resource_type: "agent", resource_id: "a9", reason_key: "archived_long" }),
       "/agents/a9",

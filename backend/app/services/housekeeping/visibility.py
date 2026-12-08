@@ -11,9 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator
 from app.core.permissions import AuthContext, Perm
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentKind
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
+from app.db.models.eval_suite import EvalSuite
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization_secret import OrganizationSecret
@@ -66,6 +67,8 @@ async def actionable_ids(
         return await _editable_forks(db, ctx, [row for row in rows if isinstance(row, SkillFork)])
     if resource_type == "channel_bot":
         return {row.id for row in rows} if ctx.has(Perm.CHANNELS_MANAGE) else set()
+    if resource_type == "eval_suite":
+        return await _editable_suites(db, ctx, [row for row in rows if isinstance(row, EvalSuite)])
     if resource_type == "mcp_connection":
         return await _manageable_servers(
             db, ctx, [row for row in rows if isinstance(row, McpConnection)]
@@ -141,6 +144,31 @@ async def _manageable_routines(
         if (routine.created_by_user_id == ctx.user_id and routine.agent_id in may_run)
         or (not routine.one_shot and routine.agent_id in may_edit)
     }
+
+
+async def _editable_suites(
+    db: AsyncSession, ctx: AuthContext, suites: list[EvalSuite]
+) -> set[UUID]:
+    """The suites the caller may change, by the suite editor's own rule.
+
+    A suite spends as whoever saves it, so only a person signed in, not a key nor
+    an administrator acting as them, with `runs:view` and both edit and run access
+    to an agent of the `agent` kind.
+    """
+    if ctx.api_key_id is not None or current_impersonator() is not None:
+        return set()
+    if not ctx.has(Perm.RUNS_VIEW):
+        return set()
+    rows = await housekeeping_repo.resources(
+        db,
+        organization_id=ctx.organization_id,
+        resource_type="agent",
+        ids=list({suite.agent_id for suite in suites}),
+    )
+    agents = [row for row in rows if isinstance(row, Agent) and row.kind == AgentKind.AGENT.value]
+    may_edit = await accessible_ids(db, ctx, agents, Perm.AGENTS_EDIT, resource_type=AGENT)
+    may_run = await accessible_ids(db, ctx, agents, Perm.AGENTS_RUN, resource_type=AGENT)
+    return {suite.id for suite in suites if suite.agent_id in may_edit & may_run}
 
 
 def may_see_money(ctx: AuthContext) -> bool:

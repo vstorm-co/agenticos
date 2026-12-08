@@ -8,9 +8,13 @@ import { ErrorState, LoadingState } from "@/components/states";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { ContextHelp } from "@/components/ui/context-help";
 import { useEvalSuites } from "@/hooks/use-eval-suites";
+import { useRowFindings } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import { SuiteFormDialog } from "./suite-form-dialog";
 import { SuiteRow } from "./suite-row";
+
+const SUITE_TYPES = ["eval_suite"] as const;
+const NO_TYPES = [] as const;
 
 /**
  * The agent's eval suites, under its runs on the Evals tab: each dataset it is
@@ -20,7 +24,8 @@ import { SuiteRow } from "./suite-row";
  * The description already says what a suite does, so having none is one line
  * rather than a panel pushing the runs below the fold. `canManage` hides the
  * create button and each row's actions for a caller who may not save a suite;
- * the server refuses them anyway.
+ * the server refuses them anyway. A suite housekeeping suggests running on change
+ * only carries its suggestion, which closes once it no longer runs on a schedule.
  */
 export function EvalSuitesCard({ agentId, canManage }: { agentId: string; canManage: boolean }) {
   const t = useTranslations("evals.suites");
@@ -28,6 +33,7 @@ export function EvalSuitesCard({ agentId, canManage }: { agentId: string; canMan
   const tc = useTranslations("common");
   const { suites, isPending, error, refetch } = useEvalSuites(agentId);
   const [creating, setCreating] = useState(false);
+  const suggestionFor = useRowFindings(canManage ? SUITE_TYPES : NO_TYPES);
   const create = canManage && (
     <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
       <Plus className="h-3.5 w-3.5" aria-hidden />
@@ -61,7 +67,17 @@ export function EvalSuitesCard({ agentId, canManage }: { agentId: string; canMan
             {create}
           </div>
         ) : (
-          suites.map((suite) => <SuiteRow key={suite.id} suite={suite} canManage={canManage} />)
+          suites.map((suite) => (
+            <SuiteRow
+              key={suite.id}
+              suite={suite}
+              canManage={canManage}
+              finding={suggestionFor("eval_suite", {
+                id: suite.id,
+                is_active: suite.is_active && suite.schedule !== null,
+              })}
+            />
+          ))
         )}
       </CardContent>
       {creating && <SuiteFormDialog agentId={agentId} onOpenChange={setCreating} />}

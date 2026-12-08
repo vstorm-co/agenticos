@@ -1,5 +1,5 @@
 ---
-source_sha: "0d6e610e3f3b"
+source_sha: "2a6171468922"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -714,6 +714,16 @@ Cualquier combinación de:
   agent a otro es una publicación - y un proveedor que cambia el modelo detrás
   es lo que detecta el horario.
 - **Ejecutar ahora** - a mano, como quien lo pulsa.
+
+Un run programado solo comprueba algo nuevo cuando la versión o lo que lee
+cambió desde el último run de la suite. Por eso cada suite registra cuándo
+ocurrió eso por última vez - una publicación o una promoción que mueve la
+versión que comprueba, o un cambio en una dependencia que esa versión lee, se
+ejecute o no la suite con ese cambio - y cada resultado programado registra si
+siguió a un cambio así. La limpieza sugiere **Run on change only** para una
+suite cuyos runs programados casi nunca siguieron a ninguno; vea
+[Limpieza](governance.md#housekeeping). Los resultados de la suite muestran
+cuántos de sus runs programados en 30 días siguieron a un cambio.
 
 Una suite que espera comprobar una versión absorbe el siguiente disparador para
 esa misma versión, así que una publicación seguida de la promoción de esa

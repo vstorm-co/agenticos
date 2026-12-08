@@ -1,5 +1,5 @@
 ---
-source_sha: "20942875b8b5"
+source_sha: "1eb1a97098c1"
 ---
 
 # Governance { #governance }
@@ -2754,7 +2754,7 @@ desactivar.
 | Revocar una clave de API sin uso durante este tiempo (desactivado por defecto) | 90 días | 30–365 |
 | Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
 
-Dos tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
+Los tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
 
 | Tipo | Por defecto |
 |---|---|
@@ -2762,6 +2762,7 @@ Dos tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
 | Rutina que da la misma respuesta cada vez | Activado |
 | Base de conocimiento sincronizada según un horario más a menudo de lo que se consulta | Activado |
 | Base de conocimiento cuyas sincronizaciones programadas no cambian nada | Activado |
+| Suite de evaluación programada cuyos runs no comprueban nada que haya cambiado | Activado |
 
 Hoy se generan estas sugerencias:
 
@@ -2855,6 +2856,17 @@ Hoy se generan estas sugerencias:
   diario o semanal) más cercano por encima de la mediana del intervalo entre las
   sincronizaciones que sí cambiaron algo, o semanal si hubo menos de dos. Solo
   se propone cuando es más largo que el horario actual.
+- **Ejecutar solo con cambios** (Run on change only) para una suite de
+  evaluación con horario que hizo al menos 4 runs programados en 30 días, de
+  los que al menos el 75 % no siguió a ningún cambio en la versión que
+  comprueba ni en lo que esa versión lee. La sugerencia dice «Ran N times, M after a change». La acción detiene el horario
+  y ejecuta la suite cuando cambia la versión que comprueba (una publicación
+  que sigue su entorno, o una promoción) o una dependencia; también se ofrece
+  **Pause**. El importe es lo que costaron los runs que no siguieron a ningún
+  cambio. Un run programado solo cuenta si la suite ya se había ejecutado
+  antes. Mientras el agent de la suite tenga su propia sugerencia, la suite
+  espera detrás de él. Vea
+  [Cuándo se ejecuta una suite](evals.md#when-a-suite-runs).
 
 Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
 una sugerencia en la página Rutinas se describe en
@@ -2870,6 +2882,11 @@ diálogo de conexiones de un servidor dice cuándo lo llamó un agent por últim
 vez. En la página **Channels**, **To review** reduce la lista de bots a los que
 tienen una sugerencia, y los ajustes de un bot dicen cuándo recibió el último
 mensaje y en cuántos chats en 30 días.
+
+En la página **Eval runs**, **To review**
+muestra las suites con una sugerencia, cada una enlazada a la pestaña Evals de
+su agent; allí la fila de la suite lleva la sugerencia, y sus resultados dicen
+cuántos de sus runs programados en 30 días siguieron a un cambio.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
 conversación que los contiene. Cada pasada nocturna registra el día de la
@@ -2953,7 +2970,11 @@ o un permiso de edición.
 
 Para un servidor MCP de la organización es quien tiene `mcp:manage` y puede
 gestionar ese servidor, como permite la página MCP servers. Para un bot de
-canal es quien tiene `channels:manage`.
+canal es quien tiene `channels:manage`. Para una suite de evaluación es quien
+puede cambiar la suite: una persona con sesión propia, no una clave de API ni
+un administrador que actúa en su nombre, con `runs:view` y además
+`agents:edit` y `agents:run` sobre su agent. Actuar sobre la sugerencia guarda
+la suite, y eso convierte a esa persona en su propietaria.
 
 Los importes estimados solo los ven los miembros con `runs:view` o
 `budgets:manage`; los demás ven la sugerencia sin ellos.
@@ -2982,7 +3003,7 @@ tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
 disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
 workflows, rutinas, vigilancias, bases de conocimiento, skills, forks,
-servidores MCP y bots de canal que puede ver, con el
+servidores MCP, bots de canal y suites de evaluación que puede ver, con el
 importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
 que conviene atender primero: una por recurso, el mayor ahorro primero y la más
 antigua donde los importes están ocultos o empatan.
