@@ -10,10 +10,11 @@ import styles from "./start-quick-setup.module.css";
  * turns and the resumed conversation all draw it alike, so nothing moves when
  * one replaces the other.
  */
-export function AskedQuestion({ step }: { step: QuickStep }) {
+export function AskedQuestion({ step, greeting }: { step: QuickStep; greeting?: string }) {
   const t = useTranslations("start.quick");
   return (
     <>
+      {greeting && <p>{greeting}</p>}
       <p className={styles.question}>{t(`chat.${step}`)}</p>
       {step !== "task" && <p className={styles.hint}>{t(`${step}.hint`)}</p>}
     </>

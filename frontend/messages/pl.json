@@ -20299,13 +20299,8 @@
     "organizations": "Twoje organizacje",
     "agent": "Kto odpowie",
     "tryExample": "Wypróbuj zadanie",
-    "exampleHint": "To fikcyjne materiały. Możesz je zmienić, a następnie uruchomić zadanie.",
-    "demoHint": "To zapis demonstracyjny. Połączenie AI pozwoli wykonać zadanie na własnym materiale.",
     "material": "Materiał i pytanie",
-    "recordedExample": "Zapisany przykładowy wynik",
-    "demoNotRun": "Ten przykład przygotowano wcześniej. Nie wywołano AI, Twoje zmiany nie zostały przetworzone i nie zapisano udanego wykonania.",
     "run": "Uruchom zadanie",
-    "runNotice": "Uruchomienie wyśle materiał do modelu skonfigurowanego dla wybranego agenta i może wiązać się z opłatą dostawcy. Obowiązują limity agenta i organizacji.",
     "back": "Wróć do pierwszych kroków",
     "connectTitle": "Połącz AI i przygotuj pierwsze zadanie",
     "connectHint": "Wybierz wspólny model tekstowy albo dodaj dostępnego dostawcę. Abonament aplikacji konsumenckiej nie musi obejmować API. Cenę ustala dostawca.",
@@ -20498,9 +20493,7 @@
     },
     "preferences": {
       "languageTitle": "W jakim języku chcesz pracować?",
-      "languageHint": "Wybierz język swojej przestrzeni. Możesz go zmienić w każdej chwili.",
       "appearanceTitle": "Nadaj aplikacji swój styl.",
-      "appearanceHint": "Wybierz styl i tryb kolorów. Efekt zobaczysz od razu.",
       "position": "{current} z {total}",
       "continue": "Dalej",
       "finish": "Przejdź do konfiguracji"
@@ -20566,31 +20559,55 @@
       "keys": "Naciśnij 1–{last}, aby wybrać",
       "saveFailed": "Nie udało się tego zapisać ({reason}). Spróbujemy jeszcze raz?",
       "steps": {
+        "usage": "Dla kogo",
         "company": "Firma",
         "language": "Język",
-        "role": "Rola",
+        "role": "Zakres",
         "ai": "AI",
         "tools": "Narzędzia",
-        "task": "Pierwsze zadanie",
+        "task": "Czat",
         "access": "Rejestracja",
         "mfa": "Logowanie dwuetapowe",
         "landing": "Nowe osoby",
-        "team": "Zespół"
+        "team": "Zespół",
+        "name": "Imię",
+        "job": "Twoja rola",
+        "work": "Twoja praca",
+        "hours": "Godziny pracy"
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Cześć! Skonfigurujemy to razem w kilku krótkich pytaniach. Najpierw: jak nazywa się Twoja firma?",
-        "language": "Teraz kilka rzeczy o Tobie. W jakim języku rozmawiamy?",
-        "role": "Jasne. Czym będziesz się tu głównie zajmować?",
-        "ai": "Teraz najważniejsze: jak Twoi agenci mają łączyć się z modelem?",
+        "company": "Teraz Twoja firma: jak się nazywa?",
+        "language": "Najpierw: w jakim języku rozmawiamy?",
+        "role": "Ostatnie pytanie: czym będziesz się tu głównie zajmować?",
+        "ai": "Teraz najważniejsze: jak Twoje agenty mają łączyć się z modelem?",
         "tools": "Czy Twoi agenci mają sięgać do jakichś narzędzi, np. GitHub, Linear albo Notion? To pytanie jest opcjonalne.",
-        "task": "Gotowe. Spróbujemy razem pierwszego zadania?",
+        "task": "To wszystko, dziękuję. AgenticOS czeka na Ciebie w czacie.",
         "skipped": "Na razie pominięte",
         "typing": "AgenticOS pisze",
         "access": "Dzięki. Kto może tu założyć konto?",
         "mfa": "Czy każdy ma się logować z drugim krokiem, np. aplikacją uwierzytelniającą?",
         "landing": "Gdzie mają zaczynać nowe osoby, które dołączą?",
-        "team": "Chcesz teraz zaprosić zespół?"
+        "team": "Chcesz teraz zaprosić zespół?",
+        "greeting": "Cześć! Skonfigurujemy to razem w kilku krótkich pytaniach.",
+        "greetingNamed": "Cześć, {name}! Skonfigurujemy to razem w kilku krótkich pytaniach.",
+        "name": "Jak mają się do Ciebie zwracać współpracownicy i agenty?",
+        "job": "Opowiedz mi trochę o sobie. Jaka jest Twoja rola?",
+        "work": "Nad czym teraz pracujesz? Wystarczy zdanie lub dwa.",
+        "hours": "A kiedy zwykle pracujesz?",
+        "usage": "Dla kogo to ustawiamy: dla firmy czy tylko dla Ciebie?"
+      },
+      "composer": {
+        "choose": "Wybierz odpowiedź powyżej",
+        "waiting": "AgenticOS pisze…"
+      },
+      "usage": {
+        "hint": "Tylko dla siebie pomija nazwę firmy, zasady rejestracji i zaproszenia. Firmę możesz dodać później.",
+        "label": "Dla kogo",
+        "company": "Dla firmy",
+        "companyHint": "Nazwa, zaproszenia i zasady logowania",
+        "personal": "Tylko dla mnie",
+        "personalHint": "Bez firmy i zaproszeń. Nikt inny się nie zarejestruje"
       },
       "company": {
         "hint": "To nazwa przestrzeni, do której dołączy Twój zespół. Możesz ją później zmienić.",
@@ -20652,16 +20669,15 @@
         "continue": "Dalej z {count, plural, one {# narzędziem} other {# narzędziami}}"
       },
       "task": {
-        "hint": "Wybierz przykład, a otworzę go w czacie.",
-        "label": "Przykładowe pierwsze zadania",
-        "later": "Kto może dołączyć, weryfikacja dwuetapowa, budżet i branding czekają na liście „Dokończ konfigurację” na dashboardzie. Nowe konta dołączają przez zaproszenie, dopóki tego tam nie zmienisz.",
-        "dashboard": "Przejdź do dashboardu",
-        "open": "Wypróbuj",
-        "preparing": "Przygotowuję agenta…",
-        "noModel": "Nie ma jeszcze modelu, więc agent nie odpowie. Podłącz go, a spróbujemy razem pierwszego zadania.",
-        "ownModel": "Subskrypcja {model} odpowiada w Twoich czatach, więc wybierz przykład i wypróbuj ją. Agenci zespołu potrzebują wspólnego modelu; dodasz go z listy Dokończ konfigurację na pulpicie.",
-        "connect": "Podłącz AI",
-        "failed": "Coś poszło nie tak: {reason}"
+        "hint": "Zapytaj o cokolwiek albo powiedz, co chcesz załatwić. Wie już, kim jesteś i kiedy pracujesz.",
+        "later": "Kto może dołączyć, weryfikacja dwuetapowa, budżet i branding czekają na liście „Dokończ konfigurację” na dashboardzie.",
+        "laterTeam": "Weryfikacja dwuetapowa i budżet czekają na liście „Dokończ konfigurację” na dashboardzie.",
+        "invitationOnly": "Nowe konta dołączają przez zaproszenie, dopóki tego tam nie zmienisz.",
+        "preparing": "Przygotowuję AgenticOS…",
+        "noModel": "Brakuje jednego: nie ma jeszcze podłączonego modelu AI, więc AgenticOS nie może odpowiadać. Czat pokaże, jak go podłączyć: własną subskrypcją, kluczem dostawcy albo lokalnym modelem.",
+        "ownModel": "Twoja subskrypcja {model} odpowiada w Twoich czatach. Agenty współpracowników potrzebują wspólnego modelu; dodasz go w sekcji Dokończ konfigurację na pulpicie.",
+        "failed": "Coś poszło nie tak: {reason}",
+        "openChat": "Przejdź do czatu"
       },
       "chapters": {
         "deployment": "Wdrożenie",
@@ -20718,30 +20734,8 @@
         "noAi": "Został jeszcze jeden krok: nie podłączono żadnego modelu, więc agenci nie odpowiedzą. Zmień AI poniżej, aby użyć własnej subskrypcji, klucza dostawcy albo modelu lokalnego.",
         "waitForAi": "Tak to ustawiliśmy. Żaden agent nie może Ci jeszcze odpowiedzieć: administrator musi najpierw podłączyć model AI. W międzyczasie możesz się rozejrzeć.",
         "back": "Wróć do podsumowania"
-      }
-    },
-    "member": {
-      "title": "Pierwsze kroki w {workspace}",
-      "steps": {
-        "name": "Imię",
-        "language": "Język",
-        "role": "Rola",
-        "ai": "AI",
-        "task": "Pierwsze zadanie"
-      },
-      "greeting": "Cześć! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
-      "greetingNamed": "Cześć, {name}! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
-      "chat": {
-        "name": "Najpierw: jak mają się do Ciebie zwracać współpracownicy?",
-        "language": "W jakim języku rozmawiamy?",
-        "role": "Jasne. Czym będziesz się tu głównie zajmować?",
-        "ai": "Zanim zaczniesz: żaden agent nie może Ci tu jeszcze odpowiedzieć. Model AI podłącza administrator, który decyduje też, z których agentów możesz korzystać.",
-        "aiConnect": "Zanim zaczniesz: żaden agent nie może tu jeszcze odpowiedzieć, bo nie podłączono modelu AI.",
-        "task": "Gotowe. Spróbujesz pierwszego zadania?",
-        "taskWaiting": "To wszystko, czego potrzebowałem. Gdy agent będzie mógł Ci odpowiedzieć, znajdziesz go w czacie."
       },
       "name": {
-        "hint": "Widzą je współpracownicy i agenci. Możesz je później zmienić w profilu.",
         "label": "Twoje imię i nazwisko",
         "placeholder": "Anna Kowalska",
         "send": "Wyślij",
@@ -20754,7 +20748,74 @@
           "email": "To wygląda na adres e-mail. Potrzebuję Twojego imienia, np. Anna Kowalska. Jak mamy się do Ciebie zwracać?",
           "url": "To wygląda na adres strony. Potrzebuję Twojego imienia. Jak mamy się do Ciebie zwracać?",
           "server": "Nie udało mi się zapisać tego imienia. Serwer odpowiedział: „{reason}”. Spróbujesz jeszcze raz?"
+        },
+        "hint": "Widzą je współpracownicy i agenty. Możesz je później zmienić w profilu."
+      },
+      "skipQuestion": "Pomiń to pytanie",
+      "job": {
+        "hint": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego więcej tłumaczyć.",
+        "label": "Twoja rola",
+        "placeholder": "Szefowa sprzedaży w Northwind",
+        "send": "Wyślij",
+        "enter": "Naciśnij Enter, aby wysłać",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Nie złapałem tego. Jaka jest Twoja rola? Możesz też pominąć to pytanie.",
+          "long": "To {count} znaków, a to pole mieści najwyżej {max}. Jak brzmi krótsza wersja?",
+          "server": "Nie udało mi się tego zapisać. Serwer odpowiedział: „{reason}”. Spróbujesz jeszcze raz?"
         }
+      },
+      "work": {
+        "hint": "Projekty, klienci, tematy: wszystko, co inaczej tłumaczyłbyś na początku każdego czatu.",
+        "label": "Nad czym pracujesz",
+        "placeholder": "Duże kontrakty w krajach nordyckich; cotygodniowy przegląd lejka z CFO.",
+        "send": "Wyślij",
+        "enter": "Enter wysyła, Shift+Enter zaczyna nową linię",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Nie złapałem tego. Nad czym pracujesz? Możesz też pominąć to pytanie.",
+          "long": "To {count} znaków, a to pole mieści najwyżej {max}. Możesz to trochę skrócić?",
+          "server": "Nie udało mi się tego zapisać. Serwer odpowiedział: „{reason}”. Spróbujesz jeszcze raz?"
+        }
+      },
+      "hours": {
+        "hint": "Agenty planują z myślą o Twoich godzinach i strefie czasowej; nic nie jest wstrzymywane ani przesuwane.",
+        "label": "Godziny pracy",
+        "zone": "Twoja strefa czasowa",
+        "usualHint": "Zwykły tydzień pracy",
+        "own": "Ustawię własne dni i godziny",
+        "ownHint": "Wybierz dni, a potem kiedy zaczynasz i kończysz",
+        "varies": "To się zmienia",
+        "variesHint": "Agenty nie będą zakładać grafiku",
+        "back": "Wstecz",
+        "save": "Zapisz godziny"
+      }
+    },
+    "member": {
+      "title": "Pierwsze kroki w {workspace}",
+      "steps": {
+        "name": "Imię",
+        "language": "Język",
+        "role": "Zakres",
+        "ai": "AI",
+        "task": "Czat",
+        "job": "Twoja rola",
+        "work": "Twoja praca",
+        "hours": "Godziny pracy"
+      },
+      "greeting": "Cześć! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
+      "greetingNamed": "Cześć, {name}! Witaj w {workspace}. Kilka krótkich pytań i możesz zaczynać.",
+      "chat": {
+        "name": "Jak mają się do Ciebie zwracać współpracownicy?",
+        "language": "W jakim języku rozmawiamy?",
+        "role": "Jasne. Czym będziesz się tu głównie zajmować?",
+        "ai": "Zanim zaczniesz: żaden agent nie może Ci tu jeszcze odpowiedzieć. Model AI podłącza administrator, który decyduje też, z których agentów możesz korzystać.",
+        "aiConnect": "Zanim zaczniesz: żaden agent nie może tu jeszcze odpowiedzieć, bo nie podłączono modelu AI.",
+        "task": "To wszystko, dziękuję. Twoje agenty czekają w czacie.",
+        "taskWaiting": "To wszystko, czego potrzebowałem. Gdy agent będzie mógł Ci odpowiedzieć, znajdziesz go w czacie."
+      },
+      "name": {
+        "hint": "Widzą je współpracownicy i agenci. Możesz je później zmienić w profilu."
       },
       "role": {
         "hint": "To ustawia menu boczne. Możesz je zmienić w każdej chwili z poziomu menu bocznego."
@@ -20768,12 +20829,10 @@
         "continue": "Dalej"
       },
       "task": {
-        "hint": "Wybierz przykład, a otworzę go w czacie.",
-        "hintWaiting": "Do tego czasu na dashboardzie zobaczysz, co Ci udostępniono.",
+        "hint": "Zapytaj o cokolwiek albo powiedz, co chcesz załatwić. Wie już, kim jesteś i kiedy pracujesz.",
+        "hintWaiting": "Czat powie, czego jeszcze brakuje, a w międzyczasie możesz się rozejrzeć.",
         "hintConnect": "Model podłączysz w czacie; agenci odpowiedzą, gdy będzie dostępny.",
         "chat": "Przejdź do czatu",
-        "connect": "Podłącz AI w czacie",
-        "dashboard": "Przejdź do dashboardu",
         "failed": "Coś poszło nie tak: {reason}"
       }
     }

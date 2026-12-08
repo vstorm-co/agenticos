@@ -62,6 +62,10 @@ const ACCOUNT: User = {
   email: "ada@acme.example",
   full_name: "Ada",
   locale: "en",
+  job_title: "Analyst",
+  about: "Quarterly reports",
+  time_zone: "Europe/Warsaw",
+  working_hours: { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" },
   is_active: true,
   created_at: "2026-01-01T00:00:00Z",
 };
@@ -149,7 +153,11 @@ it("asks nothing the account already holds, with no stage counter or second butt
   expect(
     within(thread()).getByText("Hi Ada! Welcome to Acme. A few quick questions and you're in."),
   ).toBeVisible();
-  expect(within(thread()).getByText("All set. Want to try a first task?")).toBeVisible();
+  expect(
+    within(thread()).getByText(
+      "That's everything, thank you. Your agents are waiting in the chat.",
+    ),
+  ).toBeVisible();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("list", { name: "Languages" })).toBeNull();
   expect(screen.queryByRole("list", { name: "Roles" })).toBeNull();
@@ -170,7 +178,9 @@ it("asks the language only when the account has none, and moves on with the one 
     }),
   );
   expect(env.chooseLocale).toHaveBeenCalledWith("en", { navigate: false });
-  expect(await question("All set. Want to try a first task?")).toBeVisible();
+  expect(
+    await question("That's everything, thank you. Your agents are waiting in the chat."),
+  ).toBeVisible();
 });
 
 it("writes the next question into the address before reloading in another language", async () => {
@@ -198,7 +208,9 @@ it("continues a conversation carried in the address after the language reload", 
   );
   render(<StartMember data={data} />);
   expect(within(thread()).getByText("Which language should we use?")).toBeVisible();
-  expect(await question("All set. Want to try a first task?")).toBeVisible();
+  expect(
+    await question("That's everything, thank you. Your agents are waiting in the chat."),
+  ).toBeVisible();
 });
 
 it("ignores a plan carried for another organization", () => {
@@ -226,7 +238,9 @@ it("sets the sidebar from the role picked by its number", async () => {
   expect(env.saveExperience).toHaveBeenCalledWith({
     console: { navigation: roleNavigation("build", ORGANIZATION_NAVIGATION) },
   });
-  expect(await question("All set. Want to try a first task?")).toBeVisible();
+  expect(
+    await question("That's everything, thank you. Your agents are waiting in the chat."),
+  ).toBeVisible();
   expect(within(thread()).getByText("Build agents")).toBeVisible();
 });
 
@@ -240,7 +254,7 @@ it("offers an administrator all three roles", () => {
   ).toBeVisible();
 });
 
-it("tells a member who can connect a model, and lets them carry on to the dashboard", async () => {
+it("tells a member who cannot connect a model who can, and still sends them to the chat", async () => {
   const user = userEvent.setup();
   render(<StartMember data={{ ...data, agents: [], support_email: "owner@acme.example" }} />);
 
@@ -256,10 +270,11 @@ it("tells a member who can connect a model, and lets them carry on to the dashbo
 
   await user.click(screen.getByRole("button", { name: "Continue" }));
   expect(await question(/Once an agent can answer you/)).toBeVisible();
-  expect(screen.queryByRole("list", { name: "First task examples" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Go to the dashboard" }));
+  await user.click(within(thread()).getByRole("button", { name: "Go to the chat" }));
   expect(env.save).toHaveBeenCalledWith({ completed: true });
-  expect(env.push).toHaveBeenCalledWith("/dashboard");
+  expect(env.push).toHaveBeenCalledWith(
+    expect.stringMatching(/^\/chat\?new=[^&]+&answerer=agenticos$/),
+  );
 });
 
 it("names the workspace's administrators when there is no address to write to", () => {
@@ -284,31 +299,23 @@ it("sends someone who may connect a model to the chat to do it", async () => {
   expect(within(thread()).getByText(/You can connect one in the chat/)).toBeVisible();
   expect(screen.queryByRole("link", { name: /Email/ })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  await user.click(await screen.findByRole("button", { name: "Connect AI in the chat" }));
+  await user.click(await screen.findByRole("button", { name: "Go to the chat" }));
   expect(env.save).toHaveBeenCalledWith({ completed: true });
-  expect(env.push).toHaveBeenCalledWith("/chat");
-});
-
-it("finishes setup by opening an example in the chat", async () => {
-  const user = userEvent.setup();
-  render(<StartMember data={data} />);
-  await user.click(
-    within(screen.getByRole("list", { name: "First task examples" })).getByRole("button", {
-      name: /Turn meeting notes into an action plan/,
-    }),
-  );
-  expect(env.save).toHaveBeenCalledWith({ goal: "meeting", completed: true });
   expect(env.push).toHaveBeenCalledWith(
-    expect.stringMatching(/^\/chat\?with=agent-1&new=.+&example=meeting$/),
+    expect.stringMatching(/^\/chat\?new=[^&]+&answerer=agenticos$/),
   );
 });
 
-it("finishes setup by going straight to the chat", async () => {
+it("finishes setup with one way on: a new chat with AgenticOS", async () => {
   const user = userEvent.setup();
   render(<StartMember data={data} />);
+  expect(screen.queryByRole("list", { name: "First task examples" })).toBeNull();
+  expect(screen.getAllByRole("button")).toHaveLength(1);
   await user.click(screen.getByRole("button", { name: "Go to the chat" }));
   expect(env.save).toHaveBeenCalledWith({ completed: true });
-  expect(env.push).toHaveBeenCalledWith("/chat");
+  expect(env.push).toHaveBeenCalledWith(
+    expect.stringMatching(/^\/chat\?new=[^&]+&answerer=agenticos$/),
+  );
 });
 
 it("says so when setup cannot be finished, and stays", async () => {
@@ -339,10 +346,90 @@ it("skips the first task and opens the configured agent without sending a prompt
       }}
     />,
   );
-  expect(screen.queryByText("All set. Want to try a first task?")).toBeNull();
+  expect(
+    screen.queryByText("That's everything, thank you. Your agents are waiting in the chat."),
+  ).toBeNull();
   await user.click(screen.getByRole("button", { name: "Go to the chat" }));
   expect(env.save).toHaveBeenCalledWith({ completed: true });
   expect(env.push).toHaveBeenCalledWith(
-    expect.stringMatching(/^\/chat\?with=welcome-agent&new=[^&]+$/),
+    expect.stringMatching(/^\/chat\?new=[^&]+&with=welcome-agent$/),
   );
+});
+
+it("asks who the person is, what they work on and when, while the profile does not say", async () => {
+  const blank = {
+    ...ACCOUNT,
+    full_name: "Ada Lovelace",
+    job_title: null,
+    about: null,
+    time_zone: null,
+    working_hours: null,
+  };
+  useAuthStore.setState({ user: blank });
+  env.patch.mockImplementation(async (_path: string, changes: Partial<User>) => ({
+    ...useAuthStore.getState().user!,
+    ...changes,
+  }));
+  const user = userEvent.setup();
+  render(<StartMember data={data} />);
+
+  expect(
+    within(thread()).getByText("Hi Ada! Welcome to Acme. A few quick questions and you're in."),
+  ).toBeVisible();
+  expect(
+    within(thread()).getByText("Tell me a little about yourself. What's your role?"),
+  ).toBeVisible();
+  expect(env.report).toHaveBeenLastCalledWith("member.profile", "acme", true);
+  await user.type(screen.getByRole("textbox", { name: "Your role" }), "  Head   of sales {Enter}");
+  expect(env.patch).toHaveBeenCalledExactlyOnceWith("/users/me", { job_title: "Head of sales" });
+
+  expect(await question(/What are you working on these days/)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Skip this question" }));
+  expect(env.patch).toHaveBeenCalledTimes(1);
+
+  expect(await question("And when do you usually work?")).toBeVisible();
+  expect(within(thread()).getByText("Skipped for now")).toBeVisible();
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  expect(screen.getByRole("combobox", { name: "Your time zone" })).toHaveTextContent(zone);
+  await user.click(screen.getByRole("button", { name: /Mon–Fri · 09:00–17:00/ }));
+  expect(env.patch).toHaveBeenLastCalledWith("/users/me", {
+    time_zone: zone,
+    working_hours: { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" },
+  });
+  expect(
+    await question("That's everything, thank you. Your agents are waiting in the chat."),
+  ).toBeVisible();
+  expect(within(thread()).getByText(`Mon–Fri · 09:00–17:00 · ${zone}`)).toBeVisible();
+});
+
+it("does not ask again when the person answered that their week varies", () => {
+  useAuthStore.setState({
+    user: { ...ACCOUNT, time_zone: "Europe/Warsaw", working_hours: null },
+  });
+  render(<StartMember data={data} />);
+  expect(screen.queryByText("And when do you usually work?")).toBeNull();
+  expect(screen.queryByRole("button", { name: /It varies/ })).toBeNull();
+});
+
+it("keeps the person's own days and hours, or none when their week varies", async () => {
+  useAuthStore.setState({ user: { ...ACCOUNT, time_zone: null, working_hours: null } });
+  const user = userEvent.setup();
+  const { unmount } = render(<StartMember data={data} />);
+  await user.click(screen.getByRole("button", { name: /Set my own days and hours/ }));
+  await user.click(screen.getByRole("button", { name: "Sat" }));
+  await user.click(screen.getByRole("button", { name: "Save my hours" }));
+  expect(env.patch).toHaveBeenLastCalledWith("/users/me", {
+    time_zone: expect.any(String),
+    working_hours: { days: [1, 2, 3, 4, 5, 6], start: "09:00", end: "17:00" },
+  });
+  unmount();
+
+  useAuthStore.setState({ user: { ...ACCOUNT, time_zone: null, working_hours: null } });
+  window.history.replaceState(null, "", "/onboarding");
+  render(<StartMember data={data} />);
+  await user.click(screen.getByRole("button", { name: /It varies/ }));
+  expect(env.patch).toHaveBeenLastCalledWith("/users/me", {
+    time_zone: expect.any(String),
+    working_hours: null,
+  });
 });
