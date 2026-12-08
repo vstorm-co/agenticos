@@ -1,5 +1,5 @@
 ---
-source_sha: "de02c4b658a0"
+source_sha: "5597a28f4410"
 ---
 
 # Sync-Quellen einrichten { #configure-sync-sources }
@@ -287,7 +287,11 @@ selteneren Zeitplan vor, wenn eine Quelle öfter synchronisiert, als die
 Datenbank durchsucht wird, oder wenn fast keiner ihrer geplanten Syncs eine
 Datei ändert. Es schlägt auch vor, die geplanten Syncs einer Datenbank zu
 pausieren, die niemand durchsucht. Der Vorschlag erscheint auf der Seite der
-Wissensdatenbank, und nichts ändert sich, bis ihn dort jemand bestätigt.
+Wissensdatenbank, und nichts ändert sich, bis ihn dort jemand bestätigt, es sei
+denn, die Organisation hat [das automatische Pausieren](../governance.md#housekeeping-auto-pause)
+eingeschaltet. Dann zeigt die Seite der Datenbank den Tag, an dem ihre geplanten
+Quellen pausiert werden, und jede so pausierte Quelle ist markiert, bis jemand
+sie wieder einschaltet.
 
 ## Google Drive einrichten { #google-drive-setup }
 

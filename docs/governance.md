@@ -2874,6 +2874,29 @@ week or a month. Nobody else's view changes.
 Changing a threshold records `housekeeping.settings_updated` with the names of
 the types that changed. The routes are under `/api/v1/housekeeping`.
 
+### Pause automatically { #housekeeping-auto-pause }
+
+An organization can let housekeeping pause two things itself: a routine whose
+results nobody reads, and the scheduled syncs of a knowledge base nobody
+searches. It is off by default. Switch it on with **Pause unread routines and
+unsearched syncs automatically** under the thresholds, gated on `org:settings`.
+
+The first pass that raises such a suggestion warns whoever answers for the
+resource - the routine's creator or the base's owner while they are still a
+member, otherwise the organization's owners and admins - and plans the pause a
+week later. The resource's row says on which day. **Keep it** calls the pause
+off; so do a read or a search, pausing, archiving or deleting it by hand, and
+switching the policy or the suggestion's type off. A routine that waits behind
+its agent's suggestion is not paused: archiving the agent already pauses it.
+
+On the planned day the pass pauses the resource only if the suggestion still
+stands. A routine is paused; for a base, each active source with a schedule is.
+Nothing is archived or deleted, and no other setting changes. The row then says
+**Paused by housekeeping** and on which day, and the audit log records
+`housekeeping.policy_paused` with the rule, the days unused, the threshold and
+the sources paused. Resuming it by hand starts the count again: no new warning
+comes until a full threshold has passed. Watches are never paused.
+
 ### On the dashboard { #housekeeping-dashboard }
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to

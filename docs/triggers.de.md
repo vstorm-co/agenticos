@@ -1,5 +1,5 @@
 ---
-source_sha: "95fe5646e1bb"
+source_sha: "ab127e3b404b"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -201,6 +201,11 @@ aus, bis der nächtliche Durchlauf einen neuen Vorschlag erzeugt. Das Lauf-Panel
 Karte **Nutzung**: wann und von wem ihre Ergebnisse zuletzt gelesen wurden, an wie vielen von 60 Tagen
 sie gelesen wurden, wie oft sie lief und was das in 30 Tagen kostete, und das Behalten, das ihre
 Vorschläge zurückhält.
+
+Hat die Organisation [das automatische Pausieren](governance.md#housekeeping-auto-pause)
+eingeschaltet, zeigt eine Routine, deren Ergebnisse niemand liest, den Tag, an dem das Aufräumen sie
+pausiert, mit **Behalten** und **Jetzt pausieren**. Nach der Pause sagt ihre Zeile, dass das
+Aufräumen sie pausiert hat, bis jemand sie fortsetzt.
 
 **Run now** funktioniert bei einer pausierten Routine: Sie läuft einmal und bleibt pausiert, sodass
 eine Routine, die Sie nur von Hand ausführen, einen Klick entfernt bleibt. Es gelten die Regeln fürs

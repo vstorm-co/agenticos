@@ -1,5 +1,5 @@
 ---
-source_sha: "de02c4b658a0"
+source_sha: "5597a28f4410"
 ---
 
 # Konfiguracja źródeł synchronizacji { #configure-sync-sources }
@@ -282,7 +282,10 @@ harmonogram, gdy źródło synchronizuje się częściej, niż ktoś przeszukuje
 albo gdy niemal żadna z jego zaplanowanych synchronizacji nie zmienia pliku.
 Podpowiadają też wstrzymanie zaplanowanych synchronizacji bazy, której nikt nie
 przeszukuje. Podpowiedź pojawia się na stronie bazy wiedzy i nic się nie zmienia,
-dopóki ktoś jej tam nie potwierdzi.
+dopóki ktoś jej tam nie potwierdzi, chyba że organizacja włączyła
+[automatyczne wstrzymywanie](../governance.md#housekeeping-auto-pause). Wtedy
+strona bazy pokazuje dzień, w którym jej zaplanowane źródła zostaną wstrzymane,
+a każde tak wstrzymane źródło jest oznaczone, dopóki ktoś go nie włączy.
 
 ## Konfiguracja Google Drive { #google-drive-setup }
 

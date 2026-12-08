@@ -182,6 +182,10 @@ in this browser until the nightly pass raises a new suggestion. The run sheet of
 **Usage** card: when its results were last read and by whom, how often they were read in 60 days,
 how many times it ran and what that cost in 30 days, and the keep that holds back its suggestions.
 
+When the organization has switched on [the automatic pause](governance.md#housekeeping-auto-pause),
+a routine whose results nobody reads shows the day housekeeping will pause it, with **Keep it** and
+**Pause now**. After the pause, its row says it was paused by housekeeping until somebody resumes it.
+
 **Run now** works on a paused routine: it runs once and the routine stays paused, so a routine you
 run only by hand stays one click away. It follows the rules for resuming: a paused routine that
 acts as its creator runs by hand for them alone, and one that stopped itself after repeated
