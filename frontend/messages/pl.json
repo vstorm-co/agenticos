@@ -8809,6 +8809,10 @@
         "title": "Konsola dla każdej roli",
         "body": "Wybierz widoczne sekcje dla każdej wbudowanej roli. Zmieniasz widok, a nie uprawnienia dostępu."
       },
+      "organization-member-setup": {
+        "title": "Konfiguracja dla członków",
+        "body": "Wybierz kroki widoczne dla nowych członków i udostępnionego agenta, który otworzy się po zakończeniu."
+      },
       "organization-console-notices": {
         "title": "Podpowiedzi produktowe",
         "body": "Wybierz opcjonalne podpowiedzi dla organizacji. Komunikaty o dostępności i bezpieczeństwie pozostają bez zmian."
@@ -29879,6 +29883,19 @@
         "label": "Podpowiedzi funkcji",
         "hint": "Opisy ułatwiające odkrywanie funkcji oraz podpowiedź / i @. Niezbędne etykiety i dymki pozostają widoczne."
       }
+    },
+    "memberSetup": {
+      "title": "Konfiguracja dla członków",
+      "hint": "Wybierz, co członkowie zobaczą po dołączeniu do organizacji.",
+      "hideModels": "Ukryj krok Modele",
+      "hideFirstTask": "Ukryj krok Pierwsze zadanie",
+      "defaultModel": "Domyślny model czatu",
+      "defaultModelHint": "Używany przez startowego agenta AgenticOS, jeśli nie ma opublikowanego modelu.",
+      "useAgentModel": "Użyj modelu agenta startowego",
+      "startAgent": "Otwórz czat z",
+      "startAgentHint": "Członkowie otworzą tego agenta, jeśli mają do niego dostęp.",
+      "chooseInChat": "Wybierz w czacie",
+      "unavailable": "Niedostępny"
     },
     "remindersTitle": "Przypomnienia o konfiguracji",
     "remindersPersonalHint": "Przypomnienia o niedokończonej konfiguracji w tym obszarze. Po ich wyłączeniu ręczny link do konfiguracji pozostaje w Ustawieniach.",

@@ -19,28 +19,49 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
-### Added
-
-- **The chat sidebar has an Agents section: who is working for you, and who is waiting on you.** It lists your pinned agents, the ones you used recently, and any agent running on your behalf, with the most demanding first. A ring round each face shows its state: a turning green arc while it thinks or runs a tool, amber when it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. The line under the name says the current step and how long it has run. Resting on a row lists every run behind it (chats, routines, channels, work another agent delegated), and clicking opens the conversation or the run, or starts a new chat with an idle agent. Every row also starts a new chat with that agent, busy or not, and a routine's run opens its own chat, whether the routine writes a new chat each run or one shared chat. Only your own runs light it up. Pins are per person. The line under the name says what a run asks of you, the action to approve or its question, or the first line of a finished answer or of why it stopped; from its runs you can approve or reject the parked call and answer a plain question without opening the chat. A run with its browser or desktop open shows a monitor mark and **Watch the screen**, which opens the live view to watch or take over, and a run in a project chat names the project. Presence runs now carry `approvals`, `questions`, `headline`, `live_view`, `project_id` and `project_name`.
-- **An agent's page has a Background tab: the work it does with nobody at the keyboard.** Its routines and watches moved there from Availability, under a Needs attention list (a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run, a stopped or failing watch, and routine runs that ended on a problem this week) and above its latest unattended runs, each naming the routine that fired it. Runs listed in run history now carry `trigger_id`.
-- **The built-in AgenticOS agent works as a chief of staff.** It hands routine work to the specialist or agent that fits it without asking first, says in its reply who did what, and asks you only for decisions that are yours and for approvals. A new Delegation setting, **Delegate routine work without asking** (`delegate_without_asking`), switches this per agent; AgenticOS ships with it on, and turning it off brings back asking before every hand-off. With **Use other accessible agents** on, a routine's or watch's run may now delegate to any agent its author can run, checked against the author's current access at each delegation, where unattended runs used to be limited to pinned delegates. Its instructions now say how to brief a specialist, run independent pieces at once, check a specialist's findings before relying on them and report the result in one voice; in a routine's run it keeps to the routine's scope and ends with a stated assumption rather than a blocking question; and it reports an action that a page, email or file asks for instead of taking it.
-- **Several agents can answer in one console chat.** Type `@` and pick an agent under **Bring into this chat**: it answers your message and takes part from then on, so naming it, or another agent taking part, chooses who answers next, and a message naming several gets an answer from each in turn. Each answers with its own instructions, model, tools and memory and reads the others' answers as theirs. An agent can pass the turn to another one in the chat with a visible `pass_turn` hand-over, and at most three more turns follow one message. Organizations cap how many agents take part in one chat with **Agents in one chat** under Budget and approvals (`max_agents_per_chat`, 6 by default, up to 20). Channels keep one agent per conversation.
-- **Answers in chat draw more than text.** A `mermaid` block becomes a diagram, `$$ ... $$` becomes display math, a `diff` block becomes a redline, tables sort by the header you click, and hovering a citation previews its source. See [What an answer can show](docs/console.md#answer-rendering).
-- Video generation can bill to a Giky API account. It is opt-in: choose the `giky` provider and its Wan 3.0 text-to-video model (`wan-3-0`) in the capability, and store the key under the new **Giky API** vault purpose. Each clip is one task submitted once with its own idempotency key. A task under review is held, not retried. The budget is asked with the catalog's per-second price, and Giky's settled `billed_usd` is booked in its place when the task reports one. A queued task Giky confirms cancelling books nothing.
-
 ### Changed
 
+- The bundled agent framework moves to Pydantic AI 2.77, harness 0.77 and pydantic-ai-skills 2.1.3. Forking a conversation still refuses a stored summary with a damaged media reference: AgenticOS now checks the reference itself, because harness 0.77 no longer rejects one.
+
+- Stav's billed cost is read from `usage.cost` and `usage.cost_currency` in its answers and streams through Pydantic AI's own model hooks, without a patched OpenAI client. The `x-stav-cost` header, which Stav documents as a copy of the same amount on non-streamed answers, is no longer read on its own.
+
 - **An opened tool step reads its result instead of printing it.** A web search shows the sites it found and a knowledge search its passages again, and every other tool, an MCP server's included, shows its input and output as fields, a table for a list of records, links, dates and Markdown rather than raw JSON. **Show raw** beside the step shows the exact arguments and output.
+
 - On a phone: diagrams fit the screen, a tool step's details use the full width without a frame round them, notification settings keep the channel names pinned above the switches, a routine's agent stays on one line with its schedule, the knowledge-base tabs size to their labels, and the admin user list no longer runs its badges into the 2FA column. A run working for over an hour says `4h 44m` rather than `284m 56s`.
-
-### Fixed
-
-- A link to a chat conversation no longer opens an empty chat when the conversation loads slowly or the request fails: the address keeps its `?id=` and the error is shown. Only a conversation that is gone or not yours is closed.
 
 ### Upgrading
 
-- Migration `0417_agent_presence` adds `agent_runs.current_step` and `current_step_at`, which the run heartbeat writes while a tool runs, and the `agent_pins` table.
-- Migration `0418_max_agents_per_chat` adds `organizations.max_agents_per_chat`, 6 for every existing organization.
+- Finish paused code executions before upgrading. A code execution that is waiting for an approval was saved by harness 0.76 and is rejected after the upgrade: the approved call does not run, completed calls are not repeated, and the agent is told that the execution cannot continue.
+
+- Migration `0418_agent_presence` adds `agent_runs.current_step` and `current_step_at`, which the run heartbeat writes while a tool runs, and the `agent_pins` table.
+
+- Migration `0419_max_agents_per_chat` adds `organizations.max_agents_per_chat`, 6 for every existing organization.
+
+### Added
+
+- Organization administrators can hide Models and First task for invited members, choose their starting agent, and set a default model for the model-independent AgenticOS starter (#3835). Web chat uses an agent’s published model for members without permission to manage connections, including when a browser sends a model it saved during setup (#3836).
+
+- Video generation can bill to a Giky API account. It is opt-in: choose the `giky` provider and its Wan 3.0 model (`wan-3-0`), from text or a starting image, in the capability, and store the key under the new **Giky API** vault purpose. A starting image is first uploaded to Giky's temporary storage, which keeps it for 24 hours by default. Each clip is one task submitted once with its own idempotency key. A task under review is held, not retried. The budget is asked with the catalog's per-second price, and Giky's settled `billed_usd` is booked in its place when the task reports one. A queued task Giky confirms cancelling books nothing.
+
+- **The chat sidebar has an Agents section: who is working for you, and who is waiting on you.** It lists your pinned agents, the ones you used recently, and any agent running on your behalf, with the most demanding first. A ring round each face shows its state: a turning green arc while it thinks or runs a tool, amber when it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. The line under the name says the current step and how long it has run. Resting on a row lists every run behind it (chats, routines, channels, work another agent delegated), and clicking opens the conversation or the run, or starts a new chat with an idle agent. Every row also starts a new chat with that agent, busy or not, and a routine's run opens its own chat, whether the routine writes a new chat each run or one shared chat. Only your own runs light it up. Pins are per person. The line under the name says what a run asks of you, the action to approve or its question, or the first line of a finished answer or of why it stopped; from its runs you can approve or reject the parked call and answer a plain question without opening the chat. A run with its browser or desktop open shows a monitor mark and **Watch the screen**, which opens the live view to watch or take over, and a run in a project chat names the project. Presence runs now carry `approvals`, `questions`, `headline`, `live_view`, `project_id` and `project_name`.
+
+- **An agent's page has a Background tab: the work it does with nobody at the keyboard.** Its routines and watches moved there from Availability, under a Needs attention list (a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run, a stopped or failing watch, and routine runs that ended on a problem this week) and above its latest unattended runs, each naming the routine that fired it. Runs listed in run history now carry `trigger_id`.
+
+- **The built-in AgenticOS agent works as a chief of staff.** It hands routine work to the specialist or agent that fits it without asking first, says in its reply who did what, and asks you only for decisions that are yours and for approvals. A new Delegation setting, **Delegate routine work without asking** (`delegate_without_asking`), switches this per agent; AgenticOS ships with it on, and turning it off brings back asking before every hand-off. With **Use other accessible agents** on, a routine's or watch's run may now delegate to any agent its author can run, checked against the author's current access at each delegation, where unattended runs used to be limited to pinned delegates. Its instructions now say how to brief a specialist, run independent pieces at once, check a specialist's findings before relying on them and report the result in one voice; in a routine's run it keeps to the routine's scope and ends with a stated assumption rather than a blocking question; and it reports an action that a page, email or file asks for instead of taking it.
+
+- **Several agents can answer in one console chat.** Type `@` and pick an agent under **Bring into this chat**: it answers your message and takes part from then on, so naming it, or another agent taking part, chooses who answers next, and a message naming several gets an answer from each in turn. Each answers with its own instructions, model, tools and memory and reads the others' answers as theirs. An agent can pass the turn to another one in the chat with a visible `pass_turn` hand-over, and at most three more turns follow one message. Organizations cap how many agents take part in one chat with **Agents in one chat** under Budget and approvals (`max_agents_per_chat`, 6 by default, up to 20). Channels keep one agent per conversation.
+
+- **Answers in chat draw more than text.** A `mermaid` block becomes a diagram, `$$ ... $$` becomes display math, a `diff` block becomes a redline, tables sort by the header you click, and hovering a citation previews its source. See [What an answer can show](docs/console.md#answer-rendering).
+
+### Fixed
+
+- CSV import picks comma or semicolon from the first record, counting only separators outside quotes. A quote opens a field only at the start of a cell. A quoted header cell with semicolons and a line break no longer makes a comma-separated file split on semicolons, and a quote inside an unquoted header cell no longer hides the separators after it.
+
+- Importing a cURL command keeps a short option whose value is attached to it, such as `-XPUT`, `-d'{...}'` or `-HAccept:...`. Before, these were skipped, so the imported request became a GET with no body or headers.
+
+- Signed-in playback of generated speech, images and video names the selected organization, so a member of several organizations can play the file instead of being refused with 400 (#3823).
+
+- A link to a chat conversation no longer opens an empty chat when the conversation loads slowly or the request fails: the address keeps its `?id=` and the error is shown. Only a conversation that is gone or not yours is closed.
 
 ## [1.112.0] - 2026-12-07
 
@@ -149,7 +170,6 @@ Two things are versioned separately from this file and worth knowing about:
 - New chats show a short Inbox journal below the welcome greeting, with the next approval and up to three topics with their source and time. Selecting a topic fills the chat draft.
 
 - Otari models now run on Pydantic AI's built-in Otari provider. Saved vault credentials, endpoints, model identifiers and pricing are carried over.
-- The bundled agent framework moves to Pydantic AI 2.77, harness 0.77 and pydantic-ai-skills 2.1.3. Forking a conversation still refuses a stored summary with a damaged media reference: AgenticOS now checks the reference itself, because harness 0.77 no longer rejects one.
 
 - The sidebar's version and update notice are visible to deployment administrators. Members still receive the installed version's product announcements according to their console settings.
 
@@ -210,7 +230,6 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Otari routing aliases and selectors that only identify a multi-vendor host use Chat Completions defaults. If a saved profile relies on native JSON schema output or reasoning support, check the selection and use an explicit model-family selector supported by the gateway when needed.
-- Finish paused code executions before upgrading. A code execution that is waiting for an approval was saved by harness 0.76 and is rejected after the upgrade: the approved call does not run, completed calls are not repeated, and the agent is told that the execution cannot continue.
 
 - **Breaking:** apply the migration chain through `backend/alembic/versions/0416_routine_access_review.py` before starting the updated API and workers, and drain old workers first. It converts every routine's source review, `action_mode`, `action_consents` and `tool_settings` into one review in `agent_triggers.approved_sources`, drops those columns and adds `organizations.routines_may_trust_agent`, off. Parked runs are converted so they can resume.
 - **Breaking:** the routine endpoints `/sources`, `/action-consents` and `/tools` under `/api/v1/agents/{agent_id}/triggers/{trigger_id}` are removed; use `/access`. `source_mode` and `action_mode` are no longer accepted when creating or updating a routine, and `action_mode` is gone from its response. A routine created through an API key or by an agent starts with its tools that change something set to **Ask first**.

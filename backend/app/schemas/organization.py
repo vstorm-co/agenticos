@@ -17,6 +17,7 @@ from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, RoleConsoleChanges, StoredRoleConsole
 from app.schemas.currency import MonetaryInputSchema
+from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.user import UserRead
 
 MAX_AGENTS_PER_CHAT = 20
@@ -77,6 +78,7 @@ class OrganizationUpdate(MonetaryInputSchema):
     )
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
+    member_setup: MemberSetupPolicy | None = None
     name: str | None = Field(default=None, min_length=2, max_length=128)
     avatar_url: str | None = Field(default=None, max_length=500)
     avatar_color: int | None = Field(
@@ -254,6 +256,7 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     currency: CurrencyCode | None = None
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
+    member_setup: MemberSetupPolicy | None = None
     id: _ID
     name: str
     slug: str

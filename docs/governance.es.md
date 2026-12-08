@@ -1,5 +1,5 @@
 ---
-source_sha: "41795b50b279"
+source_sha: "69bf3152e46f"
 ---
 
 # Governance { #governance }
@@ -270,8 +270,9 @@ petición siguiente.
 Stav también acepta tipos del despliegue para la moneda facturada, incluido EUR. Un tipo NOK configurado tiene prioridad sobre el antiguo `STAV_NOK_PER_USD` descrito a continuación. USD sigue como unidad de registro; el uso conserva la moneda facturada y el tipo aplicado.
 
 El coste facturado por Stav prevalece sobre el catálogo: `usage.cost` con
-`cost_currency`, o las cabeceras `x-stav-cost` y `x-stav-cost-currency`. Incluye
-Chat Completions y Responses, también con streaming. USD se usa directamente;
+`cost_currency`, en una respuesta o en el usage final de un streaming, tanto en
+Chat Completions como en Responses. La cabecera `x-stav-cost` solo lo repite y
+no se lee. USD se usa directamente;
 NOK requiere `STAV_NOK_PER_USD` ([configuración](configuration.md)), mantenido
 por el operador. Indica NOK por dólar: `10` dividiría NOK entre 10; no es una
 recomendación de tipo actual. No se consulta ningún tipo automáticamente.

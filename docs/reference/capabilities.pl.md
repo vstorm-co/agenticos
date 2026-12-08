@@ -1,5 +1,5 @@
 ---
-source_sha: "5264e5daf48e"
+source_sha: "67760130c37f"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -1856,20 +1856,26 @@ został odrzucony albo zawiódł w sposób, którego nie warto ponawiać, stanu 
 się odczytać albo identyfikatora zadania nie da się zmieścić w żadnym adresie - bo wciąż może
 zostać zrobione i rozliczone.
 
-**Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na koncie
-Giky API.** Oferuje Wan 3.0 z tekstu do wideo (`wan-3-0`), od 2 do 30 sekund w
-480p, 720p albo 1080p, z opcjonalnym dźwiękiem, i nigdy nie zaczyna od obrazu.
-Każde wywołanie wysyła jedno zadanie z własnym `Idempotency-Key` i nigdy nie
-wysyła go ponownie. Zadanie w stanie `needs_review` jest w trakcie uzgadniania, a
-nie nieudane: wywołanie dalej je odpytuje, a po limicie czasu dostaje odpowiedź i
+**Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na
+koncie Giky API.** Oferuje Wan 3.0 (`wan-3-0`), od 2 do 30 sekund w 480p, 720p
+albo 1080p, z opcjonalnym dźwiękiem, z tekstu albo z obrazu początkowego, w tej
+samej cenie. Giky przyjmuje obraz tylko pod adresem, więc obraz początkowy jest
+najpierw wysyłany do tymczasowego magazynu Giky, a zadanie podaje zwrócony
+podpisany adres. Nieudane wysłanie albo takie, po którym zostaje mniej niż 30
+sekund limitu czasu - za mało na jakikolwiek klip - kończy wywołanie, zanim
+powstanie jakiekolwiek zadanie, więc nic nie jest księgowane. Wywołanie wysyła
+najwyżej jedno zadanie, z własnym `Idempotency-Key` i nigdy nie wysyła go
+ponownie. Zadanie w stanie `needs_review` jest w trakcie uzgadniania, a nie
+nieudane: wywołanie dalej je odpytuje, a po limicie czasu dostaje odpowiedź i
 jest księgowane jak każde inne zadanie po limicie. Zadanie w kolejce, którego
 anulowanie Giky potwierdzi, nigdy nie zostało rozliczone i nic nie jest
-księgowane. Odpowiedź 5xx na wysłanie mogła
-już utworzyć zadanie, więc jest księgowana i zwracana jak żądanie, którego
-odpowiedź zginęła. Wyniki są czytane tylko z zadania `succeeded` i pobierane bez
-klucza. Cena z katalogu dla rozdzielczości i długości to szacunek, z którym pyta
-się budżet. Gdy zadanie podaje rozliczone `billed_usd`, księgowana jest ta kwota
-zamiast szacunku, nawet gdy klipu potem nie da się pobrać. Dopóki jest null, rachunek jest nieznany i zostaje szacunek.
+księgowane. Odpowiedź 5xx na wysłanie mogła już utworzyć zadanie, więc jest
+księgowana i zwracana jak żądanie, którego odpowiedź zginęła. Wyniki są czytane
+tylko z zadania `succeeded` i pobierane bez klucza. Cena z katalogu dla
+rozdzielczości i długości to szacunek, z którym pyta się budżet. Gdy zadanie
+podaje rozliczone `billed_usd`, księgowana jest ta kwota zamiast szacunku, nawet
+gdy klipu potem nie da się pobrać. Dopóki jest null, rachunek jest nieznany i
+zostaje szacunek.
 
 ## Coding agent { #coding-agent }
 

@@ -10,12 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
-from app.db.models.agent import AgentStatus
+from app.db.models.agent import Agent, AgentStatus
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember, OrganizationOnboardingStep
 from app.db.models.user import User
 from app.db.updates import writable
 from app.repositories import (
+    credential_repo,
     deployment_settings_repo,
     member_repo,
     onboarding_repo,
@@ -26,6 +27,7 @@ from app.repositories import (
 from app.schemas.agent import AgentRead
 from app.schemas.console_experience import OnboardingReminderOverrides, resolve_onboarding_reminders
 from app.schemas.onboarding import (
+    MemberSetupPolicy,
     MemberStartRead,
     OnboardingAgent,
     OnboardingRead,
@@ -34,6 +36,7 @@ from app.schemas.onboarding import (
     OnboardingScopeUpdate,
     OnboardingUpdate,
 )
+from app.services.agent_defaults import STARTER
 from app.services.agent_registry import AgentRegistryService
 from app.services.model_profile import ModelProfileService, choosable_for_others
 from app.services.shipped_agents import ShippedAgentService
@@ -72,6 +75,16 @@ class OnboardingService:
         if org is None:
             raise NotFoundError(message="Organization not found", details={})
         agents = await self._agents(ctx)
+        policy = MemberSetupPolicy.model_validate(org.member_setup or {})
+        setup_agent = await self._setup_agent(ctx) if not agents else None
+        starter_ready = (
+            setup_agent is not None
+            and not ctx.has(Perm.CONNECTIONS_MANAGE)
+            and policy.hide_models
+            and policy.default_model_profile_id is not None
+            and (setup_agent.shipped_template or {}).get("key") == STARTER
+            and await self._default_member_model(ctx, policy) is not None
+        )
         result = await onboarding_repo.latest_result(
             self.db, organization_id=ctx.organization_id, user_id=member.user_id
         )
@@ -122,7 +135,17 @@ class OnboardingService:
             can_configure_model=ctx.has(Perm.CONNECTIONS_MANAGE),
             support_email=owner.email if owner is not None else None,
             agents=agents,
-            setup_agent=await self._setup_agent(ctx) if not agents else None,
+            hide_member_models=policy.hide_models,
+            hide_member_first_task=policy.hide_first_task,
+            member_start_agent_id=next(
+                (agent.id for agent in agents if agent.id == policy.start_agent_id), None
+            ),
+            member_starter_ready=starter_ready,
+            setup_agent=(
+                OnboardingAgent(id=setup_agent.id, name=setup_agent.name)
+                if setup_agent is not None
+                else None
+            ),
             latest_conversation_id=result.conversation_id if result is not None else None,
             latest_completed_at=result.ended_at if result is not None else None,
             has_result=result is not None,
@@ -320,13 +343,39 @@ class OnboardingService:
         await onboarding_repo.save_shared(self.db, row=row, data=data)
         return await self.state(ctx)
 
-    async def _setup_agent(self, ctx: AuthContext) -> OnboardingAgent | None:
+    async def _setup_agent(self, ctx: AuthContext) -> Agent | None:
         try:
-            agent = await ShippedAgentService(self.db).setup_candidate(ctx, None)
+            return await ShippedAgentService(self.db).setup_candidate(ctx, None)
         except AuthorizationError, NotFoundError:
             # An inaccessible draft must not become an invitation to bypass its grants.
             return None
-        return OnboardingAgent(id=agent.id, name=agent.name) if agent is not None else None
+
+    async def member_chat_model(self, ctx: AuthContext, agent: Agent) -> UUID | None:
+        """A centrally chosen model for the model-independent starter in member chat."""
+        if ctx.has(Perm.CONNECTIONS_MANAGE) or (agent.shipped_template or {}).get("key") != STARTER:
+            return None
+        org = await organization_repo.get_by_id(self.db, ctx.organization_id)
+        if org is None or org.member_setup is None:
+            return None
+        return await self._default_member_model(
+            ctx, MemberSetupPolicy.model_validate(org.member_setup)
+        )
+
+    async def _default_member_model(
+        self, ctx: AuthContext, policy: MemberSetupPolicy
+    ) -> UUID | None:
+        if not policy.hide_models or policy.default_model_profile_id is None:
+            return None
+        profiles = {
+            profile.id: profile
+            for profile in await credential_repo.list_profiles(
+                self.db, organization_id=ctx.organization_id
+            )
+        }
+        profile = profiles.get(policy.default_model_profile_id)
+        return (
+            profile.id if profile is not None and choosable_for_others(profile, profiles) else None
+        )
 
     async def _agents(self, ctx: AuthContext) -> list[OnboardingAgent]:
         agents: list[AgentRead] = []

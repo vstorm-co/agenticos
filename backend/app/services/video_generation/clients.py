@@ -66,6 +66,11 @@ CANCEL_SECONDS = 5.0
 """The longest a best-effort cancel may take. It is sent once the deadline has
 passed, so it is bounded on its own rather than by the client's default."""
 
+GIKY_SUBMIT_SECONDS = 30.0
+"""The least of the time limit a Giky task is submitted with, after its starting
+image has been uploaded. No clip is made in less, so a task submitted with less
+left would be abandoned and possibly billed."""
+
 
 def _until(deadline: float) -> float:
     """A request's timeout: what is left of the job's deadline, never under a second.
@@ -941,6 +946,32 @@ def _billed_usd(value: object) -> Decimal | None:
     return Decimal(value)
 
 
+async def _giky_upload(
+    client: httpx.AsyncClient,
+    call: VideoCall,
+    frame: FirstFrame,
+    headers: dict[str, str],
+    deadline: float,
+) -> str:
+    """Upload a starting image to Giky's temporary storage and return its address.
+
+    A task takes an image only as an `https://` address, and its body is capped at
+    128 KiB, so the image goes first to `POST /uploads`, as a multipart file rather
+    than base64 that would grow it by a third. An upload is no generation and is
+    not billed: one that fails ends the call before any task exists. The address
+    is signed, so it is neither logged nor put in an exception.
+    """
+    subtype = frame.mime_type.removeprefix("image/")
+    response = await client.post(
+        f"{call.base_url}/uploads",
+        headers=headers,
+        files={"file": (f"first-frame.{subtype}", frame.data, frame.mime_type)},
+        timeout=_until(deadline),
+    )
+    _raise_for(call, response)
+    return str(_storage_url(call, _json(call, response).get("url")))
+
+
 _UUID = r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}"
 """A UUID as written, which `uuid.UUID` is too lenient to check: it also takes
 braces, a URN prefix and the underscores `int` allows between digits."""
@@ -960,11 +991,13 @@ def _giky_task_id(call: VideoCall, value: object) -> object:
 async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float) -> Clip:
     """`POST /tasks` with an `Idempotency-Key`, polled at `GET /tasks/{id}`.
 
-    Giky checks `input` against its catalog's schema for the operation and refuses
-    a field it does not list, so only what the model takes is sent. The key is
-    made here, once, before the one creation request, and is never reused: there
-    is no resubmission in this call, so it only marks the operation as one on
-    Giky's side. A 202 is acceptance, not completion.
+    A clip with a first frame is the `image-to-video` operation, its image uploaded
+    first (:func:`_giky_upload`) and named in `image_urls`; one without is
+    `text-to-video`. Giky checks `input` against its catalog's schema for the
+    operation and refuses a field it does not list, so only what the model takes is
+    sent. The key is made here, once, before the one creation request, and is never
+    reused: there is no resubmission in this call, so it only marks the operation as
+    one on Giky's side. A 202 is acceptance, not completion.
 
     Only `succeeded` delivers, and only then are `outputs` read; `failed` is
     refused by its `error_code`, and every other status - `needs_review` included
@@ -986,12 +1019,28 @@ async def giky_tasks(client: httpx.AsyncClient, call: VideoCall, deadline: float
         task_input["duration_seconds"] = call.duration
     if call.audio is not None:
         task_input["generate_audio"] = call.audio
+    operation = "text-to-video"
+    if call.first_frame is not None:
+        operation = "image-to-video"
+        task_input["image_urls"] = [
+            await _giky_upload(client, call, call.first_frame, headers, deadline)
+        ]
+        # A slow upload can use up the time limit. A task submitted with too
+        # little of it left cannot be finished in time, and once claimed it is
+        # billed for a call that has already given up.
+        if deadline - asyncio.get_running_loop().time() < GIKY_SUBMIT_SECONDS:
+            logger.warning(
+                "Video job at %s for model %s left too little time after its upload",
+                call.provider,
+                call.model,
+            )
+            raise VideoProviderError(VideoFailure.TIMED_OUT, provider=call.provider)
     task_id = await _create(
         call,
         client.post(
             f"{call.base_url}/tasks",
             headers={**headers, "Idempotency-Key": f"agenticos-{uuid.uuid4().hex}"},
-            json={"model": call.model, "operation": "text-to-video", "input": task_input},
+            json={"model": call.model, "operation": operation, "input": task_input},
             timeout=_until(deadline),
         ),
         lambda answer: _giky_task_id(call, answer.get("id")),

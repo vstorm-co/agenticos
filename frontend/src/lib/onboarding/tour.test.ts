@@ -92,6 +92,7 @@ const KB_STEPS = [
 const ORG_STEPS = [
   "organization-console-navigation",
   "organization-console-notices",
+  "organization-member-setup",
   "organization-chat-costs",
   "org-profile",
   "org-governance",
@@ -534,9 +535,9 @@ describe("stepsForPage", () => {
 
   it("chains the two organization routes into one walk from the Workspaces list", () => {
     expect(stepsForPage(ROUTES.ORGS, () => true).map((step) => step.id)).toEqual([
-      ...ORG_STEPS.slice(0, 3),
+      ...ORG_STEPS.slice(0, 4),
       "orgs-new",
-      ...ORG_STEPS.slice(3),
+      ...ORG_STEPS.slice(4),
     ]);
   });
 

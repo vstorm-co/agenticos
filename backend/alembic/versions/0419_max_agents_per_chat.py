@@ -5,8 +5,8 @@ pass the turn to one of them. `max_agents_per_chat` is how many may take part in
 one chat, counting the one it started with; existing organizations get the
 default of 6. The downgrade drops the column, which loses only that choice.
 
-Revision ID: 0418_max_agents_per_chat
-Revises: 0417_agent_presence
+Revision ID: 0419_max_agents_per_chat
+Revises: 0418_agent_presence
 Create Date: 2026-12-07
 """
 
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0418_max_agents_per_chat"
-down_revision: str = "0417_agent_presence"
+revision: str = "0419_max_agents_per_chat"
+down_revision: str = "0418_agent_presence"
 branch_labels: None = None
 depends_on: None = None
 
