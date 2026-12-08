@@ -401,7 +401,6 @@ class ChannelPrompts:
         )
         adapter = get_adapter(platform)
         token = unseal_bot_token(bot)
-        product = await DeploymentSettingsService(self.db).app_name_or(PRODUCT_NAME)
         # A call is answered once all its rows are, so a second set of rows for the
         # same approval or question would leave the run waiting on answers nobody can give.
         existing = await channel_prompt_repo.for_run(self.db, run_id=run.id, bot_id=bot.id)
@@ -412,6 +411,12 @@ class ChannelPrompts:
         # A run acting as its agent is decided by a person at the company, in the
         # console: the customer is offered no choice and no description of the call.
         calls = [] if run.runs_as_agent else await self.runner.parked_calls(reader, run)
+        # Read only when there is a call to describe: a held run asks the settings nothing.
+        product = (
+            await DeploymentSettingsService(self.db).app_name_or(PRODUCT_NAME)
+            if calls
+            else PRODUCT_NAME
+        )
         for call in calls:
             prompt = approvals.get(call.id)
             if prompt is None:
