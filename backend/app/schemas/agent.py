@@ -272,10 +272,10 @@ class AgentRead(BaseSchema):
             "listing, same bargain as shared_user_count."
         ),
     )
-    compaction_window_tokens: int | None = Field(
+    compaction_window_override: int | None = Field(
         default=None,
         description=(
-            "The explicit context window set in the published compaction binding. "
+            "The explicit context window in tokens, set in the published compaction binding. "
             "Null when the binding leaves the window to the model. Filled by the listing."
         ),
     )

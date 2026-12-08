@@ -1913,7 +1913,7 @@ class AgentRegistryService:
                 context_window_tokens=(
                     windows.get(agent.current_version_id) if agent.current_version_id else None
                 ),
-                compaction_window_tokens=(
+                compaction_window_override=(
                     compaction_windows.get(agent.current_version_id)
                     if agent.current_version_id
                     else None

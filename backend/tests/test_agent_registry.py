@@ -1150,7 +1150,7 @@ class TestList:
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
 
         assert rows[0].context_window_tokens == (override or 128_000)
-        assert rows[0].compaction_window_tokens == override
+        assert rows[0].compaction_window_override == override
 
     @pytest.mark.anyio
     async def test_a_profile_with_no_recorded_window_falls_back_to_the_registry(self):

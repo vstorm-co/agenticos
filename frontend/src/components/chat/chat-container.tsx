@@ -240,7 +240,7 @@ export function ChatContainer({
       ? (selectedAgent?.context_window_tokens ?? null)
       : contextWindowDenominator(
           profiles.find((profile) => profile.id === effectiveProfileId)?.context_length ?? null,
-          selectedAgent?.compaction_window_tokens ?? null,
+          selectedAgent?.compaction_window_override ?? null,
         );
   const agentCapabilities = selectedAgent?.published_capabilities ?? null;
   // Deliberately unfiltered, which is what calling this with no arguments
