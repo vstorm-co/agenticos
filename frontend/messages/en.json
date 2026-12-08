@@ -20719,6 +20719,10 @@
         "work": "What are you working on these days? A sentence or two is plenty.",
         "hours": "And when do you usually work?"
       },
+      "composer": {
+        "choose": "Choose an answer above",
+        "waiting": "AgenticOS is typing…"
+      },
       "company": {
         "hint": "It names the workspace your team joins. You can change it later.",
         "label": "Company name",

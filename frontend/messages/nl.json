@@ -20603,6 +20603,10 @@
         "work": "Waar werk je op dit moment aan? Een zin of twee is genoeg.",
         "hours": "En wanneer werk je meestal?"
       },
+      "composer": {
+        "choose": "Kies hierboven een antwoord",
+        "waiting": "AgenticOS typt…"
+      },
       "company": {
         "hint": "Dit wordt de naam van de workspace waar je team lid van wordt. Je kunt hem later wijzigen.",
         "label": "Bedrijfsnaam",

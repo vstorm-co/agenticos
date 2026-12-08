@@ -20486,6 +20486,10 @@
         "work": "Nad czym teraz pracujesz? Wystarczy zdanie lub dwa.",
         "hours": "A kiedy zwykle pracujesz?"
       },
+      "composer": {
+        "choose": "Wybierz odpowiedź powyżej",
+        "waiting": "AgenticOS pisze…"
+      },
       "company": {
         "hint": "To nazwa przestrzeni, do której dołączy Twój zespół. Możesz ją później zmienić.",
         "label": "Nazwa firmy",

@@ -31,7 +31,7 @@ import { isLoopbackAddress } from "@/lib/local-server";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores";
 import { StartAccountMfa } from "./start-account-mfa";
-import { AgentTurn, Choices, Dock, Replies, type ChoiceOption } from "./start-quick-chat";
+import { AgentTurn, Answers, Choices, Replies, type ChoiceOption } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
 
 /**
@@ -95,7 +95,7 @@ export function AccessStep({ onDone }: { onDone: () => void }) {
   return (
     <>
       {failed}
-      <Dock>
+      <Answers>
         <Choices
           label={t("label")}
           options={options}
@@ -104,7 +104,7 @@ export function AccessStep({ onDone }: { onDone: () => void }) {
           waiting={waiting}
           onChoose={(mode) => void choose(mode)}
         />
-      </Dock>
+      </Answers>
     </>
   );
 }
@@ -153,7 +153,7 @@ export function MfaStep({ onDone }: { onDone: () => void }) {
           </div>
         </AgentTurn>
       )}
-      <Dock>
+      <Answers>
         {settingUp ? (
           <Replies>
             <Button type="button" variant="ghost" size="sm" onClick={() => setSettingUp(false)}>
@@ -179,7 +179,7 @@ export function MfaStep({ onDone }: { onDone: () => void }) {
             onChoose={choose}
           />
         )}
-      </Dock>
+      </Answers>
     </>
   );
 }
@@ -233,7 +233,7 @@ export function LandingStep({ onDone }: { onDone: () => void }) {
   return (
     <>
       {failed}
-      <Dock>
+      <Answers>
         <Choices
           label={t("label")}
           options={options}
@@ -242,7 +242,7 @@ export function LandingStep({ onDone }: { onDone: () => void }) {
           waiting={waiting}
           onChoose={(landing) => void choose(landing)}
         />
-      </Dock>
+      </Answers>
     </>
   );
 }
@@ -298,7 +298,7 @@ export function TeamStep({ onDone }: { onDone: () => void }) {
           )}
         </div>
       </AgentTurn>
-      <Dock>
+      <Answers>
         <Replies>
           {invited > 0 ? (
             <Button type="button" size="sm" onClick={onDone}>
@@ -311,7 +311,7 @@ export function TeamStep({ onDone }: { onDone: () => void }) {
             </Button>
           )}
         </Replies>
-      </Dock>
+      </Answers>
       {orgId && (
         <>
           <InviteMemberDialog orgId={orgId} open={inviting} onOpenChange={setInviting} />

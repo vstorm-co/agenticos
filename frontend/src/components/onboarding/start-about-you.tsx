@@ -11,7 +11,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { checkPersonName, PERSON_NAME_MAX } from "@/lib/onboarding/quick-start";
 import { useAuthStore } from "@/stores";
 import type { WorkingHours } from "@/types/auth";
-import { AgentTurn, Choices, Dock, Replies, type ChoiceOption } from "./start-quick-chat";
+import { AgentTurn, Answers, Choices, Replies, type ChoiceOption } from "./start-quick-chat";
 import { TypedAnswer } from "./start-quick-steps";
 import styles from "./start-quick-setup.module.css";
 
@@ -227,7 +227,7 @@ export function HoursStep({ onDone }: { onDone: () => void }) {
           <p>{quick("saveFailed", { reason: failure })}</p>
         </AgentTurn>
       )}
-      <Dock>
+      <Answers>
         {week === "choose" ? (
           <Choices
             label={t("label")}
@@ -269,7 +269,7 @@ export function HoursStep({ onDone }: { onDone: () => void }) {
             </div>
           </div>
         )}
-      </Dock>
+      </Answers>
     </>
   );
 }

@@ -19,8 +19,9 @@ import { roleNavigation, type QuickRole } from "@/lib/onboarding/quick-start";
 import { cn } from "@/lib/utils";
 import {
   AgentTurn,
+  Answers,
   Choices,
-  Dock,
+  Composer,
   PersonTurn,
   ThinkingTurn,
   useNumberKeys,
@@ -150,7 +151,7 @@ export function TypedAnswer({
           <ThinkingTurn />
         </>
       )}
-      <Dock>
+      <Composer>
         <form onSubmit={submit} noValidate>
           <div className={cn("panel composer-box", styles.composer)}>
             <label htmlFor={`${id}-answer`} className="sr-only">
@@ -218,7 +219,7 @@ export function TypedAnswer({
             )}
           </div>
         </form>
-      </Dock>
+      </Composer>
     </>
   );
 }
@@ -254,7 +255,7 @@ export function LanguageStep({
   };
   useNumberKeys(locales, pick);
   return (
-    <Dock>
+    <Answers>
       <div className={`panel composer-box ${styles.languagePanel}`}>
         <ul className={styles.languages} aria-label={t("label")}>
           {locales.map((option, index) => {
@@ -292,7 +293,7 @@ export function LanguageStep({
           {quick("keys", { last: locales.length })}
         </p>
       </div>
-    </Dock>
+    </Answers>
   );
 }
 
@@ -330,7 +331,7 @@ export function RoleStep({ roles, onDone }: { roles: readonly QuickRole[]; onDon
           <p>{t("saveFailed", { reason: failure })}</p>
         </AgentTurn>
       )}
-      <Dock>
+      <Answers>
         <Choices
           label={t("role.label")}
           options={options}
@@ -338,7 +339,7 @@ export function RoleStep({ roles, onDone }: { roles: readonly QuickRole[]; onDon
           waiting={!presentation}
           onChoose={(role) => void choose(role)}
         />
-      </Dock>
+      </Answers>
     </>
   );
 }

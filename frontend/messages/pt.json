@@ -20603,6 +20603,10 @@
         "work": "No que você está trabalhando agora? Uma ou duas frases bastam.",
         "hours": "E quando você costuma trabalhar?"
       },
+      "composer": {
+        "choose": "Escolha uma resposta acima",
+        "waiting": "AgenticOS está digitando…"
+      },
       "company": {
         "hint": "Ele dá nome ao workspace em que sua equipe vai entrar. Você pode alterá-lo depois.",
         "label": "Nome da empresa",

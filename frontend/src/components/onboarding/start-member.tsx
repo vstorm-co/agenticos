@@ -30,8 +30,8 @@ import {
   AfterWriting,
   AgentTurn,
   AnsweredTurn,
+  Answers,
   ConversationFrame,
-  Dock,
   Replies,
   StepProgress,
   useConversation,
@@ -275,7 +275,7 @@ function AiStep({ data, onDone }: { data: Onboarding; onDone: () => void }) {
   const contact = data.can_configure_model ? null : data.support_email;
   const subject = encodeURIComponent(t("subject", { workspace: data.organization_name }));
   return (
-    <Dock>
+    <Answers>
       <Replies>
         {contact && (
           <Button asChild variant="ghost" size="sm">
@@ -287,7 +287,7 @@ function AiStep({ data, onDone }: { data: Onboarding; onDone: () => void }) {
           <ArrowRight className="size-4" aria-hidden />
         </Button>
       </Replies>
-    </Dock>
+    </Answers>
   );
 }
 

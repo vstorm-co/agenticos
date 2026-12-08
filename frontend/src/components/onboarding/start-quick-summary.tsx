@@ -16,7 +16,13 @@ import {
   type QuickStep,
 } from "@/lib/onboarding/quick-start";
 import { setUrlParam } from "@/lib/utils";
-import { AgentTurn, ConversationFrame, Dock, Replies, useConversation } from "./start-quick-chat";
+import {
+  AgentTurn,
+  Answers,
+  ConversationFrame,
+  Replies,
+  useConversation,
+} from "./start-quick-chat";
 import { ChangeProgress, StartQuickSetup, useAnswer, useQuickSteps } from "./start-quick-setup";
 import styles from "./start-quick-setup.module.css";
 
@@ -98,7 +104,7 @@ function StartQuickSummary({
           ))}
         </div>
       </AgentTurn>
-      <Dock>
+      <Answers>
         <Replies>
           <Button asChild size="sm">
             <Link href="/chat">
@@ -107,7 +113,7 @@ function StartQuickSummary({
             </Link>
           </Button>
         </Replies>
-      </Dock>
+      </Answers>
     </ConversationFrame>
   );
 }

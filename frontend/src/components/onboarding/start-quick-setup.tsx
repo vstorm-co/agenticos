@@ -51,9 +51,9 @@ import {
   AfterWriting,
   AgentTurn,
   AnsweredTurn,
+  Answers,
   Choices,
   ConversationFrame,
-  Dock,
   PersonTurn,
   Replies,
   StepProgress,
@@ -98,8 +98,9 @@ const CONNECTED_PAUSE_MS = 700;
  *
  * It reads and moves as `/chat` does: each answer is sent as the person's
  * message and rises to the top, the agent types its next question under it,
- * and whatever answers that question - a message box, one-tap choices, a
- * form - sits in the dock where the chat keeps its composer. The deployment's
+ * and its one-tap choices or form sit under it in the thread. A question
+ * answered in words takes the composer, which stays in the dock under the
+ * thread at one size throughout, as the chat's does. The deployment's
  * owner answers for the deployment, then the organization, then themselves;
  * an organization's administrator starts at the organization. Each chapter is
  * recorded as finished as the conversation leaves it. Everything not asked
@@ -494,7 +495,7 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
           </AgentTurn>
         </>
       )}
-      <Dock>
+      <Answers>
         {way === null && (
           <Choices
             label={t("label")}
@@ -524,7 +525,7 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
             </Button>
           )}
         </Replies>
-      </Dock>
+      </Answers>
     </>
   );
 }
@@ -623,7 +624,7 @@ function ToolsStep({ onDone }: { onDone: () => void }) {
           />
         </div>
       </AgentTurn>
-      <Dock>
+      <Answers>
         <Replies>
           <span className={styles.repliesNote}>{t("later")}</span>
           {connections.length > 0 ? (
@@ -637,7 +638,7 @@ function ToolsStep({ onDone }: { onDone: () => void }) {
             </Button>
           )}
         </Replies>
-      </Dock>
+      </Answers>
     </>
   );
 }

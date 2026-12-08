@@ -18,7 +18,7 @@ import {
   type QuickStep,
 } from "@/lib/onboarding/quick-start";
 import { useAuthStore } from "@/stores";
-import { PersonTurn, StepProgress, ThinkingTurn } from "./start-quick-chat";
+import { IdleComposer, PersonTurn, StepProgress, ThinkingTurn } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
 
 /** The carried answers change only before the page goes; nothing to listen to. */
@@ -52,7 +52,7 @@ function useMemberShape(): { total: number; index: number } {
 
 /**
  * A setup conversation while it loads, in its own layout: the same bar,
- * segments filled to the step in the address, the last exchange and the dock.
+ * segments filled to the step in the address, the last exchange and the composer.
  * The organization's start reloads after the company is created and after a
  * language change, so this is what stands between two turns; anything shaped
  * differently would read as the page changing under the person.
@@ -144,12 +144,8 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
         )}
       </div>
       <div className={styles.dock} aria-hidden>
-        <div className={styles.dockViewport}>
-          {index === 0 && (
-            <div className="mx-auto max-w-3xl">
-              <Skeleton className="h-14 w-full rounded-3xl" />
-            </div>
-          )}
+        <div className={styles.dockContent}>
+          <IdleComposer text={quick("composer.waiting")} />
         </div>
       </div>
     </div>

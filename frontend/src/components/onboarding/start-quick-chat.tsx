@@ -15,7 +15,14 @@ import {
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowRight, ArrowUpRight, Check, LoaderCircle, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  LoaderCircle,
+  type LucideIcon,
+} from "lucide-react";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useBranding } from "@/components/branding/branding-provider";
 import { YouFace } from "@/components/chat/you-face";
@@ -27,8 +34,10 @@ import styles from "./start-quick-setup.module.css";
 /**
  * The pieces the setup conversation is made of, drawn as `/chat` draws a
  * transcript: the agent's turns at the column's width under its face and name,
- * the person's on the right in a tinted panel, and whatever answers the current
- * question in the dock under the thread, where the chat keeps its composer.
+ * the person's on the right in a tinted panel, and the current question's
+ * options under it in the thread. The dock under the thread holds the composer
+ * at one size throughout, as the chat does: a question answered in words types
+ * into it, and any other leaves it waiting.
  */
 
 /** How long the agent "types" before a question: long enough to read as a reply. */
@@ -122,7 +131,7 @@ export function ConversationFrame({
 }) {
   const t = useTranslations("start.quick");
   const { appName } = useBranding();
-  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const [typing, setTyping] = useState(0);
   const instant = conversation.restored && conversation.turn === 0;
   const gate = useMemo(
@@ -141,16 +150,10 @@ export function ConversationFrame({
     [instant],
   );
   const { scroller, thread } = useFollowingScroll(conversation.turn, !conversation.reducedMotion);
-  // While the agent types, the answered question's controls have left and
-  // the next ones have not arrived: the dock keeps its height, then eases to
-  // the next one's, instead of collapsing and springing back under the thread.
-  // And while the agent's question is still being typed the controls wait, so
-  // the answers never arrive before the question they answer.
+  // While the agent's question is still being typed its answers wait, so they
+  // never arrive before the question they answer.
   const writing = typing > 0;
-  const dockHeight = useHeldHeight(
-    dock,
-    conversation.thinking || conversation.leaving !== null || writing,
-  );
+  const waiting = conversation.thinking || conversation.leaving !== null || writing;
   return (
     <div className={styles.shell}>
       <h1 className="sr-only">{title}</h1>
@@ -187,21 +190,18 @@ export function ConversationFrame({
           ) : (
             <TypingGate.Provider value={gate}>
               <Writing.Provider value={writing}>
-                <DockTarget.Provider value={writing ? null : dock}>{children}</DockTarget.Provider>
+                <ComposerTarget.Provider value={writing ? null : composer}>
+                  {children}
+                </ComposerTarget.Provider>
               </Writing.Provider>
             </TypingGate.Provider>
           )}
         </div>
       </div>
       <div className={styles.dock}>
-        {/* Zero until something is measured, so even the first controls -
-            after a reload mid-conversation - grow in from the minimum. */}
-        <div
-          className={styles.dockViewport}
-          data-still={instant || undefined}
-          style={{ blockSize: dockHeight ?? 0 }}
-        >
-          <div ref={setDock} />
+        <div className={styles.dockContent}>
+          <div ref={setComposer} className={styles.composerSlot} />
+          <IdleComposer text={t(waiting ? "composer.waiting" : "composer.choose")} />
         </div>
       </div>
     </div>
@@ -281,8 +281,8 @@ export function AnsweredTurn({
   );
 }
 
-/** The dock under the thread; a step's controls render into it from anywhere. */
-export const DockTarget = createContext<HTMLElement | null>(null);
+/** Where a question answered in words puts its composer: the dock, under the thread. */
+const ComposerTarget = createContext<HTMLElement | null>(null);
 
 /**
  * Lets an agent's message that is still being typed hold the dock back: it
@@ -307,10 +307,40 @@ export function AfterWriting({ children }: { children: ReactNode }) {
   return useContext(Writing) ? null : children;
 }
 
-/** The current question's answer controls, placed in the dock once the question is written. */
-export function Dock({ children }: { children: ReactNode }) {
-  const target = useContext(DockTarget);
-  return target ? createPortal(<div className={styles.dockContent}>{children}</div>, target) : null;
+/**
+ * The current question's options, in the thread under it, shown once the
+ * question is written.
+ */
+export function Answers({ children }: { children: ReactNode }) {
+  return useContext(Writing) ? null : <div className={styles.answers}>{children}</div>;
+}
+
+/**
+ * The composer of a question answered in words, put in the dock in place of the
+ * waiting one once the question is written.
+ */
+export function Composer({ children }: { children: ReactNode }) {
+  const target = useContext(ComposerTarget);
+  return target ? createPortal(children, target) : null;
+}
+
+/**
+ * The composer as it stands while no question is answered in words: the same
+ * box and line under it, so the dock never changes size between questions,
+ * with `text` saying why there is nothing to type.
+ */
+export function IdleComposer({ text }: { text: string }) {
+  return (
+    <div className={styles.idle} aria-hidden>
+      <div className={`panel composer-box ${styles.composer}`}>
+        <span className={styles.composerInput}>{text}</span>
+        <span className={styles.send}>
+          <ArrowUp className="size-4 stroke-[2.5]" />
+        </span>
+      </div>
+      <div className={styles.dockHint} />
+    </div>
+  );
 }
 
 /**
@@ -403,7 +433,7 @@ export interface ChoiceOption<T extends string> {
 }
 
 /**
- * A question's answers as rows in the dock, each one tap away. Pressing a
+ * A question's answers as rows under it, each one tap away. Pressing a
  * row's number picks it too, unless a field has the keyboard.
  */
 export function Choices<T extends string>({
@@ -511,17 +541,31 @@ const ANCHOR_GAP_PX = 16;
 const FOLLOW_SLACK_PX = 24;
 
 /**
+ * How long the view glides to the next answer. The browser's own smooth scroll
+ * is over in a blink and cannot be timed, which read as a jump rather than a
+ * scroll.
+ */
+const GLIDE_MS = 700;
+
+/** Slow out of the start and into the end, so the glide reads as one movement. */
+function easeInOut(progress: number): number {
+  return progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
+}
+
+/**
  * One exchange at a time, as the chat does.
  *
  * Before anything is sent the thread grows from the top and nothing moves. Once
  * the person answers, their latest answer (`[data-anchor]`) rises to the top of
- * the view and the turns before it scroll away above: the thread gets room at
+ * the view, gliding there over `GLIDE_MS`, and the turns before it scroll away
+ * above: the thread gets room at
  * its foot (`--follow-room`) so the answer can reach the top even when the
  * reply under it is short, and the whole screen is left to the question and
  * what answers it. A reply taller than the screen, such as the model catalog,
- * opens at its start. Each `turn` moves the view once (smoothly after the
- * first); after that it holds as the reply is typed and the dock changes
- * height, until the reader scrolls away, and again once they come back.
+ * opens at its start. Each `turn` moves the view once (gliding after the
+ * first, and at once with `smooth` off); after that it holds as the reply is
+ * typed and its options arrive, until the reader scrolls away, and again once
+ * they come back. A change of size during the glide moves where it ends.
  * Returns the refs for the scrolling element and the thread.
  */
 export function useFollowingScroll(turn: number, smooth: boolean) {
@@ -557,16 +601,37 @@ export function useFollowingScroll(turn: number, smooth: boolean) {
         Math.max(0, top),
       );
     };
-    const settle = (behavior: ScrollBehavior) => {
-      const top = rest();
-      if (Math.abs(scrolling.scrollTop - top) > 1) scrolling.scrollTo({ top, behavior });
+    let frame = 0;
+    let target = 0;
+    const glide = (top: number) => {
+      target = top;
+      const from = scrolling.scrollTop;
+      const start = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - start) / GLIDE_MS);
+        scrolling.scrollTop = from + (target - from) * easeInOut(progress);
+        frame = progress < 1 ? requestAnimationFrame(step) : 0;
+      };
+      frame = requestAnimationFrame(step);
     };
-    settle(smooth && !first.current ? "smooth" : "auto");
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const settle = (animate: boolean) => {
+      const top = rest();
+      if (frame) target = top;
+      else if (Math.abs(scrolling.scrollTop - top) <= 1) return;
+      else if (animate) glide(top);
+      else scrolling.scrollTo({ top, behavior: "auto" });
+    };
+    settle(smooth && !first.current);
     first.current = false;
     let following = true;
-    // Only the reader's own wheel or swipe stops the following; reaching the
-    // resting place again, by any scroll, resumes it.
+    // Only the reader's own wheel or swipe stops the following, and the glide
+    // with it; reaching the resting place again, by any scroll, resumes it.
     const leave = () => {
+      stop();
       following = false;
     };
     const onScroll = () => {
@@ -579,11 +644,12 @@ export function useFollowingScroll(turn: number, smooth: boolean) {
       typeof ResizeObserver === "undefined"
         ? null
         : new ResizeObserver(() => {
-            if (following) settle("auto");
+            if (following) settle(false);
           });
     observer?.observe(content);
     observer?.observe(scrolling);
     return () => {
+      stop();
       observer?.disconnect();
       scrolling.removeEventListener("wheel", leave);
       scrolling.removeEventListener("touchmove", leave);
@@ -591,26 +657,4 @@ export function useFollowingScroll(turn: number, smooth: boolean) {
     };
   }, [turn, smooth]);
   return { scroller, thread };
-}
-
-/**
- * The height `element` has, held at its last value while `hold` is true or
- * while it is empty, between one question's controls and the next one's.
- * `null` until it is first measured with something in it.
- */
-function useHeldHeight(element: HTMLElement | null, hold: boolean): number | null {
-  const [measured, setMeasured] = useState(0);
-  const [held, setHeld] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    if (!element) return;
-    const measure = () => setMeasured(element.offsetHeight);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [element]);
-  const current = measured > 0 ? measured : null;
-  if (!hold && current !== null && current !== held) setHeld(current);
-  return hold || current === null ? held : current;
 }

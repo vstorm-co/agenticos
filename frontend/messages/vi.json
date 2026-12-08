@@ -20639,6 +20639,10 @@
         "work": "Dạo này bạn đang làm gì? Một hai câu là đủ.",
         "hours": "Còn bạn thường làm việc vào lúc nào?"
       },
+      "composer": {
+        "choose": "Chọn một câu trả lời ở trên",
+        "waiting": "AgenticOS đang nhập…"
+      },
       "company": {
         "hint": "Đây sẽ là tên workspace mà nhóm của bạn tham gia. Bạn có thể đổi sau.",
         "label": "Tên công ty",
