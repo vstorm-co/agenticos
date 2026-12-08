@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from pydantic import BaseModel, ValidationError
 from pydantic_ai_backends.browser import BrowserError
@@ -36,8 +37,11 @@ class FakeTransport:
         return reply
 
 
-def page(transport: FakeTransport) -> CdpMeetPage:
-    return CdpMeetPage(transport, "tab-session")  # type: ignore[arg-type]  # a structural fake of CDPTransport
+def page(transport: FakeTransport, clock: list[float] | None = None) -> CdpMeetPage:
+    now = clock if clock is not None else [0.0]
+    tab = CdpMeetPage(transport, "tab-session", clock=lambda: now[0])  # type: ignore[arg-type]  # a structural fake of CDPTransport
+    tab._input_at = 0.0
+    return tab
 
 
 class TestTab:
@@ -71,6 +75,42 @@ class TestTab:
             await page(transport).navigate("https://meet.google.com/abc-defg-hij")
 
         await page(FakeTransport()).navigate("https://meet.google.com/abc-defg-hij")
+
+    async def test_a_tab_that_has_only_read_for_a_minute_moves_the_mouse_to_stay_alive(self):
+        """sandboxd renews idle on input alone, so reading captions would let it end the browser."""
+        clock = [0.0]
+        transport = FakeTransport()
+        tab = page(transport, clock)
+
+        clock[0] = _browser.KEEP_ALIVE_SECONDS - 1
+        await tab.evaluate("1")
+        clock[0] = _browser.KEEP_ALIVE_SECONDS
+        await tab.evaluate("2")
+        clock[0] += _browser.KEEP_ALIVE_SECONDS - 1
+        await tab.evaluate("3")
+        await tab.navigate("https://meet.google.com/abc-defg-hij")
+        clock[0] += _browser.KEEP_ALIVE_SECONDS - 1
+        await tab.evaluate("4")
+
+        assert [method for method, _, _ in transport.calls] == [
+            "Runtime.evaluate",
+            "Input.dispatchMouseEvent",
+            "Runtime.evaluate",
+            "Runtime.evaluate",
+            "Page.navigate",
+            "Runtime.evaluate",
+        ]
+        assert transport.calls[1][1] == {"type": "mouseMoved", "x": 1, "y": 1}
+
+    async def test_a_new_tab_moves_the_mouse_before_its_first_read(self):
+        transport = FakeTransport()
+
+        await CdpMeetPage(transport, "tab-session").evaluate("1")  # type: ignore[arg-type]  # a structural fake of CDPTransport
+
+        assert [method for method, _, _ in transport.calls] == [
+            "Input.dispatchMouseEvent",
+            "Runtime.evaluate",
+        ]
 
     async def test_a_click_is_a_trusted_press_and_release_and_typing_replaces_the_field(self):
         transport = FakeTransport()
@@ -133,6 +173,12 @@ class FakeWorkspace:
 @pytest.fixture
 def sandbox(monkeypatch):
     provider = FakeProvider()
+    policies: list[SandboxTarget] = []
+
+    async def max_lifetime(target: SandboxTarget) -> int:
+        policies.append(target)
+        return 3600
+
     transport = FakeTransport({"Target.attachToTarget": {"sessionId": "tab-session"}})
     started: dict[str, object] = {}
 
@@ -154,12 +200,8 @@ def sandbox(monkeypatch):
         def __init__(self, service_url: str, session_id: str, token: str) -> None:
             started["opened"] = (service_url, session_id, token)
 
-        async def start(self, **options: object) -> SimpleNamespace:
+        async def start(self, **options: object) -> None:
             started.update(options)
-            # sandboxd's monotonic clock, and its own cap on an interactive browser.
-            lifetime = options["lifetime_seconds"]
-            assert isinstance(lifetime, int)
-            return SimpleNamespace(created_at=500.5, expires_at=500.5 + min(lifetime, 3600))
 
         async def connect(self) -> FakeConnection:
             return FakeConnection()
@@ -175,8 +217,13 @@ def sandbox(monkeypatch):
     monkeypatch.setattr(_browser, "workspace", workspace)
     monkeypatch.setattr(_browser, "Workspace", FakeWorkspace)
     monkeypatch.setattr(_browser, "SandboxdBrowser", FakeBrowser)
+    monkeypatch.setattr(_browser, "max_lifetime", max_lifetime)
     return SimpleNamespace(
-        provider=provider, transport=transport, started=started, workspaces=workspaces
+        provider=provider,
+        transport=transport,
+        started=started,
+        workspaces=workspaces,
+        policies=policies,
     )
 
 
@@ -197,7 +244,8 @@ class TestSession:
             assert sandbox.provider.destroyed == []
 
         assert sandbox.started["opened"] == ("http://sandboxd:8080", "sess", "sess-token")
-        assert sandbox.started["lifetime_seconds"] == 86400
+        assert sandbox.started["lifetime_seconds"] == 3600
+        assert sandbox.policies == [TARGET]
         assert sandbox.started["idle_seconds"] == _browser.IDLE_SECONDS
         denied = [
             params["permission"]
@@ -240,6 +288,44 @@ class TestSession:
             pass
 
         assert "meeting_sandbox_destroy_failed" in caplog.text
+
+
+@pytest.mark.parametrize("published", [7200, 300])
+async def test_the_longest_browser_is_read_from_the_hosts_published_policy(monkeypatch, published):
+    asked: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(200, json={"interactive_max_lifetime": published})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        _browser.httpx,
+        "AsyncClient",
+        lambda **options: real(transport=httpx.MockTransport(answer), **options),
+    )
+
+    assert (
+        await _browser.max_lifetime(SandboxTarget("http://sandboxd:8080/", "org-token"))
+        == published
+    )
+    [request] = asked
+    assert str(request.url) == "http://sandboxd:8080/policy"
+    assert request.headers["X-Sandbox-Token"] == "org-token"
+
+
+async def test_a_host_that_refuses_the_policy_read_fails_the_open(monkeypatch):
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        _browser.httpx,
+        "AsyncClient",
+        lambda **options: real(
+            transport=httpx.MockTransport(lambda request: httpx.Response(401)), **options
+        ),
+    )
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await _browser.max_lifetime(TARGET)
 
 
 def test_the_workspace_is_a_browser_session_named_after_the_meeting_in_the_tenant():

@@ -31,9 +31,11 @@ The domain is `app/services/meetings/`:
 2. The job runs on the agent pool. It checks again that the member is active, then
    opens a sandboxd `browser` session named `meeting-<id>`. Meet is told that there
    is no camera and no microphone. The stay is cut to a minute less than the
-   lifetime sandboxd granted the browser.
+   browser lifetime sandboxd publishes in its policy. sandboxd renews a browser's
+   idle on input only, so a tab that has only read for a minute moves the mouse.
 3. The bot opens the link with `hl=en`, because every probe reads Meet's English UI.
-   It types the guest name and presses *Join now*, *Ask to join* or *Join here too*.
+   It presses *Continue as guest* when Meet offers it, types the guest name and
+   presses *Join now*, *Ask to join* or *Join here too*.
    It never presses *Switch here*.
 4. While the guest waits to be let in, the row is `waiting`. When the bot is
    admitted, it turns captions on and optionally sets the caption language. A

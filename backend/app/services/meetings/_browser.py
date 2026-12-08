@@ -6,15 +6,18 @@ page leaves this module but the values the bot's own scripts return.
 """
 
 import logging
-from collections.abc import AsyncGenerator
+import time
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from uuid import UUID
 
 import anyio
+import httpx
 from pydantic import ValidationError
 from pydantic_ai.workspaces import Workspace, WorkspaceRef
 from pydantic_ai_backends.browser import BrowserError, CDPTransport, SandboxdBrowser
+from pydantic_ai_backends.remote import wire
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
 from app.services.meetings.google_meet import MeetPage, PageGone
@@ -23,8 +26,13 @@ logger = logging.getLogger(__name__)
 
 WIDTH, HEIGHT = 1280, 800
 IDLE_SECONDS = 300
-"""The bot evaluates on the page every second, which renews idle; five quiet minutes
-mean the job is gone."""
+"""Five minutes with no input mean the job is gone and sandboxd may end the browser."""
+
+KEEP_ALIVE_SECONDS = 60.0
+"""sandboxd renews a browser's idle on input and navigation only, never on a read, so
+a tab that has only read for this long moves the mouse before its next read."""
+
+_POLICY_SECONDS = 30.0
 
 MAX_LIFETIME_SECONDS = 86400
 """The longest a sandboxd browser may be asked to live."""
@@ -68,12 +76,20 @@ class CdpMeetPage:
 
     transport: CDPTransport
     session_id: str
+    clock: Callable[[], float] = time.monotonic
+    _input_at: float = field(default=float("-inf"), init=False)
 
     async def _call(self, method: str, params: dict[str, object]) -> dict[str, object]:
+        if method.startswith("Input.") or method == "Page.navigate":
+            self._input_at = self.clock()
         try:
             return await self.transport.call(method, params, session_id=self.session_id)
         except (BrowserError, TimeoutError) as error:
             raise PageGone(type(error).__name__) from error
+
+    async def _keep_alive(self) -> None:
+        if self.clock() - self._input_at >= KEEP_ALIVE_SECONDS:
+            await self.hover(1, 1)
 
     async def navigate(self, url: str) -> None:
         result = await self._call("Page.navigate", {"url": url})
@@ -81,6 +97,7 @@ class CdpMeetPage:
             raise PageGone("navigation failed")
 
     async def evaluate(self, expression: str) -> object:
+        await self._keep_alive()
         result = await self._call(
             "Runtime.evaluate", {"expression": expression, "returnByValue": True}
         )
@@ -147,10 +164,12 @@ async def meet_page(
 ) -> AsyncGenerator[OpenedPage]:
     """Open the meeting's own browser, yield a blank tab in it, and end it all on exit.
 
-    sandboxd caps a browser's lifetime at its own limit, so what it granted is
-    yielded with the tab for the bot to leave before then.
+    sandboxd caps a browser's lifetime at its own limit, which it publishes in its
+    policy, so what it will grant is yielded with the tab for the bot to leave
+    before then.
     """
     name = session_name(meeting_id)
+    granted = min(lifetime_seconds, MAX_LIFETIME_SECONDS, await max_lifetime(target))
     provider = workspace(target, organization_id=organization_id, meeting_id=meeting_id)
     async with provider:
         backend = provider.backend()
@@ -158,9 +177,9 @@ async def meet_page(
             await Workspace(backend).working_dir()
             access = backend.session_access()
             browser = SandboxdBrowser(target.service_url, access.session_id, access.token)
-            state = await browser.start(
+            await browser.start(
                 idle_seconds=IDLE_SECONDS,
-                lifetime_seconds=min(lifetime_seconds, MAX_LIFETIME_SECONDS),
+                lifetime_seconds=granted,
                 width=WIDTH,
                 height=HEIGHT,
             )
@@ -174,7 +193,6 @@ async def meet_page(
                 session_id = attached.get("sessionId")
                 if not isinstance(session_id, str):
                     raise BrowserError("The browser did not attach to the meeting tab")
-                granted = int(state.expires_at - state.created_at)
                 yield OpenedPage(CdpMeetPage(connection.transport, session_id), granted)
         finally:
             with anyio.CancelScope(shield=True):
@@ -184,6 +202,20 @@ async def meet_page(
                     # The meeting is over either way. A session left behind ends on
                     # its idle limit, and the outcome the job records is the meeting's.
                     log_failure("meeting_sandbox_destroy_failed", meeting_id, error)
+
+
+async def max_lifetime(target: SandboxTarget) -> int:
+    """The longest sandboxd keeps an interactive browser, from the policy it publishes.
+
+    The browser's own `expires_at` cannot say: it is the nearer of the idle and the
+    absolute deadlines, and idle is the nearer one at the start.
+    """
+    async with httpx.AsyncClient(timeout=_POLICY_SECONDS) as client:
+        response = await client.get(
+            f"{target.service_url.rstrip('/')}/policy", headers={wire.TOKEN_HEADER: target.token}
+        )
+    response.raise_for_status()
+    return wire.ServicePolicy.model_validate_json(response.content).interactive_max_lifetime
 
 
 def workspace(

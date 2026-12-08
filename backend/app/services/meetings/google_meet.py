@@ -293,6 +293,7 @@ def _text(pattern: str) -> _Target:
     return _Target(pattern=pattern, text=True)
 
 
+_CONTINUE_AS_GUEST = _button("Continue as guest")
 _NAME_FIELD = _Target(css="input", pattern="name")
 _JOIN_NOW = _button("Join now")
 _ASK_TO_JOIN = _button("Ask to join")
@@ -536,13 +537,15 @@ class GoogleMeetBot:
         """Name the guest and press Join, Ask to join or Join here too. True when it must wait.
 
         Meet renders the pre-join buttons late, so this polls until `deadline`
-        rather than looking once. `Switch here` is never pressed: it moves the
-        call away from another session of the same account.
+        rather than looking once. Meet may first offer to sign in or *Continue as
+        guest*; the bot continues as a guest. `Switch here` is never pressed: it
+        moves the call away from another session of the same account.
         """
         named = False
         while True:
             await self._deny_devices_dialog()
             if not named:
+                await self._press(_CONTINUE_AS_GUEST)
                 field_at = await self._find(_NAME_FIELD, scroll=True)
                 if field_at is not None:
                     await self.page.replace_text(*field_at, self.settings.guest_name)

@@ -498,6 +498,23 @@ class TestJoining:
         assert page.clicks == []
         assert page.typed == []
 
+    async def test_a_guest_continues_as_a_guest_before_it_is_asked_its_name(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._CONTINUE_AS_GUEST)})
+        page.on_click[p(gm._CONTINUE_AS_GUEST)] = lambda: (
+            page.shown.discard(p(gm._CONTINUE_AS_GUEST)),
+            page.shown.update({p(gm._NAME_FIELD), p(gm._ASK_TO_JOIN)}),
+        )
+        page.on_click[p(gm._ASK_TO_JOIN)] = lambda: (
+            page.shown.discard(p(gm._ASK_TO_JOIN)),
+            setattr(page, "admitted", True),
+        )
+
+        await bot(page, FakeSink(), clock, max_seconds=5).run()
+
+        assert page.clicks[:2] == [p(gm._CONTINUE_AS_GUEST), p(gm._ASK_TO_JOIN)]
+        assert page.typed == ["Notes"]
+
     async def test_the_no_devices_dialog_is_declined(self):
         clock = Clock()
         page = FakePage(shown={p(gm._NO_DEVICES), p(gm._JOIN_NOW)}, admitted=True)
