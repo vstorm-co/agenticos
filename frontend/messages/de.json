@@ -2967,9 +2967,7 @@
       "urgent": "Wichtig",
       "approvals": "{count, plural, one {# Genehmigung wartet auf dich} other {# Genehmigungen warten auf dich}}",
       "failed": "Dein Posteingang konnte nicht geladen werden.",
-      "refreshFailed": "Dein Posteingang konnte nicht aktualisiert werden. Die zuletzt geladenen Einträge werden angezeigt.",
-      "approvalsLabel": "Genehmigungen",
-      "empty": "Alles erledigt. Neue Erkenntnisse und wichtige Themen erscheinen hier."
+      "refreshFailed": "Dein Posteingang konnte nicht aktualisiert werden. Die zuletzt geladenen Einträge werden angezeigt."
     },
     "queuedPaused": "Warteschlange pausiert",
     "resumeQueue": "Warteschlange fortsetzen",
@@ -7719,10 +7717,7 @@
       "searchIntegrations": "Integrationen suchen…",
       "integrationType": "Integrationstyp",
       "allIntegrations": "Alle Integrationen",
-      "integrationCount": "{count, plural, one {# Integration} other {# Integrationen}}",
-      "catalogCompiledIntoBackend": "Der Katalog ist ins Backend kompiliert, und niemand hat einen eigenen Server hinzugefügt. Eine leere Liste hier heißt, dass dieses Deployment keinen mitliefert.",
-      "externalToolsYourAgents": "Werkzeuge, die Ihre Agents nutzen können - Notion, GitHub, Ihr CRM. Verbinden Sie einen Server für die ganze Organisation oder nur für sich.",
-      "noServersConnect": "Keine Server zum Verbinden"
+      "integrationCount": "{count, plural, one {# Integration} other {# Integrationen}}"
     },
     "meta": {
       "cookiePolicy": "Cookie-Richtlinie",
@@ -8448,8 +8443,7 @@
       "prefChannelBindingRequested": "Bindungsanfragen",
       "prefChannelBindingRequestedTrigger": "Jemand möchte einen Agent an eine öffentliche WhatsApp-Leitung binden, dessen Umgebung ändern oder die Pause aufheben. Geht an alle, die Kanäle verwalten.",
       "prefChannelBindingDecided": "Entscheidungen zu Bindungen",
-      "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt.",
-      "selfDeleteNotEnabled": "Selbstlöschung ist nicht aktiviert. Wenden Sie sich an den Support."
+      "prefChannelBindingDecidedTrigger": "Ein Administrator hat Ihre Anfrage zu einer öffentlichen Leitung genehmigt oder abgelehnt."
     },
     "skills": {
       "allCategories": "Alle Kategorien",
@@ -8616,9 +8610,7 @@
       },
       "emptyTitle": "Noch keine Zugangsdaten",
       "emptyDetail": "Füge einen Schlüssel hinzu oder verbinde ein Konto, um es mit deinen Agenten zu nutzen.",
-      "connectAccount": "Konto verbinden",
-      "connectYourAccount": "Eigenes Konto verbinden",
-      "connectOrganizationAccount": "Organisationskonto verbinden"
+      "connectAccount": "Konto verbinden"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspaces konnten nicht geladen werden",
@@ -11009,8 +11001,7 @@
     "dropboxUnreachable": "Dropbox war nicht erreichbar, um die Autorisierung abzuschließen. Beginnen Sie erneut.",
     "dropboxPreviousKept": "Die frühere Dropbox-Autorisierung blieb gültig, weil ein anderes Credential hier sie verwendet.",
     "dropboxPreviousRevoking": "AgenticOS bittet Dropbox, die frühere Autorisierung zu widerrufen. Bestätigt Dropbox das nicht, werden die Admins dieser Organisation benachrichtigt, sie bei Dropbox zu beenden.",
-    "secretDeletedDropbox": "Secret gelöscht. Jeder Agent, der es verwendet, scheitert beim nächsten Run. AgenticOS bittet Dropbox, diese Autorisierung zu widerrufen, außer ein anderes Credential hier verwendet sie.",
-    "googleAccount": "Google-Konto"
+    "secretDeletedDropbox": "Secret gelöscht. Jeder Agent, der es verwendet, scheitert beim nächsten Run. AgenticOS bittet Dropbox, diese Autorisierung zu widerrufen, außer ein anderes Credential hier verwendet sie."
   },
   "context": {
     "created": "{name} erstellt",
@@ -11388,28 +11379,7 @@
       "reviewBeforeActivation": "Zugriff vor dem Aktivieren prüfen",
       "reviewBeforeActivationHint": "Optional: pausiert speichern, festlegen, was die Routine tun und erreichen darf, und sie anschließend aktivieren.",
       "runsAsYou": "Wird als Sie ausgeführt. Ihre Berechtigungen und Pflichtfreigaben gelten weiterhin.",
-      "agentIdentity": "Nutzt den eigenen Zugriff des Agents. Persönliche Konten sind ausgeschlossen.",
-      "title": "Quellen",
-      "description": "Wählen Sie, ob die Routine dem Agent folgt oder einen geprüften Quellenstand behält. Freigaberegeln werden separat eingestellt.",
-      "retry": "Erneut versuchen",
-      "current": "Die geprüften Quellen sind aktuell.",
-      "changed": "Vor dem nächsten Run muss die erstellende Person den geänderten Zugriff oder das geänderte Verhalten prüfen.",
-      "unavailable": "Prüfen oder verbinden Sie zuerst diese Quellen: {names}",
-      "accept": "Diese Quellen genehmigen",
-      "inspectAgent": "Verbindungen des Agenten prüfen",
-      "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Kontextdateien} knowledge {Wissensdatenbanken} table {Tabellen} delegate {Delegierte Agenten} remote_agent {Entfernte Agenten} platform {Plattform} mcp_account {MCP-Konten} chat_connection {Chat-Verbindungen} phone {Telefon} terminal_account {Terminal-Konten} terminal_credential {Terminal-Zugangsdaten} event_source {Ereignisquelle} other {Sonstige}}",
-      "kindCount": "{name} ({count})",
-      "unnamed": "Nicht mehr verfügbar",
-      "modeLabel": "Zugriffsmodus",
-      "followAgent": "Agent folgen",
-      "restricted": "Geprüfter Stand",
-      "followHint": "Startet mit dem aktuellen Zugriff und Verhalten des veröffentlichten Agents. Spätere Zugriffserweiterungen oder Verhaltensänderungen muss die Person prüfen, die die Routine erstellt hat. Agent-Berechtigungen, Pflichtfreigaben und lokale Zugriffsrechte gelten weiterhin.",
-      "restrictedHint": "Behalten Sie diesen geprüften Quellenstand. Änderungen an den Quellen des Agents erfordern eine erneute Prüfung.",
-      "followCurrent": "Diese Routine folgt dem Agent innerhalb ihres genehmigten Zugriffs und Verhaltens.",
-      "selectionPending": "Speichern Sie, um diesen Zugriffsmodus anzuwenden.",
-      "followUnavailable": "Nicht verfügbare Quellen: {names}. Dem Agent zu folgen stellt keine Verbindungen wieder her und umgeht keine erforderlichen Berechtigungen.",
-      "saveMode": "Zugriffsmodus speichern",
-      "requiredUnavailable": "Erforderliche Quellen sind nicht verfügbar: {names}. Stellen Sie den Zugriff wieder her, bevor Sie diese Routine speichern oder aktivieren."
+      "agentIdentity": "Nutzt den eigenen Zugriff des Agents. Persönliche Konten sind ausgeschlossen."
     },
     "advancedOptions": "Erweiterte Optionen",
     "advancedOptionsHint": "Standard: aktuelle veröffentlichte Version, Fehlerschutz und deine Benachrichtigungseinstellungen.",
@@ -11524,61 +11494,6 @@
       "trustsAgent": "Vertraut dem Agenten",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Kontextdateien} knowledge {Wissensdatenbanken} table {Tabellen} delegate {Delegierte Agenten} remote_agent {Entfernte Agenten} platform {Plattform} mcp_account {MCP-Konten} chat_connection {Chat-Verbindungen} phone {Telefon} terminal_account {Terminal-Konten} terminal_credential {Terminal-Zugangsdaten} event_source {Ereignisquelle} other {Sonstige}}",
       "unnamed": "Nicht mehr verfügbar"
-    },
-    "setupReviewTitle": "Zugriff der Routine prüfen",
-    "enableRoutine": "Routine aktivieren",
-    "actionConsents": {
-      "personalAccount": "{name} · dein Konto",
-      "organizationAccount": "{name} · Organisationskonto",
-      "title": "Aktionsfreigaben",
-      "description": "Routinenaktionen benötigen standardmäßig eine Bestätigung. Erlaube nur ausgewählte Aktionen ohne Rückfrage. Die Freigabe gilt für diese veröffentlichte Version und Routinenkonfiguration; vom Agenten verlangte Bestätigungen bleiben bestehen. Jede MCP-Aktion gilt nur für das benannte Konto.",
-      "retry": "Erneut versuchen",
-      "empty": "Diese Version hat hier keine freigebbaren Aktionen.",
-      "revokeAll": "Alle widerrufen",
-      "save": "Freigaben speichern",
-      "search": "Aktionen suchen",
-      "selectGroup": "Zulässige Aktionen in {name} auswählen",
-      "noMatches": "Keine Aktionen entsprechen der Suche.",
-      "changed": {
-        "version": "Die veröffentlichte Agent-Version hat sich geändert. Prüfe ihre Aktionen erneut.",
-        "intent": "Aufgabe oder Ziel der Routine haben sich geändert. Prüfe ihre Aktionen erneut.",
-        "instructions": "Anweisungen von Skill, Context oder Projekt haben sich geändert. Prüfe die Aktionen erneut.",
-        "actions": "Einige zuvor ausgewählte Aktionen sind nicht verfügbar, benötigen eine Freigabe oder haben eine andere Kontoautorisierung. Sie werden nicht erneut ausgewählt."
-      },
-      "capabilitiesSection": "Capabilities",
-      "groupCount": "{selected} von {total}",
-      "useAgent": "Einstellungen des Agenten verwenden",
-      "useAgentHint": "Wählt genau die Aktionen, die dieser Agent im Chat schon ohne Nachfrage ausführt, und ersetzt die aktuelle Auswahl. Eine Freigabe hier kann nur eingrenzen, was die Einstellungen des Agenten erlauben, nie erweitern: Eine Aktion, vor der der Agent fragt, wird nicht angeboten. Gespeichert wird erst mit Freigaben speichern.",
-      "allowHeading": "Diese Aktionen ohne Bestätigung ausführen lassen",
-      "alwaysAsks": "Fragt immer: vom Agenten oder der Plattform vorgeschrieben"
-    },
-    "approvalMode": {
-      "label": "Werkzeugfreigaben",
-      "hint": "Inbox-Meldungen sind enthalten. Vorgeschriebene Agenten- und Plattformfreigaben gelten weiterhin.",
-      "automatic": "Zulässige Werkzeuge automatisch ausführen",
-      "manual": "Vor Aktionen fragen",
-      "custom": "Freigaben je Werkzeug wählen",
-      "existing": "Aktuelle Freigaben beibehalten"
-    },
-    "toolSettings": {
-      "title": "Werkzeuge der Routine",
-      "description": "Standardmäßig gelten die Einstellungen des Agenten. Für diese Routine können Sie vor einem Werkzeug fragen lassen oder es ausschalten. Erforderliche Genehmigungen gelten weiterhin; delegierte Agenten behalten ihre Einstellungen.",
-      "legacyMode": "Beim Speichern gelten die Genehmigungsregeln des Agenten. Bisherige dauerhafte Genehmigungen dieser Routine werden entfernt.",
-      "agentAsks": "Agent erfordert Genehmigung",
-      "agentFree": "Agent erlaubt automatische Nutzung",
-      "follow": "Agent folgen",
-      "ask": "Jedes Mal fragen",
-      "off": "Aus",
-      "search": "Werkzeug suchen",
-      "reset": "Agent für alle Werkzeuge folgen",
-      "empty": "Diese Routine hat keine konfigurierbaren Werkzeuge.",
-      "noMatches": "Keine Werkzeuge entsprechen dieser Suche.",
-      "personalAccount": "Persönliches Konto · {name}",
-      "organizationAccount": "Organisationskonto · {name}",
-      "unavailable": "Prüfen Sie diese Verbindungen, um ihre Werkzeuge zu sehen: {names}.",
-      "unavailableSettings": "Einschränkungen nicht verfügbarer Werkzeuge",
-      "unavailableSettingsBody": "Diese gespeicherten Einschränkungen bleiben erhalten, auch wenn ein Werkzeug derzeit nicht angeboten wird. Entfernen Sie eine Einschränkung ausdrücklich, um sie aufzuheben.",
-      "removeRestriction": "Einschränkung für {name} entfernen"
     }
   },
   "portals": {

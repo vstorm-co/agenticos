@@ -2970,9 +2970,7 @@
       "urgent": "Prioriteit",
       "approvals": "{count, plural, one {# goedkeuring vraagt je aandacht} other {# goedkeuringen vragen je aandacht}}",
       "failed": "Je inbox kon niet worden geladen.",
-      "refreshFailed": "Kon je inbox niet vernieuwen. De laatst geladen items worden getoond.",
-      "approvalsLabel": "Goedkeuringen",
-      "empty": "Je bent helemaal bij. Nieuwe bevindingen en belangrijke onderwerpen verschijnen hier."
+      "refreshFailed": "Kon je inbox niet vernieuwen. De laatst geladen items worden getoond."
     },
     "queuedPaused": "Wachtrij gepauzeerd",
     "resumeQueue": "Wachtrij hervatten",
@@ -8406,10 +8404,7 @@
       "searchIntegrations": "Integraties zoeken…",
       "integrationType": "Integratietype",
       "allIntegrations": "Alle integraties",
-      "integrationCount": "{count, plural, one {# integratie} other {# integraties}}",
-      "catalogCompiledIntoBackend": "De catalogus is in de backend ingebouwd, en niemand heeft een eigen server toegevoegd. Een lege lijst hier betekent dat deze installatie er geen meelevert.",
-      "externalToolsYourAgents": "Tools die je agents kunnen gebruiken - Notion, GitHub, je CRM. Koppel er een voor de hele organisatie, of alleen voor jezelf.",
-      "noServersConnect": "Geen servers om te koppelen"
+      "integrationCount": "{count, plural, one {# integratie} other {# integraties}}"
     },
     "meta": {
       "cookiePolicy": "Cookiebeleid",
@@ -9135,8 +9130,7 @@
       "prefChannelBindingRequested": "Koppelverzoeken",
       "prefChannelBindingDecided": "Besluiten over koppelverzoeken",
       "prefChannelBindingDecidedTrigger": "Een beheerder heeft je verzoek over een openbare lijn goedgekeurd of afgewezen.",
-      "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders.",
-      "selfDeleteNotEnabled": "Zelf verwijderen is niet ingeschakeld. Neem contact op met support."
+      "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders."
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -9303,9 +9297,7 @@
       },
       "emptyTitle": "Nog geen inloggegevens",
       "emptyDetail": "Voeg een sleutel toe of koppel een account om het met je agents te gebruiken.",
-      "connectAccount": "Account koppelen",
-      "connectYourAccount": "Je account koppelen",
-      "connectOrganizationAccount": "Organisatieaccount koppelen"
+      "connectAccount": "Account koppelen"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspaces laden mislukt",
@@ -11095,8 +11087,7 @@
     "dropboxUnreachable": "Dropbox was niet bereikbaar om de autorisatie af te ronden. Begin opnieuw.",
     "dropboxPreviousKept": "De eerdere Dropbox-autorisatie is geldig gelaten omdat een andere inloggegevens hier haar gebruiken.",
     "dropboxPreviousRevoking": "AgenticOS vraagt Dropbox de eerdere autorisatie in te trekken. Bevestigt Dropbox dit niet, dan krijgen de beheerders van deze organisatie bericht om haar in Dropbox te beëindigen.",
-    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken.",
-    "googleAccount": "Google-account"
+    "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken."
   },
   "context": {
     "created": "{name} aangemaakt",
@@ -11472,28 +11463,7 @@
       "reviewBeforeActivation": "Toegang bekijken vóór het inschakelen",
       "reviewBeforeActivationHint": "Optioneel: gepauzeerd opslaan, kiezen wat de routine mag doen en bereiken, en haar dan inschakelen.",
       "runsAsYou": "Draait namens jou. Je rechten en verplichte goedkeuringen blijven gelden.",
-      "agentIdentity": "Gebruikt de eigen toegang van de agent. Toegang tot persoonlijke accounts staat uit.",
-      "title": "Bronnen",
-      "description": "Kies of deze routine de agent volgt of een gecontroleerde momentopname houdt. Goedkeuringsregels worden apart ingesteld.",
-      "retry": "Opnieuw proberen",
-      "current": "De gecontroleerde bronnen zijn actueel.",
-      "changed": "De maker van de routine moet gewijzigde toegang of gedrag bekijken vóór de volgende run.",
-      "unavailable": "Koppel deze bronnen eerst opnieuw of bekijk ze: {names}",
-      "accept": "Deze bronnen goedkeuren",
-      "inspectAgent": "De koppelingen van de agent bekijken",
-      "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Contextbestanden} knowledge {Kennisbanken} table {Tabellen} delegate {Gedelegeerde agents} remote_agent {Externe agents} platform {Platform} mcp_account {MCP-accounts} chat_connection {Chatkoppelingen} phone {Telefoon} terminal_account {Terminalaccounts} terminal_credential {Inloggegevens voor de terminal} event_source {Gebeurtenisbron} other {Overig}}",
-      "kindCount": "{name} ({count})",
-      "unnamed": "Niet meer beschikbaar",
-      "modeLabel": "Toegangsmodus",
-      "followAgent": "De agent volgen",
-      "restricted": "Gecontroleerde momentopname",
-      "followHint": "Begint met de huidige toegang en het huidige gedrag van de gepubliceerde agent. Latere uitbreidingen van de toegang of gedragswijzigingen moeten door de maker van de routine worden bekeken. Rechten van de agent, verplichte goedkeuringen en lokale toekenningen blijven gelden.",
-      "restrictedHint": "Behoud deze gecontroleerde set bronnen. Wijzigingen aan de bronnen van de agent vereisen een nieuwe controle.",
-      "followCurrent": "Deze routine volgt de agent binnen diens goedgekeurde toegang en gedrag.",
-      "selectionPending": "Sla op om deze toegangsmodus toe te passen.",
-      "followUnavailable": "Niet-beschikbare bronnen: {names}. De agent volgen koppelt ze niet opnieuw en omzeilt geen vereiste rechten.",
-      "saveMode": "Toegangsmodus opslaan",
-      "requiredUnavailable": "Vereiste bronnen niet beschikbaar: {names}. Herstel de toegang voordat je deze routine opslaat of inschakelt."
+      "agentIdentity": "Gebruikt de eigen toegang van de agent. Toegang tot persoonlijke accounts staat uit."
     },
     "advancedOptions": "Geavanceerde opties",
     "advancedOptionsHint": "Standaard: huidige gepubliceerde versie, standaardbescherming tegen fouten en je meldingsvoorkeuren.",
@@ -11610,61 +11580,6 @@
       "trustsAgent": "Vertrouwt agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Contextbestanden} knowledge {Kennisbanken} table {Tabellen} delegate {Gedelegeerde agents} remote_agent {Externe agents} platform {Platform} mcp_account {MCP-accounts} chat_connection {Chatkoppelingen} phone {Telefoon} terminal_account {Terminalaccounts} terminal_credential {Inloggegevens voor de terminal} event_source {Gebeurtenisbron} other {Overig}}",
       "unnamed": "Niet meer beschikbaar"
-    },
-    "setupReviewTitle": "Toegang van de routine controleren",
-    "enableRoutine": "Routine inschakelen",
-    "actionConsents": {
-      "personalAccount": "{name} · je account",
-      "organizationAccount": "{name} · organisatieaccount",
-      "title": "Toestemming voor acties",
-      "description": "Acties van routines vragen standaard om goedkeuring. Sta alleen de vermelde acties toe om te draaien zonder te vragen. De toestemming geldt voor deze gepubliceerde versie en configuratie van de routine; goedkeuringen die de agent vereist, blijven gelden. Elke MCP-actie geldt alleen voor het genoemde account.",
-      "retry": "Opnieuw proberen",
-      "empty": "Deze versie heeft hier geen geschikte acties om toe te staan.",
-      "revokeAll": "Alles intrekken",
-      "save": "Toestemming opslaan",
-      "search": "Acties zoeken",
-      "selectGroup": "Geschikte acties in {name} kiezen",
-      "noMatches": "Geen acties gevonden.",
-      "changed": {
-        "version": "De gepubliceerde versie van de agent is veranderd. Bekijk de acties ervan opnieuw.",
-        "intent": "Het werk of de bestemming van de routine is veranderd. Bekijk de acties ervan opnieuw.",
-        "instructions": "De instructies van de skill, de context of het project zijn veranderd. Bekijk de acties ervan opnieuw.",
-        "actions": "Sommige eerder gekozen acties zijn niet beschikbaar, vereisen goedkeuring of hebben een andere accountautorisatie. Ze worden niet opnieuw gekozen."
-      },
-      "capabilitiesSection": "Capabilities",
-      "groupCount": "{selected} van {total}",
-      "useAgent": "De instellingen van de agent gebruiken",
-      "useAgentHint": "Kiest precies de acties die deze agent in een chat al zonder te vragen uitvoert, en vervangt de huidige selectie. Toestemming hier kan alleen beperken wat de instellingen van de agent toestaan, nooit verruimen: een actie waarvoor de agent vooraf vraagt, wordt niet aangeboden. Er wordt niets opgeslagen tot je Toestemming opslaan kiest.",
-      "allowHeading": "Deze acties laten draaien zonder om goedkeuring te vragen",
-      "alwaysAsks": "Vraagt altijd: vereist door de agent of het platform"
-    },
-    "approvalMode": {
-      "label": "Goedkeuringen voor tools",
-      "hint": "Rapporteren in de Inbox is inbegrepen. Verplichte goedkeuringen van agent en platform gelden altijd.",
-      "automatic": "Geschikte tools automatisch uitvoeren",
-      "manual": "Vragen vóór acties",
-      "custom": "Rechten per tool kiezen",
-      "existing": "Huidige rechten behouden"
-    },
-    "toolSettings": {
-      "title": "Routinetools",
-      "description": "Tools volgen standaard de agent. Laat voor deze routine toestemming vragen of schakel een tool uit. Verplichte goedkeuringen blijven gelden; gedelegeerde agents houden hun eigen instellingen.",
-      "legacyMode": "Opslaan past de goedkeuringsregels van de agent toe en verwijdert de eerdere doorlopende toestemmingen van deze routine.",
-      "agentAsks": "Agent vereist goedkeuring",
-      "agentFree": "Agent staat automatisch gebruik toe",
-      "follow": "Agent volgen",
-      "ask": "Elke keer vragen",
-      "off": "Uit",
-      "search": "Zoek een tool",
-      "reset": "Agent voor alle tools volgen",
-      "empty": "Deze routine heeft geen configureerbare tools.",
-      "noMatches": "Geen tools gevonden voor deze zoekopdracht.",
-      "personalAccount": "Persoonlijk account · {name}",
-      "organizationAccount": "Organisatieaccount · {name}",
-      "unavailable": "Controleer deze verbindingen om hun tools te zien: {names}.",
-      "unavailableSettings": "Beperkingen voor niet-beschikbare tools",
-      "unavailableSettingsBody": "Deze opgeslagen beperkingen blijven behouden, ook als een tool momenteel niet beschikbaar is. Verwijder een beperking expliciet om deze op te heffen.",
-      "removeRestriction": "Beperking voor {name} verwijderen"
     }
   },
   "portals": {

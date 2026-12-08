@@ -2970,9 +2970,7 @@
       "urgent": "Prioridade",
       "approvals": "{count, plural, one {# aprovação precisa da sua atenção} other {# aprovações precisam da sua atenção}}",
       "failed": "Não foi possível carregar sua caixa de entrada.",
-      "refreshFailed": "Não foi possível atualizar sua caixa de entrada. Mostrando os últimos itens carregados.",
-      "approvalsLabel": "Aprovações",
-      "empty": "Você está em dia. Novas descobertas e tópicos importantes aparecerão aqui."
+      "refreshFailed": "Não foi possível atualizar sua caixa de entrada. Mostrando os últimos itens carregados."
     },
     "queuedPaused": "Fila pausada",
     "resumeQueue": "Retomar fila",
@@ -8406,10 +8404,7 @@
       "searchIntegrations": "Pesquisar integrações…",
       "integrationType": "Tipo de integração",
       "allIntegrations": "Todas as integrações",
-      "integrationCount": "{count, plural, one {# integração} other {# integrações}}",
-      "catalogCompiledIntoBackend": "O catálogo está compilado no backend, e ninguém adicionou um servidor próprio. Uma lista vazia aqui significa que esta implantação não inclui nenhum.",
-      "externalToolsYourAgents": "Ferramentas que seus agentes podem usar - Notion, GitHub, seu CRM. Conecte uma para toda a organização ou apenas para você.",
-      "noServersConnect": "Nenhum servidor para conectar"
+      "integrationCount": "{count, plural, one {# integração} other {# integrações}}"
     },
     "meta": {
       "cookiePolicy": "Política de Cookies",
@@ -9135,8 +9130,7 @@
       "prefChannelBindingRequested": "Solicitações de vínculo",
       "prefChannelBindingDecided": "Decisões sobre solicitações de vínculo",
       "prefChannelBindingDecidedTrigger": "Um administrador aprovou ou recusou sua solicitação sobre uma linha pública.",
-      "prefChannelBindingRequestedTrigger": "Alguém solicita vincular um agente a uma linha pública do WhatsApp, alterar seu ambiente ou retomar sua operação. A notificação é enviada a quem gerencia os canais.",
-      "selfDeleteNotEnabled": "Autoexclusão não habilitada. Entre em contato com o suporte."
+      "prefChannelBindingRequestedTrigger": "Alguém solicita vincular um agente a uma linha pública do WhatsApp, alterar seu ambiente ou retomar sua operação. A notificação é enviada a quem gerencia os canais."
     },
     "skills": {
       "allCategories": "Todas as categorias",
@@ -9303,9 +9297,7 @@
       },
       "emptyTitle": "Nenhuma credencial ainda",
       "emptyDetail": "Adicione uma chave ou conecte uma conta para usá-la com seus agentes.",
-      "connectAccount": "Conectar conta",
-      "connectYourAccount": "Conectar a sua conta",
-      "connectOrganizationAccount": "Conectar a conta da organização"
+      "connectAccount": "Conectar conta"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Falha ao carregar as pastas de trabalho",
@@ -11095,8 +11087,7 @@
     "dropboxUnreachable": "Não foi possível alcançar o Dropbox para concluir a autorização. Comece de novo.",
     "dropboxPreviousKept": "A autorização anterior do Dropbox foi mantida válida porque outra credencial aqui a usa.",
     "dropboxPreviousRevoking": "O AgenticOS está pedindo ao Dropbox que revogue a autorização anterior. Se o Dropbox não confirmar, os administradores desta organização serão avisados para encerrá-la no Dropbox.",
-    "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use.",
-    "googleAccount": "Conta do Google"
+    "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use."
   },
   "context": {
     "created": "{name} criado",
@@ -11472,28 +11463,7 @@
       "reviewBeforeActivation": "Revisar o acesso antes de ativar",
       "reviewBeforeActivationHint": "Opcional: salve pausada, escolha o que a rotina pode fazer e acessar e depois ative-a.",
       "runsAsYou": "Executa como você. Suas permissões e as aprovações obrigatórias continuam valendo.",
-      "agentIdentity": "Usa o acesso próprio do agente. O acesso à conta pessoal está desativado.",
-      "title": "Fontes",
-      "description": "Escolha se esta rotina segue o agente ou mantém um snapshot revisado. As regras de aprovação são configuradas separadamente.",
-      "retry": "Tentar novamente",
-      "current": "As fontes revisadas estão atualizadas.",
-      "changed": "O criador da rotina precisa revisar o acesso ou o comportamento alterado antes da próxima execução.",
-      "unavailable": "Reconecte ou inspecione estas fontes primeiro: {names}",
-      "accept": "Aprovar estas fontes",
-      "inspectAgent": "Inspecionar as conexões do agente",
-      "kind": "{kind, select, capability {Capacidades} skill {Skills} context {Arquivos de contexto} knowledge {Bases de conhecimento} table {Tabelas} delegate {Agentes delegados} remote_agent {Agentes remotos} platform {Plataforma} mcp_account {Contas MCP} chat_connection {Conexões de chat} phone {Telefone} terminal_account {Contas de terminal} terminal_credential {Credenciais de terminal} event_source {Fonte de eventos} other {Outros}}",
-      "kindCount": "{name} ({count})",
-      "unnamed": "Não está mais disponível",
-      "modeLabel": "Modo de acesso",
-      "followAgent": "Seguir o agente",
-      "restricted": "Snapshot revisado",
-      "followHint": "Começa com o acesso e o comportamento atuais do agente publicado. Expansões de acesso ou mudanças de comportamento posteriores exigem revisão do criador da rotina. Permissões do agente, aprovações obrigatórias e concessões locais continuam valendo.",
-      "restrictedHint": "Mantém este conjunto revisado de fontes. Mudanças nas fontes do agente exigem nova revisão.",
-      "followCurrent": "Esta rotina segue o agente dentro do acesso e do comportamento aprovados.",
-      "selectionPending": "Salve para aplicar este modo de acesso.",
-      "followUnavailable": "Fontes indisponíveis: {names}. Seguir o agente não reconecta essas fontes nem contorna as permissões exigidas.",
-      "saveMode": "Salvar modo de acesso",
-      "requiredUnavailable": "Fontes obrigatórias indisponíveis: {names}. Restaure o acesso antes de salvar ou ativar esta rotina."
+      "agentIdentity": "Usa o acesso próprio do agente. O acesso à conta pessoal está desativado."
     },
     "advancedOptions": "Opções avançadas",
     "advancedOptionsHint": "Padrões: versão publicada atual, proteção padrão contra falhas e suas preferências de notificação.",
@@ -11610,61 +11580,6 @@
       "trustsAgent": "Confia no agente",
       "kind": "{kind, select, capability {Capacidades} skill {Skills} context {Arquivos de contexto} knowledge {Bases de conhecimento} table {Tabelas} delegate {Agentes delegados} remote_agent {Agentes remotos} platform {Plataforma} mcp_account {Contas MCP} chat_connection {Conexões de chat} phone {Telefone} terminal_account {Contas de terminal} terminal_credential {Credenciais de terminal} event_source {Fonte de eventos} other {Outros}}",
       "unnamed": "Não está mais disponível"
-    },
-    "setupReviewTitle": "Revisar acesso da rotina",
-    "enableRoutine": "Ativar rotina",
-    "actionConsents": {
-      "personalAccount": "{name} · sua conta",
-      "organizationAccount": "{name} · conta da organização",
-      "title": "Consentimento de ações",
-      "description": "As ações de rotina pedem aprovação por padrão. Permita apenas que as ações listadas sejam executadas sem perguntar. O consentimento vale para esta versão publicada e a configuração da rotina; as aprovações exigidas pelo agente continuam valendo. Cada ação MCP vale somente para a conta indicada.",
-      "retry": "Tentar novamente",
-      "empty": "Esta versão não tem ações elegíveis para autorizar aqui.",
-      "revokeAll": "Revogar tudo",
-      "save": "Salvar consentimento",
-      "search": "Pesquisar ações",
-      "selectGroup": "Selecionar ações elegíveis em {name}",
-      "noMatches": "Nenhuma ação corresponde à sua pesquisa.",
-      "changed": {
-        "version": "A versão publicada do agente mudou. Revise as ações dele novamente.",
-        "intent": "O trabalho ou o destino da rotina mudou. Revise as ações novamente.",
-        "instructions": "A skill, o contexto ou as instruções do projeto mudaram. Revise as ações novamente.",
-        "actions": "Algumas ações selecionadas anteriormente estão indisponíveis, exigem aprovação ou têm autorização de conta diferente. Elas não foram selecionadas novamente."
-      },
-      "capabilitiesSection": "Capacidades",
-      "groupCount": "{selected} de {total}",
-      "useAgent": "Usar as configurações do agente",
-      "useAgentHint": "Seleciona exatamente as ações que este agente já executa sem pedir confirmação em um chat, substituindo a seleção atual. O consentimento aqui só pode restringir o que as configurações do agente concedem, nunca ampliar. Uma ação que o agente pede antes de executar não é oferecida. Nada é salvo até você escolher Salvar consentimento.",
-      "allowHeading": "Permitir que estas ações sejam executadas sem pedir aprovação",
-      "alwaysAsks": "Sempre pede: exigido pelo agente ou pela plataforma"
-    },
-    "approvalMode": {
-      "label": "Aprovações de ferramentas",
-      "hint": "O relatório na caixa de entrada está incluído. As aprovações obrigatórias do agente e da plataforma sempre se aplicam.",
-      "automatic": "Executar ferramentas elegíveis automaticamente",
-      "manual": "Pedir confirmação antes das ações",
-      "custom": "Escolher permissões para cada ferramenta",
-      "existing": "Manter as permissões atuais"
-    },
-    "toolSettings": {
-      "title": "Ferramentas da rotina",
-      "description": "Por predefinição, as ferramentas seguem as definições do agente. Nesta rotina, peça confirmação antes de usar uma ferramenta ou desative-a. As aprovações obrigatórias mantêm-se; os agentes delegados mantêm as suas definições.",
-      "legacyMode": "Ao guardar, aplicam-se as regras de aprovação do agente e são removidas as autorizações permanentes anteriores desta rotina.",
-      "agentAsks": "O agente exige aprovação",
-      "agentFree": "O agente permite utilização automática",
-      "follow": "Seguir o agente",
-      "ask": "Perguntar sempre",
-      "off": "Desativada",
-      "search": "Procurar uma ferramenta",
-      "reset": "Seguir o agente em todas as ferramentas",
-      "empty": "Esta rotina não tem ferramentas configuráveis.",
-      "noMatches": "Nenhuma ferramenta corresponde à pesquisa.",
-      "personalAccount": "Conta pessoal · {name}",
-      "organizationAccount": "Conta da organização · {name}",
-      "unavailable": "Verifique estas ligações para ver as ferramentas: {names}.",
-      "unavailableSettings": "Restrições de ferramentas indisponíveis",
-      "unavailableSettingsBody": "Estas restrições são mantidas mesmo quando uma ferramenta não está disponível. Remova explicitamente uma restrição para deixar de a manter.",
-      "removeRestriction": "Remover restrição de {name}"
     }
   },
   "portals": {

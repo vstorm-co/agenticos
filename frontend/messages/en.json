@@ -2981,9 +2981,7 @@
       "urgent": "Priority",
       "approvals": "{count, plural, one {# approval needs your attention} other {# approvals need your attention}}",
       "failed": "Your inbox could not be loaded.",
-      "refreshFailed": "Could not refresh your inbox. Showing the last loaded items.",
-      "approvalsLabel": "Approvals",
-      "empty": "You’re all caught up. New findings and important topics will appear here."
+      "refreshFailed": "Could not refresh your inbox. Showing the last loaded items."
     },
     "queuedPaused": "Queue paused",
     "resumeQueue": "Resume queue",
@@ -8522,10 +8520,7 @@
       "searchIntegrations": "Search integrations…",
       "integrationType": "Integration type",
       "allIntegrations": "All integrations",
-      "integrationCount": "{count, plural, one {# integration} other {# integrations}}",
-      "catalogCompiledIntoBackend": "The catalog is compiled into the backend, and nobody has added a server of their own. An empty list here means this deployment ships none.",
-      "externalToolsYourAgents": "Tools your agents can use - Notion, GitHub, your CRM. Connect one for the whole organization, or just for yourself.",
-      "noServersConnect": "No servers to connect"
+      "integrationCount": "{count, plural, one {# integration} other {# integrations}}"
     },
     "meta": {
       "cookiePolicy": "Cookie Policy",
@@ -9251,8 +9246,7 @@
       "prefChannelBindingRequested": "Binding requests",
       "prefChannelBindingRequestedTrigger": "Someone asks to bind an agent to a public WhatsApp line, change its environment or lift its pause. Sent to people who manage channels.",
       "prefChannelBindingDecided": "Binding decisions",
-      "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line.",
-      "selfDeleteNotEnabled": "Self-delete not enabled. Contact support."
+      "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line."
     },
     "skills": {
       "allCategories": "All categories",
@@ -9419,9 +9413,7 @@
       },
       "emptyTitle": "No credentials yet",
       "emptyDetail": "Add a key or connect an account to use it with your agents.",
-      "connectAccount": "Connect account",
-      "connectYourAccount": "Connect your account",
-      "connectOrganizationAccount": "Connect organization account"
+      "connectAccount": "Connect account"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Failed to load workspaces",
@@ -11211,8 +11203,7 @@
     "dropboxUnreachable": "Dropbox could not be reached to finish the authorization. Start again.",
     "dropboxPreviousKept": "The earlier Dropbox authorization was left valid because another credential here uses it.",
     "dropboxPreviousRevoking": "AgenticOS is asking Dropbox to revoke the earlier authorization. If Dropbox does not confirm it, this organization's admins are told to end it in Dropbox.",
-    "secretDeletedDropbox": "Secret deleted. Any agent using it fails at its next run. AgenticOS asks Dropbox to revoke this authorization unless another credential here uses it.",
-    "googleAccount": "Google account"
+    "secretDeletedDropbox": "Secret deleted. Any agent using it fails at its next run. AgenticOS asks Dropbox to revoke this authorization unless another credential here uses it."
   },
   "context": {
     "created": "Created {name}",
@@ -11590,28 +11581,7 @@
       "reviewBeforeActivation": "Review access before enabling",
       "reviewBeforeActivationHint": "Optional: save paused, choose what the routine may do and reach, then enable it.",
       "runsAsYou": "Runs as you. Your permissions and required approvals still apply.",
-      "agentIdentity": "Uses the agent’s own access. Personal account access is off.",
-      "title": "Sources",
-      "description": "Choose whether this routine follows the agent or keeps a reviewed snapshot. Approval rules are configured separately.",
-      "retry": "Try again",
-      "current": "The reviewed sources are current.",
-      "changed": "The routine creator must review changed access or behavior before the next run.",
-      "unavailable": "Reconnect or inspect these sources first: {names}",
-      "accept": "Approve these sources",
-      "inspectAgent": "Inspect the agent’s connections",
-      "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Context files} knowledge {Knowledge bases} table {Tables} delegate {Delegate agents} remote_agent {Remote agents} platform {Platform} mcp_account {MCP accounts} chat_connection {Chat connections} phone {Telephone} terminal_account {Terminal accounts} terminal_credential {Terminal credentials} event_source {Event source} other {Other}}",
-      "kindCount": "{name} ({count})",
-      "unnamed": "No longer available",
-      "modeLabel": "Access mode",
-      "followAgent": "Follow agent",
-      "restricted": "Reviewed snapshot",
-      "followHint": "Starts with the published agent’s current access and behavior. Later access expansions or behavior changes need the routine creator’s review. Agent permissions, required approvals and local grants still apply.",
-      "restrictedHint": "Keep this reviewed set of sources. Changes to the agent’s sources require another review.",
-      "followCurrent": "This routine follows the agent within its approved access and behavior.",
-      "selectionPending": "Save to apply this access mode.",
-      "followUnavailable": "Unavailable sources: {names}. Following the agent does not reconnect them or bypass required permissions.",
-      "saveMode": "Save access mode",
-      "requiredUnavailable": "Required sources unavailable: {names}. Restore access before saving or enabling this routine."
+      "agentIdentity": "Uses the agent’s own access. Personal account access is off."
     },
     "advancedOptions": "Advanced options",
     "advancedOptionsHint": "Defaults: current published version, standard failure protection and your notification preferences.",
@@ -11726,61 +11696,6 @@
       "trustsAgent": "Trusts agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Context files} knowledge {Knowledge bases} table {Tables} delegate {Delegate agents} remote_agent {Remote agents} platform {Platform} mcp_account {MCP accounts} chat_connection {Chat connections} phone {Telephone} terminal_account {Terminal accounts} terminal_credential {Terminal credentials} event_source {Event source} other {Other}}",
       "unnamed": "No longer available"
-    },
-    "setupReviewTitle": "Review routine access",
-    "enableRoutine": "Enable routine",
-    "actionConsents": {
-      "personalAccount": "{name} · your account",
-      "organizationAccount": "{name} · organization account",
-      "title": "Action consent",
-      "description": "Routine actions ask for approval by default. Allow only the listed actions to run without asking. Consent applies to this published version and routine configuration; agent-required approvals still apply. Each MCP action applies only to the named account.",
-      "retry": "Try again",
-      "empty": "This version has no eligible actions to authorize here.",
-      "revokeAll": "Revoke all",
-      "save": "Save consent",
-      "search": "Search actions",
-      "selectGroup": "Select eligible actions in {name}",
-      "noMatches": "No actions match your search.",
-      "changed": {
-        "version": "The published agent version changed. Review its actions again.",
-        "intent": "The routine’s work or destination changed. Review its actions again.",
-        "instructions": "The skill, context or project instructions changed. Review its actions again.",
-        "actions": "Some previously selected actions are unavailable, require approval, or have different account authorization. They are not reselected."
-      },
-      "capabilitiesSection": "Capabilities",
-      "groupCount": "{selected} of {total}",
-      "useAgent": "Use the agent's settings",
-      "useAgentHint": "Selects exactly the actions this agent already runs without asking in a chat, replacing the current selection. Consent here can only narrow what the agent's settings grant, never widen it: an action the agent asks before is not offered. Nothing is saved until you choose Save consent.",
-      "allowHeading": "Allow these actions to run without asking for approval",
-      "alwaysAsks": "Always asks: required by the agent or platform"
-    },
-    "approvalMode": {
-      "label": "Tool approvals",
-      "hint": "Inbox reporting is included. Required agent and platform approvals always apply.",
-      "automatic": "Run eligible tools automatically",
-      "manual": "Ask before actions",
-      "custom": "Choose permissions for each tool",
-      "existing": "Keep current permissions"
-    },
-    "toolSettings": {
-      "title": "Routine tools",
-      "description": "Tools follow the agent by default. For this routine, ask before a tool or turn it off. Required approvals still apply; delegated agents keep their own settings.",
-      "legacyMode": "Saving uses the agent’s approval rules and removes this routine’s previous standing approvals.",
-      "agentAsks": "Agent requires approval",
-      "agentFree": "Agent permits automatic use",
-      "follow": "Follow agent",
-      "ask": "Ask every time",
-      "off": "Off",
-      "search": "Find a tool",
-      "reset": "Follow agent for all tools",
-      "empty": "This routine has no configurable tools.",
-      "noMatches": "No tools match this search.",
-      "personalAccount": "Personal account · {name}",
-      "organizationAccount": "Organization account · {name}",
-      "unavailable": "Check these connections to see their tools: {names}.",
-      "unavailableSettings": "Unavailable tool restrictions",
-      "unavailableSettingsBody": "These saved restrictions are kept even when a tool is not currently offered. Remove one explicitly to stop keeping it.",
-      "removeRestriction": "Remove restriction for {name}"
     }
   },
   "portals": {

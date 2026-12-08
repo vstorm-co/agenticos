@@ -2942,9 +2942,7 @@
       "urgent": "Ưu tiên",
       "approvals": "{count, plural, other {# phê duyệt cần bạn chú ý}}",
       "failed": "Không thể tải hộp thư của bạn.",
-      "refreshFailed": "Không thể làm mới hộp thư của bạn. Đang hiển thị các mục đã tải gần nhất.",
-      "approvalsLabel": "Phê duyệt",
-      "empty": "Bạn đã xem hết rồi. Các phát hiện mới và chủ đề quan trọng sẽ hiển thị ở đây."
+      "refreshFailed": "Không thể làm mới hộp thư của bạn. Đang hiển thị các mục đã tải gần nhất."
     },
     "approvalAgentSays": "Agent cho biết:",
     "workspace": {
@@ -8483,10 +8481,7 @@
       "searchIntegrations": "Tìm dịch vụ tích hợp…",
       "integrationType": "Loại tích hợp",
       "allIntegrations": "Tất cả dịch vụ tích hợp",
-      "integrationCount": "{count, plural, other {# tích hợp}}",
-      "catalogCompiledIntoBackend": "Danh mục được biên dịch sẵn vào backend, và chưa ai thêm máy chủ riêng. Danh sách trống ở đây nghĩa là hệ thống này không đi kèm máy chủ nào.",
-      "externalToolsYourAgents": "Các công cụ mà agent của bạn có thể dùng - Notion, GitHub, CRM của bạn. Kết nối cho cả tổ chức, hoặc chỉ cho riêng bạn.",
-      "noServersConnect": "Không có máy chủ để kết nối"
+      "integrationCount": "{count, plural, other {# tích hợp}}"
     },
     "meta": {
       "cookiePolicy": "Chính sách Cookie",
@@ -9212,8 +9207,7 @@
       "prefChannelBindingRequested": "Đóng kết yêu cầu",
       "prefChannelBindingRequestedTrigger": "Ai đó yêu cầu trói một đặc vụ vào một đường kẻ công khai, thay đổi môi trường hoặc nâng sự tạm dừng của nó, gửi cho những người quản lý kênh truyền thông.",
       "prefChannelBindingDecided": "Đóng kết quyết định",
-      "prefChannelBindingDecidedTrigger": "Một nhà quản trị chấp nhận hoặc từ chối yêu cầu của bạn về một đường dây công cộng.",
-      "selfDeleteNotEnabled": "Chưa bật tự xoá tài khoản. Hãy liên hệ hỗ trợ."
+      "prefChannelBindingDecidedTrigger": "Một nhà quản trị chấp nhận hoặc từ chối yêu cầu của bạn về một đường dây công cộng."
     },
     "skills": {
       "allCategories": "Tất cả danh mục",
@@ -9380,9 +9374,7 @@
       },
       "emptyTitle": "Chưa có thông tin xác thực nào",
       "emptyDetail": "Hãy thêm một key hoặc kết nối một tài khoản để dùng với các agent của bạn.",
-      "connectAccount": "Kết nối tài khoản",
-      "connectYourAccount": "Kết nối tài khoản của bạn",
-      "connectOrganizationAccount": "Kết nối tài khoản tổ chức"
+      "connectAccount": "Kết nối tài khoản"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Không thể tải các workspace",
@@ -11172,8 +11164,7 @@
     "dropboxUnreachable": "Không kết nối được với Dropbox để hoàn tất cấp quyền. Hãy bắt đầu lại.",
     "dropboxPreviousKept": "Quyền Dropbox cũ vẫn có hiệu lực vì một thông tin xác thực khác đang sử dụng quyền này.",
     "dropboxPreviousRevoking": "AgenticOS đang yêu cầu Dropbox thu hồi quyền đã cấp trước đó. Nếu Dropbox không xác nhận, quản trị viên của tổ chức sẽ được yêu cầu thu hồi quyền trên Dropbox.",
-    "secretDeletedDropbox": "Đã xóa bí mật. Agent dùng bí mật này sẽ gặp lỗi trong lần chạy kế tiếp. AgenticOS yêu cầu Dropbox thu hồi quyền nếu không còn thông tin xác thực nào khác sử dụng quyền này.",
-    "googleAccount": "Tài khoản Google"
+    "secretDeletedDropbox": "Đã xóa bí mật. Agent dùng bí mật này sẽ gặp lỗi trong lần chạy kế tiếp. AgenticOS yêu cầu Dropbox thu hồi quyền nếu không còn thông tin xác thực nào khác sử dụng quyền này."
   },
   "context": {
     "created": "Đã tạo {name}",
@@ -11551,28 +11542,7 @@
       "reviewBeforeActivation": "Xem xét quyền truy cập trước khi bật",
       "reviewBeforeActivationHint": "Tuỳ chọn: lưu ở trạng thái tạm dừng, kiểm tra bản chụp các nguồn của agent, rồi bật tác vụ định kỳ.",
       "runsAsYou": "Chạy bằng bạn. Quyền của bạn và các phê duyệt bắt buộc vẫn áp dụng.",
-      "agentIdentity": "Dùng quyền truy cập riêng của agent. Quyền truy cập tài khoản cá nhân đang tắt.",
-      "title": "Nguồn",
-      "description": "Chọn xem tác vụ định kỳ này theo agent hay giữ một bản chụp đã xem xét. Các quy tắc phê duyệt được cấu hình riêng.",
-      "retry": "Thử lại",
-      "current": "Các nguồn đã xem xét vẫn còn hiện hành.",
-      "changed": "Người tạo tác vụ định kỳ phải xem xét thay đổi về quyền truy cập hoặc hành vi trước run tiếp theo.",
-      "unavailable": "Hãy kết nối lại hoặc kiểm tra trước các nguồn này: {names}",
-      "accept": "Phê duyệt các nguồn này",
-      "inspectAgent": "Kiểm tra các kết nối của agent",
-      "kind": "{kind, select, capability {Capability} skill {Skill} context {Tệp ngữ cảnh} knowledge {Kho tri thức} table {Bảng} delegate {Agent được uỷ quyền} remote_agent {Agent từ xa} platform {Nền tảng} mcp_account {Tài khoản MCP} chat_connection {Kết nối chat} phone {Điện thoại} terminal_account {Tài khoản terminal} terminal_credential {Thông tin xác thực terminal} event_source {Nguồn sự kiện} other {Khác}}",
-      "kindCount": "{name} ({count})",
-      "unnamed": "Không còn khả dụng",
-      "modeLabel": "Chế độ truy cập",
-      "followAgent": "Theo agent",
-      "restricted": "Bản chụp đã xem xét",
-      "followHint": "Bắt đầu với quyền truy cập và hành vi hiện tại của agent đã xuất bản. Các mở rộng quyền truy cập hoặc thay đổi hành vi về sau cần người tạo tác vụ định kỳ xem xét. Quyền của agent, các phê duyệt bắt buộc và cấp quyền cục bộ vẫn áp dụng.",
-      "restrictedHint": "Giữ tập nguồn đã xem xét này. Thay đổi các nguồn của agent cần xem xét lại.",
-      "followCurrent": "Tác vụ định kỳ này theo agent trong phạm vi quyền truy cập và hành vi đã phê duyệt.",
-      "selectionPending": "Hãy lưu để áp dụng chế độ truy cập này.",
-      "followUnavailable": "Các nguồn không khả dụng: {names}. Theo agent không kết nối lại chúng hay bỏ qua các quyền bắt buộc.",
-      "saveMode": "Lưu chế độ truy cập",
-      "requiredUnavailable": "Các nguồn bắt buộc không khả dụng: {names}. Hãy khôi phục quyền truy cập trước khi lưu hoặc bật tác vụ định kỳ này."
+      "agentIdentity": "Dùng quyền truy cập riêng của agent. Quyền truy cập tài khoản cá nhân đang tắt."
     },
     "advancedOptions": "Tuỳ chọn nâng cao",
     "advancedOptionsHint": "Mặc định: phiên bản đã xuất bản hiện tại, bảo vệ lỗi tiêu chuẩn và tuỳ chọn thông báo của bạn.",
@@ -11687,61 +11657,6 @@
       "trustsAgent": "Tin cậy agent",
       "kind": "{kind, select, capability {Capability} skill {Skill} context {Tệp ngữ cảnh} knowledge {Kho tri thức} table {Bảng} delegate {Agent được uỷ quyền} remote_agent {Agent từ xa} platform {Nền tảng} mcp_account {Tài khoản MCP} chat_connection {Kết nối chat} phone {Điện thoại} terminal_account {Tài khoản terminal} terminal_credential {Thông tin xác thực terminal} event_source {Nguồn sự kiện} other {Khác}}",
       "unnamed": "Không còn khả dụng"
-    },
-    "setupReviewTitle": "Xem xét quyền truy cập của tác vụ định kỳ",
-    "enableRoutine": "Bật tác vụ định kỳ",
-    "actionConsents": {
-      "personalAccount": "{name} · tài khoản của bạn",
-      "organizationAccount": "{name} · tài khoản của tổ chức",
-      "title": "Đồng ý hành động",
-      "description": "Các hành động của tác vụ định kỳ mặc định cần phê duyệt. Chỉ cho phép các hành động được liệt kê chạy mà không cần hỏi. Sự đồng ý áp dụng cho phiên bản đã xuất bản và cấu hình tác vụ định kỳ này; các phê duyệt agent yêu cầu vẫn áp dụng. Mỗi hành động MCP chỉ áp dụng cho tài khoản được nêu tên.",
-      "retry": "Thử lại",
-      "empty": "Phiên bản này không có hành động đủ điều kiện để cho phép ở đây.",
-      "revokeAll": "Thu hồi tất cả",
-      "save": "Lưu sự đồng ý",
-      "search": "Tìm hành động",
-      "selectGroup": "Chọn các hành động đủ điều kiện trong {name}",
-      "noMatches": "Không có hành động nào khớp tìm kiếm của bạn.",
-      "changed": {
-        "version": "Phiên bản agent đã xuất bản đã thay đổi. Hãy xem xét lại các hành động của nó.",
-        "intent": "Công việc hoặc đích của tác vụ định kỳ đã thay đổi. Hãy xem xét lại các hành động của nó.",
-        "instructions": "Skill, ngữ cảnh hoặc hướng dẫn dự án đã thay đổi. Hãy xem xét lại các hành động của nó.",
-        "actions": "Một số hành động đã chọn trước đó không khả dụng, cần phê duyệt, hoặc có uỷ quyền tài khoản khác. Chúng không được chọn lại."
-      },
-      "capabilitiesSection": "Capability",
-      "groupCount": "{selected}/{total}",
-      "useAgent": "Dùng cài đặt của agent",
-      "useAgentHint": "Chọn đúng các hành động mà agent này đã chạy mà không cần hỏi trong một cuộc trò chuyện, thay thế lựa chọn hiện tại. Sự đồng ý ở đây chỉ có thể thu hẹp những gì cài đặt của agent cấp, không bao giờ mở rộng: hành động agent hỏi trước sẽ không được đưa ra. Không có gì được lưu cho đến khi bạn chọn Lưu sự đồng ý.",
-      "allowHeading": "Cho phép các hành động này chạy mà không cần phê duyệt",
-      "alwaysAsks": "Luôn hỏi: agent hoặc nền tảng yêu cầu"
-    },
-    "approvalMode": {
-      "label": "Phê duyệt công cụ",
-      "hint": "Đã bao gồm báo cáo trong hộp thư. Các phê duyệt bắt buộc của agent và nền tảng luôn được áp dụng.",
-      "automatic": "Tự động chạy các công cụ đủ điều kiện",
-      "manual": "Hỏi trước khi thực hiện thao tác",
-      "custom": "Chọn quyền cho từng công cụ",
-      "existing": "Giữ nguyên quyền hiện tại"
-    },
-    "toolSettings": {
-      "title": "Công cụ của routine",
-      "description": "Theo mặc định, công cụ tuân theo agent. Với routine này, bạn có thể yêu cầu hỏi trước khi dùng một công cụ hoặc tắt công cụ đó. Các phê duyệt bắt buộc vẫn áp dụng; agent được ủy quyền giữ thiết lập riêng.",
-      "legacyMode": "Khi lưu, routine sẽ dùng quy tắc phê duyệt của agent và xóa các chấp thuận thường trực trước đây của routine.",
-      "agentAsks": "Agent yêu cầu phê duyệt",
-      "agentFree": "Agent cho phép sử dụng tự động",
-      "follow": "Theo agent",
-      "ask": "Hỏi mỗi lần",
-      "off": "Tắt",
-      "search": "Tìm công cụ",
-      "reset": "Theo agent cho mọi công cụ",
-      "empty": "Routine này không có công cụ có thể cấu hình.",
-      "noMatches": "Không có công cụ phù hợp với tìm kiếm này.",
-      "personalAccount": "Tài khoản cá nhân · {name}",
-      "organizationAccount": "Tài khoản tổ chức · {name}",
-      "unavailable": "Kiểm tra các kết nối này để xem công cụ của chúng: {names}.",
-      "unavailableSettings": "Hạn chế cho công cụ hiện không có sẵn",
-      "unavailableSettingsBody": "Các hạn chế đã lưu này được giữ lại ngay cả khi công cụ hiện không được cung cấp. Xóa rõ từng hạn chế nếu không muốn tiếp tục giữ lại.",
-      "removeRestriction": "Xóa hạn chế cho {name}"
     }
   },
   "portals": {

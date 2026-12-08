@@ -2860,10 +2860,7 @@
       "searchIntegrations": "Entegrasyonları ara…",
       "integrationType": "Entegrasyon türü",
       "allIntegrations": "Tüm entegrasyonlar",
-      "integrationCount": "{count, plural, other {# entegrasyon}}",
-      "catalogCompiledIntoBackend": "Katalog backend içine derlenmiştir ve henüz kimse kendi sunucusunu eklememiştir. Listenin boş olması, bu dağıtımda sunucu bulunmadığı anlamına gelir.",
-      "externalToolsYourAgents": "Agentlarınızın kullanabileceği araçlar: Notion, GitHub, CRM sisteminiz. Kuruluşun tamamı için veya yalnızca kendiniz için birini bağlayın.",
-      "noServersConnect": "Bağlanılacak sunucu yok"
+      "integrationCount": "{count, plural, other {# entegrasyon}}"
     },
     "meta": {
       "cookiePolicy": "Çerez Politikası",
@@ -3780,8 +3777,7 @@
       "goToModel": "Modele git",
       "speechUseOrganizationDefaults": "Organizasyon varsayılanlarını kullan",
       "speechOrganizationDefaultsHint": "Organizasyonun sağlayıcı, model, ses ve anahtarını birlikte kullanın. Bu ajanın kendi sesini yapılandırmak için kapatın.",
-      "improveFromGaps": "İyileştir",
-      "openAvailability": "Kullanılabilirliği aç"
+      "improveFromGaps": "İyileştir"
     },
     "tables": {
       "title": "Tablolar",
@@ -4127,8 +4123,7 @@
       "notificationEventCount": "{count, plural, =1 {1 olay} other {# olay}}",
       "mobileAccountHint": "AgenticOS’u aynı hesapla telefonunuzda kullanın.",
       "openMobileApp": "Mobil uygulamayı kur",
-      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez.",
-      "selfDeleteNotEnabled": "Kendi hesabınızı silme özelliği etkin değil. Destek ekibiyle iletişime geçin."
+      "help": "Yalnızca size ait ayarlar: profiliniz ve oturum açma, abonelikler, bellek, bildirimler, API anahtarları ve konsolun ile uygulamaların sizin için nasıl davrandığı. Kuruluştaki başka kimse bunları görmez."
     },
     "rag": {
       "active": "Etkin",
@@ -4192,8 +4187,7 @@
       "skills2": "Skills",
       "sort": "Sırala",
       "writeDownSomethingYour": "Tekrarlanan bir süreci skill olarak kaydedin: inceleme listesi, rapor biçimi veya destek prosedürü. İhtiyacı olan agent’lara ekleyin.",
-      "youCannotSeeOrganization": "Bu kuruluşun skills bölümünü göremezsiniz",
-      "agentsBoundSkillWill": "Bu skill’e bağlanan agentlar, bir sonraki runlarından itibaren skillsiz çalışır. Bu işlem geri alınamaz."
+      "youCannotSeeOrganization": "Bu kuruluşun skills bölümünü göremezsiniz"
     },
     "vault": {
       "accessTo": "{name} erişimi",
@@ -4308,9 +4302,7 @@
           }
         }
       },
-      "connectAccount": "Hesap bağla",
-      "connectYourAccount": "Hesabını bağla",
-      "connectOrganizationAccount": "Kuruluş hesabını bağla"
+      "connectAccount": "Hesap bağla"
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspace içerikleri yüklenemedi",
@@ -5289,8 +5281,7 @@
       "inputTokenHint": "Kaydedilen model isteklerinin toplamı. Önbellek tokenları girdiye dahildir, ayrıca eklenmez.",
       "systemRoleChannelDecision": "Kanala katılım kararı (sistem)",
       "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
-      "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre.",
-      "runHistoryDescription": "Her run, çalıştırdığı agentın <em>sürümünü</em> kaydeder; böylece agent yeniden yazılsa bile geçen hafta ne olduğu açıklanabilir."
+      "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre."
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -6935,16 +6926,6 @@
         "description": "Bu yeteneğin kullanabileceği kuruluş hesapları. Birden fazla hesap varsa ve istek belirsizse aracı hangi hesabın kullanılacağını sorar."
       }
     },
-    "memory_mem0": {
-      "base_url": {
-        "title": "Kendi barındırdığınız mem0 URL'si",
-        "description": "Kendi barındırdığınız mem0'ın temel URL'si; mem0'ın yönetilen cloud hizmeti için boş bırakın."
-      },
-      "allow_personal": {
-        "title": "Kişi başına özel anı tut",
-        "description": "Agent'ın konuştuğu her kişi için özel anı tutup tutmayacağı; yalnızca o kişiyle baş başayken okunabilir. Uyumluluk veya gizlilik için kapatmak bu depoyu devre dışı bırakır; grup sohbeti anıları kalır."
-      }
-    },
     "github_git": {
       "push_approval": {
         "title": "Hangi gönderimler önce sorar",
@@ -7429,13 +7410,6 @@
       "example2": "Bir değişiklik hazırlayın ve onay isteyin",
       "needs": "Vault üzerinden bağlı bir Odoo 19+ hesabı, kurulu iş modülleri ve uygun Odoo erişim izinleri.",
       "never": "Başka bir kişinin hesabını okumaz; yazma işlemleri onay gerektirir."
-    },
-    "memory_mem0": {
-      "name": "Bellek (mem0)",
-      "does": "Agent'ın mem0 service'inde saklanan bilgileri hatırlamasını ve anlamlarına göre geri çağırmasını sağlar.",
-      "example1": "Bir müşterinin telefon yerine e-postayı tercih ettiğini hatırla",
-      "needs": "Cloud'da veya kendi barındırdığınız bir mem0 hesabı ve Vault'ta API key'i gerekir.",
-      "never": "Bir kişinin anılarını başkasına göstermez. Grup sohbetinde anılar sohbete aittir."
     },
     "github_git": {
       "name": "GitHub için Git",
@@ -11976,9 +11950,7 @@
       "urgent": "Öncelikli",
       "approvals": "{count, plural, one {# onay kararını bekliyor} other {# onay kararını bekliyor}}",
       "failed": "Gelen kutun yüklenemedi.",
-      "refreshFailed": "Gelen kutunuz yenilenemedi. Son yüklenen öğeler gösteriliyor.",
-      "approvalsLabel": "Onaylar",
-      "empty": "Her şey güncel. Yeni bulgular ve önemli konular burada görünecek."
+      "refreshFailed": "Gelen kutunuz yenilenemedi. Son yüklenen öğeler gösteriliyor."
     },
     "questions": {},
     "queuedPaused": "Kuyruk duraklatıldı",
@@ -13019,23 +12991,7 @@
       "reviewBeforeActivation": "Etkinleştirmeden önce erişimi incele",
       "reviewBeforeActivationHint": "İsteğe bağlı: duraklatılmış olarak kaydedin, rutinin neler yapıp nelere erişebileceğini seçin ve ardından etkinleştirin.",
       "runsAsYou": "Sizin adınıza çalışır. İzinleriniz ve zorunlu onaylar geçerli kalır.",
-      "agentIdentity": "Ajanın kendi erişimini kullanır. Kişisel hesap erişimi kapalıdır.",
-      "title": "Kaynaklar",
-      "description": "Rutinin ajanı takip etmesini veya incelenmiş bir kaynak kümesini korumasını seçin. Onay kuralları ayrı yapılandırılır.",
-      "modeLabel": "Erişim modu",
-      "followAgent": "Ajanı takip et",
-      "restricted": "İncelenen kaynaklar",
-      "followHint": "Yayınlanan ajanın mevcut erişimi ve davranışıyla başlar. Sonraki erişim genişletmeleri veya davranış değişiklikleri, rutini oluşturan kişinin incelemesini gerektirir. Ajan izinleri, zorunlu onaylar ve yerel erişim izinleri geçerli kalır.",
-      "restrictedHint": "İncelenen bu kaynak kümesini koruyun. Ajanın kaynakları değiştiğinde yeniden inceleme gerekir.",
-      "followCurrent": "Bu rutin, onaylanan erişim ve davranış sınırları içinde ajanı takip eder.",
-      "changed": "Bir sonraki çalıştırmadan önce rutini oluşturan kişi değişen erişimi veya davranışı incelemelidir.",
-      "selectionPending": "Bu erişim modunu uygulamak için kaydedin.",
-      "followUnavailable": "Kullanılamayan kaynaklar: {names}. Ajanı takip etmek bağlantıları yeniden kurmaz veya gerekli izinleri atlamaz.",
-      "saveMode": "Erişim modunu kaydet",
-      "requiredUnavailable": "Gerekli kaynaklar kullanılamıyor: {names}. Bu rutini kaydetmeden veya etkinleştirmeden önce erişimi geri yükleyin.",
-      "kind": "{kind, select, capability {Capabilities} skill {Skill'ler} context {Bağlam dosyaları} knowledge {Bilgi tabanları} table {Tablolar} delegate {Delege agent'lar} remote_agent {Uzak agent'lar} platform {Platform} mcp_account {MCP hesapları} chat_connection {Sohbet bağlantıları} phone {Telefon} terminal_account {Terminal hesapları} terminal_credential {Terminal kimlik bilgileri} event_source {Olay kaynağı} other {Diğer}}",
-      "kindCount": "{name} ({count})",
-      "unnamed": "Artık kullanılamıyor"
+      "agentIdentity": "Ajanın kendi erişimini kullanır. Kişisel hesap erişimi kapalıdır."
     },
     "chatModeLabel": "Sohbetler",
     "chatMode": {
@@ -13108,61 +13064,6 @@
       "trustsAgent": "Agent'a güvenir",
       "kind": "{kind, select, capability {Capabilities} skill {Skill'ler} context {Bağlam dosyaları} knowledge {Bilgi tabanları} table {Tablolar} delegate {Delege agent'lar} remote_agent {Uzak agent'lar} platform {Platform} mcp_account {MCP hesapları} chat_connection {Sohbet bağlantıları} phone {Telefon} terminal_account {Terminal hesapları} terminal_credential {Terminal kimlik bilgileri} event_source {Olay kaynağı} other {Diğer}}",
       "unnamed": "Artık kullanılamıyor"
-    },
-    "setupReviewTitle": "Rutinin erişimini inceleyin",
-    "enableRoutine": "Rutini etkinleştir",
-    "actionConsents": {
-      "personalAccount": "{name} · hesabınız",
-      "organizationAccount": "{name} · organizasyon hesabı",
-      "title": "Eylem izni",
-      "description": "Rutin eylemleri varsayılan olarak onay ister. Yalnızca listelenen eylemlere sormadan çalışma izni verin. İzin, bu yayımlanmış sürüm ve rutin yapılandırması için geçerlidir; agent tarafından zorunlu tutulan onaylar geçerlidir. Her MCP eylemi yalnızca belirtilen hesaba uygulanır.",
-      "retry": "Yeniden dene",
-      "empty": "Bu sürümde burada yetkilendirilebilecek eylem yok.",
-      "revokeAll": "Tümünü iptal et",
-      "save": "İzni kaydet",
-      "search": "Eylemleri ara",
-      "selectGroup": "{name} içindeki izin verilebilir eylemleri seç",
-      "noMatches": "Aramayla eşleşen eylem yok.",
-      "changed": {
-        "version": "Yayımlanan agent sürümü değişti. Eylemlerini yeniden inceleyin.",
-        "intent": "Rutinin işi veya hedefi değişti. Eylemleri yeniden inceleyin.",
-        "instructions": "Skill, context veya proje talimatları değişti. Eylemleri yeniden inceleyin.",
-        "actions": "Önceden seçilen bazı eylemler kullanılamıyor, onay gerektiriyor veya hesap yetkilendirmesi değişmiş. Bunlar yeniden seçilmez."
-      },
-      "capabilitiesSection": "Capabilities",
-      "groupCount": "{selected} / {total}",
-      "useAgent": "Agent ayarlarını kullan",
-      "useAgentHint": "Bu agent'ın sohbette zaten sormadan çalıştırdığı eylemleri tam olarak seçer ve mevcut seçimin yerine koyar. Buradaki onay yalnızca agent ayarlarının izin verdiğini daraltabilir, asla genişletmez: agent'ın önce sorduğu bir eylem sunulmaz. Onayı kaydet seçilene kadar hiçbir şey kaydedilmez.",
-      "allowHeading": "Bu eylemlerin onay istemeden çalışmasına izin ver",
-      "alwaysAsks": "Her zaman sorar: ajan veya platform gerektirir"
-    },
-    "approvalMode": {
-      "label": "Araç onayları",
-      "hint": "Inbox bildirimi dahildir. Zorunlu ajan ve platform onayları geçerlidir.",
-      "automatic": "İzin verilen araçları otomatik çalıştır",
-      "manual": "İşlemlerden önce sor",
-      "custom": "Her araç için izinleri seç",
-      "existing": "Mevcut izinleri koru"
-    },
-    "toolSettings": {
-      "title": "Rutin araçları",
-      "description": "Araçlar varsayılan olarak ajan ayarlarını izler. Bu rutin için araç kullanılmadan önce onay isteyebilir veya aracı kapatabilirsiniz. Zorunlu onaylar geçerliliğini korur; devredilen ajanlar kendi ayarlarını kullanır.",
-      "legacyMode": "Kaydetmek ajanın onay kurallarını uygular ve bu rutinin önceki kalıcı onaylarını kaldırır.",
-      "agentAsks": "Ajan onay gerektiriyor",
-      "agentFree": "Ajan otomatik kullanıma izin veriyor",
-      "follow": "Ajanı izle",
-      "ask": "Her seferinde sor",
-      "off": "Kapalı",
-      "search": "Araç bul",
-      "reset": "Tüm araçlarda ajanı izle",
-      "empty": "Bu rutinin yapılandırılabilir aracı yok.",
-      "noMatches": "Aramayla eşleşen araç yok.",
-      "personalAccount": "Kişisel hesap · {name}",
-      "organizationAccount": "Kuruluş hesabı · {name}",
-      "unavailable": "Araçlarını görmek için bu bağlantıları kontrol edin: {names}.",
-      "unavailableSettings": "Kullanılamayan araç kısıtlamaları",
-      "unavailableSettingsBody": "Bu kayıtlı kısıtlamalar araç şu anda sunulmasa bile korunur. Bir kısıtlamayı kaldırmak için açıkça silin.",
-      "removeRestriction": "{name} kısıtlamasını kaldır"
     }
   },
   "teams": {
@@ -14584,8 +14485,7 @@
     "dropboxUnreachable": "Yetkilendirmeyi tamamlamak için Dropbox’a ulaşılamadı. Baştan başlayın.",
     "dropboxPreviousKept": "Önceki Dropbox yetkilendirmesi geçerli bırakıldı, çünkü buradaki başka bir kimlik bilgisi onu kullanıyor.",
     "dropboxPreviousRevoking": "AgenticOS, Dropbox’tan önceki yetkilendirmeyi iptal etmesini istiyor. Dropbox bunu onaylamazsa bu kuruluşun yöneticilerine, yetkilendirmeyi Dropbox’ta sonlandırmaları bildirilir.",
-    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister.",
-    "googleAccount": "Google hesabı"
+    "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister."
   },
   "portals": {
     "backToServices": "Hizmetlere dön",
@@ -14726,8 +14626,7 @@
     "forgetMemberConfirm": "Bu kuruluştaki tüm agentlar {name} hakkındaki notlarını unutacak. Onun konuşmaları değişmez.",
     "forgetNamed": "Agentların {name} hakkında bildiklerini unut",
     "forgetTitle": "Agentların sizin hakkınızda hatırladıkları",
-    "forgottenToast": "{count, plural, =0 {Unutulacak bir şey yoktu} =1 {1 not unutuldu} other {# not unutuldu}}",
-    "clearBodyWithMem0": "Bu agentın her kişi ve katıldığı her grup sohbeti için yazdığı tüm notları siler. mem0 içindeki anılarını etkilemez; bunlar kişi bazında tutulur ve o kişi unutulduğunda kaldırılır."
+    "forgottenToast": "{count, plural, =0 {Unutulacak bir şey yoktu} =1 {1 not unutuldu} other {# not unutuldu}}"
   },
   "avatarColor": {
     "auto": "Otomatik renk",
