@@ -1,6 +1,10 @@
 "use client";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
+import { choosableForOthers } from "@/lib/model-profiles";
+import type { Agent } from "@/types/agents";
+import type { ModelProfile } from "@/types/providers";
+import { serverFallbackOrg, useOrganizationList } from "./use-organizations";
 import {
   chatControlScope,
   DEFAULT_CHAT_CONTROLS,
@@ -20,4 +24,29 @@ export function useSavedChatControls(mayWaive?: boolean) {
         : prefs.approvalMode,
     update: (patch: Parameters<typeof update>[1]) => update(scope, patch),
   };
+}
+
+/** Resolve the same model for the composer and the context gauge. */
+export function useChatModelOverride(
+  agent: Pick<Agent, "is_starter" | "setup_required" | "published_model"> | undefined,
+  canChangeModel: boolean,
+  savedProfileId: string | null,
+  profiles: readonly Pick<
+    ModelProfile,
+    "id" | "chat_capable" | "missing_key" | "signs_in" | "fallback_profile_ids"
+  >[],
+): string | null {
+  const activeOrgId = useOrgStore((state) => state.activeOrgId);
+  const { data: organizations = [] } = useOrganizationList();
+  const org = activeOrgId
+    ? organizations.find((entry) => entry.id === activeOrgId)
+    : serverFallbackOrg(organizations);
+  if (canChangeModel) return savedProfileId;
+  if (agent?.published_model) return null;
+  const policy = org?.member_setup;
+  if (agent?.is_starter && agent.setup_required && policy?.hide_models) {
+    const profile = profiles.find((entry) => entry.id === policy.default_model_profile_id);
+    if (profile && choosableForOthers(profile, profiles)) return profile.id;
+  }
+  return savedProfileId;
 }

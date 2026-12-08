@@ -18,7 +18,7 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useAgents, useConversations } from "@/hooks";
+import { useConversations } from "@/hooks";
 import { ConversationSearchDialog } from "@/components/chat/conversation-search-dialog";
 import {
   Button,
@@ -43,13 +43,7 @@ import { useConversationAgentLabel } from "@/hooks/use-conversation-agent-label"
 import { ConversationAgents } from "@/components/agents/conversation-agents";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { cn, setUrlParam, timeAgo } from "@/lib/utils";
-import {
-  useAuthStore,
-  useAgentSelectionStore,
-  useChatBandsStore,
-  useChatSidebarStore,
-  useWorkingStore,
-} from "@/stores";
+import { useAuthStore, useChatBandsStore, useChatSidebarStore, useWorkingStore } from "@/stores";
 import {
   DEFAULT_COLLAPSED_BANDS,
   LONG_LIST,
@@ -216,28 +210,9 @@ function ConversationItem({
 
   const displayTitle = conversation.title || t("newConversation");
   const unread = conversation.unread === true && !isActive;
-  // Who the thread is with. The listing names the agents its runs went to; the
-  // open thread whose first run has not been listed yet is with the agent the
-  // composer addressed, which the console already knows - so no row falls back
-  // to a generic mark.
-  const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-  const { agents: catalog } = useAgents({ includeArchived: true });
-  const addressed =
-    isActive && !conversation.agents?.length
-      ? catalog.find((agent) => agent.id === selectedAgentId)
-      : undefined;
-  const agents =
-    conversation.agents?.length || !addressed
-      ? (conversation.agents ?? [])
-      : [
-          {
-            id: addressed.id,
-            slug: addressed.slug,
-            name: addressed.name,
-            has_avatar: addressed.has_avatar ?? false,
-            avatar_color: addressed.avatar_color,
-          },
-        ];
+  // The composer selection addresses the next message and does not identify
+  // agents who already took part in this conversation.
+  const agents = conversation.agents ?? [];
   // The server's word, or this tab's own when it is the one waiting: a short turn
   // can begin and end between two listings, and the thread asked in must not
   // look idle for it.
@@ -247,14 +222,15 @@ function ConversationItem({
   const finishedAt = useWorkingStore((state) => state.finishedAt[conversation.id]);
   const finishedRuns = useWorkingStore((state) => state.finishedRuns[conversation.id]);
   const serverSince = conversation.running_since;
-  const listedSince =
-    serverSince &&
-    (conversation.running_run_ids !== undefined
+  const listedWorking =
+    !!serverSince &&
+    (conversation.running_run_ids
       ? conversation.running_run_ids.some((id) => !finishedRuns?.[id])
-      : !finishedAt || Date.parse(serverSince) > Date.parse(finishedAt))
-      ? serverSince
-      : null;
-  const runningSince = workingHere ?? listedSince;
+      : !finishedAt || Date.parse(serverSince) > Date.parse(finishedAt));
+  const hasFinishedRun = conversation.running_run_ids?.some((id) => finishedRuns?.[id]);
+  // The listed start may belong to a finished run in a mixed, stale response.
+  const runningSince = workingHere ?? (hasFinishedRun ? undefined : (serverSince ?? undefined));
+  const running = !!workingHere || listedWorking;
   // A thread this tab left mid-answer keeps its own mark until the listing has
   // the run - then the listing speaks for it, and polls it to its end - or until
   // long enough that a turn the listing never saw has surely finished.
@@ -334,24 +310,17 @@ function ConversationItem({
       <span className="relative shrink-0">
         {layout === "compact" && !inSheet ? (
           <MessageSquare className="text-muted-foreground size-4" aria-hidden />
+        ) : agents.length > 0 || conversation.coding_agents?.length ? (
+          <ConversationAgents
+            agents={agents}
+            codingAgents={conversation.coding_agents}
+            showName={false}
+            size="md"
+            compact={inSheet}
+            unframed
+          />
         ) : (
-          <>
-            {agents.length > 0 || conversation.coding_agents?.length ? (
-              <ConversationAgents
-                agents={agents}
-                codingAgents={conversation.coding_agents}
-                showName={false}
-                size="md"
-                compact={inSheet}
-                unframed
-              />
-            ) : inSheet ? (
-              <BrandMark size={36} />
-            ) : (
-              // A box the size of a face, so every title starts at the same x.
-              <span className="block size-9" aria-hidden />
-            )}
-          </>
+          <BrandMark size={36} />
         )}
         {/* An answer arrived while the reader was elsewhere: a badge on the face,
             as a count sits on an app icon - part of the row's own mark rather
@@ -420,7 +389,7 @@ function ConversationItem({
         <p
           className={cn(
             "text-muted-foreground mt-0.5 truncate text-xs leading-4",
-            layout === "compact" && !waiting && !runningSince && "hidden",
+            layout === "compact" && !waiting && !running && "hidden",
           )}
         >
           {/* At work, the line says so and for how long, in place of who and
@@ -428,7 +397,7 @@ function ConversationItem({
                 still says who. */}
           {waiting ? (
             tTools("toolState", { status: waiting })
-          ) : runningSince ? (
+          ) : running ? (
             <RunningFor key={runningSince} since={runningSince} />
           ) : (
             <>
@@ -594,9 +563,9 @@ interface ConversationListProps {
  * A thread at work, in place of when it last moved: a spinner and how long the
  * run has been going, counted here between the listing's reads.
  */
-export function RunningFor({ since }: { since: string }) {
+export function RunningFor({ since }: { since: string | undefined }) {
   const t = useTranslations("chat.steps");
-  const started = useMemo(() => new Date(since), [since]);
+  const started = useMemo(() => (since === undefined ? undefined : new Date(since)), [since]);
   const elapsed = useTurnElapsed(started, true);
   return (
     <span className="text-foreground/80 inline-flex items-center gap-1">

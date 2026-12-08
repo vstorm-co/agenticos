@@ -674,6 +674,18 @@ finds out.
 The cost of that is paid in the Builder, which compares each pin against what the
 delegate publishes now and offers to move it.
 
+The publish dialog lists the agents that pin the one you are publishing.
+Select the callers you want to move. They are republished in the same
+transaction with the new version pinned, and their drafts take the same change.
+Callers you may not republish keep their pin. The dialog counts callers you
+may not see without naming them.
+
+Through the API, `GET /api/v1/agents/{agent_id}/callers` lists them, and
+`update_callers` on `POST /api/v1/agents/{agent_id}/publish` names the ones to
+move. If one caller refuses, nothing is published. A caller whose default
+environment is pinned gets a new version, but that environment stays where it
+is, the same as for any other publish.
+
 See the [`subagents` capability](https://vstorm-co.github.io/agenticos/reference/capabilities/#delegation) for the
 ceilings and the tools, and
 [Permissions](https://vstorm-co.github.io/agenticos/permissions/#delegation-is-not-a-privilege-boundary) for who may

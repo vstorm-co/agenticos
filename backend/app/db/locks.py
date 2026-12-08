@@ -159,9 +159,12 @@ class LockScope(IntEnum):
     #: Profile currency validation shares this deployment-wide lock; replacing
     #: exchange rates takes it exclusively before checking current profile use.
     DEPLOYMENT_CURRENCY = 43
+    #: A member's Dropbox hold: a Save and the delayed revoke of an unsaved grant take
+    #: it, so a grant being saved is never revoked under it.
+    DROPBOX_HOLD_PER_MEMBER = 44
     #: One organization's housekeeping pass against its Keep decisions: a pass
     #: that read the keeps before a Keep committed would reopen what it closed.
-    HOUSEKEEPING_PER_ORGANIZATION = 44
+    HOUSEKEEPING_PER_ORGANIZATION = 45
 
 
 def _key(subject: UUID) -> int:

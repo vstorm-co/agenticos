@@ -125,6 +125,7 @@ from app.schemas.project_resource import ProjectEntrypointUpdate
 from app.schemas.push import ApnsKeyUpdate, PushFocusUpdate, PushPreferencesUpdate
 from app.schemas.resource_grant import VisibilityUpdate
 from app.schemas.retention import RetentionUpdate
+from app.schemas.routine_access import RoutineAccessUpdate
 from app.schemas.sandbox_connection import SandboxConnectionUpdate
 from app.schemas.scoring import DatasetScoringUpdate, JudgeScorerUpdate
 from app.schemas.secret import SecretUpdate
@@ -229,6 +230,9 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     PushFocusUpdate: None,
     PushPreferencesUpdate: None,
     RetentionUpdate: Organization,
+    # Replaces a routine's whole access review, one JSONB document in
+    # AgentTrigger.approved_sources validated by the access service, not columns.
+    RoutineAccessUpdate: None,
     SandboxConnectionUpdate: SandboxConnection,
     SchemaUpdate: None,
     SecretUpdate: OrganizationSecret,
@@ -370,6 +374,7 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "_RuleUpdate",
             "_DeleteAfterUpdate",
             "_SwitchUpdate",
+            "RoutineAccessUpdate",
         }
 
 

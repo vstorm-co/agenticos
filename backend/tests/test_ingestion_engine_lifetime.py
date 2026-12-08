@@ -66,7 +66,7 @@ class EngineLedger:
 
 @asynccontextmanager
 async def _worker_db() -> Any:
-    yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+    yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
 
 
 def _ingest_result(status: IngestionStatus = IngestionStatus.DONE) -> MagicMock:
@@ -337,6 +337,7 @@ class TestAConnectorSyncsEngine:
                             collection_name=source.collection_name,
                             organization_id=source.organization_id,
                             knowledge_base_id=_BASE.id,
+                            status="running",
                         )
                     ),
                 ),
@@ -393,6 +394,7 @@ class TestAConnectorSyncsEngine:
                             collection_name=source.collection_name,
                             organization_id=source.organization_id,
                             knowledge_base_id=_BASE.id,
+                            status="running",
                         )
                     ),
                 ),

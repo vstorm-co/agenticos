@@ -30,6 +30,12 @@ describe("memberPlan", () => {
     expect(memberPlan({ ...settled, roles: 0 })).toEqual(["task"]);
   });
 
+  it("allows all remaining turns to be hidden by organization policy", () => {
+    expect(
+      memberPlan({ ...settled, answerable: false, hideModels: true, hideFirstTask: true }),
+    ).toEqual([]);
+  });
+
   it("adds the AI turn only when no agent can answer", () => {
     expect(memberPlan({ ...settled, answerable: false })).toEqual(["ai", "task"]);
   });
@@ -48,6 +54,13 @@ describe("memberPlanFrom", () => {
   it("reads back a plan the address carried", () => {
     const plan = memberPlan({ ...settled, localeChosen: false, roles: 2 });
     expect(memberPlanFrom(planParam(plan))).toEqual(["language", "role", "task"]);
+  });
+
+  it("rechecks a carried plan against the current workspace policy", () => {
+    expect(memberPlanFrom("language.ai.task", { hideModels: true, hideFirstTask: true })).toEqual([
+      "language",
+    ]);
+    expect(memberPlanFrom("language", { hideFirstTask: true })).toEqual(["language"]);
   });
 
   it("refuses anything memberPlan could not have made", () => {

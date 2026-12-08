@@ -74,6 +74,7 @@ export {
   VERSIONS_PAGE_SIZE,
   useCapabilityCatalog,
   useAddToAgent,
+  useAgentCallers,
   useDelegationTree,
   usePromptVariables,
 } from "./use-agents";
@@ -165,6 +166,8 @@ export {
 export { useSharing } from "./use-sharing";
 export { useEmbeds } from "./use-embeds";
 export { useChannelBots } from "./use-channel-bots";
+export { useBindingRequests, useChannelBindingRequests } from "./use-binding-requests";
+export { useWhatsAppCustomers } from "./use-whatsapp-customers";
 export { useAgentEnvironments } from "./use-agent-environments";
 export { useBotBindings, useExposures } from "./use-exposures";
 export { usePollWhileIngesting, type IngestingDocument } from "./use-poll-while-ingesting";
@@ -208,7 +211,7 @@ export { useReleaseUpdate } from "./use-release-update";
 
 export { useCurrentRelease } from "./use-current-release";
 
-export { useRoutineActions } from "./use-routine-actions";
+export { useRoutineAccess } from "./use-routine-access";
 
 export { useNotificationRoutes } from "./use-notification-routes";
 

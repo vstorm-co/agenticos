@@ -12,7 +12,7 @@ describe("InterruptedNotice", () => {
 
   it.each([
     [{ interrupted: true }, /connection dropped mid-answer/],
-    [{ interrupted: false, detached: true }, /earlier answer is still being written/],
+    [{ interrupted: false, detached: true }, /earlier answer may arrive/],
     [{ interrupted: false, left: true }, /still answering when you left/],
   ])("says which answer is coming and why (%o)", (props, words) => {
     render(<InterruptedNotice {...props} />);

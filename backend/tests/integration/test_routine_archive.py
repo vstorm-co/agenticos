@@ -28,9 +28,7 @@ from app.db.models.watch import Watch
 from app.repositories import agent_run_repo, agent_trigger_repo
 from app.repositories import watch as watch_repo
 from app.schemas.agent_trigger import TriggerUpdate
-from app.schemas.routine_actions import RoutineActions
-from app.schemas.routine_sources import RoutineSourceConsent
-from app.schemas.routine_tools import RoutineToolSettings
+from app.schemas.routine_access import RoutineAccessUpdate
 from app.services.agent_trigger import AgentTriggerService
 from app.services.portals.base import RegisteredWebhook
 from app.services.watches import MAX_WATCHES
@@ -271,11 +269,9 @@ class TestArchivingARoutine:
         await service.archive(ctx, agent.id, trigger.id)
 
         for write in (
-            service.set_source_consents(
-                ctx, agent.id, trigger.id, RoutineSourceConsent(review_token="0" * 64)
+            service.set_access(
+                ctx, agent.id, trigger.id, RoutineAccessUpdate(review_token="0" * 64)
             ),
-            service.set_action_consents(ctx, agent.id, trigger.id, RoutineActions()),
-            service.set_tool_settings(ctx, agent.id, trigger.id, RoutineToolSettings()),
             service.rotate_secret(ctx, agent.id, trigger.id),
         ):
             with pytest.raises(BadRequestError):

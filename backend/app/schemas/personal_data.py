@@ -8,9 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.schemas.personal_model_key import PersonalModelGenerationRead, PersonalModelKeyRead
-from app.schemas.routine_actions import RoutineConsent
 from app.schemas.routine_sources import RoutineSourcePolicy
-from app.schemas.routine_tools import RoutineToolSetting
 from app.schemas.telephony import PhoneContactConfig
 
 
@@ -70,8 +68,6 @@ class RoutineSourceExport(BaseModel):
     id: UUID
     organization_id: UUID
     approved_sources: RoutineSourcePolicy | None
-    action_consents: list[RoutineConsent] = Field(default_factory=list)
-    tool_settings: list[RoutineToolSetting] = Field(default_factory=list)
 
 
 class ProjectTrackingExport(BaseModel):
@@ -299,7 +295,7 @@ class PersonalDataExport(BaseModel):
         )
     )
     channel_identities: list[dict[str, Any]] = Field(
-        description="The Slack, Telegram and Mattermost accounts they linked."
+        description="The Slack, Telegram, Mattermost, Teams, Discord and WhatsApp accounts they linked."
     )
     slash_commands: list[dict[str, Any]] = Field(description="Shortcuts they saved.")
     dashboard_layouts: list[dict[str, Any]] = Field(description="How they arranged their console.")

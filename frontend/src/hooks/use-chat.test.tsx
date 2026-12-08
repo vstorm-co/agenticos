@@ -172,6 +172,7 @@ function parkedTurn() {
 beforeEach(() => {
   useChatControlsStore.setState({ byScope: {} });
   vi.clearAllMocks();
+  sent.mockReturnValue(true);
   socket.isConnected = true;
   socket.getProtocols = null;
   useAgentSelectionStore.setState({ selectedAgentId: null });
@@ -744,9 +745,9 @@ describe("useChat - failures and interruptions", () => {
     act(() => result.current.stopGeneration());
     // A second Stop while persistence unwinds must keep the same target.
     act(() => result.current.stopGeneration());
-    receive("text_delta", { content: "Late text must not resume the stopped reply." });
-    receive("error", { code: "message_save_failed", message: "The reply could not be saved." });
     receive("complete", { stopped: true });
+    receive("error", { code: "message_save_failed", message: "The reply could not be saved." });
+    receive("text_delta", { content: "Late text must not resume the stopped reply." });
     receive("session_ready", {});
 
     expect(streaming()).toMatchObject({ id: stoppedId, isStreaming: false, isTemporaryId: true });
@@ -815,6 +816,7 @@ describe("useChat - failures and interruptions", () => {
       socket.isConnected = true;
       rerender();
     } else {
+      receive("complete", { stopped: true });
       receive("turn_attached", { conversation_id: "c-1" });
     }
     receive("model_request_start", {});
@@ -863,7 +865,7 @@ describe("useChat - failures and interruptions", () => {
     ]);
   });
 
-  it("ends a colleague's call that was already out when the person presses stop", () => {
+  it("ends a colleague's call that was already out once the server confirms the stop", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     receive("model_request_start", {});
     receive("part_start", {
@@ -879,11 +881,12 @@ describe("useChat - failures and interruptions", () => {
     });
 
     act(() => result.current.stopGeneration());
+    receive("complete", { stopped: true });
 
     expect(useChatStore.getState().messages[0]?.toolCalls?.[0]?.status).toBe("unfinished");
   });
 
-  it("marks a call still being written unfinished when the person presses stop", () => {
+  it("marks a call still being written unfinished once the server confirms the stop", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     receive("model_request_start", {});
     receive("part_start", {
@@ -894,6 +897,7 @@ describe("useChat - failures and interruptions", () => {
     });
 
     act(() => result.current.stopGeneration());
+    receive("complete", { stopped: true });
 
     expect(useChatStore.getState().messages[0]?.toolCalls?.[0]?.status).toBe("unfinished");
   });
@@ -905,6 +909,176 @@ describe("useChat - failures and interruptions", () => {
 
     expect(result.current.isProcessing).toBe(false);
     expect(useChatStore.getState().messages).toEqual([]);
+  });
+
+  it("reports an unsent stop without hiding the live reply", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+    receive("model_request_start", {});
+    receive("text_delta", { content: "First part." });
+    sent.mockReturnValueOnce(false);
+
+    act(() => result.current.stopGeneration());
+
+    expect(result.current.isConnected).toBe(true);
+    expect(result.current.isProcessing).toBe(true);
+    expect(result.current.isStopping).toBe(false);
+    expect(streaming()).toMatchObject({ isStreaming: true, content: "First part." });
+    expect(streaming()?.wasStopped).toBeUndefined();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not send the stop request. The connection is closed.",
+    );
+    receive("text_delta", { content: " The reply continued." });
+    receive("complete", { conversation_id: "c-1" });
+    expect(streaming()?.content).toBe("First part. The reply continued.");
+    expect(streaming()?.wasStopped).toBeUndefined();
+  });
+
+  it("keeps Stop pending through unrelated frames and accepts the run's normal completion", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+    receive("model_request_start", {});
+    receive("text_delta", { content: "First part." });
+
+    act(() => result.current.stopGeneration());
+    act(() => result.current.stopGeneration());
+    receive("complete", { stopped: true, conversation_id: "another-chat" });
+
+    expect(result.current.isStopping).toBe(true);
+    expect(result.current.isProcessing).toBe(true);
+    expect(sent.mock.calls.filter(([frame]) => frame.type === "stop")).toHaveLength(1);
+    expect(streaming()?.wasStopped).toBeUndefined();
+    receive("text_delta", { content: " Completed before cancellation." });
+    receive("complete", { conversation_id: "c-1" });
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.isProcessing).toBe(false);
+    expect(streaming()?.content).toBe("First part. Completed before cancellation.");
+    expect(streaming()?.wasStopped).toBeUndefined();
+    expect(toast.error).toHaveBeenCalledOnce();
+  });
+
+  it("reports an unconfirmed stop on disconnect and lets the same reply reattach", async () => {
+    const onTurnInterrupted = vi.fn();
+    const { result, rerender } = renderHook(
+      () => useChat({ conversationId: "c-1", onTurnInterrupted }),
+      { wrapper },
+    );
+    act(() => result.current.sendMessage("hello"));
+    receive("user_prompt", { message_id: "prompt-1" });
+    receive("model_request_start", {});
+    receive("text_delta", { content: "Before the drop." });
+    act(() => result.current.stopGeneration());
+    expect(result.current.isStopping).toBe(true);
+
+    socket.isConnected = false;
+    await act(async () => {
+      socket.onClose?.();
+      rerender();
+    });
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.interrupted).toBe(true);
+    expect(streaming()?.wasStopped).toBeUndefined();
+    expect(toast.error).toHaveBeenCalledOnce();
+    expect(toast.error).toHaveBeenCalledWith(
+      "The stop request is unconfirmed. Check the chat for the run's status.",
+    );
+
+    socket.isConnected = true;
+    rerender();
+    expect(onTurnInterrupted).toHaveBeenCalledOnce();
+    receive("turn_attached", { conversation_id: "c-1" });
+    receive("model_request_start", {});
+    receive("text_delta", { content: "Before the drop. Finished." });
+    receive("turn_followed_to_end", { conversation_id: "c-1" });
+
+    const replies = useChatStore
+      .getState()
+      .messages.filter((message) => message.role === "assistant");
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ content: "Before the drop. Finished.", isStreaming: false });
+    expect(replies[0]?.wasStopped).toBeUndefined();
+  });
+
+  it("ends the pending direct stop as unconfirmed when a replay takes over", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+    receive("model_request_start", {});
+    act(() => result.current.stopGeneration());
+
+    receive("turn_attached", { conversation_id: "c-1", turn_id: "owned-turn" });
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.isProcessing).toBe(true);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The stop request is unconfirmed. Check the chat for the run's status.",
+    );
+  });
+
+  it.each(["session_ready", "error"] as const)(
+    "clears a pending stop on %s without claiming it succeeded",
+    (terminal) => {
+      const { result } = renderHook(() => useChat(), { wrapper });
+      act(() => result.current.sendMessage("hello"));
+      receive("model_request_start", {});
+      act(() => result.current.stopGeneration());
+      expect(result.current.isStopping).toBe(true);
+      receive(terminal, { message: "The turn ended" });
+      expect(result.current.isStopping).toBe(false);
+      expect(streaming()?.wasStopped).toBeUndefined();
+      expect(toast.error).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("uses the newly created conversation when the first turn stops", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("first"));
+    act(() => result.current.stopGeneration());
+    receive("conversation_created", { conversation_id: "c-new" });
+    receive("model_request_start", {});
+    receive("complete", { stopped: true, conversation_id: "c-new" });
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.isProcessing).toBe(false);
+    expect(streaming()?.wasStopped).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps a live question visible until the server confirms the stop", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("hello"));
+    receive("model_request_start", {});
+    receive("ask_user", {
+      questions: [{ question: "Continue?", allow_custom: true }],
+      runtime_question_id: "runtime-1",
+    });
+    act(() => result.current.stopGeneration());
+
+    expect(result.current.pendingQuestions?.[0]?.question).toBe("Continue?");
+    expect(result.current.isStopping).toBe(true);
+    receive("complete", { stopped: true });
+
+    expect(result.current.pendingQuestions).toBeNull();
+    expect(result.current.isStopping).toBe(false);
+    expect(streaming()?.wasStopped).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("reports an unsent unfollow and keeps receiving the other turn", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    receive("turn_attached", { conversation_id: "c-1" });
+    receive("model_request_start", {});
+    receive("text_delta", { content: "Their reply." });
+    sent.mockReturnValueOnce(false);
+
+    act(() => result.current.stopGeneration());
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not send the request to stop following. The connection is closed.",
+    );
+    expect(result.current.isProcessing).toBe(true);
+    expect(result.current.isStopping).toBe(false);
+    receive("text_delta", { content: " It continues." });
+    expect(streaming()).toMatchObject({ isStreaming: true, content: "Their reply. It continues." });
   });
 
   it("stops a turn on request and clears everything waiting on it", async () => {
@@ -1102,13 +1276,14 @@ describe("useChat - streaming a delegation", () => {
     expect(result.current.delegations[0]?.status).toBe("running");
   });
 
-  it("closes an unfinished delegation when the person presses stop", () => {
+  it("closes an unfinished delegation once the server confirms the stop", () => {
     // Optimistic on purpose: the server's `complete` may never arrive, because the
     // socket can be what went away.
     const { result } = renderHook(() => useChat(), { wrapper });
     startDelegation("t1");
 
     act(() => result.current.stopGeneration());
+    receive("complete", { stopped: true });
 
     expect(result.current.delegations[0]?.status).toBe("cancelled");
   });
@@ -1662,6 +1837,12 @@ describe("useChat - the summary of its own history", () => {
 });
 
 describe("useChat - approvals and questions", () => {
+  it("settles the originating run by ID even when there is no assistant bubble", () => {
+    renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    receive("complete", { conversation_id: "c-1", run_id: "completed-run" });
+    expect(useWorkingStore.getState().finishedRuns["c-1"]).toEqual({ "completed-run": true });
+  });
+
   it("records a completed turn for the sidebar but leaves a parked approval unfinished", () => {
     renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
     receive("model_request_start", {});
@@ -4970,7 +5151,7 @@ describe("useChat - durable questions resumed on the socket", () => {
     },
   );
 
-  it.each(["conversation", "account", "organization", "unmount", "stop"])(
+  it.each(["conversation", "account", "organization", "unmount"])(
     "ignores a late answer acknowledgement after %s",
     async (context) => {
       get.mockImplementation((url: string) =>
@@ -4988,8 +5169,7 @@ describe("useChat - durable questions resumed on the socket", () => {
         else if (context === "account")
           useAuthStore.setState({ user: { id: "new-account" } as never });
         else if (context === "organization") useOrgStore.setState({ activeOrgId: "new-org" });
-        else if (context === "unmount") unmount();
-        else result.current.stopGeneration();
+        else unmount();
       });
       await act(async () => acknowledgeAnswer({ output: "Late" }, request.request_id));
       expect(useChatStore.getState().messages.some((message) => message.content === "Late")).toBe(
@@ -4998,6 +5178,47 @@ describe("useChat - durable questions resumed on the socket", () => {
       expect(toast.error).not.toHaveBeenCalled();
     },
   );
+
+  it("settles Stop for a submitted answer only through its own run acknowledgement", async () => {
+    useConversationStore.getState().setCurrentConversationId("c-1");
+    const { result } = renderHook(() => useChat(), { wrapper });
+    offer();
+    receive("complete", {});
+    act(() => result.current.sendAskUserResponses([{ answer: "Casual", skipped: false }]));
+    const request = runAnswerFrame();
+    act(() => result.current.stopGeneration());
+    acknowledgeAnswer({}, "wrong-request");
+    expect(result.current.isStopping).toBe(true);
+    expect(streaming()?.wasStopped).toBeUndefined();
+
+    await act(async () =>
+      refuseAnswer({
+        status: 400,
+        code: "run_execution_error",
+        message: "The continuation was interrupted",
+        details: { run_id: request.run_id, status: "cancelled" },
+      }),
+    );
+    expect(result.current.isStopping).toBe(false);
+    expect(streaming()?.wasStopped).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps a submitted answer that completed before the stop request took effect", async () => {
+    useConversationStore.getState().setCurrentConversationId("c-1");
+    const { result } = renderHook(() => useChat(), { wrapper });
+    offer();
+    receive("complete", {});
+    act(() => result.current.sendAskUserResponses([{ answer: "Casual", skipped: false }]));
+    act(() => result.current.stopGeneration());
+
+    await act(async () => acknowledgeAnswer({ output: "Completed" }));
+
+    expect(result.current.isStopping).toBe(false);
+    expect(useChatStore.getState().messages.at(-1)).toMatchObject({ content: "Completed" });
+    expect(useChatStore.getState().messages.some((message) => message.wasStopped)).toBe(false);
+    expect(toast.error).toHaveBeenCalledOnce();
+  });
 
   it.each([false, true])(
     "keeps buffered followed-turn frames separate before answer admission (%s)",
@@ -5241,7 +5462,7 @@ describe("useChat - durable questions resumed on the socket", () => {
     expect(result.current.pendingQuestions).toBeNull();
   });
 
-  it("ignores question events delivered after Stop or for a different run", () => {
+  it("ignores question events delivered after a confirmed stop or for a different run", () => {
     useConversationStore.getState().setCurrentConversationId("c-1");
     const { result } = renderHook(() => useChat(), { wrapper });
     receive("model_request_start", {});
@@ -5252,6 +5473,7 @@ describe("useChat - durable questions resumed on the socket", () => {
     });
     expect(result.current.pendingQuestions).toBeNull();
     act(() => result.current.stopGeneration());
+    receive("complete", { stopped: true });
     receive("user_question_required", { run_id: "r-1", questions: ASKED });
     expect(result.current.pendingQuestions).toBeNull();
   });
@@ -6116,6 +6338,19 @@ describe("useChat - coming back to a turn still being written", () => {
     expect(onTurnInterrupted).not.toHaveBeenCalled();
   });
 
+  it("uses the run ID from a completed reattachment with no frames to replay", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+
+    receive("turn_attached", { conversation_id: "c-1" });
+    receive("turn_followed_to_end", { conversation_id: "c-other", run_id: "wrong-run" });
+    expect(result.current.isProcessing).toBe(true);
+    expect(useWorkingStore.getState().finishedRuns).toEqual({});
+
+    receive("turn_followed_to_end", { conversation_id: "c-1", run_id: "replayed-run" });
+    expect(result.current.isProcessing).toBe(false);
+    expect(useWorkingStore.getState().finishedRuns).toEqual({ "c-1": { "replayed-run": true } });
+  });
+
   it("draws the followed answer as the agent's that answers it, from its first word", () => {
     renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
     storedQuestion();
@@ -6283,11 +6518,120 @@ describe("useChat - coming back to a turn still being written", () => {
     receive("turn_attached", { conversation_id: "c-1" });
     sent.mockClear();
 
+    expect(result.current.isFollowingOtherTurn).toBe(true);
     act(() => result.current.stopGeneration());
 
     expect(sent).toHaveBeenCalledWith({ type: "unfollow" });
     expect(sent).not.toHaveBeenCalledWith({ type: "stop" });
     expect(result.current.isProcessing).toBe(false);
+  });
+
+  it("stops an owned turn after reload and waits for the server to end the follow", () => {
+    const onTurnInterrupted = vi.fn();
+    const { result } = renderHook(() => useChat({ conversationId: "c-1", onTurnInterrupted }), {
+      wrapper,
+    });
+    storedQuestion();
+    const turn = { conversation_id: "c-1", turn_id: "owned-turn" };
+    receive("turn_attached", turn);
+    receive("model_request_start", {});
+    sent.mockClear();
+
+    expect(result.current.isFollowingOtherTurn).toBe(false);
+    act(() => result.current.stopGeneration());
+    act(() => result.current.stopGeneration());
+
+    expect(sent).toHaveBeenCalledExactlyOnceWith({ type: "stop", ...turn });
+    expect(result.current.isStopping).toBe(true);
+    expect(result.current.isProcessing).toBe(true);
+    expect(useChatStore.getState().messages.at(-1)?.wasStopped).toBeFalsy();
+
+    receive("turn_followed_to_end", { ...turn, turn_id: "older-turn", stopped: true });
+    expect(result.current.isStopping).toBe(true);
+    expect(result.current.isProcessing).toBe(true);
+
+    receive("turn_followed_to_end", { ...turn, run_id: "cancelled-run", stopped: true });
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.isProcessing).toBe(false);
+    expect(useChatStore.getState().messages.at(-1)?.wasStopped).toBe(true);
+    expect(onTurnInterrupted).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, "completed-run"])(
+    "reports an attached stop without a cancellation confirmation (%s)",
+    (runId) => {
+      const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+      storedQuestion();
+      receive("turn_attached", { conversation_id: "c-1", turn_id: "owned-turn" });
+      receive("model_request_start", {});
+      act(() => result.current.stopGeneration());
+
+      receive("turn_followed_to_end", { conversation_id: "c-1", run_id: runId });
+
+      expect(result.current.isStopping).toBe(false);
+      expect(useChatStore.getState().messages.at(-1)?.wasStopped).toBeFalsy();
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        "The stop request is unconfirmed. Check the chat for the run's status.",
+      );
+    },
+  );
+
+  it("keeps an owned followed turn visible and allows retry if stopping it fails", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    storedQuestion();
+    const turn = { conversation_id: "c-1", turn_id: "owned-turn" };
+    receive("turn_attached", turn);
+    act(() => result.current.stopGeneration());
+    receive("turn_stop_failed", { ...turn, turn_id: "older-turn" });
+    expect(result.current.isStopping).toBe(true);
+
+    receive("turn_stop_failed", turn);
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.isProcessing).toBe(true);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "Couldn't stop this turn. Try again if it is still running.",
+    );
+    sent.mockClear();
+    act(() => result.current.stopGeneration());
+    expect(sent).toHaveBeenCalledExactlyOnceWith({ type: "stop", ...turn });
+  });
+
+  it("reports that a stop of the attached turn could not be sent", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    storedQuestion();
+    receive("turn_attached", { conversation_id: "c-1", turn_id: "owned-turn" });
+    sent.mockReturnValueOnce(false);
+
+    act(() => result.current.stopGeneration());
+
+    expect(result.current.isProcessing).toBe(true);
+    expect(result.current.isStopping).toBe(false);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "Could not send the stop request. The connection is closed.",
+    );
+  });
+
+  it("reports loss of confirmation when an attached stop's socket disconnects", async () => {
+    const { result, rerender } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    storedQuestion();
+    receive("turn_attached", { conversation_id: "c-1", turn_id: "owned-turn" });
+    act(() => result.current.stopGeneration());
+    expect(result.current.isStopping).toBe(true);
+
+    socket.isConnected = false;
+    await act(async () => {
+      socket.onClose?.();
+      rerender();
+    });
+
+    expect(result.current.isStopping).toBe(false);
+    expect(result.current.interrupted).toBe(true);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The stop request is unconfirmed. Check the chat for the run's status.",
+    );
   });
 });
 
@@ -7459,8 +7803,9 @@ it("does not recover a second parked turn after leaving during the first failed 
   expect(get).not.toHaveBeenCalledWith("/runs/older-run/parked");
 });
 
-it("binds the stopped partial reply to its saved row and immediately clears sidebar activity", () => {
+it("binds the stopped partial reply to its saved row and clears sidebar activity on confirmation", () => {
   const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+  act(() => result.current.sendMessage("start"));
   receive("model_request_start", {});
   receive("text_delta", { content: "Partial answer" });
   receive("tool_call", {
@@ -7470,9 +7815,15 @@ it("binds the stopped partial reply to its saved row and immediately clears side
   });
   const partial = useChatStore.getState().messages.find((m) => m.role === "assistant")!;
   act(() => result.current.stopGeneration());
+  expect(useWorkingStore.getState().finishedAt["c-1"]).toBeUndefined();
+  expect(useWorkingStore.getState().since["c-1"]).toBeDefined();
+  expect(streaming()).toMatchObject({ isStreaming: true, id: partial.id });
+  expect(streaming()?.wasStopped).toBeUndefined();
+  expect(result.current.isStopping).toBe(true);
+  receive("complete", { stopped: true });
   expect(useWorkingStore.getState().finishedAt["c-1"]).toBeDefined();
   expect(useWorkingStore.getState().since["c-1"]).toBeUndefined();
-  expect(useChatStore.getState().messages.find((m) => m.id === partial.id)?.wasStopped).toBe(true);
+  expect(streaming()?.wasStopped).toBe(true);
   receive("thinking_delta", { content: "Late thought" });
   receive("model_request_start", {});
   act(() =>
@@ -7487,7 +7838,6 @@ it("binds the stopped partial reply to its saved row and immediately clears side
     ]),
   );
   receive("message_saved", { message_id: "saved-stop", conversation_id: "c-1" });
-  receive("complete", { stopped: true });
   receive("session_ready", {});
   const replies = useChatStore.getState().messages.filter((m) => m.role === "assistant");
   expect(replies).toHaveLength(1);
@@ -7500,14 +7850,14 @@ it("binds the stopped partial reply to its saved row and immediately clears side
   expect(result.current.isProcessing).toBe(false);
 });
 
-it("ignores buffered model frames after Stop before the first assistant message", () => {
+it("ignores buffered model frames after a confirmed stop before the first assistant message", () => {
   const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
   act(() => result.current.sendMessage("start"));
   act(() => result.current.stopGeneration());
+  receive("complete", { stopped: true });
   receive("model_request_start", {});
   receive("thinking_delta", { content: "Too late" });
   receive("text_delta", { content: "Too late" });
-  receive("complete", { stopped: true });
   expect(useChatStore.getState().messages.filter((m) => m.role === "assistant")).toHaveLength(0);
   expect(useWorkingStore.getState().finishedAt["c-1"]).toBeDefined();
   receive("session_ready", {});
@@ -7541,7 +7891,7 @@ it.each(["completed", "awaiting_approval"] as const)(
       ],
       review_configs: [],
     });
-    receive("complete", {});
+    receive("complete", { run_id: null });
     let submitting!: Promise<void>;
     await act(async () => {
       submitting = result.current.sendResumeDecisions([{ type: "approve" }]);
@@ -7566,7 +7916,10 @@ it.each(["completed", "awaiting_approval"] as const)(
       conversation_id: "c-resume",
       run_id: "resume-run",
     });
-    receive("turn_followed_to_end", { conversation_id: "c-resume" });
+    receive("turn_followed_to_end", {
+      conversation_id: "c-resume",
+      ...(status === "completed" ? { run_id: "resume-run" } : { parked: true }),
+    });
     await act(async () => {
       finish({
         status,
@@ -7601,6 +7954,9 @@ it.each(["completed", "awaiting_approval"] as const)(
     ).toHaveLength(1);
     expect(useWorkingStore.getState().since["c-resume"]).toBeUndefined();
     expect(useWorkingStore.getState().handedOff["c-resume"]).toBeUndefined();
+    expect(useWorkingStore.getState().finishedRuns["c-resume"]?.["resume-run"]).toBe(
+      status === "completed" ? true : undefined,
+    );
     expect(reread).toHaveBeenCalled();
     expect(result.current.pendingApproval?.actionRequests[0]?.id ?? null).toBe(
       status === "awaiting_approval" ? "next-approval" : null,

@@ -92,6 +92,7 @@ const KB_STEPS = [
 const ORG_STEPS = [
   "organization-console-navigation",
   "organization-console-notices",
+  "organization-member-setup",
   "organization-chat-costs",
   "org-profile",
   "org-governance",
@@ -541,9 +542,9 @@ describe("stepsForPage", () => {
 
   it("chains the two organization routes into one walk from the Workspaces list", () => {
     expect(stepsForPage(ROUTES.ORGS, () => true).map((step) => step.id)).toEqual([
-      ...ORG_STEPS.slice(0, 3),
+      ...ORG_STEPS.slice(0, 4),
       "orgs-new",
-      ...ORG_STEPS.slice(3),
+      ...ORG_STEPS.slice(4),
     ]);
   });
 
@@ -623,6 +624,7 @@ describe("stepsForPage", () => {
 
   it("deepens the MCP page component by component", () => {
     expect(stepsForPage(ROUTES.MCP_SERVERS, () => true).map((step) => step.id)).toEqual([
+      "personal-integration-accounts",
       "mcp-catalog",
       "mcp-filter",
       "mcp-review-banner",
@@ -858,6 +860,23 @@ it("describes every stage of an improvement on its own page", () => {
 it("uses the improvement walkthrough while the start modal is open over an agent", () => {
   expect(pageKey("/agents/a1?improve=new")).toBe(IMPROVEMENT_START);
   expect(pageKey("/agents/a1?tab=evals&improve=baseline")).toBe(IMPROVEMENT_START);
+});
+
+describe("the channels page's conditional stops", () => {
+  it("offers the binding requests and the customers button only to a channel manager, optionally", () => {
+    const byId = new Map(TOUR_STEPS.map((step) => [step.id, step]));
+    for (const id of ["channels-binding-requests", "channels-customers"]) {
+      expect(byId.get(id)).toMatchObject({
+        page: ROUTES.CHANNELS,
+        target: id,
+        permission: Perm.channelsManage,
+        optional: true,
+      });
+    }
+    const ids = stepsForPage(ROUTES.CHANNELS, () => false).map((step) => step.id);
+    expect(ids).not.toContain("channels-binding-requests");
+    expect(ids).not.toContain("channels-customers");
+  });
 });
 
 it("spotlights binding on the channels page, optional and gated on channels:manage", () => {

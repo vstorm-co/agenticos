@@ -21,6 +21,11 @@ from pydantic_ai_backends.toolsets.descriptions import TOOL_TEXT
 
 from app.agents.capabilities._registry import CapabilityToolInfo
 from app.agents.capabilities.sandbox._permissions import workspace_ruleset
+from app.agents.capabilities.sandbox._present import (
+    PRESENT_FILE_TOOL,
+    FilePresenterPort,
+    present_tools,
+)
 from app.agents.capabilities.sandbox._project import (
     EXECUTION_TOOL,
     PROJECT_TOOL,
@@ -44,6 +49,7 @@ WORKSPACE_TOOLS: tuple[CapabilityToolInfo, ...] = (
     ),
     PROJECT_TOOL,
     EXECUTION_TOOL,
+    PRESENT_FILE_TOOL,
 )
 """Every tool the workspace offers, declared once, with the library's own text.
 
@@ -81,7 +87,10 @@ looking. A binding that wants the stricter behaviour still gets it with one
 
 
 def build_workspace(
-    *, include_execute: bool, project_port: ProjectWorkspacePort | None = None
+    *,
+    include_execute: bool,
+    project_port: ProjectWorkspacePort | None = None,
+    present_port: FilePresenterPort | None = None,
 ) -> CombinedCapability[Any]:
     """The console tools this agent runs with, and where they work without a runner.
 
@@ -102,6 +111,7 @@ def build_workspace(
             StateWorkspace(),
             _console(include_execute=include_execute),
             Toolset(project_tools(project_port)),
+            Toolset(present_tools(present_port)),
         ]
     )
 

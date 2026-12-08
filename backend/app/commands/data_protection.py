@@ -44,6 +44,7 @@ from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun
 from app.db.models.agent_workspace import AgentWorkspace
+from app.db.models.app_task import AppTaskFile
 from app.db.models.artifact import ArtifactVersion
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.channel_bot import ChannelBot
@@ -85,6 +86,7 @@ MEDIA_PATH_COLUMNS: tuple[InstrumentedAttribute[str | None] | InstrumentedAttrib
     DeploymentSettings.favicon_path,
     ArtifactVersion.storage_path,
     WorkflowFile.storage_path,
+    AppTaskFile.storage_path,
     Visual.thumbnail_path,
     GeneratedMedia.storage_path,
 )
@@ -110,7 +112,18 @@ UNREFERENCED_BY_DESIGN = (SCRATCH_DIRECTORY,)
 # `tests/test_data_protection_report.py` asserts every registered capability is
 # either named here or in `CAPABILITIES_STAYING_INSIDE`, so a new one fails a
 # test rather than quietly leaving the inventory short.
+from app.services.integrations import PRODUCTS
+
+_NATIVE_DESTINATIONS = {
+    "google": "the selected Google Workspace account's APIs",
+    "microsoft": "Microsoft Graph for the selected account, including Exchange Online",
+    "slack": "Slack Web API for the selected workspace account",
+    "imap": "the selected IMAP server on MIRAGE_ALLOWED_HOSTS",
+    "odoo": "the selected Odoo database on ODOO_ALLOWED_HOSTS",
+}
+
 OUTBOUND_CAPABILITIES: dict[str, str] = {
+    **{product.id: _NATIVE_DESTINATIONS[product.provider] for product in PRODUCTS.values()},
     "channel_actions": "the chat platforms of explicitly enabled bot bindings and their authorized channels",
     "phone_calls": "the configured telephony provider and explicitly consented recipients",
     # The pages it opens are the destination a reviewer has to know about. What

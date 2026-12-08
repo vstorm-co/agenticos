@@ -1,5 +1,5 @@
 import { webcrypto } from "node:crypto";
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SealedStore, wipeSealedStore, type DeviceApis } from "./sealed-store";
@@ -74,6 +74,33 @@ describe("SealedStore", () => {
     const again = await SealedStore.open<Records>("u-1", apis);
     expect((await again.get("list:a"))?.value).toEqual(["one"]);
     again.close();
+  });
+
+  it("shares the first committed encryption key when two tabs open an empty store", async () => {
+    const [first, second] = await Promise.all([
+      SealedStore.open<Records>("u-1", apis, "draft-test"),
+      SealedStore.open<Records>("u-1", apis, "draft-test"),
+    ]);
+    try {
+      await Promise.all([first.put("list:a", ["left"]), second.put("list:b", ["right"])]);
+      expect((await second.get("list:a"))?.value).toEqual(["left"]);
+      expect((await first.get("list:b"))?.value).toEqual(["right"]);
+    } finally {
+      first.close();
+      second.close();
+    }
+  });
+
+  it("reports a refused write of the new key", async () => {
+    const refusal = new DOMException("Storage is full", "QuotaExceededError");
+    const add = vi.spyOn(IDBObjectStore.prototype, "add").mockImplementationOnce(() => {
+      throw refusal;
+    });
+    try {
+      await expect(SealedStore.open<Records>("u-1", apis)).rejects.toBe(refusal);
+    } finally {
+      add.mockRestore();
+    }
   });
 
   it("deletes what somebody else kept before opening for the next person", async () => {

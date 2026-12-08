@@ -195,6 +195,32 @@ async def test_the_billed_amount_currency_and_provenance_reach_the_usage(
         **provenance,
     }
     assert response.usage.cost == Decimal("0.01")
+    assert response.provider_details is not None
+    assert {key: response.provider_details[key] for key in bill} == bill
+
+
+@API
+@STREAM
+async def test_pydantic_ais_own_stav_models_do_not_report_the_bill_yet(
+    received: list[httpx2.Request], api: Literal["chat", "responses"], stream: bool
+) -> None:
+    """When this fails, Pydantic AI reports Stav's bill itself.
+
+    `StavChatModel` and `StavResponsesModel` then have nothing left to add:
+    build Stav's models as Pydantic AI does, and read its keys in `StavCostModel`
+    if they differ from `cost` and `cost_currency`.
+    """
+    from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
+    from pydantic_ai.providers.stav import StavProvider
+
+    async with httpx2.AsyncClient(
+        transport=httpx2.MockTransport(lambda _: _wire(api, stream, dict(BILL)))
+    ) as transport:
+        provider = StavProvider(api_key=KEY, http_client=transport)
+        model_class = OpenAIChatModel if api == "chat" else OpenAIResponsesModel
+        response = await _run(model_class(MODEL, provider=provider), stream, {})
+    assert "cost" not in (response.provider_details or {})
+    assert getattr(response.usage, "provider_reported_cost", None) is None
 
 
 class _Recorder(TestModel):
