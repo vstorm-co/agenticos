@@ -3,7 +3,7 @@
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Link2, ShieldCheck } from "lucide-react";
+import { Check, Link2, ShieldCheck } from "lucide-react";
 
 import { Button, Card, CardContent, Skeleton } from "@/components/ui";
 import { getErrorMessage } from "@/lib/api-error";
@@ -19,8 +19,13 @@ const PLATFORM_LABEL: Record<string, string> = {
   telegram: "Telegram",
   slack: "Slack",
   mattermost: "Mattermost",
+  // i18n-exempt: a product\'s own name, written the same in every language
+  teams: "Microsoft Teams",
+  whatsapp: "WhatsApp",
   discord: "Discord",
   matrix: "Matrix",
+  // i18n-exempt: a product's own name, written the same in every language
+  google_chat: "Google Chat",
 };
 
 /**
@@ -66,8 +71,11 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
   async function confirm() {
     setConfirming(true);
     try {
-      await confirmChannelLink(token);
-      setLinked(true);
+      const confirmed = await confirmChannelLink(token);
+      // A two-way platform is not linked yet: the page now holds the code the
+      // chat has to send, and stays on that state.
+      if (confirmed.awaiting_code) setRequest(confirmed);
+      else setLinked(true);
     } catch (cause) {
       setError(getErrorMessage(cause, tErrors));
     } finally {
@@ -75,10 +83,19 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
     }
   }
 
+  const awaitingCode = request !== null && request.awaiting_code && request.confirm_code !== null;
+  const platformLabel =
+    request === null ? "" : (PLATFORM_LABEL[request.platform] ?? request.platform);
+  // Where the name is the sender's own claim, the verified handle (a masked
+  // number) is the account and the name is shown beside it, labelled.
   const account =
     request === null
       ? ""
-      : (request.platform_display_name ?? request.platform_username ?? t("thatAccount"));
+      : request.display_name_verified
+        ? (request.platform_display_name ?? request.platform_username ?? t("thatAccount"))
+        : (request.platform_username ?? t("thatAccount"));
+  const unverifiedName =
+    request !== null && !request.display_name_verified ? request.platform_display_name : null;
 
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center">
@@ -91,10 +108,18 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
           {linked ? <Check className="h-6 w-6" /> : <Link2 className="h-6 w-6" />}
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          {linked ? t("connected") : t("connectYourChatAccount")}
+          {linked
+            ? t("connected")
+            : awaitingCode
+              ? t("finishInTheChat")
+              : t("connectYourChatAccount")}
         </h1>
         <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
-          {linked ? t("goBackToTheChat") : t("theAgentWillRunAsYou")}
+          {linked
+            ? t("nowSaySomething")
+            : awaitingCode
+              ? t("notConnectedYet")
+              : t("theAgentWillRunAsYou")}
         </p>
       </div>
 
@@ -115,10 +140,21 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
         </Card>
       )}
 
-      {request !== null && !linked && (
+      {awaitingCode && !linked && (
+        <Card>
+          <CardContent className="space-y-4 p-5 text-center">
+            <p className="font-mono text-4xl font-semibold tracking-[0.3em]">
+              {request.confirm_code}
+            </p>
+            <p className="text-sm">{t("sendThisCode", { platform: platformLabel })}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {request !== null && !awaitingCode && !linked && (
         <Card>
           <CardContent className="space-y-5 p-5">
-            <div className="bg-muted/40 flex items-center gap-3 rounded-lg border p-4">
+            <div className="border-border flex items-center gap-3 border-b pb-4">
               <ChannelPlatformIcon
                 platform={request.platform}
                 className="bg-background h-10 w-10 border"
@@ -130,9 +166,12 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
                     {request.platform_username}
                   </p>
                 )}
-                <p className="text-muted-foreground text-xs">
-                  {PLATFORM_LABEL[request.platform] ?? request.platform}
-                </p>
+                {unverifiedName !== null && (
+                  <p className="text-muted-foreground truncate text-xs">
+                    {unverifiedName} {t("nameNotVerified")}
+                  </p>
+                )}
+                <p className="text-muted-foreground text-xs">{platformLabel}</p>
                 {request.server_url && (
                   <p className="text-muted-foreground mt-1 text-xs [overflow-wrap:anywhere]">
                     {request.server_url}
@@ -155,7 +194,7 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
               </li>
             </ul>
 
-            <Button onClick={confirm} disabled={confirming} className="w-full" size="lg">
+            <Button onClick={confirm} disabled={confirming} className="w-full">
               {t("connectThisAccount")}
             </Button>
           </CardContent>
@@ -163,17 +202,11 @@ export default function ChannelLinkPage({ params }: { params: Promise<{ token: s
       )}
 
       {linked && (
-        <Card>
-          <CardContent className="space-y-4 p-5">
-            <p className="text-sm">{t("nowSaySomething")}</p>
-            <Button asChild variant="outline" className="w-full">
-              <Link href={ROUTES.SETTINGS_PROFILE}>
-                {t("seeConnectedAccounts")}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="text-center">
+          <Button asChild variant="outline">
+            <Link href={ROUTES.SETTINGS_PROFILE}>{t("seeConnectedAccounts")}</Link>
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import type { User } from "@/types";
 import { ProfileIdentitySettings } from "@/components/settings/profile-identity-settings";
 import ProfileSettingsPage from "./page";
 
+vi.mock("@/hooks/use-mcp-oauth-outcome", () => ({ useMcpOAuthOutcome: vi.fn() }));
 vi.mock("@/hooks", () => ({ useAuth: () => ({ user: useAuthStore((state) => state.user) }) }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { patch: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -42,16 +43,44 @@ beforeEach(() => {
   useAuthStore.setState({ user: USER });
 });
 
+it("keeps personal service accounts out of the profile", () => {
+  render(<ProfileSettingsPage />);
+  expect(screen.queryByText("Your connected accounts")).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Connected accounts" })).toBeVisible();
+});
+
 it("offers saving only when the profile differs from the stored values", async () => {
   render(<ProfileSettingsPage />);
-  const save = screen.getByRole("button", { name: "Save" });
-  expect(save).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   await userEvent.type(screen.getByRole("textbox", { name: "Display name" }), " edited");
-  expect(save).toBeEnabled();
+  expect(screen.getByRole("region", { name: "Unsaved changes" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   await userEvent.clear(screen.getByRole("textbox", { name: "Display name" }));
   await userEvent.type(screen.getByRole("textbox", { name: "Display name" }), "Jamie");
-  expect(save).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   expect(apiClient.patch).not.toHaveBeenCalled();
+});
+
+it("discards both halves of the combined profile form from the save bar", async () => {
+  render(<ProfileSettingsPage />);
+  await userEvent.type(screen.getByRole("textbox", { name: "Display name" }), " edited");
+  await userEvent.type(screen.getByRole("textbox", { name: "Your role" }), "Analyst");
+  await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(screen.getByRole("textbox", { name: "Display name" })).toHaveValue("Jamie");
+  expect(screen.getByRole("textbox", { name: "Your role" })).toHaveValue("");
+  expect(screen.queryByRole("region", { name: "Unsaved changes" })).not.toBeInTheDocument();
+});
+
+it("still saves the combined form with Enter in a field", async () => {
+  vi.mocked(apiClient.patch).mockResolvedValue({ ...USER, full_name: "Jamie edited" });
+  render(<ProfileSettingsPage />);
+  await userEvent.type(screen.getByRole("textbox", { name: "Display name" }), " edited{Enter}");
+  await waitFor(() =>
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      "/users/me",
+      expect.objectContaining({ full_name: "Jamie edited" }),
+    ),
+  );
 });
 
 it("saves the changed name and settles back to an unchanged profile", async () => {
@@ -63,7 +92,9 @@ it("saves the changed name and settles back to an unchanged profile", async () =
     "/users/me",
     expect.objectContaining({ full_name: "Jamie edited" }),
   );
-  await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument(),
+  );
 });
 
 it("keeps the confirmed email after staging a new address and prevents sending it again", async () => {
@@ -75,7 +106,7 @@ it("keeps the confirmed email after staging a new address and prevents sending i
   await waitFor(() =>
     expect(screen.getByRole("textbox", { name: "Email" })).toHaveValue(USER.email),
   );
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   expect(apiClient.patch).toHaveBeenCalledWith(
     "/users/me",
     expect.objectContaining({ email: "new@example.com" }),
@@ -117,8 +148,10 @@ it("places appearance before connected accounts in reading and keyboard order", 
   expect(screen.queryByRole("heading", { name: "Subscription accounts" })).not.toBeInTheDocument();
 });
 
-it("keeps a manual route into guided setup alongside appearance and chat preferences", () => {
-  render(<ProfileSettingsPage />);
-  expect(screen.getByRole("link", { name: "Open setup" })).toHaveAttribute("href", "/onboarding");
-  expect(screen.getByRole("heading", { name: "Guided setup" })).toBeVisible();
+it("lays the profile out as one column of cards, with no save at its top", () => {
+  const { container } = render(<ProfileSettingsPage />);
+  const column = container.firstElementChild;
+  expect(column).toHaveClass("flex", "flex-col");
+  expect(column).not.toHaveClass("grid");
+  expect(screen.queryByRole("button", { name: /save/i })).not.toBeInTheDocument();
 });

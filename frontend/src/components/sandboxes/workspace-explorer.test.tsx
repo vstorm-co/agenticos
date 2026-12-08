@@ -1,6 +1,6 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { FileExplorer, WorkspaceExplorer, treeOf } from "./workspace-explorer";
@@ -251,22 +251,6 @@ describe("the workspace explorer", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     // The tree is still there, which is the whole reason for the shape.
     expect(screen.getByRole("button", { name: "chart.png" })).toBeVisible();
-  });
-
-  it("keeps the selected file and source mode when expanding and returning to folders", async () => {
-    render(<WorkspaceExplorer workspaceId="w-1" />);
-    await userEvent.click(screen.getByRole("button", { name: "report.md" }));
-    await userEvent.click(screen.getByRole("button", { name: "Source" }));
-    await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(screen.getByRole("dialog", { name: "/report.md" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Folders" }));
-    expect(screen.getByRole("button", { name: "report.md" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Preview" })).not.toBeInTheDocument();
   });
 
   it("offers markdown as source, and offers nothing to toggle on an image", async () => {
@@ -609,6 +593,23 @@ describe("a set of files somebody may change", () => {
     render(<FileExplorer source={source} files={state.files} isLoading={false} error={null} />);
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
   });
+
+  it("downloads a project file from its phone actions menu", async () => {
+    onAPhone();
+    render(
+      <FileExplorer
+        source={source}
+        files={state.files}
+        isLoading={false}
+        error={null}
+        onMove={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for report.md" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Download" }));
+    expect(state.downloaded).toEqual([[source.id, "/report.md"]]);
+  });
 });
 
 it("keeps both file explorer panes while the listing loads", () => {
@@ -852,43 +853,8 @@ it("merges dot-prefixed directories while retaining each file's opening path", (
   expect(tree[0]?.children[0]?.file).toBe(original);
 });
 
-it("releases fullscreen when a refreshed listing no longer contains the selected file", async () => {
-  const props = {
-    source: { kind: "project" as const, id: "p-1" },
-    isLoading: false,
-    error: null,
-  };
-  const { rerender } = render(<FileExplorer {...props} files={listing([file("brief.md")])} />);
-  const treePane = screen.getByRole("tree").parentElement;
-  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
-  await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-  expect(treePane?.inert).toBe(true);
-  expect(document.body.style.overflow).toBe("hidden");
-  rerender(<FileExplorer {...props} files={listing([])} />);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(document.body.style.overflow).not.toBe("hidden");
-  expect(treePane?.inert).toBe(false);
-});
-
-it("releases the shell when a listing fails while the file reader is expanded", async () => {
-  const props = {
-    source: { kind: "project" as const, id: "p-1" },
-    files: listing([file("brief.md")]),
-    isLoading: false,
-  };
-  const { rerender } = render(<FileExplorer {...props} error={null} />);
-  const treePane = screen.getByRole("tree").parentElement;
-  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
-  await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-  expect(treePane?.inert).toBe(true);
-  rerender(<FileExplorer {...props} error="Listing unavailable" />);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Listing unavailable")).toBeVisible();
-  expect(document.body.style.overflow).not.toBe("hidden");
-  expect(treePane?.inert).toBe(false);
-});
-
-it("opens a selected project file in the full-screen reader on a phone", async () => {
+/** A phone's viewport, where choosing a file opens its reader over the whole screen. */
+function onAPhone() {
   const media = vi.spyOn(window, "matchMedia").mockReturnValue({
     matches: true,
     media: "(max-width: 767px)",
@@ -899,23 +865,60 @@ it("opens a selected project file in the full-screen reader on a phone", async (
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(() => true),
   });
-  try {
-    render(
-      <FileExplorer
-        source={{ kind: "project", id: "p-1" }}
-        files={listing([file("brief.md")])}
-        isLoading={false}
-        error={null}
-      />,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
-    const reader = screen.getByRole("dialog", { name: "brief.md" });
-    expect(reader.contains(document.activeElement)).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Folders" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "brief.md" })).toHaveFocus();
-    expect(document.body.style.overflow).not.toBe("hidden");
-  } finally {
-    media.mockRestore();
-  }
+  onTestFinished(() => media.mockRestore());
+}
+
+it("releases fullscreen when a refreshed listing no longer contains the selected file", async () => {
+  onAPhone();
+  const props = {
+    source: { kind: "project" as const, id: "p-1" },
+    isLoading: false,
+    error: null,
+  };
+  const { rerender } = render(<FileExplorer {...props} files={listing([file("brief.md")])} />);
+  const treePane = screen.getByRole("tree").parentElement;
+  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
+  expect(treePane?.inert).toBe(true);
+  expect(document.body.style.overflow).toBe("hidden");
+  rerender(<FileExplorer {...props} files={listing([])} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.body.style.overflow).not.toBe("hidden");
+  expect(treePane?.inert).toBe(false);
+});
+
+it("releases the shell when a listing fails while the file reader is expanded", async () => {
+  onAPhone();
+  const props = {
+    source: { kind: "project" as const, id: "p-1" },
+    files: listing([file("brief.md")]),
+    isLoading: false,
+  };
+  const { rerender } = render(<FileExplorer {...props} error={null} />);
+  const treePane = screen.getByRole("tree").parentElement;
+  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
+  expect(treePane?.inert).toBe(true);
+  rerender(<FileExplorer {...props} error="Listing unavailable" />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Listing unavailable")).toBeVisible();
+  expect(document.body.style.overflow).not.toBe("hidden");
+  expect(treePane?.inert).toBe(false);
+});
+
+it("opens a selected project file in the full-screen reader on a phone", async () => {
+  onAPhone();
+  render(
+    <FileExplorer
+      source={{ kind: "project", id: "p-1" }}
+      files={listing([file("brief.md")])}
+      isLoading={false}
+      error={null}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
+  const reader = screen.getByRole("dialog", { name: "brief.md" });
+  expect(reader.contains(document.activeElement)).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: "Folders" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "brief.md" })).toHaveFocus();
+  expect(document.body.style.overflow).not.toBe("hidden");
 });

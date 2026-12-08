@@ -106,7 +106,8 @@ from app.db.models.routine_device_wait import RoutineDeviceWait
 from app.db.models.routine_health import RoutineHealthObservation
 from app.db.models.run_manifest import RunManifest
 from app.db.models.session import Session
-from app.db.models.skill_improvement import SkillImprovementRun
+from app.db.models.skill_check import SkillCheck
+from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
 from app.db.models.skill_proposal import SkillProposal
 from app.db.models.suggestion import Suggestion, SuggestionKind
 from app.db.models.system_agent_profile import SYSTEM_ROLES
@@ -484,7 +485,7 @@ async def claims_about(db: AsyncSession, owner_key: str) -> list[MemoryClaim]:
 
 
 async def identities_of(db: AsyncSession, user_id: UUID) -> list[ChannelIdentity]:
-    """Their Slack, Telegram and Mattermost accounts, as this deployment knows them."""
+    """Their Slack, Telegram, Mattermost, Teams, Discord and WhatsApp accounts, as this deployment knows them."""
     result = await db.execute(select(ChannelIdentity).where(ChannelIdentity.user_id == user_id))
     return list(result.scalars().all())
 
@@ -1163,10 +1164,14 @@ async def clear_search_variant_text(db: AsyncSession, revision_ids: list[UUID]) 
         tuple_(ImprovementRun.dataset_id, ImprovementRun.organization_id).in_(datasets)
     )
     attempts = select(ImprovementIteration.id).where(ImprovementIteration.run_id.in_(sessions))
+    skill_attempts = _skill_searches_over(revision_ids)
     result = await db.execute(
         sql_update(ImprovementSearchVariant)
         .where(
-            ImprovementSearchVariant.iteration_id.in_(attempts),
+            or_(
+                ImprovementSearchVariant.iteration_id.in_(attempts),
+                ImprovementSearchVariant.skill_iteration_id.in_(skill_attempts),
+            ),
             or_(
                 ImprovementSearchVariant.instructions != "",
                 ImprovementSearchVariant.rationale != "",
@@ -1176,6 +1181,89 @@ async def clear_search_variant_text(db: AsyncSession, revision_ids: list[UUID]) 
         .returning(ImprovementSearchVariant.id)
     )
     cleared = len(result.scalars().all())
+    await db.flush()
+    return cleared
+
+
+def _skill_searches_over(revision_ids: list[UUID]) -> Select[UUID]:
+    """The skill attempts whose search answered from a dataset holding one of these
+    revisions: a skill search pins its dataset in the attempt's progress."""
+    datasets = select(cast(DatasetCase.dataset_id, Text), DatasetCase.organization_id).where(
+        DatasetCase.id.in_(revision_ids)
+    )
+    return select(SkillImprovementIteration.id).where(
+        tuple_(
+            SkillImprovementIteration.search["target"]["dataset_id"].astext,
+            SkillImprovementIteration.organization_id,
+        ).in_(datasets)
+    )
+
+
+async def clear_skill_search_winners(db: AsyncSession, revision_ids: list[UUID]) -> int:
+    """Clear what a skill search adopted from the datasets these case revisions are in.
+
+    The winner of a skill search is copied before anybody decides on it: into the
+    edits of every batch the search brought to Changes - one a person replaced with
+    another variant included - and into the text its checks measure. All are written
+    from the dataset's training questions as the variants were, so all lose their
+    text; the edits keep their place in the body and the checks their verdicts. A
+    session still open goes stale, since what it would check or apply is gone.
+
+    Returns:
+        How many edits and checks were cleared.
+    """
+    if not revision_ids:
+        return 0
+    attempts = _skill_searches_over(revision_ids)
+    sessions = select(SkillImprovementIteration.run_id).where(
+        SkillImprovementIteration.id.in_(attempts)
+    )
+    # A search session's batches all come from its search: a proposal's carries its request.
+    batches = select(SpecProposalBatch.id).where(
+        SpecProposalBatch.skill_improvement_run_id.in_(sessions),
+        SpecProposalBatch.request_id.is_(None),
+    )
+    hunks = await db.execute(
+        sql_update(SpecProposalHunk)
+        .where(
+            SpecProposalHunk.batch_id.in_(batches),
+            or_(
+                SpecProposalHunk.new_text != "",
+                SpecProposalHunk.edited_text.is_not(None),
+                SpecProposalHunk.rationale != "",
+            ),
+        )
+        .values(new_text="", edited_text=None, rationale="")
+        .returning(SpecProposalHunk.id)
+    )
+    datasets = select(cast(DatasetCase.dataset_id, Text), DatasetCase.organization_id).where(
+        DatasetCase.id.in_(revision_ids)
+    )
+    checks = await db.execute(
+        sql_update(SkillCheck)
+        .where(
+            tuple_(SkillCheck.search_source["dataset_id"].astext, SkillCheck.organization_id).in_(
+                datasets
+            ),
+            SkillCheck.candidate_content != "",
+        )
+        .values(candidate_content="")
+        .returning(SkillCheck.id)
+    )
+    cleared = len(hunks.scalars().all()) + len(checks.scalars().all())
+    await db.execute(
+        sql_update(SkillImprovementRun)
+        .where(
+            SkillImprovementRun.id.in_(sessions),
+            SkillImprovementRun.status.in_(_OPEN_SESSION),
+        )
+        .values(
+            status=ImprovementStatus.STALE.value,
+            stop_reason=StopReason.STALE.value,
+            error=_ERASED_SEARCH,
+            finished_at=func.now(),
+        )
+    )
     await db.flush()
     return cleared
 
@@ -1891,8 +1979,6 @@ async def routine_source_export_size(db: AsyncSession, user_id: UUID) -> int:
     size = await db.scalar(
         select(
             func.coalesce(func.sum(func.length(cast(AgentTrigger.approved_sources, Text))), 0)
-            + func.coalesce(func.sum(func.length(cast(AgentTrigger.action_consents, Text))), 0)
-            + func.coalesce(func.sum(func.length(cast(AgentTrigger.tool_settings, Text))), 0)
             + func.count(AgentTrigger.id) * 1024
         ).where(AgentTrigger.created_by_user_id == user_id)
     )
@@ -1904,7 +1990,7 @@ async def purge_routine_authority(db: AsyncSession, user_id: UUID) -> None:
     await db.execute(
         sql_update(AgentTrigger)
         .where(AgentTrigger.created_by_user_id == user_id)
-        .values(approved_sources=None, action_consents=[], tool_settings=[])
+        .values(approved_sources=None)
     )
     await db.execute(
         sql_update(AgentRun).where(AgentRun.user_id == user_id).values(routine_policy=None)

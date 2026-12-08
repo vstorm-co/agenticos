@@ -505,6 +505,57 @@ describe("the members table's role control", () => {
   });
 });
 
+describe("members' account activity", () => {
+  function activityRequests() {
+    return vi
+      .mocked(apiClient.get)
+      .mock.calls.filter(([path]) => path.startsWith("/audit/member-accounts"));
+  }
+
+  it("fetches organization-wide activity only when an Owner opens its tab", async () => {
+    serve("owner", [
+      { permission: Perm.orgDelete, scope: "all" },
+      { permission: Perm.orgSettings, scope: "all" },
+    ]);
+    await mount();
+
+    await screen.findByText("peer@acme.test");
+    await userEvent.click(await screen.findByRole("link", { name: "Security" }));
+    expect(screen.queryByText("Members' account activity")).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
+    await userEvent.click(screen.getByRole("link", { name: "Account activity" }));
+
+    expect(await screen.findByText("Nothing yet.")).toBeVisible();
+    expect(apiClient.get).toHaveBeenCalledWith("/audit/member-accounts?limit=20", {
+      headers: { "X-Organization-Id": "org-1" },
+    });
+  });
+
+  it("lets an Admin read the selected member's history without opening the whole trail", async () => {
+    serve("admin", [{ permission: Perm.auditRead, scope: "all" }]);
+    await mount();
+    expect(screen.queryByRole("link", { name: "Account activity" })).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
+
+    const details = await openMember("peer@acme.test");
+
+    expect(await details.findByText("Nothing yet.")).toBeVisible();
+    expect(activityRequests()).toEqual([
+      ["/audit/member-accounts/user-peer?limit=20", { headers: { "X-Organization-Id": "org-1" } }],
+    ]);
+  });
+
+  it("leaves activity out of a regular member's details", async () => {
+    serve("member");
+    await mount();
+
+    const details = await openMember("peer@acme.test");
+
+    expect(details.queryByText("Recent security activity")).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
+  });
+});
+
 describe("organization settings tabs", () => {
   it("keeps setup controls outside the tablist", async () => {
     serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
@@ -686,7 +737,9 @@ describe("organization settings tabs", () => {
       const header = card.querySelector("header");
       expect(header).not.toBeNull();
       headers.push(header!);
-      expect(header!.querySelector('[data-slot="service-icon"] > svg')).not.toBeNull();
+      // A title and its description, with no icon tile beside them.
+      expect(header!.querySelector("h2")).toHaveTextContent(title);
+      expect(header!.querySelector('[data-slot="service-icon"]')).toBeNull();
       if (title === "AI Architect") {
         expect(within(card).queryByRole("link", { name: "Open in Agent Builder" })).toBeNull();
         expect(within(header!).queryByRole("link", { name: "Open in Agent Builder" })).toBeNull();

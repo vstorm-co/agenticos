@@ -1,5 +1,5 @@
 ---
-source_sha: "5b7909f5abc7"
+source_sha: "762675566014"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -19,7 +19,7 @@ bez ponownego wdrożenia, bez zmiennej środowiskowej, bez przebudowy.
     To ta sama władza, która już administruje użytkownikami i tenantami w całej
     instalacji.
 
-Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Zapis obejmuje edytowane pola ze wszystkich sekcji; Odrzuć zmiany przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie.
+Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Dopóki coś pozostaje niezapisane, jeden pasek zapisu u dołu kolumny ustawień oferuje **Zapisz** (Save), które stosuje edytowane pola ze wszystkich sekcji, oraz **Odrzuć** (Discard), które przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie; ogłoszenia i tryb konserwacji są osobnymi kartami.
 
 Sekcja Usługi i koszty zawiera też ręczne kursy walut i domyślną preferencję waluty organizacji. Kursy oznaczają jednostki waluty za USD; USD musi wynosić dokładnie 1. Wyczyszczenie nadpisania przywraca `DEFAULT_ORG_CURRENCY` i `CURRENCY_RATES`. Ustawienia nie zmieniają znaczenia zapisanych cen ani istniejących limitów USD.
 
@@ -183,7 +183,7 @@ Istniejąca sesja bez potwierdzenia MFA daje dostęp do konfiguracji aplikacji u
 
 Lista użytkowników wdrożenia oraz lista członków widoczna dla administratorów organizacji pokazują aktywację lokalnej aplikacji i wcześniejsze potwierdzenie MFA przez OIDC. Odznaka OIDC wskazuje ostatnie potwierdzenie. Kontrola dostępu opiera się na bieżącej sesji.
 
-W kreatorze możesz skonfigurować aplikację uwierzytelniającą podczas ustawiania profilu. Jeśli MFA jest opcjonalne, możesz przejść dalej bez konfiguracji. Administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
+Rozmowa konfiguracyjna administratora i start członka nie pytają o aplikację uwierzytelniającą; zamiast tego lista **Dokończ konfigurację** (Finish setup) na dashboardzie oferuje **Wymagaj weryfikacji dwuetapowej** (Require two-step verification). Etapy konfiguracji wdrożenia i organizacji zachowują swoje kroki polityki: administrator wdrożenia ustawia wymóg w kroku dotyczącym dostępu, a administrator organizacji w kroku ustawień przestrzeni roboczej. Każdy z nich może w tym samym miejscu skonfigurować aplikację uwierzytelniającą przed zmianą wymogu.
 
 ## Kto może się zarejestrować { #who-may-register }
 
@@ -202,12 +202,32 @@ polityki, tym samym, które pokazuje formularz rejestracji.
 | `invite_only` | Tylko adres, który jakaś organizacja faktycznie zaprosiła. |
 | `closed` | Nikt się nie rejestruje, żadną drogą — zaproszenie tego nie omija. |
 
+Rozmowa konfiguracyjna administratora aplikacji zmienia `open` na `invite_only`,
+gdy otwiera się jej ostatnia tura, a etap wdrożenia nie jest jeszcze ukończony,
+więc wdrożenie skonfigurowane w ten sposób domyślnie nie przyjmuje obcych.
+**Zdecyduj, kto może dołączyć** (Decide who can join) na liście **Dokończ
+konfigurację** na dashboardzie prowadzi do **Administracja → Wdrożenie → Dostęp
+i konta**, gdzie można przywrócić poprzedni tryb. Wdrożenie, którego administrator
+ukończył wcześniej etap wdrożenia, zachowuje swój tryb.
+
+W trybie `closed` strona rejestracji mówi osobie z zaproszeniem, żeby się
+zalogowała, bo przyjąć je może tylko istniejące konto, a okno zapraszania
+ostrzega administratora, że osoba bez konta nie dołączy, dopóki rejestracja nie
+zostanie otwarta dla zaproszonych.
+
 We wszystkich trzech trybach niepusta lista `allowed_email_domains` zawęża to,
 kto w ogóle może się zarejestrować. **Zaproszenie ma pierwszeństwo przed tą
 listą** — ktoś, kto ma `members:invite`, wskazał ten adres celowo, a lista domen
 jest polityką wdrożenia wobec obcych, a nie prawem weta wobec świadomej decyzji.
 `closed` nie jest omijane przez nic, bo „zamknięte”, które przepuszcza część
 rejestracji, nie jest zamknięte.
+
+Tam, gdzie wdrożenie [wymaga potwierdzonych adresów](#confirmed-email-addresses),
+rejestracja zachowuje identyfikator zaproszenia, nigdy jego token, do potwierdzenia
+adresu. Potwierdzenie ponownie sprawdza zaproszenie i aktualną regułę wdrożenia;
+przyjęcie nadal sprawdza aktualną rolę, ważność, odwołanie i limit użyć. Sam
+identyfikator nie nadaje członkostwa. Aktualizacja nie odtwarza kontekstu zaproszeń
+dla wcześniejszych rejestracji.
 
 **Mapowanie grupy katalogowej liczy się jako zaproszenie.** Pierwsze logowanie
 przez katalog (LDAP albo Kerberos) albo przez OIDC z claimem grup, którego grupy
@@ -262,8 +282,8 @@ skądinąd byłaby dozwolona, w błąd dotyczący czegoś, czego ta osoba nie mo
 naprawić.
 
 **Rejestracja z tokenem nie przyjmuje zaproszenia.** Wpuszcza konto i nic więcej;
-dołączenie do organizacji to nadal `InvitationService.accept`, które klient
-wywołuje, gdy ma już sesję. Token w nieuwierzytelnionym ciele rejestracji, który
+dołączenie do organizacji to nadal `InvitationService.accept`, które konsola
+wywołuje sama, gdy tylko nowe konto ma sesję. Token w nieuwierzytelnionym ciele rejestracji, który
 dodatkowo przyznawałby członkostwo, byłby przyznaniem członkostwa na publicznej
 trasie.
 
@@ -272,10 +292,23 @@ otwiera `/invitations/<token>`; `AuthGuard` wymienia token po stronie serwera na
 nieprzezroczysty uchwyt, który trzyma w ciasteczku `httpOnly`, nieczytelnym dla
 przeglądarki, a potem odsyła go na `/login?returnTo=/invitations/pending?flow=…` —
 stronę bez poświadczenia, więc tokena nie ma ani w `returnTo`, ani w historii
-przeglądarki, ani w session storage. Jeśli wymiana się nie uda — serwer
+przeglądarki, ani w session storage.
+
+Na stronie logowania można wybrać rejestrację z tym samym adresem powrotu.
+Oba formularze pokazują „Dołącz do *organizacji*” na podstawie organizacji, roli
+i adresu z podglądu. Formularz rejestracji uzupełnia zaproszony adres.
+
+Jeśli wymiana się nie uda — serwer
 nieosiągalny, limit żądań — guard zostaje przy linku z zaproszeniem i proponuje
 ponowną próbę, zamiast odejść bez niczego przygotowanego, bo ten link jest
-jedynym poświadczeniem, jakie zaproszony ma.
+jedynym poświadczeniem, jakie zaproszony ma. Link, który serwer odrzuca — wygasły,
+wycofany albo już użyty — nie dostaje ponownej próby, bo żadna nie mogłaby się
+udać: strona mówi, że linku nie można już użyć, prosi o nowy i proponuje
+logowanie komuś, kto już dołączył.
+
+Osoba już zalogowana ma link przygotowany w ten sam sposób i widzi „Dołącz do
+*organizacji*” z rolą, którą nadaje. Nic jej nie dołącza, dopóki tego nie
+potwierdzi.
 
 `flow` to losowy identyfikator, który wymiana wybija przy każdym przygotowaniu,
 i to od niego nazywane jest ciasteczko. Nie jest poświadczeniem: bez ciasteczka
@@ -288,12 +321,43 @@ Teraz każda karta realizuje dokładnie to ciasteczko, które wskazuje jej włas
 „Create an account” niesie tę pozbawioną poświadczenia stronę dalej, a proxy
 rejestracji przekazuje przygotowany uchwyt wskazanego `flow` jako nagłówek, więc
 wpuszczenie przy rejestracji nadal ma token, którego potrzebuje, a token nigdy
-nie znajduje się w URL-u ani w ciele żądania. Po zalogowaniu strona oczekująca
-realizuje uchwyt i przyjmuje zaproszenie — ten sam kształt co wymiana kodu OAuth:
+nie znajduje się w URL-u ani w ciele żądania. Po zalogowaniu albo rejestracji
+strona oczekująca od razu realizuje uchwyt i przyjmuje zaproszenie, bez drugiego
+potwierdzenia, a potem otwiera konfigurację w organizacji, do której dołączono — ten sam kształt co wymiana kodu OAuth:
 nieprzezroczysty, jednorazowy, wygasający zamiennik poświadczenia, żeby samo
-poświadczenie nigdy nie jechało w URL-u. Ciasteczko jest czyszczone po wykonanej
-realizacji; 401, 429 albo awaria serwera je zostawia, bo uchwyt może być wciąż
-niewykorzystany, a ponowna próba go potrzebuje.
+poświadczenie nigdy nie jechało w URL-u.
+
+Backend wykorzystuje uchwyt dopiero wtedy, gdy przyjęcie się uda, i wtedy konsola
+czyści ciasteczko. Przy odmowie czyści je tylko tam, gdzie z tej przeglądarki nie
+da się już przyjąć niczego, co wskazuje uchwyt: martwe zaproszenie (400), uchwyt,
+którego serwer już nie ma (404), albo członkostwo, które osoba już ma (409). Złe
+konto (403), pełna organizacja (402), limit żądań (429), awaria serwera albo
+nieosiągalny backend je zostawiają, żeby mogło się zalogować inne konto, mogło
+zwolnić się miejsce albo ponowna próba mogła dokończyć ten sam przepływ.
+
+Przygotowany uchwyt żyje w Redisie 30 minut, odnawianych przy każdym odczycie:
+podglądzie, wpuszczeniu przy rejestracji, logowaniu przez dostawcę i przyjęciu.
+Strony logowania i rejestracji odczytują go co dziesięć minut, dopóki są otwarte,
+więc powolna rejestracja albo reset hasła go nie gubią, a 24-godzinny czas życia
+ciasteczka ogranicza odnowienia. Uchwyt, który wygasł, prosi zaproszonego o
+ponowne otwarcie linku z zaproszeniem.
+
+Każda odmowa przyjęcia niesie `code`, bo każda ma inną drogę dalej:
+
+| Status | `code` | Droga dalej |
+|---|---|---|
+| 400 | `INVITATION_EXPIRED`, `INVITATION_REVOKED` (wycofane albo odrzucone), `INVITATION_ALREADY_USED`, `INVITATION_USED_UP` | Poproś osobę, która cię zaprosiła, o nowy link |
+| 409 | `INVITATION_ALREADY_MEMBER`, z `organization_id` i `organization_name` | Otwórz tę organizację; ta sama odpowiedź przychodzi dla wykorzystanego zaproszenia otwartego ponownie po dołączeniu |
+| 403 | `INVITATION_WRONG_ACCOUNT`, tylko z zamaskowanym `invited_email` (`j***@acme.com`) albo `email_domain` linku | Wyloguj się i kontynuuj jako zaproszone konto |
+| 402 | brak; `seats_limit` i `current` w szczegółach | Poczekaj, aż administrator zwolni albo doda miejsce |
+
+Złe konto to 403, a nie 401: sesja jest ważna, a 401 konsola odczytuje jako
+wygasłą sesję i wylogowuje osobę.
+
+**Zapomniałeś hasła?** (Forgot password) zachowuje stronę, z której go otwarto,
+na przykład oczekujące zaproszenie, przez e-mail i formularz resetu, a późniejsze
+logowanie wraca właśnie tam. E-mail z zaproszeniem podaje rolę i termin wygaśnięcia
+zaproszenia.
 
 **Link z `max_uses` ogranicza konta, a nie tylko dołączenia.**
 
@@ -339,6 +403,112 @@ który kłamie; odwiedzający nie ma jak wiedzieć, że reguła istnieje, i czyt
 odrzucenie jako zepsuty produkt. To także powód, dla którego dozwolone domeny są
 publikowane: nie są tajemnicą, a wdrożenie stoi na własnym hoście firmy.
 
+## Potwierdzone adresy e-mail { #confirmed-email-addresses }
+
+Konto założone z hasłem ma adres, który ktoś wpisał. Adres jest **potwierdzony**
+(`users.email_verified_at`), gdy ten, kto go ma, to pokaże: linkiem logowania,
+ukończonym resetem hasła, ukończoną zmianą adresu, kontem utworzonym przez dostawcę
+albo katalog, poręczeniem operatora za konto utworzone przez `bootstrap` albo
+decyzją administratora.
+
+**Domyślnie potwierdzenie nie jest wymagane.** Konto działa od pierwszego
+logowania i od razu dołącza do domyślnej organizacji. Trzy rzeczy nadal czekają na
+potwierdzony adres, bo w żadnej z nich nie chodzi o samą osobę korzystającą z
+wdrożenia:
+
+- **Dostawca ani katalog nie dołącza się do niepotwierdzonego konta z hasłem.**
+  Logowanie przez Google, OIDC albo katalog z tym adresem jest odrzucane, a na adres
+  wysyłany jest link logowania. Otwarcie go potwierdza adres; następne logowanie
+  przez dostawcę łączy konta. Bez tego ktoś, kto zarejestrował cudzy adres z hasłem,
+  dzieliłby konto z właścicielem adresu po jego pierwszym logowaniu przez dostawcę.
+- **Link zaproszenia ograniczony do domeny wymaga potwierdzonego adresu.** To
+  zaufanie innej organizacji do domeny. Zaproszenie imienne go nie wymaga.
+- **Pierwsze potwierdzenie kończy to, co było przed nim,** chyba że przychodzi z
+  przeglądarki, która ma już sesję tego konta zalogowaną jego hasłem. Zobacz
+  [co konto ustawiło przed potwierdzeniem adresu](#what-an-account-set-up-before-its-address-was-confirmed).
+
+**Administrator może go wymagać:** *Require confirmed email addresses* w
+ustawieniach wdrożenia (`email_confirmation_required`). Gdy to ustawienie jest
+włączone, konto z niepotwierdzonym adresem nie może korzystać z wdrożenia:
+
+- logowanie hasłem jest odrzucane z `403 EMAIL_CONFIRMATION_REQUIRED`, a na adres
+  wysyłany jest link logowania; otwarcie go potwierdza adres i loguje;
+- odświeżenie, token dostępu, socket i klucz API wydany przez konto są odrzucane w
+  ten sam sposób, więc konto zalogowane już w chwili włączenia wymagania zatrzymuje
+  się przy następnym żądaniu;
+- rejestracja od razu wysyła link, a konto dołącza do domyślnej organizacji, gdy
+  adres zostanie potwierdzony.
+
+Wymaganie rządzi tym, jak konto się loguje i wywołuje API. To, co konto ustawiło
+przed włączeniem wymagania — rutyny, wyzwalacze, obserwacje, powiązane konta
+czatu — dalej działa jako ono. Żeby zatrzymać i to, administrator zawiesza konto w
+*Administration → Users* albo osoba potwierdza adres poza sesją zalogowaną hasłem
+konta, co je wstrzymuje (niżej).
+
+Administratorzy aplikacji nigdy nie podlegają wymaganiu, więc nie może ono odciąć
+od konsoli osób, które nim zarządzają. Aby włączyć wymaganie, pozostaw aktywne
+logowanie lokalne i skonfiguruj serwer SMTP wdrożenia. Przed zapisem serwer
+musi przyjąć wiadomość testową do administratora. Linki potwierdzające wysyła
+proces obsługujący zadania w tle. Użyj w nim tej samej konfiguracji poczty co
+w API. Ustawienie jest odczytywane tylko dla niepotwierdzonego konta.
+
+**Administrator może ręcznie potwierdzić jeden adres.** W *Administration → Users*
+niepotwierdzone konto ma plakietkę, a jego panel boczny ma *Mark address confirmed*
+(`PUT /admin/users/{id}/email-confirmation`, `{"confirmed": true}`). To
+administrator poręcza za adres: nic, co konto ma, się nie kończy, a konto dołącza
+do domyślnej organizacji, jeśli na to czekało. *Mark address unconfirmed* znów to
+czyści, a następny link logowania tej osoby jest pierwszym potwierdzeniem, ze
+wszystkim, co ono robi. Obie akcje są audytowane (`admin.user.email_confirmation`),
+a każdy administrator dostaje powiadomienie.
+
+### Co konto ustawiło przed potwierdzeniem adresu { #what-an-account-set-up-before-its-address-was-confirmed }
+
+Dopóki adres nie jest potwierdzony, każdy mógł go zarejestrować i ustawić hasło.
+Gdy pierwsze potwierdzenie przychodzi od kogoś, kto nie ma tego hasła, wdrożenie
+traktuje to, co było wcześniej, jako możliwie cudze:
+
+- wcześniejsze hasło jest czyszczone (osoba ustawia nowe na stronie resetu hasła),
+  każda sesja się kończy, a klucze API, połączone aplikacje, powiązane konta czatu
+  i źródła zdarzeń należące do konta są unieważniane albo zatrzymywane;
+- wszystko, co samo działa jako konto, jest **wstrzymywane**: utworzone przez nie
+  rutyny i harmonogramy, wyzwalacze workflow i tabel działające jako ono,
+  obserwacje i jego własne połączenia MCP;
+- adres jest powiadamiany.
+
+Konto przeniesione z wcześniejszego wydania, które ma zarówno hasło, jak i
+tożsamość u dostawcy tożsamości albo w katalogu, zaczyna jako niepotwierdzone,
+bo dostawca podpinał się wcześniej do każdego konta z hasłem o tym samym adresie.
+Jego następne logowanie przez dostawcę albo katalog jest pierwszym potwierdzeniem
+ze wszystkim, co opisano wyżej, więc jego klucze API trzeba wydać ponownie.
+
+Wstrzymanie obejmuje całe konto, w każdej organizacji, także w takiej, z której
+osoba już odeszła. Nic nie powiadamia administratorów tej organizacji; widzą
+rutynę albo wyzwalacz jako wstrzymane na stronie tego elementu i mogą go tam
+ponownie włączyć.
+
+Nic nie jest usuwane. Po zalogowaniu osoba znajduje *Set up before you confirmed
+this address* w ustawieniach konta (`GET /users/me/pre-confirmation`). Lista
+pokazuje, co zostało ustawione przed potwierdzeniem i do czego osoba wciąż ma
+dostęp:
+
+| Na liście | Można |
+|---|---|
+| Rutyny i harmonogramy | Włączyć ponownie albo usunąć |
+| Wyzwalacze workflow i tabel | Włączyć ponownie |
+| Obserwacje | Włączyć ponownie albo usunąć |
+| Własne połączenia MCP | Włączyć ponownie albo usunąć |
+| Agenci | Usunąć albo zachować |
+| Organizacje, które osoba utworzyła, i dodane przez nią połączenia MCP organizacji | Zobaczyć, żeby osoba wiedziała, że istnieją |
+
+Każda akcja przechodzi przez tę samą usługę, z tym samym sprawdzeniem dostępu, co
+na własnej stronie danego elementu. Rutyna nadal wymaga przeglądu źródeł, zanim
+znów się uruchomi, a obserwacja — agenta, który ją wykona. To, co jest w
+organizacji, z której osoba odeszła, albo czego już nie widzi, nie trafia na listę.
+*Done* zamyka przegląd; to, co wciąż jest wstrzymane, zostaje wstrzymane.
+
+Potwierdzenie z przeglądarki, która ma hasło, od administratora albo od operatora
+niczego nie wstrzymuje: to ta sama osoba albo ktoś, kto za nią poręcza.
+
 ## Gdzie zaczyna nowe konto { #where-a-new-account-starts }
 
 Decydują o tym dwa ustawienia obok trybu rejestracji, oba w sekcji **Nowe konta**
@@ -370,6 +540,16 @@ domyślnej organizacji. Konto wpuszczone wyłącznie przez zaproszenie albo
 mapowanie katalogu innej organizacji nie dołącza: menedżerowie tamtej organizacji
 poręczyli za tę osobę wobec własnej organizacji, a dołączenie do domyślnej
 pozwoliłoby im dodawać ludzi do organizacji, którą nie zarządzają.
+
+**Tam, gdzie wdrożenie wymaga potwierdzonych adresów, tylko wtedy, gdy adres jest
+potwierdzony.** Domyślnie konto założone z hasłem dołącza przy rejestracji. Przy
+włączonym [wymaganiu](#confirmed-email-addresses) dołącza, gdy otworzy link
+logowania wysłany mu przy rejestracji albo potwierdzi adres w inny sposób:
+późniejszym linkiem logowania, resetem hasła, zmianą adresu albo przez
+administratora. Reguła wdrożenia jest wtedy czytana ponownie, więc konto, którego
+reguła już nie przyjmuje, nie dołącza. Konto, które czekało i loguje się po
+wyłączeniu wymagania, dołącza wtedy. Konto utworzone przez dostawcę logowania albo
+katalog dołącza od razu, bo dostawca już potwierdził adres.
 
 **Domyślna organizacja to także miejsce, w którym ląduje sesja.** Żądanie z tokenem
 sesji i bez `X-Organization-Id` działa w domyślnej organizacji, gdy osoba do niej
@@ -497,8 +677,9 @@ z sesją, do której należą — co opisuje [Nadzór](governance.md#audit).
 
 ## Komunikaty i zamykanie wdrożenia { #notices-and-closing-the-deployment }
 
-**Ogłoszenie** to jedno zdanie w jednym z trzech stylów, pokazywane nad każdą
-stroną zalogowanym użytkownikom, dopóki go nie zamkną. To jedyne pole w tym
+**Ogłoszenie** to jedno zdanie w jednym z trzech stylów, pokazywane jako pasek
+u góry konsoli, nad nawigacją i każdą stroną, zalogowanym użytkownikom, dopóki go
+nie zamkną. To jedyne pole w tym
 wierszu, którego *nie ma* na publicznym endpoincie: ogłoszenie to operator mówiący
 do ludzi korzystających z wdrożenia — okno aktualizacji, do kogo napisać — więc ma
 własną trasę, `GET /api/v1/branding/notice`, za sesją.

@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from pydantic import Field, computed_field, field_validator
 
+from app.core.secret_kinds import SecretKind
 from app.schemas.base import BaseSchema
 from app.services.ingestion_config import IngestionOverride
 from app.services.rag.citation import cited_page
@@ -276,6 +277,9 @@ class RAGSyncLogItem(BaseSchema):
     error_message: str | None = None
     started_at: str | None = None
     completed_at: str | None = None
+    # Whether this is a run still under way, so worth reading again: `running`,
+    # and not older than any run could last (`sync_run_live`).
+    live: bool = False
 
     @field_validator("started_at", "completed_at", mode="before")
     @classmethod
@@ -324,6 +328,7 @@ class EmbeddingProviderEntry(BaseSchema):
     # The model is typed rather than listed, and its width is measured: `models` is
     # empty and the form asks for a name.
     any_model: bool
+    secret_kind: SecretKind | None = None
 
 
 class EmbeddingModelsResponse(BaseSchema):

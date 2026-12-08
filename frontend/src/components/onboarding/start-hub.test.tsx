@@ -276,11 +276,12 @@ it("lets a member finish the walkthrough without configuring or running an agent
   expect(env.save).not.toHaveBeenCalled();
 });
 
-it("gives a fresh member a personal welcome instead of the administrator's configuration", () => {
+it("gives a fresh member their setup conversation instead of the administrator's configuration", () => {
   if (!env.data) throw new Error("missing fixture");
   env.data.completed = false;
   render(<StartHub />);
-  expect(screen.getByRole("heading", { name: "Welcome to Acme" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Get started in Acme" })).toBeInTheDocument();
+  expect(screen.getByRole("log", { name: "Setup conversation" })).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Application setup" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Organization setup" })).not.toBeInTheDocument();
 });

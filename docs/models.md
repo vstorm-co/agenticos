@@ -265,6 +265,12 @@ A profile turns it off with `cache: false`, or caches only the instructions and
 tools with `cache: {"messages": false}`. Other provider-specific flags a profile
 already sets, such as `anthropic_cache_messages`, still win for that profile.
 
+A **Custom (Anthropic-compatible)** endpoint caches the conversation with a
+breakpoint on the last message rather than Anthropic's automatic, top-level one. A
+gateway such as 9router replaces every breakpoint on the system prompt, tools and
+messages with four of its own but forwards the top-level one, and Anthropic
+refuses a request with five.
+
 Daily briefing, suggestions and memory maintenance expose these defaults in the
 organization's model picker, together with reasoning effort. Changes are saved
 explicitly to the shared model profile and affect every consumer of that profile.
@@ -336,13 +342,15 @@ Click **Load models** after choosing the endpoint and key. Editing either requir
 
 Model suggestions come from that gateway's authenticated `/models` endpoint using the selected key. A custom endpoint requires `connections:manage` and access to that key. Catalog caches are separated by endpoint and credential; a failed custom listing never substitutes the hosted catalog. The model field also accepts a model selector such as `anthropic:claude-sonnet-4-6`, or an alias/routing policy configured in Otari.
 
-The integration uses [`pydantic-ai-otari`](https://github.com/mozilla-ai/otari/tree/main/integrations/pydantic-ai-otari): its `OtariProvider` supplies the model-family profile to Pydantic AI's Chat Completions model, as `OtariModel` does. Requests always use Chat Completions; the form does not offer Responses or Stav's region controls. Keys and endpoints are passed explicitly from the profile, without an `OTARI_*` or `OPENAI_API_KEY` environment fallback. Otari's gateway budgets and routing are additional controls; AgenticOS still applies its own budgets and approvals.
+The integration uses Pydantic AI's built-in `OtariProvider` with its Chat Completions model. A `provider:model` selector such as `anthropic:claude-sonnet-4-6` gets that vendor's model-family profile. A routing alias or a selector that names a multi-vendor host without identifying the model family uses the Chat Completions defaults. The gateway still receives the same model ID. Check advanced options such as reasoning effort when you upgrade a profile with one of these selectors.
+
+Requests always use Chat Completions; the form does not offer Responses or Stav's region controls. Keys and endpoints are passed explicitly from the profile, without an `OTARI_*` or `OPENAI_API_KEY` environment fallback. Otari's gateway budgets and routing are additional controls; AgenticOS still applies its own budgets and approvals.
 
 Direct `provider:model` selectors use the upstream model's bundled catalog price for AgenticOS budgets; bare routing aliases and unknown models remain explicitly partially priced. These are upstream price estimates: use Otari's usage view for gateway charges.
 
 ## Providers
 
-Chat providers supported by Pydantic AI, Stav with its regional routing among them, plus Otari through its integration package and MiniMax through its compatible API.
+Chat providers supported by Pydantic AI, Stav with its regional routing among them, plus Otari through its built-in provider and MiniMax through its compatible API.
 
 Standard providers use Pydantic AI's model and provider inference. The platform records credential shapes and integrates provider packages where needed.
 
@@ -384,6 +392,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Heroku AI | `heroku` | API key | ✓ |
 | LLMTR | `llmtr` | API key | |
 | MartLLM | `martllm` | API key | ✓ |
+| Requesty | `requesty` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API key | ✓ |
@@ -429,7 +438,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are treated as unpriced; Cline credits, Inception usage are priced only where AgenticOS knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -437,8 +446,13 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | Inception | `https://api.inceptionlabs.ai/v1` |
 | Cline | `https://api.cline.bot/api/v1` |
 | MartLLM | `https://api.martllm.com/v1` |
+| Requesty | `https://router.requesty.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**Requesty in the EU.** Set the Endpoint to `https://router.eu.requesty.ai/v1` to keep Requesty's processing in the EU; inference stays there only with an EU model id (ending in `@eu`).
+
+**Requesty pricing.** Requesty can charge a markup over its upstream provider. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Requesty costs are unpriced. See [Requesty pricing](https://www.requesty.ai/pricing).
 
 **MartLLM pricing.** Marketplace rates vary by route. AgenticOS does not infer a bill from a model maker’s snapshot or the catalog’s rolling average. Set custom token prices on the profile for runs with a dollar ceiling; without them, uncapped runs remain available and costs stay unpriced. Custom rates are your accounting policy, not a verified marketplace charge. See [MartLLM billing and price limits](https://martllm.com/docs/pricing).
 
@@ -454,9 +468,9 @@ In the agent editor and chat model picker, start with **Your subscriptions**, ch
 
 Chat catalogs show every chat-capable entry rather than silently stopping at 100. The picker shows the number of choices, whether the catalog is live or a limited fallback, and a refresh action. OpenRouter shows its current catalog region; changing it is explicit and preserves that region when saving the new model. Saved models keep their own connection settings.
 
-During onboarding, **Which subscriptions do you already have?** lets people select their existing plans and sign in before their first chat. This is optional and available to members; these accounts remain personal and do not configure the organization’s shared starter model.
+In the setup conversation, the application administrator can answer the AI question with **My subscription** and sign in with a Claude or ChatGPT plan they already pay for. It is optional, it is hidden when the deployment has no subscription gateway, and the account remains personal: it does not configure the organization’s shared starter model. A member’s start has no subscription step; members connect their own accounts under **Settings → Subscriptions**.
 
-You can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without a chat model or an organization model, the setup card remains. Other agents still require publication before normal chat.
+With `connections:manage`, you can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without that permission the picker shows the model in use and says that somebody who can manage the organization’s connections can change it. Without a chat model or an organization model, the setup card remains, and tells somebody who may not connect a model that an administrator connects one for the team. Other agents still require publication before normal chat.
 
 When several personal accounts are connected, open the **Account** tab and choose the account, just as you choose a stored API key. Subscription models use the same searchable list as API providers; selecting a model applies it immediately. Applying a model binds it to that account using an opaque route; it does not silently switch to another account. Account-specific profiles require the caller to have that account connected. The picker restores the account and model when reopened, and keeps account routing out of display names.
 
@@ -511,8 +525,8 @@ subscription's remaining allowance is not measured per token. See
 | Provider | id | Credential | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | none | ✓ |
-| LiteLLM proxy | `litellm` | none | ✓ (`api_base`) |
+| Ollama | `ollama` | none | required |
+| LiteLLM proxy | `litellm` | none | required (`api_base`) |
 
 These two are why "no credential" is a stored **kind** rather than an empty string.
 A model server on your own network usually has nothing to authenticate against, and
@@ -522,7 +536,9 @@ of treating a missing value as a special case.
 **A keyless profile needs its endpoint, and that is the only thing it needs.** The
 key field goes optional as soon as one is filled in. Without an endpoint the
 profile is refused: there is no public API to fall back on and nothing to
-authenticate with.
+authenticate with. The add model form therefore asks Ollama and a LiteLLM proxy
+for the endpoint, with a local example. It asks Ollama for no key; a LiteLLM
+proxy that checks a master key can be given one, as an option.
 
 !!! note "The endpoint is what marks a profile self-hosted, not `keyless`"
 
@@ -723,7 +739,7 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with
@@ -742,12 +758,13 @@ network rather than at a fixed host, so it is not listed either.
 
 **Bedrock reads availability metadata with the selected key pair.** An AWS key pair is not a bearer token. The picker calls `ListInferenceProfiles`, `ListFoundationModels` and `GetFoundationModelAvailability` in the selected key's Region. It keeps active system profiles returned for that source Region, including `au.` profiles from Sydney, without inferring availability from an ID prefix. See [AWS source-region profiles](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. Unavailable account or agreement status excludes either kind; a system profile may route to other Regions when direct inference is unavailable locally.
+Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. An unauthorized account, an unavailable entitlement or a failed (`ERROR`) agreement excludes either kind. A third-party model the account has never run reads `NOT_AVAILABLE` until its first invocation creates the Marketplace agreement, so that status, and `PENDING`, do not exclude it; a system profile may route to other Regions when direct inference is unavailable locally.
 
 The foundation catalog is read without a `TEXT` filter. Profiles inherit output modalities only from matching model metadata. Declared `EMBEDDING`- or `IMAGE`-only choices are marked not chat-capable. Missing modalities remain unknown and do not establish `Converse` support. Listing never calls `Converse` or `InvokeModel`, submits a prompt, or creates a Marketplace agreement.
 
 Availability metadata does **not** prove effective invocation IAM/SCP permissions,
-cross-Region routing or quotas. Verify the chosen profile through an explicit
+cross-Region routing, quotas or Anthropic's First Time Use form, which older Claude
+models still need once per account. Verify the chosen profile through an explicit
 agent test or run before relying on it. Results are cached for an hour per
 organization and full credential version; refreshing rereads metadata. Without a
 selected key pair, Bedrock stays `unlisted`.

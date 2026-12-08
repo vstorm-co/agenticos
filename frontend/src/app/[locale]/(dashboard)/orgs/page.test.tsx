@@ -109,6 +109,7 @@ it("keeps organization switch actions aligned without workspace settings shortcu
   expect(screen.queryByText("Settings for this workspace")).toBeNull();
   expect(screen.queryByRole("link", { name: "AI & services" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Budget and approvals" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Current" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Current" })).toBeNull();
+  expect(screen.getByText("Current")).toBeVisible();
   expect(screen.getByRole("button", { name: "Switch" })).toBeEnabled();
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -12,8 +12,11 @@ import { toast } from "sonner";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { getErrorMessage, parseErrorMessage } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
+import { SYNC_POLL_MS } from "@/lib/rag-status";
 import type {
   ConnectorList,
+  SyncSourceCheck,
+  SyncSourceCheckResult,
   SyncSourceCreate,
   SyncSourceList,
   SyncSourceRead,
@@ -123,29 +126,11 @@ export function useKnowledgeBases() {
     [writeCache, listOrgId, t, created],
   );
 
-  /**
-   * Rename a collection, letting the caller decide how a refusal is shown.
-   *
-   * The refusal is rethrown, like `createKB` and `updateIngestion`: a rename is
-   * driven from a dialog that owns the name field, and a name already taken
-   * belongs beside that field, not in a generic toast the dialog cannot read.
-   */
-  const patchKB = useCallback(
-    async (id: string, patch: Partial<Pick<KnowledgeBase, "name" | "description">>) => {
-      const startedIn = listOrgId;
-      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, patch);
-      writeCache((prev) => prev.map((k) => (k.id === id ? updated : k)), startedIn);
-      toast.success(t("updated"));
-      return updated;
-    },
-    [writeCache, listOrgId, t],
-  );
-
   // There is deliberately no delete here. A collection is deleted from its own
   // page, where the document count is on screen - `useKBDetail.deleteCollection`
   // - and a second path that swallowed the refusal and patched this cache
   // optimistically was two answers to one question.
-  return { kbs, isLoading, isFetching, listError, fetchKBs, createKB, patchKB };
+  return { kbs, isLoading, isFetching, listError, fetchKBs, createKB };
 }
 
 /**
@@ -248,6 +233,15 @@ export function useKBDetail(id: string | null) {
     queryFn: () => apiClient.get<SyncSourceList>(`/kb/${id}/sync-sources`),
     enabled,
     retry: false,
+    // Read again while a source's newest run is under way, so its row moves on
+    // to how the run ended. The server reports a log nothing settled as no run,
+    // so it does not poll for ever; nor does a failed read, whose last answer
+    // would otherwise keep it going.
+    refetchInterval: (query) =>
+      query.state.status !== "error" &&
+      query.state.data?.items.some((source) => source.last_run_status === "running")
+        ? SYNC_POLL_MS
+        : false,
   });
   // The organization's integrations, every base's, behind `connections:manage`
   // (#2745). Not asked without it: the answer would be a 403, which the wizard
@@ -309,6 +303,17 @@ export function useKBDetail(id: string | null) {
   const documentsTotal = documentsQuery.data?.pages.at(-1)?.total ?? 0;
 
   const syncSources = sourcesQuery.data?.items ?? [];
+  // When the last run under way ends, the documents it brought in are read: the
+  // poll above settles the rows, not the list of documents.
+  const syncing = syncSources.some((source) => source.last_run_status === "running");
+  const wasSyncing = useRef(false);
+  useEffect(() => {
+    if (wasSyncing.current && !syncing && id) {
+      void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
+      void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
+    }
+    wasSyncing.current = syncing;
+  }, [syncing, id, queryClient]);
   const orgIntegrations = managesIntegrations ? (orgIntegrationsQuery.data?.items ?? []) : [];
   const connectors = connectorsQuery.data?.items ?? [];
   const sectionFailures: KBSectionFailures = {
@@ -406,6 +411,32 @@ export function useKBDetail(id: string | null) {
       return updated;
     },
     [id, activeOrgId, stillSameTenant, queryClient],
+  );
+
+  /**
+   * Rename or redescribe this collection.
+   *
+   * Written into the detail query, which the header and breadcrumb read, and the
+   * list invalidated, which the knowledge base list reads. The refusal is
+   * rethrown, like `updateIngestion`: the dialog owns the name field, and a name
+   * that is too long belongs beside it.
+   */
+  const updateDetails = useCallback(
+    async (
+      details: Partial<Pick<KnowledgeBase, "name" | "description">>,
+    ): Promise<KnowledgeBase> => {
+      // i18n-exempt: a narrowing guard on a hook only mounted with an id, not copy.
+      if (!id) throw new Error("No knowledge base is open");
+      const startedIn = activeOrgId;
+      const updated = await apiClient.patch<KnowledgeBaseDetail>(`/kb/${id}`, details);
+      if (stillSameTenant(startedIn)) {
+        queryClient.setQueryData(qk.kb.detail(id), updated);
+        void queryClient.invalidateQueries({ queryKey: qk.kb.list() });
+        toast.success(t("updated"));
+      }
+      return updated;
+    },
+    [id, activeOrgId, stillSameTenant, queryClient, t],
   );
 
   const updateIngestion = useCallback(
@@ -651,6 +682,13 @@ export function useKBDetail(id: string | null) {
     [id, activeOrgId, stillSameTenant, queryClient, t],
   );
 
+  /** Test a connection for this base's wizard; a refusal is the wizard's to show. */
+  const checkSyncSource = useCallback(
+    (data: SyncSourceCheck) =>
+      apiClient.post<SyncSourceCheckResult>(`/kb/${id}/sync-sources/check`, data),
+    [id],
+  );
+
   /** Save an edit to one of this base's sources; a refusal goes back to the wizard. */
   const updateSyncSource = useCallback(
     async (sourceId: string, data: SyncSourceUpdate) => {
@@ -663,7 +701,21 @@ export function useKBDetail(id: string | null) {
       if (stillSameTenant(startedIn)) {
         queryClient.setQueryData<SyncSourceList>(qk.kb.syncSources(id), (prev) =>
           prev
-            ? { ...prev, items: prev.items.map((s) => (s.id === sourceId ? updated : s)) }
+            ? {
+                ...prev,
+                // The PATCH answers without the newest run, which only the list
+                // reads: kept, or an edit mid-run shows the previous result and
+                // stops the poll following the run.
+                items: prev.items.map((s) =>
+                  s.id === sourceId
+                    ? {
+                        ...updated,
+                        last_run_status: s.last_run_status,
+                        last_run_error: s.last_run_error,
+                      }
+                    : s,
+                ),
+              }
             : prev,
         );
       }
@@ -715,13 +767,18 @@ export function useKBDetail(id: string | null) {
       try {
         await apiClient.post(`/kb/${id}/sync-sources/${sourceId}/trigger`);
         toast.success(t("syncStarted"));
-        // Refresh later to pick up new docs that the worker pulls in.
-        setTimeout(() => refresh(), 2000);
+        // The trigger opened the run's log, so the sources read now report it
+        // running, and their poll follows it until it ends (`refetchInterval`).
+        await queryClient.invalidateQueries({ queryKey: qk.kb.syncSources(id) });
+        // A run that ended before that read was never seen running, so the effect
+        // that reads the documents when a run stops does not fire for it.
+        void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
+        void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
       } catch (e) {
         toast.error(getErrorMessage(e, tErrors, t("failedTriggerSync")));
       }
     },
-    [id, refresh, t, tErrors],
+    [id, queryClient, t, tErrors],
   );
 
   const deleteSyncSource = useCallback(
@@ -767,6 +824,7 @@ export function useKBDetail(id: string | null) {
     refresh,
     refreshIngestion,
     loadMoreDocuments,
+    updateDetails,
     updateIngestion,
     updateGapHelpers,
     updateEmbeddings,
@@ -775,6 +833,7 @@ export function useKBDetail(id: string | null) {
     retryDocument,
     deleteCollection,
     createSyncSource,
+    checkSyncSource,
     updateSyncSource,
     cloneSyncSource,
     triggerSyncSource,

@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "2072e15f3de9"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -51,7 +51,7 @@ superficie en `triggered_by`.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Sus **campos de entrada** convierten la entrada en un contrato. Un campo tiene un
-nombre, un tipo - texto, lista de textos, número, número entero, sí o no, fecha u opción - y si es
+nombre, un tipo - texto, lista de textos, número, número entero, sí o no, fecha, opción, archivo o archivos - y si es
 obligatorio. Sin campos ni esquema, un run acepta cualquier objeto JSON. Con campos, **Start a
 run** pide cada uno por su nombre, un run cuya entrada omite uno, envía uno del tipo
 equivocado o uno no declarado se rechaza antes de empezar con
@@ -69,6 +69,17 @@ El formulario elimina los espacios en blanco de los extremos de cada línea y de
 Una lista obligatoria vacía necesita un elemento; una lista opcional vacía se omite. Los valores de la API
 se conservan exactamente, incluidos los espacios en blanco y las cadenas vacías. El mismo tipo de campo
 está disponible en los triggers Manual, Form y Called by a workflow.
+
+**Archivo** (`file`) y **Archivos** (`files`, hasta 20) reciben archivos que aporta una
+[tarea de App](../artifacts.md#app-tasks), o archivos subidos al iniciar el run:
+**Start a run** y **Test draft** los piden desde el disco, y la API los recibe con
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow). Los pasos
+siguientes leen cada uno como una referencia de archivo - `{kind, file_id, content_type,
+byte_size}` - que abren los pasos de archivos y los pasos de agent. Un archivo subido pasa a
+ser uno de los archivos propios del run, así que lo elimina la retención de runs. Una
+referencia escrita a mano en la entrada se rechaza con `file_not_supplied` antes de que
+exista el run. Un reintento y un workflow al que llama el run reciben los mismos archivos.
+Un trigger Form no puede declararlos.
 
 ::: app.workflows.contracts.fields.InputField
 
@@ -1039,9 +1050,12 @@ Activity o por `GET /api/v1/workflow-approvals`. `approvers` y
 `approver_groups` nombran quién puede decidir: esas personas y los miembros de
 los grupos que tienen `approvals:decide`
 ([grupos de aprobación](../governance.md#approval-groups)). Reciben un aviso en
-la aplicación. Si ambos están vacíos, puede decidir cualquiera con
-`approvals:decide`, y todas esas personas reciben el aviso. La
-solicitud también encabeza el Inbox de quien puede decidirla. Pasado `timeout_hours` la solicitud caduca y el
+la aplicación. Si ambas listas están vacías, la solicitud llega al miembro
+activo que inició el run o al propietario activo del workflow si fue
+automático. Si ninguno está disponible, la reciben los miembros con
+`approvals:decide`. Cada miembro puede decidir las solicitudes que se le
+asignaron en su sesión iniciada. La solicitud encabeza su Inbox.
+Pasado `timeout_hours` la solicitud caduca y el
 paso sale por `rejected` con `decision: "expired"`. Cancelar el run cancela lo que
 pidió, y también cancelar un workflow que llamó a ese run. Cada ejecución del paso pregunta una vez, así que un reintento o una
 iteración de un bucle nunca preguntan dos veces lo mismo.
@@ -1428,7 +1442,9 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Las vinculaciones de funciones guardadas siguen funcionando. Puedes editar sus ajustes fijos o eliminarlas en el editor. Pasa como argumentos con nombre los campos de entrada y los campos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
+Elige **Bind function** para seleccionar una acción y darle un nombre en Python. Una vez añadida la vinculación, usa los mismos selectores que en el lienzo para configurar opciones fijas, como la tabla o las personas y los grupos que pueden aprobar una llamada a MCP. Puedes editar las vinculaciones o eliminarlas en el editor.
+
+Llama a una función vinculada con argumentos con nombre para los campos de entrada y los campos de datos que se pueden vincular, como un nombre de archivo o una URL. La función devuelve el mismo objeto de salida que el paso del lienzo.
 
 Si guardaste la comparación de textos como `compare`, la expresión `compare(a=args["expected"], b=args["actual"])["score"]` pasa solo la puntuación de similitud al siguiente paso como `result`.
 

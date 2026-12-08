@@ -20,9 +20,12 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
 from app.db.locks import LockScope, hold_name, hold_subject, try_hold_name
+from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember, OrgRole
+from app.db.models.resource_grant import Visibility
 from app.repositories import (
+    agent_repo,
     credential_repo,
     invitation_repo,
     knowledge_base_repo,
@@ -33,6 +36,7 @@ from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, stored_role_defaults
 from app.schemas.currency import CurrencyContext
+from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationList,
@@ -46,8 +50,10 @@ from app.services.file_storage import avatar_filename, get_file_storage
 from app.services.invitation_admission import admits
 from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
+from app.services.model_profile import choosable_for_others
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
+from app.services.signup_policy import admitted_by_policy
 from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -99,6 +105,9 @@ def _org_read(
         onboarding_reminders=OnboardingReminderOverrides.model_validate(org.onboarding_reminders)
         if org.onboarding_reminders is not None
         else None,
+        member_setup=MemberSetupPolicy.model_validate(org.member_setup)
+        if org.member_setup is not None
+        else None,
         console_role_defaults=stored_role_defaults(org.console_role_defaults),
         console_notices=ConsoleNotices.model_validate(org.console_notices or {}),
         chat_cost_visibility=chat_cost_policy(org.chat_cost_visibility),
@@ -128,6 +137,7 @@ def _org_read(
         welcome_dm_enabled=org.welcome_dm_enabled,
         welcome_dm_text=org.welcome_dm_text,
         chat_may_waive_approvals=org.chat_may_waive_approvals,
+        routines_may_trust_agent=org.routines_may_trust_agent,
         public_agenticos_attribution=org.public_agenticos_attribution,
         public_live_data=org.public_live_data,
         text_to_speech=org.text_to_speech,
@@ -264,9 +274,13 @@ class OrganizationService:
     async def _seed_system_agents(self, organization_id: UUID, owner_id: UUID) -> None:
         # Imported locally: the system agents reach the agent registry, whose
         # browser capability imports this module back through the user service.
+        from app.services.assistant import AssistantService
         from app.services.system_agents import SystemAgentService
 
         await SystemAgentService(self.db).seed(organization_id=organization_id, owner_id=owner_id)
+        # Every organization opens with the Architect and AgenticOS, rather than
+        # waiting for somebody to open the console before it has either.
+        await AssistantService(self.db).seed(organization_id)
 
     async def _seed_bundled_skills(self, organization_id: UUID, owner_id: UUID) -> None:
         """Copy every bundled skill into a brand-new organization.
@@ -343,7 +357,8 @@ class OrganizationService:
         *,
         invitation_token: str | None = None,
         admitted_by_policy: bool = True,
-    ) -> None:
+        address_proved: bool = True,
+    ) -> bool:
         """Give an account created just now the organizations the deployment says it starts in.
 
         Its own, unless the deployment has turned personal organizations off, and
@@ -356,18 +371,57 @@ class OrganizationService:
         directory mapping was vouched for by that organization's managers, and
         joining it to the default one would let them add people to an
         organization they cannot manage.
+
+        An account the deployment holds back until its address is confirmed
+        (`address_proved=False`) joins later, through `settle_proved_account`.
+
+        Returns:
+            Whether a default organization waits for the address to be shown.
         """
         placement = await DeploymentSettingsService(self.db).new_account_placement()
         if placement.personal:
             await self.create_personal_org(user_id, email)
-        if placement.default_organization_id is not None and admitted_by_policy:
-            await self._join_default(
-                user_id,
-                email,
-                placement.default_organization_id,
-                role=placement.role,
-                invitation_token=invitation_token,
-            )
+        if placement.default_organization_id is None or not admitted_by_policy:
+            return False
+        if not address_proved:
+            return True
+        if await self._invitation_stands_in(
+            email, placement.default_organization_id, invitation_token=invitation_token
+        ):
+            return False
+        await self._join_default(
+            user_id,
+            email,
+            placement.default_organization_id,
+            role=placement.role,
+            invitation_token=invitation_token,
+        )
+        return False
+
+    async def settle_proved_account(
+        self, user_id: UUID, email: str, *, pending_invitation_id: UUID | None = None
+    ) -> None:
+        """Join the default organization an account waited for until its address was shown.
+
+        The deployment's rule is read again rather than remembered: what it admits
+        now decides, as it would for an account created now.
+        """
+        placement = await DeploymentSettingsService(self.db).new_account_placement()
+        organization_id = placement.default_organization_id
+        if (
+            organization_id is None
+            or not await admitted_by_policy(self.db, email=email)
+            or await member_repo.get(self.db, organization_id=organization_id, user_id=user_id)
+        ):
+            return
+        await self._join_default(
+            user_id,
+            email,
+            organization_id,
+            role=placement.role,
+            invitation_token=None,
+            pending_invitation_id=pending_invitation_id,
+        )
 
     async def _join_default(
         self,
@@ -377,6 +431,7 @@ class OrganizationService:
         *,
         role: str,
         invitation_token: str | None,
+        pending_invitation_id: UUID | None = None,
     ) -> None:
         """Join the default organization, unless an invitation to it is about to.
 
@@ -386,7 +441,34 @@ class OrganizationService:
         that no longer works. The invitation wins: the person joins when they
         accept it.
         """
+        if await self._invitation_stands_in(
+            email,
+            organization_id,
+            invitation_token=invitation_token,
+            pending_invitation_id=pending_invitation_id,
+        ):
+            return
+        await member_repo.create(
+            self.db, organization_id=organization_id, user_id=user_id, role=role
+        )
+        await ProactiveService(self.db).queue_welcome(organization_id, user_id)
+
+    async def _invitation_stands_in(
+        self,
+        email: str,
+        organization_id: UUID,
+        *,
+        invitation_token: str | None,
+        pending_invitation_id: UUID | None = None,
+    ) -> bool:
+        """Whether an invitation the person can still accept will join them instead."""
         invitations = [
+            # This ID only defers default placement. Acceptance rechecks and
+            # locks the invitation before granting anything. Taking its lock
+            # under the user's proof lock would invert invitation deletion's FK.
+            await invitation_repo.get_by_id(self.db, pending_invitation_id, fresh=True)
+            if pending_invitation_id is not None
+            else None,
             await invitation_repo.get_by_token(self.db, invitation_token)
             if invitation_token is not None
             else None,
@@ -396,17 +478,12 @@ class OrganizationService:
         ]
         # Only an invitation the person can still accept stands in for the join:
         # one past its expiry, used up or revoked would leave them in nothing.
-        if any(
+        return any(
             invitation is not None
             and invitation.organization_id == organization_id
             and admits(invitation, email=email)
             for invitation in invitations
-        ):
-            return
-        await member_repo.create(
-            self.db, organization_id=organization_id, user_id=user_id, role=role
         )
-        await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
     async def fallback_for(self, user_id: UUID) -> Organization | None:
         """The organization a session acts in when the request names none.
@@ -511,6 +588,7 @@ class OrganizationService:
         )
         wants_color = "avatar_color" in data.model_fields_set
         wants_waiver = "chat_may_waive_approvals" in data.model_fields_set
+        wants_trust = "routines_may_trust_agent" in data.model_fields_set
         wants_public_data = "public_live_data" in data.model_fields_set
         wants_metadata = bool(
             data.model_fields_set
@@ -519,6 +597,7 @@ class OrganizationService:
                 "proactive_limit_usd",
                 "monetary_inputs",
                 "chat_may_waive_approvals",
+                "routines_may_trust_agent",
                 "public_live_data",
             }
             - _PROACTIVE_FIELDS
@@ -530,6 +609,10 @@ class OrganizationService:
         if wants_waiver and not holds(Perm.APPROVALS_DECIDE):
             raise AuthorizationError(
                 message="Changing whether chats may waive approvals requires 'approvals:decide'"
+            )
+        if wants_trust and not holds(Perm.APPROVALS_DECIDE):
+            raise AuthorizationError(
+                message="Changing whether routines may trust their agent requires 'approvals:decide'"
             )
 
         if wants_public_data and not holds(Perm.ORG_SETTINGS):
@@ -605,6 +688,9 @@ class OrganizationService:
                     mode="json"
                 ),
             )
+
+        if "member_setup" in data.model_fields_set:
+            org = await self._set_member_setup(org, data.member_setup)
 
         if "onboarding_reminders" in data.model_fields_set:
             org = await organization_repo.set_onboarding_reminders(
@@ -696,6 +782,25 @@ class OrganizationService:
             )
 
         if (
+            wants_trust
+            and data.routines_may_trust_agent is not None
+            and data.routines_may_trust_agent != org.routines_may_trust_agent
+        ):
+            before = org.routines_may_trust_agent
+            org = await organization_repo.set_routine_trust(
+                self.db, org, allowed=data.routines_may_trust_agent
+            )
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.routine_trust_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={"from": before, "to": org.routines_may_trust_agent},
+            )
+
+        if (
             wants_public_data
             and data.public_live_data is not None
             and data.public_live_data != org.public_live_data
@@ -737,6 +842,36 @@ class OrganizationService:
             org,
             name=data.name,
             avatar_url=data.avatar_url,
+        )
+
+    async def _set_member_setup(
+        self, org: Organization, policy: MemberSetupPolicy | None
+    ) -> Organization:
+        if policy is not None and policy.start_agent_id is not None:
+            agent = await agent_repo.get(self.db, policy.start_agent_id, organization_id=org.id)
+            if (
+                agent is None
+                or agent.status != AgentStatus.PUBLISHED
+                or agent.visibility not in (Visibility.ORG, Visibility.TEAM)
+                or agent.kind != AgentKind.AGENT
+                or agent.system_key is not None
+            ):
+                raise refused_field(
+                    "member_setup.start_agent_id", "Choose a published shared agent"
+                )
+        if policy is not None and policy.default_model_profile_id is not None:
+            profiles = {
+                profile.id: profile
+                for profile in await credential_repo.list_profiles(self.db, organization_id=org.id)
+            }
+            profile = profiles.get(policy.default_model_profile_id)
+            if profile is None or not choosable_for_others(profile, profiles):
+                raise refused_field(
+                    "member_setup.default_model_profile_id",
+                    "Choose a chat model the organization can use",
+                )
+        return await organization_repo.set_member_setup(
+            self.db, org, policy=policy.model_dump(mode="json") if policy is not None else None
         )
 
     async def _apply_proactivity(self, org: Organization, data: OrganizationUpdate) -> Organization:

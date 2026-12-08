@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "369e4ff82c40"
 ---
 
 # Koncepcje { #concepts }
@@ -384,6 +384,19 @@ działającą platformę:
 | `cancelled`         | został zatrzymany: przyciskiem stop w kompozytorze, przez zerwany socket, przez delegację anulowaną z góry. Na każdej powierzchni, nie tylko na strumieniowej |
 | `awaiting_approval` | zaparkował na zatwierdzeniu i jest **wznawialny** — jego historia wiadomości jest zapisana, więc decyzja dotyczy rozmowy, do której należy                    |
 
+Run ze statusem `completed` może mimo to nieść **powód częściowości**: jego
+odpowiedź nie jest tym, o co prosiono. Powody, w kolejności pierwszeństwa:
+
+| Powód | Run ukończył się, ale |
+|---|---|
+| `request_limit` | osiągnął limit kroków i odpowiedział tym, co miał |
+| `tool_calls_limit` | osiągnął budżet wywołań narzędzi i odpowiedział tym, co miał |
+| `goal_unmet` | [kontrola ukończenia](reference/capabilities.md#completion-check) nigdy nie przyjęła odpowiedzi |
+| `unverified` | odpowiedź jest niesprawdzona: edycje nie zostały przetestowane albo sędzia nie mógł działać |
+
+Konsola pokazuje to jako plakietkę **Partial**. To oznaczenie ukończonego runa,
+nie osobny status.
+
 Run, który parkuje _wewnątrz delegacji_, zapisuje po jednym poziomie na agenta,
 każdy z własną rozmową, więc zatwierdzenie kontynuuje delegata, który się
 zatrzymał, zamiast zaczynać jego pracę od nowa.
@@ -650,6 +663,19 @@ o niej nie dowiaduje.
 
 Koszt tego jest płacony w Builderze, który porównuje każde przypięcie z tym, co
 delegat publikuje teraz, i proponuje jego przesunięcie.
+
+Okno publikacji pokazuje agentów, którzy przypinają publikowanego agenta.
+Zaznacz tych, których chcesz przenieść na nową wersję. System publikuje ich
+ponownie w tej samej transakcji, przypinając nową wersję także w ich draftach.
+Agenci, których nie możesz ponownie opublikować, zachowują przypięcie.
+W przypadku agentów, których nie widzisz, okno pokazuje tylko ich liczbę.
+
+Przez API listę zwraca
+`GET /api/v1/agents/{agent_id}/callers`, a `update_callers` w
+`POST /api/v1/agents/{agent_id}/publish` wskazuje, których przesunąć. Jeśli
+jeden wywołujący odmówi, nic nie zostaje opublikowane. Wywołujący, którego
+domyślne środowisko jest przypięte, dostaje nową wersję, ale to środowisko
+zostaje tam, gdzie było, tak samo jak przy każdej innej publikacji.
 
 Zobacz [capability `subagents`](reference/capabilities.md#delegation), żeby
 poznać pułapy i narzędzia, oraz

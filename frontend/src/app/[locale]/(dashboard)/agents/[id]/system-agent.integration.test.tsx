@@ -178,6 +178,7 @@ vi.mock("@/hooks", async () => {
     useCapabilityCatalog: () => ({ capabilities: page.catalog }),
     usePromptVariables: () => ({ variables: [] }),
     useDelegationTree: () => ({ tree: null, isLoading: false, error: null }),
+    useAgentCallers: () => ({ callers: { items: [], hidden: 0 }, failed: false }),
     useExposures: () => ({ exposures: [] }),
     useEmbeds: () => ({ embeds: [] }),
     useKnowledgeBases: () => ({
@@ -411,7 +412,7 @@ describe("a regular agent's History tab", () => {
     page.params = "tab=history";
     await mount();
 
-    expect(screen.getByText(/A publish mints a version/)).toBeInTheDocument();
+    expect(screen.getByText("Environments")).toBeInTheDocument();
     expect(screen.getByTestId("environments")).toHaveAttribute("data-system", "false");
     expect(screen.getByTestId("versions")).toHaveAttribute("data-promotes", "true");
   });

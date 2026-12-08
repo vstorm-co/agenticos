@@ -128,11 +128,27 @@ function textOf(node: React.ReactNode): string {
   return "";
 }
 
+function InertReference({ label, address }: { label: React.ReactNode; address?: string }) {
+  return (
+    <span>
+      {label}
+      {address && textOf(label) !== address && (
+        <>
+          {" ("}
+          <bdi>{address}</bdi>
+          {")"}
+        </>
+      )}
+    </span>
+  );
+}
+
 export const MarkdownContent = memo(function MarkdownContent({
   content,
   onCiteClick,
   bareCode,
   inertImages,
+  inertLinks,
   documentMedia,
   streaming,
   highlightVariables,
@@ -151,9 +167,11 @@ export const MarkdownContent = memo(function MarkdownContent({
   // every `p`, `li` and heading, so React remounted the whole answer on each
   // streamed frame - restarting every fade-in, which is why a streaming answer
   // sat invisible and then appeared at once when the turn ended.
+  // Each renderer drops `node`, the hast element react-markdown passes along:
+  // spread onto a DOM element it became `node="[object Object]"` on every tag.
   const components = useMemo<Components>(
     () => ({
-      pre({ children, ...props }) {
+      pre({ children, node: _node, ...props }) {
         const block = (
           <pre className="overflow-x-auto p-3.5 text-[12.5px] leading-relaxed" {...props}>
             {children}
@@ -181,7 +199,7 @@ export const MarkdownContent = memo(function MarkdownContent({
           </CollapsibleBlock>
         );
       },
-      code({ className, children, ...props }) {
+      code({ className, children, node: _node, ...props }) {
         const isInline = !className;
         if (isInline) {
           return (
@@ -211,6 +229,9 @@ export const MarkdownContent = memo(function MarkdownContent({
         // fact that this run was read. Drawn as a link instead: the reader
         // decides, and nothing loads until they do.
         const address = typeof src === "string" ? src : "";
+        if (inertLinks) {
+          return <InertReference label={alt || t("imageNotLoaded")} address={address} />;
+        }
         if (!inertImages) {
           // eslint-disable-next-line @next/next/no-img-element
           return <img src={address} alt={alt ?? ""} className="my-2 max-w-full rounded-lg" />;
@@ -227,7 +248,8 @@ export const MarkdownContent = memo(function MarkdownContent({
           </a>
         );
       },
-      a({ href, children, ...props }) {
+      a({ href, children, node: _node, ...props }) {
+        if (inertLinks) return <InertReference label={children} address={href} />;
         if (
           documentMedia &&
           href &&
@@ -325,7 +347,7 @@ export const MarkdownContent = memo(function MarkdownContent({
           </TurnFileLink>
         );
       },
-      p({ children, ...props }) {
+      p({ children, node: _node, ...props }) {
         return (
           <p className="mb-3 leading-relaxed last:mb-0" {...props}>
             {children}
@@ -333,7 +355,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         );
       },
       // Padding, not margin - see `orderedIndent`.
-      ul({ children, ...props }) {
+      ul({ children, node: _node, ...props }) {
         return (
           <ul
             className="marker:text-muted-foreground mb-3 list-disc space-y-1 pl-5 last:mb-0"
@@ -343,7 +365,7 @@ export const MarkdownContent = memo(function MarkdownContent({
           </ul>
         );
       },
-      ol({ children, ...props }) {
+      ol({ children, node: _node, ...props }) {
         return (
           <ol
             className={cn(
@@ -356,48 +378,48 @@ export const MarkdownContent = memo(function MarkdownContent({
           </ol>
         );
       },
-      li({ children, ...props }) {
+      li({ children, node: _node, ...props }) {
         return (
           <li className="leading-relaxed" {...props}>
             {children}
           </li>
         );
       },
-      h1({ children, ...props }) {
+      h1({ children, node: _node, ...props }) {
         return (
           <h1 className="mt-4 mb-2 text-xl font-bold tracking-tight first:mt-0" {...props}>
             {children}
           </h1>
         );
       },
-      h2({ children, ...props }) {
+      h2({ children, node: _node, ...props }) {
         return (
           <h2 className="mt-4 mb-2 text-lg font-semibold tracking-tight first:mt-0" {...props}>
             {children}
           </h2>
         );
       },
-      h3({ children, ...props }) {
+      h3({ children, node: _node, ...props }) {
         return (
           <h3 className="mt-3 mb-2 text-base font-semibold first:mt-0" {...props}>
             {children}
           </h3>
         );
       },
-      blockquote({ children, ...props }) {
+      blockquote({ children, node: _node, ...props }) {
         return <MarkdownQuote {...props}>{children}</MarkdownQuote>;
       },
-      table({ children, ...props }) {
+      table({ children, node: _node, ...props }) {
         return <MarkdownTable {...props}>{children}</MarkdownTable>;
       },
-      thead({ children, ...props }) {
+      thead({ children, node: _node, ...props }) {
         return (
           <thead className="bg-foreground/[0.03]" {...props}>
             {children}
           </thead>
         );
       },
-      tr({ children, ...props }) {
+      tr({ children, node: _node, ...props }) {
         return (
           <tr className="[tbody_&]:hover:bg-foreground/[0.025] transition-colors" {...props}>
             {children}
@@ -407,7 +429,7 @@ export const MarkdownContent = memo(function MarkdownContent({
       // Sentence case, in the body font. Mono capitals made every header twice
       // its width, so a short one broke over three lines and an emoji in it
       // sat on a line of its own.
-      th({ children, ...props }) {
+      th({ children, node: _node, ...props }) {
         return (
           <th
             className={cn(
@@ -420,7 +442,7 @@ export const MarkdownContent = memo(function MarkdownContent({
           </th>
         );
       },
-      td({ children, ...props }) {
+      td({ children, node: _node, ...props }) {
         return (
           <td
             className={cn(
@@ -436,11 +458,11 @@ export const MarkdownContent = memo(function MarkdownContent({
           </td>
         );
       },
-      hr({ ...props }) {
+      hr({ node: _node, ...props }) {
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, documentMedia, citable],
+    [t, bareCode, inertImages, inertLinks, documentMedia, citable],
   );
 
   return (

@@ -41,6 +41,7 @@ from app.services.channels.base import (
     split_thread,
     thread_key,
 )
+from app.services.channels.i18n import DEFAULT_LOCALE, phrase
 from app.services.channels.slack_manifest import SHORTCUT_ID
 
 logger = logging.getLogger(__name__)
@@ -90,20 +91,20 @@ FEEDBACK_COMMENT = "aos_feedback_comment"
 _COMMENT_BLOCK = "comment"
 
 
-def feedback_comment_view(run_id: str) -> dict[str, Any]:
+def feedback_comment_view(run_id: str, locale: str = DEFAULT_LOCALE) -> dict[str, Any]:
     """The modal a thumbs-down opens, carrying the run it is about."""
     return {
         "type": "modal",
         "callback_id": FEEDBACK_COMMENT,
         "private_metadata": run_id,
-        "title": {"type": "plain_text", "text": "What was wrong?"},
-        "submit": {"type": "plain_text", "text": "Send"},
-        "close": {"type": "plain_text", "text": "Skip"},
+        "title": {"type": "plain_text", "text": phrase("feedback.what_was_wrong", locale)},
+        "submit": {"type": "plain_text", "text": phrase("feedback.send", locale)},
+        "close": {"type": "plain_text", "text": phrase("feedback.skip", locale)},
         "blocks": [
             {
                 "type": "input",
                 "block_id": _COMMENT_BLOCK,
-                "label": {"type": "plain_text", "text": "Tell the agent's builders"},
+                "label": {"type": "plain_text", "text": phrase("feedback.tell_builders", locale)},
                 "element": {
                     "type": "plain_text_input",
                     "action_id": _COMMENT_BLOCK,

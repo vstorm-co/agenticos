@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import {
   createWatch,
@@ -20,11 +21,12 @@ import {
  * them (#2301). Every change refetches the list, which also says why a watch that
  * is on is not being read.
  */
-export function useWatches() {
+export function useWatches({ enabled = true }: { enabled?: boolean } = {}) {
   const client = useQueryClient();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.watches.mine(),
     queryFn: listWatches,
+    enabled,
   });
   const settle = { onSettled: () => client.invalidateQueries({ queryKey: qk.watches.mine() }) };
   const create = useMutation({ mutationFn: (draft: WatchDraft) => createWatch(draft), ...settle });
@@ -54,4 +56,20 @@ export function useWatchPresets() {
     staleTime: Infinity,
   });
   return data ?? ([] as WatchPreset[]);
+}
+
+export interface WatchConnection {
+  products?: string[];
+  id: string;
+  name: string;
+  label: string | null;
+  catalog_key: string | null;
+}
+
+export function useWatchConnections() {
+  const query = useQuery({
+    queryKey: qk.watches.connections(),
+    queryFn: () => apiClient.get<WatchConnection[]>("/me/watches/connections"),
+  });
+  return { connections: query.data ?? [], error: query.error, isLoading: query.isLoading };
 }

@@ -66,7 +66,7 @@ const QUALITY = {
 /** The test catalog's roles, plus `runs:view` where a test reads spend. */
 function serve(
   role: string,
-  { seesSpend = false, groupsFailed = false, managesBudget = false } = {},
+  { seesSpend = false, groupsFailed = false, managesBudget = false, noGroups = false } = {},
 ) {
   const granted = permissionsOf(role);
   if (managesBudget)
@@ -80,7 +80,7 @@ function serve(
     if (url === "/orgs/org-1/groups")
       return groupsFailed
         ? Promise.reject(new Error("Controlled group read refusal"))
-        : Promise.resolve({ items: [FINANCE], total: 1 });
+        : Promise.resolve(noGroups ? { items: [], total: 0 } : { items: [FINANCE], total: 1 });
     if (url === "/orgs/org-1/groups/spend")
       return Promise.resolve({
         since: "2026-10-01T00:00:00Z",
@@ -151,6 +151,17 @@ describe("the groups page", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Members of Finance" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("opens the group form from the empty state's New group, not the templates", async () => {
+    serve("owner", { noGroups: true });
+    await mount(<GroupsPage />);
+
+    await screen.findByText("No groups yet");
+    const creates = screen.getAllByRole("button", { name: "New group" });
+    await userEvent.click(creates[creates.length - 1]!);
+    expect(await screen.findByRole("dialog")).toHaveAccessibleName(/group/i);
+    expect(screen.getByLabelText("Name")).toBeInTheDocument();
   });
 
   it("gives a new group a mark, and takes it back on a second click", async () => {

@@ -13,6 +13,7 @@ trace in Logfire already holds.
 
 import enum
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -37,6 +38,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.exceptions import ValidationError
 from app.db.base import Base, TimestampMixin
+from app.db.chat_json import ChatJSONB
 
 
 class RunStatus(enum.StrEnum):
@@ -121,8 +123,10 @@ class RunSurface(enum.StrEnum):
     EMAIL = "email"
     IMESSAGE = "imessage"
 
+    WHATSAPP = "whatsapp"
     DISCORD = "discord"
     MATRIX = "matrix"
+    GOOGLE_CHAT = "google_chat"
     # A run nobody typed into: the agent-triggers heartbeat fired it on a
     # schedule. The one member here assigned by a machine rather than a surface a
     # person reached the agent through (agenticos#44).
@@ -150,9 +154,11 @@ CHANNEL_SURFACES = frozenset(
         RunSurface.TEAMS,
         RunSurface.DISCORD,
         RunSurface.MATRIX,
+        RunSurface.GOOGLE_CHAT,
         RunSurface.SMS,
         RunSurface.EMAIL,
         RunSurface.IMESSAGE,
+        RunSurface.WHATSAPP,
     }
 )
 
@@ -208,6 +214,32 @@ class RunSource(enum.StrEnum):
     SYSTEM = "system"
 
 
+class PartialReason(enum.StrEnum):
+    """Why a `COMPLETED` run's answer is only part of what was asked for.
+
+    Declared in precedence order: when several apply, the first wins. The cause
+    comes before its consequences - a run that wrapped up at the step limit also
+    skipped verification, and "stopped at the limit" is the reason worth showing.
+    """
+
+    REQUEST_LIMIT = "request_limit"
+    TOOL_CALLS_LIMIT = "tool_calls_limit"
+    GOAL_UNMET = "goal_unmet"
+    UNVERIFIED = "unverified"
+
+
+def winning_partial_reason(reasons: Collection[PartialReason]) -> PartialReason | None:
+    """Pick the reason to store from every one that applies, by precedence.
+
+    Returns `None` for an empty set. Run events keep the full set; the column
+    holds this one.
+    """
+    for reason in PartialReason:
+        if reason in reasons:
+            return reason
+    return None
+
+
 class AgentRun(Base, TimestampMixin):
     """One execution of one agent version."""
 
@@ -255,6 +287,10 @@ class AgentRun(Base, TimestampMixin):
     # which is how #1598's run-finished notifications ended up emailing a
     # public embed's publisher after every anonymous visitor's run.
     initiated_by_publisher_fallback: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    # The run acted as its agent with only its spec's grants; `user_id` is NULL.
+    runs_as_agent: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false"), nullable=False
     )
     # The scopes of the API key that started the run, null for a session. A run
@@ -430,6 +466,8 @@ class AgentRun(Base, TimestampMixin):
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(38, 6), nullable=False, default=Decimal(0))
     # True when some model in the run had no price - the cost is then a floor.
     cost_is_partial: Mapped[bool] = mapped_column(nullable=False, default=False)
+    # Set only on a COMPLETED run whose answer is incomplete; null otherwise.
+    partial_reason: Mapped[str | None] = mapped_column(String, nullable=True)
     # Tool calls whose arguments arrived as malformed JSON and were repaired
     # before validation (#2105) - how often a model needed it.
     tool_args_repaired: Mapped[int] = mapped_column(
@@ -459,7 +497,7 @@ class AgentRun(Base, TimestampMixin):
     # only while the status is `awaiting_approval` and cleared when the run
     # ends, because state left behind on a finished run is state somebody will
     # eventually replay.
-    paused_state: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    paused_state: Mapped[dict[str, Any] | None] = mapped_column(ChatJSONB, nullable=True)
 
     workspace_origins: Mapped[list[dict[str, str]]] = mapped_column(
         JSONB, nullable=False, default=list, server_default="[]"
@@ -482,6 +520,12 @@ class AgentRun(Base, TimestampMixin):
     # from a slow one in minutes rather than hours. A raw UPDATE, not the ORM,
     # so it leaves `updated_at` - the run's last transition - alone.
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Why a run's answer has not reached its chat, when the platform refused it
+    # for a reason the run page can explain (WhatsApp's 24-hour window:
+    # `window_no_template`, `window_template_failed`). Set only while nothing of
+    # the answer was delivered, together with a held run; cleared when it is. A
+    # raw UPDATE (`agent_run_repo.mark_undelivered`), so `updated_at` is left alone.
+    undelivered_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     # Set when the chat was told this park could not continue, so the safety net
     # does not tell it a second time; cleared when the run leaves the queue. A
@@ -520,6 +564,11 @@ class AgentRun(Base, TimestampMixin):
             "provider",
         ),
         CheckConstraint("modality IN ('text', 'voice')", name="ck_agent_runs_modality"),
+        CheckConstraint(
+            "partial_reason IS NULL OR partial_reason IN "
+            "('request_limit', 'tool_calls_limit', 'goal_unmet', 'unverified')",
+            name="ck_agent_runs_partial_reason",
+        ),
     )
 
     def __repr__(self) -> str:

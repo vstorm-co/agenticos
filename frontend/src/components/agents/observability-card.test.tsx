@@ -136,12 +136,6 @@ describe("the tracing card", () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ token_secret_id: "s-new" }));
   });
 
-  it("says the spec keeps a reference once there is something to pick", () => {
-    mount();
-
-    expect(screen.getByText(/never the token/)).toBeInTheDocument();
-  });
-
   it("locks the service name and environment until a token is chosen", () => {
     // Three stored fields with nowhere to send are three fields that do nothing,
     // and on the next edit they read as though tracing were configured.

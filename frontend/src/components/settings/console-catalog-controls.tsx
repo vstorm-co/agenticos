@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { ErrorState, LoadingState } from "@/components/states";
 import { useMcpCatalogPage, MCP_PAGE_SIZE } from "@/hooks/use-mcp-servers";
 import { useSkillGallery } from "@/hooks/use-skill-gallery";
@@ -68,31 +69,38 @@ export function ConsoleCatalogControls({
       keys: checked ? [...selected, key] : selected.filter((item) => item !== key),
     });
   return (
-    <fieldset className="space-y-3 border-t pt-4" disabled={disabled}>
-      <legend className="px-1 text-sm font-medium">{t(kind)}</legend>
-      <p className="text-muted-foreground text-xs leading-5">{t("hint")}</p>
-      <Label htmlFor={id} className="sr-only">
-        {t(kind)}
-      </Label>
-      <Select
-        value={policy?.mode ?? "inherit"}
-        disabled={disabled}
-        onValueChange={(mode) => {
-          if (mode === "inherit") setDraft(null);
-          else if (mode === "all" || mode === "available" || mode === "allow-list")
-            setDraft({ mode, keys: [] });
-        }}
-      >
-        <SelectTrigger id={id} className="w-full sm:max-w-sm">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="inherit">{t("inherit")}</SelectItem>
-          <SelectItem value="all">{t("all")}</SelectItem>
-          <SelectItem value="available">{t(`${kind}Available`)}</SelectItem>
-          <SelectItem value="allow-list">{t("allowList")}</SelectItem>
-        </SelectContent>
-      </Select>
+    <fieldset
+      className="border-border min-w-0 space-y-3 not-first:border-t not-first:pt-4 not-last:pb-4"
+      disabled={disabled}
+    >
+      <legend className="sr-only">{t(kind)}</legend>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-40 items-center gap-1">
+          <Label htmlFor={id} className="text-sm">
+            {t(kind)}
+          </Label>
+          <ContextHelp>{t("hint")}</ContextHelp>
+        </div>
+        <Select
+          value={policy?.mode ?? "inherit"}
+          disabled={disabled}
+          onValueChange={(mode) => {
+            if (mode === "inherit") setDraft(null);
+            else if (mode === "all" || mode === "available" || mode === "allow-list")
+              setDraft({ mode, keys: [] });
+          }}
+        >
+          <SelectTrigger id={id} className="w-56 max-w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="inherit">{t("inherit")}</SelectItem>
+            <SelectItem value="all">{t("all")}</SelectItem>
+            <SelectItem value="available">{t(`${kind}Available`)}</SelectItem>
+            <SelectItem value="allow-list">{t("allowList")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
       {choosing && (
         <div className="space-y-3">
           <SearchInput
@@ -151,7 +159,7 @@ export function ConsoleCatalogControls({
             <div className="max-h-72 overflow-y-auto rounded-lg border p-2">
               <div className="space-y-1">
                 {options.map((option) => (
-                  <div key={option.key} className="flex min-h-11 items-center gap-3">
+                  <div key={option.key} className="flex min-h-10 items-center gap-3">
                     <Checkbox
                       id={`${id}-${option.key}`}
                       checked={selected.includes(option.key)}
@@ -162,7 +170,7 @@ export function ConsoleCatalogControls({
                     />
                     <Label
                       htmlFor={`${id}-${option.key}`}
-                      className="flex min-h-11 min-w-0 flex-1 items-center text-sm font-normal break-words"
+                      className="flex min-h-10 min-w-0 flex-1 items-center text-sm font-normal break-words"
                     >
                       {option.name}
                     </Label>
@@ -175,7 +183,7 @@ export function ConsoleCatalogControls({
             </div>
           )}
           {kind === "mcp_gallery" && (
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-center gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -198,25 +206,29 @@ export function ConsoleCatalogControls({
           )}
         </div>
       )}
-      <div className="flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={disabled || !dirty}
-          onClick={() => setDraft(undefined)}
-        >
-          {t("discard")}
-        </Button>
-        <Button
-          type="button"
-          disabled={disabled || !dirty}
-          onClick={() => {
-            if (draft !== undefined) onSave(draft, () => setDraft(undefined));
-          }}
-        >
-          {common("save")}
-        </Button>
-      </div>
+      {dirty && (
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            onClick={() => setDraft(undefined)}
+          >
+            {t("discard")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              if (draft !== undefined) onSave(draft, () => setDraft(undefined));
+            }}
+          >
+            {common("save")}
+          </Button>
+        </div>
+      )}
     </fieldset>
   );
 }

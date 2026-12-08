@@ -15,6 +15,7 @@ import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from decimal import Decimal
 from functools import partial
 from typing import Any
@@ -81,12 +82,14 @@ from app.agents.capabilities.media import (
     ORGANIZATION_RESOURCE as MEDIA_ORGANIZATION_RESOURCE,
 )
 from app.agents.capabilities.memory_files import MEMORY_FILES_CAPABILITY_ID
+from app.agents.capabilities.run_limits import TOOL_NAMES_RESOURCE, tool_names_by_id
 from app.agents.capabilities.skills._loader import SkillLoader
 from app.agents.capabilities.system_reminders import (
     REMINDER_STATE_RESOURCE,
     ReminderState,
     SystemReminders,
 )
+from app.agents.capabilities.tool_output_limits import MeteredToolOutputLimits
 from app.agents.capabilities.tool_search import ConfiguredToolSearch, ToolSearchConfig
 from app.agents.capabilities.visuals import WEB_REACH_RESOURCE, web_reach
 from app.agents.code_mode import CodeCallArguments, CodeCalls, code_mode
@@ -94,12 +97,13 @@ from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerO
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
-from app.agents.loop_guard import LoopGuard
+from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import RecordedToolSearch, RecordingModel, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec, prompt_cache_for, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
 from app.agents.observability import instrument_agent, suppress_content
 from app.agents.routine_actions import RoutineToolCheck
+from app.agents.run_counts import RUN_COUNTS_RESOURCE
 from app.agents.run_reviewer import RunReviewer
 from app.agents.setup_briefing import SetupBriefing
 from app.agents.spec import AgentSpec
@@ -119,6 +123,7 @@ from app.agents.voice import (
 )
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
+from app.services.integrations.catalog import PRODUCTS
 
 logger = logging.getLogger(__name__)
 
@@ -135,6 +140,7 @@ _AUDIENCE_AWARE = frozenset(
         CONVERSATION_SEARCH_CAPABILITY_ID,
         "coding_agent",
         "external_acp",
+        *PRODUCTS,
     }
 )
 
@@ -233,6 +239,16 @@ class BuiltAgent:
     repairs: RepairTally = field(default_factory=RepairTally)
 
 
+def _after_compaction(capability: AbstractCapability[AgentDeps]) -> tuple[bool, bool, bool]:
+    """Sort key placing what rewrites a request after what rebuilds it from history."""
+    inner = capability.wrapped if isinstance(capability, ToolOverrides) else capability
+    return (
+        isinstance(capability, SystemReminders),
+        isinstance(inner, WebBrowser),
+        isinstance(inner, MeteredToolOutputLimits) and inner.pack_threshold is not None,
+    )
+
+
 def build_agent(
     spec: AgentSpec,
     model_spec: ModelRequestSpec,
@@ -240,6 +256,7 @@ def build_agent(
     organization_id: UUID,
     agent_id: UUID | None = None,
     run_id: UUID | None = None,
+    run_started_at: datetime | None = None,
     conversation_id: UUID | None = None,
     provider_session_scope: tuple[str, ...] | None = None,
     user_id: str | None = None,
@@ -248,6 +265,7 @@ def build_agent(
     run_person: UUID | None = None,
     person_pages: frozenset[str] | None = None,
     impersonated: bool = False,
+    acts_as_agent: bool = False,
     granted_scopes: frozenset[str] | None = None,
     resources: dict[str, Any] | None = None,
     secrets: Mapping[UUID, StorableSecret] | None = None,
@@ -290,6 +308,11 @@ def build_agent(
             `AgentDeps` unchanged.
         impersonated: The run was started while an administrator impersonated its
             person. Handed to `AgentDeps` unchanged.
+        acts_as_agent: The run acts as its agent and as no member. Handed to
+            `AgentDeps` unchanged.
+        run_started_at: When the platform run started, from its row. Handed to
+            `AgentDeps` unchanged, so the clock reads the same moment after a
+            parked run resumes.
         granted_scopes: Scopes the organization allows. Passing `None` skips
             the check and is for internal runs only.
         gate_every_tool: Ask about every tool the agent can reach, not only the
@@ -375,7 +398,12 @@ def build_agent(
     if routine_action_check is not None:
         if agent_id is None:
             raise BadRequestError(message="A routine action policy requires an agent identity")
-        routine_policy = partial(routine_action_check, agent_id, spec)
+        namespace = (resources or {}).get("routine_behavior_namespace", "root")
+        if not isinstance(namespace, str):
+            raise BadRequestError(
+                message="A routine action policy requires an invocation namespace"
+            )
+        routine_policy = partial(routine_action_check, agent_id, spec, namespace=namespace)
     refuse_ungateable_approvals(spec)
     from app.agents.capabilities.workflows import WORKFLOW_IDS_RESOURCE, workflow_ids_of
     from app.agents.table_bindings import TABLE_GRANTS_RESOURCE
@@ -436,22 +464,17 @@ def build_agent(
             # Which tools' arguments are what the person is shown, so the output
             # guardrails screen them the way they screen the text around them.
             ANSWER_TOOLS_RESOURCE: answer_tools(bindings),
+            # So a budget set by tool id reaches the name the model calls, renamed or not.
+            TOOL_NAMES_RESOURCE: tool_names_by_id(bindings),
         },
         secrets=secrets,
     )
     # Before hooks run in list order, and a compaction strategy rebuilds the
     # request from the run's history in its own: reminders appended before it
     # would be dropped (see `SystemReminders.before_model_request`).
-    # Browser tables must also be pruned after compaction rebuilds the request.
-    configured.sort(
-        key=lambda capability: (
-            isinstance(capability, SystemReminders),
-            isinstance(
-                capability.wrapped if isinstance(capability, ToolOverrides) else capability,
-                WebBrowser,
-            ),
-        )
-    )
+    # Browser tables must also be pruned after compaction rebuilds the request,
+    # and packed results placed after it, or the rebuild sends them whole.
+    configured.sort(key=_after_compaction)
     if any(binding.enabled and binding.capability_id == "skills" for binding in bindings) and (
         resources or {}
     ).get("skills"):
@@ -482,9 +505,11 @@ def build_agent(
         organization_id=organization_id,
         agent_id=agent_id,
         run_id=run_id,
+        run_started_at=run_started_at,
         conversation_id=conversation_id,
         user_id=user_id,
         user_name=user_name,
+        acts_as_agent=acts_as_agent,
         audience=bound_audience,
         run_person=run_person,
         person_pages=person_pages,
@@ -621,7 +646,13 @@ def build_agent(
         # After the configured ones, so a compaction that rebuilds the request in
         # its own before hook cannot drop the loop warning.
         *(
-            [LoopGuard(repeats=spec.loop_guard.repeats, cycles=spec.loop_guard.cycles)]
+            [
+                LoopGuard.for_spec(
+                    spec.loop_guard,
+                    resume_from=carried_loop,
+                    live=(resources or {}).get(RUN_COUNTS_RESOURCE),
+                )
+            ]
             if spec.loop_guard.enabled
             else []
         ),

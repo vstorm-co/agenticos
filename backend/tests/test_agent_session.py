@@ -135,6 +135,7 @@ from app.services.agent_runner import (
 )
 from app.services.agent_session import AgentSession, _wire_text
 from app.services.chat_timeline import TurnTimeline
+from app.services.conversation_mentions import MentionDelivery
 from app.services.mentions import ResolvedMentions
 from app.services.message_history import build_message_history
 from app.services.run_stream import RunFrames
@@ -368,20 +369,90 @@ async def _wait(event: asyncio.Event) -> None:
         await event.wait()
 
 
+@contextmanager
+def _membership(role: str | None) -> Iterator[AsyncMock]:
+    """The socket's membership as `_chat_context` reads it; `None` is one that was removed."""
+
+    @asynccontextmanager
+    async def db_context() -> AsyncIterator[MagicMock]:
+        yield MagicMock()
+
+    member = AsyncMock(return_value=None if role is None else SimpleNamespace(role=role))
+    with (
+        patch("app.services.agent_session.get_db_context", db_context),
+        patch("app.services.agent_session.member_repo.get", member),
+    ):
+        yield member
+
+
 class TestFramesWithoutAnAgent:
-    async def test_a_frame_naming_no_agent_is_refused_before_anything_is_persisted(self):
+    @pytest.mark.parametrize(
+        "role, advice",
+        [
+            # Whoever can publish is sent to Agents - never to "the Builder", a
+            # word the console does not use for a place.
+            (OrgRoleName.OWNER, "publish one under Agents first"),
+            (OrgRoleName.BUILDER, "publish one under Agents first"),
+            # Whoever cannot is sent to somebody who can, not to a page that
+            # refuses them.
+            (OrgRoleName.MEMBER, "ask your administrator to share one with you"),
+            (OrgRoleName.OPERATOR, "ask your administrator to share one with you"),
+        ],
+    )
+    async def test_a_frame_naming_no_agent_is_refused_before_anything_is_persisted(
+        self, role, advice
+    ):
         """There is no assistant to fall back to, and a message nothing will
         answer does not belong in the transcript."""
         session = _session()
 
-        with patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist:
+        with (
+            _membership(role),
+            patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
+        ):
             await session.process_message({"message": "hello"})
 
         events = _sent_events(session)
         assert len(events) == 1
         event_type, data = events[0]
         assert event_type == "error"
-        assert "Pick an agent" in data["message"]
+        assert data["message"].startswith("Pick an agent to chat with.")
+        assert advice in data["message"]
+        assert "Builder" not in data["message"]
+        persist.assert_not_called()
+
+    async def test_a_removed_member_is_told_that_rather_than_which_agent_to_pick(self):
+        session = _session()
+
+        with (
+            _membership(None),
+            patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
+        ):
+            await session.process_message({"message": "hello"})
+
+        assert _sent_events(session) == [
+            ("error", {"message": "You are no longer a member of this organization"})
+        ]
+        persist.assert_not_called()
+
+    async def test_the_membership_the_setup_path_read_words_the_refusal(self):
+        """No setup candidate and no agent: the membership is not read twice."""
+        session = _session()
+
+        with (
+            _membership(OrgRoleName.MEMBER) as member,
+            patch(
+                "app.services.agent_session.ShippedAgentService.setup_candidate",
+                AsyncMock(return_value=None),
+            ),
+            patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
+        ):
+            await session.process_message({"message": "hello", "allow_setup_reply": True})
+
+        assert member.await_count == 1
+        [(event_type, data)] = _sent_events(session)
+        assert event_type == "error"
+        assert "ask your administrator" in data["message"]
         persist.assert_not_called()
 
     async def test_a_frame_naming_something_that_is_not_an_agent_id_is_refused(self):
@@ -858,6 +929,7 @@ class TestATurnThatFinished:
                     # Beside the figure, because without it the figure lies on a
                     # run that reached an unpriced model (#772).
                     "cost_is_partial": False,
+                    "partial_reason": None,
                     "budget_percent": 25,
                     "agent_budget_percent": None,
                     "sandbox": None,
@@ -1224,7 +1296,7 @@ class TestATurnThatFinished:
             ) as agent_run:
                 await kwargs["stream"](agent_run)
             assert agent_run.result is not None
-            status, _, _, paused = _classify_output(agent_run.result, parked={})
+            status, _, _, paused = _classify_output(agent_run.result, parked={}, live=None)
             assert status is RunStatus.AWAITING_ANSWER
             assert paused is not None and tuple(paused.questions) == turn.questions
             return turn
@@ -2059,6 +2131,25 @@ class TestAskingTheUser:
 class TestAskingForTheComputer:
     """The pause `request_computer_access` puts in a run while the person picks a folder."""
 
+    async def test_leaving_a_chat_skips_an_unanswered_computer_request(self) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+        asked = _next_frame(session)
+        waiting = asyncio.create_task(session._request_computer_access(self._ASK))
+
+        try:
+            await _wait(asked)
+            with patch.object(session, "_leave_room", new=AsyncMock()):
+                await session._attach(None)
+
+            assert await asyncio.wait_for(waiting, timeout=1) is False
+            assert session._computer_future is None
+        finally:
+            if not waiting.done():
+                waiting.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await waiting
+
     _ASK = ComputerAccessRequest(reason="Read the project's README")
 
     async def test_granting_releases_the_run_that_asked(self):
@@ -2207,6 +2298,60 @@ class TestConnectingAnAccount:
         await session.handle_frame({"type": "connect_account_response", "connected": True})
 
         assert await waiting is False
+
+    async def test_leaving_a_chat_skips_an_unanswered_connection(self) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+        asked = _next_frame(session)
+        waiting = asyncio.create_task(session._request_connection(self._NOTION))
+
+        try:
+            await _wait(asked)
+            future = session._connect_future
+            assert future is not None
+
+            session._detach_questions_when_leaving(_CONVERSATION)
+            assert not future.done()
+            with patch.object(session, "_leave_room", new=AsyncMock()):
+                await session._attach(None)
+
+            assert future.done()
+            assert await waiting is False
+            assert session._connect_future is None
+        finally:
+            if not waiting.done():
+                waiting.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await waiting
+
+    @pytest.mark.parametrize("closed", [True, False], ids=["closed", "detached"])
+    async def test_an_unavailable_writer_is_not_asked_to_connect(self, closed: bool) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+        if closed:
+            session._closed = True
+        else:
+            session._detach_questions_when_leaving(None)
+
+        with patch.object(session, "_emit", wraps=session._emit) as emit:
+            connected = await asyncio.wait_for(session._request_connection(self._NOTION), timeout=1)
+
+        assert connected is False
+        emit.assert_not_awaited()
+        assert session._connect_future is None
+
+    async def test_a_connection_card_that_cannot_be_delivered_is_skipped(self) -> None:
+        session = _session()
+        session._live = _CONVERSATION
+
+        with patch.object(session, "_emit", new=AsyncMock(return_value=False)) as emit:
+            connected = await asyncio.wait_for(session._request_connection(self._NOTION), timeout=1)
+
+        assert connected is False
+        emit.assert_awaited_once_with(
+            "connect_account", {"catalog_key": "notion", "name": "Notion", "gap": "not_connected"}
+        )
+        assert session._connect_future is None
 
     async def test_a_revoked_session_cannot_release_the_run(self):
         websocket = MagicMock()
@@ -4183,6 +4328,112 @@ class TestMentions:
         assert run.await_args.kwargs["user_input"] == "hi"
 
 
+class TestPeopleMentions:
+    """Teammates named with `@` (#3746): a note for them, told once the turn is written."""
+
+    def _people(self, delivery: MentionDelivery) -> tuple[MagicMock, Mentionable]:
+        tom = Mentionable(kind="member", id=str(uuid4()), name="Tom Teammate")
+        service = MagicMock()
+        service.people = AsyncMock(return_value=[tom])
+        service.deliver = AsyncMock(return_value=delivery)
+        return service, tom
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("verified", [True, False, None], ids=["mfa", "password", "revoked"])
+    async def test_share_uses_the_sockets_verified_session(self, verified: bool | None) -> None:
+        session = _session()
+        session._auth_token = "test-session"
+        service, tom = self._people(MentionDelivery(told=[], unreached=[]))
+        auth = AsyncMock(return_value=(session.user, verified))
+        if verified is None:
+            auth.side_effect = AuthenticationError(message="Session ended")
+        with (
+            _chat(AsyncMock(return_value=_finished_turn()), prompt_message_id=uuid4()),
+            patch("app.services.agent_session.authenticate_socket_session", auth),
+            patch("app.services.agent_session.ConversationMentionService", return_value=service),
+        ):
+            await session.process_message(
+                _message(
+                    "@Tom Teammate", mentions=[{"kind": "member", "id": tom.id, "share": "view"}]
+                )
+            )
+
+        assert auth.await_args.args[1] == "test-session"
+        assert auth.await_args.kwargs == {"allow_expired": True}
+        if verified is None:
+            service.deliver.assert_not_awaited()
+        else:
+            assert service.deliver.await_args.kwargs["mfa_verified"] is verified
+
+    async def test_a_person_is_shown_told_and_kept_from_the_model(self):
+        session = _session()
+        service, tom = self._people(MentionDelivery(told=[uuid4()], unreached=[]))
+        drive = Mentionable(kind="mcp", id="gdrive", name="Google Drive")
+        run = AsyncMock(return_value=_finished_turn())
+        saved = uuid4()
+        frame = _message(
+            "@Tom Teammate check the brief",
+            mentions=[
+                {"kind": "member", "id": tom.id, "share": "view"},
+                {"kind": "mcp", "id": "gdrive"},
+            ],
+        )
+
+        with (
+            _chat(run, prompt_message_id=saved) as chat,
+            patch("app.services.agent_session.ConversationMentionService", return_value=service),
+        ):
+            chat.runner.mentions = AsyncMock(
+                return_value=ResolvedMentions(mentions=[drive], note=None)
+            )
+            await session.process_message(frame)
+
+        # Only the agent's own mentions are resolved against the agent.
+        assert [ref.kind for ref in chat.runner.mentions.await_args.kwargs["refs"]] == ["mcp"]
+        assert chat.prompt.await_args.kwargs["mentions"] == [drive, tom]
+        delivered = service.deliver.await_args.kwargs
+        assert delivered["message_id"] == saved
+        assert delivered["conversation_id"] == UUID(_CONVERSATION)
+        assert [(ref.id, ref.share) for ref in delivered["refs"]] == [(tom.id, "view")]
+        assert run.await_args.kwargs["user_input"] == "@Tom Teammate check the brief"
+        assert "mentions_unreached" not in _frame_types(session)
+
+    async def test_the_author_hears_who_could_not_be_told(self):
+        session = _session()
+        session._auth_token = "test-session"
+        service, tom = self._people(MentionDelivery(told=[], unreached=["Tom Teammate"]))
+        run = AsyncMock(return_value=_finished_turn())
+
+        with (
+            _chat(run, prompt_message_id=uuid4()),
+            patch(
+                "app.services.agent_session.authenticate_socket_session", new_callable=AsyncMock
+            ) as auth,
+            patch("app.services.agent_session.ConversationMentionService", return_value=service),
+        ):
+            await session.process_message(
+                _message("@Tom Teammate", mentions=[{"kind": "member", "id": tom.id}])
+            )
+
+        assert ("mentions_unreached", {"names": ["Tom Teammate"]}) in _sent_events(session)
+        auth.assert_not_awaited()
+        run.assert_awaited_once()
+
+    async def test_a_turn_that_was_not_saved_tells_nobody(self):
+        session = _session()
+        service, tom = self._people(MentionDelivery(told=[], unreached=[]))
+
+        with (
+            _chat(AsyncMock(return_value=_finished_turn()), prompt_message_id=None),
+            patch("app.services.agent_session.ConversationMentionService", return_value=service),
+        ):
+            await session.process_message(
+                _message("@Tom Teammate", mentions=[{"kind": "member", "id": tom.id}])
+            )
+
+        service.deliver.assert_not_awaited()
+
+
 class TestVisualReports:
     """How a drawing rendered in this tab reaches the `draw` call waiting on it (#2171)."""
 
@@ -4398,7 +4649,7 @@ class TestStarterSetupReply:
             patch("app.services.agent_session.persist_assistant_turn", AsyncMock()) as persist,
             pytest.raises(RuntimeError, match="requires a persisted conversation"),
         ):
-            await session._reply_with_model_setup(uuid4(), "Architect")
+            await session._reply_with_model_setup(uuid4(), "Architect", connects=False)
         persist.assert_not_awaited()
         assert [kind for kind, _ in _sent_events(session)] == ["model_setup_required"]
 
@@ -4436,6 +4687,7 @@ class TestStarterSetupReply:
             ("nl", "Hallo"),
             ("pt", "Olá"),
             ("uk", "Вітаю!"),
+            ("vi", "Chào bạn"),
             ("es", "Hi"),
         ],
     )
@@ -4466,7 +4718,13 @@ class TestStarterSetupReply:
             patch.object(session, "_chat_context", AsyncMock(return_value=ctx)),
             patch(
                 "app.services.agent_session.ShippedAgentService.setup_candidate",
-                AsyncMock(return_value=SimpleNamespace(id=agent_id, name="Architect")),
+                AsyncMock(
+                    return_value=SimpleNamespace(
+                        id=agent_id,
+                        name="Architect",
+                        shipped_template={"key": "general/platform-assistant"},
+                    )
+                ),
             ),
             patch(
                 "app.services.agent_session.persist_user_turn", AsyncMock(return_value=prompt)
@@ -4502,6 +4760,79 @@ class TestStarterSetupReply:
         assert "Architect" in events[2][1]["text"]
         if saved is None:
             assert events[3][1]["code"] == "message_save_failed"
+
+    @pytest.mark.parametrize(
+        "role, template, connects",
+        [
+            (OrgRoleName.OWNER, "general/agenticos", True),
+            (OrgRoleName.OWNER, "general/platform-assistant", True),
+            (OrgRoleName.BUILDER, "general/agenticos", True),
+            # The Architect's model is the organization's assistant's: a Builder
+            # cannot change it, so is sent to an administrator like a Member.
+            (OrgRoleName.BUILDER, "general/platform-assistant", False),
+            (OrgRoleName.MEMBER, "general/agenticos", False),
+            (OrgRoleName.OPERATOR, "general/agenticos", False),
+        ],
+    )
+    async def test_the_setup_reply_is_worded_by_what_the_person_can_connect(
+        self, role, template, connects
+    ):
+        """The card under the reply offers the same: the ways to connect, or the administrator."""
+        session = _session()
+        session.user.locale = "en"
+        session.organization_id = uuid4()
+        ctx = AuthContext(
+            user_id=session.user.id, organization_id=session.organization_id, role=role
+        )
+        agent = SimpleNamespace(id=uuid4(), name="AgenticOS", shipped_template={"key": template})
+        prompt = SimpleNamespace(conversation_id=str(uuid4()), newly_created=False, message_id=None)
+
+        @contextlib.asynccontextmanager
+        async def db_context():
+            yield MagicMock()
+
+        with (
+            patch("app.services.agent_session.get_db_context", db_context),
+            patch.object(session, "_chat_context", AsyncMock(return_value=ctx)),
+            patch(
+                "app.services.onboarding.organization_repo.get_by_id",
+                AsyncMock(return_value=None),
+            ),
+            patch(
+                "app.services.agent_session.ShippedAgentService.setup_candidate",
+                AsyncMock(return_value=agent),
+            ),
+            patch("app.services.agent_session.persist_user_turn", AsyncMock(return_value=prompt)),
+            patch(
+                "app.services.agent_session.persist_assistant_turn", AsyncMock(return_value="m1")
+            ) as reply,
+            patch("app.services.agent_session.ChatAgentRunner.refuse_system_agent", AsyncMock()),
+        ):
+            await session.process_message({"message": "hello", "allow_setup_reply": True})
+
+        text = reply.await_args.args[1]
+        if connects:
+            assert "Connect one in one of the ways below" in text
+            assert "administrator" not in text
+        else:
+            assert "Your workspace administrator can connect one for the team" in text
+            assert "Connect one" not in text
+        # Neither asks for a provider key or to publish, nor names the Builder.
+        for word in ("provider key", "publish", "Builder"):
+            assert word not in text
+
+    @pytest.mark.parametrize("connects", [True, False])
+    async def test_every_language_has_both_setup_replies_naming_the_agent(self, connects):
+        replies = (
+            agent_session_module._SETUP_REPLY_CONNECT
+            if connects
+            else agent_session_module._SETUP_REPLY_ASK_ADMIN
+        )
+        assert set(agent_session_module._SETUP_REPLY_CONNECT) == set(
+            agent_session_module._SETUP_REPLY_ASK_ADMIN
+        )
+        for text in replies.values():
+            assert "Ada" in text.format(name="Ada")
 
 
 @pytest.mark.security
@@ -4555,10 +4886,14 @@ async def test_a_live_prompt_rechecks_write_access_before_applying_the_answer():
 
 
 @pytest.mark.parametrize("accepted", [True, False])
-async def test_explicit_model_bypasses_setup_only_for_trusted_starter(accepted: bool) -> None:
+@pytest.mark.parametrize("has_default", [True, False])
+async def test_explicit_model_bypasses_setup_only_for_trusted_starter(
+    accepted: bool, has_default: bool
+) -> None:
     session = _session()
     session.organization_id = uuid4()
     agent_id, profile_id = uuid4(), uuid4()
+    default_profile_id = uuid4() if has_default else None
     ctx = AuthContext(
         user_id=session.user.id, organization_id=session.organization_id, role=OrgRoleName.MEMBER
     )
@@ -4571,6 +4906,10 @@ async def test_explicit_model_bypasses_setup_only_for_trusted_starter(accepted: 
             AsyncMock(return_value=SimpleNamespace(id=agent_id, name="AgenticOS")),
         ),
         patch(
+            "app.services.agent_session.OnboardingService.member_chat_model",
+            AsyncMock(return_value=default_profile_id),
+        ),
+        patch(
             "app.services.agent_session.AgentRegistryService.publish_starter_for_model",
             AsyncMock(return_value=accepted),
         ) as bootstrap,
@@ -4580,10 +4919,10 @@ async def test_explicit_model_bypasses_setup_only_for_trusted_starter(accepted: 
                 agent_id=str(agent_id), model_profile_id=str(profile_id), allow_setup_reply=True
             )
         )
-    bootstrap.assert_awaited_once_with(ctx, agent_id, profile_id)
+    bootstrap.assert_awaited_once_with(ctx, agent_id, default_profile_id or profile_id)
     if accepted:
         run.assert_awaited_once()
-        assert run.call_args.kwargs["model_profile_id"] == profile_id
+        assert run.call_args.kwargs["model_profile_id"] == (default_profile_id or profile_id)
         assert "model_setup_required" not in _frame_types(session)
         assert "complete" in _frame_types(session)
     else:

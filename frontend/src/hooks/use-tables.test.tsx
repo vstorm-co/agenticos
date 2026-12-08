@@ -121,6 +121,21 @@ describe("useTable", () => {
     expect(toastSuccess).toHaveBeenCalled();
   });
 
+  it("renames a table without a toast, leaving a refusal to the field", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ id: "t1", name: "Orders", columns: [] });
+    vi.mocked(apiClient.patch).mockResolvedValueOnce({ id: "t1", name: "Invoices", columns: [] });
+    const { result } = renderHook(() => useTable("t1"), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await result.current.rename.mutateAsync("Invoices");
+    expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1", { name: "Invoices" });
+
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(new ApiError(409, "Name taken"));
+    await expect(result.current.rename.mutateAsync("Taken")).rejects.toThrow("Name taken");
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("toasts a localized message when the update is refused", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ id: "t1", name: "Orders", columns: [] });
     vi.mocked(apiClient.patch).mockRejectedValue(new ApiError(409, "Name taken"));

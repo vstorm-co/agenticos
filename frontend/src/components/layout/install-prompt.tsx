@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Download, Share, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -52,12 +53,14 @@ function installed(): boolean {
  * Where the browser can install it, its own prompt is a button away; on an
  * iPhone, which only installs from Safari's Share sheet, the strip says where
  * to tap. Never inside the desktop or phone app, never once installed, and
- * gone for good once dismissed in this browser.
+ * gone for good once dismissed in this browser. Only on the overview: above
+ * every page it was two lines of a phone's screen spent on the same offer.
  */
 export function InstallPrompt() {
   const t = useTranslations("layout.install");
   const { productNotices } = useConsolePresentation();
   const shell = useShell();
+  const onOverview = /\/dashboard\/?$/.test(usePathname() ?? "");
   const [event, setEvent] = useState<InstallEvent | null>(null);
   const [ios, setIos] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -82,7 +85,7 @@ export function InstallPrompt() {
     };
   }, [shell]);
 
-  if (!productNotices || hidden || (event === null && !ios)) return null;
+  if (!productNotices || !onOverview || hidden || (event === null && !ios)) return null;
 
   const close = () => {
     remember();

@@ -2,7 +2,7 @@
 
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
-import { BookOpen, ChevronDown } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -64,10 +64,6 @@ export function LocalSkillsControl() {
         <span className="text-muted-foreground ml-auto text-xs font-normal">
           {chosen.length > 0 ? t("count", { count: visible.size }) : tWork("off")}
         </span>
-        <ChevronDown
-          className="text-muted-foreground size-3.5 transition-transform group-open:rotate-180"
-          aria-hidden
-        />
       </summary>
       <div className="mt-3">
         <div className="mb-2 flex justify-end">

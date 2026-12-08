@@ -1,5 +1,5 @@
 ---
-source_sha: "4de24c558792"
+source_sha: "62ac614daca3"
 ---
 
 # Konfiguracja { #configuration }
@@ -52,7 +52,7 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 
 | Zmienna | Domyślnie | Opis |
 | --- | --- | --- |
-| `PROJECT_NAME` | `agenticos` | Nazwa wyświetlana projektu |
+| `PROJECT_NAME` | `AgenticOS` | Nazwa wyświetlana projektu |
 | `API_V1_STR` | `/api/v1` | Prefiks wersji API |
 | `DEBUG` | `false` | Włącza tryb debugowania (szczegółowe błędy, auto-reload) |
 | `ENVIRONMENT` | `local` | Jedno z: `development`, `local`, `staging`, `production` |
@@ -60,6 +60,7 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `MODELS_CACHE_DIR` | `./models_cache` | Katalog na cache modeli ML |
 | `MEDIA_DIR` | `./media` | Katalog na przesłane pliki |
 | `MAX_UPLOAD_SIZE_MB` | `50` | Limit dokumentu w knowledge base i liczba, z której wyprowadzany jest opisany niżej sufit całego żądania. Dokument tej wielkości jest dzielony na chunki i embedowany, a nie trzymany w jednym kawałku |
+| `APP_TASK_SCRATCH_DAYS` | `0` | Ile dni [zadanie aplikacji](artifacts.md#app-tasks) może leżeć nieruszone, zanim jego własne kopie plików wejściowych zostaną usunięte. `0` zachowuje je do usunięcia zadania. Odpowiedzi, historia i dostarczone pliki zostają; pliki projektu nigdy nie są ruszane |
 | `CHAT_MAX_UPLOAD_SIZE_MB` | `10` | Co można załączyć w czacie. Ma własne ustawienie zamiast tego powyżej, bo załącznik do agenta bez workspace'u jest wklejany w całości do promptu — więc obie powierzchnie zawodzą inaczej przy tym samym rozmiarze. Kiedyś było to zahardkodowane 10 MiB, którego żaden operator nie mógł podnieść ([#498](https://github.com/vstorm-co/agenticos/issues/498)); kontener frontendu czyta ten sam `CHAT_MAX_UPLOAD_SIZE_MB` w czasie działania, więc daj obu kontenerom jedną wartość albo composer odrzuci plik, który serwer by przyjął |
 | `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | Co **obcy** może przesłać na hostowaną stronę. Sufit nałożony na `CHAT_MAX_UPLOAD_SIZE_MB`, nigdy sposób na jego obejście |
 | `ML_MAX_UPLOAD_SIZE_MB` | `25` | Ile może wysłać jedno wywołanie [usług ML](ml-services.md) — dokument do sparsowania, skan do rozpoznania, nagranie do transkrypcji. Własne ustawienie, bo bajty są parsowane albo wysyłane do silnika w obrębie jednego żądania, a nie zapisywane, więc limit dotyczy tego, ile może zająć pojedyncze synchroniczne wywołanie. Stoi na 25 MB klienta transkrypcji, najniższym limicie silnika za tą powierzchnią |
@@ -67,6 +68,7 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `BROWSER_CDP_ALLOWED_HOSTS` | `[]` (empty) | Nazwy hostów, na których agent może prowadzić Chromium. `cdp_url` pochodzi ze speca agenta, który pisze każdy z uprawnieniem `edit` na tym agencie, więc adres jest kontrolowany przez tenanta, a żądanie wykonuje to wdrożenie — powód, dla którego jest to allowlista, a nie guard SSRF, przez który przechodzi każdy inny adres podany przez tenanta. Ten guard dopuszcza wyłącznie adresy _publiczne_, więc odrzuca izolowaną usługę przeglądarki w sieci samego wdrożenia, którą [capability](reference/capabilities.md#browser-automation) każe uruchomić, a przyjmuje debugger CDP wystawiony do internetu, co jest gorsze. Dopasowanie jest dokładne i niewrażliwe na wielkość liter, bez globów. Pusta wartość odrzuca automatyzację przeglądarki całkowicie |
 | `SMS_LINK_MAX_AGE_DAYS` | `90` | Jak długo numer telefonu pozostaje powiązany z kontem, zanim osoba musi go połączyć ponownie. Numer można przepisać lub przejąć, więc powiązanie SMS wygasa; `0` zostawia powiązania na zawsze. |
 | `MIRAGE_ALLOWED_HOSTS` | `[]` (empty) | Nazwy hostów, z którymi folder [wirtualnego terminala](reference/capabilities.md#mirage) może się połączyć, gdy autor wpisuje adres: serwer SSH, host w DSN Postgresa albo MongoDB, serwer IMAP. Adres pochodzi ze speca agenta albo z sekretu, który spec wskazuje, a połączenie nawiązuje to wdrożenie. Dopasowanie jest dokładne i niewrażliwe na wielkość liter. Publikacja sprawdza wpisany host, a każdy run sprawdza hosty w sekretach. Pusta wartość nie dopuszcza żadnego wpisanego adresu. Usługi ze stałym API, takie jak Dysk, GitHub i Notion, nie potrzebują wpisu |
+| `ODOO_ALLOWED_HOSTS` | `[]` | Dokładne hosty HTTPS Odoo, które mogą otrzymać klucze API baz; pusta lista blokuje wszystkie. Sprawdzane przy połączeniu i każdym żądaniu. |
 | `COMPUTER_DAEMON_ALLOWED_HOSTS` | `[]` (empty) | Nazwy hostów, na których agent z [obsługą komputera](reference/capabilities.md#computer-use) może prowadzić pulpit `computerd`. `daemon_url` jest w specu agenta, a run wysyła token daemona pod adres, który on wskazuje, więc to ta sama lista dozwolonych co `BROWSER_CDP_ALLOWED_HOSTS`: dokładne dopasowanie bez rozróżniania wielkości liter, bez globów. Sprawdzana przy publikacji i ponownie za każdym razem, gdy run otwiera daemona, więc usunięcie hosta zatrzymuje agentów już opublikowanych. Token nie jest ustawieniem: należy do organizacji i leży w jej vaulcie, więc każda organizacja może wskazać dozwolony host, a wejdzie tylko ta, która ma token tego pulpitu. Pusta odmawia backendu daemon; pulpit w sandboksie agenta nie potrzebuje wpisu |
 | `BROWSER_SIGN_IN_CDP_URL` | `""` (empty) | Przeglądarka, w której osoba loguje się do strony z **Ustawienia → Logowania**, gdzie żaden agent jej nie wskazuje - usługa `browser` z compose to `http://browser:9222`. Jej host musi być w `BROWSER_CDP_ALLOWED_HOSTS`. Strona musi mieć publiczny adres i oglądać ją może tylko osoba, która ją otworzyła. Puste ukrywa tę opcję |
 | `VISUAL_RENDER_CDP_URL` | `""` (puste) | Przeglądarka, którą [wizual](reference/capabilities.md#visuals) jest rysowany do obrazka tam, gdzie nie działa ramka - w odpowiedzi na Slacku, Telegramie czy Mattermoście i w miniaturze strony na dashboardzie. Serwis `browser` z compose to `http://browser:9222`; jego host musi być w `BROWSER_CDP_ALLOWED_HOSTS`. Rysunek niczego stamtąd nie osiąga: każde jego żądanie obsługuje wdrożenie albo je odrzuca. Puste wysyła do aplikacji czatu odpowiedź bez obrazka |
@@ -184,6 +186,8 @@ zasadę, jej egzekwowanie w API i awaryjne wymuszenie operatora
 | `GOOGLE_CLIENT_SECRET` | (empty) | Client secret Google OAuth2 |
 | `GOOGLE_REDIRECT_URI` | `http://localhost:8000/api/v1/oauth/google/callback` | URL callbacku OAuth2 |
 | `FRONTEND_URL` | `http://localhost:3000` | URL frontendu dla przekierowań OAuth2 |
+| `OAUTH_BRIDGE_URL` | puste | Opcjonalny zaufany broker OAuth przez HTTPS dla kont natywnych; zobacz [Kontynuuj z AgenticOS](integrations.md#continue-with-agenticos). Pusta wartość oznacza własne credentials dostawcy. |
+| `OAUTH_BRIDGE_ACCESS_KEY` | puste | Klucz instancji wydany po weryfikacji; wnioski na dev@vstorm.co. Tylko dla backendu. Bez klucza wspólna opcja jest ukryta. |
 | `DESKTOP_DEEP_LINK_SCHEME` | `agenticos` | Schemat, który rejestruje shell desktopowy dla logowania przekazanego przeglądarce systemowej ([Desktop](desktop.md#signing-in)). Callback buduje z niego przekierowanie, więc to ustawienie, a nie coś, co wybiera wołający |
 
 Skąd wziąć tę parę: [konsola Google Cloud](https://console.cloud.google.com/) →
@@ -200,6 +204,23 @@ tokenami sesji: token w URL-u przekierowania trafia do paska adresu, do logu
 dostępu serwera frontendu i do `Referer` następnego żądania same-origin, a refresh
 token jest ważny przez tydzień. Frontend wymienia kod na parę tokenów
 serwer–serwer pod `POST /api/v1/oauth/exchange`, które realizuje go dokładnie raz.
+
+### Logowanie przez GitHub { #github-sign-in }
+
+Po skonfigurowaniu poświadczeń backendu dodaj `github` do `OAUTH_PROVIDERS`
+frontendu. Do logowania w konsoli użyj osobnej aplikacji GitHub OAuth App.
+Dostęp agentów do repozytoriów konfiguruje się osobno.
+
+| Ustawienie backendu | Przeznaczenie |
+| --- | --- |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Poświadczenia GitHub OAuth App |
+| `GITHUB_REDIRECT_URI` | Domyślnie: `http://localhost:8000/api/v1/oauth/github/callback` |
+
+Zarejestruj dokładny adres callbacku w aplikacji GitHub OAuth App. Logowanie
+prosi o zakres `user:email` i odczytuje potwierdzony główny adres z
+`/user/emails`, także gdy adres jest prywatny. Obowiązują PKCE oraz dotychczasowe
+zasady zaproszeń, rejestracji i sesji. Po zalogowaniu backend odrzuca token
+dostawcy.
 
 ### Logowanie jednokrotne (generyczne OIDC) { #single-sign-on-generic-oidc }
 
@@ -218,6 +239,7 @@ dwa razy.
 | `OIDC_SCOPES` | `openid email profile` | Rozdzielone spacją. Dodaj własny scope dostawcy, jeśli potrzebuje go dla claimów |
 | `OIDC_VERIFIED_CLAIM` | (puste) | Trzeci claim akceptowany jako „ten adres jest potwierdzony”, dla dostawcy, który nazywa go po swojemu |
 | `OIDC_GROUPS_CLAIM` | (puste) | Claim z listą grup danej osoby, zwykle `groups`. Ustawiony sprawia, że każde logowanie stosuje [mapowania grup katalogowych](directory.md#directory-group-mappings); pusty zostawia członkostwa w spokoju. Odrzucany razem z `LDAP_URL` |
+| `MATRIX_OIDC_HOMESERVERS` | `{}` | Obiekt JSON z nazwy serwera Matrixa na adres URL klienta jego homeservera, `{"example.org": "https://matrix.example.org"}`, dla homeserverów, których konta to wyłącznie logowanie przez tego dostawcę. Nadawca stamtąd piszący do bota pod tym adresem jest łączony bez `link` z członkiem, którego logowanie niosło tę nazwę użytkownika - zob. [Matrix](channels.md#matrix). Ustawiony sprawia, że każde logowanie zapisuje `preferred_username`. Tylko dla dostawcy, który nigdy nie przydziela nazwy użytkownika ponownie ani nie pozwala nikomu zmienić własnej. Wymaga `OIDC_ISSUER` |
 | `OIDC_REQUIRED_ACR_VALUES` | (empty) | Rozdzielone spacją konteksty uwierzytelnienia potwierdzające MFA u tego dostawcy. AgenticOS żąda tych wartości i sprawdza `acr` w zweryfikowanym tokenie ID. |
 
 Aby wymagać MFA przez dostawcę tożsamości, włącz u niego politykę MFA dla klienta AgenticOS. Jeśli dostawca umieszcza claim `acr` w tokenie ID, ustaw `OIDC_REQUIRED_ACR_VALUES` na wartości, które dokumentuje dla MFA. Wartości zależą od dostawcy. Brak claimu lub wartość spoza listy blokuje logowanie. Odpowiedź UserInfo dostarcza pola profilu i nie bierze udziału w tym sprawdzeniu.
@@ -405,9 +427,10 @@ samym URL-u, zamiast zostawiać jedno i drugie domyślnym ustawieniom redis-py.
     jako użytkownik bez uprawnień roota i bez entrypointu, który mógłby go
     przebudować. asyncpg i libpq czytają plik CA wskazany przez `PGSSLROOTCERT`;
     redis-py ufa temu zestawowi, na który wskazuje OpenSSL, a nadpisuje go
-    `SSL_CERT_FILE`. Zamontuj CA raz i ustaw obie zmienne na ten plik —
-    `verify-ca` i `verify-full` bez pierwszej z nich zawodzą, bo asyncpg szuka
-    wtedy `~/.postgresql/root.crt` i niczego nie znajduje.
+    `SSL_CERT_FILE`. Ustaw `PGSSLROOTCERT` na plik CA, a `SSL_CERT_FILE` na
+    zestaw, który zawiera także publiczne certyfikaty główne (zobacz [Własne
+    CA](#custom-ca)) — `verify-ca` i `verify-full` bez pierwszej z nich zawodzą,
+    bo asyncpg szuka wtedy `~/.postgresql/root.crt` i niczego nie znajduje.
 
 !!! note "Każda usługa, która otwiera połączenie do magazynu, potrzebuje tej zmiany"
 
@@ -426,9 +449,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -440,6 +464,17 @@ Dołączone usługi `db` i `redis` dalej się uruchamiają, nieużywane; `agenti
 doctor` pokazuje, do którego magazynu faktycznie dotarło każde połączenie i czy
 było szyfrowane (`postgres: tls=on/off`, `redis: tls=on/off`, z `pg_stat_ssl` i ze
 schematu URL).
+
+## Własne CA { #custom-ca }
+
+Backend działa w kontenerach, które nie widzą magazynu zaufania hosta, więc
+połączenia z serwerem modeli albo z innym endpointem, którego certyfikat wystawiło
+Twoje własne CA, kończą się błędem `CERTIFICATE_VERIFY_FAILED`. Zamontuj zestaw PEM
+w `app` i `worker` i ustaw `SSL_CERT_FILE` na jego ścieżkę: providery modeli,
+połączenia MCP, Redis i większość pozostałych klientów czytają z tego pliku zaufane
+CA, a S3 i Bedrock czytają `AWS_CA_BUNDLE`, źródła z Gita zaś `GIT_SSL_CAINFO`. Plik
+zastępuje domyślną listę, zamiast ją uzupełniać, więc zestaw musi zawierać także
+publiczne certyfikaty główne, nie tylko Twoje CA.
 
 ## E-mail (SMTP) { #email-smtp }
 

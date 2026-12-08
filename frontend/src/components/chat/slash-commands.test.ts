@@ -6,6 +6,7 @@ import {
   mergeWithUserCommands,
   resolveBuiltin,
   searchCommands,
+  typedAlias,
 } from "./slash-commands";
 import type { Translate } from "@/lib/agent-step-captions";
 import type { UserSlashCommandRecord } from "@/lib/slash-commands-api";
@@ -197,9 +198,9 @@ describe("searching the palette", () => {
 
   it("falls back to a substring, and then to the description", () => {
     // Nothing starts with "gen", so the fallback is what finds `regen`; and
-    // nothing is called "conversation", so only a description can match.
+    // nothing is called "chat", so only a description can match.
     expect(names(searchCommands(commands, "gen"))).toContain("regen");
-    expect(names(searchCommands(commands, "conversation"))).toContain("summarize");
+    expect(names(searchCommands(commands, "chat"))).toContain("summarize");
   });
 
   it("matches an alias by substring too", () => {
@@ -208,7 +209,7 @@ describe("searching the palette", () => {
 
   it("is case-insensitive, because a composer capitalises", () => {
     expect(names(searchCommands(commands, "CLE"))).toEqual(["clear"]);
-    expect(names(searchCommands(commands, "CONVERSATION"))).toContain("summarize");
+    expect(names(searchCommands(commands, "CHAT"))).toContain("summarize");
   });
 
   it("offers nothing rather than everything for a query that matches nothing", () => {
@@ -219,5 +220,18 @@ describe("searching the palette", () => {
 
   it("finds a person's own command by name", () => {
     expect(names(searchCommands(commands, "stand"))).toEqual(["standup"]);
+  });
+});
+
+describe("the alias a row shows", () => {
+  const regen = resolved.find((command) => command.name === "regen")!;
+
+  it("is the alias the query was typed as", () => {
+    expect(typedAlias(regen, "/ret")).toBe("retry");
+  });
+
+  it("is nothing when the name itself was typed, or nothing yet", () => {
+    expect(typedAlias(regen, "/reg")).toBeNull();
+    expect(typedAlias(regen, "/")).toBeNull();
   });
 });

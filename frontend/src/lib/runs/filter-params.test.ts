@@ -8,6 +8,7 @@ import {
   parseRunsTab,
   runFilterParams,
   runsHref,
+  runStatusQuery,
   type RunFilters,
 } from "./filter-params";
 
@@ -144,5 +145,30 @@ describe("activeFilterCount", () => {
   it("counts each filter set away from its default", () => {
     expect(activeFilterCount(DEFAULT_RUN_FILTERS)).toBe(0);
     expect(activeFilterCount({ ...DEFAULT_RUN_FILTERS, status: "failed", test: "hide" })).toBe(2);
+  });
+});
+
+describe("runStatusQuery", () => {
+  it("asks for no status and no switch when nothing is narrowed", () => {
+    expect(runStatusQuery("all")).toEqual({});
+  });
+
+  it("asks for one status as it is, and for the problems as the three that failed", () => {
+    expect(runStatusQuery("failed")).toEqual({ statuses: ["failed"] });
+    expect(runStatusQuery("problems")).toEqual({
+      statuses: ["failed", "budget_exceeded", "loop_stopped"],
+    });
+  });
+
+  it("asks for the partial answers alone, and for the completions without them", () => {
+    expect(runStatusQuery("partial")).toEqual({ partial: true });
+    expect(runStatusQuery("whole")).toEqual({ statuses: ["completed"], partial: false });
+  });
+
+  it("round-trips the two through a link", () => {
+    for (const status of ["partial", "whole"] as const) {
+      const href = runsHref({ filters: { status } });
+      expect(parseRunFilters(new URLSearchParams(href.split("?")[1])).status).toBe(status);
+    }
   });
 });

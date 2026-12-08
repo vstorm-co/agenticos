@@ -9,7 +9,7 @@ from app.core.audit import current_impersonator
 from app.core.chat_costs import chat_cost_policy
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
-from app.db.models.organization import OrganizationMember
+from app.db.models.organization import OnboardingStep, OrganizationMember
 from app.db.models.user import User
 from app.repositories import (
     deployment_settings_repo,
@@ -40,6 +40,45 @@ from app.schemas.console_presentation import (
 )
 from app.services.onboarding import OnboardingService
 
+# The order each setup asks its steps in, named by the step the server keeps.
+# The personal one is the member conversation's (name, language, role, AI,
+# task); a plan that skips a question finishes before the last count. The
+# deployment's setup is one screen, so it has nothing to count.
+SETUP_STEPS: dict[str, tuple[OnboardingStep, ...]] = {
+    "organization": (
+        "admin.workspace",
+        "admin.identity",
+        "admin.models",
+        "admin.tools",
+        "admin.team",
+        "admin.organization",
+    ),
+    "personal": (
+        "member.profile",
+        "preferences.language",
+        "member.welcome",
+        "member.models",
+        "member.task",
+    ),
+}
+
+
+def setup_progress(scope: str, current_step: OnboardingStep | None) -> tuple[int, int] | None:
+    """Steps before the last visited one, and the total; `None` when not countable.
+
+    A visited step is not a finished one, so the step being shown is not counted
+    as done. An older screen outside the order (a retired personal step) has no
+    place in it and gets no count rather than a guessed one.
+    """
+    steps = SETUP_STEPS.get(scope)
+    if steps is None:
+        return None
+    if current_step is None:
+        return 0, len(steps)
+    if current_step not in steps:
+        return None
+    return steps.index(current_step), len(steps)
+
 
 class ConsoleExperienceService:
     def __init__(self, db: AsyncSession) -> None:
@@ -48,7 +87,13 @@ class ConsoleExperienceService:
     async def sidebar_promotions(
         self, actor: User, organization_id: UUID | None, client: SidebarPromotionClient
     ) -> SidebarPromotionsRead:
-        """Read cheap completion and invitation policy, without loading agents or activity."""
+        """Read cheap completion and invitation policy, without loading agents.
+
+        Activity is read only when the personal card would otherwise show: a
+        member who already chats in the organization has started, and the card
+        would send them back to a start they have outgrown. Shared stages stay
+        until they are finished, whatever the activity.
+        """
         if not actor.is_active or current_impersonator() is not None:
             raise AuthorizationError(message="Console invitations require your own active account")
         now = datetime.now(UTC)
@@ -114,10 +159,21 @@ class ConsoleExperienceService:
                     ),
                     None,
                 )
+                if active == "personal" and await onboarding_repo.has_activity(
+                    self.db, organization_id=organization.id, user_id=actor.id
+                ):
+                    active = None
                 if active is not None:
+                    progress = setup_progress(
+                        active,
+                        next(scope.current_step for scope in scopes if scope.scope == active),
+                    )
                     items.append(
                         SidebarOnboardingPromotionRead(
-                            scope=active, snooze_days=reminders.effective.snooze_days
+                            scope=active,
+                            snooze_days=reminders.effective.snooze_days,
+                            steps_done=progress[0] if progress else None,
+                            steps_total=progress[1] if progress else None,
                         )
                     )
         available = StoredConsolePreferences.model_validate(

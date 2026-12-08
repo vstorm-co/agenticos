@@ -8,6 +8,7 @@ import {
   Archive,
   Building2,
   CreditCard,
+  History,
   LockKeyhole,
   Network,
   ShieldCheck,
@@ -48,7 +49,7 @@ import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type { Organization } from "@/types";
 import { Perm } from "@/types/permissions";
 
-type MemberTab = "members" | "governance" | "security" | "assistant";
+type MemberTab = "members" | "governance" | "security" | "account-activity" | "assistant";
 
 const OrganizationSettingsContext = createContext<{
   org: Organization | undefined;
@@ -79,6 +80,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const memberPage = pathname === memberHref;
   const canManage = tenantId === id && can(Perm.membersManage);
   const canSettings = tenantId === id && can(Perm.orgSettings);
+  const canSeeAllAccountActivity = tenantId === id && can(Perm.orgDelete);
   const canBudget = tenantId === id && can(Perm.budgetsManage);
   const canGovern = canBudget || (tenantId === id && can(Perm.approvalsDecide)) || canSettings;
   const { assistant } = useAssistant({ enabled: activeOrgId === id });
@@ -93,12 +95,14 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const routes = {
     governance: `${memberHref}?tab=governance`,
     security: `${memberHref}?tab=security`,
+    "account-activity": `${memberHref}?tab=account-activity`,
     assistant: `${memberHref}?tab=assistant`,
   };
   const requestedTab = tabParam === "voice" || tabParam === "proactivity" ? "assistant" : tabParam;
   const tab: MemberTab =
     (requestedTab === "governance" && canGovern) ||
     (requestedTab === "security" && canSettings) ||
+    (requestedTab === "account-activity" && canSeeAllAccountActivity) ||
     (requestedTab === "assistant" && canShowServices)
       ? requestedTab
       : "members";
@@ -131,15 +135,21 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       tour: "org-tab-governance",
     });
   if (canSettings)
-    tabs.push(
-      { href: routes.security, labelKey: "security", icon: LockKeyhole, tour: "org-tab-security" },
-      {
-        href: ROUTES.ORG_RETENTION(id),
-        labelKey: "dataRetention",
-        icon: Archive,
-        tour: "org-tab-retention",
-      },
-    );
+    tabs.push({
+      href: routes.security,
+      labelKey: "security",
+      icon: LockKeyhole,
+      tour: "org-tab-security",
+    });
+  if (canSeeAllAccountActivity)
+    tabs.push({ href: routes["account-activity"], labelKey: "accountActivity", icon: History });
+  if (canSettings)
+    tabs.push({
+      href: ROUTES.ORG_RETENTION(id),
+      labelKey: "dataRetention",
+      icon: Archive,
+      tour: "org-tab-retention",
+    });
   if (canShowServices)
     tabs.push({
       href: routes.assistant,
@@ -153,7 +163,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const workspaceOpen = memberPage && tabParam === "profile";
   const closeWorkspace = () =>
     useUnsavedChangesStore.getState().leave(() => setTabParam(null), [`org-profile:${id}`]);
-  // These four views keep their forms and table filters mounted on the same route.
+  // Query-backed views share the same route so form and table filters can stay mounted.
   const switchTab = (next: string | null) => {
     if (window.location.hash && next !== tabParam) {
       const current = new URL(window.location.href);
@@ -230,7 +240,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
             </span>
           )}
         </div>
-        {children}
+        <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
       </div>
       <Dialog
         open={workspaceOpen}

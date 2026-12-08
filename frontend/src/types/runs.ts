@@ -13,6 +13,12 @@ export type RunStatus =
   /** Stopped for looping on its tool calls after it was warned (#2086). */
   | "loop_stopped";
 
+/**
+ * Why a completed run's answer is only part of what was asked. Stored on a run
+ * that completed and on nothing else; absent means the answer is whole.
+ */
+export type PartialReason = "request_limit" | "tool_calls_limit" | "goal_unmet" | "unverified";
+
 /** Which eval run and case one agent run answered. */
 export interface EvalCaseLink {
   eval_run_id: string;
@@ -62,7 +68,12 @@ export interface AgentRun {
   user_id: string | null;
   /** Publisher authority is distinct from the actual channel sender. */
   initiated_by_publisher_fallback?: boolean | null;
-  asked_in_chat?: { platform: string; name: string; bot_name: string | null } | null;
+  asked_in_chat?: {
+    platform: string;
+    name: string;
+    bot_name: string | null;
+    handle?: string | null;
+  } | null;
   surface: string;
   /** The platform role that did this run when no agent's instructions ran (#2575). */
   system_role?: string | null;
@@ -85,8 +96,15 @@ export interface AgentRun {
   cost_usd: string;
   /** True when a model in this run had no price; the cost is a floor. */
   cost_is_partial: boolean;
+  /** Set on a completed run whose answer is only part of what was asked. */
+  partial_reason?: PartialReason | null;
   /** Tool calls whose malformed JSON arguments were repaired rather than retried. */
   tool_args_repaired?: number;
+  /**
+   * Why the answer did not reach the person: `window_no_template` or
+   * `window_template_failed` today. A string, so a later value is still readable.
+   */
+  undelivered_reason?: string | null;
   logfire_trace_id: string | null;
   /**
    * Where this run's trace can be read, resolved server-side. Sent on the
@@ -315,6 +333,8 @@ export interface ManifestRequest {
   cache?: "bust" | "expired" | null;
   /** Of the prefix earlier requests cached, the tokens it did not read back. */
   cache_missed_tokens: number;
+  /** Estimated tokens the pack action took out of this request's tool results. */
+  packed_tokens?: number;
 }
 
 /**
@@ -400,7 +420,13 @@ export interface ToolApproval {
    * ran as the binding's publisher, so `triggered_by_*` are null. Unverified: the
    * name is what the account's owner typed.
    */
-  asked_in_chat?: { platform: string; name: string; bot_name: string | null } | null;
+  asked_in_chat?: {
+    platform: string;
+    name: string;
+    bot_name: string | null;
+    /** The masked number or the username the account is known by, beside the unverified name. */
+    handle?: string | null;
+  } | null;
   /** Whose *run* this is - the agent the queue is scoped by, never who is acting. */
   agent_id: string;
   /**

@@ -256,6 +256,14 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "requesty": {
+    "url": "https://router.requesty.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "context_field": "context_window",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "chutes": {
     "url": "https://llm.chutes.ai/v1/models",
     "array_path": "data",

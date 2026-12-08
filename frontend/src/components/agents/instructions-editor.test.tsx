@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -33,15 +33,11 @@ function type(text: string) {
 }
 
 describe("InstructionsEditor", () => {
-  it("bounds the inline height to the viewport while keeping fullscreen editing available", async () => {
+  it("bounds the inline height to the viewport and offers no expanded editor", () => {
     render(<Harness initial="A long instruction" />);
     const editor = screen.getByRole("textbox", { name: "Instructions" });
     expect(editor.closest(".resize-y")).toHaveStyle({ height: "clamp(160px, 26dvh, 266px)" });
-    fireEvent.click(screen.getByRole("button", { name: /Expand/ }));
-    expect(screen.getByRole("dialog")).toBeVisible();
-    expect(
-      within(screen.getByRole("dialog")).getByRole("textbox", { name: "Instructions" }),
-    ).toHaveValue("A long instruction");
+    expect(screen.queryByRole("button", { name: /Expand/ })).not.toBeInTheDocument();
   });
 
   it("offers variables after {{ and inserts the chosen one with Enter", () => {
@@ -85,21 +81,4 @@ describe("InstructionsEditor", () => {
     fireEvent.keyDown(box, { key: "Enter" });
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
-});
-
-it("keeps variable suggestions and caret integration in the expanded editor", async () => {
-  const onChange = vi.fn();
-  render(<Harness onChange={onChange} />);
-  fireEvent.click(screen.getByRole("button", { name: "Expand Instructions" }));
-  const dialog = screen.getByRole("dialog", { name: "Instructions" });
-  const box = within(dialog).getByRole("textbox", { name: "Instructions" });
-  fireEvent.change(box, { target: { value: "Hi {{", selectionStart: 5 } });
-  expect(within(dialog).getByRole("listbox")).toBeInTheDocument();
-  fireEvent.keyDown(box, { key: "ArrowDown" });
-  fireEvent.keyDown(box, { key: "Tab" });
-  expect(onChange).toHaveBeenLastCalledWith("Hi {{current_time}}");
-  await waitFor(() => expect(box).toHaveFocus());
-  expect(box).toHaveValue("Hi {{current_time}}");
-  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-  expect(screen.getByRole("textbox", { name: "Instructions" })).toHaveValue("Hi {{current_time}}");
 });

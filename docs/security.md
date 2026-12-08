@@ -37,6 +37,13 @@ plus the permission catalog (`app/core/permissions.py`), resolved per resource.
 Two callers who share a role can reach different rows, because a grant on one
 resource widens what a role allows without promoting the member.
 
+A WhatsApp bot can answer anyone who messages its [public line](channels.md#whatsapp-public-line). The stranger runs as the agent with its published grants and explicitly bound organization connections. It cannot use personal accounts, platform MCP table operations or page publishing.
+
+Opening, binding, changing the environment or resuming the line requires a spending ceiling. Customers receive a neutral refusal without configuration details. Review every enabled native capability and organization MCP tool before opening the line.
+
+Only public-line customers may have their phone number retained; full numbers require `channels:manage` and are excluded from request traces. See [Data protection](data-protection.md#whatsapp-customers).
+
+
 ## What leaves the deployment
 
 Apart from [deployment diagnostics](configuration.md#diagnostics), which are on by
@@ -46,7 +53,7 @@ boundary a client's review will ask about.
 | To | What | When |
 |---|---|---|
 | The configured model provider | The prompt, the model's output, tool arguments and results | Every run — unless the model runs on the operator's own infrastructure, in which case nothing leaves |
-| The configured channel (Slack, Teams, Telegram, Mattermost) | The agent's generated replies — text, images and attachments | Whenever an agent is exposed through that channel; each `send_message` posts to the provider (`app/services/channels/`) |
+| The configured channel (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | The agent's generated replies — text, images and attachments; WhatsApp's go to `graph.facebook.com`, and AgenticOS stores only a sender's business-scoped id, profile name and masked number, never a message id or phone number in a log | Whenever an agent is exposed through that channel; each `send_message` posts to the provider (`app/services/channels/`) |
 | Logfire | Traces, which carry prompts and outputs unless the agent says otherwise | Two independent paths. A per-agent observability token traces that agent, and its `content` mode decides how much the span carries - `none` reduces it to timing, tokens, cost and tool names (#1413). A deployment-wide `LOGFIRE_TOKEN` instruments **every** run, in the API and in the worker alike (`app/core/logfire_setup.py`), so with it set, the content of any agent that did not ask for `none` leaves; an agent that did is pinned to content-free instrumentation on that tracer too (`suppress_content`), so the mode holds on both paths, and a specialist of that agent inherits it, written inline or invented mid-run. One gap it does not cover: an attach that fails, which is logged and left. Neither path is on by default. There is deliberately no filtered middle ground - a partly-scrubbed export is a guarantee nobody can audit ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | MCP servers | Tool calls and their arguments | Only for the tools an agent is bound to |
 | A web-search vendor (Tavily, DuckDuckGo) | The search query | Only when the search capability is granted |
@@ -129,6 +136,7 @@ colleague's account must not delete the agent the team depends on.
 | `agent_workspaces` (`scope = user`) | **Purged explicitly** | No | `owner_ref` is a string for the same reason `owner_key` is, so no cascade follows it, and a state-backed workspace holds the files themselves |
 | `organization_members` | Cascade | Which organizations, as what, since when | A row naming them directly, already visible to an administrator |
 | `channel_identities` | **Purged explicitly** | Yes | `SET NULL` left the row holding a Slack id, a username and a display name about somebody who is gone, linked to nobody |
+| `oidc_usernames` | `SET NULL` — the username is retained, naming no account | The username the account holds | A homeserver keeps `@ada` with whoever registered as `ada`, so a name freed by a deletion would link the next account the provider calls `ada` to that Matrix account. Recorded only while `MATRIX_OIDC_HOMESERVERS` is set |
 | `agent_runs` | `SET NULL` — retained | Runs they started, and what each cost | Spend is the organization's record; an anonymous run still counts against the month |
 | `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — retained | No | Created *for the organization*. Removing them would take the team's work with the person |
 | `organization_secrets` | `SET NULL`, with a private secret promoted to the organization | No | A credential the organization runs on. The promotion is what keeps an ownerless private secret from blocking the deletion |
@@ -140,6 +148,11 @@ colleague's account must not delete the agent the team depends on.
 !!! warning "What erasure does not reach, and the docs say so rather than the deployment finding out"
 
     **Memories in a removed mem0 integration.** A deployment that used mem0 (removed in #2090) may retain those memories in the external service. The upgrade now refuses while legacy bindings remain, preserving endpoint and credential mappings until an operator verifies external erasure and explicitly removes the bindings. It neither deletes vault credentials nor erases/imports remote data. Forgetting a person or clearing an agent here no longer reaches that service. Review unused vault keys, revoke retired provider credentials and handle the external memories separately. See the [upgrade checklist](deploy.md#native-memory-upgrade).
+
+    **Identity provider usernames.** A deleted person's provider username stays
+    in `oidc_usernames`, naming no account, so that it never links somebody else
+    to their Matrix account. It is recorded only while `MATRIX_OIDC_HOMESERVERS`
+    is set, and kept after it is cleared.
 
     **Backups.** A deletion removes rows from the live database. Whatever backup
     schedule a deployment runs keeps them until it rolls over, and no
@@ -274,6 +287,32 @@ can do is bounded by controls the page cannot change:
   references and the first line of an error, at most 200 characters, only for a run
   that page started for that person.
 
+## A routine that acts unattended { #unattended-routines }
+
+A routine runs with its creator's authority, but its agent can be published by somebody
+else. If the routine simply followed the agent, whoever may publish it could widen what
+runs on the creator's credentials and permissions without the creator seeing it: a
+confused deputy. The [access review](governance.md#routine-access) bounds that:
+
+- **Growth waits for the creator.** By default a routine is blocked when its agent gains
+  a source, account, MCP tool, capability, skill, context file or delegate, or changes a
+  binding, until the creator reviews it. Removals and instruction or model changes pass,
+  because they reach nothing new.
+- **A routine never releases an approval.** It can make a tool ask or turn it off. It
+  lets a tool that changes something run without asking only on the consent of a
+  creator who holds `approvals:decide`, in an organization that allows standing consent,
+  rechecked at each call and recorded as an approved row.
+- **Trusting the agent is a deliberate exception.** A creator who could approve the
+  calls anyway may let a schedule follow its agent, in an organization that turned this
+  on. Event routines cannot: their input comes from outside, so a sender could steer
+  a routine whose tools nobody reviewed. The creator's personal accounts, terminal
+  accounts and platform identity are still reviewed, and organization sources that grow
+  are audited and reported to the creator.
+- **The person, not their key, widens authority.** An agent or an impersonated session
+  cannot save a review. A key the creator issued with `personal:consent` may make tools ask,
+  turn them off or let reads run; letting changes run freely or trusting the agent needs
+  the creator's console session.
+
 ## Controls matrix
 
 One row per control, the mechanism that satisfies it, and the test that holds it
@@ -289,6 +328,7 @@ true. Framed against HIPAA §164.312 technical safeguards and SOC 2 CC6–CC8.
 | Per-resource routes authorize in the service, not on the route | A route acting on one agent, skill or collection carries no `require()` gate — a role gate would refuse a grant-holder before the grant applied — and calls `resolve_access` instead (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (every route is gated or service-decided) |
 | A grant widens access without promoting the member | Per-resource `resolve_access` takes `max(role scope, grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | A page starts a workflow only as the person who confirms it | The publish allowlist (`app/services/artifact_actions.py`), the viewer's own list, the console's origin and nonce checks and confirmation dialog (`frontend/src/hooks/use-artifact-actions.ts`), the `acts` claim that only the viewer's address carries (`app/core/security.py`), and a start route that runs the workflow as the caller and refuses another version or an impersonated session. See [a page that starts workflows](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| A public-line stranger runs as the agent, with only its published grants | The context carries the agent's grants and no role; publishing a page and the platform MCP server are refused, and the ceiling is checked on opening, binding, environment change, resume, reactivation, publish and at run time (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | A channel mention runs as the sender, not the bot | A linked, active sender's own `AuthContext` is used (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 
 ### Authentication · HIPAA §164.312(d) · SOC 2 CC6
@@ -302,6 +342,8 @@ true. Framed against HIPAA §164.312 technical safeguards and SOC 2 CC6–CC8.
 | Login rate limiting | `enforce_auth_limit` (`app/api/deps.py`) | `test_auth_rate_limit.py` |
 | A changed email address is proved before mail follows it | `PATCH /users/me` stages the address in `users.pending_email` and mails a single-use, one-hour link to it; the account keeps receiving everything at its current address until that link comes back. Asking needs a recent sign-in or the password typed again. The current address is told a change was asked for and gets a link that cancels it without signing in; both links name that one request (`users.email_change_nonce`), so neither works for a later one. The link carries the account's credential version, so changing or resetting the password revokes it, and an administrator repairing the address clears the staging. Asking again for the address already staged sends nothing, and distinct addresses are capped per account per hour. Once the address moves, every other session of the account ends and the old address is told. The request, the cancellation and the confirmation are audited (`app/services/user.py`, `POST /auth/email-change/confirm`, `POST /auth/email-change/cancel`) | `test_email_change.py`, `test_email_change_step_up.py` |
 | Sensitive account actions ask the person again | Changing the email address, transferring ownership, deleting an organization, inviting people, issuing an API key and approving an application need a sign-in within ten minutes, recorded on the session row (`sessions.authenticated_at`), or the password typed again (`POST /auth/step-up`). A refresh keeps the time of the sign-in. A device paired from another session, an impersonation and an API key have no proof of their own; an organization key may still invite people (`require_recent_sign_in`, `app/services/session.py`, `app/api/deps.py`) | `test_step_up.py`, `test_sensitive_org_actions.py` |
+| An unconfirmed address reaches only what its holder could | `users.email_verified_at` is set when whoever holds the address shows it: a sign-in link, a completed reset, a completed address change, an account a provider or the directory created, the operator vouching for the owner `bootstrap` made, or an application administrator (audited `admin.user.email_confirmation`). Existing accounts are confirmed only from evidence already in the database. Until then a provider or the directory signing in with the same address is refused and a sign-in link is queued to the address under the link form's limit, and an invitation link limited to a domain does not admit it. Using the deployment needs a confirmed address only where an administrator turned on `email_confirmation_required`; then a password sign-in, a refresh, an access token, a socket and the account's API keys are refused with `EMAIL_CONFIRMATION_REQUIRED`, application administrators excepted. The first confirmation ends what came before it - a password set before it, every session and what acts as the account - unless the sign-in link is opened beside a session signed in with that password (`sessions.sign_in_method`); it also pauses the routines, triggers, watches and personal MCP connections that run as the account and lists what was set up before it for the owner to turn back on or delete (`users.pre_confirmation_cutoff`); the address is told (`app/services/user.py`, `app/services/email_confirmation.py`, `app/services/pre_confirmation.py`) | `test_account_proof.py`, `test_email_confirmation_policy.py`, `test_pre_confirmation.py` |
+| An account's activity is on its own trail, and its address is told | Sign-ins with how and the address they came from, signing out, password changes and resets, chat accounts linked and unlinked and personal MCP connections changed are audited with no organization. The person reads their own with sign-in addresses; an organization's Owners read their current members' without details or addresses (`GET /users/me/security-activity`, `GET /audit/member-accounts`). A password change or reset, a new API key, a connected application, a paired device and **Revoke all** are mailed to the account's address, queued in the change's own transaction (`app/services/audit.py`, `app/services/security_notice.py`) | `test_account_trail.py` |
 | Explicitly revoking what acts as the person | Account settings list the person's API keys, connected applications, linked chat accounts and automation credentials. Only the separate `POST /users/me/credentials/revoke` action revokes these credentials, replaces routine and workflow webhook signing secrets, stops owned event sources and pauses their routines and workflows fed by other people's sources. Changing or resetting a password and signing out everywhere end sessions while preserving integrations (`app/services/credential_revocation.py`) | `test_credential_revocation.py` |
 | A provider sign-in does not re-link an account | An account linked to one identity at a provider is not linked to another identity there because the two share an address (`get_or_create_oauth_account`, `app/services/user.py`) | `test_email_change_step_up.py` |
 | Single sign-on against the deployment's own identity provider | Generic OIDC by discovery — authorization code with PKCE, `email_verified` required, the account keyed on `sub` (`app/core/oauth.py`, `app/api/routes/v1/oauth.py`). Entra ID, Okta, Keycloak; configured in [Single sign-on](configuration.md#single-sign-on-generic-oidc) | `test_oidc_sign_in.py` |
@@ -315,6 +357,8 @@ true. Framed against HIPAA §164.312 technical safeguards and SOC 2 CC6–CC8.
 | Organization API keys | A member's authority, narrowed to the permissions the key was issued with and re-read from the issuer's membership on every request; SHA-256 at rest, shown once, optional expiry, revocable, rate limited per key, accepted on public routes only, and named by prefix in the audit entries a request records (`app/services/api_key.py`, `app/api/public_api.py`) | `tests/integration/test_api_keys.py`, `test_api_key_service.py` |
 | OAuth 2.1 for MCP clients | Public clients only, PKCE (S256) required, redirect URI matched exactly; consent in the console refuses an impersonated session and permissions the member does not hold; codes are single-use and refresh tokens rotate, and a reused one revokes the grant with every token it issued; a token is spent in one conditional update, so two concurrent exchanges cannot both issue; open registration is limited per address and unclaimed clients are swept after a day (`app/services/oauth_server.py`, `app/services/platform_mcp/_oauth.py`) | `tests/integration/test_mcp_oauth.py` |
 | Live change events | Published only after a public write succeeded and committed; each subscriber's access is re-read for every event, so a row it may not read, another organization's change, or a deletion of a kind its role does not see in full never reaches it, and a socket whose session, key or membership has ended is closed (`app/services/change_feed.py`) | `tests/integration/test_change_feed.py` |
+
+Owners open the organization trail in **Account activity**. Owners and administrators can also read one current member’s redacted trail in that member’s details (`GET /audit/member-accounts/{user_id}`), starting at the time the member joined.
 
 ### Audit controls · HIPAA §164.312(b) · SOC 2 CC7
 
@@ -347,7 +391,7 @@ true. Framed against HIPAA §164.312 technical safeguards and SOC 2 CC6–CC8.
 | Control | Mechanism | Held by |
 |---|---|---|
 | No plaintext secret in any API response or audit entry | `SealedStr`/`CredentialStr` mask every repr; hints are last-4 only (`app/core/secret_kinds.py`, `app/core/vault.py`) | `test_no_secret_escapes.py` (sweeps the whole OpenAPI surface), `test_capability_secrets.py::TestInjection` |
-| Logs are not part of that guarantee | A malformed MCP OAuth token response reaches the logs through a Pydantic `ValidationError` that echoes its input — a known gap, [#1626](https://github.com/vstorm-co/agenticos/issues/1626) | `test_mcp_connections.py::test_an_unreadable_token_response_does_not_echo_its_input` (documents that the token lands in `caplog`) |
+| Logs are not part of that guarantee | A malformed MCP OAuth token response reaches the logs through a Pydantic `ValidationError` that echoes its input — a known gap, [#1626](https://github.com/vstorm-co/agenticos/issues/1626). With `LOGFIRE_TOKEN` set, Logfire stores a failed query's exception message and stack trace as they are, so a constraint error's `DETAIL` line, which carries the offending values, reaches Logfire — also a known gap | `test_mcp_connections.py::test_an_unreadable_token_response_does_not_echo_its_input` (documents that the token lands in `caplog`) |
 | Signed links in access logs | The application redacts credential-bearing paths and query values, including uvicorn access and error logs. The bundled Nginx and Traefik configurations omit the request path, query and Referer from access logs. Operators using other proxies must configure equivalent protection. | `test_logging.py::test_a_signed_link_in_the_access_log_is_redacted` |
 | No provider credential reaches a voice call's browser | The server answers the SDP offer and holds the sideband; an offer with a data channel is refused; client secrets are never minted; the key is unsealed for a call, and for a hang-up only through `OrganizationSecretService.voice_call_key`, whose plaintext goes to the provider's hang-up endpoint and nowhere else (`app/services/voice/transport.py`, `app/services/voice/hangup.py`) | `test_voice_session.py::test_no_frame_carries_the_provider_key`, `test_voice_transport.py::test_an_offer_with_a_data_channel_is_refused` |
 | A credential is bound to its organization at rest | Per-owner HKDF envelope (`app/core/vault.py`); scope is connector and API credentials — see "What is encrypted where" for the bearer tokens it does not cover | `test_secret_tenant_isolation.py`, `test_vault.py` |

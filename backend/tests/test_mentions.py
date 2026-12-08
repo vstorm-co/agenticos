@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.agents.spec import AgentSpec
+from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.schemas.mention import MentionRef
@@ -184,7 +185,7 @@ class TestWhatIsOffered:
         for item in offered:
             by_kind.setdefault(item.kind, []).append(item.name)
 
-        assert by_kind["mcp"] == ["GitHub", "Notion", "not-in-catalog", "agenticos"]
+        assert by_kind["mcp"] == ["GitHub", "Notion", "not-in-catalog", settings.PROJECT_NAME]
         # What is switched on, never a capability that is off.
         offered_capabilities = [item.id for item in offered if item.kind == "capability"]
         assert "knowledge" in offered_capabilities
@@ -328,14 +329,16 @@ class TestResolvingAFrame:
         assert [item.name for item in resolved.mentions] == [
             "Contracts",
             "Locked",
-            "agenticos",
+            settings.PROJECT_NAME,
             "refund-policy",
             "Reviewer",
             "summariser",
         ]
         assert resolved.note is not None
         assert 'Knowledge base "Contracts" - search it with `search_documents`.' in resolved.note
-        assert 'MCP server "agenticos" - use its tools (agenticos_*).' in resolved.note
+        assert (
+            f'MCP server "{settings.PROJECT_NAME}" - use its tools (agenticos_*).' in resolved.note
+        )
         assert 'Skill "refund-policy"' in resolved.note
         assert 'Agent "Reviewer" - hand the work to this specialist' in resolved.note
         assert 'Agent "summariser" - hand the work to this specialist' in resolved.note
@@ -375,6 +378,14 @@ class TestTheFrame:
     def test_a_frame_whose_mentions_are_not_mentions_is_refused(self, raw: object) -> None:
         with pytest.raises(BadRequestError, match="could not be read"):
             requested_mentions({"mentions": raw})
+
+    def test_a_person_carries_the_share_the_author_chose(self) -> None:
+        [ref] = requested_mentions({"mentions": [{"kind": "member", "id": "u-1", "share": "edit"}]})
+        assert (ref.kind, ref.id, ref.share) == ("member", "u-1", "edit")
+
+    def test_a_share_on_anything_but_a_person_is_refused(self) -> None:
+        with pytest.raises(BadRequestError, match="Only a mentioned person"):
+            requested_mentions({"mentions": [{"kind": "skill", "id": "s-1", "share": "view"}]})
 
     def test_more_than_anyone_points_at_is_refused(self) -> None:
         raw = [{"kind": "skill", "id": str(index)} for index in range(MAX_MENTIONS + 1)]

@@ -29,6 +29,7 @@ from pydantic_ai_harness import CodeMode
 
 from app.agents.audience import RunAudience
 from app.agents.capabilities import all_capabilities, load_builtins
+from app.agents.capabilities._integration import NativeIntegration
 from app.agents.capabilities.approval._capability import ApprovalGate
 from app.agents.capabilities.budget import BudgetScope, SpendLimit
 from app.agents.capabilities.compaction import ReportContextSize
@@ -62,6 +63,7 @@ from app.agents.spec import (
 from app.agents.tool_repair import CountedRepair
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret
+from app.services.integrations.catalog import PRODUCTS
 
 
 @pytest.fixture(autouse=True)
@@ -387,6 +389,22 @@ class TestFactory:
         assert built.model_label == "GPT-4.1 (prod)"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
 
+    def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
+        """The clock reads the run's start from its deps, so it must arrive there
+        from the runner and survive the clone a delegate is handed."""
+        from datetime import UTC, datetime
+
+        started = datetime(2026, 7, 27, 9, 0, tzinfo=UTC)
+        built = build_agent(
+            AgentSpec(name="Support", capabilities=[{"id": "clock"}]),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            run_started_at=started,
+        )
+
+        assert built.deps.run_started_at == started
+        assert built.deps.clone_for_subagent().run_started_at == started
+
     def test_the_workflows_an_agent_binds_reach_page_publishing(self):
         """A page's actions are checked against what the spec binds, never what the model
         says: the factory hands the Workflows binding's ids to the Artifacts capability."""
@@ -438,6 +456,19 @@ class TestFactory:
         built = self._audience_agent(audience=audience)
         assert built.deps.audience == audience
 
+    @pytest.mark.parametrize("capability", sorted(PRODUCTS))
+    @pytest.mark.parametrize("private", [False, True])
+    def test_native_only_agents_keep_their_actual_audience(
+        self, capability: str, private: bool
+    ) -> None:
+        """Native tools must work in private chat without borrowing a memory capability's gate."""
+        audience = RunAudience(
+            user_id=uuid.uuid4(),
+            room_key=None if private else "room:slack:C1",
+        )
+        built = self._audience_agent(capability=capability, audience=audience)
+        assert built.deps.audience is audience
+
     def test_every_capability_that_reads_the_audience_is_listed_as_needing_one(self):
         """`_AUDIENCE_AWARE` is a hand-kept list and its failure is silent.
 
@@ -449,7 +480,8 @@ class TestFactory:
         wants.
 
         So the check is over the source: whichever packages read the field are
-        exactly the ones the factory gives it to.
+        exactly the ones the factory gives it to. Native products import the
+        shared implementation rather than reading the audience in their package.
         """
         load_builtins()
         readers = {
@@ -461,6 +493,8 @@ class TestFactory:
                     import_module(definition.builder.__module__).__file__ or ""
                 ).parent.glob("*.py")
             )
+            or getattr(import_module(definition.builder.__module__), "NativeIntegration", None)
+            is NativeIntegration
         }
 
         assert readers == set(_AUDIENCE_AWARE)
@@ -990,6 +1024,7 @@ class TestStoppingToolLoops:
     def test_a_spec_written_before_it_existed_loads_with_it_on(self):
         spec = AgentSpec.from_yaml("name: Clerk\ninstructions: Answer briefly.\n")
         assert spec.loop_guard == LoopGuardSpec(enabled=True, repeats=4, cycles=3)
+        assert spec.loop_guard.within_response is False
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
 
     def test_the_factory_attaches_it_with_the_agents_thresholds_and_not_when_off(self):
@@ -1000,7 +1035,7 @@ class TestStoppingToolLoops:
             return [one for one in attached if isinstance(one, LoopGuard)]
 
         (guard,) = guards(AgentSpec(name="Clerk", loop_guard=LoopGuardSpec(repeats=6, cycles=2)))
-        assert (guard.repeats, guard.cycles) == (6, 2)
+        assert (guard.repeated_result_threshold, guard.alternating_calls_threshold) == (6, 2)
         assert guards(AgentSpec(name="Clerk", loop_guard=LoopGuardSpec(enabled=False))) == []
 
     @pytest.mark.parametrize("field", [{"repeats": 1}, {"cycles": 11}, {"other": 1}])
@@ -1839,6 +1874,15 @@ async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spe
     with pytest.raises(BadRequestError, match="agent identity"):
         build_agent(spec, _model_spec(), organization_id=uuid.uuid4(), routine_action_check=policy)
     agent_id = uuid.uuid4()
+    with pytest.raises(BadRequestError, match="invocation namespace"):
+        build_agent(
+            spec,
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            agent_id=agent_id,
+            resources={"routine_behavior_namespace": None},
+            routine_action_check=policy,
+        )
     built = build_agent(
         spec,
         _model_spec(),
@@ -1852,4 +1896,4 @@ async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spe
     assert gate.routine_policy is not None
     tool = ToolDefinition(name="send", parameters_json_schema={})
     assert (await gate.routine_policy(tool)).required
-    policy.assert_awaited_once_with(agent_id, spec, tool)
+    policy.assert_awaited_once_with(agent_id, spec, tool, namespace="root")

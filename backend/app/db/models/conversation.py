@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, TypedDict
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Computed,
     DateTime,
     ForeignKey,
@@ -25,6 +26,7 @@ from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.db.chat_json import ChatJSONB
 
 if TYPE_CHECKING:
     from app.db.models.chat_file import ChatFile
@@ -54,6 +56,9 @@ class Conversation(Base, TimestampMixin):
             postgresql_where=text("fork_copy_bytes > 0"),
         ),
         UniqueConstraint("organization_id", "id", name="uq_conversation_org_id"),
+        CheckConstraint(
+            "work_status IN ('todo', 'in_progress', 'done')", name="ck_conversation_work_status"
+        ),
         ForeignKeyConstraint(
             ["organization_id", "workflow_id"],
             ["workflows.organization_id", "workflows.id"],
@@ -116,6 +121,12 @@ class Conversation(Base, TimestampMixin):
     )
     """Copied payload and row reservations charged until the fork itself is deleted."""
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    work_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    """Where the work this chat holds stands: `todo`, `in_progress` or `done` (#3745).
+
+    One value for everyone who reads the thread, set by whoever may write it, as
+    its title is. Null until somebody sets one; the chat list files such a chat
+    under no status."""
     project_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("projects.id", ondelete="SET NULL"),
@@ -131,7 +142,7 @@ class Conversation(Base, TimestampMixin):
     list with that label, and filterable out of it."""
 
     summary_messages: Mapped[dict[str, Any] | list[dict[str, Any]] | None] = mapped_column(
-        JSONB, nullable=True
+        ChatJSONB, nullable=True
     )
     """The latest bounded model-history checkpoint, including tool discovery.
 
@@ -243,6 +254,11 @@ class Message(Base, TimestampMixin):
             "turn_id",
             unique=True,
             postgresql_where=text("turn_id IS NOT NULL"),
+        ),
+        CheckConstraint(
+            "partial_reason IS NULL OR partial_reason IN "
+            "('request_limit', 'tool_calls_limit', 'goal_unmet', 'unverified')",
+            name="ck_messages_partial_reason",
         ),
     )
 
@@ -373,7 +389,7 @@ class Message(Base, TimestampMixin):
     # the column nullable rather than backfilled: an assistant turn written before
     # this existed has no recorded order and never will, and a client that finds
     # null reconstructs one instead of rendering nothing.
-    parts: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB, nullable=True)
+    parts: Mapped[list[dict[str, object]] | None] = mapped_column(ChatJSONB, nullable=True)
 
     search_vector: Mapped[str | None] = mapped_column(
         TSVECTOR,
@@ -424,6 +440,15 @@ class Message(Base, TimestampMixin):
     Null is "not recorded", the same as the three columns above: every message
     written before this existed has no answer, and `false` would claim a precision
     nobody measured. A client draws the caveat on `true` alone."""
+
+    partial_reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    """Why this answer is only part of what was asked, or null when it is whole.
+
+    Copied from the run when its answer row is written, and kept on the row for
+    the reason `guardrail_refused` is: run retention deletes runs and `run_id` is
+    `SET NULL`, so a flag read through the run would end with it. Null on every
+    row that is not the answer of a run that completed partially, and on every
+    message written before the column existed - none of them recorded a reason."""
 
     context_used_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     """How many tokens the history sent with this turn occupied.
@@ -552,9 +577,9 @@ class ToolCall(Base):
     tool_name: Mapped[str] = mapped_column(String(100), nullable=False)
     tool_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     presentation_kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    args: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False, default=dict)
+    args: Mapped[dict[str, object]] = mapped_column(ChatJSONB, nullable=False, default=dict)
     result: Mapped[str | None] = mapped_column(Text, nullable=True)
-    script_calls: Mapped[ScriptCalls | None] = mapped_column(JSONB, nullable=True)
+    script_calls: Mapped[ScriptCalls | None] = mapped_column(ChatJSONB, nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -570,7 +595,9 @@ class ToolCall(Base):
     # and which connection to read the page from (`app.agents.mcp_apps.McpAppRecord`).
     # `none_as_null`: a call without a page stores SQL NULL, not JSON `null`, which
     # `IS NOT NULL` would read as a call with one.
-    mcp_app: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    mcp_app: Mapped[dict[str, Any] | None] = mapped_column(
+        ChatJSONB(none_as_null=True), nullable=True
+    )
 
     message: Mapped[Message] = relationship("Message", back_populates="tool_calls")
 

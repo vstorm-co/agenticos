@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "2072e15f3de9"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -50,7 +50,7 @@ powierzchnię w `triggered_by`.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Jego **pola wejścia** robią z wejścia kontrakt. Pole ma nazwę, typ - tekst, lista tekstów, liczba,
-liczba całkowita, tak lub nie, data albo wybór - i to, czy jest wymagane. Bez pól
+liczba całkowita, tak lub nie, data, wybór, plik albo pliki - i to, czy jest wymagane. Bez pól
 i schematu run przyjmuje dowolny obiekt JSON. Z polami **Start a run** prosi o każde po nazwie, run,
 którego wejściu brakuje pola, który wysyła pole złego typu albo niezadeklarowane,
 jest odrzucany przed startem błędem `WORKFLOW_RUN_INPUT_INVALID`, a binding do
@@ -67,6 +67,16 @@ Formularz usuwa białe znaki na końcach każdego wiersza i pomija puste wiersze
 Pusta wymagana lista wymaga elementu; pusta opcjonalna lista jest pomijana. Wartości z API
 są zachowywane dokładnie, w tym białe znaki i puste ciągi znaków. Ten sam typ pola
 jest dostępny w wyzwalaczach Manual, Form i Called by a workflow.
+
+**Plik** (`file`) i **Pliki** (`files`, do 20) przyjmują pliki, które dostarcza
+[zadanie aplikacji](../artifacts.md#app-tasks), albo pliki wgrane przy starcie runa:
+**Start a run** i **Test draft** proszą o nie z dysku, a API przyjmuje je przez
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow). Kolejne kroki
+czytają każdy jako referencję pliku - `{kind, file_id, content_type, byte_size}` - którą
+otwierają kroki plikowe i kroki agenta. Wgrany plik staje się jednym z własnych plików
+runa, więc usuwa go retencja runów. Referencja wpisana ręcznie do wejścia jest odrzucana z
+`file_not_supplied`, zanim run powstanie. Ponowienie i workflow wywołany przez run dostają
+te same pliki. Wyzwalacz Form nie może ich deklarować.
 
 ::: app.workflows.contracts.fields.InputField
 
@@ -1023,9 +1033,13 @@ Zatwierdzający czyta `title` kroku i powiązane z nim `details` w zakładce
 **Approvals** w Activity albo przez `GET /api/v1/workflow-approvals`.
 `approvers` i `approver_groups` wskazują, kto może zdecydować: te osoby i członkowie
 grup z `approvals:decide` ([grupy akceptujące](../governance.md#approval-groups)).
-Dostają powiadomienie w aplikacji. Gdy obie listy są puste, może każdy z
-`approvals:decide` i wszyscy oni dostają powiadomienie. Prośba trafia też na początek Inboxu każdego, kto może ją
-rozstrzygnąć. Po
+Dostają powiadomienie w aplikacji. Gdy obie listy są puste, prośbę otrzymuje
+aktywny członek, który uruchomił workflow, a przy automatycznym uruchomieniu
+aktywny właściciel workflowu. Gdy żadna z tych osób nie jest dostępna, prośba
+trafia do członków z `approvals:decide`. Członek może rozstrzygnąć przypisaną
+mu prośbę po zalogowaniu. Prośba trafia na początek Inboxu osób, które mogą
+ją rozstrzygnąć.
+Po
 `timeout_hours` prośba wygasa, a krok wychodzi przez `rejected` z
 `decision: "expired"`. Anulowanie runa anuluje jego prośby, tak samo jak anulowanie workflowu, który ten run wywołał. Każdy przebieg kroku
 pyta raz, więc ponowienie ani iteracja pętli nigdy nie pytają dwa razy o to samo.
@@ -1405,7 +1419,9 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Zapisane powiązania funkcji nadal działają. W edytorze możesz zmieniać ich stałe ustawienia lub usuwać powiązania. Przekaż pola wejściowe i pola danych, które można wiązać, np. nazwę pliku lub adres URL, jako argumenty nazwane. Funkcja zwraca taki sam obiekt wyjściowy jak krok na kanwie.
+Wybierz **Powiąż funkcję**, aby wybrać akcję i nadać jej nazwę w Pythonie. Po dodaniu powiązania użyj tych samych pól wyboru co na kanwie, aby ustawić stałe opcje, np. tabelę lub osoby i grupy, które mogą zatwierdzić wywołanie MCP. Powiązania możesz edytować lub usuwać w edytorze.
+
+Wywołaj powiązaną funkcję, przekazując jako argumenty nazwane pola wejściowe akcji i pola danych, które można wiązać, np. nazwę pliku lub adres URL. Funkcja zwraca taki sam obiekt wyjściowy jak krok na kanwie.
 
 Jeśli porównywanie tekstów zapisano pod nazwą `compare`, wyrażenie `compare(a=args["expected"], b=args["actual"])["score"]` przekaże do następnego kroku tylko wynik podobieństwa jako `result`.
 

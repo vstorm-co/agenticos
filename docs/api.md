@@ -71,13 +71,13 @@ Approving personal routines and watches requires the explicit `personal:consent`
 **Setting up work that acts as you is yours to do with a key you issued.** A
 key you created, or an MCP client's token you authorized, may create and change
 your own [routines](triggers.md) that act as you (`runs_as_creator`) and your
-[watches](console.md), review a routine's sources, and publish an agent without
+[watches](console.md), review a routine's access, and publish an agent without
 withdrawing the consent of routines you made to act as you. The run those
-routines start is still the routine's, under its selected source policy, current permissions and budget.
+routines start is still the routine's, under its access review, current permissions and budget.
 An agent's own run credential cannot do this outside your private chat, and
 neither can an administrator impersonating you.
 
-For routines, `source_mode=follow_agent` makes initial setup automatic within the creator's authority; it does not approve later source or behavior expansions. The owner can explicitly consent to the current configuration through the token-bound sources endpoint. Source review metadata separates `required_unavailable_sources` from optional MCP gaps in `unavailable_sources`. A legacy following policy without behavior proof requires review; existing restricted policies retain their rules.
+Creating a routine reviews its access within the creator's authority; it does not approve later source growth. `GET /agents/{agent_id}/triggers/{trigger_id}/access` returns the routine's [access review](governance.md#routine-access): its sources, each tool's setting and a `review_token`. `PUT` the same path with that token saves a new one, and is refused with 409 if the sources, tools or routine changed since. A key you issued with `personal:consent` may set `ask`, `off` and `allow` on reads. `allow` on a tool that changes something, `delegates: allow` and `mode: trust_agent` need a console session, so a routine created through a key starts with those tools set to ask. The review separates `required_unavailable_sources` from optional MCP gaps in `unavailable_sources`.
 
 Conversations are public too: `GET /api/v1/conversations` lists the issuer's
 chats (`runs:view`), and `POST /api/v1/conversations` with a `title` and
@@ -215,6 +215,15 @@ password here, so sign in again. A refresh does not count as signing in. A devic
 paired from another session and an impersonation are refused until they confirm.
 An API key cannot confirm, so it is refused too, except when inviting people.
 
+### An unconfirmed address { #an-unconfirmed-address }
+
+Where the deployment [requires confirmed email
+addresses](deployment.md#confirmed-email-addresses), an account whose address is
+not confirmed is refused with `403` and `EMAIL_CONFIRMATION_REQUIRED` - at sign-in,
+on a refresh, with an access token and with an API key it issued. Opening the
+sign-in link mailed to the address confirms it; the same requests then succeed.
+Application administrators are never refused this way.
+
 ### Work that runs after the request { #work-that-runs-after-the-request }
 
 An organization key cannot start an [eval run](evals.md) or a request to the [authoring
@@ -313,6 +322,13 @@ with their own account, `PUT /api/v1/users/me/locale` sets the console's
 language for them on every device, and `PATCH /api/v1/users/me/agent-context`
 saves their role (`job_title`) and what they work on (`about`), which every
 agent is told. Each needs a key issued for `agents:run`.
+
+A key can also file an agent's answer in a dataset:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` with the answer's
+`message_id`, as **Add to dataset** does in Activity - for example a scheduled
+workflow collecting the answers people rated down. It needs `datasets:edit` on the
+dataset and `runs:view`, or access to the conversation, to read the answer. The
+same answer twice is refused with `409`. The rest of the datasets stay session-only.
 
 `POST /api/v1/agents` creates an agent from the spec in its body, and keeps an
 empty field empty. With `"from_starter": true` it fills what the spec leaves out -
@@ -498,6 +514,26 @@ also retains `field`, `message` and `type` with paths relative to the input obje
 The contract comes from the current published version, or from the draft for
 `"mode": "test"`. It applies equally over WebSocket and MCP and when another
 workflow calls it.
+
+A trigger's **file** and **files** fields take files uploaded with the start.
+`POST /api/v1/workflow-runs/with-files` is multipart: `start` is the JSON body above,
+as a string, and each `files` part has a `fields` part naming its field, in the same
+order.
+
+A `file` field takes one, a `files` field up to 20. Each file is a document,
+spreadsheet, text or image of up to `MAX_UPLOAD_SIZE_MB`, together at most
+`WORKFLOW_RUN_MAX_FILE_BYTES` (`413 FILE_QUOTA_EXCEEDED`), and becomes one of the
+run's own files, removed with them by run retention. A file for a field that takes
+none, or one too many, answers `422 WORKFLOW_RUN_INPUT_INVALID`; a reference written
+into `input` for a file field is refused with `file_not_supplied`.
+
+```bash
+curl -X POST "$BASE/api/v1/workflow-runs/with-files" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Organization-Id: $ORG_ID" \
+  -F "start={\"workflow_id\": \"$WORKFLOW_ID\", \"input\": {\"brief\": \"Quote it\"}}" \
+  -F "fields=contract" -F "files=@contract.pdf"
+```
 
 `deadline_seconds` (up to thirty days) sets
 a deadline that is checked each time a node is about to be dispatched: the

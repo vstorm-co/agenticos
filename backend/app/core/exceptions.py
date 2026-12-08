@@ -143,6 +143,16 @@ class StepUpRequiredError(AuthorizationError):
     code = "STEP_UP_REQUIRED"
 
 
+class EmailConfirmationRequiredError(AuthorizationError):
+    """This deployment admits only accounts whose address was confirmed (403).
+
+    A sign-in link confirms it; a refused password sign-in mails one.
+    """
+
+    message = "Confirm your email address to continue. Open the sign-in link sent to it."
+    code = "EMAIL_CONFIRMATION_REQUIRED"
+
+
 class RateLimitError(AppException):
     """Rate limit exceeded (429)."""
 
@@ -203,6 +213,16 @@ class BadRequestError(AppException):
     message = "Bad request"
     code = "BAD_REQUEST"
     status_code = 400
+
+
+class NoSpendingLimitError(BadRequestError):
+    """A run with no member behind it has neither an agent budget nor an organization cap (400).
+
+    The message is what a customer may read; `details` names the agent for the log.
+    """
+
+    message = "This line is not answering right now."
+    code = "NO_SPENDING_LIMIT"
 
 
 class EmbeddingBudgetError(BadRequestError):

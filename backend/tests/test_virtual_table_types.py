@@ -244,6 +244,7 @@ def test_a_contact_or_a_rating_is_kept_as_given(type_, value):
         ("url", "https://", "http"),
         ("url", "https://exa mple.com", "http"),
         ("phone", "call me", "phone number"),
+        ("phone", 5, "Expected text"),
         ("phone", "+1 23", "at least 5 digits"),
         ("rating", 0, "1 to 5"),
         ("rating", 6, "1 to 5"),
@@ -253,6 +254,40 @@ def test_a_contact_or_a_rating_is_kept_as_given(type_, value):
 def test_a_contact_or_a_rating_that_is_not_one_is_refused(type_, value, says):
     with pytest.raises(CellProblem, match=says):
         validate_cell(_column(type_), value)
+
+
+@pytest.mark.parametrize(
+    ("pasted", "stored"),
+    [
+        # A paste brings a non-breaking space and an en dash; both read as plain.
+        ("+48\u00a0534\u2013533\u2013570", "+48 534-533-570"),
+        ("\u202f+48 600 100 200 ", "+48 600 100 200"),
+        ("tel:+48600100200", "+48600100200"),
+        ("TEL:555 0100", "555 0100"),
+        ("+1 555 010 9999 x12", "+1 555 010 9999 x12"),
+        ("+1 555 010 9999 ext. 12", "+1 555 010 9999 ext. 12"),
+        ("555 0199 EXT 3", "555 0199 EXT 3"),
+        ("030/1234-56", "030/1234-56"),
+    ],
+)
+def test_a_pasted_phone_number_is_stored_normalised(pasted, stored):
+    assert validate_cell(_column("phone"), pasted) == stored
+
+
+@pytest.mark.parametrize(
+    ("value", "says"),
+    [
+        ("call me", 'cannot contain "c"'),
+        ("+48 600#100", 'cannot contain "#"'),
+        ("12345 x12a", 'cannot contain "x"'),
+        ("48+600 100", "with \\+ only at the start"),
+        # An extension's digits do not make up for a number too short.
+        ("+1 23 x123456", "at least 5 digits"),
+    ],
+)
+def test_a_phone_refusal_names_what_to_fix(value, says):
+    with pytest.raises(CellProblem, match=says):
+        validate_cell(_column("phone"), value)
 
 
 def test_a_contact_is_filtered_as_text_and_a_rating_as_a_number():

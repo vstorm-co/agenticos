@@ -6,12 +6,12 @@ same way for the same reasons: what may be chosen is *data*, in
 entry with no code (#2260).
 
 **One API shape per entry.** Gemini's Interactions endpoint answers in one call;
-BytePlus, xAI and Alibaba each take a job and are polled for it, each with its
+BytePlus, xAI, Alibaba and Giky each take a job and are polled for it, each with its
 own paths and fields. An entry names the shape it speaks and an entry naming a
 shape with no client is dropped rather than offered and failed.
 
 **A provider is a vault purpose.** Google, xAI and Alibaba Cloud are model
-providers already; BytePlus is a service in `services.json`. A provider whose
+providers already; BytePlus and Giky are services in `services.json`. A provider whose
 purpose is missing, or takes anything but a plain API key, is dropped.
 
 **What a model can make is stated per model** - the lengths it takes, the
@@ -95,7 +95,7 @@ CATALOG: tuple[VideoEntry, ...] = catalog.load(
 )
 
 SUPPORTED_APIS = frozenset(
-    {"gemini_interactions", "byteplus_tasks", "xai_videos", "dashscope_tasks"}
+    {"gemini_interactions", "byteplus_tasks", "xai_videos", "dashscope_tasks", "giky_tasks"}
 )
 """API shapes there is a client for. An entry naming another one is dropped."""
 

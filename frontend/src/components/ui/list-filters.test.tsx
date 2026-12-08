@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { ListFilters } from "./list-filters";
 
 function mount(active: number, compact = false) {
@@ -63,5 +65,41 @@ describe("ListFilters", () => {
 
     mount(3);
     expect(screen.getByRole("button", { name: "Filters 3" })).toBeInTheDocument();
+  });
+
+  it("collects desktop filters and their count in the phone popover", async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...matchMedia(query),
+      matches: query === PHONE_QUERY,
+    }));
+    try {
+      const user = userEvent.setup();
+      const { unmount } = render(
+        <NextIntlClientProvider locale="en" messages={messages}>
+          <ListFilters
+            active={1}
+            compact
+            mobilePopover
+            desktopInline={{ active: 1, controls: <button>Projects</button> }}
+          >
+            <select aria-label="Status" />
+          </ListFilters>
+        </NextIntlClientProvider>,
+      );
+      const trigger = screen.getByRole("button", { name: "Filters 2" });
+      expect(screen.queryByRole("button", { name: "Projects" })).not.toBeInTheDocument();
+      trigger.focus();
+      await user.keyboard("{Enter}");
+      const panel = await screen.findByRole("dialog", { name: "Filters" });
+      expect(within(panel).getByRole("button", { name: "Projects" })).toBeVisible();
+      expect(within(panel).getByRole("combobox", { name: "Status" })).toBeVisible();
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(panel).not.toBeInTheDocument();
+      unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -12,7 +12,13 @@ import {
   silencePage,
 } from "./assistant-bubbles";
 
-const QUIET = { stuck: false, pendingApprovals: 0, failedRun: false, noAgents: false };
+const QUIET = {
+  stuck: false,
+  pendingApprovals: 0,
+  failedRun: false,
+  noAgents: false,
+  builds: true,
+};
 
 afterEach(() => {
   localStorage.clear();
@@ -21,13 +27,22 @@ afterEach(() => {
 
 describe("bubbleFor", () => {
   it("puts what is waiting before everything else, a stuck form first", () => {
-    const all = { stuck: true, pendingApprovals: 2, failedRun: true, noAgents: true };
+    const all = { stuck: true, pendingApprovals: 2, failedRun: true, noAgents: true, builds: true };
     expect(bubbleFor("/agents", all, 1)).toBe("stuck");
-    expect(bubbleFor("/agents", { ...all, stuck: false }, 1)).toBe("approvals");
-    expect(bubbleFor("/agents", { ...all, stuck: false, pendingApprovals: 0 }, 1)).toBe(
-      "failedRun",
-    );
+    expect(bubbleFor("/dashboard", { ...all, stuck: false }, 1)).toBe("approvals");
+    expect(bubbleFor("/runs", { ...all, stuck: false, pendingApprovals: 0 }, 1)).toBe("failedRun");
+    // Raised where runs and approvals are shown, not on every page passed through.
+    expect(bubbleFor("/agents", { ...all, stuck: false, noAgents: false }, 1)).toBe("agents");
     expect(bubbleFor("/agents", { ...QUIET, noAgents: true }, 1)).toBe("firstSteps");
+  });
+
+  it("offers to build an agent only to somebody who could publish it", () => {
+    const member = { ...QUIET, builds: false };
+    expect(bubbleFor("/agents", { ...member, noAgents: true }, 1)).toBeNull();
+    expect(bubbleFor("/agents", member, 1)).toBeNull();
+    expect(bubbleFor("/agents", member, 0)).toBe("tipMcp");
+    expect(bubbleFor("/agents/abc", member, 1)).toBe("agent");
+    expect(bubbleFor("/dashboard", { ...member, pendingApprovals: 1 }, 1)).toBe("approvals");
   });
 
   it("tells a phone only what is waiting", () => {

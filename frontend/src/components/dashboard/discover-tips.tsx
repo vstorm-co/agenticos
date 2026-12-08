@@ -1,5 +1,6 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import { glideOrJump } from "@/lib/motion";
 
 import { ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -78,6 +79,7 @@ const TIPS: readonly Tip[] = [
       { name: "discord", color: "#5865F2" },
       // Matrix's mark is black; ink keeps it legible in the dark theme too.
       { name: "matrix", color: "currentColor" },
+      { name: "whatsapp", color: "#25D366" },
     ],
   },
   { id: "browser", href: ROUTES.AGENTS, art: "browser_use", gate: Perm.agentsEdit },
@@ -90,8 +92,12 @@ const TIPS: readonly Tip[] = [
 
 const DISMISSED_KEY = "agenticos:discover-tips:dismissed";
 
-/** The strip's `gap-3`: the lit tile is scrolled to just past the one before it. */
-const TILE_GAP_PX = 12;
+/**
+ * The strip's own `px-1`: the lit tile is scrolled flush to the strip's start,
+ * its ring clear of the edge. Leaving a sliver of the tile before it in view
+ * read as a card cut off by mistake.
+ */
+const TILE_INSET_PX = 4;
 
 /** How long a tile stays in front before the strip moves on to the next. */
 export const ADVANCE_MS = 5000;
@@ -150,7 +156,7 @@ export function DiscoverTips() {
             : node.scrollLeft +
               tile.getBoundingClientRect().left -
               node.getBoundingClientRect().left -
-              TILE_GAP_PX;
+              TILE_INSET_PX;
         node.scrollTo({ left, behavior: glideOrJump() });
         return next;
       });
@@ -176,7 +182,7 @@ export function DiscoverTips() {
     });
 
   return (
-    <Card className="mt-6">
+    <Card>
       <CardContent className="space-y-3 p-5">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
@@ -260,13 +266,13 @@ function TipTile({ tip, lit, onDismiss }: { tip: Tip; lit: boolean; onDismiss: (
       {tip.art ? (
         <CapabilityArt id={tip.art} name={title} />
       ) : tip.key ? (
-        <div className="from-muted to-muted/40 flex aspect-video items-center justify-center bg-gradient-to-br">
+        <div className="from-muted to-muted/40 flex h-20 items-center justify-center bg-gradient-to-br sm:h-24">
           <kbd className="bg-background text-foreground grid size-14 place-items-center rounded-2xl font-mono text-2xl font-semibold shadow-sm">
             {tip.key}
           </kbd>
         </div>
       ) : (
-        <div className="from-muted to-muted/40 flex aspect-video items-center justify-center gap-3 bg-gradient-to-br">
+        <div className="from-muted to-muted/40 flex h-20 items-center justify-center gap-3 bg-gradient-to-br sm:h-24">
           {tip.brands?.map((brand) => (
             <span
               key={brand.name}
@@ -278,14 +284,16 @@ function TipTile({ tip, lit, onDismiss }: { tip: Tip; lit: boolean; onDismiss: (
           ))}
         </div>
       )}
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label={t("dismiss", { title })}
-        className="bg-background/85 text-muted-foreground hover:text-foreground touch:size-11 touch:opacity-100 absolute top-2 right-2 grid size-6 touch-manipulation place-items-center rounded-full opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-      >
-        <X className="size-3.5" />
-      </button>
+      <IconTooltip label={t("dismiss", { title })}>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label={t("dismiss", { title })}
+          className="bg-background/85 text-muted-foreground hover:text-foreground touch-hit touch:opacity-100 absolute top-2 right-2 grid size-6 touch-manipulation place-items-center rounded-full opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+        >
+          <X className="size-3.5" />
+        </button>
+      </IconTooltip>
       <div className="flex flex-1 flex-col gap-1 px-3 py-2.5">
         <h3 className="text-sm font-medium">{title}</h3>
         <p className="text-muted-foreground line-clamp-3 text-xs leading-relaxed">

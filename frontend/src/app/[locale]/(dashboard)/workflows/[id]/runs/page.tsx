@@ -16,7 +16,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  MoreOptions,
+  NativeDisclosure,
 } from "@/components/ui";
 import { RunHistory } from "@/components/workflows/runs/run-history";
 import { StartRunDialog } from "@/components/workflows/runs/start-run-dialog";
@@ -117,9 +117,11 @@ export default function WorkflowRunsPage({ params }: PageProps) {
       <PageHeader
         title={t("runsTitle")}
         description={t("runsDescription")}
+        // The workflow's crumb waits for its name: "Runs › Runs" while it loads
+        // read as a page nested in itself.
         breadcrumbs={[
           { label: t("title"), href: ROUTES.WORKFLOWS },
-          { label: workflow?.name ?? t("runsTitle"), href: ROUTES.WORKFLOW_DETAIL(id) },
+          ...(workflow ? [{ label: workflow.name, href: ROUTES.WORKFLOW_DETAIL(id) }] : []),
           { label: t("runsTitle") },
         ]}
         actions={
@@ -132,11 +134,13 @@ export default function WorkflowRunsPage({ params }: PageProps) {
         }
       />
       <RunHistory workflowId={id} />
-      <div className="bg-card rounded-xl border p-4">
-        <MoreOptions label={ts("heading")}>
+      {/* The card is the fold: a disclosure inside a card drew a rule under nothing. */}
+      <NativeDisclosure className="bg-card rounded-xl border px-4 py-1">
+        <summary className="text-sm">{ts("heading")}</summary>
+        <div className="pt-2 pb-3">
           <WorkflowStats workflowId={id} />
-        </MoreOptions>
-      </div>
+        </div>
+      </NativeDisclosure>
       {startOpen && contractBlocksStart && (
         <Dialog open onOpenChange={setStartOpen}>
           <DialogContent className={cn(DIALOG_FORM, DIALOG_SCROLL)}>
@@ -170,9 +174,10 @@ export default function WorkflowRunsPage({ params }: PageProps) {
           liveFields={declaredFields(live?.graph)}
           testInputSchema={declaredInputSchema(workflow?.draft_graph)}
           liveInputSchema={declaredInputSchema(live?.graph)}
-          onStart={({ mode, input, entry_node_id }) =>
+          uploads
+          onStart={({ mode, input, entry_node_id, files }) =>
             start.mutate(
-              { workflow_id: id, mode, input, ...(entry_node_id ? { entry_node_id } : {}) },
+              { workflow_id: id, mode, input, files, ...(entry_node_id ? { entry_node_id } : {}) },
               {
                 onSuccess: (run) => {
                   setStartOpen(false);

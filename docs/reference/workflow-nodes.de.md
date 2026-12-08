@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "2072e15f3de9"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -53,7 +53,7 @@ hat, und nennt die Oberfläche in `triggered_by`.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Seine **Eingabefelder** machen die Eingabe zu einem Vertrag. Ein Feld hat einen
-Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum oder Auswahl - und ob
+Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum, Auswahl, Datei oder Dateien - und ob
 es Pflicht ist. Ohne Felder und ohne Schema nimmt ein Run jedes JSON-Objekt. Mit Feldern fragt
 **Start a run** jedes beim Namen ab, ein Run, dessen Eingabe eines fehlt, eines vom
 falschen Typ oder ein nicht deklariertes sendet, wird vor dem Start mit
@@ -71,6 +71,18 @@ Das Formular entfernt Leerraum an beiden Enden jeder Zeile und überspringt leer
 Eine leere Pflichtliste benötigt einen Eintrag; eine leere optionale Liste wird weggelassen. API-Werte
 bleiben exakt erhalten, einschließlich Leerraum und leerer Zeichenfolgen. Derselbe Feldtyp
 ist bei den Triggern Manual, Form und Called by a workflow verfügbar.
+
+**Datei** (`file`) und **Dateien** (`files`, bis zu 20) nehmen Dateien an, die eine
+[App-Aufgabe](../artifacts.md#app-tasks) liefert, oder Dateien, die beim Start des Runs
+hochgeladen werden: **Start a run** und **Test draft** fragen sie von der Festplatte ab,
+und die API nimmt sie über
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow) an. Spätere
+Schritte lesen jede als Dateiverweis - `{kind, file_id, content_type, byte_size}` -, den
+Datei- und Agent-Schritte öffnen. Eine hochgeladene Datei wird eine der eigenen Dateien
+des Runs, sodass die Run-Aufbewahrung sie entfernt. Ein von Hand in die Eingabe
+geschriebener Verweis wird mit `file_not_supplied` abgewiesen, bevor der Run existiert.
+Eine Wiederholung und ein Workflow, den der Run aufruft, bekommen dieselben Dateien. Ein
+Form-Trigger kann sie nicht deklarieren.
 
 ::: app.workflows.contracts.fields.InputField
 
@@ -1068,9 +1080,12 @@ Tab **Approvals** unter Activity oder über `GET /api/v1/workflow-approvals`.
 `approvers` und `approver_groups` nennen, wer entscheiden darf: diese Personen und
 die Gruppenmitglieder mit `approvals:decide`
 ([Genehmigungsgruppen](../governance.md#approval-groups)). Sie werden in der App
-benachrichtigt. Sind beide leer, darf jeder mit `approvals:decide` entscheiden,
-und alle diese Personen werden benachrichtigt. Die Anfrage steht außerdem oben im Inbox aller, die sie
-entscheiden dürfen. Nach `timeout_hours`
+benachrichtigt. Sind beide Listen leer, erhält das aktive Mitglied, das den Run
+gestartet hat, die Anfrage. Bei einem unbeaufsichtigten Run erhält sie der aktive
+Workflow-Eigentümer. Ist niemand von beiden verfügbar, geht sie an Mitglieder
+mit `approvals:decide`. Persönlich zugewiesene Anfragen können in einer
+angemeldeten Sitzung entschieden werden und stehen oben im Inbox.
+Nach `timeout_hours`
 läuft die Anfrage ab, und der Schritt geht über `rejected` mit
 `decision: "expired"` weiter. Einen Run abzubrechen bricht seine Anfragen ab, ebenso der Abbruch eines Workflows, der diesen Run aufgerufen hat.
 Jeder Lauf des Schritts fragt einmal, sodass eine Wiederholung oder eine
@@ -1473,7 +1488,9 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Gespeicherte Funktionsbindungen bleiben nutzbar. Du kannst ihre festen Einstellungen im Editor ändern oder die Bindungen entfernen. Übergib Eingabefelder und bindbare Datenfelder wie Dateiname oder URL als Schlüsselwortargumente. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
+Wähle **Funktion binden**, um eine Aktion auszuwählen und ihr einen Python-Namen zu geben. Nach dem Hinzufügen der Bindung verwendest du dieselben Auswahlfelder wie auf der Arbeitsfläche, um feste Einstellungen zu setzen. So kannst du etwa eine Tabelle auswählen oder Personen und Gruppen festlegen, die einen MCP-Aufruf freigeben dürfen. Bindungen kannst du im Editor ändern oder entfernen.
+
+Rufe eine gebundene Funktion mit Schlüsselwortargumenten für die Eingabefelder und bindbaren Datenfelder der Aktion auf, etwa für einen Dateinamen oder eine URL. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
 
 Wenn du den Textvergleich als `compare` gespeichert hast, gibt `compare(a=args["expected"], b=args["actual"])["score"]` nur den Ähnlichkeitswert als `result` an den nächsten Schritt weiter.
 

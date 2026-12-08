@@ -57,6 +57,7 @@ from app.db.models.agent_run import RunSurface
 from app.schemas.agent import (
     AgentA2ARequest,
     AgentAvatarColorRequest,
+    AgentCallerList,
     AgentCard,
     AgentCeiling,
     AgentClone,
@@ -69,6 +70,7 @@ from app.schemas.agent import (
     AgentList,
     AgentMetadataRequest,
     AgentPublish,
+    AgentPublished,
     AgentRead,
     AgentRollback,
     AgentRunRequest,
@@ -649,13 +651,34 @@ async def validate_draft(agent_id: UUID, service: AgentRegistrySvc, ctx: Auth) -
 
 @router.post(
     "/{agent_id}/publish",
-    response_model=AgentVersionRead,
+    response_model=AgentPublished,
 )
 async def publish_agent(
     agent_id: UUID, data: AgentPublish, service: AgentRegistrySvc, ctx: Auth
 ) -> Any:
-    """Validate the draft and freeze it as the version that runs."""
-    return await service.publish(ctx, agent_id, note=data.note)
+    """Validate the draft and freeze it as the version that runs.
+
+    `update_callers` moves the named agents that delegate to this one onto the
+    new version in the same transaction; `callers_updated` lists their new
+    versions.
+    """
+    return await service.publish_with_callers(
+        ctx, agent_id, note=data.note, update_callers=data.update_callers
+    )
+
+
+@router.get(
+    "/{agent_id}/callers",
+    response_model=AgentCallerList,
+)
+async def list_agent_callers(agent_id: UUID, service: AgentRegistrySvc, ctx: Auth) -> Any:
+    """The agents whose published version pins this one as a delegate.
+
+    Each says which version it pins, whether that is behind this agent's current
+    version, and whether you may republish it - which is what `update_callers`
+    on publish needs.
+    """
+    return await service.callers(ctx, agent_id)
 
 
 @router.post(
@@ -1147,6 +1170,7 @@ async def run_agent(
         status=run.status,
         cost_usd=run.cost_usd,
         cost_is_partial=run.cost_is_partial,
+        partial_reason=run.partial_reason,
         input_tokens=run.input_tokens,
         output_tokens=run.output_tokens,
         cache_read_tokens=run.cache_read_tokens,

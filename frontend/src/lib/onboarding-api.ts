@@ -41,6 +41,10 @@ const onboardingBody = z.object({
   snoozed_until: z.iso.datetime({ offset: true }).nullable().default(null),
   can_prepare: z.boolean(),
   can_configure_model: z.boolean(),
+  hide_member_models: z.boolean().optional(),
+  hide_member_first_task: z.boolean().optional(),
+  member_start_agent_id: z.uuid().nullable().optional(),
+  member_starter_ready: z.boolean().optional(),
   support_email: z.string().nullable(),
   agents: z.array(agent),
   setup_agent: agent.nullable().default(null),
@@ -126,8 +130,14 @@ export const prepareStarter = async (modelId: string, organizationId?: string) =
       : await apiClient.post<unknown>("/me/onboarding/starter", { model_profile_id: modelId }),
   );
 
-export function exampleChat(agentId: string, goal: StartGoal): string {
-  const query = new URLSearchParams({ with: agentId, new: crypto.randomUUID(), example: goal });
+export function exampleChat(agentId: string | undefined, goal: StartGoal): string {
+  // Without an agent the chat opens on its default, the starter, which a turn
+  // bringing its own model publishes for that model.
+  const query = new URLSearchParams({
+    ...(agentId ? { with: agentId } : {}),
+    new: crypto.randomUUID(),
+    example: goal,
+  });
   return `/chat?${query}`;
 }
 export function startGoal(value: string | null): StartGoal | null {

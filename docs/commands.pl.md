@@ -1,5 +1,5 @@
 ---
-source_sha: "71182b8bda14"
+source_sha: "d511904b1c59"
 ---
 
 # Polecenia { #commands }
@@ -462,7 +462,14 @@ Wynik narzędzia zostaje w historii runu, więc każdy kolejny request do modelu
 
 Liczby są szacunkiem i raport to mówi. Tokeny to znaki podzielone przez cztery, a gdy jedno narzędzie działało w runie kilka razy, pozycje jego wyników są uśredniane. Run jest pominięty w szacunku, gdy nie ma manifestu, nie ma rozmowy, w której zapisałby wyniki narzędzi, albo czekał na zatwierdzenie lub odpowiedź na pytanie.
 
-Kolejny run w rozmowie może nieść wyniki wcześniejszych runów i raport pokazuje je osobno, jako górne oszacowanie. Delegat nigdy nie jest doliczany do rodzica, a praca platformy nie jest liczona agentowi, który ją uruchomił. Raport nie pokazuje, jak zastąpienie wyników zmieniłoby cache promptu, i oznacza agentów z dowolną compaction, bo ich liczba jest zawyżona.
+Kolejny run w rozmowie może nieść wyniki wcześniejszych runów i raport pokazuje je osobno, jako górne oszacowanie. Delegat nigdy nie jest doliczany do rodzica, a praca platformy nie jest liczona agentowi, który ją uruchomił. Oznacza agentów z dowolną compaction, bo ich liczba jest zawyżona.
+
+Raport wycenia też prognozę z uwzględnieniem cache promptu, na podstawie odczytów i zapisów cache zapisanych przy każdym requeście oraz cennika modelu, który odpowiedział. Porównuje dwie reguły, każdą przy 10 000 i przy 30 000 znaków:
+
+- `in_run` pakuje wynik w obrębie runu po dwóch pełnych wysyłkach. Request, który pakuje go jako pierwszy, zapisuje cache od nowa od miejsca wyniku.
+- `cold_turns` pakuje wyniki z wcześniejszych tur rozmowy, i tylko te sprzed przerwy między turami dłuższej niż godzina, czyli retencji cache, którą `pack` przyjmuje, gdy dostawca żadnej nie podaje. Runy nie zapisują dostawcy, więc dla takiego, który trzyma cache krócej, jak Anthropic przez pięć minut, więcej przerw byłoby zimnych i ta prognoza jest dolnym oszacowaniem. Zawyża ją tylko dla modelu, którego ustawienia proszą o retencję dłuższą niż godzina.
+
+Ujemna oszczędność oznacza, że pakowanie kosztowałoby więcej, niż oszczędza. Raport nie wycenia odpowiedzi modelu ani dodatkowych wywołań `read_tool_result`, które model może wykonać po spakowaniu.
 
 ### Uruchomienie wdrożenia { #getting-a-deployment-up }
 
@@ -531,6 +538,14 @@ uv run agenticos cmd channel-add-bot \
     --api-base-url https://mattermost.acme.internal \
     --webhook-secret <token-from-mattermost>
 
+# WhatsApp: --token to stały token dostępu, a --webhook-secret to app secret
+# Mety. Verify token wybierasz sam; wklej go razem z callback URL, który pokazuje
+# bot, do aplikacji Mety.
+uv run agenticos cmd channel-add-bot \
+    --platform whatsapp --name "Support" --token <access-token> \
+    --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
+    --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -538,12 +553,23 @@ uv run agenticos cmd channel-list-bots --platform telegram
 # address are right. --chat-id is a Telegram chat id or a Mattermost channel id.
 uv run agenticos cmd channel-test-message --bot-id <uuid> --chat-id <chat> --text "ping"
 
+# Sprawdź, czy Meta pozwala botowi WhatsApp wysyłać wiadomości, bez wysyłania.
+uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
+
 # Webhook delivery, or delete the webhook to fall back to polling. Telegram is
 # the only platform with an API for this; for Slack and Mattermost the command
 # prints the URL to paste into their own settings.
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+W WhatsApp udana próba oznacza, że Meta przyjęła żądanie wysyłki.
+Dostarczenie sprawdzisz na urządzeniu odbiorcy. Gdy podpisany webhook zgłosi
+`failed`, odczytaj numeryczne kody ze zdarzenia `whatsapp_status_failed` w logach.
+Polecenie `channel-whatsapp-health` używa tokena bota do sprawdzenia numeru,
+konta WhatsApp Business, portfolio firmowego i aplikacji. Token musi mieć
+uprawnienie `whatsapp_business_management`. Poprawny stan nie wyklucza
+ograniczeń dotyczących konkretnego odbiorcy.
 
 Rejestracja bota z CLI to jedyna droga na wdrożeniu, na które nie jest skierowana
 żadna przeglądarka, a tym zwykle jest serwer Mattermosta za VPN-em.
@@ -726,3 +752,67 @@ Zmiana instrukcji tworzy i publikuje nową wersję agenta, zachowując historię
 Przewodnik jest zwykłym współdzielonym skillem: aktualizacja treści i zasobów zwiększa jego wersję i obejmuje wszystkich agentów używających tej kopii. Własne zmiany przewodnika mają taką samą ochronę jak instrukcje. Kopie o nieznanym pochodzeniu pozostają `untracked`; migracja rozpoznaje wyłącznie dokładne instrukcje wcześniej dostarczone przez AgenticOS. Aktualizacja wdrożenia nie nadpisuje automatycznie zainstalowanego Architecta: uruchom tę komendę, aby przyjąć nowy szablon.
 
 Przebieg zbiorczy zgłasza organizacje bez właściciela jako pominięte i kontynuuje pracę dla pozostałych. Uruchomienie z `--org` kończy się jawnym błędem, jeśli wskazana organizacja nie ma właściciela.
+
+## Przełączanie powiązań MCP na pytanie przed zapisami { #moving-mcp-bindings-to-ask-before-writes }
+
+Powiązanie MCP zapisane przed wersją 16 specu zachowuje zatwierdzanie, z jakim je
+zapisano, a powiązanie ustawione na **Bez pytania** nadal uruchamia narzędzia zapisu
+swojego serwera bez pytania. Ta komenda przełącza takie powiązania na pytanie przed
+zapisami:
+
+```bash
+uv run agenticos cmd mcp-approvals --dry-run
+uv run agenticos cmd mcp-approvals --org <org-id>
+uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <agent-id>
+```
+
+Nic się nie zmienia, dopóki komenda nie zostanie uruchomiona, a `--dry-run` niczego
+nie zapisuje. Bez `--dry-run` komenda najpierw pokazuje, co by zmieniła, a potem pyta,
+podając, ile agentów i wersji się zmieni, które rutyny zaczną czekać na akceptację i że
+zmiany nie cofa się automatycznie. `--yes` pomija pytanie, na potrzeby skryptu. Bez
+`--org` komenda obejmuje wszystkie organizacje. Jeśli po podglądzie zmieni się
+wersja agenta, jego szkic albo związane z nim rutyny, komenda go pominie. Uruchom
+ją ponownie, żeby sprawdzić nowy plan.
+
+Powiązanie zostaje przełączone, gdy ma ustawione `none`, a jedno z jego dozwolonych
+narzędzi pytałoby wtedy o zgodę: narzędzie, którego serwer nie oznacza jako tylko do
+odczytu i które nie ma własnego zatwierdzania. Przełączane jest też powiązanie, którego
+narzędzia serwera nie są znane. Powiązanie, które nie dopuszcza żadnych narzędzi albo
+dopuszcza wyłącznie narzędzia tylko do odczytu, pozostaje bez zmian, a powiązanie
+platformy już pyta przed zapisami.
+
+Opublikowany agent dostaje nową wersję z notatką "MCP bindings ask before writes
+(operator command)", tak jak przy publikacji edycji w Builderze. Jego wersja robocza
+otrzymuje tę samą zmianę i zachowuje pozostałe niedokończone edycje. W agencie, który
+nigdy nie był opublikowany, zmienia się wersja robocza. Środowiska podążające za
+publikacjami przechodzą na nową wersję; przypięte środowisko pozostaje przy swojej
+wersji, dopóki ktoś go nie wypromuje. Zmieniane są też prywatne agenty innych członków.
+
+Każdą nową wersję i zmianę wersji roboczej wykonuje się jako pierwszy Owner
+organizacji, który sięga do każdego agenta, więc wersja i jej wpis audytu
+`agent.published` wskazują go jako publikującego; w organizacji bez Ownera zmianę
+wykonuje się jako właściciel agenta. Notatka wersji mówi, że utworzyła ją komenda
+operatora.
+
+Raport wymienia każdego agenta z przełączonymi powiązaniami, aktywne rutyny, które
+zaczną czekać na zatwierdzenie, przypięte środowiska oraz liczbę zmienionych
+prywatnych agentów. Każdy agent zmienia się osobno, więc agent, którego spec zostaje
+odrzucony przy publikacji, jest zgłaszany jako pominięty wraz z powodem, a pozostałe
+zostają przełączone.
+
+Wymienione są tylko rutyny, które uruchomią nową wersję: rutyna przypięta do wersji
+albo do przypiętego środowiska dalej uruchamia starą. Rutyna z przejrzanymi źródłami
+zatrzymuje się, dopóki jej właściciel nie przejrzy ich ponownie, bo przegląd obejmuje
+approval każdego powiązania; raport i pytanie wymieniają takie rutyny osobno.
+Zarchiwizowany agent jest wymieniony i pozostawiony bez zmian, bo publikacja by go
+przywróciła: przywróć go, a potem uruchom komendę ponownie. Zapisane nazwy są
+wypisywane z rozpisanymi znakami sterującymi.
+
+Aby nie ruszać wyborów dokonanych po aktualizacji, `--published-before` zachowuje
+wersje opublikowane i wersje robocze zapisane w tym dniu lub później (UTC). Data nie
+odróżni świadomego **Bez pytania** od starego powiązania opublikowanego ponownie bez
+zmian, więc takie agenty wskaż flagą `--skip-agent`, którą można podać wiele razy.
+
+Każda organizacja dostaje jeden wpis audytu, `mcp.bindings_ask_before_writes`, z
+liczbami i powodem `operator command`, bez aktora. Wpis nie wymienia żadnego agenta,
+serwera ani narzędzia.

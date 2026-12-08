@@ -20,7 +20,7 @@ vi.mock("@/hooks/use-subscription-accounts", async () => ({
 }));
 const secretRead = { isLoading: false, listError: null as Error | null };
 const listedProfiles = vi.fn<() => ModelProfile[]>(() => []);
-const listedSecrets = vi.fn<() => { id: string; purpose: string }[]>(() => []);
+const listedSecrets = vi.fn<() => { id: string; purpose: string; name?: string }[]>(() => []);
 const listedModels = vi.fn<() => ProviderModel[]>(() => []);
 const refusedModels = vi.fn<() => string[]>(() => []);
 const loadingModels = vi.fn(() => false);
@@ -955,7 +955,7 @@ it("applies a catalog model with the explicitly selected provider key", async ()
       onChange={onChange}
     />,
   );
-  await userEvent.click(screen.getByRole("tab", { name: "Key" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Advanced" }));
   await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
   await userEvent.click(screen.getByRole("option", { name: /Team key/ }));
   await userEvent.click(screen.getByRole("tab", { name: "Models" }));
@@ -1175,4 +1175,51 @@ it("brands API provider connection screens like subscription screens", async () 
   );
   expect(screen.getByRole("heading", { name: "OpenAI" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Add a key: OpenAI" })).toBeVisible();
+});
+
+describe("picking another key for the chat's model", () => {
+  const onFirstKey = { ...profile("on-k1", "openrouter", "demo/model"), secret_id: "k1" };
+  beforeEach(() => {
+    listedSecrets.mockReturnValue([
+      { id: "k1", purpose: "openrouter", name: "OpenRouter" },
+      { id: "k2", purpose: "openrouter", name: "OpenRouter-1" },
+    ]);
+  });
+  const pickSecondKey = async () => {
+    await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
+    await userEvent.click(screen.getByRole("option", { name: /OpenRouter-1/ }));
+  };
+
+  it("moves the chat to the same model on a profile that already uses that key", async () => {
+    const onSecondKey = { ...profile("on-k2", "openrouter", "demo/model"), secret_id: "k2" };
+    listedProfiles.mockReturnValue([onFirstKey, onSecondKey]);
+    const onChange = vi.fn();
+    renderExpandedPicker(<ChatModelPicker value="on-k1" agentModel={null} onChange={onChange} />);
+    await pickSecondKey();
+    expect(onChange).toHaveBeenCalledWith("on-k2");
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("creates the model's profile on that key when the organization has none", async () => {
+    listedProfiles.mockReturnValue([onFirstKey]);
+    mutateAsync.mockResolvedValue({ ...onFirstKey, id: "created-k2", secret_id: "k2" });
+    const onChange = vi.fn();
+    renderExpandedPicker(<ChatModelPicker value="on-k1" agentModel={null} onChange={onChange} />);
+    await pickSecondKey();
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "openrouter", model: "demo/model", secret_id: "k2" }),
+    );
+    expect(onChange).toHaveBeenCalledWith("created-k2");
+  });
+
+  it("only narrows the listing while the chat runs on another provider", async () => {
+    listedProfiles.mockReturnValue([{ ...profile("gpt", "openai", "gpt-5"), secret_id: "o1" }]);
+    const onChange = vi.fn();
+    renderExpandedPicker(<ChatModelPicker value="gpt" agentModel={null} onChange={onChange} />);
+    await pickProvider("OpenRouter");
+    await pickSecondKey();
+    expect(modelCatalog).toHaveBeenLastCalledWith("openrouter", undefined, "k2");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
 });

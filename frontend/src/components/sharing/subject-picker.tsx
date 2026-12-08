@@ -90,7 +90,7 @@ export function SubjectPicker({
       role={narrow ? undefined : "combobox"}
       aria-expanded={open}
       disabled={disabled}
-      className="h-10 w-full justify-between font-normal pointer-coarse:h-11"
+      className="touch-hit h-10 w-full justify-between font-normal"
     >
       <span className={cn("truncate", chosen === undefined && "text-muted-foreground")}>
         {chosen ?? placeholder}

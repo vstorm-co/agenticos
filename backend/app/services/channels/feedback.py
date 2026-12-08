@@ -18,6 +18,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.background import spawn_after_commit
 from app.db.models.channel_bot import ChannelBot
 from app.repositories import (
     agent_run_repo,
@@ -28,7 +29,8 @@ from app.repositories import (
 from app.repositories import message_rating_repo as rating_repo
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
-from app.services.channels.base import FeedbackComment, IncomingPress, read_feedback
+from app.services.channels.base import ChannelAdapter, FeedbackComment, IncomingPress, read_feedback
+from app.services.channels.i18n import sender_locale
 from app.services.channels.prompts import linked_member
 
 logger = logging.getLogger(__name__)
@@ -38,6 +40,17 @@ class FeedbackOutcome(StrEnum):
     SAVED = "saved"
     LINK_REQUIRED = "link_required"
     UNAVAILABLE = "unavailable"
+
+
+async def _settle_vote(
+    adapter: ChannelAdapter, token: str, press: IncomingPress, run_hex: str, *, helpful: bool
+) -> None:
+    await adapter.settle_feedback(token, press, helpful)
+    if not helpful:
+        try:
+            await adapter.ask_feedback_comment(token, press, run_hex, bot_id=press.bot_id)
+        except Exception:
+            logger.warning("Could not ask what was wrong with an answer", exc_info=True)
 
 
 class ChannelFeedback:
@@ -64,19 +77,23 @@ class ChannelFeedback:
             return FeedbackOutcome.UNAVAILABLE
         adapter = get_adapter(press.platform)
         token = unseal_bot_token(bot)
-        # Telegram spins the pressed button until it is told; whatever follows.
+        # Telegram spins the pressed button until it is told; whatever follows,
+        # the presser's language included.
         await adapter.acknowledge(token, press)
+        press.locale = await sender_locale(
+            self.db, bot, press.platform, press.platform_user_id, press.locale
+        )
         outcome = await self._record(
             bot, press.platform, press.platform_user_id, run_hex, rating=1 if helpful else -1
         )
         if outcome != FeedbackOutcome.SAVED:
             return outcome
-        await adapter.settle_feedback(token, press, helpful)
-        if not helpful:
-            try:
-                await adapter.ask_feedback_comment(token, press, run_hex, bot_id=press.bot_id)
-            except Exception:
-                logger.warning("Could not ask what was wrong with an answer", exc_info=True)
+        response = _settle_vote(adapter, token, press, run_hex, helpful=helpful)
+        if press.platform == "teams":
+            # The next interaction can only add the comment once the vote exists.
+            spawn_after_commit(self.db, response, name="teams_feedback_card")
+        else:
+            await response
         return FeedbackOutcome.SAVED
 
     async def comment(self, comment: FeedbackComment) -> bool:
@@ -153,6 +170,11 @@ class ChannelFeedback:
             )
             return FeedbackOutcome.SAVED
         assert ctx is not None and ctx.user_id is not None
+        if platform == "teams" and comment is not None:
+            updated = await rating_repo.comment_on_downvote(
+                self.db, message_id=answer.id, user_id=ctx.user_id, comment=comment
+            )
+            return FeedbackOutcome.SAVED if updated else FeedbackOutcome.UNAVAILABLE
         existing = await rating_repo.get_rating_by_message_and_user(self.db, answer.id, ctx.user_id)
         if existing is None:
             await rating_repo.create_rating(

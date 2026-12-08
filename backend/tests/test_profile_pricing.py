@@ -332,20 +332,28 @@ def test_invalid_tagged_costs_cannot_reduce_spending_or_become_a_catalog_price(c
 
 @pytest.mark.parametrize("streaming", [False, True])
 @pytest.mark.parametrize("capped", [False, True])
-async def test_martllm_marketplace_price_cannot_borrow_the_vendor_snapshot(
-    monkeypatch: pytest.MonkeyPatch, streaming: bool, capped: bool
+@pytest.mark.parametrize(
+    ("provider", "model_name"),
+    [
+        ("martllm", "gpt-4o"),
+        ("requesty", "openai/gpt-4o"),
+        ("requesty", "openai/gpt-4o@eu"),
+    ],
+)
+async def test_gateway_price_cannot_borrow_the_vendor_snapshot(
+    monkeypatch: pytest.MonkeyPatch, streaming: bool, capped: bool, provider: str, model_name: str
 ) -> None:
     from pydantic_ai.models.test import TestModel
 
     from app.agents.capabilities.budget import guarded_by
     from app.core.secret_kinds import ApiKeySecret
 
-    inner = TestModel(model_name="gpt-4o")
+    inner = TestModel(model_name=model_name)
     monkeypatch.setattr("app.agents.model_resolver._build_model", lambda *args: inner)
-    credential = ResolvedCredential(provider="martllm", secret=ApiKeySecret(api_key="test-only"))
-    model = build_model(credential, "gpt-4o")
+    credential = ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="test-only"))
+    model = build_model(credential, model_name)
     limits = [SpendLimit(BudgetScope.RUN, Decimal("1"))] if capped else []
-    guard = BudgetGuard(provider="martllm", limits=limits)
+    guard = BudgetGuard(provider=provider, limits=limits)
 
     async def request() -> None:
         with guarded_by(guard):
@@ -368,8 +376,11 @@ async def test_martllm_marketplace_price_cannot_borrow_the_vendor_snapshot(
 
 
 @pytest.mark.parametrize("streaming", [False, True])
-async def test_martllm_explicit_profile_rates_support_a_capped_run(
-    monkeypatch: pytest.MonkeyPatch, streaming: bool
+@pytest.mark.parametrize(
+    ("provider", "model_name"), [("martllm", "gpt-4o"), ("requesty", "openai/gpt-4o@eu")]
+)
+async def test_gateway_explicit_profile_rates_support_a_capped_run(
+    monkeypatch: pytest.MonkeyPatch, streaming: bool, provider: str, model_name: str
 ) -> None:
     from pydantic_ai.models.test import TestModel
 
@@ -377,16 +388,16 @@ async def test_martllm_explicit_profile_rates_support_a_capped_run(
     from app.core.secret_kinds import ApiKeySecret
 
     monkeypatch.setattr(
-        "app.agents.model_resolver._build_model", lambda *args: TestModel(model_name="gpt-4o")
+        "app.agents.model_resolver._build_model", lambda *args: TestModel(model_name=model_name)
     )
     rates = TokenPricing(input=1, output=2)
     credential = ResolvedCredential(
-        provider="martllm",
+        provider=provider,
         secret=ApiKeySecret(api_key="test-only"),
         custom_pricing=rates,
     )
-    model = build_model(credential, "gpt-4o")
-    guard = BudgetGuard(provider="martllm", limits=[SpendLimit(BudgetScope.RUN, Decimal("1"))])
+    model = build_model(credential, model_name)
+    guard = BudgetGuard(provider=provider, limits=[SpendLimit(BudgetScope.RUN, Decimal("1"))])
     with guarded_by(guard):
         agent = Agent(model, capabilities=[guard])
         if streaming:

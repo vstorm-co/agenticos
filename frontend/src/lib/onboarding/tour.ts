@@ -216,6 +216,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
   {
+    id: "organization-member-setup",
+    page: ORG_MEMBERS,
+    target: "organization-member-setup",
+    activate: ["org-tab-assistant", "organization-member-setup-expand"],
+    permission: Perm.orgSettings,
+    optional: true,
+  },
+  {
     id: "personal-console-navigation",
     page: SETTINGS_DETAIL,
     target: "personal-console-navigation",
@@ -489,20 +497,18 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "chat-model-picker",
     page: ROUTES.CHAT,
     target: "chat-model-picker",
-    activate: ["chat-settings", "chat-settings-model"],
+    // The model button beside the shield opens the library.
+    activate: ["chat-model-open"],
   },
   // The call button sits in the composer whenever an agent is selected - offered
   // or crossed out - but readiness loads after the page, so the stop is optional:
   // a slow read must not pin the caption to nothing (#54).
   { id: "chat-voice-call", page: ROUTES.CHAT, target: "chat-voice-call", optional: true },
-  // Inside the same popover as the model, so the walk opens it - `activate` on a
-  // popover's trigger clicks it - and the next stop finds it already open.
-  // `optional` because the section renders only for someone who may change it.
+  // The shield in the composer's row, always in sight, so nothing opens for it.
   {
     id: "chat-approval-mode",
     page: ROUTES.CHAT,
     target: "chat-approval-mode",
-    activate: ["chat-settings", "chat-settings-preferences"],
     optional: true,
   },
   // Same popover, and rendered only for an agent bound to each person's own
@@ -924,6 +930,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.skillsEdit,
     optional: true,
   },
+  // Shown only once the start is priced; a line with nothing to learn from has no choice.
+  {
+    id: "skill-improvement-mode",
+    page: SKILL_IMPROVEMENT_START,
+    target: "improvement-mode",
+    permission: Perm.skillsEdit,
+    optional: true,
+  },
   // Drawn in place of the start above when the address merges a fork with main.
   {
     id: "skill-merge-start",
@@ -1008,7 +1022,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
   },
   { id: "groups-list", page: ROUTES.GROUPS, target: "groups-list" },
-  { id: "group-members", page: GROUP_DETAIL, target: "group-members" },
+  {
+    id: "group-members",
+    page: GROUP_DETAIL,
+    target: "group-members",
+    activate: "page-secondary-actions",
+  },
   { id: "group-add-to", page: GROUP_DETAIL, target: "group-add-to" },
 
   {
@@ -1078,12 +1097,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.workflowsView,
   },
   {
-    id: "workflow-canvas-fullscreen",
-    page: WORKFLOW_DETAIL,
-    target: "workflow-canvas-fullscreen",
-    optional: true,
-  },
-  {
     id: "workflow-step-view",
     page: WORKFLOW_DETAIL,
     target: "workflow-step-view",
@@ -1092,7 +1105,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "workflow-python-actions",
     page: WORKFLOW_DETAIL,
-    target: "workflow-python-actions",
+    target: "workflow-add-step",
+    permission: Perm.workflowsEdit,
+    optional: true,
+  },
+  {
+    id: "workflow-python-bind-function",
+    page: WORKFLOW_DETAIL,
+    target: "workflow-python-bind-function",
     permission: Perm.workflowsEdit,
     optional: true,
   },
@@ -1115,6 +1135,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // who reached the page may see a workflow, which is all both stops need.
   { id: "workflow-stats", page: WORKFLOW_RUNS_DETAIL, target: "workflow-stats" },
   { id: "workflow-run-history", page: WORKFLOW_RUNS_DETAIL, target: "workflow-run-history" },
+  { id: "workflow-run-id", page: WORKFLOW_RUN_DETAIL, target: "workflow-run-id" },
   {
     id: "workflow-run-questions",
     page: WORKFLOW_RUN_DETAIL,
@@ -1543,8 +1564,20 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.secretsEdit,
     inTour: true,
   },
+  {
+    id: "integration-provider-setup",
+    page: ROUTES.VAULT,
+    target: "integration-provider-setup",
+    permission: Perm.connectionsView,
+  },
   { id: "vault-keys", page: ROUTES.VAULT, target: "vault-keys", permission: Perm.secretsView },
 
+  {
+    id: "personal-integration-accounts",
+    page: ROUTES.MCP_SERVERS,
+    target: "personal-integration-accounts",
+    optional: true,
+  },
   {
     id: "mcp-catalog",
     page: ROUTES.MCP_SERVERS,
@@ -1591,6 +1624,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
   },
   {
+    id: "channels-mattermost-setup",
+    page: ROUTES.CHANNELS,
+    target: "channels-mattermost-setup",
+    permission: Perm.channelsManage,
+    optional: true,
+    inTour: true,
+  },
+  {
     id: "channels-list",
     page: ROUTES.CHANNELS,
     target: "channels-list",
@@ -1630,6 +1671,22 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.membersManage,
     optional: true,
   },
+  // Only on a page with a request waiting, and only a WhatsApp row has the customers
+  // button, so neither is promised to a tour that has nothing to point at.
+  {
+    id: "channels-binding-requests",
+    page: ROUTES.CHANNELS,
+    target: "channels-binding-requests",
+    permission: Perm.channelsManage,
+    optional: true,
+  },
+  {
+    id: "channels-customers",
+    page: ROUTES.CHANNELS,
+    target: "channels-customers",
+    permission: Perm.channelsManage,
+    optional: true,
+  },
 
   {
     id: "sandboxes-connections",
@@ -1662,41 +1719,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   { id: "project-file-location", page: PROJECT_DETAIL, target: "project-file-location" },
   { id: "project-graph", page: PROJECT_DETAIL, target: "workspace-graph", optional: true },
-
-  {
-    id: "project-file-fullscreen",
-    page: PROJECT_DETAIL,
-    target: "workspace-fullscreen",
-    optional: true,
-  },
-  {
-    id: "workspace-file-fullscreen",
-    page: WORKSPACE_DETAIL,
-    target: "workspace-fullscreen",
-    optional: true,
-  },
-  {
-    id: "agent-editor-fullscreen",
-    page: AGENT_BUILDER,
-    target: "text-editor-expand",
-    activate: "agent-tab-build",
-    permission: Perm.agentsView,
-    optional: true,
-  },
-  {
-    id: "skill-editor-fullscreen",
-    page: ROUTES.SKILLS,
-    target: "text-editor-expand",
-    permission: Perm.skillsView,
-    optional: true,
-  },
-  {
-    id: "context-editor-fullscreen",
-    page: ROUTES.CONTEXT,
-    target: "text-editor-expand",
-    permission: Perm.contextView,
-    optional: true,
-  },
 
   // Other vendors' agents, reached over A2A (#2092). The list is what the page
   // is for; registering is `agents:edit`, which the button carries.

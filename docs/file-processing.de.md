@@ -1,5 +1,5 @@
 ---
-source_sha: "e86bfdef5992"
+source_sha: "179f9522bb95"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -801,7 +801,7 @@ Alle drei werden **pro Collection** entschieden, nicht pro Deployment, von
 | | |
 |---|---|
 | **Modell und Breite** | Bei der Erstellung auf der Wissensdatenbank festgehalten (`embedding_model`, `embedding_dim`) und danach nie geändert — `PgVectorStore` schreibt `embedding vector(N)` ein einziges Mal, ein zweites Modell lässt sich also entweder nicht schreiben oder wird still gegen Vektoren aus einem anderen Raum verglichen. Eine neue Collection wählt eines der Models, die ihr Provider bereitstellt; einen Deployment-Standard gibt es nicht. |
-| **Provider** | Welcher OpenAI-kompatible Endpunkt dieses Modell bedient (`embedding_provider`). **Änderbar**, anders als das Modell: dasselbe Modell in derselben Breite erzeugt Vektoren im selben Raum, von wo aus es auch bedient wird, `PATCH /kb/{id}` verschiebt eine Collection also zwischen Providern und lässt alles bereits Indexierte gültig. |
+| **Provider** | Welcher Anbieter dieses Modell bereitstellt (`embedding_provider`). **Änderbar**, anders als das Modell: dasselbe Modell in derselben Breite erzeugt Vektoren im selben Raum, von wo aus es auch bedient wird, `PATCH /kb/{id}` verschiebt eine Collection also zwischen Providern und lässt alles bereits Indexierte gültig. |
 | **Zugangsdaten** | Der auf der Collection gewählte Vault-Schlüssel (`embedding_secret_id`), der der Organisation in Rechnung gestellt wird und der ein Schlüssel **für diesen Provider** sein muss. Einen deploymentweiten Embedding-Schlüssel gibt es nicht: Eine neue persönliche oder Organisations-Collection muss einen benennen, und eine Collection ohne brauchbaren Schlüssel verweigert Indexierung und Suche, bis sie einen hat. Der Provider `ollama` ist **schlüssellos** — ein Ollama im Netz des Deployments selbst — eine Collection auf ihm benennt also keinen Schlüssel und wird abgelehnt, wenn sie es versucht; sie benennt stattdessen eine **Dienstverbindung** (`embedding_endpoint_id`), eine Zeile unter Knowledge → Integrations, die die Adresse trägt, die eigene der Organisation oder eine deploymentweite, die der App-Administrator registriert hat. Der eigene Provider `openai_compatible` wird genauso erreicht, und sein Schlüssel liegt an der Verbindung ([unten](#a-custom-openai-compatible-endpoint-and-the-test)). Eine **app-scoped** Collection gehört zu keiner Organisation und hat damit keinen Vault, aus dem sie einen Schlüssel benennen könnte; sie darf nur über einen schlüssellosen Provider an einer deploymentweiten Verbindung einbetten, und die Wahl eines Providers mit Schlüssel wird für sie dort abgelehnt, wo der Provider gewählt wurde. |
 
 #### Ein eigener OpenAI-kompatibler Endpunkt und der Test { #a-custom-openai-compatible-endpoint-and-the-test }
@@ -872,12 +872,23 @@ Wissensbasen geteilt wird; eine ungeprüfte Verschiebung wird abgelehnt, wenn di
 Collection geteilt wird und ihre Einstellungen von denen der anderen abwichen.
 
 Bezahlte Embeddings unter einem Run-Limit sowie eigene Endpunkte mit Schlüssel, deren Organisation
-ein Dollar-Limit hat, benötigen ein Modell mit Katalogpreis und gültige Nutzungsangaben. Fehlen diese
+ein Dollar-Limit hat, benötigen ein Modell mit Preis und gültige Nutzungsangaben. Fehlen diese
 später oder sind sie ungültig, bleibt die Teilabrechnung erhalten und der Auftrag stoppt vor dem
 nächsten Batch oder der nächsten Datei; diese Richtlinienablehnung wird nicht automatisch wiederholt.
 Unbegrenzte und schlüssellose Endpunkte dürfen weiterhin gültige Vektoren mit unvollständigen Kosten
 zurückgeben. Ingestion und Sync lassen weiterhin einen Auftrag oder ein Arbeitsfenster zu; bereits
 zugelassene Arbeit kann das Limit überschreiten. Teilabrechnungen ermitteln keine unbekannten Gebühren.
+
+Ein Modell, das der Katalog nicht bepreist - ein selbst gehostetes `bge-m3` oder der eigene Name
+eines Gateways -, erhält seinen Preis an der Verbindung: **Preis (USD pro 1 Mio. Tokens)** beim
+Hinzufügen oder Bearbeiten des Servers, `price_per_million_tokens` in der API, `0` für einen
+Endpunkt, der nichts berechnet. Der Preis gilt für Eingabe-Tokens, hat Vorrang vor dem Katalogpreis,
+gilt für jede Sammlung an der Verbindung und für den Test und lässt sich ohne Test ändern, weil er
+keinen Vektor verschiebt.
+
+Die Verbindung muss einen Vault-Schlüssel der Organisation verwenden.
+`budgets:manage` ist nötig, um den Preis festzulegen oder zu löschen, die Adresse oder den Schlüssel
+einer bepreisten Verbindung zu ändern oder eine solche Änderung zu testen.
 
 Eine Embedding-Antwort mit Indizes muss jede Eingabe genau einmal benennen. Vertauschte Indizes
 werden in Eingabereihenfolge gebracht; doppelte, gemischte, leere oder ungültige Indizes werden abgelehnt.
@@ -889,8 +900,8 @@ Einschränkungen:
   **keinen Neuaufbau** eines bestehenden Index auf ein anderes Model.
 - Jeder Testaufruf mit Schlüssel prüft das Monatslimit der zahlenden Organisation und
   speichert die gemeldete Embedding-Nutzung vor Rückgabe oder Wiederholung, auch bei
-  fehlgeschlagenem Vergleich oder abgebrochener Anfrage. Unbekannte Preise verhindern Tests
-  unter einem Dollar-Limit; fehlende Nutzung bleibt ausdrücklich unvollständig und stoppt
+  fehlgeschlagenem Vergleich oder abgebrochener Anfrage. Ein Modell ohne Katalog- und ohne
+  Verbindungspreis verhindert Tests unter einem Dollar-Limit; fehlende Nutzung bleibt ausdrücklich unvollständig und stoppt
   weitere begrenzte Aufrufe. Bereits zugelassene parallele Aufrufe können das Limit überschreiten.
   Ein Abbruch wartet auf zeitlich begrenzte Abrechnung; eine verlorene Antwort oder ein
   Prozessausfall macht unbekannte Gebühren nicht ermittelbar. Die Abrechnung wiederholt nach Abbruch oder Speicherfehler keinen Aufruf.
@@ -965,6 +976,10 @@ das Anlageformular bietet also die Modelle an, die ein Provider tatsächlich
 bedienen kann — früher bot es jedes Modell an, für das dieser Build eine *Breite*
 kannte, darunter drei Sentence-Transformer-Gewichte, die hier nichts aufrufen
 kann.
+
+Wähle für gehostete Embeddings Zugangsdaten für OpenRouter, OpenAI, Mistral oder Amazon Bedrock im Vault der Organisation. Gemini-Embeddingmodelle sind über OpenRouter verfügbar. Bedrock verwendet den dort gespeicherten AWS-Zugriffsschlüssel, das optionale Sitzungstoken und die Region. Das gewählte Modell oder Inferenzprofil muss in dieser Region verfügbar sein und die Zugangsdaten benötigen die Berechtigung `bedrock:InvokeModel`.
+
+Wissensdatenbanken senden extrahierten Text an Titan, Cohere Embed, Nova Multimodal und TwelveLabs Marengo. Wähle bei regionsübergreifender Inferenz ausdrücklich ein geografisches Profil. Zum Beispiel leitet `eu.cohere.embed-v4:0` Anfragen aus einer unterstützten Region innerhalb der EU weiter. Marengo 2.7 benötigt ein geografisches Profil für synchrone Anfragen. Passe die Abschnittsgröße an kurze Eingabelimits an. Cohere Embed v3 akzeptiert bis zu 512 Tokens, Marengo 2.7 und 3.0 jeweils 77 und 500 Tokens.
 
 Eine OpenRouter-Collection kann einen eigenen **Endpoint** (`embedding_base_url`)
 nennen, etwa den regionalen `https://eu.openrouter.ai/api/v1`. Ein regionaler
@@ -1799,7 +1814,11 @@ entfernten Datei kosten etwas beim Holen. `update_only` braucht keine Bytes, um
 eine Datei zu überspringen, die es nie gesehen hat, diese Antwort wird also vor
 dem Download gegeben; ein Hash braucht sie, eine unveränderte Datei wird also nach
 einem Download und vor dem Embedding erkannt, das die teure Hälfte ist. Ein
-gespeichertes Dokument ohne `content_hash` wird neu eingelesen, statt als aktuell
+Connector, der eine Revision meldet, die dem Inhalt folgt, wie es der Content-Hash
+von Dropbox tut, lässt einen späteren Lauf eine unveränderte Datei auch schon vor
+dem Download überspringen.
+
+Ein gespeichertes Dokument ohne `content_hash` wird neu eingelesen, statt als aktuell
 angenommen zu werden: eine Datei zu überspringen, die sich geändert haben könnte,
 ist die Antwort, die nichts später korrigiert. Eine ersetzte Datei wird als
 **Aktualisierung** gezählt statt als Ingestion, abgelesen an
@@ -1991,8 +2010,8 @@ werden, damit sie nicht erneut als offensichtlicher Gewinn vorgeschlagen wird:
 Die Regel für diejenigen, die eine Source anlegen, und das, was ein Schritt im
 Assistenten sagen muss, lautet also: **begrenzen Sie die Zugangsdaten, nicht nur
 die Konfiguration.** Ein Service-Account, der in einen Ordner geteilt wurde, eine
-Entra-App, die für eine Site statt für einen Tenant freigegeben ist, ein
-Confluence-Token, das auf einen Space begrenzt ist — das ist die Hälfte der
+Entra-App, die für eine Site statt für einen Tenant freigegeben ist, eine
+Dropbox-App mit App-folder-Zugriff, ein Confluence-Token, das auf einen Space begrenzt ist — das ist die Hälfte der
 Reichweite, die eine Bearbeitung der Source nicht weiten kann. Weit reichende
 Zugangsdaten auf eine `personal`-Collection zu richten verengt die Lesenden, aber
 nicht das Eingelesene; enge Zugangsdaten auf einer `org`-Collection sind die Form,
@@ -2119,7 +2138,9 @@ eines Git-Repositories
 und GCS, deren Bedingung erfüllt ist: `S3Connector` ist eine Unterklasse von
 `ObjectStoreConnector`, jeder davon ist also ein Client und ein `CONNECTOR_TYPE`
 statt einer zweiten Kopie der Auflistungsschleife
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, außerhalb
+dieser Liste, wurde als der `dropbox`-Connector ausgeliefert - siehe [Dropbox
+einrichten](howto/configure-sync-sources.md#dropbox-setup).
 
 Gegen Notion, Slack und E-Mail-Archive ist vorerst **entschieden**, jeweils aus einem dort
 festgehaltenen Grund — die letzten beiden, weil eine Unterhaltung sich schlecht

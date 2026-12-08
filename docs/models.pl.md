@@ -1,5 +1,5 @@
 ---
-source_sha: "4c177ac13838"
+source_sha: "59f31cc713d1"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -277,6 +277,12 @@ ustawieniem `cache: false` albo cache'uje tylko instrukcje i narzędzia przez
 `cache: {"messages": false}`. Inne flagi konkretnego dostawcy, które profil już
 ustawia, np. `anthropic_cache_messages`, nadal mają dla niego pierwszeństwo.
 
+Punkt końcowy **Custom (Anthropic-compatible)** cachuje rozmowę punktem na
+ostatniej wiadomości, a nie automatycznym punktem Anthropic na poziomie żądania.
+Brama taka jak 9router zastępuje wszystkie punkty w prompcie systemowym, narzędziach
+i wiadomościach czterema własnymi, ale przekazuje ten z poziomu żądania, a Anthropic
+odrzuca żądanie z pięcioma.
+
 Codzienny briefing, sugestie i utrzymanie pamięci udostępniają te parametry oraz
 poziom rozumowania w selektorze modelu organizacji. Zmiany wymagają jawnego zapisu
 do współdzielonego profilu i dotyczą wszystkich miejsc, które go używają.
@@ -349,13 +355,15 @@ Po wybraniu endpointu i klucza kliknij **Pobierz modele**. Zmiana któregokolwie
 
 Podpowiedzi modeli pochodzą z uwierzytelnionego endpointu `/models` tej bramki i używają wybranego klucza. Własny endpoint wymaga `connections:manage` i dostępu do tego klucza. Cache katalogu jest rozdzielony według endpointu i poświadczeń; awaria własnego katalogu nie zastępuje go katalogiem hostowanym. Pole modelu przyjmuje też selektor, np. `anthropic:claude-sonnet-4-6`, lub alias/politykę routingu skonfigurowaną w Otari.
 
-Integracja używa [`pydantic-ai-otari`](https://github.com/mozilla-ai/otari/tree/main/integrations/pydantic-ai-otari): `OtariProvider` przekazuje profil rodziny modelu do modelu Chat Completions z Pydantic AI, tak jak `OtariModel`. Żądania zawsze używają Chat Completions; formularz nie oferuje Responses ani kontroli regionu Stav. Klucz i endpoint pochodzą jawnie z profilu, bez pobierania zastępczych wartości ze zmiennych `OTARI_*` lub `OPENAI_API_KEY`. Budżety i routing bramki Otari są dodatkową warstwą; AgenticOS nadal stosuje własne budżety i zatwierdzenia.
+Integracja używa wbudowanego w Pydantic AI `OtariProvider` z jego modelem Chat Completions. Selektor `provider:model`, np. `anthropic:claude-sonnet-4-6`, dostaje profil rodziny modelu tego dostawcy. Alias routingu lub selektor, który wskazuje hosta obsługującego wielu dostawców bez określenia rodziny modelu, używa domyślnych ustawień Chat Completions. Brama nadal otrzymuje ten sam identyfikator modelu. Po aktualizacji takiego profilu sprawdź opcje zaawansowane, np. intensywność rozumowania.
+
+Żądania zawsze używają Chat Completions; formularz nie oferuje Responses ani kontroli regionu Stav. Klucz i endpoint pochodzą jawnie z profilu, bez pobierania zastępczych wartości ze zmiennych `OTARI_*` lub `OPENAI_API_KEY`. Budżety i routing bramki Otari są dodatkową warstwą; AgenticOS nadal stosuje własne budżety i zatwierdzenia.
 
 Bezpośrednie selektory `provider:model` korzystają w budżetach AgenticOS z katalogowej ceny modelu dostawcy; aliasy routingu bez prefiksu i nieznane modele pozostają jawnie częściowo wycenione. Są to szacunki według cen dostawcy: opłaty bramki sprawdzaj w widoku użycia Otari.
 
 ## Providery { #providers }
 
-Providery czatu obsługiwane przez Pydantic AI, w tym Stav z routingiem regionalnym, oraz Otari przez jego pakiet integracyjny i MiniMax przez zgodne API.
+Providery czatu obsługiwane przez Pydantic AI, w tym Stav z routingiem regionalnym, oraz Otari przez wbudowanego dostawcę i MiniMax przez zgodne API.
 
 Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic AI. Platforma opisuje kształt poświadczeń i w razie potrzeby integruje pakiety providerów.
 
@@ -397,6 +405,7 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | Heroku AI | `heroku` | klucz API | ✓ |
 | LLMTR | `llmtr` | klucz API | |
 | MartLLM | `martllm` | klucz API | ✓ |
+| Requesty | `requesty` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
 | MiniMax | `minimax` | klucz API | ✓ |
 | Kimi Code (plan) | `kimi_code` | klucz API | ✓ |
@@ -442,7 +451,7 @@ Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użyc
 
 OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
 
-**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są traktowane jako niewyceniane; kredyty Cline oraz użycie Inception są wyceniane tylko tam, gdzie AgenticOS zna cenę modelu.
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
 
 | Provider | Domyślny endpoint |
 |---|---|
@@ -450,8 +459,13 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | Inception | `https://api.inceptionlabs.ai/v1` |
 | Cline | `https://api.cline.bot/api/v1` |
 | MartLLM | `https://api.martllm.com/v1` |
+| Requesty | `https://router.requesty.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**Requesty w UE.** Z Endpointem `https://router.eu.requesty.ai/v1` Requesty przetwarza żądania w UE; inferencja zostaje w UE tylko z identyfikatorem modelu z UE (z końcówką `@eu`).
+
+**Ceny Requesty.** Requesty może doliczyć marżę do stawki dostawcy modelu. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Requesty pozostaje niewycenione. Zobacz [cennik Requesty](https://www.requesty.ai/pricing).
 
 **Ceny MartLLM.** Stawki marketplace’u zależą od trasy. AgenticOS nie wylicza rachunku z cennika producenta modelu ani ze średniej w katalogu. Dla uruchomień z limitem kosztu ustaw własne ceny tokenów w profilu; bez nich dostępne są uruchomienia bez limitu, a koszt pozostaje niewyceniony. Własne stawki są Twoją polityką rozliczeń, a nie potwierdzonym rachunkiem marketplace’u. Zobacz [rozliczenia i limity cen MartLLM](https://martllm.com/docs/pricing).
 
@@ -469,9 +483,9 @@ W edytorze agenta i selektorze modeli czatu zacznij od **Twoje subskrypcje**, wy
 
 Katalog czatu pokazuje wszystkie pozycje obsługujące czat, zamiast bez informacji kończyć listę na 100 modelach. Selektor pokazuje liczbę opcji, źródło katalogu lub ograniczoną listę zastępczą i pozwala odświeżyć dane. OpenRouter pokazuje bieżący region katalogu; jego zmiana jest jawna, a nowy zapisany model zachowuje ten region. Zapisane modele zachowują własne ustawienia połączenia.
 
-W onboardingu sekcja **Z których subskrypcji już korzystasz?** pozwala zaznaczyć posiadane subskrypcje i zalogować się przed pierwszym czatem. Jest opcjonalna i dostępna dla członków; konta pozostają prywatne i nie konfigurują wspólnego modelu startowego organizacji.
+W rozmowie konfiguracyjnej administrator aplikacji może odpowiedzieć na pytanie o AI opcją **Moja subskrypcja** (My subscription) i zalogować się do planu Claude lub ChatGPT, za który już płaci. Ten krok jest opcjonalny, znika, gdy wdrożenie nie ma bramy subskrypcji, a konto pozostaje prywatne: nie konfiguruje wspólnego modelu startowego organizacji. Start członka nie ma kroku subskrypcji; członkowie podłączają własne konta w **Ustawienia → Subskrypcje**.
 
-W nowej organizacji możesz korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
+Z uprawnieniem `connections:manage` możesz w nowej organizacji korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez tego uprawnienia selektor pokazuje używany model i informuje, że zmienić go może osoba zarządzająca połączeniami organizacji. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji, która osobie bez prawa do podłączenia modelu mówi, że administrator podłącza go dla zespołu. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
 
 Przy kilku podłączonych kontach osobistych otwórz zakładkę **Konto** i wybierz konto, tak jak zapisany klucz API. Modele subskrypcyjne korzystają z tej samej przeszukiwalnej listy co dostawcy API; kliknięcie modelu od razu go wybiera. Zatwierdzenie modelu przypisuje go do tego konta przez niejawny identyfikator trasy; nie przełącza automatycznie na inne konto. Profil przypisany do konta wymaga, aby osoba uruchamiająca miała to konto podłączone. Selektor po ponownym otwarciu odtwarza konto i model, a identyfikatorów tras nie pokazuje w nazwach modeli.
 
@@ -521,8 +535,8 @@ limit subskrypcji nie jest mierzony w tokenach. Uruchamianie bramy opisuje
 | Provider | id | Poświadczenie | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | brak | ✓ |
-| proxy LiteLLM | `litellm` | brak | ✓ (`api_base`) |
+| Ollama | `ollama` | brak | wymagany |
+| proxy LiteLLM | `litellm` | brak | wymagany (`api_base`) |
 
 Te dwa są powodem, dla którego „brak poświadczenia” jest zapisanym **rodzajem**, a
 nie pustym stringiem. Serwer modelowy we własnej sieci zwykle nie ma się wobec
@@ -533,7 +547,9 @@ szczególny.
 **Profil bez klucza potrzebuje swojego endpointu i to jedyne, czego potrzebuje.**
 Pole klucza staje się opcjonalne, gdy tylko endpoint zostanie wypełniony. Bez
 endpointu profil jest odrzucany: nie ma publicznego API, na które można by spaść,
-ani nic, czym się uwierzytelnić.
+ani nic, czym się uwierzytelnić. Dlatego formularz dodawania modelu pyta Ollamę i
+proxy LiteLLM o endpoint, z lokalnym przykładem. Od Ollamy nie chce klucza;
+proxy LiteLLM, które sprawdza master key, może go dostać jako opcję.
 
 !!! note "To endpoint oznacza profil jako samodzielnie hostowany, a nie `keyless`"
 
@@ -744,7 +760,7 @@ Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je
@@ -763,12 +779,13 @@ wymieniony.
 
 **Bedrock odczytuje metadane dostępności przy użyciu wybranej pary kluczy.** Para kluczy AWS nie jest tokenem bearer. Picker wywołuje `ListInferenceProfiles`, `ListFoundationModels` i `GetFoundationModelAvailability` w regionie wybranego klucza. Zachowuje aktywne profile systemowe zwrócone dla tego regionu źródłowego, w tym profile `au.` z Sydney, bez wnioskowania o dostępności z prefiksu ID. Zobacz [profile regionu źródłowego w AWS](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Model każdego profilu identyfikują ARN-y modeli bazowych w regionach docelowych. Brak spójnej tożsamości modelu profilu powoduje błąd metadanych. Modele bezpośrednie są oferowane tylko wtedy, gdy metadane podają `ON_DEMAND`, nie obejmuje ich żaden zachowany profil i potwierdzono dostępność w lokalnym regionie. Niedostępność konta lub umowy wyklucza oba rodzaje wpisów; profil systemowy może kierować do innych regionów, gdy bezpośrednia inferencja jest lokalnie niedostępna.
+Model każdego profilu identyfikują ARN-y modeli bazowych w regionach docelowych. Brak spójnej tożsamości modelu profilu powoduje błąd metadanych. Modele bezpośrednie są oferowane tylko wtedy, gdy metadane podają `ON_DEMAND`, nie obejmuje ich żaden zachowany profil i potwierdzono dostępność w lokalnym regionie. Nieautoryzowane konto, niedostępne uprawnienie (entitlement) lub nieudana (`ERROR`) umowa wyklucza oba rodzaje wpisów. Model zewnętrznego dostawcy, którego konto jeszcze nie uruchomiło, ma status `NOT_AVAILABLE` do pierwszego wywołania, które tworzy umowę w Marketplace, więc ten status i `PENDING` go nie wykluczają; profil systemowy może kierować do innych regionów, gdy bezpośrednia inferencja jest lokalnie niedostępna.
 
 Katalog modeli bazowych jest odczytywany bez filtra `TEXT`. Profile dziedziczą modalności wyjściowe tylko z pasujących metadanych modelu. Wpisy deklarujące wyłącznie `EMBEDDING` lub `IMAGE` są oznaczane jako nieobsługujące chatu. Brak modalności pozostaje informacją nieznaną i nie potwierdza obsługi `Converse`. Listing nie wywołuje `Converse` ani `InvokeModel`, nie wysyła promptu i nie tworzy umowy Marketplace.
 
 Metadane dostępności **nie dowodzą** uprawnień IAM/SCP do inferencji, możliwości
-routingu cross-Region ani dostępności limitów. Zweryfikuj wybrany profil przez
+routingu cross-Region, dostępności limitów ani wypełnienia formularza First Time Use
+Anthropic, którego starsze modele Claude nadal wymagają raz na konto. Zweryfikuj wybrany profil przez
 jawny test agenta lub uruchomienie, zanim zaczniesz na nim polegać. Wynik trafia
 na godzinę do cache osobnego dla organizacji i pełnej wersji credentiali;
 odświeżenie ponownie odczytuje metadane. Bez wybranej pary kluczy Bedrock pozostaje

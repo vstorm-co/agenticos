@@ -44,6 +44,7 @@ from app.schemas.oauth_server import (
     OAuthGrantRead,
 )
 from app.services.api_key import ApiKeyService
+from app.services.security_notice import queue_security_notice
 
 ACCESS_TOKEN_LIFETIME = timedelta(hours=1)
 REFRESH_TOKEN_LIFETIME = timedelta(days=30)
@@ -245,6 +246,7 @@ class OAuthServerService:
                 "scopes": grant.scopes,
             },
         )
+        await queue_security_notice(self.db, user_id=ctx.subject_id, event="application_approved")
         return OAuthConsentAnswer(
             redirect_to=_with_query(
                 str(params["redirect_uri"]), code=code, state=params.get("state")

@@ -208,7 +208,7 @@ capability or MCP server it refers to, never an identifier.
 | Model | Change the model profile |
 | Model settings | Set temperature, top-p, max tokens, timeout or parallel tool calls |
 | Step limit | Set `max_steps` |
-| Capabilities | Add or remove one, or change its settings - only where the settings are about quality alone, such as how much knowledge to retrieve or when to compact; settings that reach a URL, a domain, a connection, a provider or personal data never change, and Subagents are never added or reconfigured. A capability whose tools reach beyond the deployment - the web, a browser or a desktop, a messaging channel or a phone, a mounted service, a sandbox, a workflow or another agent - is never added. A safeguard - Guardrails - can only be added: never removed or reconfigured, however the suggestion names it |
+| Capabilities | Add or remove one, or change its settings - only where the settings are about quality alone, such as how much knowledge to retrieve or when to compact; settings that reach a URL, a domain, a connection, a provider or personal data never change, and Subagents are never added or reconfigured. A capability whose tools reach beyond the deployment - the web, a browser or a desktop, a messaging channel or a phone, a mounted service, a native account such as Gmail or Teams, a sandbox, a workflow or another agent - is never added. A safeguard - Guardrails - can only be added: never removed or reconfigured, however the suggestion names it |
 | Approval | Make a capability or one of its tools ask first |
 | Specialists | Rewrite the description of an inline [specialist](https://vstorm-co.github.io/agenticos/reference/capabilities/#delegation) |
 | Knowledge bases | Bind or unbind one |
@@ -602,11 +602,14 @@ stalled and can be retried.
 
 By default the dataset's judge grades the variants on its own model;
 `grading_model_profile_id` grades them on a cheaper or local model instead. The
-check after **Changes** always grades with the dataset's judge. A variant's
-answers are not eval runs: they appear neither on the Evals tab nor in
-comparisons, and the session shows what they cost. The search's jobs run one at a
-time per organization, without taking the slots of eval runs. Searching a
-skill's content is not available yet.
+check after **Changes** always grades with the dataset's judge. A variant's answers
+are not eval runs: they appear neither on the Evals tab nor in comparisons, and the
+session shows what they cost.
+
+The search's jobs run one at a time per organization, without taking the slots of
+eval runs, and a skill's search shares that one slot. A skill's body is searched the
+same way, with one agent of its line answering: see [Searching variants of a
+skill](skills.md#searching-variants-of-a-skill).
 
 ### Proposing a new skill { #proposing-a-new-skill }
 

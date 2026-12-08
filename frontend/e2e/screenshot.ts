@@ -31,7 +31,7 @@ const page = await context.newPage();
 await page.goto(`${BASE}/login`);
 await page.getByLabel("Email").fill(EMAIL);
 await page.getByLabel("Password").fill(PASSWORD);
-await page.getByRole("button", { name: "Login" }).click();
+await page.getByRole("button", { name: "Sign in", exact: true }).click();
 await page.waitForURL(/\/(chat|dashboard)(\?.*)?$/, { timeout: 30000 });
 
 for (const path of paths) {

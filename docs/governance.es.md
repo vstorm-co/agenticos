@@ -1,5 +1,5 @@
 ---
-source_sha: "4931af9788cb"
+source_sha: "69bf3152e46f"
 ---
 
 # Governance { #governance }
@@ -16,8 +16,9 @@ sí mismo según un horario o ante un evento entrante — una issue de GitHub, u
 correo recibido (mira [Conceptos](concepts.md#trigger)).
 
 Usa el mismo registro de gasto, cola de aprobaciones y auditoría. La
-[política de acciones desatendidas](#routine-action-consent) refuerza qué llamadas
-requieren aprobación; los ajustes de herramientas conservan o restringen las reglas del agente.
+[revisión de acceso de la rutina](#routine-access) decide qué llamadas requieren
+aprobación: una rutina puede hacer que una herramienta pregunte o desactivarla, nunca
+liberar una aprobación que exige su agent.
 
 El trabajo desatendido también define el resultado de un **rechazo**:
 
@@ -96,7 +97,7 @@ Tras la migración `0270_mcp_authorization_generation.py`, revisa explícitament
 
 Las ejecuciones de rutinas conservan las cuentas MCP y los alias de herramientas admitidos para esa ejecución. Al reanudar una llamada se reutilizan esos alias: renombrar una cuenta o cambiar la predeterminada no redirige una aprobación existente. Los delegados permanecen dentro de las cuentas admitidas. Antes de llamar se comprueban de nuevo propietario, dirección, generación de autorización y herramientas permitidas; las cuentas nuevas o modificadas se filtran antes de resolver credenciales.
 
-Una rutina pausada sin este estado de admisión no puede continuar llamadas MCP de cuentas gestionadas. Inicia una ejecución nueva tras revisar su acceso. No cambian los valores del agente interactivo ni las políticas explícitas de aprobación; las excepciones de aprobación por cuenta siguen siendo independientes de esta comprobación del origen.
+Una rutina pausada sin este estado de admisión no puede continuar llamadas MCP de cuentas gestionadas. Inicia una ejecución nueva tras revisar su acceso. No cambian los valores del agente interactivo ni las políticas explícitas de aprobación; el ajuste de una rutina para las herramientas de cada cuenta forma parte de la misma [revisión de acceso](#routine-access).
 
 La política de versiones permite seguir la versión publicada predeterminada o fijar una versión inmutable. Una publicación no cambia la versión fijada. Elimina la fijación para volver a seguir la predeterminada. Un entorno con nombre y una versión fijada se excluyen mutuamente; siguen vigentes los permisos, presupuestos y aprobaciones actuales.
 
@@ -104,11 +105,11 @@ El formulario de la rutina permite definir o quitar su fecha de fin. La fecha us
 
 Una rutina vuelve a comprobar su creador, membresía activa, rol y permisos de ejecución antes de cada herramienta, también en delegaciones y después de una aprobación. Pausar, borrar, caducar, retirar el consentimiento personal o cambiar esa autoridad impide las siguientes llamadas. La comprobación no revierte efectos ya enviados a servicios externos. La migración `0260_routine_run_origin` conserva el origen tras borrar la rutina; los horarios antiguos aparcados cuyo origen ya se perdió se rechazan en lugar de usar la autoridad de quien aprueba.
 
-El servidor MCP integrado de AgenticOS requiere **Ejecutar como yo**, también cuando lo vincula un delegado publicado. Sin una identidad de persona, la revisión de fuentes y la creación de la rutina rechazan esta configuración con una explicación concreta. Active la opción o quite la vinculación de plataforma del agente y sus delegados. La plataforma nunca adopta automáticamente la identidad del creador.
+El servidor MCP integrado de AgenticOS requiere **Ejecutar como yo**, también cuando lo vincula un delegado publicado. Sin una identidad de persona, la revisión de acceso y la creación de la rutina rechazan esta configuración con una explicación concreta. Active la opción o quite la vinculación de plataforma del agente y sus delegados. La plataforma nunca adopta automáticamente la identidad del creador.
 
 El historial de la rutina también muestra intentos bloqueados o fallidos anteriores a un run del agente. Cada uno incluye la hora, la etapa y una indicación para solucionarlo. No generan cargos de modelo ni contienen prompts, errores del proveedor o credenciales. Los registros permanecen hasta eliminar la rutina o la organización; un fallo en la entrega de notificaciones no los elimina. El job fire-trigger guarda un resultado separado bloqueado o fallido. Completar el job de la cola no significa que el agente se haya ejecutado correctamente.
 
-La lista de rutinas indica además, antes de la siguiente activación, si se ejecutaría. Cada rutina consulta las mismas comprobaciones que hace un disparo, evaluadas como su creador y sin efectos secundarios: la membresía activa del creador y su permiso para ejecutar el agent, una versión ejecutable, la revisión de fuentes, la fecha de fin, el budget mensual, un run anterior en espera de aprobación o de respuesta, y las acciones sin consentimiento permanente.
+La lista de rutinas indica además, antes de la siguiente activación, si se ejecutaría. Cada rutina consulta las mismas comprobaciones que hace un disparo, evaluadas como su creador y sin efectos secundarios: la membresía activa del creador y su permiso para ejecutar el agent, una versión ejecutable, la revisión de acceso, si una rutina que confía en su agent todavía puede hacerlo, la fecha de fin, el budget mensual, un run anterior en espera de aprobación o de respuesta, y las herramientas que la rutina hace preguntar.
 
 Una rutina que no iniciaría un run aparece con borde rojo; una con acciones que necesitarían aprobación si se usan, en ámbar; una rutina en pausa aparece atenuada y sigue indicando qué encontraría al reanudarla. Cada línea nombra el motivo y ofrece a su creador el control para resolverlo. Mientras la comprobación está pendiente o no hay un resultado disponible, un mensaje neutral lo indica sin dar a entender que la rutina está lista. Una comprobación fallida se puede reintentar; Ejecutar ahora sigue realizando sus propias comprobaciones de admisión.
 
@@ -269,8 +270,9 @@ petición siguiente.
 Stav también acepta tipos del despliegue para la moneda facturada, incluido EUR. Un tipo NOK configurado tiene prioridad sobre el antiguo `STAV_NOK_PER_USD` descrito a continuación. USD sigue como unidad de registro; el uso conserva la moneda facturada y el tipo aplicado.
 
 El coste facturado por Stav prevalece sobre el catálogo: `usage.cost` con
-`cost_currency`, o las cabeceras `x-stav-cost` y `x-stav-cost-currency`. Incluye
-Chat Completions y Responses, también con streaming. USD se usa directamente;
+`cost_currency`, en una respuesta o en el usage final de un streaming, tanto en
+Chat Completions como en Responses. La cabecera `x-stav-cost` solo lo repite y
+no se lee. USD se usa directamente;
 NOK requiere `STAV_NOK_PER_USD` ([configuración](configuration.md)), mantenido
 por el operador. Indica NOK por dólar: `10` dividiría NOK entre 10; no es una
 recomendación de tipo actual. No se consulta ningún tipo automáticamente.
@@ -839,40 +841,123 @@ elimina la responsabilidad, sus casos presupuestarios abiertos se resuelven y
 se cancelan las entregas pendientes. Cambiar el límite permite otro aviso al
 alcanzarlo; un caso silenciado sigue silenciado durante ese mes.
 
-### Herramientas de la rutina { #routine-action-consent }
+### Acceso de la rutina { #routine-access }
 
-Las nuevas rutinas se ejecutan como su creador, con sus permisos actuales. Por defecto, las herramientas permitidas se ejecutan automáticamente según las reglas de aprobación del agente (`action_mode=agent`); las ejecuciones se reúnen en un único chat compartido de solo lectura. Se puede elegir un chat editable distinto por ejecución. Identidad, historial y aprobación de herramientas son ajustes independientes.
+Una rutina tiene una única **revisión de acceso**: las fuentes que puede alcanzar, como
+techo, y un ajuste para cada herramienta de su agent. Su creador la abre como **Routine
+access** desde el escudo de la fila de la rutina, desde un bloqueo o durante la
+configuración. Primero se abre la pestaña **Tools**. La pestaña **Sources** muestra las
+fuentes revisadas por tipo - capabilities, skills, bases de conocimiento, tablas,
+cuentas - y marca en su fila una fuente no disponible, con un enlace para corregirla. Un
+único aviso indica el motivo más importante por el que hace falta una revisión, y un
+bloqueo abre la pestaña a la que se refiere.
 
-**Herramientas de la rutina** agrupa capacidades, herramientas de AgenticOS y cuentas MCP concretas. Incluye búsqueda y estas opciones:
+Cada herramienta está en **Run freely**, **Ask first** u **Off**. Las filas se agrupan
+por capability, cuenta y plataforma, y se etiquetan como lectura o cambio. **Set all**
+ofrece **As the agent**, **Ask for everything** y **Run freely where allowed**. Para una
+llamada:
 
-| Ajuste | Efecto en esta rutina |
-|---|---|
-| **Seguir al agente** | Conserva sus reglas de aprobación. Una herramienta que requiere aprobación sigue requiriéndola. |
-| **Preguntar siempre** | Añade aprobación antes de usar la herramienta, también para lecturas. Se ofrece cuando el agente aún no pregunta. |
-| **Desactivada** | Impide que la rutina utilice la herramienta. No significa omitir la aprobación. |
+1. **Off** oculta la herramienta al modelo y rechaza la llamada si aun así se hace.
+2. Una aprobación que exige el agent, una vinculación MCP o la plataforma siempre
+   pregunta. Un candado marca esas herramientas: una rutina nunca libera una aprobación
+   que exigen su agent, una conexión o la plataforma, y **Run freely** solo se acepta
+   donde el agent deja ejecutar la herramienta sin preguntar.
+3. **Ask first** aparca la llamada a la espera de aprobación.
+4. **Run freely** en una lectura la ejecuta. En una herramienta que cambia algo, se
+   ejecuta sin preguntar y el registro de aprobación nombra al creador como quien dio su
+   consentimiento (`decided_via = "standing"`). Esto exige que el creador tenga
+   `approvals:decide` y que la organización tenga `chat_may_waive_approvals` en el
+   momento de la llamada; si falta cualquiera de los dos, la llamada pregunta.
+5. Una herramienta sin ajuste propio sigue el valor predeterminado del modo: una lectura
+   se ejecuta y una herramienta que cambia algo pregunta.
 
-Estos ajustes solo restringen al agente. Siguen vigentes los requisitos explícitos del agente o MCP y las aprobaciones obligatorias de la plataforma o herramientas nativas. Los agentes delegados conservan sus propias reglas; los ajustes del padre no autorizan acciones del delegado. Se excluyen herramientas ejecutadas por el proveedor cuando la plataforma no puede imponer estas restricciones. El modo de código sigue desactivado en rutinas.
+Solo se guarda un ajuste que difiere de ese valor predeterminado. **Ask first** en una
+herramienta con candado tampoco se guarda: allí es la única opción además de **Off**, así
+que cuando el agent deja de preguntar, la rutina lo sigue. Cada fila dice también qué hace
+ahora una llamada, incluidas las aprobaciones del propio agent.
 
-El creador puede cambiar las restricciones iniciando sesión como él mismo. No pueden realizar esta revisión una clave API, otro administrador, una sesión suplantada, un agente ni una rutina que actúe como su creador. Añadir restricciones no requiere `approvals:decide` ni el interruptor organizativo para omitir aprobaciones: no concede nueva autoridad.
+**Delegate agents** es una fila más, para los delegados en conjunto: sus herramientas que
+cambian algo preguntan salvo que esté en **Run freely**, que exige el mismo permiso y el
+mismo ajuste de la organización. Los delegados no se configuran herramienta a
+herramienta. Las escrituras en Virtual Tables de AgenticOS se ejecutan dentro de sus
+permisos vigentes de tabla y operación; una política de aprobación explícita del agent
+sigue aplicándose a ellas. El modo código sigue desactivado en los runs de rutinas.
 
-Guardar reemplaza las restricciones de herramientas, con un máximo de 1000 entradas. **Seguir al agente en todas las herramientas** elimina estas excepciones, no las reglas del agente. Las restricciones de herramientas no disponibles se conservan hasta eliminarlas expresamente. Reconectar una cuenta MCP no elimina silenciosamente las restricciones de sus herramientas.
+El ajuste de una herramienta MCP nombra la conexión concreta y el nombre propio de la
+herramienta en el servidor, así que permitir enviar correo no permite borrar ni escribir
+en otra cuenta. Las cuentas personales solo se ofrecen cuando la rutina actúa como su
+creador. Una herramienta de la plataforma se nombra por sí sola: la rutina solo alcanza
+la plataforma como su creador. La lista de herramientas procede del catálogo registrado
+de cada conexión; una cuenta cuya lista se desconoce aparece nombrada y necesita una
+comprobación de la conexión antes de poder mostrar sus herramientas.
 
-!!! warning "Guardar una rutina antigua elimina sus aprobaciones permanentes"
-    El diálogo avisa antes de guardar: la rutina pasa a las reglas de aprobación del agente y elimina atómicamente todas sus aprobaciones permanentes anteriores. Las políticas antiguas guardadas siguen vigentes hasta guardar esta revisión; **Seguir al agente** no conserva una exención anterior.
+Crear una rutina revisa su acceso de inmediato. El modo es `reviewed`; toda herramienta
+que el creador puede dejar ejecutar libremente queda en **Run freely** - toda lectura, y
+toda herramienta que cambia algo cuando el creador tiene los permisos anteriores en una
+sesión de consola - y todo lo demás queda en **Ask first**, delegados incluidos. De esto solo se guarda **Run
+freely** en una herramienta que cambia algo; el resto es el valor predeterminado del modo.
 
-**Fuentes revisadas** muestra capacidades, Skills, bases de conocimiento, tablas y cuentas por tipo y nombre. Cada tipo se pliega en un contador; se identifican las fuentes no disponibles. Las restricciones de herramientas no evitan la revisión de fuentes, los permisos actuales ni el alcance aprobado de fuentes y comportamiento.
+`approvals:decide` corresponde a Owner, Admin y Operator, así que un Builder puede crear
+rutinas cuyas herramientas que cambian algo preguntan, igual que una rutina creada con
+una clave o por un agent.
 
-Las escrituras en AgenticOS Virtual Tables siguen usando los permisos actuales de tabla y operación. Una restricción de rutina puede exigir una decisión adicional; siempre se aplica una política explícita de aprobación del agente.
+**Review access before enabling** guarda la rutina en pausa y abre la revisión. El formulario de la rutina ya no tiene un ajuste aparte de
+aprobaciones de herramientas.
 
-**Aprobaciones permanentes antiguas.** Las rutinas antiguas guardadas y la API de compatibilidad pueden contener políticas `manual`, `per_tool` o sin modo de acción. Son distintas de las restricciones nuevas. Conceder una excepción antigua requiere al creador, `approvals:decide` y `chat_may_waive_approvals`; no exime de aprobaciones explícitamente requeridas. Cambiar solo nombre o frecuencia conserva el consentimiento; cambiar el trabajo o destino lo invalida.
+Solo el creador de la rutina en persona lee y guarda su revisión: en una sesión de
+consola o con una clave que emitió con el scope `personal:consent`. Eso basta para **Ask
+first**, **Off** y **Run freely** en una lectura. **Run freely** en una herramienta que
+cambia algo, **Run freely** para los delegados y **Trust the agent** exigen además una
+sesión de consola. Se rechazan un agent, una sesión suplantada y un administrador que
+actúa en nombre de otro propietario.
 
-Una excepción antigua vincula versión publicada revisada, configuración de rutina e identidad estable de la acción. Una excepción MCP también identifica cuenta concreta, hash del endpoint y generación de autorización. No autoriza otra acción ni cuenta. Las cuentas personales solo están disponibles al actuar como creador; el consentimiento se puede revocar aunque no esté disponible la lista de herramientas registrada.
+El guardado nombra la revisión que vio la persona: si las fuentes, las herramientas o la
+rutina cambiaron desde entonces, se rechaza y el diálogo carga la revisión actual. Una
+herramienta que el guardado omite sigue el valor predeterminado del modo, así que guardar
+lo que muestra el diálogo no cambia nada. Un ajuste guardado para una herramienta que
+no se ofrece en ese momento, como una de una cuenta cuya lista se desconoce, se conserva
+tal cual. Guardar no activa una rutina en pausa, y se
+audita como `routine.access_reviewed` con el modo y el número de herramientas de cada
+opción.
 
-Cada ejecución conserva los ID de consentimiento admitidos al inicio. Añadir consentimiento no libera una ejecución ya detenida; revocarlo y volver a concederlo crea una identidad nueva. Cada herramienta comprueba membresía, permisos, política organizativa y consentimiento actuales. Cada llamada exenta tiene una entrada de auditoría con persona y argumentos. Los delegados no reciben la exención del padre.
+**Ask first** elegido para una herramienta que el agent deja ejecutar
+libremente se guarda, así que se mantiene aunque la herramienta pase a declararse como
+lectura. **Off** y **Ask first** en una herramienta de una conexión MCP o de la
+plataforma se aplican también cuando la llama un delegado. Una rutina movida a otra
+fuente de eventos, o cuyo creador dejó la organización, vuelve a esperar la revisión de
+su creador y conserva para ella sus **Off** y **Ask first**, pero no sus **Run freely**.
 
-El consentimiento antiguo vincula también revisiones de Skills, sus recursos, archivos de contexto e instrucciones del proyecto. Editarlos lo invalida, incluso si se restaura el texto anterior. Las excepciones sin esta huella siguen válidas solo para agentes sin esas fuentes mutables. Guardar las restricciones nuevas elimina las excepciones antiguas en vez de renovarlas.
+Cada run admitido conserva la revisión con la que empezó; un run aparcado no puede tomar
+una revisión posterior. La membresía, los permisos, la política de la organización y la
+revisión se comprueban de nuevo antes de cada herramienta. Cada llamada que se ejecuta
+libremente con el consentimiento del creador sigue escribiendo una fila aprobada con sus
+argumentos.
 
-`0267_routine_action_consents.py` no creó excepciones para rutinas existentes. Su control de aprobación desatendida exige actualizar API y workers juntos tras vaciar los workers antiguos. Una reversión elimina excepciones guardadas, pero no registros de aprobación ni efectos ya realizados.
+**Trust the agent** está en la zona de peligro del diálogo. Una rutina que confía en su
+agent (`trust_agent`) usa las fuentes y herramientas actuales del agent sin una nueva
+revisión; **Ask first** y **Off** siguen aplicándose, y las demás herramientas siguen los
+ajustes del propio agent, delegados incluidos. Su diálogo ofrece **As the agent** en lugar
+de **Run freely**, que no exige consentimiento permanente, y no tiene fila de delegados. La fila de la rutina muestra la insignia
+**Trusts agent**. Solo se ofrece para un horario, no para una rutina de eventos cuya
+entrada llega de fuera, a un creador con `approvals:decide`, en una organización que ha
+activado **Routines may trust their agent** (`routines_may_trust_agent`). Ese interruptor
+está junto a la renuncia a aprobaciones en **Budget and approvals**, viene desactivado y
+lo cambia alguien con `org:settings` y `approvals:decide`; se audita como
+`organization.routine_trust_changed`.
+
+Una rutina que confía en su agent sigue revisando los recursos personales del creador:
+sus cuentas MCP personales, sus cuentas de terminal y el servidor de la plataforma que
+actúa como él. Una cuenta o herramienta personal fuera del techo queda fuera del run
+hasta que se revise; una cuenta de terminal nueva o una vinculación de plataforma recién
+añadida bloquea la rutina. Cuando las fuentes de la organización crecen por encima del
+techo, el siguiente run registra `routine.access_expanded`, avisa al creador y mueve el
+techo. Si el permiso, el ajuste de la organización o el horario dejan de cumplirse, la
+rutina se bloquea (`trust_not_allowed`) hasta que se revise de nuevo.
+
+Una conexión MCP de la organización reconectada como otra cuenta cuenta como
+crecimiento: la rutina sigue a la cuenta de la organización, y la entrada y el aviso
+nombran la conexión. Una rutina reanudada se admite como su creador, no como quien la
+reanuda.
 
 ### Respuestas de rutinas reanudadas { #resumed-routine-answers }
 
@@ -1300,7 +1385,7 @@ fuera de ella manda a la gente a la base de datos.
 
 | Pregunta | Respuesta |
 | --- | --- |
-| `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` y el mismo valor por defecto de solo nivel superior. `runs:view` |
+| `GET /runs/export` | El historial de runs, los mismos filtros que `GET /runs` (también `partial`) y el mismo valor por defecto de solo nivel superior. `runs:view` |
 | `GET /approvals/export` | El registro de aprobaciones, los mismos filtros que `GET /approvals`. `approvals:decide` |
 | `GET /spend/export` | El desglose de gasto por agent, la misma ventana que `GET /spend`. `runs:view` |
 | `GET /audit/export` | El rastro de auditoría sobre una ventana, CSV o JSONL (`?fmt=`). `audit:read` |
@@ -1348,6 +1433,7 @@ las rutas de listado no tienen por qué responder:
   de una hoja de cálculo. Un run cuyo único modelo no estaba tarifado exporta su
   `cost_usd` real de `0` junto a `cost_is_partial=true` — nunca un `0` pelado que
   quien lee toma por gratis.
+- **Respuestas parciales.** Los filtros de runs admiten `partial`, tanto en `GET /runs` como en `GET /runs/export`. `partial=true` añade los runs completados cuya respuesta es solo parcial — o, sin `status`, devuelve solo esos. `partial=false` los deja fuera. La exportación tiene una columna `partial_reason`, la última, vacía en un run con respuesta completa.
 - **Runs delegados.** La exportación de runs toma por defecto solo filas de nivel
   superior, exactamente como la lista, así que sumar `cost_usd` da la factura y no el
   doble. La postura está en el archivo, no solo aquí: cada fila lleva una columna
@@ -1392,16 +1478,44 @@ termina nunca. Un budget solo factura eso. `max_steps` limita cuántas peticione
 modelo puede hacer un run y es lo que de verdad lo detiene.
 
 El guardián de bucles detiene la mayoría antes, y dice por qué. Lo tiene cada
-agente, activado por defecto. Cuando un run llama a una herramienta con los
-mismos argumentos cuatro veces seguidas, o recorre tres veces un ciclo de dos o
-tres llamadas, se le dice al modelo que está en un bucle y que cambie de enfoque.
-Si las llamadas tras ese aviso vuelven a entrar en bucle, el run termina como
-`loop_stopped`, con un motivo que nombra las herramientas - nunca sus
-argumentos.
+agente, activado por defecto. Vigila tres patrones:
 
-Llamadas con argumentos distintos nunca son un bucle, y solo cuentan
-las llamadas del propio run. El Builder fija ambos umbrales, o apaga el
-guardián, junto a `max_steps` (`loop_guard` en el spec).
+- una llamada, la misma herramienta con los mismos argumentos, devuelve el mismo
+  resultado `repeats` veces (4 por defecto), sin progreso entre medias;
+- la misma llamada hecha 3 x `repeats` veces, aunque sus resultados cambien;
+- dos llamadas que se alternan `cycles` veces (3 por defecto).
+
+Cuando un run coincide con alguno, se le dice al modelo que está en un bucle y que
+cambie de enfoque. El aviso queda en el historial del run y se envía una vez. Si
+las llamadas tras él vuelven a entrar en bucle, el run termina como
+`loop_stopped`, con un motivo que nombra las herramientas - nunca sus argumentos.
+
+Llamadas con argumentos distintos nunca son un bucle, y solo cuentan las llamadas
+del propio run. El Builder fija ambos umbrales, o apaga el guardián, junto a
+`max_steps` (`loop_guard` en el spec). Un interruptor opcional, `within_response`,
+detecta también un bucle dentro de una sola respuesta: la misma llamada muchas
+veces a la vez, o un pasaje repetido.
+
+**Los límites se mantienen a través de una aprobación.** Un run que se aparca en
+una aprobación y se continúa después conserva sus pasos usados, sus presupuestos
+de herramientas, su estado de bucle y sus intentos de verificación, así que esperar
+a una persona no devuelve los límites. Un run reanudado cuenta para `max_steps`.
+Un run que se aparca en su último paso permitido recibe una respuesta final con las
+herramientas apagadas.
+
+Con esto va la capability [Límites del run](reference/capabilities.md#run-limits).
+Cuando el límite de pasos o de llamadas a herramientas deja sitio para una petición
+más, esa petición es la última: las herramientas están apagadas y el modelo responde
+con lo que tiene. El run se completa, registrado como respuesta parcial
+(`request_limit` o `tool_calls_limit`; consulta los
+[estados del run](concepts.md#run)). La capability también dice al modelo cuántos
+pasos quedan y limita las llamadas a una herramienta, o a todas juntas, por run.
+
+**Una petición al modelo cancelada se contabiliza sin precio.** Cuando una petición
+se corta a medias, el proveedor puede haber facturado lo que había generado, y nada
+dice cuánto. Se registra sin precio, así que el coste del run se lee como un mínimo,
+y ese dinero no cuenta contra un tope de gasto. Un error del proveedor no contabiliza
+nada.
 
 ### Revisores del run { #run-reviewers }
 
@@ -1986,10 +2100,11 @@ paso que nombra a quienes aprueban solo puede decidirlo esa gente. Una solicitud
 que nadie decide a tiempo caduca, y un run cancelado cancela sus solicitudes.
 
 Un paso que nombra a quienes aprueban o [grupos de aprobación](#approval-groups)
-avisa a esas personas y a los miembros de los grupos que tienen
-`approvals:decide`. Un paso que no nombra ni a unos ni a otros avisa a todos los
-que tienen `approvals:decide`. El aviso llega en la campana, y la solicitud
-encabeza el Inbox de quien puede decidirla.
+avisa a esas personas y a los miembros de los grupos con `approvals:decide`.
+Si ambas listas están vacías, la solicitud llega al miembro activo que inició
+el run o al propietario activo del workflow si fue automático. Si ninguno
+está disponible, la reciben los miembros con `approvals:decide`. Quien puede
+decidir ve el aviso y la solicitud en su Inbox.
 
 Un paso `editable` también muestra a quien aprueba una propuesta, como una
 respuesta redactada, que puede cambiar antes de aprobarla. La entrada de auditoría
@@ -2230,9 +2345,9 @@ Así que la audiencia se divide por el permiso en lugar de recortarse a él:
 
 | Quien recibe tiene | Recibe |
 | --- | --- |
-| `approvals:decide` | la solicitud, con el enlace a la cola |
-| nada, pero es la persona del run y entre las llamadas está su propia llamada de la plataforma que pregunta siempre | la solicitud, con un enlace a la conversación en la que se pidió, o a su bandeja de entrada para un run sin conversación, mientras esa llamada espera |
-| cualquier cosa menor | el _hecho_: el run está retenido y no fallido, tiene que responderlo alguien que pueda decidir aprobaciones, y no se le pide nada |
+| `approvals:decide` | la solicitud, con el enlace a la cola, de quién es el run y, para hasta tres llamadas, qué hace cada una con fragmentos de sus argumentos ([qué se cita](data-protection.md#outside-the-database)) |
+| nada, pero es la persona del run y entre las llamadas está su propia llamada de la plataforma que pregunta siempre | la solicitud, con el mismo detalle y un enlace a la conversación en la que se pidió, o a su bandeja de entrada para un run sin conversación, mientras esa llamada espera |
+| cualquier cosa menor | el _hecho_: el run está retenido y no fallido, tiene que responderlo alguien que pueda decidir aprobaciones, y no se le pide nada. Indica qué hace cada llamada, su herramienta y su cuenta, nunca sus argumentos ni de quién es el run |
 
 Recortarla dejaría a la única persona que seguro espera el run — quien lo inició — sin
 oír nada sobre por qué se detuvo.
@@ -2361,6 +2476,24 @@ aterrizar sin auditar una mutación privilegiada.
 
 `audit:read` protege su lectura. Que un app admin se salte las reglas es exactamente
 lo que el rastro existe para exigir cuentas.
+
+**Lo que le pasa a una cuenta se registra en la cuenta.** Estas entradas no tienen
+organización y van a la cadena de todo el despliegue:
+- un inicio de sesión, con cómo fue y la dirección de la que vino;
+- cerrar una sesión o todas, y un refresh token reutilizado;
+- cambiar o restablecer la contraseña, y confirmar la dirección de correo;
+- un cambio de dirección pedido, cancelado y hecho;
+- un código de emparejamiento mostrado y un dispositivo emparejado;
+- revocar todo lo que actúa en nombre de la persona;
+- una cuenta de chat vinculada o desvinculada, y una conexión MCP personal añadida, cambiada o eliminada.
+
+La persona lee las suyas en Ajustes → Cuenta (`GET /users/me/security-activity`), con
+la dirección de cada inicio de sesión. Los propietarios de una organización leen las
+de sus miembros actuales en la sección desplegable de actividad de cuentas de la pestaña **Seguridad** de la organización (`GET /audit/member-accounts`).
+`org:delete` lo protege, porque ningún otro rol lo tiene. Un propietario ve la
+acción, cuándo y cómo, desde que el miembro se unió, nunca los detalles de una entrada ni la dirección de un inicio
+de sesión. Un inicio de sesión fallido no se registra: lo responde el límite de
+intentos.
 
 El rastro también se mantiene honesto consigo mismo. Cada entrada se suma a una
 cadena de hashes por organización — lleva un hash sobre su propio contenido con el
@@ -2626,17 +2759,31 @@ La lista muestra la pausa automática y el número de fallos. Se conservan como 
 
 ## Fuentes revisadas de las rutinas { #routine-sources }
 
-Las rutinas nuevas admiten automáticamente la configuración inicialmente disponible del agente publicado dentro de los permisos vigentes del creador. Las eliminaciones seguras de fuentes y los cambios exclusivamente de modelo o presentación del agente principal no requieren revisión. Las fuentes, cuentas o herramientas nuevas, los cambios de instrucciones o variables y los cambios de capacidades, skills efectivos, contexto o comportamiento delegado requieren la revisión de acceso del propietario antes de otra ejecución. Publicar el agente compartido no amplía por sí solo la autoridad permanente de una persona. Las cuentas MCP opcionales ausentes no bloquean otras tareas; siguen vigentes las entradas obligatorias de eventos, identidad, permisos, presupuestos y aprobaciones obligatorias.
+La [revisión de acceso](#routine-access) de una rutina registra como techo las fuentes que puede alcanzar. En el modo `reviewed`, el predeterminado, la rutina se bloquea con **Review access** y no empieza ningún run cuando:
 
-Una capability desactivada y lo que solo ella alcanza - los skills con **Skills** desactivada, los archivos de contexto con **Context** desactivada, las colecciones con **Knowledge** desactivada, los delegados y agentes remotos con **Subagents** desactivada - no son fuentes: ningún run los alcanza, así que la revisión no los muestra, uno eliminado no bloquea la rutina y editar uno de esos skills o archivos de contexto no requiere un nuevo consentimiento. Activar la capability es una fuente nueva y se revisa.
+- una fuente supera el techo: una cuenta nueva, una herramienta MCP nueva, una capability nueva, un skill o archivo de contexto nuevo o modificado, un delegado o agent remoto nuevo;
+- cambia una vinculación de capability o de servidor MCP en algo distinto de sus ajustes de aprobación: su configuración, los nombres o descripciones de sus herramientas, las herramientas que permite;
+- cambia el alcance de la rutina (ejecutar como, entorno, versión fijada, origen del evento, entrega) o su prompt;
+- una cuenta MCP se vuelve a conectar como otra cuenta;
+- no está disponible una fuente que la rutina necesita: el origen del evento, el servidor de la plataforma sin **Ejecutar como yo** o una credencial de terminal.
+
+Pasan las fuentes, herramientas MCP, capabilities o vinculaciones eliminadas, y también un cambio en las instrucciones, el modelo u otros campos del agent que no alcanzan nada. La revisión se actualiza dentro de su techo. También pasa una cuenta MCP reconectada como la misma cuenta: el correo de la cuenta de la conexión debe ser conocido y no haber cambiado; si no, cuenta como otra cuenta. Una fuente opcional no disponible no bloquea la rutina; el run continúa sin ella. Publicar un agent compartido no amplía por sí solo la autoridad permanente de una persona. Siguen vigentes las entradas obligatorias de eventos, la identidad, los permisos sobre recursos, los presupuestos y las aprobaciones obligatorias.
+
+También pasa un cambio en los ajustes de aprobación de una vinculación, más estricto o más laxo: la puerta de aprobación los aplica en cada llamada y una rutina nunca libera una aprobación, así que no conceden nada nuevo que revisar. Una revisión guardada antes de esta regla se bloquea una vez ante ese cambio, hasta que se guarda de nuevo.
+
+Una capability desactivada y lo que solo ella alcanza - los skills con **Skills** desactivada, los archivos de contexto con **Context** desactivada, las colecciones con **Knowledge** desactivada, los delegados y agentes remotos con **Subagents** desactivada - no son fuentes: ningún run los alcanza, así que la revisión no los muestra, uno eliminado no bloquea la rutina y editar uno de esos skills o archivos de contexto no requiere una nueva revisión. Activar la capability es una fuente nueva y se revisa.
 
 Cambiar la versión fijada de un delegado requiere revisión, incluso si su publicación solo modifica el modelo.
 
-El propietario puede elegir `restricted`, que fija la configuración revisada, cuentas MCP concretas, generaciones de autorización y nombres de herramientas conocidos. La revisión incluye delegados fijados, conocimiento, skills, contexto, capacidades y registros A2A remotos. Las fuentes nuevas o cambios en la autorización de una cuenta requieren otra revisión. Las políticas existentes sin modo permanecen restringidas; actualizar no las amplía automáticamente.
+Una rutina que [confía en su agent](#routine-access) sigue en cambio las fuentes de organización del agent, informa de su crecimiento y sigue revisando las cuentas personales, las cuentas de terminal y la identidad de plataforma del creador. Las reglas anteriores sobre el alcance y el prompt también se le aplican.
 
-Cada ejecución admitida conserva su propia instantánea de fuentes y cuentas. Una ejecución aparcada no puede tomar una cuenta, autorización o revisión posterior. La titularidad, revocación y listas de herramientas permitidas se comprueban de nuevo antes de las llamadas. Las herramientas opcionales ausentes se comunican, no se tratan como trabajo completado. El propietario puede cambiar explícitamente el modo de una rutina existente mediante sus ajustes de acceso protegidos por un token de revisión.
+Cada ejecución admitida conserva su propia instantánea de fuentes y cuentas. Una ejecución aparcada no puede tomar una cuenta, autorización o revisión posterior. La titularidad, revocación y listas de herramientas permitidas se comprueban de nuevo antes de las llamadas. Las herramientas opcionales ausentes se comunican, no se tratan como trabajo completado.
 
-La migración `0276_routine_sources.py` no concede consentimiento a rutinas existentes. Drena los workers antiguos, actualiza API y workers conjuntamente y revisa explícitamente las rutinas antiguas antes de ejecutarlas. Solo el propietario en la consola puede sustituir el consentimiento; no pueden hacerlo las claves API, la suplantación ni los agentes desatendidos.
+La migración `0416_routine_access_review.py` convierte cada rutina existente en su sitio, de modo que ninguna gana autoridad y ninguna se detiene. Una rutina que ejecutaba sus herramientas como permite el agent (**Run eligible tools automatically**, o ninguna opción de aprobación con **Follow agent**) sigue haciéndolo, delegados incluidos, sin la comprobación de permisos, hasta que su creador vuelva a guardar la revisión; desde entonces se aplican las reglas anteriores. Su diálogo lo indica y muestra los ajustes que aplicará el guardado.
+
+Los consentimientos por herramienta vinculados a la versión revisada pasan a **Ask first**, porque la migración no puede verificar las huellas para las que se dieron; el creador vuelve a revisarlos para que esas herramientas se ejecuten sin preguntar. **Ask before actions** no conserva ninguno. Los runs aparcados se convierten para que puedan reanudarse.
+
+Una revisión convertida no detecta un cambio del prompt hasta que se vuelve a guardar. Revertir la migración restaura las columnas antiguas: las rutinas que se ejecutaban como permite el agent vuelven a hacerlo, y todas las demás vuelven a preguntar antes de sus herramientas que cambian algo.
 
 Las rutinas con presupuesto comparten una clave de concurrencia de la cola para evitar que eventos simultáneos admitan varios modelos sobre el mismo gasto completado. La extracción de memoria también se ejecuta en serie por organización y rol de mantenimiento. Cada trabajo comprueba el presupuesto actual; una llamada ya admitida todavía puede terminar por encima del límite.
 
@@ -2688,6 +2835,9 @@ Las herramientas MCP de Inbox sirven a sesiones iniciadas y credenciales de
 confianza de un chat privado; estas últimas solo acceden a casos de ese chat.
 Las claves API ordinarias, ejecuciones desatendidas e identidades de respaldo del
 publicador no pueden leer ni resolver casos privados de Inbox.
+
+
+Las conexiones incorporadas de Google, Microsoft, Slack e IMAP también funcionan aquí. [Integraciones incorporadas](integrations.md) explica configuración, selección de cuenta, capabilities, operaciones workflow, sincronización de conocimiento y cursores persistentes.
 
 ## Grupos de aprobación { #approval-groups }
 

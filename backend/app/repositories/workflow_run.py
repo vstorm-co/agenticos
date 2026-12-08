@@ -9,6 +9,7 @@ and its caller already use.
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, NamedTuple
@@ -24,16 +25,18 @@ from sqlalchemy import (
     case,
     cast,
     exists,
+    false,
     func,
     literal,
     or_,
     select,
+    true,
 )
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, load_only
 
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
@@ -91,6 +94,9 @@ async def create_run(
     impersonated: bool = False,
     source_artifact_id: UUID | None = None,
     source_version_number: int | None = None,
+    project_id: UUID | None = None,
+    app_task_id: UUID | None = None,
+    for_app_task: bool = False,
     execution_api_key_id: UUID | None = None,
     key_scopes: list[str] | None = None,
     inline_result_bytes: int = 0,
@@ -118,6 +124,9 @@ async def create_run(
         impersonated=impersonated,
         source_artifact_id=source_artifact_id,
         source_version_number=source_version_number,
+        project_id=project_id,
+        app_task_id=app_task_id,
+        for_app_task=for_app_task,
         execution_principal_user_id=execution_principal_user_id,
         execution_api_key_id=execution_api_key_id,
         key_scopes=key_scopes,
@@ -187,6 +196,34 @@ async def get_run(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> W
     return result.scalar_one_or_none()
 
 
+async def workflows_for_runs(
+    db: AsyncSession, *, run_ids: set[UUID], organization_id: UUID, public_only: bool
+) -> dict[UUID, Workflow]:
+    """The owning workflows of matching runs in the organization, keyed by run ID."""
+    query = (
+        select(WorkflowRun.id, Workflow)
+        .join(Workflow, Workflow.id == WorkflowRun.workflow_id)
+        .options(
+            load_only(
+                Workflow.id,
+                Workflow.organization_id,
+                Workflow.owner_user_id,
+                Workflow.visibility,
+                Workflow.name,
+            )
+        )
+        .where(
+            WorkflowRun.id.in_(run_ids),
+            WorkflowRun.organization_id == organization_id,
+            Workflow.organization_id == organization_id,
+        )
+    )
+    if public_only:
+        query = query.where(WorkflowRun.public_origin.is_(True))
+    result = await db.execute(query)
+    return dict(result.all())
+
+
 async def run_organization_id(db: AsyncSession, run_id: UUID) -> UUID | None:
     """Tenant metadata for a trusted worker before it takes the run's row lock."""
     return await db.scalar(select(WorkflowRun.organization_id).where(WorkflowRun.id == run_id))
@@ -248,6 +285,43 @@ async def get_run_by_id_for_update(db: AsyncSession, run_id: UUID) -> WorkflowRu
     return result.scalar_one_or_none()
 
 
+@dataclass(frozen=True)
+class TaskWorkReader:
+    """Which App tasks' runs a reader reads, beyond reaching their workflow (#3712).
+
+    A task's run carries the task's inputs and answers, so it is read as the task is:
+    a Project task's by whoever may view the Project (`project_ids`), a personal one's
+    by its principal (`user_id`). `every` is a role holding `runs:view`, which reads
+    every run in the organization as it reads every agent's.
+    """
+
+    user_id: UUID | None = None
+    project_ids: Sequence[UUID] = ()
+    every: bool = False
+
+    def readable(self) -> ColumnElement[bool]:
+        """True for a `WorkflowRun` row this reader may read; never null."""
+        if self.every:
+            return true()
+        return or_(
+            WorkflowRun.for_app_task.is_(False),
+            # Null-safe throughout, so a caller may negate it: a lone `==` or `IN`
+            # against a null column is null, and `NOT null` hides nothing.
+            and_(
+                WorkflowRun.project_id.is_(None),
+                WorkflowRun.execution_principal_user_id.is_not_distinct_from(self.user_id),
+            )
+            if self.user_id is not None
+            else false(),
+            and_(
+                WorkflowRun.project_id.is_not(None),
+                WorkflowRun.project_id.in_(list(self.project_ids)),
+            )
+            if self.project_ids
+            else false(),
+        )
+
+
 async def list_runs(
     db: AsyncSession,
     *,
@@ -257,6 +331,7 @@ async def list_runs(
     shared_workflow_ids: list[UUID] | None = None,
     filters: WorkflowRunFilters | None = None,
     public_only: bool = False,
+    task_reader: TaskWorkReader,
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[WorkflowRun], int]:
@@ -267,8 +342,10 @@ async def list_runs(
     and `shared_workflow_ids` - by the same condition the workflow listing
     uses (`workflow_repo.visible_to`). `None` means the caller's role already
     reaches every workflow.
+
+    A run done for an App task is listed only as `task_reader` reads it.
     """
-    where = [WorkflowRun.organization_id == organization_id]
+    where = [WorkflowRun.organization_id == organization_id, task_reader.readable()]
     if public_only:
         where.append(WorkflowRun.public_origin.is_(True))
     if filters is not None:

@@ -1,9 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@radix-ui/react-tooltip";
+import { render as baseRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { VaultTable } from "./vault-table";
 import type { Secret, SecretPurpose } from "@/types/secrets";
+
+/** The app mounts one provider at its root; a tooltip cannot render without it. */
+const render = (ui: ReactElement) => baseRender(ui, { wrapper: TooltipProvider });
 
 /**
  * Every key the organization holds, one row each, named by what it is for.
@@ -296,4 +301,119 @@ it("sorts the combined inventory and preserves shared-key and usage metadata", a
   await userEvent.click(screen.getByRole("button", { name: /^Name/ }));
   await userEvent.click(screen.getByRole("button", { name: /^Added by/ }));
   expect(screen.getByText("Legacy key")).toBeInTheDocument();
+});
+
+describe("authorizing a Dropbox credential again", () => {
+  function renderWith(secrets: Secret[], onAuthorizeAgain?: (secret: Secret) => void) {
+    return render(
+      <VaultTable
+        secrets={secrets}
+        purposes={PURPOSES}
+        onShare={noop}
+        onRotate={noop}
+        onDelete={noop}
+        onAuthorizeAgain={onAuthorizeAgain}
+      />,
+    );
+  }
+
+  it("is offered on a Dropbox credential its reader may edit, and passes that row", async () => {
+    const dropbox = secret({ name: "Team Dropbox", kind: "dropbox_app", can_edit: true });
+    const authorize = vi.fn();
+    renderWith([dropbox], authorize);
+
+    await userEvent.click(screen.getByRole("button", { name: "Authorize Team Dropbox again" }));
+
+    expect(authorize).toHaveBeenCalledWith(dropbox);
+  });
+
+  it("is not offered when the reader may not edit it", () => {
+    renderWith([secret({ kind: "dropbox_app", can_edit: false })], vi.fn());
+    expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
+  });
+
+  it("is not offered on any other kind of credential", () => {
+    renderWith([secret({ kind: "api_key", can_edit: true })], vi.fn());
+    expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
+  });
+
+  it("is not offered by a table that was given no way to do it", () => {
+    renderWith([secret({ kind: "dropbox_app", can_edit: true })]);
+    expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
+  });
+});
+
+describe("naming the row actions on hover", () => {
+  const ACCOUNT = {
+    id: "a1",
+    owner: "personal" as const,
+    email: "kim@acme.test",
+    provider: "google" as const,
+    scopes: [],
+    needs_reconnect: true,
+    created_at: "2026-11-01",
+  };
+
+  it.each([
+    "Manage access to Team Dropbox",
+    "Authorize Team Dropbox again",
+    "Rotate Team Dropbox",
+    "Delete Team Dropbox",
+  ])("shows %s as a tooltip on a key", async (name) => {
+    render(
+      <VaultTable
+        secrets={[secret({ name: "Team Dropbox", kind: "dropbox_app", can_edit: true })]}
+        purposes={PURPOSES}
+        onShare={noop}
+        onRotate={noop}
+        onDelete={noop}
+        onAuthorizeAgain={noop}
+      />,
+    );
+
+    await userEvent.hover(screen.getByRole("button", { name }));
+
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(name);
+  });
+
+  it.each(["Reconnect kim@acme.test", "Disconnect kim@acme.test"])(
+    "shows %s as a tooltip on an account",
+    async (name) => {
+      render(
+        <VaultTable
+          secrets={[]}
+          purposes={PURPOSES}
+          accounts={[ACCOUNT]}
+          canManageAccount={() => true}
+          onShare={noop}
+          onRotate={noop}
+          onDelete={noop}
+          onReconnectAccount={noop}
+          onDisconnectAccount={noop}
+        />,
+      );
+
+      await userEvent.hover(screen.getByRole("button", { name }));
+
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(name);
+    },
+  );
+
+  it("still runs the action when the hinted button is clicked", async () => {
+    const onDelete = vi.fn();
+    const key = secret({ name: "Old", can_edit: true });
+    render(
+      <VaultTable
+        secrets={[key]}
+        purposes={PURPOSES}
+        onShare={noop}
+        onRotate={noop}
+        onDelete={onDelete}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete Old" }));
+
+    expect(onDelete).toHaveBeenCalledWith(key);
+  });
 });

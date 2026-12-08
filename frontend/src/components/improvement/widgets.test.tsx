@@ -131,7 +131,8 @@ it("keeps details folded until opened, and says when they are", async () => {
   const details = screen.getByText("Show details").closest("details")!;
   const summary = details.querySelector("summary")!;
   expect(summary).toHaveClass("flex", "list-none");
-  expect(summary.firstElementChild).toHaveClass("lucide-chevron-right");
+  // The arrow is the shared disclosure marker, drawn after the label by CSS.
+  expect(details).toHaveClass("native-disclosure");
   expect(details).not.toHaveAttribute("open");
   expect(details).toHaveAttribute("data-tour", "details");
   await userEvent.click(screen.getByText("Show details"));

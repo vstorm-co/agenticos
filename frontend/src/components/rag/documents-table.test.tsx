@@ -92,6 +92,25 @@ describe("stored knowledge content", () => {
     expect(download).toHaveBeenCalledOnce();
   });
 
+  it("uses the same download and remove actions from the compact menu", async () => {
+    download.mockClear();
+    const { onRemove } = show();
+    const menu = screen.getByRole("button", { name: "More actions for handbook.pdf" });
+    await userEvent.click(menu);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Download file" }));
+    expect(download).toHaveBeenCalledOnce();
+    await userEvent.click(menu);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove document" }));
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith(stored);
+  });
+
+  it("only offers download in the compact menu for a viewer", async () => {
+    show({ mayEdit: false });
+    await userEvent.click(screen.getByRole("button", { name: "More actions for handbook.pdf" }));
+    expect(screen.getByRole("menuitem", { name: "Download file" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Remove document" })).toBeNull();
+  });
+
   it("offers retry for a failed original and respects read-only resource access", () => {
     const { unmount } = render(
       <DocumentsTable

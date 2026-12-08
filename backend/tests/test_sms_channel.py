@@ -656,7 +656,9 @@ class TestALinkedNumberExpires:
         from datetime import UTC, datetime, timedelta
 
         return SimpleNamespace(
-            updated_at=None, created_at=datetime.now(UTC) - timedelta(days=days_ago)
+            updated_at=None,
+            created_at=datetime.now(UTC) - timedelta(days=days_ago),
+            vouch_declined=False,
         )
 
     def test_only_an_old_sms_link_lapses(self) -> None:
@@ -703,6 +705,7 @@ class TestALinkedNumberExpires:
                 platform_user_id="+1",
                 platform_username=None,
                 platform_display_name=None,
+                locale="en",
             )
             await ChannelMessageRouter()._resolve_identity(incoming, MagicMock(), object())  # type: ignore[arg-type]
 

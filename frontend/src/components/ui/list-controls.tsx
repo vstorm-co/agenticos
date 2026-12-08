@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 
-import { PageNavigation } from "@/components/ui/pagination-bar";
+import { PageNavigation, PaginationFooter } from "@/components/ui/pagination-bar";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -218,10 +218,12 @@ export function Pager({
   if (!showSinglePage && (matched === 0 || pageCount <= 1)) return null;
 
   return (
-    <div className="mt-auto flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <p className="text-muted-foreground text-[13px] tabular-nums">
-        {matched === total ? t("pagerAll", { counted }) : t("pagerMatched", { matched, counted })}
-      </p>
+    <PaginationFooter
+      className="mt-auto"
+      count={
+        matched === total ? t("pagerAll", { counted }) : t("pagerMatched", { matched, counted })
+      }
+    >
       <PageNavigation
         page={page}
         pageCount={Math.max(1, pageCount)}
@@ -229,7 +231,7 @@ export function Pager({
         isLoading={isLoading}
         onPage={onPage}
       />
-    </div>
+    </PaginationFooter>
   );
 }
 

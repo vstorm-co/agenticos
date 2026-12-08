@@ -17,6 +17,7 @@ from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, RoleConsoleChanges, StoredRoleConsole
 from app.schemas.currency import MonetaryInputSchema
+from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.user import UserRead
 
 _ID = UUID
@@ -74,6 +75,7 @@ class OrganizationUpdate(MonetaryInputSchema):
     )
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
+    member_setup: MemberSetupPolicy | None = None
     name: str | None = Field(default=None, min_length=2, max_length=128)
     avatar_url: str | None = Field(default=None, max_length=500)
     avatar_color: int | None = Field(
@@ -184,6 +186,14 @@ class OrganizationUpdate(MonetaryInputSchema):
             "name."
         ),
     )
+    routines_may_trust_agent: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a routine's creator may let it trust its agent: follow the "
+            "agent's future access without a new review. Omit to leave it alone. "
+            "Changing it needs 'approvals:decide'."
+        ),
+    )
     public_agenticos_attribution: bool | None = Field(
         default=None,
         description="Show the AgenticOS GitHub footer on public pages and shared chats. Needs org:settings.",
@@ -234,6 +244,7 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     currency: CurrencyCode | None = None
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
+    member_setup: MemberSetupPolicy | None = None
     id: _ID
     name: str
     slug: str
@@ -269,6 +280,13 @@ class OrganizationRead(BaseSchema, TimestampSchema):
             "Whether a chat session here may grant standing consent to gated tool "
             "calls. The chat reads it to decide whether to offer the control at "
             "all; who may then use it is `approvals:decide`."
+        ),
+    )
+    routines_may_trust_agent: bool = Field(
+        default=False,
+        description=(
+            "Whether a routine's creator may let it trust its agent. Who may then "
+            "choose it is `approvals:decide`, and only for a schedule."
         ),
     )
     public_agenticos_attribution: bool = Field(
@@ -481,6 +499,19 @@ class InvitationStaged(BaseSchema):
     """
 
     handle: str
+
+
+class StagedInvitationPreview(BaseSchema):
+    """What a staged invitation offers, shown before the invitee signs in.
+
+    Read with the handle only, so it tells the holder of a live invitation what
+    they already hold: the organization, the role and the address it was sent to.
+    """
+
+    organization_name: str
+    organization_avatar_color: int | None = None
+    role: str
+    email: str | None = None
 
 
 class TransferOwnershipRequest(BaseSchema):

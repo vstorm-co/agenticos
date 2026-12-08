@@ -1,5 +1,5 @@
 ---
-source_sha: "783c5c307e82"
+source_sha: "21cccb918213"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -110,6 +110,9 @@ Przy pierwszym uruchomieniu aplikacja pyta, gdzie jest AgenticOS:
 - **Na tym komputerze.** Aplikacja sprawdza Dockera, uruchamia opublikowane obrazy
   z konsolą i API tylko na loopbacku, tworzy twoją organizację i jej właściciela,
   a potem uruchamia, zatrzymuje i aktualizuje ten stos z paska menu.
+  Ten wybór brzmi „Runs on this computer” i podaje koszt, zanim go wybierzesz:
+  około 4 GB miejsca na dysku i 5–15 minut konfiguracji, głównie na pobranie
+  około 1 GB. Docker pojawia się tylko w komunikatach do rozwiązywania problemów.
 - **Na serwerze twojej organizacji.** Wpisz jego adres; sama nazwa hosta
   (`agenticos.acme.com`) jest otwierana przez HTTPS. Logujesz się we własnej
   przeglądarce (zobacz [Logowanie](#signing-in)).
@@ -162,6 +165,18 @@ wymaga też co najmniej 3 GB pamięci widocznej dla jego silnika. To kontrola st
 a nie gwarancja zasobów dla każdego zadania. Pobieranie obrazów pokazuje postęp i
 ma limit 30 minut. **Retry** kontynuuje tę samą instancję z zachowaniem kluczy.
 Zwykłe korzystanie z aplikacji nie wymaga Gita, Pythona, uv ani Node.js na hoście.
+
+Szacunki na ekranach konfiguracji wynikają z opublikowanych obrazów. Lokalny stos
+pobiera cztery: backend (około 580 MB po kompresji), frontend, PostgreSQL z
+pgvector i Valkey (razem około 320 MB), czyli około 1 GB do pobrania i około
+3,9 GB na dysku w magazynie obrazów containerd Dockera. 5–15 minut to to pobranie
+przy łączu 10–100 Mbit/s plus rozpakowanie i pierwsze uruchomienie.
+
+Gdy brakuje
+środowiska uruchomieniowego, jego przypięty instalator dodaje 460–600 MB do
+pobrania, zależnie od platformy, a zainstalowany Docker Desktop zajmuje około
+2,5 GB (2,4 GB zmierzone dla Docker Desktop 4.61 na macOS). Zaktualizuj te liczby,
+gdy zmieni się lista obrazów lub przypięte środowisko.
 
 Nowe instancje mają przypiętą wersję platformy dostarczoną z aplikacją. Aktualizacja
 aplikacji desktopowej nie zmienia automatycznie wersji działającej instancji.
@@ -273,8 +288,10 @@ Na macOS linki żądające nowego okna, także przez **Otwórz w nowym oknie**, 
 
 Na macOS pasek boczny konsoli trzyma przyciski okna i przeciąga okno, okno
 pamięta swój rozmiar i miejsce, a zamknięcie go zostawia aplikację w pasku menu.
-Pasek menu ma File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` i `⌘]`) i Window; menu w
-zasobniku robi to samo na Windows i Linuksie. Natywne powiadomienia mają Approve i
+Pasek menu ma File, Edit, View (Toggle Sidebar `⌃⌘S` oraz Actual Size, Zoom In i Zoom Out pod `⌘0`, `⌘=` i `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` i `⌘]`) i Window; menu w
+zasobniku robi to samo na Windows i Linuksie.
+
+Natywne powiadomienia mają Approve i
 Reject dla czekającej akceptacji, a Dock lub pasek zadań pokazuje, ile czeka.
 **Ustawienia → Aplikacja desktopowa** uruchamia aplikację przy logowaniu, trzyma
 ją przy zamkniętym oknie i włącza lub wyłącza licznik.
@@ -329,8 +346,9 @@ pozwoliłeś AgenticOS czytać zaznaczenie.
 Przytrzymaj `⌥⇧Space`, żeby dyktować do szybkiego pytania; rozmowa głosowa z
 domyślnym agentem ma własny skrót. **Ustawienia → Skróty** zmieniają je
 wszystkie: kombinacja potrzebuje co najmniej jednego modyfikatora, taka, którą
-trzyma już inna aplikacja, jest odrzucana z zachowaniem starego skrótu, a
-**Wyczyść** go wyłącza.
+trzyma już inna aplikacja, jest odrzucana z zachowaniem starego skrótu.
+Nagrana kombinacja czeka na pasku zapisu, dopóki jej nie zapiszesz; **Wyczyść**
+wyłącza skrót od razu.
 
 **Zrzut ekranu do nowego czatu** (`⌘⇧A`) pokazuje systemowy celownik; wybrany
 obszar trafia do nowego czatu, już w załączniku. Pierwsze naciśnięcie prosi macOS
@@ -631,8 +649,10 @@ przejmuje sterowanie; **Oddaj agentowi** zwraca je agentowi.
 
 Przy szerokim czacie przeglądarka otwiera się obok rozmowy, zarówno lokalnie, jak
 i zdalnie. Przeciągnij separator lub użyj jego klawiszy strzałek, aby zmienić
-szerokość. **Maksymalizuj** otwiera pełny ekran, a **Wróć obok czatu** przywraca
-panel. Wąskie obszary czatu i telefony automatycznie używają pełnego ekranu.
+szerokość. **Otwórz obok czatu** w menu karty przeglądarki przenosi przeglądarkę
+do panelu bocznego. Karta pokazuje wtedy, że strona jest otwarta w panelu
+przeglądarki; kliknięcie jej zamyka panel i przywraca przeglądarkę pod wiadomość.
+Wąskie obszary czatu i telefony automatycznie używają pełnego ekranu.
 
 Natywna karta należy do komputera, organizacji, osoby, agenta i rozmowy. Pozostaje
 otwarta między runami, a `browser_read` ją wznawia. W danej chwili może jej używać
@@ -723,7 +743,9 @@ nie potwierdzi ich niepodpisany lokalny build.
 - **I na jego ekranie** - najpierw pytają, są obramowane, gdy działają, i
   zatrzymywane jednym skrótem.
 
-Quick Ask obsługuje do ośmiu niezależnych zakładek w oknie. Każda zachowuje własny szkic, załączniki, wybranego agenta i trwającą odpowiedź. Ostatnie rozmowy otwiera przeszukiwaną listę i przełącza na istniejącą zakładkę, jeśli rozmowa jest już otwarta; zapisane rozmowy wczytują wiadomości i wcześniejszą historię. Nieaktywne zakładki nie przechwytują plików, skrótów dyktowania ani fokusu. Ostatnie rozmowy pokazują avatary agentów w rozwijanej sekcji. Zajmuje ona tylko potrzebne miejsce, bez rezerwowania pustej wysokości okna. Nowy czat jest jedyną akcją otwierającą nową zakładkę. Sidebar w przeglądarce proponuje pobranie desktopu; zamknięcie przypomnienia wycisza je na 14 dni dla tego konta w tej przeglądarce.
+Quick Ask obsługuje do ośmiu niezależnych zakładek w oknie. Każda zachowuje własny szkic, załączniki, wybranego agenta i trwającą odpowiedź. Ostatnie rozmowy otwiera przeszukiwaną listę i przełącza na istniejącą zakładkę, jeśli rozmowa jest już otwarta; zapisane rozmowy wczytują wiadomości i wcześniejszą historię. Nieaktywne zakładki nie przechwytują plików, skrótów dyktowania ani fokusu. Ostatnie rozmowy pokazują avatary agentów w rozwijanej sekcji. Zajmuje ona tylko potrzebne miejsce, bez rezerwowania pustej wysokości okna. Nowy czat jest jedyną akcją otwierającą nową zakładkę.
+
+W przeglądarce ikona desktopu obok dzwonka w sidebarze proponuje pobranie; **Remind me in 14 days** wycisza propozycję na 14 dni dla tego konta w tej przeglądarce.
 
 Quick Ask ma przycisk mikrofonu do włączania dyktowania kliknięciem, obok istniejącego skrótu przytrzymywanego. Połączenia głosowe korzystają z tych samych kontrolek co chat: konfiguracji wybranego agenta, napisów, zatwierdzeń i pytań. Wypowiedziane tury zapisują się w rozmowie. Wysyłanie tekstu i dyktowanie czekają podczas połączenia. Przejście do innej zakładki lub zmiana agenta kończy połączenie i zwalnia mikrofon.
 

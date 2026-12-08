@@ -448,7 +448,14 @@ A tool result stays in a run's history, so every later model request sends it ag
 
 The figures are an estimate, and the report says so. Tokens are characters divided by four, and where one tool ran several times in a run its results' positions are averaged. A run is left out of the estimate when it has no manifest, has no conversation to record tool results in, or waited on an approval or a question.
 
-A follow-up run can carry earlier runs' results from the same conversation, and the report shows them apart, as an upper bound. A delegate never adds to its parent, and platform work is not counted under the agent that started it. The report cannot say how replacing results would change prompt caching, and it marks agents with any compaction, because their figure is overstated.
+A follow-up run can carry earlier runs' results from the same conversation, and the report shows them apart, as an upper bound. A delegate never adds to its parent, and platform work is not counted under the agent that started it. It marks agents with any compaction, because their figure is overstated.
+
+The report also prices the projection with prompt caching, from the cache reads and writes each request recorded and the catalog price of the model that answered. It compares two rules, each at 10,000 and at 30,000 characters:
+
+- `in_run` packs a result within its run after two full sends. The request that first packs it writes the cache again from the result onwards.
+- `cold_turns` packs results from earlier turns of the conversation, and only those before a gap between turns longer than an hour, the cache retention `pack` assumes when a provider documents none. Runs do not record their provider, so for one that keeps its cache for less, such as Anthropic's five minutes, more gaps would be cold and this projection is a lower bound. It overstates only for a model whose settings ask for a retention longer than an hour.
+
+A negative saving means packing would have cost more than it saved. Output, and the extra `read_tool_result` calls a model may make after packing, are not priced.
 
 ### Getting a deployment up
 
@@ -516,6 +523,14 @@ uv run agenticos cmd channel-add-bot \
     --api-base-url https://mattermost.acme.internal \
     --webhook-secret <token-from-mattermost>
 
+# WhatsApp: --token is the permanent access token and --webhook-secret is the
+# Meta app secret. You choose the verify token; paste it, with the callback URL
+# the bot shows, into the Meta app.
+uv run agenticos cmd channel-add-bot \
+    --platform whatsapp --name "Support" --token <access-token> \
+    --whatsapp-phone-number-id <id> --whatsapp-account-id <id> \
+    --whatsapp-verify-token <verify-token> --webhook-secret <app-secret>
+
 uv run agenticos cmd channel-list-bots
 uv run agenticos cmd channel-list-bots --platform telegram
 
@@ -523,12 +538,23 @@ uv run agenticos cmd channel-list-bots --platform telegram
 # address are right. --chat-id is a Telegram chat id or a Mattermost channel id.
 uv run agenticos cmd channel-test-message --bot-id <uuid> --chat-id <chat> --text "ping"
 
+# Check whether Meta allows a WhatsApp bot to send, without sending.
+uv run agenticos cmd channel-whatsapp-health --bot-id <uuid>
+
 # Webhook delivery, or delete the webhook to fall back to polling. Telegram is
 # the only platform with an API for this; for Slack and Mattermost the command
 # prints the URL to paste into their own settings.
 uv run agenticos cmd channel-webhook-register --bot-id <uuid>
 uv run agenticos cmd channel-webhook-delete --bot-id <uuid>
 ```
+
+For WhatsApp, a successful test submission means Meta accepted the request.
+Check the recipient's device for delivery. If a signed status webhook reports
+`failed`, look up the numeric codes in the `whatsapp_status_failed` log event.
+Use `channel-whatsapp-health` to check the phone number, WhatsApp Business
+Account, business portfolio and app with the bot's token. Reading this report
+requires Meta's `whatsapp_business_management` permission. A healthy report
+still leaves recipient-specific restrictions to check.
 
 Registering a bot from the CLI is the only way on a deployment with no browser
 pointed at it, which is what a Mattermost server behind a VPN usually is.
@@ -710,3 +736,62 @@ Instruction changes create and publish a new agent version, preserving published
 The guide is an ordinary shared skill: refreshing its content and resources increments its version and affects every agent using that copy. Edited guides receive the same protection as edited instructions. Existing copies with unknown provenance remain untracked; the upgrade recognizes only exact instructions previously shipped by AgenticOS. A deployment upgrade does not automatically overwrite an installed Architect: run this command to adopt the new template.
 
 Bulk runs report organizations without an owner as skipped and continue with the remaining organizations. A targeted `--org` run fails explicitly if that organization has no owner.
+
+## Moving MCP bindings to ask before writes
+
+An MCP binding stored before spec version 16 keeps the approval it was saved with, and
+a binding set to **Run freely** still runs its server's write tools without asking.
+This command moves those bindings to ask before writes:
+
+```bash
+uv run agenticos cmd mcp-approvals --dry-run
+uv run agenticos cmd mcp-approvals --org <org-id>
+uv run agenticos cmd mcp-approvals --published-before 2026-12-01 --skip-agent <agent-id>
+```
+
+Nothing changes until it runs, and `--dry-run` writes nothing. Without `--dry-run` it
+first shows what it would change, then asks, naming how many agents and versions
+change, which routines start waiting for approval, and that this is not undone
+automatically. `--yes` skips the question, for a script. Omit `--org` to process every
+organization. Agents whose version, draft or affected routines change after the
+preview are skipped. Run the command again to review them.
+
+A binding moves when it is set to `none` and one of its allowed tools would then ask:
+a tool the server does not mark read-only and that has no approval of its own. A
+binding whose server's tools are not known moves too. A binding that allows no tools,
+or only read-only ones, stays as it is, and the platform binding already asks before
+writes.
+
+A published agent gets a new version, noted "MCP bindings ask before writes (operator
+command)", the way an edit in the Builder is published. Its draft takes the same
+change and keeps its other unfinished edits. An agent that was never published has
+its draft changed. Environments that follow publishes move to the new version; a
+pinned environment stays on its version until somebody promotes it. Other members'
+private agents are changed too.
+
+Each new version and draft change is made as the
+organization's first owner, who can reach every agent, so the version and its
+`agent.published` audit entry name them as the publisher; in an organization with no
+owner it is made as the agent's own owner. The version's note says the operator's
+command made it.
+
+The report lists each agent with the bindings that moved, the active routines that
+start waiting for approval, the pinned environments and how many private agents were
+changed. Each agent changes on its own, so an agent whose spec publishing refuses is
+reported as skipped, with the reason, and the others still move.
+
+Only routines that run the new version are named: one pinned to a version, or on a
+pinned environment, keeps running the old one. A routine whose sources were reviewed
+stops until its owner reviews them again, because the review covers each binding's
+approval; the report and the question name those apart. An archived agent is named
+and left alone, since publishing would restore it: restore it, then run the command
+again. Stored names are printed with any control character written out.
+
+To leave choices made after the upgrade alone, `--published-before` keeps versions
+published, and drafts saved, on or after that date (UTC). A date cannot tell a
+deliberate **Run freely** from an old binding published again unchanged, so name
+those agents with `--skip-agent`, which can be repeated.
+
+Each organization gets one audit entry, `mcp.bindings_ask_before_writes`, with the
+counts and the reason `operator command` and no actor. It names no agent, server or
+tool.

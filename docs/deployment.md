@@ -15,7 +15,7 @@ variable, no rebuild.
     It is the same authority that already administers users and tenants across the
     installation.
 
-The console groups these settings into Identity, Access & accounts, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. Save applies the edited fields across sections; Discard changes restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions.
+The console groups these settings into Identity, Access & accounts, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. While anything is unsaved, one save bar at the foot of the settings column offers **Save**, which applies the edited fields across sections, and **Discard**, which restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions; announcements and maintenance are separate cards.
 
 The Services & costs section also holds manual currency rates and the default organization currency preference. Rates are currency units per USD; USD must remain exactly 1. Clearing the currency override restores `DEFAULT_ORG_CURRENCY` and `CURRENCY_RATES`. These settings do not reinterpret stored prices or existing USD limits.
 
@@ -175,7 +175,7 @@ An existing session without verified MFA can still reach authenticator setup. Ac
 
 The deployment user list and the organization member list for administrators show whether a local authenticator is enabled and whether OIDC MFA has previously been verified. The OIDC badge records the latest verification. Access checks use the current session.
 
-During guided setup, you can enroll an authenticator while setting up your profile and continue without enrolling when MFA is optional. Installation administrators can set the installation policy in the access step. Organization administrators can set the organization policy in the workspace settings step. Each administrator can enroll their authenticator there before applying the policy.
+The administrator's setup conversation and a member's start do not ask for an authenticator; the dashboard's **Finish setup** list offers **Require two-step verification** instead. The deployment and organization setup stages keep their policy steps: installation administrators can set the installation policy in the access step, and organization administrators the organization policy in the workspace settings step. Each administrator can enroll their authenticator there before applying the policy.
 
 ## Who may register
 
@@ -194,6 +194,18 @@ sentence, which is the same one the registration form shows.
 | `invite_only` | Only an address some organization has actually invited. |
 | `closed` | Nobody registers, by any route — an invitation does not override it. |
 
+The application administrator's setup conversation changes `open` to `invite_only`
+when its last turn opens while the deployment stage is still unfinished, so a
+deployment set up that way does not take strangers by default. **Decide who can
+join** in the dashboard's **Finish setup** list leads to **Admin → Deployment →
+Access & accounts**, where the mode is changed back. A deployment whose
+administrator finished the deployment stage before keeps its mode.
+
+Under `closed`, the sign-up page tells somebody holding an invitation to sign in,
+since only an account that already exists can accept, and the invite dialog warns
+the administrator that somebody without an account cannot join until sign-up is
+opened to invited people.
+
 Across all three, a non-empty `allowed_email_domains` narrows who may register at
 all. **An invitation overrides that list** — somebody holding `members:invite`
 named the address on purpose, and a domain list is deployment policy for strangers
@@ -206,6 +218,13 @@ groups match some organization's mapping is admitted by `invite_only` and by the
 domain list: whoever wrote the mapping held `members:manage` and `roles:manage`
 and decided everyone in that group belongs. `closed` still refuses it. See
 [Directory group mappings](directory.md#directory-group-mappings).
+
+Where the deployment [requires confirmed addresses](#confirmed-email-addresses),
+registration retains the invitation ID, never its bearer token, until address
+confirmation. Confirmation rechecks the invitation and current deployment rule;
+acceptance still checks the current role, expiry, revocation and usage limit. The
+ID grants no membership by itself. Existing registrations have no reconstructed
+invitation context after upgrading.
 
 **`closed` means closed, and there is no administrator-creates-an-account path.**
 Deliberately: an account needs a password its owner chose, so adding somebody means
@@ -252,17 +271,30 @@ otherwise be allowed into an error about something the person cannot fix.
 
 **Registering with a token does not accept the invitation.** It admits the account
 and nothing else; joining the organization is still `InvitationService.accept`, which
-the client calls once it has a session. A token in an unauthenticated sign-up body
-that also granted membership would be a membership grant on a public route.
+the console calls on its own as soon as the new account has a session. A token in an
+unauthenticated sign-up body that also granted membership would be a membership grant
+on a public route.
 
 The console never carries the token across the sign-in round trip. An invitee with
 no account opens `/invitations/<token>`; `AuthGuard` exchanges the token server-side
 for an opaque handle it keeps in an `httpOnly` cookie the browser cannot read, then
 sends them to `/login?returnTo=/invitations/pending?flow=…` — a landing with no
 credential in it, so the token is not in the `returnTo`, in browser history, or in
-session storage. If the exchange fails — the server unreachable, a rate limit — the
+session storage.
+
+The sign-in page offers registration with the same staged return address.
+Both forms show “Join *organization*” using the organization, role and invited
+address from the preview. The registration form prefills the invited address.
+
+If the exchange fails — the server unreachable, a rate limit — the
 guard stays on the invitation link and offers to try again rather than leaving with
-nothing staged, because the link is the only credential the invitee holds.
+nothing staged, because the link is the only credential the invitee holds. A link
+the server refuses — expired, withdrawn or already used — gets no retry, since none
+could succeed: the page says the link can no longer be used, asks for a new one and
+offers sign-in for somebody who has already joined.
+
+A visitor who is already signed in has the link staged the same way and sees "Join
+*organization*" with the role it grants. Nothing joins them until they confirm.
 
 The `flow` is a random id the exchange mints per staging, and the cookie is named
 for it. It is not a credential: without the cookie it names nothing. It is there
@@ -272,12 +304,46 @@ Each tab now redeems exactly the cookie its own flow names.
 
 "Create an account" carries that credential-free landing on, and the register proxy
 forwards the named flow's staged handle as a header, so the sign-up admission still
-has the token it needs without the token ever being in a URL or the body. After
-sign-in the pending page redeems the handle and accepts — the same shape as the OAuth
+has the token it needs without the token ever being in a URL or the body.
+
+After
+sign-in or sign-up the pending page redeems the handle and accepts at once, without a
+second confirmation, then opens setup in the organization joined — the same shape as the OAuth
 code exchange, an opaque single-use expiring stand-in for a credential so the
-credential never rides a URL. The cookie is cleared once the redeem has run; a 401, a
-429 or a server failure leaves it, because the handle may still be unspent and a
-retry needs it.
+credential never rides a URL.
+
+The backend spends the handle only when the acceptance succeeds, and the console
+clears the cookie then. On a refusal it clears it only where nothing the handle
+names can be accepted from this browser any more: a dead invitation (400), a handle
+the server no longer holds (404), or a membership the person already has (409). A
+wrong account (403), a full organization (402), a rate limit (429), a server failure
+or an unreachable backend leaves it, so another account can sign in, a seat can
+free up, or a retry can finish the same flow.
+
+A staged handle lives in Redis for 30 minutes, renewed each time it is read: the
+preview, a registration's admission, a provider sign-in and the accept. The sign-in
+and sign-up pages read it every ten minutes while they are open, so a slow
+registration or a password reset does not lose it, and the cookie's 24-hour
+lifetime bounds the renewals. A handle that has lapsed asks the invitee to open the
+invitation link again.
+
+Every refusal of an acceptance carries a `code`, because each has a different way
+forward:
+
+| Status | `code` | Way forward |
+|---|---|---|
+| 400 | `INVITATION_EXPIRED`, `INVITATION_REVOKED` (withdrawn or declined), `INVITATION_ALREADY_USED`, `INVITATION_USED_UP` | Ask whoever invited you for a new link |
+| 409 | `INVITATION_ALREADY_MEMBER`, with `organization_id` and `organization_name` | Open that organization; also answered for a spent invitation reopened after joining |
+| 403 | `INVITATION_WRONG_ACCOUNT`, with only a masked `invited_email` (`j***@acme.com`) or the link's `email_domain` | Sign out and continue as the invited account |
+| 402 | none; `seats_limit` and `current` in the details | Wait for an administrator to free or add a seat |
+
+The wrong account is a 403, not a 401: the session is valid, and a 401 reads to the
+console as an expired session and signs the person out.
+
+**Forgot password** keeps the page it was opened from, such as a pending
+invitation, through the reset email and the reset form, and signing in afterwards
+returns there. The invitation email states the role and when the invitation
+expires.
 
 **A link with a `max_uses` bounds accounts, not only joins.**
 
@@ -321,6 +387,111 @@ know the rule exists and reads the refusal as the product being broken. That is
 also why the allowed domains are published: they are not a secret, and the
 deployment is on the company's own host.
 
+## Confirmed email addresses
+
+An account made with a password has an address that somebody typed. The address is
+**confirmed** (`users.email_verified_at`) when whoever holds it shows it: a sign-in
+link, a completed password reset, a completed address change, an account a provider
+or the directory created, the operator vouching for the account `bootstrap` made, or
+an administrator.
+
+**By default, confirmation is not required.** An account works from its first
+sign-in, and joins the default organization at once. Three things still wait for a
+confirmed address, because none of them is the person using the deployment:
+
+- **A provider or the directory does not attach itself to an unconfirmed password
+  account.** Signing in with Google, OIDC or the directory under that address is
+  refused, and a sign-in link is mailed to the address. Opening it confirms the
+  address; the next provider sign-in links. Without this, somebody who registered
+  another person's address with a password would share the account with them after
+  their first provider sign-in.
+- **An invitation link limited to a domain needs a confirmed address.** It is another
+  organization's trust in the domain. An invitation by name does not need one.
+- **The first confirmation ends what came before it,** unless it comes from a browser
+  that already holds a session of the account signed in with its password. See
+  [what an account set up before its address was confirmed](#what-an-account-set-up-before-its-address-was-confirmed).
+
+**An administrator can require it:** *Require confirmed email addresses* in the
+deployment settings (`email_confirmation_required`). With it on, an account whose address is
+not confirmed cannot use the deployment:
+
+- a password sign-in is refused with `403 EMAIL_CONFIRMATION_REQUIRED`, and a sign-in
+  link is mailed to the address; opening it confirms the address and signs in;
+- a refresh, an access token, a socket and an API key the account issued are refused
+  the same way, so an account already signed in when the requirement is turned on
+  stops at its next request;
+- a registration mails the link at once, and the account joins the default
+  organization when the address is confirmed.
+
+The requirement governs how the account signs in and calls the API. What it set
+up before the requirement was turned on - routines, triggers, watches, linked chat
+accounts - goes on running as it. To stop those too, an administrator suspends the
+account on *Administration → Users*, or the person confirms the address away from
+its password, which pauses them (below).
+
+Application administrators are never held to the requirement, so it cannot lock
+the people who manage it out of the console. Before enabling the requirement,
+keep local sign-in enabled and configure the deployment SMTP relay. The relay
+must accept a test message to the acting administrator before the change is
+saved. New confirmation links are sent by the background worker, so keep its
+mail configuration in sync with the API. The setting is read only for an
+unconfirmed account.
+
+**An administrator can confirm one address by hand.** On *Administration → Users*,
+an unconfirmed account carries a badge, and its drawer has *Mark address confirmed*
+(`PUT /admin/users/{id}/email-confirmation`, `{"confirmed": true}`). That is the
+administrator vouching for the address: nothing the account has ends, and it joins
+the default organization if it was waiting for that. *Mark address unconfirmed* clears
+it again, and the person's next sign-in link is a first confirmation, with everything
+that does. Both are audited (`admin.user.email_confirmation`) and every administrator
+is told.
+
+### What an account set up before its address was confirmed
+
+Until an address is confirmed, anybody could have registered it and set the
+password. When the first confirmation comes from somebody who does not hold that
+password, the deployment treats what came before as possibly somebody else's:
+
+- the earlier password is cleared (the person sets a new one on the reset page),
+  every session ends, and API keys, connected applications, linked chat accounts and
+  event sources the account owns are revoked or stopped;
+- everything that runs on its own as the account is **paused**: routines and
+  schedules it created, workflow and table triggers that run as it, watches, and its
+  own MCP connections;
+- the address is told.
+
+An account carried over from an earlier release with both a password and a
+provider or directory identity starts unconfirmed, because a provider used to
+attach itself to any password account with the same address. Its next provider or
+directory sign-in is its first confirmation, with everything above, so its API
+keys have to be issued again.
+
+The pause covers the whole account, in every organization, including one the
+person has since left. Nothing tells that organization's administrators; they see
+the routine or trigger as paused on its own page and can turn it back on there.
+
+Nothing is deleted. After signing in, the person finds *Set up before you confirmed
+this address* in their account settings (`GET /users/me/pre-confirmation`). It lists
+what was set up before the confirmation and what they can still reach:
+
+| Listed | Can be |
+|---|---|
+| Routines and schedules | Turned back on, or deleted |
+| Workflow and table triggers | Turned back on |
+| Watches | Turned back on, or deleted |
+| Their own MCP connections | Turned back on, or deleted |
+| Agents | Deleted, or kept |
+| Organizations they created, and organization MCP connections they added | Shown, so the person knows they exist |
+
+Each action goes through the same service, with the same access check, as it does
+on the item's own page. A routine still wants its sources reviewed before it runs
+again, and a watch an agent to run it. Something in an organization the person has
+left, or that they can no longer see, is not listed. *Done* closes the review;
+anything still paused stays paused.
+
+A confirmation from the browser holding the password, from an administrator or from
+the operator holds nothing: it is the same person, or somebody vouching for them.
+
 ## Where a new account starts
 
 Two settings beside the sign-up mode decide it, both under **New accounts** on
@@ -352,6 +523,16 @@ joins the default organization. One admitted only by another organization's
 invitation or directory mapping does not: that organization's managers vouched for
 the person to their own organization, and joining the default one would let them
 add people to an organization they cannot manage.
+
+**Where the deployment requires confirmed addresses, only once the address is
+confirmed.** By default an account made with a password joins at registration. With
+[the requirement](#confirmed-email-addresses) on, it joins when it opens the sign-in
+link mailed to it at registration, or confirms its address another way: a later
+sign-in link, a password reset, an address change or an administrator. The
+deployment's rule is read again then, so an account the rule no longer admits does
+not join. An account that waited and signs in after the requirement is turned off
+joins then. An account created by a sign-in provider or the directory joins at once,
+because the provider has already confirmed the address.
 
 **The default organization is also where a session lands.** A request with a
 session token and no `X-Organization-Id` acts in the default organization when the
@@ -471,8 +652,9 @@ belong to — which is what [Governance](governance.md#audit) describes.
 
 ## Notices, and closing the deployment
 
-**The announcement** is one sentence with one of three styles, shown above every
-page to signed-in users until they dismiss it. It is the one field on this row that
+**The announcement** is one sentence with one of three styles, shown as a strip
+across the top of the console, above the navigation and every page, to signed-in
+users until they dismiss it. It is the one field on this row that
 is *not* on the public endpoint: an announcement is an operator talking to the
 people using the deployment — an upgrade window, who to ping — so it has its own
 route, `GET /api/v1/branding/notice`, behind a session.

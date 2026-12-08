@@ -24,10 +24,11 @@ deleted reads as missing its key rather than as a keyless endpoint.
 """
 
 import uuid
+from decimal import Decimal
 from enum import StrEnum
 
 import sqlalchemy as sa
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -53,6 +54,10 @@ class ServiceConnection(Base, TimestampMixin):
         CheckConstraint(
             "organization_id IS NOT NULL OR secret_id IS NULL",
             name="ck_service_connections_deployment_keyless",
+        ),
+        CheckConstraint(
+            "price_per_million_tokens IS NULL OR kind = 'embedding'",
+            name="price_embedding",
         ),
     )
 
@@ -93,6 +98,12 @@ class ServiceConnection(Base, TimestampMixin):
     )
     """Set once a key has been given and never cleared by the key's deletion: a
     keyed endpoint that lost its key refuses by name instead of being called bare."""
+    price_per_million_tokens: Mapped[Decimal | None] = mapped_column(Numeric(13, 6), nullable=True)
+    """What the endpoint charges, in US dollars per million input tokens, for an
+    `embedding` connection whose model has no published price - a self-hosted or
+    gateway model. Null is the published price, or none. With it set, an
+    organization's dollar budget can be enforced on the endpoint; `0` says it is
+    free."""
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

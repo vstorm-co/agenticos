@@ -20,13 +20,14 @@ export interface GeneratedVideoPayload {
 export function parseGeneratedVideo(
   result: string,
   surface: MediaSurface = SESSION_SURFACE,
+  organizationId?: string | null,
 ): GeneratedVideoPayload | null {
   try {
     const p = JSON.parse(result);
     if (p && typeof p === "object" && p.kind === "generated_video") {
       return {
         prompt: String(p.prompt ?? ""),
-        url: generatedMediaUrl(p, surface),
+        url: generatedMediaUrl(p, surface, organizationId),
       };
     }
   } catch {

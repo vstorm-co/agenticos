@@ -1,5 +1,5 @@
 ---
-source_sha: "3dd5cfd1b0ea"
+source_sha: "d0e86ed88ccf"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -81,6 +81,10 @@ que la acción haya fallado. Comprueba su estado antes de volver a intentarla.
 | `transient_failure` | `retry` si se conoce el resultado y es seguro hacer otro intento; si no, `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: determina primero el resultado de la acción existente. |
 
+Si las reglas del espacio de trabajo rechazan una ruta antes de la ejecución,
+la herramienta devuelve `permission_denied` con `execution: not_started`.
+La operación se detiene y el agente puede explicar el motivo del rechazo.
+
 La búsqueda no permite invocar directamente todos los nombres de herramientas que
 devuelve. Un error de registro indica que la herramienta no está disponible en el
 contexto actual de invocación; no demuestra que falten permisos del usuario. El
@@ -129,7 +133,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents` | `knowledge:read` | — | tal cual |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adaptada |
 | `context` | Contexto | knowledge | `list_context`, `read_context` | — | — | tal cual |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memoria | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | tal cual |
 | `conversation_search` | Conversaciones anteriores | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | tal cual |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | tal cual |
@@ -140,7 +144,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `code_execution` | Cálculos | analysis | `run_python` | `code:execute` | — | tal cual |
 | `mirage` | Terminal virtual | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | por carpeta, con el extra `mirage` | delegada |
 | `charts` | Gráficos | analysis | `create_chart` | — | — | tal cual |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | tal cual |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `list_visuals`, `read_visual`, `preview_visual` | — | — | tal cual |
 | `image_generation` | Generación de imágenes | analysis | `generate_image` | — | obligatoria | tal cual |
 | `text_to_speech` | Texto a voz | analysis | `generate_speech` | — | obligatoria | tal cual |
 | `video_generation` | Generación de vídeo | analysis | `generate_video` | — | obligatoria | delegada |
@@ -156,6 +160,9 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `guardrails` | Reglas de protección | utility | ninguna, a propósito | — | — | en las transcripciones |
 | `compaction` | Conversaciones largas | utility | ninguna, a propósito | — | — | sin efecto |
 | `media` | Imágenes fuera del historial | utility | ninguna, a propósito | — | — | sin efecto |
+| `run_limits` | [Límites del run](#run-limits) | utility | ninguna, a propósito | — | — | sin efecto |
+| `require_verification` | [Exigir verificación](#require-verification) | utility | ninguna, a propósito | — | — | sin efecto |
+| `completion_check` | [Comprobación de finalización](#completion-check) | utility | ninguna, a propósito | — | — | sin efecto |
 | `tool_output_limits` | Límites de resultados de herramientas | utility | `read_tool_result` | — | — | tal cual |
 | `artifacts` | Aplicaciones | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | tal cual |
 | `channel_tools` | Información del canal de chat | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | no disponible |
@@ -171,6 +178,8 @@ herramientas diferidas — por sí sola no declara nada —, `guardrails` inspec
 reescribe el texto que circula por un run, `compaction` reescribe el historial que
 lleva una petición, `media` reescribe cómo se _almacena_ un historial compactado, y
 `system_reminders` añade texto de guía al final de la petición.
+
+`run_limits`, `require_verification` y `completion_check` tampoco las tienen: mantienen un run dentro de límites y comprobaciones.
 
 Ninguna de las siete deja nada que aprobar a una persona, así que ninguna
 declara una herramienta. Una capability sin herramientas de verdad lo dice con
@@ -233,18 +242,37 @@ y que un eval retiene y registra:
 | `coding_agent` | `run_coding_agent` |
 | `computer_use` | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` |
 | `drafts` | `write_draft` |
+| `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
 | `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
+| `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
+| `google_docs` | `google_docs_batch_update`, `google_docs_create` |
+| `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
+| `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
 | `memory_files` | `write_memory`, `edit_memory`, `delete_memory`, `remember`, `correct_memory`, `share_memory` |
+| `microsoft_files` | `microsoft_files_upload_file` |
 | `mirage` | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` |
 | `monitor` | `start_monitor`, `list_monitors`, `stop_monitor` |
+| `odoo_accounting` | `odoo_accounting_create_invoice_lines`, `odoo_accounting_create_invoices`, `odoo_accounting_post_invoices`, `odoo_accounting_update_invoice_lines`, `odoo_accounting_update_invoices` |
+| `odoo_contacts` | `odoo_contacts_create_contacts`, `odoo_contacts_update_contacts` |
+| `odoo_crm` | `odoo_crm_create_leads`, `odoo_crm_update_leads` |
+| `odoo_inventory` | `odoo_inventory_confirm_transfers`, `odoo_inventory_create_moves`, `odoo_inventory_create_products`, `odoo_inventory_create_transfers`, `odoo_inventory_reserve_transfers`, `odoo_inventory_update_moves`, `odoo_inventory_update_products`, `odoo_inventory_update_transfers`, `odoo_inventory_validate_transfers` |
+| `odoo_projects` | `odoo_projects_create_projects`, `odoo_projects_create_tasks`, `odoo_projects_update_projects`, `odoo_projects_update_tasks` |
+| `odoo_sales` | `odoo_sales_confirm_orders`, `odoo_sales_create_order_lines`, `odoo_sales_create_orders`, `odoo_sales_update_order_lines`, `odoo_sales_update_orders` |
+| `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
+| `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
 | `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
+| `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
+| `teams` | `teams_post_channel`, `teams_post_message` |
 | `text_to_speech` | `generate_speech` |
 | `video_generation` | `generate_video` |
 | `visuals` | `draw`, `revise_visual`, `read_visual` |
+| `word` | `word_write_document` |
 | `workflows` | `run_workflow` |
 
 Todas las demás herramientas de arriba solo leen, pero leer no basta para
@@ -260,8 +288,29 @@ estas, registradas con el motivo `external`:
 | `artifacts` | `preview_artifact` |
 | `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
 | `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
+| `excel` | `excel_list_sheets` |
+| `gmail` | `gmail_list_labels`, `gmail_read_message`, `gmail_read_thread`, `gmail_search_threads` |
+| `google_calendar` | `google_calendar_free_busy`, `google_calendar_list_events` |
+| `google_docs` | `google_docs_read` |
+| `google_drive` | `google_drive_file_metadata`, `google_drive_read_file`, `google_drive_search_files` |
+| `google_sheets` | `google_sheets_read`, `google_sheets_read_range` |
+| `google_slides` | `google_slides_read` |
+| `imap_mail` | `imap_mail_read_message`, `imap_mail_search_messages` |
+| `microsoft_files` | `microsoft_files_list_children`, `microsoft_files_read_file`, `microsoft_files_read_metadata`, `microsoft_files_search_files` |
+| `odoo_accounting` | `odoo_accounting_fields_invoice_lines`, `odoo_accounting_fields_invoices`, `odoo_accounting_read_invoice_lines`, `odoo_accounting_read_invoices`, `odoo_accounting_search_invoice_lines`, `odoo_accounting_search_invoices` |
+| `odoo_contacts` | `odoo_contacts_fields_contacts`, `odoo_contacts_read_contacts`, `odoo_contacts_search_contacts` |
+| `odoo_crm` | `odoo_crm_fields_leads`, `odoo_crm_read_leads`, `odoo_crm_search_leads` |
+| `odoo_inventory` | `odoo_inventory_fields_moves`, `odoo_inventory_fields_products`, `odoo_inventory_fields_stock_levels`, `odoo_inventory_fields_transfers`, `odoo_inventory_read_moves`, `odoo_inventory_read_products`, `odoo_inventory_read_stock_levels`, `odoo_inventory_read_transfers`, `odoo_inventory_search_moves`, `odoo_inventory_search_products`, `odoo_inventory_search_stock_levels`, `odoo_inventory_search_transfers` |
+| `odoo_projects` | `odoo_projects_fields_projects`, `odoo_projects_fields_tasks`, `odoo_projects_read_projects`, `odoo_projects_read_tasks`, `odoo_projects_search_projects`, `odoo_projects_search_tasks` |
+| `odoo_sales` | `odoo_sales_fields_order_lines`, `odoo_sales_fields_orders`, `odoo_sales_read_order_lines`, `odoo_sales_read_orders`, `odoo_sales_search_order_lines`, `odoo_sales_search_orders` |
+| `outlook_calendar` | `outlook_calendar_free_busy`, `outlook_calendar_list_events` |
+| `outlook_mail` | `outlook_mail_read_message`, `outlook_mail_search_messages` |
+| `slack` | `slack_list_channels`, `slack_list_users`, `slack_lookup_user`, `slack_my_mentions`, `slack_read_history`, `slack_read_thread`, `slack_search_messages` |
+| `teams` | `teams_list_chats`, `teams_read_channel`, `teams_read_messages` |
+| `visuals` | `preview_visual` |
 | `web_fetch` | `web_fetch`, sean cuales sean sus `allowed_domains` |
 | `web_research` | `web_search` |
+| `word` | `word_read_document` |
 
 Un binding de `web_fetch` o `web_research` que pasa la llamada al provider del
 modelo (`native`, o `auto` para una obtención) se construye en un eval con el
@@ -1307,10 +1356,16 @@ que el tiempo y la memoria son los únicos límites que merece la pena fijar.
 
 ## Proyectos { #projects }
 
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`
-y `write_project_file` usan proyectos accesibles al miembro actual. La capability
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
+`write_project_file` y `present_project_file` usan proyectos accesibles al miembro actual. La capability
 declara `projects:read` y `projects:write`; la ejecución vuelve a comprobar el scope de escritura. Solo `write_project_file`
 modifica contenido y no se concede ejecución shell.
+
+`present_project_file` muestra un archivo existente del proyecto seleccionado bajo la
+respuesta como una tarjeta con **Open** y **Download**: un libro de cálculo o un PDF que
+guardó un script, sin copiarlo ni reescribirlo. La tarjeta apunta al archivo guardado del
+proyecto, así que cada lector lo abre con su propio acceso al proyecto, y avisa cuando el
+archivo se borró o ya no se puede abrir.
 
 Seleccionar no inicia un entorno, dura una ejecución e informa del ejecutor separado.
 Funciona para remitentes vinculados en canales privados, no para salas de audiencia
@@ -1329,6 +1384,8 @@ turno normal no.
 
 `ls`, `read_file`, `glob`, `grep` — _lectura._
 `write_file`, `edit_file`, `execute` — _escritura y ejecución._
+`present_file` — _mostrar bajo la respuesta, como tarjeta con **Open** y **Download**, un
+archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada._
 
 Un workspace que sobrevive entre turnos. `code_execution` calcula y olvida; este
 recuerda, y en un backend respaldado por contenedores tiene una shell de verdad. Un
@@ -1777,7 +1834,7 @@ haber hecho la imagen.
 
 | Configuración | Por defecto | Valores |
 | --- | --- | --- |
-| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba` |
+| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba`, `giky` |
 | `model` | `gemini-omni-1.1-flash` | Los modelos de ese provider, de `app/core/catalog/video_models.json` |
 | `resolution` | la primera del modelo | La de por defecto; el agente puede pedir otra en cada clip, hasta `max_resolution` |
 | `max_resolution` | ninguna: cualquiera que renderice el modelo | La más alta que el agente puede pedir; al menos `resolution` |
@@ -1792,7 +1849,7 @@ haber hecho la imagen.
 **Lo que puede hacer cada modelo son datos.** El catálogo indica el rango de
 duración de cada modelo, sus proporciones, sus resoluciones, si sus clips llevan
 sonido y si puede empezar desde una imagen, y el Builder solo ofrece eso. BytePlus
-es un [propósito de secreto](../secrets.md) en el vault; Google, xAI y Alibaba
+y Giky son [propósitos de secreto](../secrets.md) en el vault; Google, xAI y Alibaba
 Cloud ya son providers de modelos. Falta OpenAI: su API de vídeo se cerró el
 24-09-2026.
 
@@ -1807,10 +1864,10 @@ la resolución llegan al modelo como un `enum` con la habitual por defecto, y el
 sonido solo se ofrece donde el modelo lo hace opcional.
 
 **Un clip es un trabajo que se espera como una imagen.** Gemini responde en la
-propia petición; BytePlus, xAI y Alibaba aceptan un trabajo que se consulta. En
-ambos casos la llamada espera uno o varios minutos, como mucho `timeout_seconds`.
-Un trabajo que lo supera se cancela donde el provider lo permite - en BytePlus,
-mientras sigue en cola - y la llamada recibe una respuesta en vez de reintentarse,
+propia petición; BytePlus, xAI, Alibaba y Giky aceptan un trabajo que se consulta.
+En ambos casos la llamada espera uno o varios minutos, como mucho
+`timeout_seconds`. Un trabajo que lo supera se cancela donde el provider lo
+permite - en BytePlus y Giky, mientras sigue en cola - y la llamada recibe una respuesta en vez de reintentarse,
 porque xAI y Alibaba no documentan la cancelación y pueden terminar y facturar el
 trabajo. El clip se descarga antes de que caduque la dirección del provider, y la
 clave nunca va a un host de almacenamiento.
@@ -1836,7 +1893,32 @@ contabiliza con su estimación en cuanto su solicitud pudo llegar al provider,
 porque el provider aún puede
 terminarlo y cobrarlo. Un clip hecho que no se pudo descargar también se
 contabiliza, y se responde como resultado en lugar de devolverse al modelo: un
-segundo intento se cobraría de nuevo.
+segundo intento se cobraría de nuevo. Igual ocurre con un trabajo del que la
+llamada pierde el rastro después de que el provider lo acepta - una consulta de
+estado rechazada, o fallida de un modo que no vale la pena reintentar, un estado
+que no puede leer, o un identificador de trabajo que ninguna dirección puede llevar - porque aún puede
+hacerse y cobrarse.
+
+**Giky es opcional, para un equipo que ya factura vídeo a una cuenta de Giky
+API.** Ofrece Wan 3.0 (`wan-3-0`), de 2 a 30 segundos en 480p, 720p o 1080p, con
+sonido opcional, desde texto o desde una imagen inicial al mismo precio. Giky
+solo acepta una imagen por dirección, así que la imagen inicial se sube primero
+al almacenamiento temporal de Giky, y la tarea indica la dirección firmada que
+devuelve. Una subida fallida, o una que deja menos de 30 segundos del límite de
+tiempo - demasiado poco para cualquier clip -, termina la llamada antes de que
+exista ninguna tarea, así que no se contabiliza nada. Una llamada envía como
+mucho una tarea, con su propia `Idempotency-Key` y nunca la vuelve a enviar. Una
+tarea en `needs_review` está en conciliación, no ha fallado: la llamada la sigue
+consultando y, al llegar al límite de tiempo, se responde y se contabiliza como
+cualquier otro trabajo que pasa su límite. Una tarea en cola cuya cancelación
+confirma Giky nunca se cobró y no se contabiliza. Una respuesta 5xx al enviarla
+puede haber creado la tarea igualmente, así que se contabiliza y se responde
+como una solicitud cuya respuesta se perdió. Las salidas solo se leen de una
+tarea `succeeded` y se descargan sin la clave. El precio del catálogo para la
+resolución y la duración es la estimación con la que se consulta el presupuesto.
+Cuando la tarea indica un `billed_usd` liquidado, se contabiliza esa cifra en
+lugar de la estimación, aunque después no se pueda descargar el clip. Mientras
+es null, la factura es desconocida y se mantiene la estimación.
 
 ## Coding agent { #coding-agent }
 
@@ -2030,6 +2112,7 @@ Antes de cada petición al modelo se leen las líneas nuevas, se filtran con las
 
 `draw` — _Dibuja en la conversación: un diagrama, un mapa, un flujo, una explicación, una escena 3D._
 `revise_visual` — _Cambia un visual con reemplazos exactos, sin dibujarlo de nuevo._
+`list_visuals` — _Enumera los identificadores y títulos de los visuales de esta conversación._
 `read_visual` — _Lee un visual de esta conversación tal como está, con las revisiones aplicadas._
 `preview_visual` — _Inspecciona un visual de esta conversación: captura de pantalla y diagnóstico de renderizado._
 
@@ -2083,11 +2166,14 @@ completa. Los scripts se ejecutan una vez, cuando la llamada está completa: has
 entonces el marcado se muestra sin scripts ni atributos `on*`, así que una escena a
 medio escribir nunca arranca.
 
-**Vive en la conversación.** Solo se guarda la llamada a la herramienta, que la
-transcripción ya conserva, así que una recarga y un hilo compartido lo vuelven a
-dibujar. Un turno anterior llega al modelo solo como texto, por eso la capability
-nombra en sus instrucciones los visuales anteriores de la conversación, por id y
-título, y `read_visual` recupera uno antes de una revisión.
+**Vive en la conversación.** La transcripción conserva la llamada a la herramienta
+para volver a renderizar el dibujo al recargar o compartir el hilo. Las
+instrucciones iniciales mencionan hasta 20 visuales recientes. `list_visuals`
+devuelve los identificadores y títulos de todos los dibujos y revisiones de la
+conversación, incluidos los que se completaron en la ejecución actual antes de
+compactar el contexto. Usa `read_visual` para recuperar el código fuente antes de
+editarlo. Si el identificador es desconocido, la herramienta devuelve una
+indicación sin consumir un reintento.
 
 **El modelo sabe cómo se renderizó.** Mientras alguien mira en el chat web, la consola
 informa de los errores de script, las cargas fallidas y las peticiones rechazadas de
@@ -2861,6 +2947,11 @@ Sin herramientas. Pone la fecha y la hora actuales en las instrucciones del agen
 para que deje de suponerlas; el fallo que arregla es un agent razonando con
 seguridad sobre «este trimestre» a partir de su fecha de corte de entrenamiento.
 
+La hora se lee una vez, al empezar un run, y no cambia en ninguna petición de ese
+run, así que las instrucciones quedan idénticas byte a byte y la caché de prompts
+del proveedor se mantiene durante un run largo. El siguiente mensaje de la
+conversación es un run nuevo y vuelve a leer la hora.
+
 | Configuración | Valor por defecto |  |
 | --- | --- | --- |
 | `timezone` | `UTC` | cualquier nombre IANA, p. ej. `Europe/Warsaw` |
@@ -3007,6 +3098,80 @@ salga la petición, y eso es lo que mantiene correcto el run. Reescribirlas a un
 URL que el modelo descargue por su cuenta es otra función y necesitaría la URL
 pública que este almacén deliberadamente no emite.
 
+## Límites del run { #run-limits }
+
+`run_limits` mantiene los runs de un agente dentro de límites que el límite de pasos
+por sí solo no puede expresar. No aporta herramientas.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `report_remaining` | activado | Decir al modelo cuántos pasos quedan, solo en la petición más reciente, para que el prompt anterior siga en caché. Solo pasos, nunca una cantidad de dinero |
+| `total_tool_calls` | sin definir | El máximo de llamadas a herramientas de un run |
+| `per_tool` | ninguno | El máximo de llamadas a una herramienta, por su id estable, de modo que renombrarla no rompe nada. El Builder los edita por herramienta |
+
+- **Responder en el límite.** Siempre activo con la capability. Cuando el límite de
+  pasos o de llamadas deja sitio para una petición más, esa es la última: las
+  herramientas están apagadas y el modelo responde con lo que tiene. El run se
+  completa y se registra como parcial (`request_limit` o `tool_calls_limit`).
+- **Una llamada que supera un presupuesto se rechaza.** Se avisa al modelo y el run
+  sigue. El presupuesto se comprueba antes de la puerta de aprobación, así que una
+  llamada excedida se rechaza sin preguntar a nadie; una llamada aparcada para
+  aprobación conserva su hueco y, una vez aprobada, no se cuenta de nuevo.
+- **A través de una aprobación** los contadores se conservan, así que un run
+  reanudado no recupera sus límites.
+
+## Exigir verificación { #require-verification }
+
+`require_verification` devuelve a probar su trabajo a un agente que editó código en
+su sandbox antes de que el run pueda terminar. No aporta herramientas y es opcional
+por agente. Publicar exige la capability Sandbox en una conexión que permita
+comandos de shell.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `max_attempts` | 2 (de 1 a 5) | Cuántas veces se devuelve un run a probar sus ediciones |
+
+- **Qué cuenta como edición.** Una escritura o edición con las herramientas de
+  archivos del sandbox, o un comando de shell que cambia archivos, deja obsoletos
+  los resultados de pruebas anteriores.
+- **Qué cuenta como comprobación.** Un comando de test, lint, comprobación de tipos
+  o build cuyo estado de salida es el propio del comando. Un timeout, un error de
+  transporte o una salida cortada no se leen como un éxito.
+- **Qué registra.** Un run que termina sin una comprobación superada sigue
+  `completed` y se registra como parcial (`unverified`); la marca se retira si algo
+  después en el run lo verifica. En la última petición permitida ya no se pide nada
+  al modelo y el run se registra como detenido por el límite.
+- **A través de una aprobación** se conservan los intentos ya usados.
+- **Límite.** Las ediciones que hace por su cuenta un arnés de código externo
+  (`coding_agent`, `external_acp`) no las ve esta capability.
+
+## Comprobación de finalización { #completion-check }
+
+`completion_check` comprueba la respuesta de un run sin supervisión antes de que el
+run pueda terminar. No aporta herramientas y es opcional por agente.
+
+| Campo | Por defecto | Significado |
+|---|---|---|
+| `criteria` | vacío | El listón permanente de toda respuesta, hasta 4000 caracteres. Necesario para publicar cuando la comprobación está activa |
+| `refine_rounds` | 0 (de 0 a 2) | Cuántas veces el agente revisa y corrige su respuesta |
+| `goal` | desactivado | Un modelo juez comprueba la respuesta frente a los criterios y devuelve al agente con lo que falta |
+| `model_profile_id` | ninguno | El modelo juez. Necesario para publicar cuando la comprobación está activa |
+| `effort` | ninguno | Cuánto razona el juez. Necesario para publicar cuando la comprobación está activa |
+
+- **Qué lee el juez.** Los criterios, la petición con la que arrancó el run, lo que
+  devolvieron las herramientas y la respuesta. Un juez con effort bajo rechaza
+  respuestas correctas.
+- **Nunca bloquea un run.** Una llamada al juez que el presupuesto o la moderación
+  rechazan, o que falla, deja la respuesta sin comprobar: el run se completa y se
+  registra como parcial (`unverified`). Un juez que nunca acepta se escucha hasta el
+  último reintento de salida; luego la respuesta se mantiene, registrada como
+  `goal_unmet`. En la última petición permitida no hay revisión ni rechazo.
+- **Dónde se ejecuta.** En runs por API, A2A, programación, workflow y eval. Nunca en
+  chat ni en un canal, y nunca en un delegado, aunque su propio spec la lleve.
+- **Coste.** Cada llamada al juez y cada ronda de revisión es una petición al modelo,
+  medida e informada en el run. Las rondas ya usadas se conservan a través de una
+  aprobación.
+
 ## Límites de resultados de herramientas { #tool-output-limits }
 
 Una herramienta, `read_tool_result`. Donde `compaction` recorta el historial _dentro_
@@ -3022,8 +3187,9 @@ reducción en sí es el `ToolOutputLimits` de
 
 | Configuración | Valor por defecto |  |
 | --- | --- | --- |
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | tamaño a partir del cual se reduce un retorno; 15000 cuando `over_tokens` está activado |
+| `pack_threshold` | 10000 | para `pack`: caracteres por encima de los cuales un resultado de un turno anterior se envía como extracto; por debajo del límite de tamaño |
 | `over_tokens` | `false` | mide el umbral en tokens estimados, no en caracteres |
 | `max_chars` | 20000 | caracteres que se conservan cuando se trunca un retorno, o cuando un volcado recae en un truncado; sin fijar, nunca más que el umbral |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail`: qué extremo o extremos conservar |
@@ -3073,6 +3239,45 @@ pasa por un `Agent` que el harness construye él mismo, fuera del guardián de b
 así que sus tokens se anotan en el libro del run por la misma vía de uso ambiental;
 consulta [cómo se cuenta el coste de un run](../governance.md). `spill` y `truncate`
 no llaman a ningún modelo y no cuestan nada.
+
+**`pack` envía los resultados grandes de turnos anteriores como extractos.** Una
+conversación guarda en su historial cada resultado de herramienta, así que cada
+petición de cada turno posterior vuelve a enviar uno grande. `pack` hace el volcado en
+`threshold` exactamente como `spill`, y además sustituye los resultados de más de
+`pack_threshold` de _turnos anteriores_ por un marcador: un handle, el tamaño y líneas
+completas de ambos extremos. El modelo lee el resto con `read_tool_result`, como lee un
+volcado. Solo cambia la copia que lleva cada petición; el historial del run, la
+transcripción y la conversación guardada conservan el resultado entero.
+
+Solo empaqueta cuando la caché del prompt del proveedor ha caducado. Sustituir un
+resultado mueve el prefijo en caché, así que la siguiente petición vuelve a escribir
+todo lo que va detrás. Con los precios de Anthropic, una lectura de caché cuesta 0,1
+y una escritura 1,25 veces el precio de entrada. Empaquetar un resultado de 2.500
+tokens (unos 10.000 caracteres) en un marcador de 350 tokens ahorra
+0,1 × 2.150 ≈ 215 precios de token en cada petición posterior.
+
+Mientras la caché está caliente, la petición que empaqueta el resultado también vuelve
+a escribir los tokens que van detrás en vez de leerlos, lo que cuesta unas 1,15 veces
+su número más. Con 10.000 tokens de historial detrás del resultado son unos 11.500,
+que solo se recuperan tras más de 50 peticiones posteriores. Cuando la caché ya ha
+caducado, esa petición escribe su prefijo de todos modos, así que empaquetar solo
+ahorra. Un umbral más alto no cambia esto; el momento sí.
+
+Así que un resultado se empaqueta solo cuando queda antes de la última pausa entre dos
+runs más larga que la retención de la caché: la que piden los ajustes del modelo, si
+no la que documenta el proveedor, y si no una hora. La falta de un id de run o de una
+marca de tiempo, como en un historial reconstruido desde la transcripción, cuenta como
+una pausa que la caché sobrevivió. Un run nunca empaqueta sus propios resultados, así
+que un delegado, que empieza con el historial vacío, no empaqueta nada; uno reanudado
+tras una aprobación más larga que la retención empaqueta lo anterior.
+
+Los resultados fallidos, los que llevan un fichero, los de forma tipada y los leídos
+con `read_tool_result` siempre van enteros. Un handle nombra el resultado, no un
+fichero: solo se resuelve en el run que lo empaquetó, y no se escribe nada en el
+backend del agente. El manifiesto del run registra en cada petición cuántos tokens
+quitó el empaquetado (`packed_tokens`), y
+[`agenticos cmd tool-output-report`](../commands.md) valora las dos reglas de
+empaquetado con runs reales antes de que lo actives.
 
 El harness compone reducciones a partir de una lista ordenada de _bandas_ de tamaño;
 aquí un autor elige una `action` en un `threshold`, porque el formulario del Builder
@@ -3323,10 +3528,14 @@ revisa: una censura no se puede escribir en un enlace sin romperlo, así que una
 coincidencia en él bloquea. Como los bytes ya no deciden, la revisión previa a
 la escritura prevé un turno con imagen igual que cualquier otro.
 
-**El filtrado de los resultados de herramienta es la razón de que este borde sea el que
-más importa.** Es la única guarda sobre el contenido no confiable que entra en el
-bucle — una página descargada, un archivo, la respuesta de un servidor MCP — donde si
-no una carga de inyección de prompt llegaría al modelo sin leerse.
+**El filtrado de los resultados de herramienta censura y bloquea; no detecta
+instrucciones.** Quita secretos y datos personales de lo que devolvió una herramienta
+y bloquea con las palabras indicadas. No reconoce una instrucción plantada en una
+página descargada, un archivo o la respuesta de un servidor MCP. Lo que impide que
+esa instrucción actúe es la [puerta de aprobación](../governance.md) de las
+herramientas que cambian algo. Lo que llega al modelo desde fuera - un fragmento de
+documento, un resultado de búsqueda web, la respuesta de un servidor MCP externo, un
+archivo adjunto - va cercado y marcado como datos, no como instrucciones.
 
 Una cosa queda deliberadamente fuera de alcance: el
 veredicto `approve` de herramienta del harness no se ha portado: las
@@ -3398,6 +3607,11 @@ recargar la página o abrir la conversación en otro dispositivo restaura la
 tarjeta sin responder. La consola envía las respuestas por su conexión activa
 del chat, para que un delegado pueda hacer preguntas de seguimiento durante la
 continuación. Una tarjeta sin conexión espera a que se restablezca.
+
+Las respuestas se guardan en cuanto se aceptan, y los turnos siguientes de la
+conversación las llevan - también en una conversación de proyecto, compartida o de
+canal -, así que el agent lee lo que ya se respondió en lugar de volver a preguntar,
+incluso cuando la continuación falló o llegó a su límite de pasos.
 
 Solo la persona a quien se preguntó puede responder. Los clientes de la API
 pueden usar `POST /runs/{run_id}/answers`; `GET /runs/{run_id}/questions` vuelve
@@ -3708,6 +3922,12 @@ La corrección `[session:api] Usa las cifras de la UE` llega a la sesión `api`.
 
 Las tareas de programación en sandbox del mismo conjunto de herramientas se ejecutan en secuencia para evitar que se superpongan sus instantáneas de archivos; las sesiones locales independientes siguen en paralelo.
 
+
+Las conexiones incorporadas de Google, Microsoft, Slack e IMAP también funcionan aquí. [Integraciones incorporadas](../integrations.md) explica configuración, selección de cuenta, capabilities, operaciones workflow, sincronización de conocimiento y cursores persistentes.
+
+### Áreas de negocio Odoo { #odoo-business-areas }
+
+`odoo_contacts`, `odoo_crm`, `odoo_sales`, `odoo_accounting`, `odoo_inventory` y `odoo_projects` comparten los ajustes de cuenta de las integraciones. Búsqueda, lectura y metadatos de campos son de solo lectura; crear/editar siempre requiere aprobación. Las existencias son de solo lectura. [Odoo](../integrations.md#odoo) describe JSON-2, módulos necesarios, límites de cambios y campos de conocimiento seleccionados. Vincular una cuenta de organización exige acceso a la conexión; la ejecución vuelve a comprobar los permisos actuales del autor de la versión publicada.
 
 ## Aplicaciones de chat conectadas (`channel_actions`) { #connected-chat-apps-channel_actions }
 

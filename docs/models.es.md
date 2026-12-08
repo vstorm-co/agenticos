@@ -1,5 +1,5 @@
 ---
-source_sha: "4c177ac13838"
+source_sha: "59f31cc713d1"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -286,6 +286,12 @@ cachea solo instrucciones y herramientas con `cache: {"messages": false}`. Otros
 indicadores propios de un proveedor que el perfil ya fija, como
 `anthropic_cache_messages`, siguen mandando para ese perfil.
 
+Un endpoint **Custom (Anthropic-compatible)** cachea la conversación con un punto
+en el último mensaje, no con el punto automático de Anthropic a nivel de solicitud.
+Una pasarela como 9router sustituye todos los puntos del prompt de sistema, las
+herramientas y los mensajes por cuatro propios, pero reenvía el de nivel de
+solicitud, y Anthropic rechaza una solicitud con cinco.
+
 El resumen diario, las sugerencias y el mantenimiento de memoria muestran estos
 valores y el esfuerzo de razonamiento en el selector de modelo de la organización.
 Los cambios se guardan explícitamente en el perfil compartido y afectan a todos
@@ -358,13 +364,15 @@ Después de elegir el endpoint y la clave, pulsa **Load models**. Cualquier camb
 
 Las sugerencias de modelos proceden del endpoint autenticado `/models` de ese gateway con la clave seleccionada. Un endpoint personalizado requiere `connections:manage` y acceso a esa clave. La caché se separa por endpoint y credencial; un fallo del catálogo personalizado nunca lo sustituye por el alojado. El campo de modelo también acepta un selector como `anthropic:claude-sonnet-4-6`, o un alias o política de routing configurados en Otari.
 
-La integración utiliza [`pydantic-ai-otari`](https://github.com/mozilla-ai/otari/tree/main/integrations/pydantic-ai-otari): `OtariProvider` entrega el perfil de la familia del modelo al modelo Chat Completions de Pydantic AI, igual que `OtariModel`. Las peticiones siempre usan Chat Completions; el formulario no ofrece Responses ni los controles regionales de Stav. La clave y el endpoint se pasan explícitamente desde el perfil, sin recurrir a las variables `OTARI_*` o `OPENAI_API_KEY`. Los presupuestos y el routing del gateway Otari son controles adicionales; AgenticOS mantiene sus propios presupuestos y aprobaciones.
+La integración utiliza el `OtariProvider` integrado en Pydantic AI con su modelo Chat Completions. Un selector `provider:model` como `anthropic:claude-sonnet-4-6` recibe el perfil de la familia de modelos de ese proveedor. Un alias de routing o un selector que indica un host de múltiples proveedores sin identificar la familia del modelo usa los valores por defecto de Chat Completions. El gateway sigue recibiendo el mismo ID de modelo. Al actualizar uno de estos perfiles, revisa las opciones avanzadas, como el esfuerzo de razonamiento.
+
+Las peticiones siempre usan Chat Completions; el formulario no ofrece Responses ni los controles regionales de Stav. La clave y el endpoint se pasan explícitamente desde el perfil, sin recurrir a las variables `OTARI_*` o `OPENAI_API_KEY`. Los presupuestos y el routing del gateway Otari son controles adicionales; AgenticOS mantiene sus propios presupuestos y aprobaciones.
 
 Los selectores directos `provider:model` usan el precio de catálogo del proveedor para los presupuestos de AgenticOS; los alias de routing sin prefijo y los modelos desconocidos siguen registrados como parcialmente valorados. Son estimaciones de precios del proveedor: consulta los cargos del gateway en la vista de uso de Otari.
 
 ## Providers { #providers }
 
-Providers de chat compatibles con Pydantic AI, entre ellos Stav con routing regional, además de Otari mediante su paquete de integración y MiniMax mediante su API compatible.
+Providers de chat compatibles con Pydantic AI, entre ellos Stav con routing regional, además de Otari mediante su proveedor integrado y MiniMax mediante su API compatible.
 
 Los providers estándar usan la inferencia de modelos y providers de Pydantic AI. La plataforma describe la forma de las credenciales e integra paquetes de providers cuando es necesario.
 
@@ -406,6 +414,7 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
 | Heroku AI | `heroku` | clave de API | ✓ |
 | LLMTR | `llmtr` | clave de API | |
 | MartLLM | `martllm` | clave de API | ✓ |
+| Requesty | `requesty` | clave de API | ✓ |
 | Mistral | `mistral` | clave de API | |
 | MiniMax | `minimax` | clave de API | ✓ |
 | Kimi Code (plan) | `kimi_code` | clave de API | ✓ |
@@ -451,7 +460,7 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 
 OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio; los créditos de Cline y el uso de Inception tienen precio solo cuando AgenticOS conoce el del modelo.
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -459,8 +468,13 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 | Inception | `https://api.inceptionlabs.ai/v1` |
 | Cline | `https://api.cline.bot/api/v1` |
 | MartLLM | `https://api.martllm.com/v1` |
+| Requesty | `https://router.requesty.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**Requesty en la UE.** Con el Endpoint `https://router.eu.requesty.ai/v1`, Requesty procesa las solicitudes en la UE; la inferencia solo se queda allí con un id de modelo de la UE (terminado en `@eu`).
+
+**Precios de Requesty.** Requesty puede aplicar un recargo a la tarifa del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Requesty quedan sin calcular. Consulta los [precios de Requesty](https://www.requesty.ai/pricing).
 
 **Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
 
@@ -478,9 +492,9 @@ En el editor del agente y el selector de modelos del chat, empieza por **Your su
 
 Los catálogos de chat muestran todas las entradas compatibles con chat, sin limitar la lista silenciosamente a 100 modelos. El selector muestra el número de opciones, si el catálogo está actualizado o es una lista alternativa limitada y permite actualizarlo. OpenRouter muestra la región actual del catálogo; cambiarla es explícito y el nuevo modelo guardado conserva esa región. Los modelos guardados conservan su propia conexión.
 
-Durante la incorporación, **¿Qué suscripciones tienes ya?** permite seleccionar los planes existentes e iniciar sesión antes del primer chat. Es opcional y está disponible para los miembros; estas cuentas siguen siendo personales y no configuran el modelo inicial compartido de la organización.
+En la conversación de configuración, el administrador de la aplicación puede responder a la pregunta de IA con **My subscription** e iniciar sesión con un plan de Claude o ChatGPT que ya paga. Es opcional, se oculta cuando el despliegue no tiene pasarela de suscripciones y la cuenta sigue siendo personal: no configura el modelo inicial compartido de la organización. El inicio de un miembro no tiene paso de suscripción; los miembros conectan sus propias cuentas en **Ajustes → Suscripciones**.
 
-En una organización nueva puedes usar AgenticOS integrado eligiendo tu propio modelo de chat. Se usan los valores predeterminados incluidos; el modelo compartido y los cambios sin publicar del Builder permanecen intactos. Sin un modelo de chat o uno configurado para la organización, sigue apareciendo la tarjeta de configuración. Los demás agentes siguen necesitando publicación antes de un chat normal.
+Con `connections:manage` puedes usar AgenticOS integrado en una organización nueva eligiendo tu propio modelo de chat. Se usan los valores predeterminados incluidos; el modelo compartido y los cambios sin publicar del Builder permanecen intactos. Sin ese permiso, el selector muestra el modelo en uso e indica que puede cambiarlo quien gestiona las conexiones de la organización. Sin un modelo de chat o uno configurado para la organización, sigue apareciendo la tarjeta de configuración, que indica a quien no puede conectar un modelo que un administrador conecta uno para el equipo. Los demás agentes siguen necesitando publicación antes de un chat normal.
 
 Si hay varias cuentas personales conectadas, abre la pestaña **Cuenta** y elige la cuenta igual que una clave API guardada. Los modelos de suscripción usan la misma lista con búsqueda que los proveedores API; seleccionar un modelo lo aplica inmediatamente. Al aplicar un modelo se vincula a esa cuenta mediante una ruta opaca; no cambia silenciosamente a otra cuenta. Los perfiles vinculados requieren que la persona tenga esa cuenta conectada. Al reabrir el selector se recuperan la cuenta y el modelo, sin mostrar las rutas de cuenta en los nombres.
 
@@ -534,8 +548,8 @@ pasarela.
 | Provider | id | Credencial | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | ninguna | ✓ |
-| LiteLLM proxy | `litellm` | ninguna | ✓ (`api_base`) |
+| Ollama | `ollama` | ninguna | obligatorio |
+| LiteLLM proxy | `litellm` | ninguna | obligatorio (`api_base`) |
 
 Estos dos son la razón de que «sin credencial» sea un **kind** almacenado y no
 una cadena vacía. Un servidor de modelos en tu propia red no suele tener nada
@@ -546,7 +560,9 @@ un caso especial.
 **Un perfil sin clave necesita su endpoint, y eso es lo único que necesita.** El
 campo de la clave pasa a ser opcional en cuanto se rellena uno. Sin endpoint el
 perfil se rechaza: no hay una API pública a la que recurrir ni nada con lo que
-autenticarse.
+autenticarse. Por eso el formulario para añadir un modelo pide a Ollama y a un proxy
+de LiteLLM el endpoint, con un ejemplo local. A Ollama no le pide clave; un proxy
+de LiteLLM que comprueba una master key puede recibirla como opción.
 
 !!! note "Lo que marca un perfil como autoalojado es el endpoint, no `keyless`"
 
@@ -759,7 +775,7 @@ Los endpoints de catálogo ofrecen las listas actuales de modelos de estos provi
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con
@@ -779,12 +795,15 @@ del propio despliegue y no en un host fijo, así que tampoco está en la lista.
 
 **Bedrock consulta metadatos de disponibilidad con el par de claves elegido.** Un par de claves AWS no es un token bearer. El selector llama a `ListInferenceProfiles`, `ListFoundationModels` y `GetFoundationModelAvailability` en la región de la clave elegida. Conserva los perfiles de sistema activos devueltos para esa región de origen, incluidos los perfiles `au.` de Sídney, sin deducir su disponibilidad del prefijo del ID. Consulta [los perfiles de AWS por región de origen](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Los ARN de los modelos base en las regiones de destino identifican el modelo de cada perfil. Las identidades de modelo ausentes o contradictorias producen un error de metadatos. Solo se ofrecen modelos directos si los metadatos indican `ON_DEMAND`, ningún perfil conservado los cubre y se confirma su disponibilidad en la región local. Una cuenta o un acuerdo no disponible excluye ambos tipos; un perfil de sistema puede dirigir peticiones a otras regiones cuando la inferencia directa no está disponible localmente.
+Los ARN de los modelos base en las regiones de destino identifican el modelo de cada perfil. Las identidades de modelo ausentes o contradictorias producen un error de metadatos. Solo se ofrecen modelos directos si los metadatos indican `ON_DEMAND`, ningún perfil conservado los cubre y se confirma su disponibilidad en la región local. Una cuenta no autorizada, un derecho (entitlement) no disponible o un acuerdo fallido (`ERROR`) excluye ambos tipos.
+
+Un modelo de terceros que la cuenta nunca ha ejecutado indica `NOT_AVAILABLE` hasta que su primera invocación crea el acuerdo de Marketplace, así que ese estado y `PENDING` no lo excluyen; un perfil de sistema puede dirigir peticiones a otras regiones cuando la inferencia directa no está disponible localmente.
 
 El catálogo de modelos base se consulta sin filtro `TEXT`. Los perfiles solo heredan modalidades de salida de metadatos de modelo coincidentes. Las opciones que declaran únicamente `EMBEDDING` o `IMAGE` se marcan como no aptas para chat. Las modalidades ausentes siguen siendo desconocidas y no demuestran compatibilidad con `Converse`. El listado nunca llama a `Converse` ni `InvokeModel`, envía prompts ni crea acuerdos de Marketplace.
 
 Los metadatos **no demuestran** permisos IAM/SCP efectivos para inferencia,
-rutas entre regiones ni cuotas disponibles. Comprueba el perfil elegido mediante
+rutas entre regiones, cuotas disponibles ni el formulario First Time Use de
+Anthropic, que los modelos Claude más antiguos siguen exigiendo una vez por cuenta. Comprueba el perfil elegido mediante
 una prueba explícita del agente o una ejecución. Los resultados se guardan una
 hora por organización y versión completa de las credenciales; actualizar vuelve
 a leer los metadatos. Sin un par de claves elegido, Bedrock sigue `unlisted`.

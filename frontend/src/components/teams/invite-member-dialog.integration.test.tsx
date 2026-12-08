@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InviteMemberDialog } from "./invite-member-dialog";
+import { BrandingProvider } from "@/components/branding/branding-provider";
+import { BUILT_IN_BRANDING } from "@/lib/branding";
 import { apiClient } from "@/lib/api-client";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 
@@ -263,5 +265,26 @@ describe("InviteMemberDialog", () => {
 
     expect(await screen.findByText(/role list could not be loaded/i)).toBeVisible();
     expect(screen.queryByLabelText("Role")).toBeNull();
+  });
+
+  it("warns that only an existing account can accept while sign-up is closed", async () => {
+    // A closed deployment refuses every registration, invitees included; an admin
+    // inviting somebody new would otherwise send an invitation nobody can accept.
+    render(
+      <BrandingProvider branding={{ ...BUILT_IN_BRANDING, signupMode: "closed" }}>
+        <InviteMemberDialog open onOpenChange={vi.fn()} orgId="org-1" />
+      </BrandingProvider>,
+      { wrapper },
+    );
+
+    expect(
+      await screen.findByText(/only someone who already has an account can accept/),
+    ).toHaveAttribute("role", "note");
+  });
+
+  it("says nothing about sign-up where it is open to invitees", () => {
+    mount();
+
+    expect(screen.queryByText(/Sign-up is closed/)).toBeNull();
   });
 });

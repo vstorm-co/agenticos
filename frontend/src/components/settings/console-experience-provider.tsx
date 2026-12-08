@@ -9,6 +9,7 @@ import {
   DEFAULT_CHAT_HOME,
   type OnboardingReminderOptions,
   type ChatHomeOptions,
+  type ConsolePresentation,
 } from "@/lib/console-experience-api";
 
 const HIDDEN_CHAT_HOME: ChatHomeOptions = {
@@ -26,6 +27,13 @@ interface ConsolePresentationView {
   dashboardDefault: StoredEntry[] | null;
   pending: boolean;
   navigation: readonly string[] | null;
+  settingsInSearch?: boolean;
+  /**
+   * What the organization offers this person that their own selection hides,
+   * for the sidebar's More row. Absent where a context is built without the
+   * presentation (tests, embedded surfaces): nothing is hidden there.
+   */
+  hiddenNavigation?: readonly string[];
   desktopInstallPrompt: boolean;
   productNotices: boolean;
 }
@@ -43,9 +51,16 @@ const PENDING_PRESENTATION: ConsolePresentationOptions = {
   ...DEFAULT_PRESENTATION,
   pending: true,
   navigation: [],
+  settingsInSearch: false,
   desktopInstallPrompt: false,
   productNotices: false,
 };
+/** Offered by the organization, left out of the person's sidebar by their own selection. */
+function hiddenNavigation(presentation: ConsolePresentation): string[] {
+  const shown = new Set(presentation.navigation);
+  return presentation.organization_navigation.filter((entry) => !shown.has(entry));
+}
+
 export const ConsolePresentationContext =
   createContext<ConsolePresentationOptions>(DEFAULT_PRESENTATION);
 
@@ -89,6 +104,8 @@ export function ConsoleExperienceProvider({ children }: { children: ReactNode })
         ? {
             ...DEFAULT_PRESENTATION,
             navigation: data.presentation.navigation,
+            settingsInSearch: data.presentation.settings_in_search ?? true,
+            hiddenNavigation: hiddenNavigation(data.presentation),
             dashboardDefault: data.presentation.dashboard_default?.entries ?? null,
             desktopInstallPrompt: data.presentation.desktop_install_prompt,
             productNotices: data.presentation.product_notices,

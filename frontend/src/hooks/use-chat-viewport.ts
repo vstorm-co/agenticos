@@ -19,6 +19,9 @@ type Mode = "following" | "reading" | "sent";
 /** One owner for following, intentional sends, reading anchors and dock resizing. */
 export function useChatViewport(options: ViewportOptions) {
   const [dockHeight, setDockHeight] = useState(0);
+  // Whether the latest message is more than half a screen below what is in
+  // view: the jump-to-latest button shows then, and only then.
+  const [behind, setBehind] = useState(false);
   const [mountedScroller, setMountedScroller] = useState<HTMLDivElement | null>(null);
   const current = useRef(options);
   useLayoutEffect(() => {
@@ -30,7 +33,7 @@ export function useChatViewport(options: ViewportOptions) {
     current.current.scroller.current = element;
     setMountedScroller(element);
   }, []);
-  const controller = useRef<{ sent: (id: string) => void } | null>(null);
+  const controller = useRef<{ sent: (id: string) => void; latest: () => void } | null>(null);
   const previousSent = useRef<string | null>(null);
   const previousConversation = useRef(options.conversationId);
 
@@ -112,6 +115,10 @@ export function useChatViewport(options: ViewportOptions) {
       }
       questionPending = pending;
       hasTranscript = current.current.messages.length > 0;
+      // The scroller reserves equal gutters for non-overlay scrollbars. The
+      // floating dock sits outside it and needs the same inline inset.
+      const gutter = (scrolling.offsetWidth - scrolling.clientWidth) / 2;
+      docking.style.setProperty("--chat-scroll-gutter", `${gutter}px`);
       const height = docking.offsetHeight;
       setDockHeight((previous) => (previous === height ? previous : height));
       scrolling.style.paddingBottom = `${height}px`;
@@ -213,6 +220,12 @@ export function useChatViewport(options: ViewportOptions) {
       lastTop = top;
       remember();
     };
+    const report = () => {
+      const below =
+        scrolling.scrollHeight - space.offsetHeight - scrolling.clientHeight - scrolling.scrollTop;
+      const away = below > scrolling.clientHeight / 2;
+      setBehind((previous) => (previous === away ? previous : away));
+    };
     const onWheel = (event: WheelEvent) => {
       cancelRelease();
       nativeControlScroll = false;
@@ -286,6 +299,7 @@ export function useChatViewport(options: ViewportOptions) {
     observer.observe(scrolling);
     observer.observe(docking);
     scrolling.addEventListener("scroll", onScroll, { passive: true });
+    scrolling.addEventListener("scroll", report, { passive: true });
     scrolling.addEventListener("wheel", onWheel, { passive: true });
     scrolling.addEventListener("touchstart", onTouchStart, { passive: true });
     scrolling.addEventListener("touchmove", onTouchMove, { passive: true });
@@ -305,12 +319,26 @@ export function useChatViewport(options: ViewportOptions) {
         mode = "sent";
         resize();
       },
+      // Back to the newest message, and following it again from there.
+      latest: () => {
+        cancelRelease();
+        pointerActive = false;
+        nativeControlScroll = false;
+        preserveAnchor = false;
+        pausedForQuestion = false;
+        sentKey = null;
+        mode = "following";
+        resize();
+        report();
+      },
     };
     remember();
     resize();
+    report();
     return () => {
       observer.disconnect();
       scrolling.removeEventListener("scroll", onScroll);
+      scrolling.removeEventListener("scroll", report);
       scrolling.removeEventListener("wheel", onWheel);
       scrolling.removeEventListener("touchstart", onTouchStart);
       scrolling.removeEventListener("touchmove", onTouchMove);
@@ -338,5 +366,6 @@ export function useChatViewport(options: ViewportOptions) {
     }
   }, [options.messages, options.sentTurnId]);
 
-  return { dockHeight, bindScroller };
+  const jumpToLatest = useCallback(() => controller.current?.latest(), []);
+  return { dockHeight, bindScroller, behind, jumpToLatest };
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "e86bfdef5992"
+source_sha: "179f9522bb95"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -775,7 +775,7 @@ Los tres se deciden **por colección**, no por deployment, en
 | | |
 |---|---|
 | **Modelo y anchura** | Se registran en la base de conocimiento al crearla (`embedding_model`, `embedding_dim`) y no cambian nunca después — `PgVectorStore` escribe `embedding vector(N)` una sola vez, así que un segundo modelo o no se puede escribir o se compara en silencio con vectores de otro espacio. Una colección nueva elige uno de los modelos que sirve su provider; no hay valor por defecto del deployment. |
-| **Provider** | Qué endpoint compatible con OpenAI sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
+| **Provider** | Qué proveedor sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
 | **Credencial** | La clave del vault elegida en la colección (`embedding_secret_id`), que es lo que se le factura a la organización y que tiene que ser una clave **de ese provider**. No hay clave de embeddings a nivel de deployment: una colección nueva personal o de organización tiene que nombrar una, y una colección sin clave utilizable rechaza indexar y buscar hasta que tenga una. El provider `ollama` es **sin clave** — un Ollama en la red del propio deployment — así que una colección en él no nombra ninguna clave y se rechaza si lo intenta; nombra en su lugar una **conexión de servicio** (`embedding_endpoint_id`), una fila bajo Knowledge → Integrations que lleva la dirección, la propia de la organización o una de todo el deployment que haya registrado el administrador de la aplicación. El provider propio `openai_compatible` se alcanza igual, y su clave vive en la conexión ([más abajo](#a-custom-openai-compatible-endpoint-and-the-test)). Una colección **app-scoped** no pertenece a ninguna organización y por tanto no tiene vault del que nombrar una clave; solo puede generar embeddings a través de un provider sin clave en una conexión de todo el deployment, y elegir uno con clave se rechaza donde se eligió el provider. |
 
 #### Un endpoint propio compatible con OpenAI y el Test { #a-custom-openai-compatible-endpoint-and-the-test }
@@ -842,12 +842,22 @@ traslado sin verificar se rechaza cuando la colección está compartida y sus aj
 diferirían de los de las demás.
 
 Los embeddings de pago bajo un límite de ejecución y los endpoints propios con clave pagados
-por una organización con límite en dólares requieren un modelo con precio de catálogo y un uso
-válido. Si el endpoint omite o corrompe después el uso, se conserva el cargo parcial y el trabajo
+por una organización con límite en dólares requieren un modelo con precio y un uso válido. Si el endpoint omite o corrompe después el uso,
+se conserva el cargo parcial y el trabajo
 se detiene antes del siguiente lote o archivo; esta negativa de política no se reintenta automáticamente.
 Los endpoints sin límite o sin clave aún pueden devolver vectores válidos con costes parciales.
 La ingesta y sincronización siguen admitiendo un trabajo o ventana completa, por lo que el trabajo
 ya admitido puede superar el límite; los cargos parciales no revelan tarifas desconocidas.
+
+Un modelo que el catálogo no tasa - un `bge-m3` autoalojado o el nombre propio de una pasarela -
+recibe su precio en la conexión: **Precio (USD por 1 M de tokens)** al añadir o editar el servidor,
+`price_per_million_tokens` en la API, `0` para un endpoint que no cobra. El precio se aplica a los
+tokens de entrada, prevalece sobre el del catálogo, vale para cada colección de la conexión y para
+el Test, y se cambia sin Test porque no mueve ningún vector.
+
+La conexión debe usar una clave del
+Vault de la organización. Para fijar o borrar el precio, cambiar la dirección o la clave de una
+conexión con precio, o probar ese cambio, se necesita `budgets:manage`.
 
 Una respuesta de embeddings con índices debe identificar cada entrada exactamente una vez. Los
 índices desordenados se devuelven al orden de entrada; se rechazan los duplicados, mixtos, nulos o
@@ -859,8 +869,8 @@ Limitaciones:
   reconstrucción** de un índice existente sobre otro modelo.
 - Cada llamada de Test con clave comprueba el límite mensual de la organización que paga y
   registra el uso de embeddings informado antes de devolver o reintentar, también si falla la
-  comparación o se cancela la petición. Un precio desconocido impide el Test bajo un límite
-  en dólares; el uso ausente queda explícitamente parcial y detiene más llamadas limitadas.
+  comparación o se cancela la petición. Un modelo sin precio de catálogo ni precio de
+  conexión impide el Test bajo un límite en dólares; el uso ausente queda explícitamente parcial y detiene más llamadas limitadas.
   Las llamadas concurrentes ya admitidas pueden superar el límite. La cancelación espera una
   liquidación acotada; una respuesta perdida o un fallo del proceso no permite conocer cargos
   desconocidos. La liquidación no repite llamadas tras una cancelación o un fallo al guardar el cargo.
@@ -929,6 +939,10 @@ a la dirección de otro. El catálogo es además con lo que responde
 que un provider puede servir de verdad — antes ofrecía todos los modelos de los
 que este build conocía la *anchura*, tres de ellos pesos de sentence-transformers
 que aquí nada puede llamar.
+
+Para embeddings alojados, selecciona una credencial de OpenRouter, OpenAI, Mistral o Amazon Bedrock en el Vault de la organización. Los modelos de embeddings de Gemini están disponibles a través de OpenRouter. Bedrock usa la clave de acceso de AWS, el token de sesión opcional y la región guardados en la credencial. El modelo o perfil de inferencia seleccionado debe estar disponible en esa región y la credencial necesita el permiso `bedrock:InvokeModel`.
+
+Las bases de conocimiento envían texto extraído a Titan, Cohere Embed, Nova Multimodal y TwelveLabs Marengo. Selecciona de forma explícita un perfil geográfico para la inferencia entre regiones. Por ejemplo, `eu.cohere.embed-v4:0` enruta las peticiones desde una región compatible dentro de la UE. Marengo 2.7 requiere un perfil geográfico para peticiones síncronas. Ajusta el tamaño de los fragmentos a los límites del modelo. Cohere Embed v3 admite hasta 512 tokens y Marengo 2.7 y 3.0 admiten 77 y 500 tokens, respectivamente.
 
 Una colección en OpenRouter puede indicar su propio **endpoint**
 (`embedding_base_url`), como el regional `https://eu.openrouter.ai/api/v1`. Un
@@ -1722,7 +1736,11 @@ Dónde se decide difiere entre ambos, porque los bytes de un archivo remoto
 cuestan traerlos. `update_only` no necesita bytes para omitir un archivo que
 nunca ha visto, así que esa respuesta se da antes de la descarga; un hash sí, así
 que un archivo sin cambios se reconoce después de una descarga y antes del
-embedding, que es la mitad cara. Un documento guardado que no lleva
+embedding, que es la mitad cara. Un conector que indica una revisión que sigue al
+contenido, como el hash de contenido de Dropbox, permite que una ejecución
+posterior omita un archivo sin cambios también antes de la descarga.
+
+Un documento guardado que no lleva
 `content_hash` se reingiere en vez de darse por actual: omitir un archivo que
 puede haber cambiado es la respuesta que nada corrige después. Un archivo
 sustituido se cuenta como **actualización** y no como ingesta, leído de
@@ -1907,7 +1925,8 @@ victoria obvia:
 Así que la regla para quien crea una fuente, y lo que un paso del asistente tiene
 que decir: **acota la credencial, no solo la configuración.** Una cuenta de
 servicio compartida en una sola carpeta, una app de Entra consentida para un sitio
-y no para un tenant, un token de Confluence limitado a un espacio — esa es la mitad
+y no para un tenant, una app de Dropbox con acceso App folder, un token de
+Confluence limitado a un espacio — esa es la mitad
 del alcance que una edición de la fuente no puede ampliar. Apuntar una credencial
 amplia a una colección `personal` estrecha los lectores pero no lo que se ingirió;
 una credencial estrecha en una colección `org` es la forma a la que hay que
@@ -2031,7 +2050,9 @@ repositorio de git
 GCS, cuya condición está cumplida: `S3Connector` es una subclase de
 `ObjectStoreConnector`, así que cada uno de esos es un cliente y un
 `CONNECTOR_TYPE` en vez de una segunda copia del bucle de listado
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, fuera de
+esa lista, se publicó como el conector `dropbox` - véase la [configuración de
+Dropbox](howto/configure-sync-sources.md#dropbox-setup).
 
 Notion, Slack y los archivos de correo se han decidido **en contra** por ahora, cada uno por un motivo
 registrado ahí — los dos últimos porque una conversación se recupera mal y las

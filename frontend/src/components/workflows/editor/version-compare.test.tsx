@@ -44,6 +44,10 @@ describe("VersionComparison", () => {
     for (const mark of ["Added", "Changed", "Removed"]) {
       expect(screen.getAllByText(mark).length).toBeGreaterThanOrEqual(2);
     }
+    // On the canvas a step's mark sits in its card's header, beside the family.
+    expect(
+      document.querySelector('[data-node-id="new"] [data-slot="node-header"]'),
+    ).toHaveTextContent("Added");
   });
 
   it("says when the draft is the same as the version", () => {

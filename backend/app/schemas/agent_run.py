@@ -7,25 +7,10 @@ from uuid import UUID
 
 from pydantic import AliasPath, Field, model_validator
 
+from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
 from app.schemas.eval_run import EvalCaseLinkRead
-
-
-class ChatAskerRead(BaseSchema):
-    """The chat account that asked, for a run that ran as the binding's publisher.
-
-    Unverified: the name is what the account's owner typed on the platform.
-    """
-
-    platform: str
-    name: str = Field(
-        description="The display name, else the handle with an `@`, else the platform's user id"
-    )
-    bot_name: str | None = Field(
-        default=None,
-        description="The bot the chat reached the agent through; null once its binding is gone",
-    )
 
 
 class VoiceChainRead(BaseSchema):
@@ -146,6 +131,16 @@ class AgentRunRead(BaseSchema):
     cost_is_partial: bool = Field(
         description="True when a model in this run had no price - the cost is a floor"
     )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        description=(
+            "Set on a completed run whose answer is only part of what was asked: "
+            "`request_limit` or `tool_calls_limit` when it wrapped up at a limit, "
+            "`goal_unmet` when its goal was not reached, `unverified` when a required "
+            "check did not run. When several apply, the first listed wins. Null when "
+            "the answer is whole, and always null on a run that did not complete"
+        ),
+    )
     tool_args_repaired: int = Field(
         default=0,
         description=(
@@ -229,6 +224,16 @@ class AgentRunRead(BaseSchema):
         ),
     )
     error: str | None = None
+    undelivered_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why the run's answer did not reach the person, when it did not: "
+            "`window_no_template` (a WhatsApp customer's 24-hour window had closed and the "
+            "bot has no late-answer template) or `window_template_failed` (the template "
+            "could not be sent). A plain string, so a value added later never breaks an "
+            "older reader. Null once delivered, and for every run delivered at once"
+        ),
+    )
     conversation_id: UUID | None = Field(
         default=None,
         description=(
@@ -377,6 +382,26 @@ class RunTranscript(BaseSchema):
     )
     items: list[RunTranscriptMessage]
     total: int
+
+
+class ChatAskerRead(BaseSchema):
+    """The chat account that asked, for a run that ran as the binding's publisher.
+
+    Unverified: the name is what the account's owner typed on the platform.
+    """
+
+    platform: str
+    name: str = Field(
+        description="The display name, else the handle with an `@`, else the platform's user id"
+    )
+    bot_name: str | None = Field(
+        default=None,
+        description="The bot the chat reached the agent through; null once its binding is gone",
+    )
+    handle: str | None = Field(
+        default=None,
+        description="The account's handle, or a WhatsApp customer's masked number",
+    )
 
 
 class ApprovalRead(BaseSchema):

@@ -10,6 +10,13 @@ import type {
 // reaches the UI via /me/permissions, never hardcoded here.
 export type OrgRole = "owner" | "admin" | "builder" | "operator" | "member" | "viewer";
 
+export interface MemberSetupPolicy {
+  hide_models: boolean;
+  hide_first_task: boolean;
+  start_agent_id: string | null;
+  default_model_profile_id: string | null;
+}
+
 /**
  * Who made a membership - in an organization or in a group.
  *
@@ -81,6 +88,7 @@ export interface Organization {
   currency?: string | null;
   chat_home_defaults?: ChatHomeOverrides | null;
   onboarding_reminders?: OnboardingReminderOverrides | null;
+  member_setup?: MemberSetupPolicy | null;
   id: string;
   name: string;
   slug: string;
@@ -136,6 +144,12 @@ export interface Organization {
    * take it is `approvals:decide`, which is a different question.
    */
   chat_may_waive_approvals: boolean;
+  /**
+   * Whether a routine's creator may let it trust its agent: follow the agent's
+   * future access without a new review. Who may then choose it is
+   * `approvals:decide`, and only for a schedule. Absent on older servers: off.
+   */
+  routines_may_trust_agent?: boolean;
   /** Absent on older servers: public viewers show the footer by default. */
   public_agenticos_attribution?: boolean;
   /** Whether a page's data may reach anonymous visitors of its public link or embeds. */
@@ -250,6 +264,16 @@ export interface NewInviteLink {
 }
 
 /** The reply to accepting an invitation: the organization joined (#2156). */
+/** A staged invitation as the sign-in pages show it, before anybody has signed in. */
+export interface StagedInvitationPreview {
+  organization_name: string;
+  organization_avatar_color?: number | null;
+  role: string;
+  /** The address it was sent to; null for a shareable link. */
+  email: string | null;
+  /** Whether that address has an account; null for a link, which names none. */
+}
+
 export interface InvitationAccepted {
   organization_id: string;
 }

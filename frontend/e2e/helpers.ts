@@ -61,6 +61,18 @@ export const SEEDED_KB_NAME = "E2E Handbook";
 export const SEEDED_PROJECT_NAME = "E2E Workspace";
 export const SEEDED_CONTEXT_NAME = "e2e-company-guide.md";
 
+export const PYTHON_EDITOR_WORKFLOW = "E2E Python editor";
+export const PYTHON_EDITOR_STEP = "Python editor fixture";
+export const PYTHON_EDITOR_ARGS = Array.from(
+  { length: 60 },
+  (_, index) => `field_${String(index).padStart(2, "0")}_for_the_python_editor`,
+);
+export const PYTHON_EDITOR_CODE = [
+  `# ${"0123456789 ".repeat(12).trimEnd()}`,
+  ...Array.from({ length: 45 }, (_, index) => `# Line ${index + 2}`),
+  'result = args["field_"]',
+].join("\n");
+
 /**
  * The judge every organization is created with: a system agent, seeded by the
  * backend rather than by this suite, and found by its key, which no rename moves.
@@ -229,7 +241,7 @@ export async function signInAs(
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/chat(\?.*)?$/);
     if (organizationId) {
       const organizations = await rowsAt(context.request, "/api/orgs");
@@ -267,9 +279,16 @@ export function pageHeading(page: Page, name?: string | RegExp): Locator {
   return page.getByRole("heading", { level: 1, name });
 }
 
-/** The status pills a page header sets above its actions - an agent's `published`, say. */
+/**
+ * The state a page header shows as the ring round the page's picture - an
+ * agent's `published`, say. The ring replaced the status word under the title;
+ * its word stays in the DOM for a screen reader (and shows under the pointer),
+ * so `toContainText("published")` still reads it. The "Status" group under the
+ * title now holds only what the draft is against production ("Up to date with
+ * agent v1"), never the agent's own state.
+ */
 export function pageStatus(page: Page): Locator {
-  return page.getByRole("group", { name: "Status" });
+  return page.getByRole("main").locator("div:has(> h1) > [data-status-ring]");
 }
 
 /**
@@ -333,7 +352,7 @@ export async function submitDialog(
     submit: Locator;
     /** Where the write goes, as a path prefix: `/api/secrets` also matches a PATCH to one. */
     path: string;
-    method?: "POST" | "PATCH" | "DELETE";
+    method?: "POST" | "PUT" | "PATCH" | "DELETE";
   },
 ): Promise<void> {
   // Registered before the click, not after: a fast answer can arrive before

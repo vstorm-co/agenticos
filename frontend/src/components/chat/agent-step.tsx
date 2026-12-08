@@ -82,6 +82,16 @@ export function AgentSteps({ children, showAll = false, done = false }: AgentSte
   );
 }
 
+const CODE_SUBJECTS: ReadonlySet<StepKind> = new Set([
+  "write",
+  "edit",
+  "read",
+  "list",
+  "search",
+  "shell",
+  "code",
+]);
+
 interface AgentStepProps {
   label: string;
   /** An MCP server's domain, whose logo stands in for the icon. */
@@ -95,7 +105,8 @@ interface AgentStepProps {
   detail?: string | null;
   kind: StepKind;
   icon?: LucideIcon;
-  state: "running" | "done" | "error" | "parked";
+  /** `stopped`: the run ended while this call was still going, so it has no result. */
+  state: "running" | "done" | "error" | "parked" | "stopped";
   /**
    * What a parked step waits for. A question's own label already says it waits
    * for an answer, so only an approval carries the explicit status note.
@@ -175,19 +186,35 @@ export function AgentStep({
       <span
         className={cn(
           "min-w-0 truncate text-[13px] leading-5",
-          state === "error" ? "text-destructive" : "text-foreground/75",
+          state === "error"
+            ? "text-destructive"
+            : state === "stopped"
+              ? "text-muted-foreground"
+              : "text-foreground/75",
           state === "running" && "text-foreground",
         )}
       >
         {label}
       </span>
+      {state === "stopped" && (
+        <span className="text-muted-foreground shrink-0 text-[11px] leading-4">
+          {t("interrupted")}
+        </span>
+      )}
       {state === "parked" && parkedOn === "approval" && (
         <span className="border-border bg-muted text-foreground/80 shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
           {t("awaitingApproval")}
         </span>
       )}
       {detail !== null && detail !== undefined && (
-        <span className="text-muted-foreground min-w-0 flex-1 truncate font-mono text-xs">
+        <span
+          className={cn(
+            "text-muted-foreground min-w-0 flex-1 truncate text-xs",
+            // Paths, patterns and commands are code; a query, a ticket's title or
+            // an error is a sentence, and a sentence set in mono reads as code.
+            CODE_SUBJECTS.has(kind) && state !== "error" && "font-mono",
+          )}
+        >
           {detail}
         </span>
       )}

@@ -160,7 +160,7 @@ test.describe("Vault", () => {
     const rotate = page.getByRole("dialog");
     // The dialog has to say what it destroys: somebody who has not written the
     // old value down elsewhere needs to know before they find out.
-    await expect(rotate).toContainText("the old one is gone");
+    await expect(rotate).toContainText("The old value is replaced on save.");
     await expect(rotate).toContainText("····AAAA");
     await rotate.getByRole("textbox", { name: /API key/i }).fill("sk-e2eROTATEsecondvalueBBBB");
     // A PATCH, on the row's own path — which is why the helper matches the

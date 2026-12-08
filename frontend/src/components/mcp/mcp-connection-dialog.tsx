@@ -6,7 +6,6 @@ import { Building2, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -19,6 +18,7 @@ import {
   Switch,
   Textarea,
 } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { cn } from "@/lib/utils";
 import { needsGoogleOAuthClient } from "@/lib/mcp-oauth";
 
@@ -200,7 +200,9 @@ function ConnectionForm({
   const identity = (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <Label htmlFor="mcp-label">{t("displayName")}</Label>
+        <Label htmlFor="mcp-label" className="flex h-5 items-center">
+          {t("displayName")}
+        </Label>
         <Input
           id="mcp-label"
           value={label}
@@ -214,21 +216,26 @@ function ConnectionForm({
           required={needsLabel}
           aria-required={needsLabel}
           aria-invalid={labelMissing}
-          aria-describedby="mcp-label-hint"
+          aria-describedby={needsLabel ? "mcp-label-hint" : undefined}
           className="mt-1.5"
         />
-        <p
-          id="mcp-label-hint"
-          className={cn(
-            "mt-1 text-xs",
-            labelMissing ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {needsLabel ? t("secondAccountNeedsLabel") : t("displayNameHint")}
-        </p>
+        {needsLabel && (
+          <p
+            id="mcp-label-hint"
+            className={cn(
+              "mt-1 text-xs",
+              labelMissing ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
+            {t("secondAccountNeedsLabel")}
+          </p>
+        )}
       </div>
       <div>
-        <Label htmlFor="mcp-name">{t("name")}</Label>
+        <div className="flex h-5 items-center gap-1">
+          <Label htmlFor="mcp-name">{t("name")}</Label>
+          <ContextHelp>{t("namePrefixesToolNames", { scope })}</ContextHelp>
+        </div>
         <Input
           id="mcp-name"
           value={name}
@@ -240,14 +247,10 @@ function ConnectionForm({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          aria-describedby="mcp-name-hint"
           placeholder={t("prefixPlaceholder")}
           maxLength={32}
           className="mt-1.5"
         />
-        <p id="mcp-name-hint" className="text-muted-foreground mt-1 text-xs">
-          {t("namePrefixesToolNames", { scope })}
-        </p>
       </div>
     </div>
   );
@@ -319,15 +322,17 @@ function ConnectionForm({
           </button>
         ))}
       </div>
-      <p className="text-muted-foreground mt-1.5 text-xs">{hint === undefined ? null : t(hint)}</p>
-      {auth === "oauth" && scope === "organization" && (
-        // Said once, where the choice is made. The grant is the
-        // consenting person's at the provider, so revoking their access
-        // there stops the organization's server working until somebody
-        // authorizes it again - which is why a shared service account is
-        // the right thing to consent with.
-        <p className="text-muted-foreground mt-1.5 text-xs">{t("whoeverSignsGrantsIf")}</p>
-      )}
+      {/* The grant is the consenting person's at the provider, so revoking their
+          access there stops the organization's server until somebody signs in
+          again - why a shared service account is the one to consent with. It
+          replaces the sign-in hint rather than stacking a second line under it. */}
+      <p className="text-muted-foreground mt-1.5 text-xs">
+        {auth === "oauth" && scope === "organization"
+          ? t("whoeverSignsGrantsIf")
+          : hint === undefined
+            ? null
+            : t(hint)}
+      </p>
     </div>
   );
 
@@ -356,11 +361,12 @@ function ConnectionForm({
             question with a single answer. */}
         {scopes.length > 1 && (
           <div>
-            <Label>{t("connectAction")}</Label>
             {/* One choice, said as what it means for the people using it (#2073):
-              one shared account an admin sets up, or each person's own. */}
+              one shared account an admin sets up, or each person's own. Two
+              segments and one line on the chosen one, where two cards each
+              carrying a paragraph filled a phone's screen. */}
             <div
-              className="mt-1.5 grid gap-2 sm:grid-cols-2"
+              className="bg-muted grid grid-cols-2 gap-1 rounded-lg p-1"
               role="radiogroup"
               aria-label={t("connect2")}
             >
@@ -375,27 +381,29 @@ function ConnectionForm({
                     disabled={draft.existing !== null}
                     onClick={() => setScope(option)}
                     className={cn(
-                      "flex flex-col items-start gap-1 rounded-lg border p-3 text-left text-sm transition-colors",
+                      "flex min-h-9 min-w-0 flex-col items-center justify-center rounded-md px-2 py-1.5 text-center text-sm font-medium transition-colors",
                       scope === option
-                        ? "border-foreground/30 bg-accent text-foreground"
-                        : "border-input text-muted-foreground hover:text-foreground",
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
                       draft.existing !== null && "cursor-not-allowed opacity-60",
                     )}
                   >
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <Icon className="h-3.5 w-3.5" />
-                      {t(SCOPE_LABEL[option])}
-                      {option === recommended && draft.row.entry !== null && (
-                        <Badge variant="secondary">{t("recommended")}</Badge>
-                      )}
+                    <span className="flex max-w-full items-center gap-1.5">
+                      <Icon className="size-3.5 shrink-0" aria-hidden />
+                      <span className="leading-tight">{t(SCOPE_LABEL[option])}</span>
                     </span>
-                    <span className="text-xs">
-                      {option === "organization" ? t("everyAgentCanReach") : t("yoursAloneYourOwn")}
-                    </span>
+                    {option === recommended && draft.row.entry !== null && (
+                      <span className="text-muted-foreground text-[0.6875rem] leading-4 font-normal">
+                        {t("recommended")}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
+            <p className="text-muted-foreground mt-1.5 text-xs">
+              {scope === "organization" ? t("everyAgentCanReach") : t("yoursAloneYourOwn")}
+            </p>
             {draft.existing !== null && (
               // Moving a live connection between owners would mean re-sealing
               // its credential under another envelope and changing who may
@@ -425,7 +433,7 @@ function ConnectionForm({
         )}
 
         {googleClient && (
-          <div className="bg-muted/50 space-y-4 rounded-xl p-4">
+          <div className="space-y-4">
             <p className="text-sm">{t("googleOAuthClientRequired")}</p>
             {draft.row.entry?.docs_url && (
               <a
@@ -438,6 +446,7 @@ function ConnectionForm({
               </a>
             )}
             <McpOAuthClientFields
+              catalogKey={draft.row.entry?.key}
               clientId={clientId}
               clientSecret={clientSecret}
               onClientIdChange={setClientId}
@@ -471,11 +480,7 @@ function ConnectionForm({
             maxLength={4096}
             className="mt-1.5 font-mono text-base md:text-sm"
           />
-          <p className="text-muted-foreground mt-1 text-xs">
-            {scope === "organization"
-              ? t("useServiceCredentialNot")
-              : t("storedEncryptedNeverShown")}
-          </p>
+          <p className="text-muted-foreground mt-1 text-xs">{t("storedEncryptedNeverShown")}</p>
           {draft.existing?.has_auth_token && !token && (
             <div className="mt-2 flex items-center gap-2">
               <Switch id="mcp-clear-token" checked={clearToken} onCheckedChange={setClearToken} />
@@ -497,13 +502,11 @@ function ConnectionForm({
               onCheckedChange={setIncludeInstructions}
               className="mt-0.5"
             />
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-start gap-1">
               <Label htmlFor="mcp-instructions" className="leading-snug font-normal">
                 {t("includeServerInstructions")}
               </Label>
-              <p className="text-muted-foreground mt-0.5 text-xs">
-                {t("includeServerInstructionsHint")}
-              </p>
+              <ContextHelp>{t("includeServerInstructionsHint")}</ContextHelp>
             </div>
           </div>
         )}
@@ -515,11 +518,11 @@ function ConnectionForm({
               onCheckedChange={setMcpApps}
               className="mt-0.5"
             />
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-start gap-1">
               <Label htmlFor="mcp-apps" className="leading-snug font-normal">
                 {t("showServerPages")}
               </Label>
-              <p className="text-muted-foreground mt-0.5 text-xs">{t("showServerPagesHint")}</p>
+              <ContextHelp>{t("showServerPagesHint")}</ContextHelp>
             </div>
           </div>
         )}
@@ -564,6 +567,7 @@ function ConnectionForm({
                 not start a consent, so a client typed here would go nowhere. */}
             {ownClient && !googleClient && (
               <McpOAuthClientFields
+                catalogKey={draft.row.entry?.key}
                 clientId={clientId}
                 clientSecret={clientSecret}
                 onClientIdChange={setClientId}

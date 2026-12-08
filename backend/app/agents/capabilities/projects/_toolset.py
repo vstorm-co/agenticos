@@ -8,6 +8,7 @@ from pydantic import Field
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.workspaces import WorkspaceUnavailableError
 
+from app.agents.capabilities.sandbox._present import FilePresenterPort, presented
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AppException
 
@@ -43,6 +44,7 @@ async def _answer(call: Callable[[], Awaitable[str]]) -> str:
 
 def project_tools(port: ProjectContextPort | None) -> FunctionToolset[AgentDeps]:
     tools: FunctionToolset[AgentDeps] = FunctionToolset()
+    presenter = port if isinstance(port, FilePresenterPort) else None
 
     async def unavailable_or(call: Callable[[ProjectContextPort], Awaitable[str]]) -> str:
         if port is None:
@@ -184,10 +186,27 @@ def project_tools(port: ProjectContextPort | None) -> FunctionToolset[AgentDeps]
             )
         )
 
+    async def present_project_file(path: str) -> str:
+        """Show an existing file of the selected project under your answer as a card.
+
+        The card has Open and Download and refers to the stored project file, the
+        same one project Files shows: nothing is copied or rewritten, and each
+        person opens it with their own project access. Use it for final results,
+        including binary files a script saved; not for scratch files.
+
+        Args:
+            path: Relative project path returned by a directory listing.
+
+        Returns:
+            JSON naming the project, path and size, or an actionable refusal.
+        """
+        return await presented(presenter, path, project=True)
+
     tools.add_function(search_projects, sequential=True)
     tools.add_function(select_project_context, sequential=True)
     tools.add_function(list_project_files, sequential=True)
     tools.add_function(read_project_file, sequential=True)
     tools.add_function(write_project_file, sequential=True)
     tools.add_function(transfer_project_file, sequential=True)
+    tools.add_function(present_project_file, sequential=True)
     return tools

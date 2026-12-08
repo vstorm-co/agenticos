@@ -77,6 +77,16 @@ async function openCreate(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("ViewSelect", () => {
+  it("carries the count of the records on screen, and says when it is only a floor", () => {
+    renderSelect({ matching: { count: 1234, capped: false } });
+    expect(screen.getByText("1,234")).toBeInTheDocument();
+  });
+
+  it("marks a capped count as at least that many", () => {
+    renderSelect({ matching: { count: 1000, capped: true } });
+    expect(screen.getByText("1,000+")).toBeInTheDocument();
+  });
+
   it("offers phone management actions without expanding the picker row", async () => {
     const user = userEvent.setup();
     const { onSetVisibility } = renderSelect({ activeViewId: "v1" });

@@ -146,6 +146,10 @@ _SERVICE_DEPS = (
     deps.get_mcp_connection_service,
     deps.get_secret_service,
     deps.get_openai_codex_service,
+    # Authorizing a Dropbox app is a secret written another way: renewing one in
+    # place is the secret service's rotation, per-secret `secrets:edit` and grants
+    # included, and the callback is bound to whoever started it by its state.
+    deps.get_dropbox_authorization_service,
     deps.get_chatgpt_plan_service,
     deps.get_knowledge_base_service,
     deps.get_collection_access_service,
@@ -565,6 +569,8 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/audit", Perm.AUDIT_READ),
+    Call("GET", "/audit/member-accounts", Perm.ORG_DELETE),
+    Call("GET", "/audit/member-accounts/{user_id}", Perm.AUDIT_READ),
     Call(
         "GET",
         "/audit/export",
@@ -670,6 +676,16 @@ CALLS: tuple[Call, ...] = (
         Perm.CONNECTIONS_MANAGE,
         body={"name": "Drive", "connector_type": "gdrive", "config": {"folder_id": "abc"}},
     ),
+    Call(
+        "POST",
+        "/org/integrations/check",
+        Perm.CONNECTIONS_MANAGE,
+        body={
+            "connector_type": "sharepoint",
+            "config": {},
+            "secret_id": "00000000-0000-0000-0000-000000000001",
+        },
+    ),
     Call("DELETE", "/org/integrations/{source_id}", Perm.CONNECTIONS_MANAGE),
     Call("POST", "/org/integrations/{source_id}/trigger", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/org/integrations/{source_id}/logs", Perm.CONNECTIONS_MANAGE),
@@ -699,6 +715,24 @@ CALLS: tuple[Call, ...] = (
         body={
             "name": "Weather API",
             "value": {"kind": "api_key", "api_key": "not-a-real-key"},
+        },
+    ),
+    Call("GET", "/secrets/dropbox/redirect-uri", Perm.SECRETS_EDIT),
+    Call(
+        "POST",
+        "/secrets/dropbox/held",
+        Perm.SECRETS_EDIT,
+        body={"hold": "h" * 43, "hold_id": "i" * 22, "name": "Dropbox"},
+    ),
+    Call(
+        "POST",
+        "/secrets/dropbox/authorize",
+        Perm.SECRETS_EDIT,
+        body={
+            "browser_nonce": "n" * 43,
+            "app_key": "abcdefghij12345",
+            "app_secret": "app-secret-value",
+            "name": "Dropbox",
         },
     ),
     Call(
@@ -1682,6 +1716,7 @@ class TestResumeAnswersWithWhatTheContinuationDid:
             conversation_id=uuid4(),
             status="awaiting_approval",
             cost_usd=Decimal("0.02"),
+            partial_reason=None,
             input_tokens=13,
             output_tokens=7,
             cache_read_tokens=9,
@@ -1757,6 +1792,7 @@ class TestAContinuationSaysWhereItsAnswerGoes:
             status="completed",
             cost_usd=Decimal("0"),
             cost_is_partial=False,
+            partial_reason=None,
             input_tokens=0,
             output_tokens=0,
             cache_read_tokens=0,
@@ -2202,6 +2238,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # httpOnly-cookie handle so it never rides the sign-in round trip. It
         # returns nothing but the handle and refuses a forged token uniformly.
         ("POST", f"{V1}/invitations/stage"),
+        # What that staged handle stands for: the organization, the role and
+        # whether the invited address has an account, so the console can open
+        # sign-up instead of sign-in. Read with the handle alone, peeked not spent.
+        ("GET", f"{V1}/invitations/staged"),
         # Bearer-token surfaces where the token is in the URL, not a header.
         # A share link is a capability: whoever holds the token is the audience,
         # which is the whole point of being able to send it to somebody.
@@ -2311,6 +2351,16 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # against the issuer's published keys, this bot's app id as audience and
         # the activity's own service before anything in the body is used.
         ("POST", f"{V1}/teams/{{bot_id}}/messages"),
+        # WhatsApp (#2076): the POST is believed only after Meta's HMAC-SHA256 over
+        # the raw body under the bot's own app secret, and refuses every request
+        # for a bot with no secret; the GET is Meta's subscription handshake and
+        # answers only to the bot's stored verify token, compared in constant time.
+        ("GET", f"{V1}/whatsapp/{{bot_id}}/webhook"),
+        ("POST", f"{V1}/whatsapp/{{bot_id}}/webhook"),
+        # Google Chat: every event carries a Google-signed ID token, verified
+        # against Google's published keys with this bot's own endpoint as audience
+        # and Chat's service account as subject before anything in the body is read.
+        ("POST", f"{V1}/google-chat/{{bot_id}}/events"),
         # An event trigger's inbound webhook. Same arrangement as Slack: GitHub
         # and the email relay sign the body with the trigger's own secret, and the
         # service verifies that HMAC against the trigger named in the path. A
@@ -2554,6 +2604,7 @@ class TestAQuestionTheRunParkedOn:
             status="completed",
             cost_usd=Decimal("0.01"),
             cost_is_partial=False,
+            partial_reason=None,
             input_tokens=3,
             output_tokens=2,
         )

@@ -8,6 +8,7 @@ goes to, whether it can notify anybody, and what an edit or a reaction is.
 import asyncio
 import json
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from urllib.parse import quote
@@ -17,6 +18,7 @@ import httpx
 import pytest
 
 from app.agents.capabilities.channel_tools import ChannelDirectoryUnsupported
+from app.agents.capabilities.channel_tools._directory import HistoryQuery
 from app.services.channels import matrix
 from app.services.channels.base import (
     ChannelChoice,
@@ -29,7 +31,7 @@ from app.services.channels.base import (
 )
 from app.services.channels.exceptions import ChannelNotConfigured
 from app.services.channels.matrix import MatrixAdapter, _Account
-from app.services.channels.matrix_protocol import MESSAGE_LIMIT, room_key
+from app.services.channels.matrix_protocol import MESSAGE_LIMIT, file_content, room_key
 
 pytestmark = pytest.mark.anyio
 
@@ -57,6 +59,7 @@ class _Homeserver:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, Any]] = []
+        self.params: dict[str, dict[str, str]] = {}
         self.routes: dict[tuple[str, str], list[httpx.Response]] = {}
         self._next = 0
 
@@ -73,6 +76,7 @@ class _Homeserver:
         elif request.content:
             body = request.content
         self.calls.append((request.method, path, body))
+        self.params[path] = dict(request.url.params)
         if "/_matrix/client/v3/rooms/" in path and "/relations/" in path:
             return httpx.Response(404, json={"errcode": "M_UNRECOGNIZED"})
         queued = self.routes.get((request.method, path))
@@ -831,6 +835,16 @@ class TestHistoryAndFiles:
         ):
             await adapter.download_attachment("tok", attachment)
 
+    async def test_the_callers_byte_limit_caps_the_stream(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        path = "/_matrix/client/v1/media/download/example.org/oversized"
+        server.answer("GET", path, httpx.Response(200, content=b"too large"))
+        with pytest.raises(ValueError, match="upload limit"):
+            await adapter.download_attachment(
+                "tok", IncomingAttachment("a.txt", "text/plain", 0, BASE + path), max_bytes=3
+            )
+
     async def test_a_file_is_fetched_with_the_bots_token(
         self, adapter: MatrixAdapter, server: _Homeserver
     ):
@@ -847,11 +861,13 @@ class TestHistoryAndFiles:
             == b"ok"
         )
 
-    async def test_the_bots_own_uploads_are_left_out_of_a_threads_files(
+    async def test_thread_files_include_peer_bot_uploads_and_exclude_the_bots_own(
         self, adapter: MatrixAdapter, server: _Homeserver
     ):
         server.answer("GET", f"{API}/account/whoami", httpx.Response(200, json={"user_id": OWN}))
         file = {"msgtype": "m.file", "url": "mxc://example.org/f", "info": {"size": 1}}
+        own = file_content("chart.png", "image/png", 1, "mxc://example.org/mine", root="$root")
+        peer = file_content("peer.png", "image/png", 1, "mxc://example.org/peer", root="$root")
         server.answer(
             "GET",
             _relations(ROOM, "$root"),
@@ -859,8 +875,14 @@ class TestHistoryAndFiles:
                 200,
                 json={
                     "chunk": [
-                        {**_event("chart.png", **file), "event_id": "$mine", "sender": OWN},
+                        {**_event("chart.png"), "event_id": "$mine", "sender": OWN, "content": own},
                         {**_event("data.csv", **file), "event_id": "$theirs"},
+                        {
+                            **_event("peer.png"),
+                            "content": peer,
+                            "event_id": "$peer",
+                            "sender": "@peer:example.org",
+                        },
                     ]
                 },
             ),
@@ -869,7 +891,7 @@ class TestHistoryAndFiles:
         found = await adapter.thread_attachments(
             "tok", room_key(ROOM), thread_id="$root", api_base_url=BASE, limit=10
         )
-        assert [item.filename for item in found] == ["data.csv"]
+        assert {item.filename for item in found} == {"data.csv", "peer.png"}
 
     async def test_membership_is_the_rooms_joined_members(
         self, adapter: MatrixAdapter, server: _Homeserver
@@ -1627,3 +1649,392 @@ async def test_sender_labels_from_another_homeserver_are_not_reused(adapter: Mat
         "Alice on first server",
         None,
     ]
+
+
+class TestCrossChannelActions:
+    """What a routine needs to find a room, read it and post into it (#3748)."""
+
+    OTHER = "!other:example.org"
+    SECRET = "!secret:example.org"
+    QUIET = "!quiet:example.org"
+
+    @staticmethod
+    def _state(*events: tuple[str, str, dict[str, Any]]) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=[
+                {"type": kind, "state_key": key, "content": content}
+                for kind, key, content in events
+            ],
+        )
+
+    def _rooms(self, server: _Homeserver) -> None:
+        server.answer(
+            "GET",
+            f"{API}/joined_rooms",
+            httpx.Response(
+                200, json={"joined_rooms": [self.OTHER, ROOM, DM, self.SECRET, self.QUIET, 7]}
+            ),
+        )
+        members = [("m.room.member", who, {"membership": "join"}) for who in (OWN, USER)]
+        server.answer(
+            "GET",
+            _room_path(ROOM, "state"),
+            self._state(
+                ("m.room.name", "", {"name": "Marktreport"}),
+                ("m.room.topic", "", {"topic": "Daily market radar"}),
+                ("m.room.join_rules", "", {"join_rule": "invite"}),
+                *members,
+                ("m.room.member", "@bob:example.org", {"membership": "join"}),
+                ("m.room.member", "@eve:example.org", {"membership": "leave"}),
+            ),
+        )
+        server.answer(
+            "GET",
+            _room_path(self.OTHER, "state"),
+            self._state(
+                ("m.room.canonical_alias", "", {"alias": "#lobby:example.org"}),
+                ("m.room.join_rules", "", {"join_rule": "public"}),
+                *members,
+                ("m.room.member", "@bob:example.org", {"membership": "join"}),
+            ),
+        )
+        server.answer("GET", _room_path(DM, "state"), self._state(*members))
+        server.answer(
+            "GET",
+            _room_path(self.QUIET, "state"),
+            self._state(("m.room.member", OWN, {"membership": "join"})),
+        )
+        server.answer(
+            "GET",
+            _room_path(self.SECRET, "state"),
+            self._state(("m.room.encryption", "", {}), ("m.room.name", "", {"name": "Board"})),
+        )
+
+    async def test_joined_group_rooms_are_listed_without_direct_or_encrypted_ones(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        self._rooms(server)
+        page = await adapter.joined_channels(
+            "tok", api_base_url=BASE, query="", limit=10, cursor=None
+        )
+        assert [(c.channel_id, c.name, c.purpose, c.is_private) for c in page.channels] == [
+            (room_key(self.OTHER, server_url=BASE), "#lobby:example.org", None, False),
+            (room_key(ROOM, server_url=BASE), "Marktreport", "Daily market radar", True),
+        ]
+        assert page.cursor is None
+
+    async def test_the_list_matches_name_or_topic_and_pages_locally(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        self._rooms(server)
+        found = await adapter.joined_channels(
+            "tok", api_base_url=BASE, query="MARKET", limit=10, cursor=None
+        )
+        assert [c.name for c in found.channels] == ["Marktreport"]
+        first = await adapter.joined_channels(
+            "tok", api_base_url=BASE, query="", limit=1, cursor=None
+        )
+        assert ([c.name for c in first.channels], first.cursor) == (["#lobby:example.org"], "1")
+        second = await adapter.joined_channels(
+            "tok", api_base_url=BASE, query="", limit=1, cursor="1"
+        )
+        assert ([c.name for c in second.channels], second.cursor) == (["Marktreport"], None)
+        with pytest.raises(ChannelDirectoryUnsupported, match="cursor"):
+            await adapter.joined_channels("tok", api_base_url=BASE, query="", limit=1, cursor="x")
+
+    @pytest.mark.parametrize("status", [403, 404])
+    async def test_a_room_left_while_listing_is_skipped(
+        self, adapter: MatrixAdapter, server: _Homeserver, status: int
+    ) -> None:
+        server.answer(
+            "GET", f"{API}/joined_rooms", httpx.Response(200, json={"joined_rooms": [ROOM]})
+        )
+        server.answer("GET", _room_path(ROOM, "state"), httpx.Response(status))
+        page = await adapter.joined_channels(
+            "tok", api_base_url=BASE, query="", limit=5, cursor=None
+        )
+        assert page.channels == ()
+
+    async def test_a_failing_room_list_is_an_error_not_an_empty_result(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        server.answer("GET", f"{API}/joined_rooms", httpx.Response(503))
+        with pytest.raises(httpx.HTTPStatusError):
+            await adapter.joined_channels("tok", api_base_url=BASE, query="", limit=5, cursor=None)
+
+    @pytest.mark.security
+    async def test_membership_and_plaintext_are_checked_before_any_action(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        key = room_key(ROOM, server_url=BASE)
+        server.answer("GET", f"{API}/account/whoami", httpx.Response(200, json={"user_id": OWN}))
+        server.answer(
+            "GET",
+            _room_path(ROOM, "joined_members"),
+            httpx.Response(200, json={"joined": {OWN: {}, USER: {}, "@bob:example.org": {}}}),
+        )
+        await adapter.require_joined_channel("tok", key, api_base_url=BASE)
+        server.answer(
+            "GET", _room_path(ROOM, "state", "m.room.encryption", ""), httpx.Response(200, json={})
+        )
+        with pytest.raises(ChannelDirectoryUnsupported, match="encrypted"):
+            await adapter.require_joined_channel("tok", key, api_base_url=BASE)
+        server.answer(
+            "GET",
+            _room_path(ROOM, "joined_members"),
+            httpx.Response(200, json={"joined": {USER: {}}}),
+        )
+        with pytest.raises(ChannelDirectoryUnsupported, match="not in that Matrix room"):
+            await adapter.require_joined_channel("tok", key, api_base_url=BASE)
+        with pytest.raises(ChannelDirectoryUnsupported, match="different homeserver"):
+            await adapter.require_joined_channel(
+                "tok", room_key(ROOM, server_url="https://elsewhere.example"), api_base_url=BASE
+            )
+
+    @pytest.mark.parametrize("members", [(OWN,), (OWN, USER)])
+    async def test_cross_channel_destinations_require_a_group(
+        self, adapter: MatrixAdapter, server: _Homeserver, members: tuple[str, ...]
+    ) -> None:
+        server.answer("GET", f"{API}/account/whoami", httpx.Response(200, json={"user_id": OWN}))
+        server.answer(
+            "GET",
+            _room_path(DM, "joined_members"),
+            httpx.Response(200, json={"joined": {member: {} for member in members}}),
+        )
+        with pytest.raises(ChannelDirectoryUnsupported, match="group room"):
+            await adapter.require_joined_channel(
+                "tok", room_key(DM, server_url=BASE), api_base_url=BASE
+            )
+
+    @pytest.mark.parametrize(
+        "status,event,accepted",
+        [
+            (
+                200,
+                {"room_id": ROOM, "event_id": "$root", "type": "m.room.message", "content": {}},
+                True,
+            ),
+            (
+                200,
+                {
+                    "room_id": ROOM,
+                    "event_id": "$root",
+                    "type": "m.room.message",
+                    "content": {"m.relates_to": {"rel_type": "m.thread", "event_id": "$first"}},
+                },
+                False,
+            ),
+            (200, {"room_id": "!else:x", "event_id": "$root", "type": "m.room.message"}, False),
+            (200, {"room_id": ROOM, "event_id": "$root", "type": "m.reaction"}, False),
+            (200, [], False),
+            (404, {}, False),
+            (403, {}, False),
+        ],
+    )
+    async def test_a_thread_must_be_a_root_message_in_the_room(
+        self,
+        adapter: MatrixAdapter,
+        server: _Homeserver,
+        status: int,
+        event: Any,
+        accepted: bool,
+    ) -> None:
+        server.answer("GET", _room_path(ROOM, "event", "$root"), httpx.Response(status, json=event))
+        call = adapter.require_channel_thread("tok", room_key(ROOM), "$root", api_base_url=BASE)
+        if accepted:
+            await call
+        else:
+            with pytest.raises(ChannelDirectoryUnsupported, match="root message"):
+                await call
+
+    async def test_a_room_page_continues_with_the_homeservers_token(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        newer = {**_event("Report ready"), "event_id": "$b", "origin_server_ts": 2_000}
+        older = {
+            **_event("lunch?"),
+            "event_id": "$a",
+            "sender": "@bob:example.org",
+            "origin_server_ts": 1_000,
+        }
+        server.answer(
+            "GET",
+            _room_path(ROOM, "messages"),
+            httpx.Response(200, json={"chunk": [newer, older], "end": "t2-older"}),
+        )
+        page = await adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=2,
+            thread_id=None,
+            filters=HistoryQuery(cursor="t1-start"),
+        )
+        assert [p.post_id for p in page.posts] == ["$a", "$b"]
+        assert (page.scanned, page.cursor) == (2, "t2-older")
+        assert server.params[_room_path(ROOM, "messages")] == {
+            "dir": "b",
+            "limit": "2",
+            "from": "t1-start",
+            "filter": '{"types":["m.room.message"]}',
+        }
+        filtered = await adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=2,
+            thread_id=None,
+            filters=HistoryQuery(query="report", author_id=USER),
+        )
+        assert [p.post_id for p in filtered.posts] == ["$b"]
+        assert "from" not in server.params[_room_path(ROOM, "messages")]
+
+    async def test_a_room_page_keeps_an_advancing_cursor_or_stops_outside_the_window(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        event = {**_event("old"), "origin_server_ts": 1_000}
+        server.answer(
+            "GET",
+            _room_path(ROOM, "messages"),
+            httpx.Response(200, json={"chunk": [], "end": "t9"}),
+        )
+        empty = await adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=5,
+            thread_id=None,
+            filters=HistoryQuery(),
+        )
+        assert (empty.posts, empty.scanned, empty.cursor) == ((), 0, "t9")
+        repeated = await adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=5,
+            thread_id=None,
+            filters=HistoryQuery(cursor="t9"),
+        )
+        assert (repeated.posts, repeated.scanned, repeated.cursor) == ((), 0, None)
+        server.answer(
+            "GET",
+            _room_path(ROOM, "messages"),
+            httpx.Response(200, json={"chunk": [event], "end": "t9"}),
+        )
+        windowed = await adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=5,
+            thread_id=None,
+            filters=HistoryQuery(after=datetime.fromtimestamp(1.5, UTC)),
+        )
+        assert (windowed.posts, windowed.scanned, windowed.cursor) == ((), 1, None)
+
+    @pytest.mark.parametrize("status", [403, 503])
+    async def test_an_unreadable_room_page_is_refused(
+        self, adapter: MatrixAdapter, server: _Homeserver, status: int
+    ) -> None:
+        server.answer("GET", _room_path(ROOM, "messages"), httpx.Response(status))
+        with pytest.raises(ChannelDirectoryUnsupported if status == 403 else httpx.HTTPStatusError):
+            await adapter.channel_history_page(
+                "tok",
+                room_key(ROOM),
+                api_base_url=BASE,
+                limit=5,
+                thread_id=None,
+                filters=HistoryQuery(),
+            )
+
+    @pytest.mark.parametrize("root_status", [200, 404, 503])
+    async def test_a_threads_last_page_ends_with_its_root(
+        self, adapter: MatrixAdapter, server: _Homeserver, root_status: int
+    ) -> None:
+        reply = {
+            **_event("second", **{"m.relates_to": {"rel_type": "m.thread", "event_id": "$root"}}),
+            "event_id": "$reply",
+        }
+        root = {**_event("first"), "event_id": "$root"}
+        server.answer(
+            "GET",
+            _relations(ROOM, "$root"),
+            httpx.Response(200, json={"chunk": [reply], "next_batch": "r2"}),
+            httpx.Response(200, json={"chunk": [reply]}),
+        )
+        server.answer(
+            "GET", _room_path(ROOM, "event", "$root"), httpx.Response(root_status, json=root)
+        )
+        page = await adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=1,
+            thread_id="$root",
+            filters=HistoryQuery(),
+        )
+        assert ([p.post_id for p in page.posts], page.cursor) == (["$reply"], "r2")
+        assert server.params[_relations(ROOM, "$root")] == {"dir": "b", "limit": "1"}
+        last = adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=1,
+            thread_id="$root",
+            filters=HistoryQuery(cursor="r2"),
+        )
+        if root_status == 503:
+            with pytest.raises(httpx.HTTPStatusError):
+                await last
+            return
+        page = await last
+        expected = ["$root", "$reply"] if root_status == 200 else ["$reply"]
+        assert ([p.post_id for p in page.posts], page.cursor) == (expected, None)
+
+    async def test_malformed_room_state_is_read_conservatively(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        server.answer(
+            "GET",
+            f"{API}/joined_rooms",
+            httpx.Response(200, json={"joined_rooms": ["not-a-room", ROOM, self.OTHER]}),
+        )
+        server.answer("GET", _room_path(self.OTHER, "state"), httpx.Response(200, json={}))
+        server.answer(
+            "GET",
+            _room_path(ROOM, "state"),
+            httpx.Response(
+                200,
+                json=[
+                    "noise",
+                    {"type": "m.room.name", "state_key": "", "content": "Wrong"},
+                    {"type": "m.space.child", "state_key": "!child:x", "content": {"via": []}},
+                    {"type": "m.room.member", "state_key": OWN, "content": {"membership": "join"}},
+                    {"type": "m.room.member", "state_key": USER, "content": {"membership": "join"}},
+                    {
+                        "type": "m.room.member",
+                        "state_key": "@bob:example.org",
+                        "content": {"membership": "join"},
+                    },
+                ],
+            ),
+        )
+        page = await adapter.joined_channels(
+            "tok", api_base_url=BASE, query="", limit=5, cursor=None
+        )
+        assert [(c.name, c.is_private) for c in page.channels] == [(ROOM, True)]
+
+    async def test_a_malformed_thread_root_is_left_out_of_the_last_page(
+        self, adapter: MatrixAdapter, server: _Homeserver
+    ) -> None:
+        server.answer("GET", _relations(ROOM, "$root"), httpx.Response(200, json={"chunk": []}))
+        server.answer("GET", _room_path(ROOM, "event", "$root"), httpx.Response(200, json=[]))
+        page = await adapter.channel_history_page(
+            "tok",
+            room_key(ROOM),
+            api_base_url=BASE,
+            limit=5,
+            thread_id="$root",
+            filters=HistoryQuery(),
+        )
+        assert (page.posts, page.scanned, page.cursor) == ((), 0, None)

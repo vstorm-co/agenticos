@@ -5,14 +5,14 @@ import type { ApprovalMode } from "@/stores/chat-controls-store";
 import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { useId, useMemo, useRef, useState, useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Check, Cpu, HelpCircle, Settings2, SlidersHorizontal, Wrench, X } from "lucide-react";
+import { Check, Cpu, CircleHelp, Settings2, SlidersHorizontal, Wrench, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PersonalCodingAccount } from "@/components/settings/coding-accounts";
 import { RememberedApprovals } from "./remembered-approvals";
-import { ChatComposerControls } from "./chat-layout";
-import { useMainChat } from "./main-chat-context";
+import { ChatComposerControls, type ConversationMenu } from "./chat-layout";
+import { useMinimalComposer } from "./main-chat-context";
 import { ChatModelPicker } from "./chat-model-picker";
 import { WorkOn, ConversationNotifications } from "./work-on";
 import { YourConnections } from "./your-connections";
@@ -39,11 +39,16 @@ const APPROVAL_MODES: readonly ApprovalMode[] = ["follow_agent", "approve_all", 
 export type { ApprovalMode } from "@/stores/chat-controls-store";
 
 interface ChatControlsProps {
-  settingsOnly?: boolean;
   /** One compact entry point above a narrow main chat. */
   floating?: boolean;
-  approvalDisabled?: boolean;
+  /** The main chat's readings of what this conversation has used. */
   usageSlot?: ReactNode;
+  /** The main chat's open conversation, heading the ⋯ panel with its actions. */
+  conversation?: ConversationMenu;
+  /** Opens the chat's workspace from the ⋯ on a phone. */
+  onOpenWorkspace?: () => void;
+  /** A reading is near its limit. */
+  attention?: boolean;
   agentCapabilities?: readonly string[] | null;
   /** The model profile this conversation runs on, or null for the agent's own. */
   onModelProfileChange?: (profileId: string | null) => void;
@@ -87,17 +92,18 @@ interface ChatControlsProps {
  *   permission and no ceiling.
  */
 export function ChatControls({
-  settingsOnly = false,
   floating = false,
-  approvalDisabled = false,
   usageSlot,
+  conversation,
+  onOpenWorkspace,
+  attention = false,
   onModelProfileChange,
   onApprovalModeChange,
   agentModel = null,
   agentCapabilities = null,
 }: ChatControlsProps) {
   const t = useTranslations("chat.controls");
-  const mainChat = useMainChat();
+  const minimalComposer = useMinimalComposer();
   const panel = useRef<HTMLDivElement>(null);
   const tCommon = useTranslations("common");
   const waiverHintId = useId();
@@ -155,14 +161,14 @@ export function ChatControls({
   }, [selectedProfile, agentModel, t]);
   const hasOverride = profileId !== null || approvalMode !== "follow_agent";
 
-  if (mainChat)
+  if (minimalComposer)
     return (
       <ChatComposerControls
-        settingsOnly={settingsOnly || floating}
         floating={floating}
-        approvalDisabled={approvalDisabled}
-        onApprovalModeChange={onApprovalModeChange}
         usageSlot={usageSlot}
+        conversation={conversation}
+        onOpenWorkspace={onOpenWorkspace}
+        attention={attention}
         desktop={desktop}
         harnesses={harnesses}
         agentCapabilities={agentCapabilities}
@@ -235,7 +241,7 @@ export function ChatControls({
             type="button"
             aria-label={tCommon("close")}
             onClick={() => setOpen(false)}
-            className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 touch:min-w-11 flex size-8 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
+            className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit flex size-8 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -426,7 +432,7 @@ export function ChatControls({
                     }}
                     className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs transition-colors"
                   >
-                    <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                    <CircleHelp className="h-3.5 w-3.5" aria-hidden />
                     {tOnboarding("pageHelp")}
                   </button>
                 </div>

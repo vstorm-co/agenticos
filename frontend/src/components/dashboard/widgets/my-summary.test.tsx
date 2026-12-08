@@ -105,6 +105,22 @@ describe("a person's own period", () => {
     );
   });
 
+  it("counts a handful of runs rather than a share, and names the failures", () => {
+    renderWidget({
+      usage: usage({
+        total_runs: 2,
+        by_status: [{ status: "failed", runs: 2 }],
+      }),
+    });
+
+    // "0% of 2 runs" hid that both failed: below five runs the figure is a count.
+    expect(screen.queryByText("0%")).toBeNull();
+    expect(screen.getByText(/of 2 runs/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "2 failed" }).getAttribute("href")).toContain(
+      "status=problems",
+    );
+  });
+
   it("draws the four measures, and counts what waits as the greeting does", () => {
     others.review = 2;
     others.suggestions = 1;
@@ -112,7 +128,8 @@ describe("a person's own period", () => {
 
     expect(screen.getByText("Your runs")).toBeVisible();
     expect(screen.getByText("86%")).toBeVisible();
-    expect(screen.getByText("of 73 runs")).toBeVisible();
+    expect(screen.getByText(/of 73 runs/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "10 failed" })).toBeVisible();
     expect(screen.getByRole("link", { name: "1 action to approve" })).toHaveAttribute(
       "href",
       "/runs?tab=approvals",
@@ -147,19 +164,21 @@ describe("a person's own period", () => {
     others.questions = 0;
   });
 
-  it("says nothing is waiting, at zero, rather than drawing an empty card", () => {
+  it("draws a bare zero when nothing waits - the figure says it, no caption repeats it", () => {
     renderWidget({
       usage: usage({ total_runs: 0, pending_approvals: 0, by_day: [], by_status: [] }),
     });
 
-    expect(screen.getByText("Nothing waiting")).toBeVisible();
+    expect(screen.getByText("Needs your review")).toBeVisible();
+    expect(screen.queryByText("Nothing waiting")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("draws zeros while a period has no usage behind it", () => {
     renderWidget({ usage: null });
 
-    expect(screen.getByText("Nothing waiting")).toBeVisible();
+    expect(screen.getByText("Needs your review")).toBeVisible();
+    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
   });
 
   it("offers a retry when the read fails, and a skeleton while it loads", async () => {

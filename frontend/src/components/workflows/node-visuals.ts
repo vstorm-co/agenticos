@@ -63,6 +63,7 @@ import {
   Webhook,
   Zap,
   BookPlus,
+  Blocks,
   Languages,
   ScanSearch,
   Sparkles,
@@ -246,11 +247,22 @@ export const PICKER_SECTIONS = [
       "google_drive",
       "google_docs",
       "google_sheets",
+      "google_slides",
       "google_workspace",
       "outlook",
       "outlook_calendar",
       "onedrive",
       "excel",
+      "word",
+      "teams",
+      "imap_mail",
+      "odoo_contacts",
+      "odoo_crm",
+      "odoo_sales",
+      "odoo_accounting",
+      "odoo_inventory",
+      "odoo_projects",
+
       "microsoft_365",
       "slack",
       "mattermost",
@@ -290,6 +302,19 @@ const FAMILY_TILE: Record<NodeFamily, string> = {
   error: TONE_CLASS.danger,
 };
 
+/**
+ * The glyph at the left of a card's header, beside its "Family · Kind" label: the
+ * family at a glance, where the step's own icon sits in the card's body.
+ */
+export const FAMILY_ICON: Record<NodeFamily, NodeIcon> = {
+  start: Zap,
+  ai: Sparkles,
+  flow: Workflow,
+  data: Braces,
+  apps: Blocks,
+  error: ShieldAlert,
+};
+
 /** The ink of the "Family · Kind" label above a card's name. */
 const FAMILY_LABEL: Record<NodeFamily, string> = {
   start: "text-foreground",
@@ -303,6 +328,36 @@ const FAMILY_LABEL: Record<NodeFamily, string> = {
 /** The ink of a family's label: its colour, or grey in Simple. */
 export function familyLabelClass(family: NodeFamily, style: NodeStyle): string {
   return style === "colour" ? FAMILY_LABEL[family] : "text-muted-foreground";
+}
+
+/** A card's header: its family's tint, ruled off from the body in its family's line. */
+const FAMILY_HEADER: Record<NodeFamily, string> = {
+  start: "bg-[var(--family-start-subtle)] border-[var(--family-start-line)]",
+  ai: "bg-[var(--family-ai-subtle)] border-[var(--family-ai-line)]",
+  flow: "bg-[var(--family-flow-subtle)] border-[var(--family-flow-line)]",
+  data: "bg-[var(--family-data-subtle)] border-[var(--family-data-line)]",
+  apps: "bg-[var(--family-apps-subtle)] border-[var(--family-apps-line)]",
+  error: "bg-[var(--family-error-subtle)] border-[var(--family-error-line)]",
+};
+
+/** A card's own border, in its family's line. */
+const FAMILY_BORDER: Record<NodeFamily, string> = {
+  start: "border-[var(--family-start-line)]",
+  ai: "border-[var(--family-ai-line)]",
+  flow: "border-[var(--family-flow-line)]",
+  data: "border-[var(--family-data-line)]",
+  apps: "border-[var(--family-apps-line)]",
+  error: "border-[var(--family-error-line)]",
+};
+
+/** A card header's tint and rule: its family's, or the neutral one in Simple. */
+export function familyHeaderClass(family: NodeFamily, style: NodeStyle): string {
+  return style === "colour" ? FAMILY_HEADER[family] : "bg-muted border-border";
+}
+
+/** A card's border: its family's line, or the plain border in Simple. */
+export function familyBorderClass(family: NodeFamily, style: NodeStyle): string {
+  return style === "colour" ? FAMILY_BORDER[family] : "border-border";
 }
 
 /** A picker section's swatch beside its heading; the catch-all "More" section has none. */

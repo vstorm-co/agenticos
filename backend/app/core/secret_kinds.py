@@ -49,6 +49,10 @@ The kinds are the shapes that actually exist, and no more:
     that a SharePoint or OneDrive sync source reads a site with. Three fields,
     because a client secret is useless without the tenant and the app it
     belongs to.
+`dropbox_app`
+    A Dropbox app's key and secret and the refresh token one Dropbox account
+    granted it, that a Dropbox sync source reads folders with. The refresh token
+    is useless without the app it was issued to, so the three are sealed together.
 `microsoft_oauth_app`
     The same three fields for an app registration a person signs in through, to
     connect an Outlook mailbox a trigger reads. A separate kind from `entra_app`
@@ -105,9 +109,11 @@ class SecretKind(StrEnum):
     GITHUB_OAUTH_APP = "github_oauth_app"
     GITHUB_APP = "github_app"
     GOOGLE_OAUTH_APP = "google_oauth_app"
+    SLACK_OAUTH_APP = "slack_oauth_app"
     MCP_OAUTH_CLIENT = "mcp_oauth_client"
     GIT_TOKEN = "git_token"
     ENTRA_APP = "entra_app"
+    DROPBOX_APP = "dropbox_app"
     HTTP_CREDENTIAL = "http_credential"
     SMTP_ACCOUNT = "smtp_account"
     MICROSOFT_OAUTH_APP = "microsoft_oauth_app"
@@ -364,6 +370,12 @@ NOT_STORED_FOR_ADDRESS = (
     "A key is sent only to the addresses stored with it. To send it here, replace its "
     "value in the vault and add this address, or choose a key stored for it."
 )
+
+NOT_STORED_FOR_ADDRESS_REASON = "not_stored_for_address"
+"""`details.reason` on that refusal, so a form can tell it from a malformed address.
+
+Both are field problems on the same input; only this one is fixed in the vault.
+"""
 
 _PATH_SAFE = "!$&'()*+,;=:@-._~"
 
@@ -655,6 +667,56 @@ class EntraAppSecret(_SecretBase):
         return self.client_id[-4:]
 
 
+class DropboxAppSecret(_SecretBase):
+    """A Dropbox app and the refresh token one Dropbox account granted it.
+
+    What a Dropbox sync source reads with. The authorization asks for offline
+    access, so Dropbox returns a refresh token that stays valid until it is
+    revoked; the access token is minted per sync and never stored. The app's
+    access type (App folder or Full Dropbox, fixed when the app is created)
+    decides the reach, not anything a source's editor types
+    (`docs/howto/configure-sync-sources.md#dropbox-setup`). A team member's
+    credential on a Full Dropbox app also reads the team space when a source asks
+    for it; nothing about the team is stored here, since the team root is read per
+    sync and changes when the member's team does.
+    """
+
+    kind: Literal[SecretKind.DROPBOX_APP] = SecretKind.DROPBOX_APP
+    app_key: str = Field(
+        pattern=r"^[A-Za-z0-9]{1,64}$",
+        title="App key",
+        description="The app key from the app's Settings tab in the Dropbox App Console",
+    )
+    app_secret: CredentialStr = Field(
+        title="App secret", description="The app secret from the same tab"
+    )
+    refresh_token: CredentialStr = Field(
+        title="Refresh token",
+        description="A long-lived Dropbox refresh token for this app (not a short-lived access token)",
+    )
+    account_id: str | None = Field(
+        default=None,
+        pattern=r"^dbid:[A-Za-z0-9_-]{1,128}$",
+        title="Dropbox account",
+        description="Filled in by Authorize with Dropbox; leave empty when pasting",
+    )
+
+    @field_validator("refresh_token")
+    @classmethod
+    def _not_an_access_token(cls, value: SecretStr) -> SecretStr:
+        if value.get_secret_value().startswith("sl."):
+            raise ValueError(
+                "This is an access token, which expires within hours. Paste the refresh "
+                "token the authorization returned."
+            )
+        return value
+
+    @property
+    def hint(self) -> str:
+        # The app key, not a token: it is public and names the app in the App Console.
+        return self.app_key[-4:]
+
+
 class OpenAICodexSecret(_SecretBase):
     """A ChatGPT subscription's sign-in, as the Codex backend accepts it.
 
@@ -792,6 +854,18 @@ class GoogleOAuthAppSecret(_SecretBase):
         return self.client_id[-4:]
 
 
+class SlackOAuthAppSecret(_SecretBase):
+    """An internal Slack app's client for native Web API account consent."""
+
+    kind: Literal[SecretKind.SLACK_OAUTH_APP] = SecretKind.SLACK_OAUTH_APP
+    client_id: str = Field(min_length=1, max_length=255, title="Client ID")
+    client_secret: CredentialStr = Field(title="Client secret")
+
+    @property
+    def hint(self) -> str:
+        return self.client_id[-4:]
+
+
 class MicrosoftOAuthAppSecret(_SecretBase):
     """A Microsoft app registration a person signs in through: tenant, client id, secret.
 
@@ -836,9 +910,11 @@ StorableSecret = Annotated[
     | GithubOAuthAppSecret
     | GithubAppSecret
     | GoogleOAuthAppSecret
+    | SlackOAuthAppSecret
     | McpOAuthClientSecret
     | GitTokenSecret
     | EntraAppSecret
+    | DropboxAppSecret
     | SmtpAccountSecret
     | WebhookCredentialsSecret
     | HttpCredentialSecret
@@ -857,9 +933,12 @@ TypedSecret = Annotated[
     | GithubOAuthAppSecret
     | GithubAppSecret
     | GoogleOAuthAppSecret
+    | MicrosoftOAuthAppSecret
+    | SlackOAuthAppSecret
     | McpOAuthClientSecret
     | GitTokenSecret
     | EntraAppSecret
+    | DropboxAppSecret
     | SmtpAccountSecret
     | WebhookCredentialsSecret
     | HttpCredentialSecret
@@ -883,9 +962,11 @@ SecretValue = Annotated[
     | GithubOAuthAppSecret
     | GithubAppSecret
     | GoogleOAuthAppSecret
+    | SlackOAuthAppSecret
     | McpOAuthClientSecret
     | GitTokenSecret
     | EntraAppSecret
+    | DropboxAppSecret
     | SmtpAccountSecret
     | WebhookCredentialsSecret
     | HttpCredentialSecret
@@ -993,9 +1074,11 @@ _KIND_MODELS: dict[SecretKind, type[BaseModel]] = {
     SecretKind.GITHUB_OAUTH_APP: GithubOAuthAppSecret,
     SecretKind.GITHUB_APP: GithubAppSecret,
     SecretKind.GOOGLE_OAUTH_APP: GoogleOAuthAppSecret,
+    SecretKind.SLACK_OAUTH_APP: SlackOAuthAppSecret,
     SecretKind.MCP_OAUTH_CLIENT: McpOAuthClientSecret,
     SecretKind.GIT_TOKEN: GitTokenSecret,
     SecretKind.ENTRA_APP: EntraAppSecret,
+    SecretKind.DROPBOX_APP: DropboxAppSecret,
     SecretKind.HTTP_CREDENTIAL: HttpCredentialSecret,
     SecretKind.SMTP_ACCOUNT: SmtpAccountSecret,
     SecretKind.MICROSOFT_OAUTH_APP: MicrosoftOAuthAppSecret,
@@ -1044,6 +1127,10 @@ _KIND_LABELS: dict[SecretKind, tuple[str, str]] = {
         "repositories with scoped permissions, and delivering without a "
         "per-repository hook.",
     ),
+    SecretKind.SLACK_OAUTH_APP: (
+        "Slack OAuth app",
+        "An internal Slack app's client id and secret for connecting workspace accounts.",
+    ),
     SecretKind.GOOGLE_OAUTH_APP: (
         "Google OAuth client",
         "A Google OAuth client's id and secret, used to connect a mailbox an agent is run by.",
@@ -1056,6 +1143,11 @@ _KIND_LABELS: dict[SecretKind, tuple[str, str]] = {
         "Microsoft Entra app",
         "An app registration's tenant, client id and client secret - for reading "
         "SharePoint sites and OneDrive folders through Microsoft Graph.",
+    ),
+    SecretKind.DROPBOX_APP: (
+        "Dropbox app",
+        "A Dropbox app's key and secret and the refresh token one account granted it - "
+        "for reading Dropbox folders into a knowledge base.",
     ),
     SecretKind.HTTP_CREDENTIAL: (
         "HTTP credential",

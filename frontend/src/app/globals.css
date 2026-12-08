@@ -30,6 +30,30 @@
   interpolate-size: allow-keywords;
 }
 
+/* A compact control keeps a 44px touch target without drawing one. On a phone
+   every button used to be 44px tall, so a header with three actions took two
+   rows and a card's footer looked like a form; the visible control is now the
+   desktop size and an invisible ring around it takes the rest of the finger.
+   It sits in the base layer so a control's own `absolute` or `fixed`, a
+   utility, still wins; either anchors the ring just as well.
+   The ring takes no layout space, and where two rings overlap the later
+   control wins the tap, even inside the earlier one's visible box. Controls
+   stacked closer than the ring - rows of checkboxes with no gap - need 44px
+   rows on touch (`touch:min-h-11`), so each ring stays inside its own row. */
+@layer base {
+  @media (hover: none) {
+    .touch-hit {
+      position: relative;
+    }
+    .touch-hit::after {
+      content: "";
+      position: absolute;
+      inset-block: min(0px, calc((100% - 2.75rem) / 2));
+      inset-inline: min(0px, calc((100% - 2.75rem) / 2));
+    }
+  }
+}
+
 /* A list supplies the boundary; an embedded table supplies its row dividers. */
 .list-card-content[data-list-layout="panel"] > [data-slot="data-table"] {
   border-width: 0;
@@ -309,9 +333,12 @@
   --color-destructive-ink: #a52a34;
   --color-warning-ink: #795000;
   --color-success-ink: #236846;
-  /* The bright step, not the text step: a focused field ringed in the deep
-     rust of `brand` read as a field in error. */
-  --color-ring: var(--brand-500);
+  /* One focus colour for everything: ink, as the console has no accent hue.
+     Fields and buttons drew `brand` while links and the rest drew grey, so a
+     Tab through one form changed colour on the way. 65% of the text colour
+     keeps well over 3:1 against either theme's surfaces (WCAG 2.4.13) and
+     follows the theme, since `--color-foreground` does. */
+  --color-ring: color-mix(in oklab, var(--color-foreground) 65%, transparent);
 
   /* Radius */
   --radius: 0.5rem;
@@ -462,6 +489,9 @@
     --color-accent: #34343c;
     --color-accent-foreground: oklch(95% 0 0);
     --color-border: #393941;
+    --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
+    --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
+    --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
     --color-destructive-ink: #ffb4b4;
     --color-warning-ink: #f0cc84;
     --color-success-ink: #99d5b1;
@@ -513,6 +543,12 @@
   --color-accent: #34343c;
   --color-accent-foreground: oklch(95% 0 0);
   --color-border: #393941;
+  /* The light theme's shadows are black at 3-6%, which a near-black page does
+     not show: a menu or a dialog lay flat on it, held up by its border alone.
+     Several times the opacity reads as lifted here. */
+  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
+  --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
+  --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-destructive-ink: #ffb4b4;
   --color-warning-ink: #f0cc84;
   --color-success-ink: #99d5b1;
@@ -594,6 +630,9 @@
   --color-muted: #29292f;
   --color-muted-foreground: #b0b0ba;
   --color-border: #393941;
+  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
+  --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
+  --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-primary: oklch(96% 0.003 250);
   --color-primary-foreground: oklch(16% 0.01 250);
   --color-primary-hover: oklch(88% 0.004 250);
@@ -661,9 +700,10 @@
 
   /* Visible focus ring on every interactive element. Browsers handle :focus-visible
      correctly only when we don't override outline universally; here we set a
-     consistent neutral outline with a 2px offset. */
+     consistent neutral outline with a 2px offset, in the same `--color-ring` the
+     controls' own focus utilities use. */
   :focus-visible {
-    outline: 2px solid color-mix(in oklab, var(--color-foreground) 60%, transparent);
+    outline: 2px solid var(--color-ring);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -714,7 +754,7 @@
   .skip-link:focus,
   .skip-link:focus-visible {
     transform: translateY(0);
-    outline: 2px solid color-mix(in oklab, var(--color-foreground) 60%, transparent);
+    outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
 }
@@ -904,13 +944,13 @@ html:lang(uk) {
   /* Dashboard editor: a card in edit mode highlights and lifts slightly when
      hovered, so the whole grid reads as editable and grabbable. This replaces an
      earlier constant wobble, which made a card genuinely hard to catch and drag.
-     The highlight (a brand-tinted ring plus a soft shadow) shows on any device
+     The highlight (a neutral ring plus a soft shadow) shows on any device
      with a real pointer; the small scale-up is motion, so it is gated behind
      reduced motion and drops out with it. */
   @media (hover: hover) {
     .dash-editable:hover {
       box-shadow:
-        0 0 0 2px var(--color-brand-line),
+        0 0 0 2px color-mix(in oklch, var(--color-foreground) 25%, transparent),
         0 14px 34px -18px oklch(0% 0 0 / 0.28);
     }
   }
@@ -2294,11 +2334,25 @@ body .tour-spotlight {
    that differs in lightness and shape as well as hue, so it survives colour
    blindness and a canvas zoomed out past reading. The families borrow the
    section hues above. Start is ink, Flow is the neutral tile and Error the
-   destructive one - those come from the base tokens. A card's border and
-   ring belong to its run state, never to a family.
+   destructive one - those come from the base tokens. A card wears its
+   family's line as its border and its tint as its header; a run state's
+   border and ring are drawn over them.
    ========================================================================= */
 
 :root {
+  /* A step card's header tint and its border, by family. The domain tokens
+     already switch with the theme, so these need no dark block of their own. */
+  --family-start-subtle: var(--color-muted);
+  --family-start-line: var(--color-border);
+  --family-flow-subtle: var(--color-muted);
+  --family-flow-line: var(--color-border);
+  --family-ai-subtle: var(--domain-build-subtle);
+  --family-ai-line: var(--domain-build-line);
+  --family-data-subtle: var(--domain-knowledge-subtle);
+  --family-data-line: var(--domain-knowledge-line);
+  --family-apps-subtle: var(--domain-workspace-subtle);
+  --family-error-subtle: color-mix(in oklch, var(--color-destructive) 10%, var(--color-card));
+  --family-error-line: color-mix(in oklch, var(--color-destructive) 35%, var(--color-card));
   --family-ai: var(--domain-build);
   --family-ai-foreground: oklch(100% 0 0);
   --family-ai-ink: var(--domain-build);
@@ -2836,11 +2890,16 @@ body .tour-spotlight {
   }
 
   .page-actions :where(button, a) {
-    min-block-size: 2.75rem;
     min-inline-size: 0;
+    block-size: 2.25rem;
     text-align: center;
     padding-inline: 0.75rem;
     font-size: 0.8125rem;
+  }
+
+  .page-actions :where(.pressable-icon) {
+    inline-size: 2.25rem;
+    padding-inline: 0;
   }
 }
 
@@ -2849,7 +2908,7 @@ body .tour-spotlight {
 @layer components {
   @media (max-width: 767px) {
     .page-actions,
-    .page-actions > div:not([data-secondary-actions]) {
+    .page-actions > div:not([data-secondary-actions], [data-split-button]) {
       display: flex;
       flex-wrap: wrap;
       align-items: stretch;
@@ -2961,11 +3020,46 @@ body .tour-spotlight {
   /* Keep contextual edits in one modal surface without covering the whole page.
      The shared visible-height budget also keeps the bottom above a keyboard. */
   .console-dialog[data-mobile-presentation="sheet"] {
-    top: calc(var(--dialog-center) + var(--dialog-available-height) / 2);
-    translate: -50% -100%;
-    width: calc(100% - 1rem);
+    top: calc(
+      var(--dialog-center) + var(--dialog-available-height) / 2 + 0.75rem + var(--safe-bottom, 0px)
+    );
+    left: 0;
+    translate: 0 -100%;
+    width: 100%;
+    max-width: none;
     max-height: min(var(--dialog-available-height), calc(var(--app-height, 100dvh) * 0.92));
-    border-radius: 1.25rem;
+    border-radius: 1.25rem 1.25rem 0 0;
+    border-bottom-width: 0;
+    padding-bottom: calc(1rem + var(--safe-bottom, 0px));
+  }
+  /* A grabber says "this slides away", the way every phone sheet does. */
+  .console-dialog[data-mobile-presentation="sheet"]::before {
+    content: "";
+    position: absolute;
+    top: 0.375rem;
+    left: 50%;
+    width: 2.25rem;
+    height: 0.25rem;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: var(--color-border);
+  }
+
+  /* A phone sheet's bar reads like the system's own: a round close button on
+     the leading side and the title centred, as the composer's sheet draws it. */
+  .console-dialog[data-mobile-presentation="sheet"] > [data-slot="dialog-close"] {
+    top: 0.75rem;
+    right: auto;
+    left: 0.75rem;
+    border-radius: 999px;
+    background: var(--color-muted);
+    color: var(--color-foreground);
+  }
+  .console-dialog[data-mobile-presentation="sheet"] [data-slot="dialog-header"] {
+    min-height: 2.25rem;
+    justify-content: center;
+    padding-inline: 2.75rem;
+    text-align: center;
   }
 }
 
@@ -3235,9 +3329,34 @@ body .tour-spotlight {
   cursor: pointer;
   font-weight: 500;
 }
-:where(.native-disclosure > summary)::marker {
-  color: var(--color-muted-foreground);
-  font-size: 0.625rem;
+/* Every disclosure says it opens the same way: a chevron right after its label,
+   turning over when open - not the browser's triangle in front, and not one of
+   four hand-drawn variants. A summary that draws its own control opts out with
+   data-plain. */
+:where(details > summary) {
+  list-style: none;
+}
+:where(details > summary)::-webkit-details-marker {
+  display: none;
+}
+:where(details > summary:not([data-plain]))::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-start: 0.375rem;
+  vertical-align: -0.125em;
+  background-color: var(--color-muted-foreground);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition: rotate var(--duration-fast) var(--ease-out);
+}
+:where(details[open] > summary:not([data-plain]))::after {
+  rotate: 180deg;
+}
+:root[data-motion="reduce"] :where(details > summary)::after {
+  transition: none;
 }
 :where(.native-disclosure > summary):focus-visible {
   outline: 2px solid var(--color-foreground);
@@ -3339,4 +3458,38 @@ button[data-press-feedback="surface"]:active {
     background-color: Canvas;
     border-bottom: 1px solid CanvasText;
   }
+}
+
+/* A status ring's word (`StatusRing`): hidden until the pointer is on the card
+   or the ring, then set on the ring's lower edge, so the colour is learnt
+   without a legend. */
+.status-ring-word {
+  position: absolute;
+  left: 50%;
+  bottom: -0.6rem;
+  z-index: 1;
+  translate: -50% 2px;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  padding: 0 0.4rem;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1rem;
+  color: var(--color-foreground);
+  transition:
+    opacity var(--duration-fast) ease-out,
+    translate var(--duration-fast) ease-out;
+}
+:is(
+    [data-slot="resource-card"]:hover,
+    [data-slot="resource-card"]:focus-within,
+    [data-status-ring]:hover
+  )
+  .status-ring-word {
+  translate: -50% 0;
+  opacity: 1;
 }

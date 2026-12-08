@@ -4,7 +4,7 @@ import { toolLookupName } from "@/lib/tool-identity";
 
 import { createContext, useContext, useEffect, useRef } from "react";
 
-import { Minimize2, Monitor } from "lucide-react";
+import { Monitor, PanelRightClose } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useShell } from "@/hooks/use-shell";
@@ -118,7 +118,7 @@ function RecordedBrowse({ call }: { call: ToolCall }) {
  * shrinks with the conversation, the page laid out at its size.
  *
  * The live socket is this window's while it shows the browse, and is let go while
- * the same browse is open full screen - one view of a tab holds one socket.
+ * the same browse is open in the side panel - one view of a tab holds one socket.
  */
 function InlineBrowser({
   browse: streamed,
@@ -153,7 +153,7 @@ function InlineBrowser({
           title={t("browserClose")}
           className="text-muted-foreground hover:text-foreground flex h-full w-full flex-col items-center justify-center gap-2 text-sm"
         >
-          <Minimize2 className="size-5" aria-hidden />
+          <PanelRightClose className="size-5" aria-hidden />
           {t("browserShownInPanel", { host: hostOf(browse.url) ?? t("browserHeading") })}
         </button>
       ) : (
@@ -165,8 +165,7 @@ function InlineBrowser({
               ? { canControl: live.canControl, canRemember: live.canRemember, send: live.send }
               : null
           }
-          maximizeLabel={t("browserOpenPanel")}
-          onMaximize={() => open(streamed.callId)}
+          onOpenPanel={() => open(streamed.callId)}
           newTabHref={streamed.runId ? `/browse/${streamed.runId}/${streamed.callId}` : undefined}
           onComment={onComment}
         />

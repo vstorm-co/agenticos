@@ -46,6 +46,12 @@ def _incoming(chat_type: str = "private") -> IncomingMessage:
     )
 
 
+@pytest.fixture(autouse=True)
+def _no_trail(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A link and an unlink are audited in the session's transaction, which `_db` has not."""
+    monkeypatch.setattr("app.services.channel_link.record_audit", AsyncMock())
+
+
 def _db() -> MagicMock:
     """A session stand-in whose savepoint is a no-op async context manager."""
     db = MagicMock()
@@ -64,6 +70,8 @@ def _request(**overrides) -> MagicMock:
     request.platform_user_id = "u-1"
     request.platform_username = "kacper.wlodarczyk"
     request.platform_display_name = "Kacper"
+    request.confirmed_user_id = None
+    request.confirm_code = None
     for key, value in overrides.items():
         setattr(request, key, value)
     return request
@@ -242,14 +250,47 @@ class TestConfirming:
         """The row the upsert returns carries no user_id - a fresh insert the
         router won, or a never-linked one - so linking it is an explicit update."""
         assert await self._confirm(_request(), MagicMock(user_id=None)) is not None
-        assert self.updated.call_args.kwargs["update_data"] == {"user_id": self.user_id}
+        assert self.updated.call_args.kwargs["update_data"] == {
+            "user_id": self.user_id,
+            "vouch_declined": False,
+            "vouch_declined_everywhere": False,
+        }
 
     async def test_the_row_the_confirm_itself_inserted_is_not_rewritten(self):
         """On the miss, `get_or_create` inserts already carrying this user_id, so
         there is nothing left to update."""
-        assert await self._confirm(_request(), MagicMock(user_id=self.user_id)) is not None
+        assert (
+            await self._confirm(
+                _request(),
+                MagicMock(user_id=self.user_id, vouch_declined=False, vouched_username=None),
+            )
+            is not None
+        )
         assert self.resolved.call_args.kwargs["user_id"] == self.user_id
         assert self.updated.call_count == 0
+
+    async def test_linking_it_themselves_lets_a_vouch_follow_the_account_again(self):
+        """A person who unlinked an account declined the platform's vouch (#3736);
+        linking it again through the link flow is their consent back."""
+        declined = MagicMock(user_id=self.user_id, vouch_declined=True)
+        assert await self._confirm(_request(), declined) is not None
+        assert self.updated.call_args.kwargs["update_data"] == {
+            "user_id": self.user_id,
+            "vouch_declined": False,
+            "vouch_declined_everywhere": False,
+        }
+
+    @pytest.mark.security
+    async def test_confirming_a_vouched_link_makes_it_the_persons_own(self):
+        """Confirmed by the person, the link no longer rests on a username, so a
+        second account presenting that name later must not undo it (#3736)."""
+        vouched = MagicMock(user_id=self.user_id, vouch_declined=False, vouched_username="ada")
+        assert await self._confirm(_request(), vouched) is not None
+        assert self.updated.call_args.kwargs["update_data"] == {
+            "user_id": self.user_id,
+            "vouch_declined": False,
+            "vouch_declined_everywhere": False,
+        }
 
     async def test_a_link_is_spent_once(self):
         await self._confirm(_request(), MagicMock(user_id=None))
@@ -338,7 +379,7 @@ class TestWhoIsAskedToLinkAtAll:
 
     @staticmethod
     def _bot(**policy) -> MagicMock:
-        return MagicMock(access_policy=policy or {})
+        return MagicMock(platform="whatsapp", access_policy=policy or {})
 
     def test_a_direct_message_is_still_a_conversation_with_a_person(self):
         assert ChannelMessageRouter()._admits_unlinked(_incoming(), self._bot()) is False
@@ -382,6 +423,62 @@ class TestWhoIsAskedToLinkAtAll:
 
         assert ChannelMessageRouter()._admits_unlinked(_incoming("group"), bot) is False
 
+    def test_a_direct_message_is_answered_when_the_line_is_public(self):
+        bot = self._bot(mode="open", answer_unlinked_direct=True)
+
+        assert ChannelMessageRouter()._admits_unlinked(_incoming(), bot) is True
+
+    @pytest.mark.security
+    def test_jwt_linked_wins_over_a_public_line(self):
+        bot = self._bot(mode="jwt_linked", answer_unlinked_direct=True)
+
+        assert ChannelMessageRouter()._admits_unlinked(_incoming(), bot) is False
+        assert ChannelMessageRouter()._admits_unlinked(_incoming("group"), bot) is False
+
+    @pytest.mark.security
+    def test_require_link_wins_over_a_public_line(self):
+        bot = self._bot(mode="open", require_link=True, answer_unlinked_direct=True)
+
+        assert ChannelMessageRouter()._admits_unlinked(_incoming(), bot) is False
+        assert ChannelMessageRouter()._admits_unlinked(_incoming("group"), bot) is False
+
+    def test_a_policy_stored_before_the_switch_refuses(self):
+        bot = self._bot(mode="open", require_link=False)
+
+        assert ChannelMessageRouter()._admits_unlinked(_incoming(), bot) is False
+
+    def test_the_switch_is_read_from_a_policy_stored_as_a_string(self):
+        on = MagicMock(
+            platform="whatsapp", access_policy='{"mode":"open","answer_unlinked_direct":true}'
+        )
+        linked = MagicMock(
+            platform="whatsapp",
+            access_policy='{"mode":"open","require_link":true,"answer_unlinked_direct":true}',
+        )
+
+        assert ChannelMessageRouter()._admits_unlinked(_incoming(), on) is True
+        assert ChannelMessageRouter()._admits_unlinked(_incoming(), linked) is False
+
+    @pytest.mark.security
+    def test_a_room_does_not_answer_as_the_agent(self):
+        """The switch is about a private chat. A room keeps admitting its unlinked
+        senders under the binding, whatever the switch says."""
+        on = self._bot(mode="open", answer_unlinked_direct=True)
+        off = self._bot(mode="open")
+
+        assert ChannelMessageRouter()._answers_as_agent(_incoming("group"), on) is False
+        assert ChannelMessageRouter()._answers_as_agent(_incoming("supergroup"), on) is False
+        assert ChannelMessageRouter()._answers_as_agent(_incoming(), on) is True
+        assert ChannelMessageRouter()._answers_as_agent(_incoming(), off) is False
+
+    @pytest.mark.security
+    def test_a_room_is_admitted_whether_the_switch_is_on_or_off(self):
+        for bot in (
+            self._bot(mode="open", answer_unlinked_direct=True),
+            self._bot(mode="open"),
+        ):
+            assert ChannelMessageRouter()._admits_unlinked(_incoming("group"), bot) is True
+
     async def test_identity_resolution_no_longer_refuses_on_its_own(self):
         """The refusal belonged in one place. A second one here, reached only when
         both switches were set, answered a bare sentence where the invite path
@@ -389,7 +486,7 @@ class TestWhoIsAskedToLinkAtAll:
         with (
             patch(
                 "app.services.channels.router.channel_identity_repo.get_or_create",
-                new=AsyncMock(return_value=MagicMock(user_id=None)),
+                new=AsyncMock(return_value=MagicMock(user_id=None, vouch_declined=False)),
             ),
             patch.object(ChannelMessageRouter, "_link_vouched", new=AsyncMock()) as vouched,
         ):
@@ -442,6 +539,9 @@ class TestWhereTheInvitationIsPosted:
                 new=AsyncMock(return_value=MagicMock(user_id=None)),
             ),
             patch.object(
+                ChannelLinkService, "complete_with_code", new=AsyncMock(return_value="none")
+            ),
+            patch.object(
                 ChannelMessageRouter, "_invite_to_link", new=AsyncMock(return_value="link first")
             ),
             patch.object(ChannelMessageRouter, "_send_reply", new=sent),
@@ -489,6 +589,9 @@ class TestARefusedSenderCannotChurnTheInvitation:
                 ChannelMessageRouter,
                 "_resolve_identity",
                 new=AsyncMock(return_value=MagicMock(user_id=None)),
+            ),
+            patch.object(
+                ChannelLinkService, "complete_with_code", new=AsyncMock(return_value="none")
             ),
             patch.object(ChannelMessageRouter, "_check_rate_limit", new=check),
             patch.object(ChannelMessageRouter, "_invite_to_link", new=invite),
@@ -597,7 +700,11 @@ class TestWhatSomebodyHasConnected:
         done, updated = await self._unlink([identity], identity.id)
 
         assert done is True
-        assert updated.call_args.kwargs["update_data"] == {"user_id": None}
+        assert updated.call_args.kwargs["update_data"] == {
+            "user_id": None,
+            "vouch_declined": True,
+            "vouch_declined_everywhere": False,
+        }
 
     async def test_an_identity_that_is_not_theirs_is_not_unlinked(self):
         """Scoped by owner rather than by id alone - an endpoint that unlinks by
@@ -912,7 +1019,11 @@ class TestCommandsGateOnLinkAdmission:
             reply = await self._run("/unlink", identity=identity, admit_unlinked=False)
 
         assert "unlinked" in reply.lower()
-        assert update_identity.await_args.kwargs["update_data"] == {"user_id": None}
+        assert update_identity.await_args.kwargs["update_data"] == {
+            "user_id": None,
+            "vouch_declined": True,
+            "vouch_declined_everywhere": False,
+        }
 
     async def test_a_deactivated_member_cannot_reset_a_link_required_room(self):
         """The link outlives the membership, so a still-linked but deactivated
@@ -957,6 +1068,14 @@ class TestCommandsGateOnLinkAdmission:
 
         assert "New conversation started" in reply
         assert create_conv.await_args.kwargs["user_id"] is None
+
+
+def test_the_page_view_cannot_be_built_without_deciding_whether_to_reveal_the_code():
+    """A caller that forgets the choice must fail, not fall open and show the code."""
+    from app.schemas.channel_bot import ChannelLinkRequestRead
+
+    with pytest.raises(TypeError, match="reveal_code"):
+        ChannelLinkRequestRead.for_user(MagicMock(), uuid.uuid4())  # type: ignore[call-arg]
 
 
 @pytest.mark.parametrize("platform", [None, "slack"])

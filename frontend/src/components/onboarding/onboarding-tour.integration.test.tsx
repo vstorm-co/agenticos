@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import { OnboardingTour } from "./onboarding-tour";
+import { DeploymentSettingsLayout } from "@/components/admin/deployment-settings-layout";
 import { WorkspaceFiles } from "@/components/chat/workspace-files";
 import { ChatWorkspaceProvider } from "@/components/chat/chat-workspace-context";
 import { RestartTourButton } from "./restart-tour-button";
@@ -199,6 +200,42 @@ describe("OnboardingTour", () => {
     }
   });
 
+  it("explains the Python action controls from the canvas with the step editor closed", async () => {
+    servePermissions(OWNER);
+    nav.pathname = "/workflows/wf-1";
+    useOnboardingStore.setState({
+      isOpen: true,
+      mode: "page",
+      index: stepsForPage(nav.pathname, () => true).findIndex(
+        (step) => step.id === "workflow-python-actions",
+      ),
+    });
+    vi.mocked(waitForElement).mockImplementation(async (selector) =>
+      document.querySelector(selector),
+    );
+    try {
+      render(
+        <>
+          <button type="button" data-tour="workflow-add-step">
+            Add step
+          </button>
+          <OnboardingTour />
+        </>,
+        { wrapper },
+      );
+      await waitFor(() =>
+        expect(shownStep().element).toBe(screen.getByRole("button", { name: "Add step" })),
+      );
+      expect(shownStep().popover?.description).toContain("Bind function");
+
+      act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
+      await waitFor(() => expect(useOnboardingStore.getState().isOpen).toBe(false));
+      expect(activateTab).not.toHaveBeenCalled();
+    } finally {
+      vi.mocked(waitForElement).mockImplementation(async () => ({}) as Element);
+    }
+  });
+
   it("opens the requested tour and welcomes the reader", async () => {
     servePermissions(OWNER);
     if (!useOnboardingStore.getState().isOpen) useOnboardingStore.getState().openTour();
@@ -226,7 +263,7 @@ describe("OnboardingTour", () => {
     expect(localeRouter.push).toHaveBeenCalledWith("/dashboard", { locale: "pl" });
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Slice the dashboard"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Pick the period"));
     expect(shownStep().popover?.onPopoverRender).toBeUndefined();
   });
 
@@ -281,7 +318,7 @@ describe("OnboardingTour", () => {
     await waitFor(() => expect(shownStep().popover?.title).toBe("Welcome to AgenticOS"));
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Slice the dashboard"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Pick the period"));
     expect(shownStep().popover?.progressText).toBe(`Step 2 of ${OWNER_LAUNCH}`);
   });
 
@@ -547,6 +584,59 @@ describe("OnboardingTour's light", () => {
     expect(light.focus.mock.calls.every(([element]) => element === target)).toBe(true);
     expect(pulse).not.toHaveBeenCalled();
     expect(activateTab).not.toHaveBeenCalled();
+  });
+
+  it("spotlights deployment access on a phone without lighting its hidden tab", async () => {
+    servePermissions(OWNER);
+    nav.pathname = "/admin/settings";
+    useOnboardingStore.setState({
+      isOpen: true,
+      mode: "page",
+      index: stepsForPage(nav.pathname, () => true).findIndex(
+        ({ id }) => id === "deployment-password-sign-in",
+      ),
+    });
+    const dom = await vi.importActual<typeof import("./spotlight")>("./spotlight");
+    const activation =
+      await vi.importActual<typeof import("@/lib/activate-tab")>("@/lib/activate-tab");
+    vi.mocked(waitForElement).mockImplementation(dom.waitForElement);
+    vi.mocked(activateTab).mockImplementation(activation.activateTab);
+    const previousUrl = window.location.href;
+    try {
+      render(
+        <>
+          <style>{'[role="tablist"][aria-label="Deployment settings"] { display: none; }'}</style>
+          <DeploymentSettingsLayout
+            identity={<p>Identity fields</p>}
+            access={
+              <button type="button" data-tour="deployment-password-sign-in">
+                Password sign-in setting
+              </button>
+            }
+            notices={null}
+            services={null}
+            operations={null}
+            dirty={false}
+            pending={false}
+            onSave={vi.fn()}
+            onDiscard={vi.fn()}
+          />
+          <OnboardingTour />
+        </>,
+        { wrapper },
+      );
+      const target = await screen.findByRole("button", { name: "Password sign-in setting" });
+      await waitFor(() => expect(light.focus).toHaveBeenCalledWith(target));
+      expect(screen.getByRole("combobox", { name: "Deployment settings" })).toHaveTextContent(
+        "Access & accounts",
+      );
+      expect(pulse).not.toHaveBeenCalled();
+      expect(activateTab).toHaveBeenCalledWith(expect.any(HTMLElement), { moveFocus: false });
+    } finally {
+      window.history.replaceState(null, "", previousUrl);
+      vi.mocked(waitForElement).mockImplementation(async () => ({}) as Element);
+      vi.mocked(activateTab).mockReset();
+    }
   });
 
   it("selects an inactive tab even when its target is already mounted and visible", async () => {

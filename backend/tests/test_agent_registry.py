@@ -190,6 +190,9 @@ def _db():
     # `execute`; the mount must await and answer the head read with an empty chain.
     db.execute = AsyncMock()
     db.execute.return_value.scalar_one_or_none.return_value = None
+    # Publish lists the agent's channel bindings to find the public lines a new
+    # version would move; an agent on no bot has none.
+    db.execute.return_value.all = MagicMock(return_value=[])
     return db
 
 
@@ -664,6 +667,80 @@ class TestList:
         assert rows[1].starter_titles == {}
         assert rows[0].published_capabilities == ["sandbox", "computer_use"]
         assert rows[1].published_capabilities == []
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "status, with_model, required",
+        [
+            (AgentStatus.PUBLISHED, False, True),
+            (AgentStatus.PUBLISHED, True, False),
+            (AgentStatus.ARCHIVED, False, False),
+        ],
+    )
+    async def test_a_starter_published_without_a_model_still_answers_with_setup(
+        self, status, with_model, required
+    ):
+        """Every turn to it has to bring a model, so an empty chat can say so before sending.
+
+        Read for a Member too, who is never shown which model a version names.
+        """
+        ctx = _ctx(OrgRoleName.MEMBER)
+        version_id = uuid.uuid4()
+        starter = _agent(
+            ctx, shipped_template={"key": "general/agenticos"}, current_version_id=version_id
+        )
+        starter.status = status.value
+        architect = _agent(
+            ctx,
+            shipped_template={"key": "general/platform-assistant"},
+            current_version_id=uuid.uuid4(),
+        )
+        architect.status = AgentStatus.PUBLISHED.value
+
+        with (
+            patch(
+                f"{REGISTRY_PATH}.organization_assistant_repo.get",
+                new=AsyncMock(return_value=MagicMock(agent_id=architect.id, enabled=True)),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                new=AsyncMock(return_value=([starter, architect], 2)),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.count_for_resources",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_exposure_repo.active_surfaces_for_agents",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_model_profiles",
+                new=AsyncMock(return_value={version_id: uuid.uuid4()} if with_model else {}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.credential_repo.get_profiles_by_ids",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.resource_grant_repo.list_shared_ids",
+                new=AsyncMock(return_value=[]),
+            ),
+        ):
+            rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
+
+        assert rows[0].setup_required is required
+        # A published Architect is never a setup candidate: it names its own model.
+        assert rows[1].setup_required is False
+        assert rows[0].published_model is None
 
     @pytest.mark.anyio
     async def test_a_role_that_sees_everything_never_looks_up_grants(self):
@@ -3078,6 +3155,78 @@ class TestContextValidation:
             await AgentRegistryService(_db()).validate_spec(
                 ctx, _spec(context_ids=[shared.id], model_profile_id=uuid.uuid4())
             )
+
+
+def _table(ctx: AuthContext, *, owner_user_id: uuid.UUID):
+    """A private table row in the caller's organization - same shape as `_skill`."""
+    return MagicMock(
+        id=uuid.uuid4(),
+        organization_id=ctx.organization_id,
+        owner_user_id=owner_user_id,
+        visibility=Visibility.PRIVATE.value,
+    )
+
+
+def _tables_spec(*table_ids: uuid.UUID) -> AgentSpec:
+    from app.agents.table_bindings import TableGrant
+
+    return _spec(
+        model_profile_id=uuid.uuid4(),
+        table_bindings=[TableGrant(table_id=table_id) for table_id in table_ids],
+    )
+
+
+class TestTableValidation:
+    """A published app binding can lend only tables its publisher can view."""
+
+    @staticmethod
+    async def _validate(ctx: AuthContext, spec: AgentSpec, table) -> None:
+        with (
+            patch("app.services.task_access.task_repo.for_table", new=AsyncMock(return_value=None)),
+            patch(
+                f"{REGISTRY_PATH}.credential_repo.get_profile",
+                new=AsyncMock(return_value=MagicMock()),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.virtual_table_repo.get_table",
+                new=AsyncMock(return_value=table),
+            ),
+        ):
+            await AgentRegistryService(_db()).validate_spec(ctx, spec)
+
+    @pytest.mark.anyio
+    async def test_a_table_this_organization_does_not_have_is_not_found(self):
+        table_id = uuid.uuid4()
+        with pytest.raises(BadRequestError) as refused:
+            await self._validate(_ctx(), _tables_spec(table_id), None)
+        assert refused.value.details is not None
+        assert refused.value.details["problems"] == [f"Table not found: {table_id}"]
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_private_table_the_publisher_cannot_view_is_not_found(self):
+        ctx = _ctx(OrgRoleName.MEMBER)
+        private = _table(ctx, owner_user_id=uuid.uuid4())
+        with (
+            patch(
+                "app.services.access.resource_grant_repo.get_level",
+                new=AsyncMock(return_value=None),
+            ),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await self._validate(ctx, _tables_spec(private.id), private)
+        assert refused.value.details is not None
+        assert refused.value.details["problems"] == [f"Table not found: {private.id}"]
+
+    @pytest.mark.anyio
+    async def test_a_grant_lets_a_member_bind_a_table_they_do_not_own(self):
+        ctx = _ctx(OrgRoleName.MEMBER)
+        shared = _table(ctx, owner_user_id=uuid.uuid4())
+        with patch(
+            "app.services.access.resource_grant_repo.get_level",
+            new=AsyncMock(return_value=GrantLevel.READ),
+        ):
+            await self._validate(ctx, _tables_spec(shared.id), shared)
 
 
 class TestToolApprovalValidation:

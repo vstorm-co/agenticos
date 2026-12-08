@@ -8,7 +8,7 @@ import {
   forwardedFor,
   forwardRateLimit,
 } from "@/lib/server-api";
-import { setSessionCookies } from "@/lib/session-cookie";
+import { REFRESH_TOKEN_COOKIE, setSessionCookies } from "@/lib/session-cookie";
 import type { MfaChallenge } from "@/lib/mfa-api";
 
 interface TokenResponse {
@@ -19,17 +19,26 @@ interface TokenResponse {
       have been edited between the email and here; still judged again by
       `postSignInDestination` at the landing (#1214). */
   return_to?: string | null;
+  /** The link confirmed the account's address and ended what came before it,
+      the password among it. */
+  password_cleared?: boolean;
 }
 
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
+    // A link that confirms the account's address keeps its password only beside
+    // a session this browser already holds, signed in with that password.
+    const current = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
     const data = await backendFetch<TokenResponse | MfaChallenge>(
       "/api/v1/auth/magic-link/verify",
       {
         method: "POST",
         headers: { ...forwardedFor(request) },
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          token: body.token,
+          ...(current ? { current_refresh_token: current } : {}),
+        }),
       },
     );
 
@@ -43,6 +52,7 @@ export async function POST(request: NextRequest) {
       user,
       access_token: data.access_token,
       return_to: data.return_to ?? null,
+      password_cleared: data.password_cleared ?? false,
     });
     setSessionCookies(request, response, data.access_token, data.refresh_token);
     return response;

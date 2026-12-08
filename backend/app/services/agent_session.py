@@ -55,7 +55,7 @@ from app.core.exceptions import (
     NotFoundError,
     RunExecutionError,
 )
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.core.redaction import scrubbed
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
@@ -70,6 +70,7 @@ from app.schemas.conversation import (
     LocalMessageFileSource,
     MessagePart,
 )
+from app.schemas.mention import MentionRequest
 from app.services import chat_room, live_turn, redis_view
 from app.services.agent import (
     persist_assistant_turn,
@@ -97,12 +98,14 @@ from app.services.attachments import load_turn_attachments
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_timeline import TurnTimeline
 from app.services.conversation import ConversationService
+from app.services.conversation_mentions import ConversationMentionService
 from app.services.notifications import NotificationService
+from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
 from app.services.usage_report import usage_frame
-from app.services.ws_auth import authenticate_socket_token
+from app.services.ws_auth import authenticate_socket_session, authenticate_socket_token
 
 logger = logging.getLogger(__name__)
 
@@ -123,9 +126,55 @@ ROOM_RETRY_SECONDS = 5.0
 TYPING_EVERY_SECONDS = 2.0
 """The least time between two "typing" announcements from one socket; the console sends one every three."""
 
-# Frames without an agent or an eligible, explicitly requested setup path
-# cannot execute a turn. Ordinary drafts never become an execution fallback.
-_PICK_AN_AGENT = "Pick an agent to chat with. If none is listed, publish one in the Builder first."
+
+def _pick_an_agent(ctx: AuthContext) -> str:
+    """The refusal for a frame with no agent, naming what this person can do about it.
+
+    Frames without an agent or an eligible, explicitly requested setup path
+    cannot execute a turn. Ordinary drafts never become an execution fallback.
+    """
+    if ctx.has(Perm.AGENTS_PUBLISH):
+        return "Pick an agent to chat with. If none is listed, publish one under Agents first."
+    return (
+        "Pick an agent to chat with. If none is listed, ask your administrator "
+        "to share one with you."
+    )
+
+
+# The setup reply, in the person's language, by whether they can connect the
+# model themselves (the card under it then offers the ways) or an administrator
+# has to (the card then offers to contact one). Neither promises a key the
+# person cannot add.
+_SETUP_REPLY_CONNECT = {
+    "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done. Before I can answer, I need an AI model. Connect one in one of the ways below, then ask me again.",
+    "pl": "Cześć, jestem {name}. Pomogę Ci planować, pracować z dokumentami i realizować zadania. Zanim odpowiem, potrzebuję modelu AI. Podłącz go w jeden ze sposobów poniżej, a potem zapytaj mnie ponownie.",
+    "de": "Hallo, ich bin {name}. Ich helfe beim Planen, bei Dokumenten und Aufgaben. Bevor ich antworten kann, brauche ich ein KI-Modell. Verbinde eines auf einem der Wege unten und frag mich dann noch einmal.",  # codespell:ignore wege
+    "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches. Avant de pouvoir répondre, j'ai besoin d'un modèle d'IA. Connectez-en un de l'une des façons ci-dessous, puis reposez-moi votre question.",
+    "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden. Voordat ik kan antwoorden, heb ik een AI-model nodig. Koppel er een op een van de manieren hieronder en stel je vraag daarna opnieuw.",
+    "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas. Antes de responder, preciso de um modelo de IA. Conecte um de uma das formas abaixo e depois pergunte de novo.",
+    "uk": (
+        "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань. "
+        "Щоб відповісти, мені потрібна ШІ-модель. Підключіть її одним зі способів нижче, "
+        "а потім запитайте ще раз."  # noqa: RUF001 - Ukrainian Cyrillic
+    ),
+    "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için bir AI modeline ihtiyacım var. Aşağıdaki yollardan biriyle bir model bağla, sonra bana yeniden sor.",
+    "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi trả lời được, tôi cần một mô hình AI. Hãy kết nối một mô hình theo một trong các cách bên dưới, rồi hỏi lại tôi.",
+}
+_SETUP_REPLY_ASK_ADMIN = {
+    "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done, but I'm not connected to an AI model yet. Your workspace administrator can connect one for the team, and you don't need a key of your own. Ask me again once that's done.",
+    "pl": "Cześć, jestem {name}. Pomogę Ci planować, pracować z dokumentami i realizować zadania, ale nie mam jeszcze podłączonego modelu AI. Administrator workspace może podłączyć go dla całego zespołu i nie potrzebujesz własnego klucza. Zapytaj mnie ponownie, gdy to zrobi.",
+    "de": "Hallo, ich bin {name}. Ich helfe beim Planen, bei Dokumenten und Aufgaben, bin aber noch mit keinem KI-Modell verbunden. Die Administration deines Workspace kann eines für das ganze Team verbinden, einen eigenen Schlüssel brauchst du nicht. Frag mich noch einmal, sobald das erledigt ist.",  # codespell:ignore deines,ist
+    "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches, mais je ne suis pas encore connecté à un modèle d'IA. L'administrateur de votre workspace peut en connecter un pour toute l'équipe, et vous n'avez pas besoin de votre propre clé. Reposez-moi votre question une fois que c'est fait.",
+    "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden, maar ik ben nog niet gekoppeld aan een AI-model. De beheerder van je workspace kan er een koppelen voor het hele team, en je hebt geen eigen sleutel nodig. Stel je vraag opnieuw zodra dat gebeurd is.",
+    "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas, mas ainda não estou conectado a um modelo de IA. O administrador do seu workspace pode conectar um para a equipe, e você não precisa de uma chave própria. Pergunte de novo quando isso estiver feito.",
+    "uk": (
+        "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань, "
+        "але мене ще не підключено до ШІ-моделі. Адміністратор вашого робочого простору може "
+        "підключити її для всієї команди, і власний ключ вам не потрібен. Запитайте ще раз, коли це буде зроблено."  # noqa: RUF001 - Ukrainian Cyrillic
+    ),
+    "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum ama henüz bir AI modeline bağlı değilim. Workspace yöneticin ekip için bir model bağlayabilir ve kendi anahtarına ihtiyacın yok. Bu yapıldığında bana yeniden sor.",  # codespell:ignore bu
+    "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc, nhưng tôi chưa được kết nối với mô hình AI nào. Quản trị viên workspace của bạn có thể kết nối một mô hình cho cả nhóm, và bạn không cần khoá riêng. Hãy hỏi lại tôi khi việc đó hoàn tất.",
+}
 
 # Closed with the same 4001 the handshake uses for a bad credential: the client
 # treats it as a no-retry auth close rather than a dropped connection to
@@ -889,23 +938,14 @@ class AgentSession:
         # already told them through `approval_requested` or the question's park.
         await self._tell_the_absent(self._outcome)
 
-    async def _reply_with_model_setup(self, agent_id: UUID, name: str) -> None:
-        """Persist an honest setup response without opening or charging an AI run."""
-        replies = {
-            "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done. Before I can answer your request, finish connecting my AI model and publish me. Add a provider key if your chosen model needs one. Let's get that ready together.",
-            "pl": "Cześć, jestem {name}. Pomogę Ci planować, pracować z dokumentami i realizować zadania. Zanim odpowiem na Twoją wiadomość, dokończ konfigurację mojego modelu AI i opublikuj agenta. Dodaj klucz dostawcy, jeśli wybrany model go wymaga. Zróbmy ten pierwszy krok razem.",
-            "de": "Hallo, ich bin {name}. Ich helfe beim Planen, bei Dokumenten und Aufgaben. Bevor ich antworten kann, richte meinen KI-Zugang ein und veröffentliche mich. Füge bei Bedarf einen Anbieterschlüssel hinzu. Gehen wir diesen ersten Schritt gemeinsam.",
-            "fr": "Bonjour, je suis {name}. Je suis prêt à vous aider à planifier, travailler sur des documents et avancer sur vos tâches. Avant que je puisse répondre, terminez la connexion de mon modèle d'IA et publiez-moi. Ajoutez une clé de fournisseur si le modèle choisi en demande une. Préparons cela ensemble.",
-            "nl": "Hallo, ik ben {name}. Ik help je graag met plannen, werken met documenten en taken afronden. Rond eerst de koppeling met mijn AI-model af en publiceer de agent. Daarna kan ik je vraag beantwoorden. Voeg zo nodig een sleutel voor je provider toe. Laten we dat samen klaarzetten.",
-            "pt": "Olá, sou {name}. Posso ajudar você a planejar, trabalhar com documentos e concluir tarefas. Primeiro, conclua a conexão com meu modelo de IA e publique o agente. Depois poderei responder à sua pergunta. Se necessário, adicione uma chave do seu provedor. Vamos configurar isso juntos.",  # codespell:ignore meu
-            "uk": (
-                "Вітаю! Я {name}. Допоможу вам із плануванням, роботою з документами та виконанням завдань. "
-                "Спочатку підключіть мою ШІ-модель і опублікуйте agent. Тоді я зможу відповісти на ваше "  # noqa: RUF001 - Ukrainian Cyrillic
-                "запитання. За потреби додайте ключ свого provider. Налаштуймо це разом."  # noqa: RUF001 - Ukrainian Cyrillic
-            ),
-            "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için AI modelimi yapılandır ve beni yayımla. Model gerektiriyorsa sağlayıcı anahtarı ekle. İlk adımı birlikte atalım.",
-            "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi tôi trả lời được, hãy hoàn tất kết nối mô hình AI của tôi và phát hành tôi. Thêm khoá của provider nếu mô hình bạn chọn cần. Cùng chuẩn bị nhé.",
-        }
+    async def _reply_with_model_setup(self, agent_id: UUID, name: str, *, connects: bool) -> None:
+        """Persist an honest setup response without opening or charging an AI run.
+
+        `connects` is whether the person can connect the model themselves
+        (`ShippedAgentService.may_connect_model`); without it the reply sends
+        them to an administrator rather than to settings they cannot change.
+        """
+        replies = _SETUP_REPLY_CONNECT if connects else _SETUP_REPLY_ASK_ADMIN
         text = replies.get(self.user.locale or "en", replies["en"]).format(name=name)
         await self._emit("model_setup_required", {"agent_id": str(agent_id), "text": text})
         if self.current_conversation_id is None:
@@ -932,6 +972,56 @@ class AgentSession:
                 {"message_id": saved, "conversation_id": self.current_conversation_id},
             )
         await self._emit("complete", {"conversation_id": self.current_conversation_id})
+
+    async def _tell_mentioned(
+        self,
+        conversation_id: UUID,
+        message_id: UUID,
+        text: str,
+        refs: list[MentionRequest],
+    ) -> None:
+        """Notify the teammates a written turn names, sharing the chat where asked (#3746).
+
+        In a transaction of its own, after the turn's: the notice links to a
+        message that has to exist. Whoever could not be told is said to the
+        author, whose message already went out.
+        """
+        async with get_db_context() as db:
+            mfa_verified = False
+            if self._auth_token is not None and any(ref.share is not None for ref in refs):
+                try:
+                    _, mfa_verified = await authenticate_socket_session(
+                        db, self._auth_token, allow_expired=True
+                    )
+                except AuthenticationError:
+                    return
+            delivery = await ConversationMentionService(db).deliver(
+                author=self.user,
+                organization_id=self.organization_id,
+                conversation_id=conversation_id,
+                message_id=message_id,
+                text=text,
+                refs=refs,
+                mfa_verified=mfa_verified,
+            )
+        if delivery.unreached:
+            await self._emit("mentions_unreached", {"names": delivery.unreached})
+
+    async def _refuse_without_an_agent(self, ctx: AuthContext | None) -> None:
+        """Refuse a frame naming no agent, in words fitting what the person may do.
+
+        `ctx` is the membership the setup path already read, when it ran; a frame
+        that asked for no setup reply reads it here. Losing the membership is the
+        refusal that wins.
+        """
+        if ctx is None:
+            try:
+                async with get_db_context() as db:
+                    ctx = await self._chat_context(db)
+            except AppException as exc:
+                await self._emit("error", {"message": exc.message})
+                return
+        await self._emit("error", {"message": _pick_an_agent(ctx)})
 
     async def _redacts_question_secrets(
         self, chat: ChatAgentRunner, agent_id: UUID, data: dict[str, Any]
@@ -970,44 +1060,64 @@ class AgentSession:
         except AppException as exc:
             await self._emit("error", {"message": exc.message})
             return
+        ctx: AuthContext | None = None
         setup_agent = None
+        # Whether the setup reply may offer the person the connection choices.
+        setup_connects = False
         if data.get("allow_setup_reply") is True and not requested_testing(data).test:
             try:
                 async with get_db_context() as db:
                     ctx = await self._chat_context(db)
                     setup_agent = await ShippedAgentService(db).setup_candidate(ctx, agent_id)
+                    if setup_agent is not None:
+                        default = await OnboardingService(db).member_chat_model(ctx, setup_agent)
+                        model_profile_id = default or model_profile_id
                     if setup_agent is not None and model_profile_id is not None:
                         agent_id = setup_agent.id
                         if await AgentRegistryService(db).publish_starter_for_model(
                             ctx, agent_id, model_profile_id
                         ):
                             setup_agent = None
+                    if setup_agent is not None:
+                        setup_connects = ShippedAgentService.may_connect_model(ctx, setup_agent)
             except AppException as exc:
                 await self._emit("error", {"message": exc.message})
                 return
         if setup_agent is not None:
             agent_id = setup_agent.id
         if agent_id is None:
-            await self._emit("error", {"message": _PICK_AN_AGENT})
+            await self._refuse_without_an_agent(ctx)
             return
         # What the person pointed at with `@`, resolved as them against what the
-        # agent can reach (#2189). It never changes which agent answers.
+        # agent can reach (#2189). It never changes which agent answers. The
+        # teammates named among them are a note for those people (#3746): shown
+        # in the transcript and told about once the turn is written, never put
+        # in front of the model.
         try:
             mention_refs = requested_mentions(data)
-            if mention_refs and setup_agent is None:
+            people_refs = [ref for ref in mention_refs if ref.kind == "member"]
+            agent_refs = [ref for ref in mention_refs if ref.kind != "member"]
+            mentioned, mention_note = [], None
+            if agent_refs and setup_agent is None:
                 async with get_db_context() as db:
                     resolved = await ChatAgentRunner(db).mentions(
                         user=self.user,
                         organization_id=self.organization_id,
                         agent_id=agent_id,
-                        refs=mention_refs,
+                        refs=agent_refs,
                         # The test panel's draft, so a mention resolves against
                         # what that run reaches rather than the published version.
                         draft=requested_testing(data).draft,
                     )
                 mentioned, mention_note = resolved.mentions, resolved.note
-            else:
-                mentioned, mention_note = [], None
+            if people_refs:
+                async with get_db_context() as db:
+                    mentioned = [
+                        *mentioned,
+                        *await ConversationMentionService(db).people(
+                            self.organization_id, people_refs
+                        ),
+                    ]
         except AppException as exc:
             await send_event(self.websocket, "error", {"message": exc.message})
             return
@@ -1066,6 +1176,13 @@ class AgentSession:
                 "conversation_created",
                 {"conversation_id": self.current_conversation_id},
             )
+        if people_refs and prompt.message_id is not None and self.current_conversation_id:
+            await self._tell_mentioned(
+                UUID(self.current_conversation_id),
+                prompt.message_id,
+                user_message if isinstance(user_message, str) else "",
+                people_refs,
+            )
         if (
             prompt.newly_created
             and self.current_conversation_id
@@ -1084,7 +1201,7 @@ class AgentSession:
                     "message_id": None if prompt.message_id is None else str(prompt.message_id),
                 },
             )
-            await self._reply_with_model_setup(agent_id, setup_agent.name)
+            await self._reply_with_model_setup(agent_id, setup_agent.name, connects=setup_connects)
             return
         collected_tool_calls: list[dict[str, Any]] = []
         # Everything the model produces, in the order it produces it - the text,
@@ -1661,19 +1778,23 @@ class AgentSession:
         """Pause the run: ask the client to connect a service, and wait for the answer.
 
         Emits `connect_account`, then awaits the future the frame dispatcher
-        completes when `connect_account_response` arrives - `connected` true once
-        the person says they connected it, false when they skip it. A socket that
-        goes away answers false. Under `_ask_lock`, like a question, so a prompt
-        from a delegate waits for this one rather than being drawn over it.
+        completes when `connect_account_response` arrives. A confirmed connection
+        returns true. Skipping, leaving the conversation, losing the socket or
+        failing to deliver the card returns false. `_ask_lock` keeps prompts from
+        overlapping and lets this request check whether the writer is still attached
+        after any earlier prompt finishes.
         """
         async with self._ask_lock:
+            if self._closed or self._question_detached:
+                return False
             waiting: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
             self._connect_future = waiting
             try:
-                await self._emit(
+                if not await self._emit(
                     "connect_account",
                     {"catalog_key": request.catalog_key, "name": request.name, "gap": request.gap},
-                )
+                ):
+                    return False
                 return await waiting
             finally:
                 self._connect_future = None
@@ -1950,11 +2071,15 @@ class AgentSession:
         await self._follow_if_running(conversation_id)
 
     def _detach_questions_when_leaving(self, conversation_id: str | None) -> None:
-        """A chat switch leaves the socket open, but its delegate's card is no longer shown."""
+        """Skip unanswered cards when the writer leaves the chat that showed them."""
         self._question_detached = conversation_id != self._live
-        pending = self._ask_user_future
-        if self._question_detached and pending is not None and not pending.done():
-            pending.set_result([])
+        if self._question_detached:
+            pending = self._ask_user_future
+            if pending is not None and not pending.done():
+                pending.set_result([])
+            for waiting in (self._connect_future, self._computer_future):
+                if waiting is not None and not waiting.done():
+                    waiting.set_result(False)
 
     async def _follow_if_running(self, conversation_id: str) -> None:
         """Follow the turn being written in the conversation, unless this socket writes it.

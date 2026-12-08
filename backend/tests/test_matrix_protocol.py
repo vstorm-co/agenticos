@@ -97,6 +97,13 @@ class TestReading:
     def test_what_the_bot_never_answers_is_not_read(self, content: dict[str, Any]):
         assert read_message(_event(content)) is None
 
+    def test_a_notice_is_read_for_history_only(self):
+        message = read_message(
+            _event({"msgtype": "m.notice", "body": "an answer"}), include_bot_output=True
+        )
+        assert message is not None
+        assert message.text == "an answer"
+
     def test_a_reply_loses_the_quote_older_clients_put_above_it(self):
         message = read_message(
             _event(
@@ -281,6 +288,43 @@ class TestWriting:
         assert (
             len(json.dumps(edit_content(piece, target="$a"), ensure_ascii=False).encode()) < 65_536
         )
+
+
+class TestNoBotLoop:
+    """Bot output stays in the thread without starting a turn on a peer bot."""
+
+    def test_what_the_bot_posts_is_a_notice_no_bot_answers(self):
+        posted = text_content("Rate limit exceeded. Please slow down.", root="$root")
+        assert posted["msgtype"] == "m.notice"
+        assert read_message(_event(posted, sender="@other-bot:example.org")) is None
+
+    @pytest.mark.parametrize(
+        ("mime_type", "msgtype"), [("image/png", "m.image"), ("text/plain", "m.file")]
+    )
+    def test_a_bot_attachment_is_visible_in_history_only(self, mime_type: str, msgtype: str):
+        posted = file_content("result", mime_type, 12, "mxc://example.org/result", root="$root")
+        event = _event(posted, sender="@other-bot:example.org")
+        assert posted["msgtype"] == msgtype
+        assert read_message(event) is None
+        message = read_message(event, include_bot_output=True)
+        assert message is not None
+        assert message.attachment == ("result", mime_type, 12, "mxc://example.org/result", None)
+        assert (
+            read_message(
+                _event(
+                    {
+                        "msgtype": msgtype,
+                        "body": "result",
+                        "url": "mxc://example.org/result",
+                    }
+                )
+            )
+            is not None
+        )
+
+    def test_an_edit_stays_a_notice(self):
+        content = edit_content("final", target="$answer")
+        assert content["msgtype"] == content["m.new_content"]["msgtype"] == "m.notice"
 
 
 class TestErrors:

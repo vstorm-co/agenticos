@@ -40,17 +40,16 @@ export default function GroupsPage({ params }: PageProps) {
   };
 
   return (
-    <div className="space-y-4">
-      {canManage && (isLoading || error || groups.length > 0) && (
-        <div className="flex justify-end">
-          <Button onClick={() => setEditing("new")} data-tour="org-groups-new">
-            <Plus className="h-4 w-4" aria-hidden />
-            {t("newGroup")}
-          </Button>
-        </div>
-      )}
-
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <GroupList
+        action={
+          canManage && (
+            <Button onClick={() => setEditing("new")} data-tour="org-groups-new">
+              <Plus aria-hidden />
+              {t("newGroup")}
+            </Button>
+          )
+        }
         groups={groups}
         onRetry={() => void refetch()}
         isLoading={isLoading}

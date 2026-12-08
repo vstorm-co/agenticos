@@ -1,7 +1,8 @@
 import { test, expect } from "./fixtures";
 import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog } from "./helpers";
+import { expectTouchTarget } from "./touch-hit";
 import { readFile } from "node:fs/promises";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 test.use({
   storageState: AUTH_STATE,
@@ -116,23 +117,36 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
     "Done",
   );
   const fileRow = page.getByRole("row").filter({ hasText: "refund-policy.txt" });
-  await fileRow.getByRole("button", { name: "Preview file", exact: true }).click();
+  const preview = fileRow.getByRole("button", { name: "Preview file", exact: true });
+  const more = fileRow.getByRole("button", {
+    name: "More actions for refund-policy.txt",
+    exact: true,
+  });
+  const download = page.getByRole("menuitem", { name: "Download file", exact: true });
+  const expectFileActionFits = async (control: Locator) => {
+    await expectTouchTarget(control);
+    const action = await control.boundingBox();
+    if (!action) throw new Error("Expected a visible document action");
+    expect(action.x + action.width).toBeLessThanOrEqual(320);
+  };
+  await expectFileActionFits(preview);
+  await expectFileActionFits(more);
+  await preview.click();
   await expect(page.getByRole("dialog")).toContainText(policy);
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-  for (const label of ["Preview file", "Download file", "Remove document"]) {
-    const action = await fileRow.getByRole("button", { name: label, exact: true }).boundingBox();
-    expect(action!.x + action!.width).toBeLessThanOrEqual(320);
-    expect(action?.width).toBeGreaterThanOrEqual(43.99);
-  }
   const downloadPath = `**/api/kb/${kbId}/documents/*/download`;
   await page.route(downloadPath, (route) =>
     route.fulfill({ status: 403, json: { detail: "Controlled download refusal" } }),
   );
-  await fileRow.getByRole("button", { name: "Download file", exact: true }).click();
+  await more.tap();
+  await expectFileActionFits(download);
+  await expectFileActionFits(page.getByRole("menuitem", { name: "Remove document", exact: true }));
+  await download.click();
   await expect(page.getByText("Controlled download refusal", { exact: true })).toBeVisible();
   await page.unroute(downloadPath);
+  await more.tap();
   const downloading = page.waitForEvent("download");
-  await fileRow.getByRole("button", { name: "Download file", exact: true }).click();
+  await download.click();
   const downloaded = await downloading;
   expect(downloaded.suggestedFilename()).toBe("refund-policy.txt");
   const downloadedPath = await downloaded.path();
@@ -311,7 +325,7 @@ test("phone member actions stay in view and removal waits for confirmation", asy
     for (const control of [remove, forget, role]) {
       const bounds = await control.boundingBox();
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-      expect(bounds?.height).toBeGreaterThanOrEqual(43.99);
+      await expectTouchTarget(control);
     }
   }
   await forget.click();

@@ -2,15 +2,18 @@
 
 import { useDeferredValue, useId, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, GitCompare, Undo2, UserCheck, XCircle } from "lucide-react";
+import { CheckCircle2, CircleAlert, GitCompare, Undo2, UserCheck, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
+import { LoadingState } from "@/components/states";
 import { Badge, Button, LineDiff, ListCard, MarkdownEditor, Textarea } from "@/components/ui";
+import { PageNavigation } from "@/components/ui/pagination-bar";
 import { useWorkflowApprovals } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/utils";
+import { WORKFLOW_APPROVAL_PAGE_SIZE } from "@/lib/workflows/approvals-api";
 import { MAX_PROPOSAL_CHARS, type WorkflowApprovalRead } from "@/lib/workflows/types";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -20,22 +23,53 @@ import { useAuthStore } from "@/stores/auth-store";
  *
  * Beside the tool approvals rather than inside their table: a step asks a
  * question in its own words and has no tool or arguments, and deciding it
- * wakes a workflow run, not an agent. Nothing is drawn while nothing waits, so
- * the tab keeps opening on the tool queue it always did.
+ * wakes a workflow run. A confirmed empty queue leaves the tool queue in view.
  */
 export function WorkflowApprovalsCard() {
   const t = useTranslations("pages.runs");
-  const { approvals, total, decide } = useWorkflowApprovals();
+  const [page, setPage] = useState(0);
+  // Activity already reads page one for its count. Keep it as the pager's
+  // source so a loading or failed next page cannot hide the way back.
+  const first = useWorkflowApprovals();
+  const later = useWorkflowApprovals({
+    enabled: page > 0,
+    skip: page * WORKFLOW_APPROVAL_PAGE_SIZE,
+  });
+  const current = page === 0 ? first : later;
+  const { total, decide } = first;
+  const pageCount = Math.max(1, Math.ceil(total / WORKFLOW_APPROVAL_PAGE_SIZE));
+  const error = current.error ?? first.error;
+  if (page >= pageCount && !first.isLoading && !first.error) setPage(pageCount - 1);
 
-  if (total === 0) return null;
+  if (total === 0 && !error) return null;
 
   return (
     <ListCard
       title={t("stepApprovalsTitle")}
-      counted={t("stepApprovalsCounted", { count: total })}
+      counted={error ? undefined : t("stepApprovalsCounted", { count: total })}
       contentClassName="divide-y p-0"
     >
-      {approvals.map((approval) => (
+      {error && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+          <p role="alert" className="flex min-w-0 items-center gap-2 text-sm">
+            <CircleAlert className="text-destructive size-4 shrink-0" aria-hidden />
+            {t("queueCouldNotBeRead")}
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            loading={current.isFetching || first.isFetching}
+            onClick={() => {
+              void first.refetch();
+              if (page > 0) void later.refetch();
+            }}
+          >
+            {t("tryAgain")}
+          </Button>
+        </div>
+      )}
+      {current.isLoading && <LoadingState variant="skeleton-list" rows={2} className="p-3" />}
+      {current.approvals.map((approval) => (
         <StepApprovalRow
           key={approval.id}
           approval={approval}
@@ -45,6 +79,17 @@ export function WorkflowApprovalsCard() {
           }
         />
       ))}
+      {pageCount > 1 && (
+        <div className="px-3 py-2">
+          <PageNavigation
+            page={page}
+            pageCount={pageCount}
+            hasNext={page < pageCount - 1}
+            isLoading={current.isLoading}
+            onPage={setPage}
+          />
+        </div>
+      )}
     </ListCard>
   );
 }
@@ -88,7 +133,10 @@ export function StepApprovalRow({
 
   return (
     <div className={cn("flex flex-col gap-3 px-5 py-4", className)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div
+        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+        data-approval-body
+      >
         <div className="min-w-0 space-y-1.5">
           <div className="flex items-center gap-2">
             <UserCheck className="text-muted-foreground h-4 w-4 shrink-0" />
@@ -97,7 +145,7 @@ export function StepApprovalRow({
           {approval.details !== null && (
             <p className="text-foreground/80 text-sm whitespace-pre-wrap">{approval.details}</p>
           )}
-          <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <Link
               href={ROUTES.WORKFLOW_RUN_DETAIL(approval.workflow_id, approval.workflow_run_id)}
               className="underline underline-offset-2"
@@ -115,9 +163,9 @@ export function StepApprovalRow({
                 {t("stepApprovalNamed", { count: approval.approver_user_ids.length })}
               </Badge>
             )}
-          </p>
+          </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2" data-approval-actions>
           {approval.choices.length > 0 ? (
             approval.choices.map((choice) => (
               <Button
@@ -157,26 +205,33 @@ export function StepApprovalRow({
       {notYours && <p className="text-muted-foreground text-xs">{t("stepApprovalNotYours")}</p>}
       {approval.editable ? (
         <div className="space-y-2">
-          <h3 id={headingId} className="text-sm font-medium">
-            {heading}
-          </h3>
           {approval.proposal_format === "markdown" ? (
             <MarkdownEditor
               value={draft}
               onChange={setDraft}
               label={heading}
+              toolbar={
+                <h3 id={headingId} className="text-sm font-medium">
+                  {heading}
+                </h3>
+              }
               rows={8}
               disabled={notYours}
               inertImages
             />
           ) : (
-            <Textarea
-              aria-labelledby={headingId}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              rows={6}
-              disabled={notYours}
-            />
+            <>
+              <h3 id={headingId} className="text-sm font-medium">
+                {heading}
+              </h3>
+              <Textarea
+                aria-labelledby={headingId}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                rows={6}
+                disabled={notYours}
+              />
+            </>
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p

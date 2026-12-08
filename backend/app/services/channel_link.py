@@ -19,17 +19,21 @@ every channel refused every message with "Link your account first" (#10).
 
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from urllib.parse import urlparse
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
+from app.core.oauth import required_authentication_contexts
 from app.core.permissions import AuthContext, Perm
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_link_request import ChannelLinkRequest
+from app.db.models.user import User
 from app.repositories import (
     agent_exposure_repo,
     channel_bot_repo,
@@ -38,15 +42,23 @@ from app.repositories import (
     channel_session_repo,
     member_repo,
     message_rating_repo,
+    oidc_username_repo,
     user_repo,
+    whatsapp_customer_repo,
 )
 from app.schemas.channel_bot import LinkedAgent, LinkedPlace
 from app.services.access import AGENT, resolve_access
 from app.services.channels.base import IncomingMessage
 from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
-from app.services.channels.identity_scope import IdentityScope, identity_scope
+from app.services.channels.identity_scope import (
+    IdentityScope,
+    identity_scope,
+    unlink_holds_everywhere,
+)
+from app.services.channels.webhooks import CODE_CONFIRMED_PLATFORMS
 from app.services.impersonation import refuse_binding_while_impersonating
+from app.services.mfa import deployment_requires_mfa
 
 REQUEST_TTL = timedelta(minutes=15)
 """How long a link URL lives.
@@ -55,6 +67,14 @@ It is a bearer credential: whoever opens it claims that chat account. Fifteen
 minutes is long enough to switch to a browser and sign in if you were signed out,
 and short enough that a URL left in a chat history is not a way in.
 """
+
+CODE_TTL = timedelta(minutes=5)
+"""How long a code issued by a browser confirmation can be sent back from the chat."""
+
+LINK_CONFIRMED = "Your chat account is connected. Send your question."
+AWAITING_CODE = "Send the code shown on the link page to finish connecting your account."
+
+_CODE_LENGTH = 6
 
 
 def mcp_servers_link(catalog_key: str | None = None) -> str:
@@ -149,26 +169,41 @@ class ChannelLinkService:
                 raise
         return f"{settings.FRONTEND_URL.rstrip('/')}/link/{request.token}"
 
-    async def pending(self, token: str) -> ChannelLinkRequest | None:
+    async def pending(self, token: str, user_id: UUID) -> ChannelLinkRequest | None:
         """The request behind a URL, for the page to say which account it is.
 
         A confirmation page that shows only "connect your account" asks somebody
         to trust a URL. Naming the chat account is what makes the answer theirs
         to give.
+
+        A request somebody else already confirmed reads as gone: it is waiting
+        for their code, and neither its page nor its code are anyone else's.
         """
         request = await channel_link_request_repo.get_valid(
             self.db, token=token, now=datetime.now(UTC)
         )
-        if request is not None and request.platform == "matrix" and not request.server_url:
+        if request is not None and (
+            request.confirmed_user_id not in (None, user_id)
+            or (request.platform == "matrix" and not request.server_url)
+        ):
             return None
         return request
 
     async def confirm(self, token: str, user_id: UUID) -> ChannelLinkRequest | None:
         """Attach the chat account behind `token` to `user_id`.
 
-        Returns the request that was spent, or None if the token is unknown or
-        expired - the two answer the same way, because the difference is not
-        something the person clicking can act on differently.
+        Returns the request that was spent, or None when there is nothing for
+        this person to confirm: the token is unknown or expired (the two answer
+        the same way, because the difference is not something the person
+        clicking can act on differently), somebody else already confirmed it, or
+        another person won the claim at the same moment. When the same person
+        won it, in another tab, this call gets that request and its code.
+
+        For a `CODE_CONFIRMED_PLATFORMS` request nothing is linked here: the
+        request records who confirmed and a fresh code, and is returned unspent.
+        The link completes when the chat sends that code (`complete_with_code`).
+        Confirming again as the same person - a second tab, a retried POST -
+        returns the request unchanged, with the same code and expiry.
 
         Raises:
             AuthorizationError: When the request runs under an impersonation. The
@@ -176,9 +211,33 @@ class ChannelLinkService:
                 target's (#1438); refused, not audited.
         """
         refuse_binding_while_impersonating("Linking a chat account")
-        request = await self.pending(token)
+        request = await self.pending(token, user_id)
         if request is None:
             return None
+
+        if request.platform in CODE_CONFIRMED_PLATFORMS:
+            if request.confirmed_user_id == user_id:
+                return request
+            claimed = await channel_link_request_repo.claim_for_code(
+                self.db,
+                request_id=request.id,
+                user_id=user_id,
+                code=f"{secrets.randbelow(10**_CODE_LENGTH):0{_CODE_LENGTH}d}",
+                expires_at=datetime.now(UTC) + CODE_TTL,
+            )
+            if claimed:
+                await self.db.refresh(request)
+                return request
+            # Lost to another confirmer. Read the row again: the winner's commit is
+            # not in this session's copy, and the chat side may have deleted the
+            # request meanwhile. The same person's other tab won it: its code is theirs too.
+            self.db.expire(request)
+            current = await channel_link_request_repo.get_valid(
+                self.db, token=token, now=datetime.now(UTC)
+            )
+            if current is None or current.confirmed_user_id != user_id:
+                return None
+            return current
 
         # Claim the single-use request before relinking. Two authenticated users
         # confirming the same token both read it as valid, so consuming it first
@@ -187,6 +246,53 @@ class ChannelLinkService:
         if not await channel_link_request_repo.delete_by_id(self.db, request.id):
             return None
 
+        await self._link_request(request, user_id)
+        return request
+
+    async def complete_with_code(
+        self, incoming: IncomingMessage
+    ) -> Literal["linked", "awaiting", "none"]:
+        """Finish a two-way link when the chat sends back the code its page showed.
+
+        Only platforms with two-way confirmation look up a request here.
+        A request can wait for a code after browser confirmation and before expiry.
+        It is keyed on this chat account, so the same digits from another chat
+        cannot complete it.
+
+        `"linked"` - the text was the code. `"awaiting"` - something else, and
+        the request stays. A wrong six-digit text cancels the request and answers
+        `"none"`: a guess costs a fresh browser confirmation, so six digits are
+        not a space to search. `"none"` - nothing was waiting.
+        """
+        if incoming.platform not in CODE_CONFIRMED_PLATFORMS:
+            return "none"
+        request = await channel_link_request_repo.get_for_identity(
+            self.db, platform=incoming.platform, platform_user_id=incoming.platform_user_id
+        )
+        if (
+            request is None
+            or request.confirmed_user_id is None
+            or request.confirm_code is None
+            or request.expires_at <= datetime.now(UTC)
+        ):
+            return "none"
+
+        text = incoming.text.strip()
+        # Bytes, not str: `compare_digest` raises on a non-ASCII str.
+        if secrets.compare_digest(text.encode(), request.confirm_code.encode()):
+            if not await channel_link_request_repo.delete_by_id(self.db, request.id):
+                return "none"
+            await self._link_request(request, request.confirmed_user_id)
+            return "linked"
+        if len(text) == _CODE_LENGTH and text.isascii() and text.isdigit():
+            await channel_link_request_repo.delete_for_identity(
+                self.db, platform=request.platform, platform_user_id=request.platform_user_id
+            )
+            return "none"
+        return "awaiting"
+
+    async def _link_request(self, request: ChannelLinkRequest, user_id: UUID) -> None:
+        """Attach the request's chat account to `user_id`, once it is spent."""
         # get_or_create, not get-then-create: a concurrent inbound message could
         # otherwise collide on the identity's unique key and 500 the confirm (#1113).
         # The upsert leaves an existing user_id alone, so the link is the update below.
@@ -202,20 +308,60 @@ class ChannelLinkService:
             user_id=user_id,
             **scope,
         )
-        if identity.user_id != user_id:
+        if (
+            identity.user_id != user_id
+            or identity.vouch_declined
+            or identity.vouched_username is not None
+        ):
             previous = identity.user_id
+            # Linked by the person themselves: a vouch may follow them again, and
+            # the link no longer rests on a username.
             await channel_identity_repo.update(
-                self.db, db_identity=identity, update_data={"user_id": user_id}
+                self.db,
+                db_identity=identity,
+                update_data={
+                    "user_id": user_id,
+                    "vouch_declined": False,
+                    "vouch_declined_everywhere": False,
+                },
             )
-            if identity.platform == DISCORD_PLATFORM and previous is not None:
+            if identity.platform == DISCORD_PLATFORM and previous not in (None, user_id):
                 # Re-linked to somebody else: the account no longer says who
                 # the previous person is, so its roles stop placing them.
                 await DiscordRoleSync(self.db).release(previous)
+            if previous is not None:
+                # Done by whoever confirmed the link; the account it left is the target.
+                await record_audit(
+                    self.db,
+                    actor_user_id=user_id,
+                    action="channel.account_unlinked",
+                    target_type="user",
+                    target_id=str(previous),
+                    details={
+                        "platform": identity.platform,
+                        "channel_identity_id": str(identity.id),
+                    },
+                )
+
+        if unlink_holds_everywhere(identity):
+            # Confirmation on the trusted homeserver restores consent even
+            # when the global decline was recorded under a previous URL.
+            await channel_identity_repo.clear_global_declines(self.db, identity=identity)
 
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user_id
         )
-        return request
+        await self._drop_number(identity)
+        await self._record(user_id, identity, action="channel.account_linked")
+
+    async def _drop_number(self, identity: ChannelIdentity) -> None:
+        """A number is kept only for people with no account: drop it once the account is linked."""
+        if identity.platform != "whatsapp":
+            return
+        organization, _, bsuid = identity.platform_user_id.partition(":")
+        await whatsapp_customer_repo.clear_phone(
+            self.db, organization_id=UUID(organization), bsuid=bsuid
+        )
 
     async def link_vouched(self, identity: ChannelIdentity, email: str) -> bool:
         """Link a chat account to the member its platform's directory names, if one signed in so.
@@ -228,15 +374,80 @@ class ChannelLinkService:
         membership check, as for any link.
         """
         user = await user_repo.get_by_email(self.db, email)
-        if user is None or not user.is_active or user.oauth_provider != "oidc":
+        if user is None or not await self._vouchable(user):
             return False
-        await channel_identity_repo.update(
-            self.db, db_identity=identity, update_data={"user_id": user.id}
+        return await self._link(identity, user, username=None)
+
+    async def link_vouched_username(self, identity: ChannelIdentity, username: str) -> bool:
+        """Link a chat account to the one member `username` names (#3736).
+
+        The same refusals as `link_vouched`. A name that two accounts presented,
+        or that its holder stopped using, names nobody (`OidcUsername`). The link
+        records the name, so that a second account presenting it undoes the link.
+        """
+        holder = await oidc_username_repo.holder(self.db, username=username)
+        if holder is None:
+            return False
+        issuer, separator, subject = (holder.oauth_id or "").partition("#")
+        if (
+            not issuer
+            or not separator
+            or not subject
+            or issuer != settings.OIDC_ISSUER.rstrip("/")
+            or not await self._vouchable(holder)
+        ):
+            return False
+        # Read again under a lock only now that a link follows: a contest
+        # between the two reads leaves the name to nobody, and the vouch stops.
+        locked = await oidc_username_repo.holder(self.db, username=username, lock=True)
+        if locked is None or locked.id != holder.id:
+            return False
+        return await self._link(identity, holder, username=username)
+
+    async def vouching_allowed(self) -> bool:
+        """Whether a platform may vouch for anybody on this deployment.
+
+        Not where every sign-in needs a second factor - the deployment's MFA
+        policy, or the `acr` its OIDC sign-in must carry. The manual link is
+        confirmed from a session that passed it; the platform that vouched never
+        showed it to AgenticOS.
+        """
+        return not required_authentication_contexts("oidc") and not (
+            await deployment_requires_mfa(self.db)
         )
+
+    async def _vouchable(self, user: User) -> bool:
+        """Whether a vouch may link to `user`: an active OIDC account with no second factor to prove.
+
+        An account with a second factor of its own is left to the link flow, as
+        is everybody where `vouching_allowed` says no.
+        """
+        if not user.is_active or user.oauth_provider != "oidc" or user.totp_secret is not None:
+            return False
+        return await self.vouching_allowed()
+
+    async def _link(self, identity: ChannelIdentity, user: User, *, username: str | None) -> bool:
+        if not await channel_identity_repo.link_vouched(
+            self.db, identity=identity, user_id=user.id, vouched_username=username
+        ):
+            return False
         await message_rating_repo.adopt_channel_ratings(
             self.db, identity_id=identity.id, user_id=user.id
         )
+        await self._drop_number(identity)
+        await self._record(user.id, identity, action="channel.account_linked")
         return True
+
+    async def _record(self, user_id: UUID, identity: ChannelIdentity, *, action: str) -> None:
+        """Put a chat account joining or leaving `user_id` on that account's trail."""
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action=action,
+            target_type="channel_identity",
+            target_id=str(identity.id),
+            details={"platform": identity.platform},
+        )
 
     async def linked(self, user_id: UUID) -> list[ChannelIdentity]:
         """The chat accounts this person has connected."""
@@ -336,12 +547,16 @@ class ChannelLinkService:
         """
         for identity in await self.linked(user_id):
             if identity.id == identity_id:
-                await channel_identity_repo.update(
-                    self.db, db_identity=identity, update_data={"user_id": None}
+                # Declined too, or a platform that vouches for the account
+                # would link it again at its next message (#3736).
+                await channel_identity_repo.unlink_declining(
+                    self.db, identity=identity, everywhere=unlink_holds_everywhere(identity)
                 )
                 if identity.platform == DISCORD_PLATFORM:
                     # The account no longer says who this is, so a role it holds
                     # no longer places them anywhere (#2569).
                     await DiscordRoleSync(self.db, audit_changes=audit_changes).release(user_id)
+                if audit_changes:
+                    await self._record(user_id, identity, action="channel.account_unlinked")
                 return True
         return False

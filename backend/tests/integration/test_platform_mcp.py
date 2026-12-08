@@ -428,7 +428,7 @@ async def test_draft_creation_honors_default_free_and_explicit_confirmation(
         "granted": ApprovalGranted(tool_args=proposed),
     }[decision]
     ask = AsyncMock(return_value=answer)
-    deps = SimpleNamespace(request_approval=ask, run_id=uuid.uuid4())
+    deps = SimpleNamespace(request_approval=ask, run_id=uuid.uuid4(), acts_as_agent=False)
     agent = PydanticAgent(
         FunctionModel(proposes_a_draft),
         toolsets=[toolset],
@@ -1008,7 +1008,9 @@ async def test_mcp_never_reads_refused_turns_quotes_or_conversation_titles(
             await session.call_tool("read_conversation", {"conversation_id": str(chat.id)})
         )
         assert transcript["total"] == 1
-        assert [item["content"] for item in transcript["items"]] == ["approved request"]
+        assert [item["untrusted"]["content"] for item in transcript["items"]] == [
+            "approved request"
+        ]
         assert transcript["items"][0]["reply_to"] is None
         assert "XYZZY" not in json.dumps([listing, transcript])
         empty = _content(
@@ -1834,8 +1836,6 @@ async def test_scope_free_routine_reporter_publishes_only_for_its_live_run(
         routine_policy={
             "acts_as_creator": True,
             "approved_sources": trigger.approved_sources,
-            "action_consents": [],
-            "action_mode": None,
         },
     )
     run.status = "running"

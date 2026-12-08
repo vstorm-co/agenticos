@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConsolePresentationContext } from "@/components/settings/console-experience-provider";
 import { scrollWithin } from "@/lib/scroll-within";
+import { Perm } from "@/types/permissions";
 import { NAV_GROUPS, SidebarNav, isActive } from "./app-sidebar";
 
 vi.mock("@/lib/scroll-within", () => ({ scrollWithin: vi.fn() }));
@@ -205,6 +207,12 @@ describe("SidebarNav", () => {
     renderNav();
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
+    // Folded, the group is a "⋯" button rather than a rule.
+    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "connections" }).querySelector("svg")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "connections" }));
     expect(sidebar.toggleGroup).toHaveBeenCalledWith("connections");
   });
@@ -218,6 +226,31 @@ describe("SidebarNav", () => {
 
     expect(screen.getByRole("link", { name: "channels" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "connections" })).toBeDisabled();
+  });
+
+  it("shows the Integrations catalog for the persisted mcpServers navigation entry", () => {
+    can.mockReturnValue(true);
+    currentPath.mockReturnValue("/mcp-servers");
+
+    render(
+      <ConsolePresentationContext.Provider
+        value={{
+          navigation: ["mcpServers"],
+          dashboardDefault: null,
+          pending: false,
+          desktopInstallPrompt: false,
+          productNotices: false,
+          problem: false,
+        }}
+      >
+        <SidebarNav />
+      </ConsolePresentationContext.Provider>,
+    );
+
+    expect(screen.getByRole("link", { name: "mcpServers" })).toHaveAttribute(
+      "href",
+      "/mcp-servers",
+    );
   });
 
   it("leaves organizations and groups to the organization switcher even after an old rail preference", () => {
@@ -282,6 +315,12 @@ describe("SidebarNav", () => {
     render(<SidebarNav collapsed />);
 
     expect(screen.queryByRole("link", { name: "mcpServers" })).not.toBeInTheDocument();
+    // Folded, the group is a "⋯" button rather than a rule.
+    expect(screen.getByRole("button", { name: "connections" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "connections" }).querySelector("svg")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "connections" }));
     expect(sidebar.toggleGroup).toHaveBeenCalledWith("connections");
     expect(screen.getByRole("link", { name: "Q3 launch" })).toHaveAttribute("title", "Q3 launch");
@@ -349,6 +388,7 @@ describe("the navigation definition", () => {
     // would hide somebody's own files behind an operator's authority. Groups too:
     // any member reads them, because a group is what somebody shares with (#2072).
     // The inbox holds only what was brought to the person looking (#2301).
+    // Integrations lets any member connect their own accounts.
     // Everything else must state what it needs, or a Viewer is shown pages that
     // will refuse them.
     const open = new Set([
@@ -359,6 +399,7 @@ describe("the navigation definition", () => {
       "organizations",
       "groups",
       "documents",
+      "mcpServers",
     ]);
     const unguarded = NAV_GROUPS.filter((group) => !group.adminOnly)
       .flatMap((group) => group.items)
@@ -490,4 +531,73 @@ it("reports a failed navigation policy and lets the reader retry", () => {
   expect(screen.queryByRole("link", { name: "chat" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "retry" }));
   expect(retry).toHaveBeenCalledOnce();
+});
+
+describe("the More row", () => {
+  function renderWithHidden(
+    hiddenNavigation: string[],
+    props: { collapsed?: boolean; onNavigate?: () => void } = {},
+  ) {
+    return render(
+      <ConsolePresentationContext.Provider
+        value={{
+          navigation: ["dashboard", "chat"],
+          hiddenNavigation,
+          dashboardDefault: null,
+          pending: false,
+          desktopInstallPrompt: false,
+          productNotices: false,
+          problem: false,
+        }}
+      >
+        <SidebarNav {...props} />
+      </ConsolePresentationContext.Provider>,
+    );
+  }
+
+  it("lists exactly the hidden pages the reader may open, in the sidebar's order", async () => {
+    // Skills is hidden too, but this reader cannot view skills: the full
+    // sidebar would not have shown it, so More must not either.
+    can.mockImplementation((permission) => permission !== Perm.skillsView);
+    renderWithHidden(["skills", "eventSources", "agents"]);
+
+    expect(screen.queryByRole("link", { name: "agents" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["agents", "eventSources"]);
+    expect(within(menu).getByRole("menuitem", { name: "agents" })).toHaveAttribute(
+      "href",
+      "/agents",
+    );
+  });
+
+  it("is absent when the reader's selection hides nothing", () => {
+    can.mockReturnValue(true);
+    renderWithHidden([]);
+    expect(screen.queryByRole("button", { name: "more" })).not.toBeInTheDocument();
+  });
+
+  it("is absent when everything hidden is something the reader may not open", () => {
+    can.mockImplementation((permission) => permission !== Perm.skillsView);
+    renderWithHidden(["skills"]);
+    expect(screen.queryByRole("button", { name: "more" })).not.toBeInTheDocument();
+  });
+
+  it("keeps its name on the rail and closes the drawer when a page is chosen", async () => {
+    can.mockReturnValue(true);
+    const onNavigate = vi.fn();
+    renderWithHidden(["agents"], { collapsed: true, onNavigate });
+
+    const trigger = screen.getByRole("button", { name: "more" });
+    expect(trigger).toHaveAttribute("title", "more");
+    expect(trigger).not.toHaveTextContent("more");
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "agents" }));
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
 });

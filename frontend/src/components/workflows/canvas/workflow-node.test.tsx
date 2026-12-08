@@ -16,6 +16,7 @@ import { WORKFLOW_APPS } from "@/components/workflows/apps";
 import type { McpAppStep } from "@/components/workflows/use-app-connections";
 import type { OrgMcpConnectionRecord } from "@/lib/org-mcp-connections-api";
 
+import { PORT_Y } from "./node-size";
 import { NodeRunOverlayProvider, summarizeNodeRuns } from "./run-overlay";
 import { WorkflowCanvas } from "./workflow-canvas";
 import { nodeSummary } from "./workflow-node";
@@ -374,6 +375,47 @@ describe("a node card", () => {
     expect(container.querySelector('[data-port-variant="error"]')).not.toBeNull();
   });
 
+  it("puts a step's one input and one output level with its name, summary or not", () => {
+    seed([instance("a", "data.map"), instance("b", "data.map")]);
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const ports = [
+      ...container.querySelectorAll<HTMLElement>(
+        '[data-port-variant="input"], [data-port-variant="output"]',
+      ),
+    ];
+    expect(ports.length).toBeGreaterThan(0);
+    for (const port of ports) expect(port.style.top).toBe(`${PORT_Y}px`);
+  });
+
+  it("keeps a wired output and its + level with the name, beside a quick log too", () => {
+    seed(
+      [
+        instance("a", "data.map", { quick_log: { message: "m", outputs: null } }),
+        instance("b", "data.map"),
+      ],
+      {
+        edges: [
+          {
+            id: "e",
+            source_node_id: "a",
+            source_port: "out",
+            target_node_id: "b",
+            target_port: "in",
+          },
+        ],
+      },
+    );
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const card = container.querySelector('[data-node-id="a"]') as HTMLElement;
+
+    const output = card.querySelector<HTMLElement>('[data-port-variant="output"]');
+    // On the strip's outer edge, at the input's height rather than the card's middle.
+    expect(output?.style.top).toBe(`${PORT_Y}px`);
+    expect(output?.style.right).toBe("-21px");
+    const add = card.querySelector('button[aria-label^="Add a step or a branch after"]');
+    expect(add?.closest<HTMLElement>("[style]")?.style.top).toBe(`${PORT_Y}px`);
+  });
+
   it("starts a connection without selecting the step it starts from", () => {
     seed([instance("a", "data.map"), instance("b", "data.map")]);
     // xyflow keeps a node hidden until it is measured, which jsdom never does, so
@@ -425,7 +467,7 @@ describe("a node card by family", () => {
     seed([instance("m", "data.map"), instance("l", "data.map", { label: "Tidy the lead" })]);
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
-    const label = (id: string) => family(container, id)?.querySelector("p.uppercase");
+    const label = (id: string) => family(container, id)?.querySelector('[data-slot="node-header"]');
     expect(label("m")?.textContent).toBe("Data");
     expect(label("l")?.textContent).toBe("Data · Map");
   });
@@ -444,28 +486,36 @@ describe("a node card by family", () => {
     });
   });
 
-  it("draws each family's tile in colour, and its label in the family's ink", () => {
+  // The header's glyph, and the step's own icon at the start of the body's first row.
+  const glyph = (container: HTMLElement, id: string) =>
+    family(container, id)?.querySelector('[data-slot="node-header"] svg');
+  const stepIcon = (container: HTMLElement, id: string) =>
+    family(container, id)?.querySelector('[data-slot="node-body"] > div svg');
+
+  it("draws each family's glyph and label in its ink, and every step's own icon muted", () => {
     seed(
       FAMILIES.map(([definitionId], index) =>
         instance(`n${index}`, definitionId, { label: `Step ${index}` }),
       ),
     );
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-    const tile = (id: string) => family(container, id)?.querySelector("span[data-node-family]");
 
-    expect(tile("n0")).toHaveClass("node-tile-start", "rounded-full");
-    expect(tile("n1")).toHaveClass("node-tile-ai");
-    expect(tile("n4")).toHaveClass("node-tile-data");
-    expect(tile("n5")).toHaveClass("node-tile-apps");
-    expect(tile("n3")).toHaveClass("bg-muted");
-    expect(tile("n6")).toHaveClass("text-destructive");
+    expect(glyph(container, "n1")?.getAttribute("class")).toContain("--family-ai-ink");
+    expect(glyph(container, "n4")?.getAttribute("class")).toContain("--family-data-ink");
+    expect(glyph(container, "n3")?.getAttribute("class")).toContain("text-muted-foreground");
     expect(screen.getByText("AI · Agent").className).toContain("--family-ai-ink");
-    // Not the shared destructive token: its 3.05:1 on the dark card is too faint for 10.5px text.
+    // Not the shared destructive token: its 3.05:1 on the dark card is too faint for small text.
     expect(screen.getByText("Error · Raise").className).toContain("--family-error-ink");
     expect(screen.getByText("Flow · Approval")).toHaveClass("text-muted-foreground");
+    FAMILIES.forEach((_, index) => {
+      // Small and muted in every family: the header carries the family's colour.
+      expect(stepIcon(container, `n${index}`)).toHaveClass("size-4", "text-muted-foreground");
+    });
+    // No coloured tile in the card any more: that is the picker's and the dialog's.
+    expect(container.querySelector("[data-node-id] span[data-node-family]")).toBeNull();
   });
 
-  it("draws neutral tiles and a grey label in Simple, keeping the start cap", () => {
+  it("draws a grey glyph and label in Simple, in the same silhouette", () => {
     useWorkflowNodeStyleStore.setState({ style: "simple" });
     seed(
       FAMILIES.map(([definitionId], index) =>
@@ -473,45 +523,54 @@ describe("a node card by family", () => {
       ),
     );
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-    const tile = (id: string) => family(container, id)?.querySelector("span[data-node-family]");
 
-    expect(tile("n1")).toHaveClass("bg-muted");
-    expect(tile("n1")?.className).not.toContain("node-tile");
-    expect(tile("n0")).toHaveClass("bg-muted");
-    expect(tile("n6")).toHaveClass("text-destructive");
+    expect(glyph(container, "n1")?.getAttribute("class")).toContain("text-muted-foreground");
+    expect(glyph(container, "n1")?.getAttribute("class")).not.toContain("--family");
     expect(screen.getByText("AI · Agent")).toHaveClass("text-muted-foreground");
     expect(screen.getByText("Data · Map")).toHaveClass("text-muted-foreground");
-    expect(family(container, "n0")).toHaveClass("rounded-l-[2rem]");
+    expect(family(container, "n0")?.className).toBe(family(container, "n1")?.className);
   });
 
-  it("caps a start's left end, and no other step's", () => {
-    seed([instance("t", "trigger.manual"), instance("a", "agent.run")]);
-    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-
-    expect(family(container, "t")).toHaveClass("rounded-l-[2rem]");
-    expect(family(container, "a")).not.toHaveClass("rounded-l-[2rem]");
-  });
-
-  it("keeps a brand trigger on the white tile in colour only", () => {
-    useWorkflowNodeStyleStore.setState({ style: "simple" });
-    seed([instance("g", "trigger.gmail")]);
-    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-
-    const tile = family(container, "g")?.querySelector("span[data-node-family]");
-    expect(tile).toHaveClass("bg-muted");
-    expect(tile?.className).not.toContain("node-tile");
-  });
-
-  it("puts a brand trigger's mark on the white tile", () => {
-    seed([instance("g", "trigger.gmail")]);
-    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-
-    expect(family(container, "g")?.querySelector("span[data-node-family]")).toHaveClass(
-      "node-tile-apps",
+  it("draws every family in one shape: a header tinted in its colour over a plain body", () => {
+    seed(
+      FAMILIES.map(([definitionId], index) =>
+        instance(`n${index}`, definitionId, { label: `Step ${index}` }),
+      ),
     );
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const parts = (id: string) => {
+      const card = family(container, id) as HTMLElement;
+      const header = card.querySelector(':scope > [data-slot="node-header"]') as HTMLElement;
+      const body = card.querySelector(':scope > [data-slot="node-body"]') as HTMLElement;
+      return { card, header, body };
+    };
+    // The family's own tint and line, taken out: what is left is the shape.
+    const shape = (element: HTMLElement) =>
+      element.className.replace(/(?:bg|border)-\[var\(--family-[a-z]+-(?:subtle|line)\)\]/g, "");
+
+    const first = parts("n0");
+    expect(first.card).toHaveClass("bg-card", "rounded-xl", "border");
+    expect(first.card.className).not.toContain("rounded-l-");
+    // One card, not a shell around a second one.
+    expect(first.body.className).not.toMatch(/\b(bg-card|border|rounded-xl)\b/);
+    // The header comes before the body, and the step's name lives in the body.
+    expect(first.header.compareDocumentPosition(first.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    FAMILIES.forEach(([, , label], index) => {
+      const { card, header, body } = parts(`n${index}`);
+      const name = card.dataset.nodeFamily;
+      expect(header).toHaveTextContent(label);
+      expect(within(body).getByText(`Step ${index}`)).toBeInTheDocument();
+      // The header is tinted, and the card bordered, in the family's own colour.
+      expect(header).toHaveClass(`bg-[var(--family-${name}-subtle)]`);
+      expect(card).toHaveClass(`border-[var(--family-${name}-line)]`);
+      // Otherwise no family shapes its card.
+      expect(shape(card)).toBe(shape(first.card));
+      expect(shape(header)).toBe(shape(first.header));
+      expect(body.className).toBe(first.body.className);
+    });
   });
 
-  it("never lets a family set the card's border or ring", () => {
+  it("never lets a family draw a ring round its card", () => {
     seed(
       FAMILIES.map(([definitionId], index) =>
         instance(`n${index}`, definitionId, { label: `Step ${index}` }),
@@ -520,9 +579,13 @@ describe("a node card by family", () => {
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
     for (let index = 0; index < FAMILIES.length; index += 1) {
-      const classes = (family(container, `n${index}`)?.className ?? "").split(/\s+/);
-      // Only the base border, the shadow and a start's cap: no colour, no ring.
-      expect(classes.filter((name) => /^(border|ring)-/.test(name))).toEqual([]);
+      const card = family(container, `n${index}`) as HTMLElement;
+      const classes = card.className.split(/\s+/);
+      // A ring is the selection's or a run's; a family has only its line.
+      expect(classes.filter((name) => /^ring-/.test(name))).toEqual([]);
+      expect(classes.filter((name) => /^border-/.test(name))).toEqual([
+        `border-[var(--family-${card.dataset.nodeFamily}-line)]`,
+      ]);
     }
   });
 
@@ -565,7 +628,7 @@ describe("a node card by family", () => {
     ]);
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
 
-    const line = container.querySelector('[data-node-id="m"] p.text-xs');
+    const line = container.querySelector('[data-node-id="m"] p.text-muted-foreground');
     expect(line?.textContent).toBe("uses p1GET api.example.com");
   });
 
@@ -603,15 +666,13 @@ describe("a node card's waits band", () => {
     expect(band(container, "h")?.className).toContain("--domain-admin");
   });
 
-  it("squares the band's top-right corner where a quick log's strip is docked", () => {
-    const container = draw([
-      instance("h", "human.approval"),
-      instance("l", "human.approval", { quick_log: { message: "seen", outputs: null } }),
-    ]);
+  it("is a row of the body under the name, taking the body's corners when it is last", () => {
+    const container = draw([instance("h", "human.approval")]);
 
-    expect(band(container, "h")?.className).toContain("rounded-t-[11px]");
-    expect(band(container, "l")?.className).toContain("rounded-tl-[11px]");
-    expect(band(container, "l")?.className).not.toContain("rounded-t-[11px]");
+    const row = band(container, "h") as HTMLElement;
+    expect(row.parentElement).toHaveAttribute("data-slot", "node-body");
+    expect(row.previousElementSibling).toHaveTextContent("Approval");
+    expect(row).toHaveClass("border-t", "last:rounded-b-[11px]");
   });
 
   it("says how long a wait lasts, in the largest whole unit", () => {
@@ -1161,7 +1222,7 @@ describe("a resizable node card", () => {
   it("keeps the default card at the default size, one line each", () => {
     const container = draw([sized()]);
 
-    expect(card(container, "a").className).toContain("w-60");
+    expect(card(container, "a").className).toContain("w-[300px]");
     expect(card(container, "a").className).not.toContain("h-full");
     expect(screen.getByText("HTTP")).toHaveClass("truncate");
     expect(screen.getByText("GET api.example.com")).toHaveClass("truncate");
@@ -1187,7 +1248,7 @@ describe("a resizable node card", () => {
       }),
     ]);
 
-    expect(card(container, "a").className).toContain("w-60");
+    expect(card(container, "a").className).toContain("w-[300px]");
     expect(card(container, "a").className).not.toContain("w-full");
     expect(card(container, "a").className).not.toContain("h-full");
     expect(screen.getByText("HTTP")).toHaveClass("truncate");
@@ -1202,20 +1263,21 @@ describe("a resizable node card", () => {
         .querySelector("[data-resize-position='bottom']")
         ?.getAttribute("data-resize-min-height");
 
-    it("is the card's own height once sized: 60 px with no summary line", () => {
+    // Each step drawn alone leads nowhere yet, so each closes with the 37 px Add step row.
+    it("is the card's own height once sized: 79 px with no summary line", () => {
       const plain = instance("a", "data.map", { layout: { x: 0, y: 0, height: 200 } });
-      expect(floor(draw([plain], ["a"]))).toBe("60");
+      expect(floor(draw([plain], ["a"]))).toBe(String(79 + 37));
     });
 
-    it("is 76 px with a summary line", () => {
-      expect(floor(draw([sized(200)], ["a"]))).toBe("76");
+    it("is 97 px with a summary line", () => {
+      expect(floor(draw([sized(200)], ["a"]))).toBe(String(97 + 37));
     });
 
-    it("counts a loop's enter row, 45 px under its head", () => {
-      // The head and its summary line (76) and the 45 px enter row; its one output, Done,
-      // takes no labelled row - the body is entered by that row, not by a port.
+    it("counts a loop's enter row, 37 px under its first row", () => {
+      // The frame and the row with its summary line (97) and the 37 px enter row; its one
+      // output, Done, takes no labelled row - the body is entered by that row, not by a port.
       const loop = instance("a", "control.foreach", { layout: { x: 0, y: 0, height: 300 } });
-      expect(floor(draw([loop], ["a"]))).toBe(String(76 + 45));
+      expect(floor(draw([loop], ["a"]))).toBe(String(97 + 37 + 37));
     });
 
     it("counts the policy badges, and the row they wrap onto", () => {
@@ -1224,13 +1286,13 @@ describe("a resizable node card", () => {
         policy: { timeout_seconds: 30, retry: { max_attempts: 3 }, on_error: "route" },
       } as Partial<NodeInstance>);
       // Three badges wrap onto two rows; the error port makes the output rows labelled.
-      expect(floor(draw([badges], ["a"]))).toBe(String(60 + 28.5 + 22.5 + 13 + 32 + 2));
+      expect(floor(draw([badges], ["a"]))).toBe(String(79 + 41 + 30 + 66));
     });
 
     it("is what xyflow measured while the card is unsized, not the estimate", () => {
-      // jsdom measures nothing, so xyflow hands over the 88 px it started from.
+      // jsdom measures nothing, so xyflow hands over the 108 px it started from.
       const plain = instance("a", "data.map");
-      expect(floor(draw([plain], ["a"]))).toBe("88");
+      expect(floor(draw([plain], ["a"]))).toBe("108");
     });
   });
 
@@ -1246,7 +1308,7 @@ describe("a resizable node card", () => {
   });
 
   it("lets the name wrap onto more lines, then the summary, as the card grows", () => {
-    // A plain card measures 76 px; each extra 20 px is a line for the name.
+    // A plain card measures 134 px (97 and its Add step row); each extra 20 px is a line for the name.
     const lines = (height?: number) => {
       cleanup();
       draw([sized(height)]);
@@ -1256,23 +1318,26 @@ describe("a resizable node card", () => {
       ];
     };
 
-    expect(lines(76)).toEqual(["truncate", "truncate"]);
-    expect(lines(96)).toEqual(["line-clamp-2", "truncate"]);
-    expect(lines(116)).toEqual(["line-clamp-3", "truncate"]);
-    expect(lines(132)).toEqual(["line-clamp-3", "line-clamp-2"]);
+    expect(lines(134)).toEqual(["truncate", "truncate"]);
+    expect(lines(154)).toEqual(["line-clamp-2", "truncate"]);
+    expect(lines(174)).toEqual(["line-clamp-3", "truncate"]);
+    // Then 18 px more for the summary's second line.
+    expect(lines(191)).toEqual(["line-clamp-3", "truncate"]);
+    expect(lines(192)).toEqual(["line-clamp-3", "line-clamp-2"]);
     expect(lines(400)).toEqual(["line-clamp-3", "line-clamp-2"]);
   });
 
-  it("counts a taller natural height - a waits band - before it gives text more lines", () => {
-    // An Approval with no summary line needs 82 px (60 and a 22 px band): lines start 20 px beyond that.
+  it("counts a taller natural height - a waits row - before it gives text more lines", () => {
+    // An Approval with no summary line needs 149 px (79, a 33 px waits row and the 37 px
+    // Add step row): lines start 20 px beyond that.
     const name = (height: number) => {
       cleanup();
       draw([instance("a", "human.approval", { layout: { x: 0, y: 0, height } })]);
       return screen.getByText("Approval").className;
     };
 
-    expect(name(101)).toContain("truncate");
-    expect(name(102)).toContain("line-clamp-2");
+    expect(name(168)).toContain("truncate");
+    expect(name(169)).toContain("line-clamp-2");
   });
 });
 
@@ -1352,5 +1417,93 @@ describe("an MCP call on an app's connection", () => {
     render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
     expect(within(card("m")).getByText("find_contact")).toBeInTheDocument();
     expect(within(card("m")).queryByText("MCP")).toBeNull();
+  });
+});
+
+describe("a node card's header pills", () => {
+  const header = (id: string) =>
+    document.querySelector(`[data-node-id="${id}"] [data-slot="node-header"]`) as HTMLElement;
+
+  it("says on an unattended trigger whether the live version's trigger is on", () => {
+    seed([instance("g", "trigger.gmail"), instance("m", "trigger.manual")]);
+    const live = { ...WORKFLOW, current_version_id: "v1" };
+    const { rerender } = render(
+      <WorkflowCanvas workflow={{ ...live, trigger_active: true }} catalog={CATALOG} />,
+    );
+    expect(within(header("g")).getByText("Active")).toHaveClass("text-success");
+    // A trigger a person starts has nothing to switch.
+    expect(within(header("m")).queryByText("Active")).toBeNull();
+
+    rerender(<WorkflowCanvas workflow={{ ...live, trigger_active: false }} catalog={CATALOG} />);
+    expect(within(header("g")).getByText("Paused")).toHaveClass("text-muted-foreground");
+  });
+
+  it("says nothing of a trigger's state before a version is published", () => {
+    seed([instance("g", "trigger.gmail")]);
+    render(<WorkflowCanvas workflow={{ ...WORKFLOW, trigger_active: true }} catalog={CATALOG} />);
+    expect(within(header("g")).queryByText("Active")).toBeNull();
+  });
+
+  it("counts a condition's rules once there is more than one, and a loop's steps", () => {
+    seed([
+      instance("two", "logic.if", {
+        config: { condition: "value.score >= `80` || contains(value.tags || '', 'vip')" },
+      }),
+      instance("one", "logic.if", { config: { condition: "value.score >= `80`" } }),
+      instance("f", "control.foreach"),
+    ]);
+    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+
+    expect(within(header("two")).getByText("2 rules")).toBeInTheDocument();
+    expect(header("one")).toHaveTextContent(/^Flow$/);
+    expect(within(header("f")).getByText("Empty")).toBeInTheDocument();
+  });
+});
+
+describe("a node card's Add step row", () => {
+  const card = (id: string) => document.querySelector(`[data-node-id="${id}"]`) as HTMLElement;
+  const row = (id: string) => within(card(id)).queryByRole("button", { name: /^Add a step after/ });
+
+  it("closes the body of a step whose one output leads nowhere yet", () => {
+    seed([instance("m", "data.map")]);
+    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+
+    const button = row("m") as HTMLElement;
+    expect(button).toHaveTextContent("Add step");
+    // Inside the body, as its last row - not a chip floating beside the card.
+    const body = card("m").querySelector('[data-slot="node-body"]') as HTMLElement;
+    expect(body.lastElementChild?.contains(button)).toBe(true);
+  });
+
+  it("gives way to the hover chip once the output is wired, and is not on labelled outputs", () => {
+    seed([instance("m", "data.map"), instance("n", "data.map"), instance("i", "logic.if")], {
+      edges: [
+        {
+          id: "e",
+          source_node_id: "m",
+          source_port: "out",
+          target_node_id: "n",
+          target_port: "in",
+        },
+      ],
+    });
+    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+
+    expect(row("m")).toBeNull();
+    expect(
+      within(card("m")).getByRole("button", { name: "Add a step or a branch after Map (out)" }),
+    ).not.toHaveTextContent("Add step");
+    expect(row("n")).toHaveTextContent("Add step");
+    for (const port of ["true", "false"]) {
+      expect(
+        within(card("i")).getByRole("button", { name: `Add a step after If (${port})` }),
+      ).not.toHaveTextContent("Add step");
+    }
+  });
+
+  it("is not drawn on a canvas that cannot be edited", () => {
+    seed([instance("m", "data.map")]);
+    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} readOnly />);
+    expect(row("m")).toBeNull();
   });
 });

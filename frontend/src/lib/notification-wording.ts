@@ -6,6 +6,7 @@ const ROUTINE_DETAILS = [
   "run_failed",
   "run_budget",
   "run_guardrail",
+  "run_partial",
   "trigger_auto_stopped",
   "computer_start_failed",
   "review_sources",
@@ -29,10 +30,12 @@ const SECURITY_ACTIONS: Record<string, string> = {
   "admin.user.impersonation_ended": "admin_user_impersonation_ended",
   "admin.user.update": "admin_user_update",
   "admin.user.delete": "admin_user_delete",
+  "admin.user.email_confirmation": "admin_user_email_confirmation",
   "secret.created": "secret_created",
   "secret.rotated": "secret_rotated",
   "secret.updated": "secret_updated",
   "secret.deleted": "secret_deleted",
+  "secret.dropbox_revocation_failed": "secret_dropbox_revocation_failed",
   "sandbox_connection.created": "sandbox_connection_created",
   "sandbox_connection.deleted": "sandbox_connection_deleted",
 };
@@ -173,9 +176,18 @@ export function wordedSummary(
       return t("kind.routineBlocked", {
         named: named(v("routine_name")),
         routine: v("routine_name"),
-        detail: t(`kind.routineDetail.${code}`, { failures: Number(v("failures")) }),
+        detail: t(`kind.routineDetail.${code}`, {
+          failures: Number(v("failures")),
+          reason: v("partial_reason"),
+        }),
       });
     }
+    case "routine_access_expanded":
+      return t("kind.routineAccessExpanded", {
+        named: named(v("routine_name")),
+        routine: v("routine_name"),
+        sources: v("sources"),
+      });
     case "capability_requested":
       return t("kind.capabilityRequested", {
         requester: v("requester_name"),
@@ -225,6 +237,12 @@ export function wordedSummary(
         titled: named(v("conversation_title")),
         title: v("conversation_title"),
       });
+    case "mentioned":
+      return t("kind.mentioned", {
+        by: v("mentioned_by"),
+        titled: named(v("conversation_title")),
+        title: v("conversation_title"),
+      });
     case "mcp_server_down":
       return t("kind.mcpServerDown", { server: v("server_name") });
     case "mcp_server_recovered":
@@ -269,7 +287,12 @@ export function wordedSummary(
         reason: v("reason"),
       });
     case "configuration_changed":
-      return t("kind.configurationChanged");
+      return t("kind.configurationChanged", {
+        by: named(v("actor_name")),
+        actor: v("actor_name"),
+        listed: named(v("fields")),
+        fields: v("fields"),
+      });
     case "usage_report":
       return t("kind.usageReport", { name: v("org_name") });
     case "agent_usage_report":

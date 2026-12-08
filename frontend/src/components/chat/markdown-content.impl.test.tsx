@@ -23,6 +23,13 @@ function markdown(content: string, onCiteClick?: (index: number) => void) {
  * is read out of the highlighter's token tree rather than assumed to be a string.
  */
 describe("rendering an answer", () => {
+  it("puts no syntax-tree node on the page as an attribute", () => {
+    const { container } = markdown(
+      "## Heading\n\nText with `code` and [a link](https://example.com).\n\n- item\n\n> quote\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```py\nx = 1\n```\n\n---",
+    );
+    expect(container.querySelectorAll("[node]")).toHaveLength(0);
+  });
+
   it("renders the usual Markdown furniture", () => {
     markdown(
       [

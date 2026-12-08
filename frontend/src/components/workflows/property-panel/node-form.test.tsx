@@ -779,7 +779,7 @@ describe("NodeForm sections", () => {
     expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
   });
 
-  it("inserts, edits, and removes an existing versioned action", async () => {
+  it("binds a versioned MCP action, picks its approvers, and keeps direct calls available", async () => {
     const script = makeDefinition({
       id: "code.python.actions",
       config_schema: {
@@ -796,11 +796,14 @@ describe("NodeForm sections", () => {
       name: "Call a tool",
       version: 2,
       python_callable: true,
+      python_name: "workflow__mcp_call",
       config_schema: {
         type: "object",
         properties: {
           connection_id: { type: "string" },
           tool: { type: "string" },
+          approvers: { type: "array", items: { type: "string" }, "x-resource": "member" },
+          approver_groups: { type: "array", items: { type: "string" }, "x-resource": "group" },
         },
         required: ["connection_id", "tool"],
       },
@@ -817,7 +820,6 @@ describe("NodeForm sections", () => {
     function Form() {
       const [config, setConfig] = useState<Record<string, unknown>>({
         code: "answer = None",
-        actions: { lookup: { type: "mcp.call", version: 2, config: {} } },
       });
       const instance = node("N", script.id, config);
       return (
@@ -838,17 +840,44 @@ describe("NodeForm sections", () => {
       );
     }
     render(<Form />);
-    expect(screen.queryByLabelText("Available functions")).toBeNull();
-    expect(screen.queryByLabelText("Python function name")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /lookup\(arguments/ }));
+    const bind = screen.getByRole("button", { name: "Bind function" });
+    await userEvent.click(bind);
+    expect(screen.queryByRole("option", { name: /trigger.manual|debug.echo/ })).toBeNull();
+    const action = screen.getByLabelText("Action to bind");
+    await userEvent.selectOptions(action, "mcp.call@2");
+    await userEvent.selectOptions(action, "");
+    expect(screen.queryByRole("textbox", { name: "Python function name" })).toBeNull();
+    await userEvent.selectOptions(action, "mcp.call@2");
+    const name = screen.getByRole("textbox", { name: "Python function name" });
+    const add = screen.getByRole("button", { name: "Add binding" });
+    expect(name).toHaveValue("mcp_call");
+    for (const invalid of ["print", "workflow__mcp_call", "step__lookup", "mcp__search"]) {
+      fireEvent.change(name, { target: { value: invalid } });
+      expect(add).toBeDisabled();
+      expect(name).toHaveAccessibleDescription(/names beginning with workflow__/i);
+    }
+    fireEvent.change(name, { target: { value: "mcp_call" } });
+    expect(name).not.toHaveAccessibleDescription();
+    name.focus();
+    await userEvent.tab();
+    expect(add).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(save).toHaveBeenLastCalledWith({
+      code: "answer = None",
+      actions: { mcp_call: { type: "mcp.call", version: 2, config: {} } },
+    });
+    const newBinding = screen.getByRole("button", { name: /mcp_call\(arguments/ });
+    expect(newBinding).toHaveAttribute("aria-expanded", "true");
+    expect(newBinding).toHaveFocus();
+    expect(screen.getByRole("option", { name: /^workflow__mcp_call\(/ })).toBeVisible();
     const code = screen.getByRole("textbox", { name: "Code" }) as HTMLTextAreaElement;
     code.focus();
     code.setSelectionRange(9, 13);
     await userEvent.selectOptions(
       screen.getByLabelText("Insert function call at cursor"),
-      "lookup(arguments=...)",
+      "mcp_call(arguments=...)",
     );
-    expect(code).toHaveValue("answer = lookup(arguments=...)");
+    expect(code).toHaveValue("answer = mcp_call(arguments=...)");
     expect(code).toHaveFocus();
     expect(code.value.slice(code.selectionStart, code.selectionEnd)).toBe("...");
     await userEvent.keyboard("args");
@@ -860,20 +889,48 @@ describe("NodeForm sections", () => {
       required: ["host"],
     };
     await userEvent.click(screen.getByRole("button", { name: "pick-tool" }));
+    await userEvent.click(screen.getByRole("button", { name: "toggle-member-u1" }));
+    await userEvent.click(screen.getByRole("button", { name: "pick-approval-group" }));
     expect(save).toHaveBeenLastCalledWith({
-      code: "answer = lookup(arguments=args)",
+      code: "answer = mcp_call(arguments=args)",
       actions: {
-        lookup: { type: "mcp.call", version: 2, config: { connection_id: "c1", tool: "find" } },
+        mcp_call: {
+          type: "mcp.call",
+          version: 2,
+          config: {
+            connection_id: "c1",
+            tool: "find",
+            approvers: ["u1"],
+            approver_groups: ["engineering"],
+          },
+        },
       },
     });
     fireEvent.click(screen.getByText("Tool argument schema"));
-    expect(screen.getByRole("option", { name: 'lookup(arguments={"host": ...})' })).toBeVisible();
+    expect(screen.getByRole("option", { name: 'mcp_call(arguments={"host": ...})' })).toBeVisible();
+    await userEvent.click(bind);
+    await userEvent.selectOptions(screen.getByLabelText("Action to bind"), "mcp.call@2");
+    const secondName = screen.getByRole("textbox", { name: "Python function name" });
+    expect(secondName).toHaveValue("mcp_call_2");
+    fireEvent.change(secondName, { target: { value: "mcp_call" } });
+    expect(screen.getByRole("button", { name: "Add binding" })).toBeDisabled();
+    await userEvent.click(bind);
     mcpTool.schema = null;
-    await userEvent.click(screen.getByRole("button", { name: "Remove lookup" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove mcp_call" }));
     expect(save).toHaveBeenLastCalledWith({
-      code: "answer = lookup(arguments=args)",
+      code: "answer = mcp_call(arguments=args)",
       actions: {},
     });
+  });
+
+  it("omits binding controls when the catalog has no bindable actions", () => {
+    renderForm({
+      definition: makeDefinition({
+        id: "code.python.actions",
+        config_schema: { type: "object", properties: { actions: { type: "object" } } },
+      }),
+    });
+    expect(screen.queryByText("Saved function bindings")).toBeNull();
   });
 
   it("opens an imported function with default version and config, even at the binding limit", async () => {
@@ -899,7 +956,7 @@ describe("NodeForm sections", () => {
       ],
       errors: new Map([["config.actions.lookup.config.tool", "Tool was removed"]]),
     });
-    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    expect(screen.getByRole("button", { name: "Bind function" })).toBeDisabled();
     const settings = screen.getByRole("button", { name: /lookup\(/ });
     await userEvent.click(settings);
     expect(screen.getByText("mcp-tool:null:null:Tool was removed")).toBeVisible();
@@ -1050,7 +1107,7 @@ describe("NodeForm sections", () => {
     });
     expect(screen.getByText("Action unavailable")).toBeVisible();
     expect(screen.getByRole("button", { name: "Remove legacy" })).toBeDisabled();
-    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bind function" })).toBeNull();
   });
 
   it("pins a channel step's bot through the bot picker, and clears it", async () => {
@@ -1220,6 +1277,18 @@ describe("config leaves", () => {
     expect(updateNodeConfig).not.toHaveBeenCalled();
   });
 
+  it("clears a configured value when its bindable field is emptied", async () => {
+    const { updateNodeConfig, removeBinding } = renderForm({
+      config: { dynamic: "https://api.example.com" },
+    });
+    const field = screen.getByLabelText("Dynamic");
+    expect(field).toHaveValue("https://api.example.com");
+    await userEvent.clear(field);
+    fireEvent.blur(field);
+    expect(removeBinding).toHaveBeenCalledWith("N", "dynamic");
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+  });
+
   it("recurses into a nested object", async () => {
     const { updateNodeConfig } = renderForm();
     await userEvent.type(screen.getByLabelText("Inner"), "h");
@@ -1254,9 +1323,19 @@ describe("a code field", () => {
     expect(screen.getByText(/Add a Python with actions step to call MCP tools/)).toBeVisible();
   });
 
-  it("offers a direct table call with its config and input fields", () => {
+  it("offers a direct table call and an optional binding with its own alias", async () => {
     renderForm({
-      definition: { ...code, id: "code.python.actions" },
+      definition: {
+        ...code,
+        id: "code.python.actions",
+        config_schema: {
+          type: "object",
+          properties: {
+            code: { type: "string", "x-code": "python" },
+            actions: { type: "object" },
+          },
+        },
+      },
       config: {},
       catalogEntries: [
         makeDefinition({
@@ -1274,13 +1353,17 @@ describe("a code field", () => {
     });
     expect(screen.getByLabelText("Insert function call at cursor")).toBeVisible();
     expect(screen.queryByRole("switch", { name: "Use all workflow tools" })).toBeNull();
-    expect(screen.queryByLabelText("Available functions")).toBeNull();
     expect(screen.queryByLabelText("Python function name")).toBeNull();
     expect(
       screen.getByRole("option", {
         name: "workflow__table_record_get(table=..., external_id=...)",
       }),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Bind function" }));
+    await userEvent.selectOptions(screen.getByLabelText("Action to bind"), "table.record.get@1");
+    expect(screen.getByRole("textbox", { name: "Python function name" })).toHaveValue(
+      "table_record_get",
+    );
   });
 
   it("is edited in the code editor, with its help and its error", async () => {
@@ -1795,6 +1878,54 @@ describe("record values from a table's columns", () => {
 
     expect(screen.getByText("Notes")).toBeVisible();
     expect(screen.queryByText("Title")).toBeNull();
+  });
+
+  it("shows a value bound by column label, as a template binds it, and keeps id-keyed ones", () => {
+    tableColumns.columns = [
+      column({ id: "title-col", label: "Title", type: "text" }),
+      column({ id: "notes-col", label: "Notes", type: "text" }),
+      column({ id: "source-col", label: "Source ID", type: "text" }),
+    ];
+    const literal = (target_field: string, value: string) =>
+      ({ target_node_id: "N", target_field, source: { kind: "literal", value } }) as Binding;
+    renderForm({
+      folded: true,
+      config: { table: { table_id: "table-id", schema_version: 1, column_ids: null } },
+      bindings: [
+        literal("values/Title", "Hello"),
+        literal("values/notes", "Folded"),
+        literal("values/source-col", "By id"),
+      ],
+      definition: recordStep("table.record.upsert"),
+    });
+
+    expect(screen.getByLabelText("Title")).toHaveValue("Hello");
+    expect(screen.getByLabelText("Notes")).toHaveValue("Folded");
+    expect(screen.getByLabelText("Source ID")).toHaveValue("By id");
+  });
+
+  it("keys a column by its id, whatever key another step's value uses", () => {
+    tableColumns.columns = [column({ id: "title-col", label: "Title", type: "text" })];
+    const { upsertBinding } = renderForm({
+      folded: true,
+      config: { table: { table_id: "table-id", schema_version: 1, column_ids: null } },
+      bindings: [
+        {
+          target_node_id: "Other",
+          target_field: "values/Title",
+          source: { kind: "literal", value: "Elsewhere" },
+        } as Binding,
+      ],
+      definition: recordStep("table.record.upsert"),
+    });
+
+    const title = screen.getByLabelText("Title");
+    expect(title).toHaveValue("");
+    fireEvent.change(title, { target: { value: "Mine" } });
+    fireEvent.blur(title);
+    expect(upsertBinding).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target_node_id: "N", target_field: "values/title-col" }),
+    );
   });
 
   it("falls back to one untyped values field once the whole object is bound", () => {

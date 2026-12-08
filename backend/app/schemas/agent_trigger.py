@@ -24,7 +24,7 @@ from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.currency import MonetaryInputSchema
 from app.schemas.local_target import LocalTarget
 from app.schemas.routine_notifications import ExternalNotificationChannel
-from app.schemas.routine_sources import RoutineSourceMode
+from app.schemas.routine_tool_keys import RoutineAccessMode
 
 # The interval floor is a database CHECK (`ck_trigger_interval_floor`); this
 # ceiling is input-only, and its job is a 422 rather than a 500. `interval_seconds`
@@ -313,6 +313,11 @@ class ZendeskTriggerConfig(BaseSchema):
 
 # Every `EventSource` value, for the API's schema.
 EventSourceName = Literal[
+    "slack",
+    "teams",
+    "google_sheets",
+    "imap_mail",
+    "odoo",
     "github",
     "gmail",
     "google_calendar",
@@ -409,10 +414,42 @@ def webhook_url(event_source: str, trigger_id: UUID) -> str:
     return f"{base}/api/v1/webhooks/triggers/{event_source}/{trigger_id}"
 
 
+class IntegrationMessageTriggerConfig(BaseSchema):
+    channels: list[str] = Field(
+        default_factory=list, max_length=20, description="Conversation IDs to poll."
+    )
+    contains: str | None = Field(default=None, max_length=255)
+    mentions_only: bool = False
+    direct_only: bool = False
+
+
+class SheetsRowTriggerConfig(BaseSchema):
+    spreadsheet_id: str = Field(min_length=1, max_length=255, pattern=r"^[A-Za-z0-9_-]+$")
+    sheet_name: str = Field(
+        default="Sheet1", min_length=1, max_length=100, pattern=r"^[^\r\n\x00]+$"
+    )
+
+
+class OdooTriggerConfig(BaseSchema):
+    product_id: Literal[
+        "odoo_contacts",
+        "odoo_crm",
+        "odoo_sales",
+        "odoo_accounting",
+        "odoo_inventory",
+        "odoo_projects",
+    ]
+
+
 # Read from a connected account rather than posted to - no webhook, no secret.
 _POLLED_SOURCES = frozenset(
     {
         EventSource.GMAIL.value,
+        EventSource.SLACK.value,
+        EventSource.TEAMS.value,
+        EventSource.GOOGLE_SHEETS.value,
+        EventSource.IMAP_MAIL.value,
+        EventSource.ODOO.value,
         EventSource.GOOGLE_CALENDAR.value,
         EventSource.GOOGLE_DRIVE.value,
         EventSource.MICROSOFT_FILES.value,
@@ -424,6 +461,11 @@ _POLLED_SOURCES = frozenset(
 _EVENT_CONFIG_MODELS: dict[str, type[BaseSchema]] = {
     EventSource.GITHUB.value: GithubTriggerConfig,
     EventSource.GMAIL.value: GmailTriggerConfig,
+    EventSource.SLACK.value: IntegrationMessageTriggerConfig,
+    EventSource.TEAMS.value: IntegrationMessageTriggerConfig,
+    EventSource.IMAP_MAIL.value: IntegrationMessageTriggerConfig,
+    EventSource.ODOO.value: OdooTriggerConfig,
+    EventSource.GOOGLE_SHEETS.value: SheetsRowTriggerConfig,
     EventSource.GOOGLE_CALENDAR.value: CalendarTriggerConfig,
     EventSource.GOOGLE_DRIVE.value: GoogleDriveTriggerConfig,
     EventSource.HUBSPOT.value: HubspotTriggerConfig,
@@ -465,13 +507,13 @@ class TriggerCreate(MonetaryInputSchema):
     is_active: bool = Field(
         default=True, description="Create paused while configuring device consent."
     )
-    source_mode: RoutineSourceMode = Field(
-        default="follow_agent",
-        description="Use the initial approved agent ceiling with current creator permissions; later source or behavior expansions require owner review. Restricted mode freezes all reviewed sources.",
-    )
     review_before_activation: bool = Field(
         default=False,
-        description="Save paused with source review required before the first activation.",
+        description=(
+            "Save paused, with the access review (GET and PUT .../access) required before "
+            "the first activation. Otherwise the routine's sources and the tools its "
+            "creator may let run are reviewed as it is created."
+        ),
     )
     prompt: str = Field(min_length=1, max_length=10000)
     source_id: UUID | None = None
@@ -506,7 +548,6 @@ class TriggerCreate(MonetaryInputSchema):
         default="shared",
         description="A private editable chat for each execution, or one read-only shared history whose creator may fork an answer.",
     )
-    action_mode: Literal["agent", "manual", "per_tool"] | None = None
     result_mode: Literal["report", "inbox"] = Field(
         default="report",
         description="Legacy delivery compatibility: report permits answer_to delivery; inbox retains only the run log. In both modes, findings are published explicitly through publish_inbox_finding MCP, never parsed from the final answer.",
@@ -592,7 +633,10 @@ class TriggerCreate(MonetaryInputSchema):
     # defaults and validated server-side against the source the catalog resolves.
     portal_key: str | None = Field(default=None, max_length=64)
     preset_key: str | None = Field(default=None, max_length=64)
-    connection_id: UUID | None = None
+    connection_id: UUID | None = Field(
+        default=None,
+        description="Connected account ID; required for native integration portal triggers.",
+    )
     target: str | None = Field(default=None, max_length=255)
 
     @model_validator(mode="after")
@@ -785,7 +829,6 @@ class TriggerUpdate(MonetaryInputSchema):
         decimal_places=6,
         description="This routine's own monthly limit; null removes it",
     )
-    action_mode: Literal["agent", "manual", "per_tool"] | None = None
     chat_mode: Literal["per_run", "shared"] | None = None
     result_mode: Literal["report", "inbox"] | None = None
     answer_to: Literal["run_log", "primary", "conversation"] | None = Field(
@@ -915,7 +958,10 @@ class TriggerRead(BaseSchema, TimestampSchema):
         "A version and a named environment cannot both be selected.",
     )
     teams_conversation_id: UUID | None = None
-    action_mode: Literal["agent", "manual", "per_tool"] | None = None
+    access_mode: RoutineAccessMode | None = Field(
+        default=None,
+        description="`trust_agent` when the routine follows its agent without review; null before setup",
+    )
     chat_mode: Literal["per_run", "shared"] = "shared"
     result_mode: Literal["report", "inbox"] = "report"
     answer_to: Literal["run_log", "primary", "conversation"] = "run_log"

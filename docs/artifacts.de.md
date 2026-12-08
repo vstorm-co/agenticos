@@ -1,5 +1,5 @@
 ---
-source_sha: "efadd9573dca"
+source_sha: "966fcc86da11"
 ---
 
 # Apps { #artifacts }
@@ -713,8 +713,7 @@ Wenn die Konsole eine Seite öffnet, listet sie die Aktionen, die die **ausgelie
 Version** deklariert und die dieser Betrachter jetzt ausführen darf: jede mit dem echten
 Namen des Workflows, dem Label der Seite und den Feldern, die sein Trigger verlangt. Eine,
 die der Betrachter nicht ausführen darf, bleibt weg. Die Leiste des Betrachters zeigt
-**This page can run: ...** und nennt die Workflows, jeweils ein Link auf die Runs dieses
-Workflows. Ohne welche wird nichts gezeigt.
+das Menü **Workflows**, in dem jeder Workflow auf seine eigenen Runs verweist.
 
 Eine Seite bekommt keine Aktionen, und ihr `run`-Aufruf wird sofort abgewiesen, wenn sie
 gezeigt wird:
@@ -784,6 +783,7 @@ die Seite ihren eigenen Text formuliert:
 | `not_found`, `unavailable` | Die Aktion ist weg, nicht mehr von Hand startbar oder archiviert, oder die Seite kann hier gar keine Aktionen ausführen (ein öffentlicher Link, ein Embed, eine Vorschau, der Verlauf, ein Betrachter ohne ausführbare Aktion) |
 | `failed` | Der Run konnte nicht gestartet oder verfolgt werden |
 | `page_changed` | Die Seite wurde ersetzt, während die Frage offen war |
+| `no_task` | Die Eingabe nennt eine Datei, und keine [Aufgabe](#app-tasks), die die Person fortsetzen darf, ist offen |
 
 ### Was der Run ist { #what-the-run-is }
 
@@ -799,13 +799,100 @@ Die Seite bekommt nie den ganzen Run. Sie liest eine Projektion: den Status, den
 Antworttext, die strukturierte Antwort ohne Dateiverweise, die erste Zeile eines Fehlers
 (höchstens 200 Zeichen) und, solange der Run auf jemanden wartet, den Pfad dorthin in der
 Konsole. Nur die Person, die den Run gestartet hat, kann ihn lesen, und nur über die
-Seite, die ihn gestartet hat.
+Seite, die ihn gestartet hat. Ein Run in einer [Aufgabe](#app-tasks) trägt außerdem seine
+`task_id`, die gelieferten Dateien mit Name und ID, nie ihre Bytes oder ihren Ablageort,
+und `delivering`, solange sie noch gespeichert werden.
 
 Die Konsole liest den Run mit wachsender Verzögerung und sendet jede Änderung an die
 Seite. Ein Run, der auf jemanden wartet, wird zehn Minuten lang gelesen, in denen der Tab
 sichtbar ist. Danach wird das Promise der Seite mit dem letzten Zustand, `paused: true`
 und ohne `finished` erfüllt, und die Seite hört nichts mehr; die Zeile im Betrachter ist
 der Weg zum Run. Einer Seite, die neu geladen oder geschlossen wird, wird nichts gesagt.
+
+### In einer Aufgabe arbeiten { #app-tasks }
+
+Ein Run, der von einer Seite gestartet wurde, endet, und der nächste erinnert sich an
+nichts. Wenn die Arbeit Dateien oder mehr als eine Sitzung braucht - ein Vertrag zur
+Prüfung, ein Stapel Rechnungen -, arbeitet die Person in einer **App-Aufgabe**: einer
+Arbeit über eine App, mit ihren Antworten, den Dateien, die sie bekam, ihren Runs und
+dem, was diese geliefert haben.
+
+Die Leiste über einer Seite mit Aktionen nennt die offene Aufgabe. Ihre Auswahl zeigt die
+zuletzt aktiven Aufgaben, jede mit ihrem Status, und findet jede andere über ihren Namen. **New task** fragt nach
+ihrem Namen und danach, wo ihre Dateien liegen, und nimmt nichts an:
+
+- **In einem Projekt.** Die Dateien kommen in einen Ordner eines Projekts, das die Person
+  nutzen darf, standardmäßig `<App>/<task>`: die Originale nach `inputs/`, was die Runs
+  liefern, nach `results/`, nie über eine bestehende Datei. Wer das Projekt ansehen darf,
+  liest die Aufgabe; wer es nutzen darf, setzt sie fort, jeweils als er selbst. Das
+  Projekt führt sie im Tab [Workflow runs](projects.md#workflow-runs).
+- **Persönlich.** Die Aufgabe hält ihre Dateien selbst, und nur ihr Ersteller sieht sie.
+
+**Ergebnisse** zeigt die bereitgestellten Dateien und ihren Speicherort.
+
+Die Aufgabe steht in der Adresse (`?task=`), sodass ein Neuladen oder ein Link aus dem
+Projekt dieselbe öffnet. Die App oder ihren Workflow zu teilen gewährt nichts über eine
+Aufgabe.
+
+Die Runs einer Aufgabe werden gelesen wie die Runs eines Agenten. Einen Run für eine
+Aufgabe, seine Wiederholung und einen Workflow, den er aufruft, liest jeder mit
+`runs:view` (standardmäßig Builder, Operator, Admin und Owner) und jeder, der die Aufgabe
+ansehen darf: wer das Projekt ansehen darf, bei einer persönlichen Aufgabe die Person, die
+den Run gestartet hat. Ein Mitglied, das nur den Workflow ansehen darf, liest keinen davon
+und auch nicht die Zeilen, die ihre [Quick Logs](workflows.md#the-logs-page) geschrieben
+haben. Das bleibt so, auch nachdem die Aufgabe gelöscht wurde.
+
+Die Seite arbeitet mit der Aufgabe über die Konsole, unter derselben Nonce wie ein Run,
+und hält nie einen Pfad, einen Speicherschlüssel oder Zugangsdaten:
+
+| Aufruf (`AO.` im Kit) | Was er tut |
+|---|---|
+| `agenticos.onTask(fn)` | Ruft `fn` mit der offenen Aufgabe auf, oder mit `null`, wenn keine offen ist, jetzt und bei jeder Änderung: Titel, Status, Ablageort, gespeicherte Antworten, `can_continue`, die aktuellen Eingaben je Feld und die Dateien, die ihre Runs geliefert haben, jeweils mit Name und ID |
+| `agenticos.saveTask(state, {confirmed})` | Speichert die Antworten der Seite (ein Objekt, höchstens 64 KB) gegen die zuletzt gelesene Version; eine neuere Speicherung von jemand anderem ist `conflict` und wird nie überschrieben |
+| `agenticos.chooseFiles(field, {multiple})` | Bittet die Person um Dateien für ein Feld `file` oder `files`, das die Aktionen der Seite deklarieren, von ihrem Computer oder aus dem Projekt der Aufgabe, und liefert die hinzugefügten Dateien |
+| `agenticos.removeFile(id)` | Nimmt eine aktuelle Eingabe aus der Aufgabe |
+| `agenticos.openFile(id, {download})` | Öffnet eine Eingabe oder ein Ergebnis im Viewer der Konsole oder lädt sie herunter |
+
+Jeder Aufruf wird mit einem Code abgewiesen: `no_task`, `read_only` (die Person darf diese
+Aufgabe nur lesen), `cancelled`, `busy`, `unknown_file`, `conflict`, `too_large`, `invalid`
+oder `failed`.
+
+Ein Workflow nimmt Dateien über die Eingabefelder **file** und **files** seines Manual- oder
+API-Triggers an. In `agenticos.run` ist der Wert eines solchen Felds die ID einer aktuellen
+Eingabe der Aufgabe oder ein Array aus 1 bis 20 verschiedenen IDs; alles andere, oder eine
+Datei ohne offene Aufgabe, wird abgewiesen, bevor der Run existiert. Die Konsole zeigt den
+Namen jeder Datei im Bestätigungsdialog, zusammen damit, wo die Aufgabe ihre Dateien hält,
+und startet den Run in der Aufgabe unter einem Schlüssel, sodass ein Doppelklick einen Run
+startet.
+
+Der Run bekommt seine eigene Kopie jeder Datei, sodass die Run-Aufbewahrung nie
+die der Aufgabe nimmt; eine Wiederholung und ein Workflow, den der Run aufruft, bekommen
+dieselben Dateien.
+
+Gelingt der Run, liefert ein Hintergrundjob seine Ausgabedateien als eigener Principal des
+Runs: in den Projektordner oder in die persönliche Aufgabe. Ein Principal, der dort nicht
+mehr schreiben darf, liefert nichts, und der Verlauf der Aufgabe sagt es. Ebenso eine
+Lieferung, die der Hintergrundjob nach seinem letzten Versuch aufgibt, gleich was sie
+beendet hat. Das Promise der Seite wird erfüllt, sobald die Lieferung fertig ist, mit den
+Dateien im Ergebnis oder dem Grund, warum keine kamen.
+
+Eine fehlgeschlagene Lieferung wird in den Ergebnissen der Aufgabe und im Runs-Tab des
+Projekts angezeigt, mit dem Grund. **Save again** speichert die Dateien des Runs erneut als
+die Person, die es drückt, wenn sie die Aufgabe fortsetzen darf; der Run läuft nicht noch
+einmal, und das geht, solange die Dateien des Runs aufbewahrt werden. Eine nach einem
+Absturz wiederholte Lieferung findet die Datei, die sie schon geschrieben hat, Byte für
+Byte, und schreibt keine zweite Kopie.
+
+Die Ergebnisse einer persönlichen Aufgabe öffnen sich im Viewer der Konsole nebeneinander,
+sodass ein HTML-Ergebnis, das ein Stylesheet oder ein Bild über eine relative Adresse lädt,
+die Datei findet, die derselbe Run unter diesem Namen geliefert hat.
+
+Antworten, Verlauf, gelieferte Dateien und die eigenen Kopien der Eingaben bleiben, bis
+die Aufgabe gelöscht wird. Ein Betreiber, der ungenutzte Kopien entfernen will, setzt
+`APP_TASK_SCRATCH_DAYS`: Die Kopien einer Aufgabe, die so viele Tage niemand angefasst hat,
+werden dann entfernt, und eine Datei erneut hinzuzufügen setzt sie fort. Eine Aufgabe zu löschen entfernt ihren Verlauf und ihre
+eigenen Kopien, nie die Dateien des Projekts. Das Projekt oder die App zu löschen löscht
+ihre Aufgaben.
 
 ### Grenzen und Audit { #limits-and-audit }
 
@@ -905,7 +992,7 @@ später auf einen anderen Origin verlegt:
 | `lib/d3-7.9.0.min.js` | d3 7.9.0, als `window.d3` |
 | `lib/lucide-1.46.0.min.js` | Lucide-1.46.0-Icons, als `window.lucide` - derselbe Satz, den die Konsole verwendet |
 | `lib/agenticos-3.css` | Das Seiten-Kit: das Aussehen der Konsole für Seiten, hell und dunkel, und die `ao-`-Komponenten, aus denen eine Seite gebaut wird |
-| `lib/agenticos-3.js` | `window.AO`: Chart.js im Stil der Konsole, Zahlenformate in der Sprache der Seite, Icons, Tabs, `AO.onData`, `AO.records` sowie `AO.run` und `AO.onRun` für [Aktionen](#actions) |
+| `lib/agenticos-3.js` | `window.AO`: Chart.js im Stil der Konsole, Zahlenformate in der Sprache der Seite, Icons, Tabs, `AO.onData`, `AO.records`, `AO.run` und `AO.onRun` für [Aktionen](#actions) sowie `AO.onTask`, `AO.saveTask`, `AO.chooseFiles`, `AO.removeFile` und `AO.openFile` für [Aufgaben](#app-tasks) |
 | `lib/agenticos-2.css`, `lib/agenticos-2.js` | Die vorige Version des Kits, behalten für die Seiten, die gegen sie veröffentlicht wurden |
 | `lib/agenticos-1.css` | Die erste Version des Aussehens, behalten für die Seiten, die gegen sie veröffentlicht wurden |
 | `lib/three-0.186.0/three.module.js` | three.js 0.186.0 als ES-Modul, mit `addons/controls/OrbitControls.js` daneben - `three` und `three/addons/` per Import Map darauf abbilden |
@@ -973,7 +1060,7 @@ veröffentlicht. Die Prüfungen:
   der Seite geladene Version des Kits noch ihr eigenes `<style>` definiert;
 - eine Tabelle ohne `<thead>` oder ohne die Klasse `ao-table`;
 - `data-lucide`-Icons ohne `lib/lucide-1.46.0.min.js`;
-- `AO.onData`, `AO.records`, `AO.run` oder `AO.onRun` auf einer Seite, die `lib/agenticos-3.js` nicht
+- `AO.onData`, `AO.records`, `AO.run`, `AO.onRun` oder einer der [Aufgaben](#app-tasks)-Aufrufe auf einer Seite, die `lib/agenticos-3.js` nicht
   lädt;
 - eine gebundene Seite, deren Skript nie `agenticos.onData` aufruft oder
   `agenticos.data` liest und die deshalb keine Datensätze zeigt.
@@ -1060,11 +1147,11 @@ linken Rand des Nachrichtentexts: ein SVG wird nach seiner `viewBox` eingepasst 
 über 900 verkleinert. Eine ruhige Zeile darunter nennt sie und sagt, ob sie noch
 gezeichnet wird; *Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die
 Mermaid-Quelle), *Als Bild kopieren* für ein SVG, *In Apps speichern* und
-*Vollbild* erscheinen in dieser Zeile, wenn der Zeiger über der Zeichnung ist, und
+*Seitenbereich öffnen* erscheinen in dieser Zeile, wenn der Zeiger über der Zeichnung ist, und
 auf einem Touchscreen immer. Während sie gestreamt wird, behält die Zeichnung die
 Höhe, die ihr Aufruf angegeben hat, auf einem leichten Ton, damit sich das Gespräch
-unter dem Leser nicht verschiebt. Vollbild zeigt sie in ihrer eigenen Größe; auf
-einem Telefon öffnet ein Tippen die Vorschau im Vollbild. Der Zoom sitzt unten
+unter dem Leser nicht verschiebt. Auf einem Telefon öffnet ein Tippen auf die
+Vorschau sie über dem Gespräch. Der Zoom sitzt unten
 rechts in der Zeichnung, solange der Zeiger darauf ist: ein SVG wird größer
 gezeichnet, eine Seite skaliert, und der Rahmen scrollt, sobald die Zeichnung ihm
 entwächst. Ein Fehler, den die Zeichnung meldet, kommt mit *Beheben*, das den
@@ -1072,7 +1159,7 @@ Agent fragt.
 
 Für ein fertiges SVG bietet **Herunterladen** die Vektorquelle oder ein PNG mit
 2000 Pixeln Breite und denselben Proportionen. Das PNG wird im Browser erstellt und
-ist auch im Vollbild verfügbar. Während der Vorbereitung ist das Herunterladen
+ist auch im Seitenbereich verfügbar. Während der Vorbereitung ist das Herunterladen
 gesperrt. Schlägt der Export fehl, weist eine Meldung auf die erneute Versuchsmöglichkeit hin.
 
 **Seitenbereich öffnen** zeigt eine Visualisierung auf breiten Bildschirmen neben dem Chat und dem Eingabefeld. Ziehen Sie die Begrenzung oder ändern Sie die Breite mit den Pfeiltasten und wechseln Sie zwischen **Vorschau** und **Code**. Schmale Chats nutzen das ganze Fenster. Dieselbe Seite bleibt beim Ansichtswechsel und beim Schließen des Bereichs geladen; Formularwerte, Regler und 3D-Kamerapositionen bleiben erhalten. Eine andere Visualisierung lässt die vorherige Seite unverändert. Ein Gesprächswechsel beendet diesen Workspace.
@@ -1154,6 +1241,11 @@ fensterfüllend unter einer Leiste mit Titel, Version und **Share**. Der Link al
 ein angemeldetes Mitglied, das die Regeln unten bereits hereinlassen. Er nennt
 die Organisation, in der die App liegt (`?org=`), sodass ein Mitglied
 mehrerer Organisationen in der richtigen landet.
+
+Wer die App bearbeiten darf, benennt sie in dieser Leiste um: Ein Klick auf ihren
+Titel oder **Rename** unter **More actions** öffnet den Titel als Feld, in dem Enter oder
+ein Klick daneben speichert und Escape ihn lässt, wie er war. Nur der Titel ändert sich;
+die Seite selbst ändert sich, wenn der Agent sie erneut veröffentlicht.
 
 Unter **Share**
 kann jeder, der sie verwalten darf, sie auf drei Wegen teilen:
@@ -1448,8 +1540,10 @@ gäbe es sie nicht:
   ihren Link öffnet, erfährt, dass sie nicht verfügbar ist. Wer sie bearbeiten
   darf, sieht, wann sie archiviert wurde, mit **Restore** und **Delete**.
 - **Listen.** Die Liste Apps und das Dashboard-Widget lassen sie weg. Wählen
-  Sie in der Liste **Archived included**, um sie zu sehen, markiert als
-  **Archived**. Dort sehen sie nur diejenigen, die sie bearbeiten dürfen.
+  Sie in der Liste **Archived included**, um sie zu sehen, mit einem
+  gestrichelten Ring um die Seite, wo eine ausgelieferte Seite einen grünen hat;
+  ein Screenreader liest ihn als **Archived** vor. Dort sehen sie nur
+  diejenigen, die sie bearbeiten dürfen.
 - **Der öffentliche Link und die Einbettung.** Beide öffnen nichts.
 - **Der Agent.** `publish_artifact` lehnt den Namen mit einer Meldung ab, die das
   Archiv nennt, sodass ein Run keine zweite Seite unter ihm anlegen kann.

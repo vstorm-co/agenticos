@@ -154,6 +154,7 @@ interface ProbeAnswer {
 export function ConnectionDialog({ editing, onOpenChange, onSubmit }: ConnectionDialogProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("sandboxes.connection");
+  const tVault = useTranslations("vault");
   const { secrets } = useSecrets();
   // Only asked for a new connection. An operator editing an existing row has
   // already decided which host it points at, and probing on their behalf would be
@@ -438,7 +439,7 @@ export function ConnectionDialog({ editing, onOpenChange, onSubmit }: Connection
               <SelectTrigger id="connection-secret">
                 <SelectValue placeholder={t("pickFromVault")} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent empty={tVault("noKeysYet")}>
                 {usable.map((secret) => (
                   <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
                     {/* Every API key in the vault is offered here, whatever it

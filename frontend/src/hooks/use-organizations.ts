@@ -160,14 +160,19 @@ export function useOrganizations() {
    * This used to swallow the error and toast "Failed to create organization",
    * which discarded the server's account of what was wrong - a name that is
    * too short, a slug already in use - and left nothing to put beside a field.
+   * `announce: false` leaves the success toast to a caller that says so itself,
+   * as the setup conversation does in its next turn.
    */
   const createOrg = useCallback(
-    async (input: CreateOrganizationInput): Promise<Organization> => {
+    async (
+      input: CreateOrganizationInput,
+      { announce = true }: { announce?: boolean } = {},
+    ): Promise<Organization> => {
       const org = await apiClient.post<Organization>("/orgs", input);
       writeCache((prev) => [...prev, org]);
       // The deployment default-workspace picker may already be open in onboarding.
       void queryClient.invalidateQueries({ queryKey: qk.admin.organizations({}) });
-      toast.success(t("created"));
+      if (announce) toast.success(t("created"));
       return org;
     },
     [writeCache, t, queryClient],
@@ -243,6 +248,17 @@ export function useOrganizations() {
     async (id: string, allowed: boolean): Promise<Organization> => {
       const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
         chat_may_waive_approvals: allowed,
+      });
+      writeCache((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      return updated;
+    },
+    [writeCache],
+  );
+
+  const setRoutinesMayTrustAgent = useCallback(
+    async (id: string, allowed: boolean): Promise<Organization> => {
+      const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
+        routines_may_trust_agent: allowed,
       });
       writeCache((prev) => prev.map((o) => (o.id === id ? updated : o)));
       return updated;
@@ -343,6 +359,7 @@ export function useOrganizations() {
     setProactivity,
     setWelcomeDm,
     setChatApprovalWaiver,
+    setRoutinesMayTrustAgent,
     setPublicAttribution,
     setPublicLiveData,
     setMfaPolicy,

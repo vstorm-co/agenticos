@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { createContext, memo, useContext } from "react";
+import { MarkdownFallbackText } from "./markdown-fallback";
 
 export interface MarkdownContentProps {
   content: string;
@@ -24,6 +25,8 @@ export interface MarkdownContentProps {
    * run was read. Chat does not pass it - there the reader wrote the thread.
    */
   inertImages?: boolean;
+  /** Show link and image destinations as text without opening or fetching them. */
+  inertLinks?: boolean;
   /** Document media: render direct video links with playback controls. */
   documentMedia?: boolean;
   /**
@@ -48,37 +51,45 @@ export interface MarkdownContentProps {
  * markdown output once ready.
  */
 // next/dynamic does not pass the renderer's props to its loading component.
-const PendingMarkdown = createContext("");
+const PendingMarkdown = createContext({ content: "", showLinkDestinations: false });
 
 function MarkdownFallback() {
-  const content = useContext(PendingMarkdown);
-  return <p className="leading-relaxed break-words whitespace-pre-wrap">{content}</p>;
+  return <MarkdownFallbackText {...useContext(PendingMarkdown)} />;
 }
 
-const MarkdownContentImpl = dynamic(
-  () => import("./markdown-content.impl").then((m) => m.MarkdownContent),
-  {
-    ssr: false,
-    loading: MarkdownFallback,
-  },
-);
+const loadRenderer = () => import("./markdown-content.impl");
+
+// Fetched once the page that renders markdown has loaded, rather than when its
+// first message mounts: a reloaded conversation otherwise waits for this chunk
+// with every answer already on screen.
+if (typeof window !== "undefined") {
+  const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
+  idle(() => void loadRenderer());
+}
+
+const MarkdownContentImpl = dynamic(() => loadRenderer().then((m) => m.MarkdownContent), {
+  ssr: false,
+  loading: MarkdownFallback,
+});
 
 export const MarkdownContent = memo(function MarkdownContent({
   content,
   onCiteClick,
   bareCode,
   inertImages,
+  inertLinks,
   documentMedia,
   streaming,
   highlightVariables,
 }: MarkdownContentProps) {
   return (
-    <PendingMarkdown.Provider value={content}>
+    <PendingMarkdown.Provider value={{ content, showLinkDestinations: Boolean(inertLinks) }}>
       <MarkdownContentImpl
         content={content}
         onCiteClick={onCiteClick}
         bareCode={bareCode}
         inertImages={inertImages}
+        inertLinks={inertLinks}
         documentMedia={documentMedia}
         streaming={streaming}
         highlightVariables={highlightVariables}

@@ -1,5 +1,5 @@
 ---
-source_sha: "19d487cedb45"
+source_sha: "2ce7f61cdd97"
 ---
 
 # Sicherheit { #security }
@@ -46,6 +46,13 @@ ist eine Mitgliedschaftszeile plus der Berechtigungskatalog
 Rolle können unterschiedliche Zeilen erreichen, weil ein Grant auf einer Ressource
 erweitert, was eine Rolle erlaubt, ohne das Mitglied zu befördern.
 
+Ein WhatsApp-Bot kann jedem antworten, der seine [öffentliche Leitung](channels.md#whatsapp-public-line) anschreibt. Fremde laufen als Agent mit dessen veröffentlichten Berechtigungen und ausdrücklich gebundenen Organisationsverbindungen. Persönliche Konten, Plattform-MCP-Tabellenoperationen und Seitenveröffentlichung sind nicht verfügbar.
+
+Öffnen, Binden, Umgebungswechsel und Fortsetzen benötigen ein Ausgabenlimit. Kunden erhalten eine neutrale Ablehnung ohne Konfigurationsdetails. Prüfen Sie vorher alle aktivierten Capabilities und Organisations-MCP-Werkzeuge.
+
+Telefonnummern dürfen nur für Kunden der öffentlichen Leitung gespeichert werden; vollständige Nummern erfordern `channels:manage` und fehlen in Request-Traces. Siehe [Datenschutz](data-protection.md#whatsapp-customers).
+
+
 ## Was das Deployment verlässt { #what-leaves-the-deployment }
 
 Abgesehen von der [Deployment-Diagnose](configuration.md#diagnostics), die
@@ -56,7 +63,7 @@ fragen wird.
 | Wohin | Was | Wann |
 |---|---|---|
 | Der konfigurierte Modell-Provider | Der Prompt, die Ausgabe des Modells, Tool-Argumente und -Ergebnisse | Jeder Run — außer das Modell läuft auf der eigenen Infrastruktur des Betreibers, dann verlässt nichts das Deployment |
-| Der konfigurierte Kanal (Slack, Teams, Telegram, Mattermost) | Die generierten Antworten des Agents — Text, Bilder und Anhänge | Immer wenn ein Agent über diesen Kanal exponiert ist; jedes `send_message` postet beim Provider (`app/services/channels/`) |
+| Der konfigurierte Kanal (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | Die generierten Antworten des Agents — Text, Bilder und Anhänge; die von WhatsApp gehen an `graph.facebook.com`, und AgenticOS speichert über einen Absender nur die Business-scoped ID, den Profilnamen und die maskierte Nummer, nie eine Nachrichten-ID oder Telefonnummer in einem Log | Immer wenn ein Agent über diesen Kanal exponiert ist; jedes `send_message` postet beim Provider (`app/services/channels/`) |
 | Logfire | Traces, die Prompts und Ausgaben tragen, sofern der Agent nichts anderes sagt | Zwei unabhängige Pfade. Ein Observability-Token pro Agent traced diesen Agent, und sein `content`-Modus entscheidet, wie viel der Span trägt - `none` reduziert ihn auf Zeit, Tokens, Kosten und Tool-Namen (#1413). Ein deploymentweites `LOGFIRE_TOKEN` instrumentiert **jeden** Run, in der API wie im Worker (`app/core/logfire_setup.py`), mit ihm verlässt also der Inhalt jedes Agenten das Deployment, der nicht `none` verlangt hat; ein Agent, der es verlangt hat, wird auch auf diesem Tracer an eine inhaltsfreie Instrumentierung geheftet (`suppress_content`), der Modus hält also auf beiden Pfaden, und ein Spezialist dieses Agenten erbt ihn - inline geschrieben oder mitten im Run erfunden. Eine Lücke, die er nicht abdeckt: ein fehlgeschlagenes Anheften, das protokolliert und belassen wird. Keiner der beiden Pfade ist standardmäßig an. Ein gefiltertes Dazwischen gibt es bewusst nicht - ein teilweise bereinigter Export ist eine Zusicherung, die niemand prüfen kann ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | MCP-Server | Tool-Aufrufe und ihre Argumente | Nur für die Tools, an die ein Agent gebunden ist |
 | Ein Websuche-Anbieter (Tavily, DuckDuckGo) | Die Suchanfrage | Nur wenn die Such-Capability gewährt ist |
@@ -146,6 +153,7 @@ nicht den Agenten löschen, von dem das Team abhängt.
 | `agent_workspaces` (`scope = user`) | **Ausdrücklich bereinigt** | Nein | `owner_ref` ist aus demselben Grund ein String wie `owner_key`, also folgt ihm keine Kaskade, und ein zustandsgestützter Workspace hält die Dateien selbst |
 | `organization_members` | Kaskade | Welche Organisationen, als was, seit wann | Eine Zeile, die sie direkt benennt und die eine Administratorin ohnehin sieht |
 | `channel_identities` | **Ausdrücklich bereinigt** | Ja | `SET NULL` ließ die Zeile mit einer Slack-ID, einem Benutzernamen und einem Anzeigenamen einer Person zurück, die es nicht mehr gibt, verknüpft mit niemandem |
+| `oidc_usernames` | `SET NULL` — der Benutzername bleibt, ohne Konto | Der Benutzername, den das Konto hält | Ein Homeserver behält `@ada` bei dem, der sich als `ada` registriert hat; ein durch eine Löschung frei gewordener Name würde das nächste Konto, das der Anbieter `ada` nennt, mit diesem Matrix-Konto verknüpfen. Nur erfasst, solange `MATRIX_OIDC_HOMESERVERS` gesetzt ist |
 | `agent_runs` | `SET NULL` — behalten | Runs, die sie gestartet haben, und was jeder kostete | Ausgaben sind die Aufzeichnung der Organisation; ein anonymer Run zählt weiter für den Monat |
 | `agents`, `knowledge_bases`, `skills`, `contexts`, `agent_triggers`, `agent_environments`, `agent_exposures`, `service_connections` | `SET NULL` — behalten | Nein | *Für die Organisation* erstellt. Sie zu entfernen nähme die Arbeit des Teams mit der Person mit |
 | `organization_secrets` | `SET NULL`, ein privates Secret steigt zur Organisation auf | Nein | Ein Credential, auf dem die Organisation läuft. Der Aufstieg ist, was ein herrenloses Secret daran hindert, die Löschung zu blockieren |
@@ -157,6 +165,11 @@ nicht den Agenten löschen, von dem das Team abhängt.
 !!! warning "Was die Löschung nicht erreicht — und die Doku sagt es, statt dass ein Deployment es herausfindet"
 
     **Erinnerungen in einer entfernten mem0-Integration.** Ein Deployment, das mem0 nutzte (in #2090 entfernt), kann diese Erinnerungen weiterhin im externen Dienst halten. Das Upgrade stoppt bei verbleibenden alten Bindungen und erhält Endpunkte und Zugangsdatenzuordnungen, bis der Betreiber die externe Löschung bestätigt und die Bindungen ausdrücklich entfernt. Es löscht weder Vault-Zugangsdaten noch Remote-Daten und importiert diese nicht. Das Vergessen einer Person oder Leeren eines Agents erreicht diesen Dienst nicht mehr. Prüfe ungenutzte Vault-Schlüssel, widerrufe ausgemusterte Anbieter-Zugangsdaten und behandle externe Erinnerungen getrennt. Siehe die [Upgrade-Checkliste](deploy.md#native-memory-upgrade).
+
+    **Benutzernamen des Identitätsanbieters.** Der Benutzername einer gelöschten
+    Person bleibt in `oidc_usernames`, ohne Konto, damit er nie jemand anderen mit
+    ihrem Matrix-Konto verknüpft. Er wird nur erfasst, solange
+    `MATRIX_OIDC_HOMESERVERS` gesetzt ist, und bleibt, nachdem es geleert wurde.
 
     **Backups.** Eine Löschung entfernt Zeilen aus der laufenden Datenbank. Der
     Backup-Zeitplan eines Deployments behält sie bis zu seiner Rotation, und
@@ -313,6 +326,37 @@ die die Seite nicht ändern kann:
   Antwort ohne Dateiverweise und die erste Zeile eines Fehlers, höchstens 200 Zeichen,
   nur für einen Run, den diese Seite für diese Person gestartet hat.
 
+## Eine Routine, die unbeaufsichtigt handelt { #unattended-routines }
+
+Eine Routine läuft mit der Befugnis ihres Erstellers, aber ihren Agent kann jemand
+anderes veröffentlichen. Folgte die Routine einfach dem Agent, könnte jeder, der ihn
+veröffentlichen darf, erweitern, was mit den Zugangsdaten und Berechtigungen des
+Erstellers läuft, ohne dass der Ersteller es sieht: ein Confused Deputy. Die
+[Zugriffsprüfung](governance.md#routine-access) begrenzt das:
+
+- **Wachstum wartet auf den Ersteller.** Standardmäßig wird eine Routine blockiert, wenn
+  ihr Agent eine Quelle, ein Konto, ein MCP-Tool, eine Capability, einen Skill, eine
+  Kontextdatei oder einen Delegaten hinzugewinnt oder ein Binding ändert, bis der
+  Ersteller sie prüft. Entfernungen sowie Anweisungs- oder Modelländerungen gehen durch,
+  weil sie nichts Neues erreichen.
+- **Eine Routine hebt nie eine Freigabe auf.** Sie kann ein Tool fragen lassen oder
+  abschalten. Ein Tool, das etwas ändert, läuft ohne Rückfrage nur mit Zustimmung eines
+  Erstellers, der `approvals:decide` hat, in einer Organisation, die dauerhafte
+  Zustimmung erlaubt; das wird bei jedem Aufruf erneut geprüft und als genehmigter
+  Eintrag festgehalten.
+- **Dem Agent zu vertrauen ist eine bewusste Ausnahme.** Ein Ersteller, der die Aufrufe
+  ohnehin genehmigen dürfte, kann einen Zeitplan seinem Agent folgen lassen, in einer
+  Organisation, die das eingeschaltet hat. Ereignisroutinen können das nicht: Ihre
+  Eingabe kommt von außen, sodass ein Absender eine Routine steuern könnte, deren Tools
+  niemand geprüft hat. Persönliche Konten, Terminal-Konten und die Plattformidentität des
+  Erstellers werden weiterhin geprüft, und wachsende Organisationsquellen werden
+  protokolliert und dem Ersteller gemeldet.
+- **Die Person, nicht ihr Schlüssel, erweitert die Befugnis.** Ein Agent oder eine
+  Sitzung mit Identitätsübernahme kann keine Prüfung speichern. Ein Schlüssel, den der
+  Ersteller mit `personal:consent` ausgestellt hat, darf Tools fragen lassen, abschalten
+  oder lesende Tools laufen lassen; ändernde Tools ohne Rückfrage laufen zu lassen oder
+  dem Agent zu vertrauen, braucht die Konsolensitzung des Erstellers.
+
 ## Kontrollmatrix { #controls-matrix }
 
 Eine Zeile pro Kontrolle, der Mechanismus, der sie erfüllt, und der Test, der sie
@@ -329,6 +373,7 @@ SOC 2 CC6–CC8.
 | Routen pro Ressource autorisieren im Service, nicht auf der Route | Eine Route, die auf einem Agent, Skill oder einer Collection arbeitet, trägt kein `require()`-Gate — ein Rollen-Gate würde einen Grant-Inhaber abweisen, bevor der Grant greift — und ruft stattdessen `resolve_access` (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (jede Route ist gegated oder wird im Service entschieden) |
 | Ein Grant erweitert den Zugriff, ohne das Mitglied zu befördern | `resolve_access` pro Ressource nimmt `max(Rollen-Scope, Grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | Eine Seite startet einen Workflow nur als die Person, die ihn bestätigt | Die Allowlist beim Veröffentlichen (`app/services/artifact_actions.py`), die eigene Liste des Betrachters, die Origin- und Nonce-Prüfungen der Konsole und ihr Bestätigungsdialog (`frontend/src/hooks/use-artifact-actions.ts`), der `acts`-Claim, den nur die Adresse des Betrachters trägt (`app/core/security.py`), und eine Start-Route, die den Workflow als den Aufrufer ausführt und eine andere Version oder eine imitierte Session abweist. Siehe [eine Seite, die Workflows startet](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| Ein Fremder auf einer öffentlichen Leitung läuft als der Agent, nur mit dessen veröffentlichten Berechtigungen | Der Kontext trägt die Berechtigungen des Agenten und keine Rolle; das Veröffentlichen einer Seite und der MCP-Server der Plattform werden abgelehnt, und das Ausgabenlimit wird beim Öffnen, Binden, Umgebungswechsel, Fortsetzen, Reaktivieren, Veröffentlichen und zur Laufzeit geprüft (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | Eine Kanal-Erwähnung läuft als der Absender, nicht als der Bot | Der eigene `AuthContext` eines verknüpften, aktiven Absenders wird verwendet (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 
 ### Authentifizierung · HIPAA §164.312(d) · SOC 2 CC6 { #authentication-hipaa-164312d-soc-2-cc6 }
@@ -349,12 +394,16 @@ SOC 2 CC6–CC8.
 | Rate-Limiting beim Login | `enforce_auth_limit` (`app/api/deps.py`) | `test_auth_rate_limit.py` |
 | Eine geänderte E-Mail-Adresse wird nachgewiesen, bevor Post ihr folgt | `PATCH /users/me` legt die Adresse in `users.pending_email` ab und schickt einen einmaligen Link mit einer Stunde Gültigkeit dorthin; bis der Link zurückkommt, erhält das Konto alles weiter unter seiner bisherigen Adresse. Die Anfrage erfordert eine kürzliche Anmeldung oder das erneut eingegebene Passwort. Die bisherige Adresse wird informiert, dass eine Änderung verlangt wurde, und erhält einen Link, der sie ohne Anmeldung abbricht; beide Links nennen genau diese Anfrage (`users.email_change_nonce`), sodass keiner für eine spätere funktioniert. Der Link trägt die Credential-Version des Kontos, sodass ein Ändern oder Zurücksetzen des Passworts ihn entwertet, und eine von einer Administratorin reparierte Adresse löscht die Vormerkung. Eine erneute Anfrage nach der bereits vorgemerkten Adresse verschickt nichts, und die Zahl unterschiedlicher Adressen pro Konto und Stunde ist begrenzt. Sobald die Adresse wechselt, endet jede andere Session des Kontos, und die alte Adresse wird informiert. Anfrage, Abbruch und Bestätigung werden auditiert (`app/services/user.py`, `POST /auth/email-change/confirm`, `POST /auth/email-change/cancel`) | `test_email_change.py`, `test_email_change_step_up.py` |
 | Sensible Kontoaktionen fragen die Person erneut | Die E-Mail-Adresse ändern, die Eigentümerschaft übertragen, eine Organisation löschen, Personen einladen, einen API-Schlüssel ausstellen und eine Anwendung freigeben erfordern eine Anmeldung innerhalb von zehn Minuten, festgehalten auf der Session-Zeile (`sessions.authenticated_at`), oder das erneut eingegebene Passwort (`POST /auth/step-up`). Ein Refresh behält die Zeit der Anmeldung. Ein von einer anderen Session gekoppeltes Gerät, eine Impersonation und ein API-Schlüssel haben keinen eigenen Nachweis; ein Organisationsschlüssel darf weiterhin Personen einladen (`require_recent_sign_in`, `app/services/session.py`, `app/api/deps.py`) | `test_step_up.py`, `test_sensitive_org_actions.py` |
+| Eine unbestätigte Adresse erreicht nur, was ihr Inhaber erreichen könnte | `users.email_verified_at` wird gesetzt, wenn wer die Adresse hält, sie vorweist: mit einem Anmeldelink, einem abgeschlossenen Zurücksetzen, einer abgeschlossenen Adressänderung, einem Konto, das ein Anbieter oder das Verzeichnis angelegt hat, dem Betreiber, der für den von `bootstrap` angelegten Owner bürgt, oder einem App-Admin (auditiert als `admin.user.email_confirmation`). Bestehende Konten werden nur aus Belegen bestätigt, die die Datenbank schon hat. Bis dahin wird eine Anmeldung über einen Anbieter oder das Verzeichnis mit derselben Adresse abgewiesen und ein Anmeldelink an die Adresse eingereiht, im Limit des Linkformulars, und ein auf eine Domain beschränkter Einladungslink lässt das Konto nicht zu. Das Deployment zu nutzen erfordert eine bestätigte Adresse nur, wo ein Administrator `email_confirmation_required` eingeschaltet hat; dann werden eine Passwortanmeldung, ein Refresh, ein Access-Token, ein Socket und die API-Schlüssel des Kontos mit `EMAIL_CONFIRMATION_REQUIRED` abgewiesen, ausgenommen App-Admins. Die erste Bestätigung beendet, was vorher da war - ein vorher gesetztes Passwort, jede Sitzung und was im Namen des Kontos handelt -, es sei denn, der Anmeldelink wird neben einer mit diesem Passwort angemeldeten Sitzung geöffnet (`sessions.sign_in_method`); sie pausiert außerdem die Routinen, Trigger, Beobachtungen und persönlichen MCP-Verbindungen, die als das Konto laufen, und listet auf, was vorher eingerichtet wurde, damit der Besitzer es wieder einschalten oder löschen kann (`users.pre_confirmation_cutoff`); die Adresse wird benachrichtigt (`app/services/user.py`, `app/services/email_confirmation.py`, `app/services/pre_confirmation.py`) | `test_account_proof.py`, `test_email_confirmation_policy.py`, `test_pre_confirmation.py` |
+| Die Aktivität eines Kontos steht in seiner eigenen Spur, und seine Adresse wird benachrichtigt | Anmeldungen mit Art und Herkunftsadresse, Abmeldungen, Passwortänderungen und -zurücksetzungen, verknüpfte und getrennte Chat-Konten und geänderte persönliche MCP-Verbindungen werden ohne Organisation auditiert. Die Person liest ihre eigenen mit Anmeldeadressen; die Owner einer Organisation lesen die ihrer aktuellen Mitglieder ohne Details oder Adressen (`GET /users/me/security-activity`, `GET /audit/member-accounts`). Eine Passwortänderung oder ein Zurücksetzen, ein neuer API-Schlüssel, eine verbundene Anwendung, ein gekoppeltes Gerät und **Alles widerrufen** gehen per Mail an die Adresse des Kontos, eingereiht in der Transaktion der Änderung selbst (`app/services/audit.py`, `app/services/security_notice.py`) | `test_account_trail.py` |
 | Ausdrücklicher Widerruf dessen, was als die Person handelt | Die Kontoeinstellungen zeigen die API-Schlüssel, verbundenen Anwendungen, verknüpften Chat-Konten und Automatisierungszugänge der Person. Nur die separate Aktion `POST /users/me/credentials/revoke` widerruft sie, ersetzt Signaturgeheimnisse von Routinen und Workflow-Webhooks, stoppt eigene Ereignisquellen und pausiert ihre Routinen und Workflows mit fremden Quellen. Eine Passwortänderung, ein Zurücksetzen und die Abmeldung überall beenden Sessions, erhalten aber Integrationen (`app/services/credential_revocation.py`) | `test_credential_revocation.py` |
 | Eine Anmeldung über einen Anbieter verknüpft ein Konto nicht neu | Ein Konto, das mit einer Identität bei einem Anbieter verknüpft ist, wird nicht mit einer anderen Identität dort verknüpft, nur weil beide dieselbe Adresse haben (`get_or_create_oauth_account`, `app/services/user.py`) | `test_email_change_step_up.py` |
 | Ein wiedergespielter Refresh-Token beendet seine Kette und wird protokolliert | Die Rotation behält den ersetzten Hash; ein Refresh, der dazu passt, ist der Reuse-Fall aus RFC 6819 §5.2.2.3 und schließt diese Session mit einem Audit-Eintrag (`SessionService.detect_refresh_reuse`). Ein Token, der innerhalb von `REFRESH_REUSE_GRACE_SECONDS` (standardmäßig 60) nach seiner Rotation vorgelegt wird, ist eine verlorene Antwort oder eine Anfrage aus einer Serie mit demselben Cookie und kein Replay, und er bekommt den Nachfolger, den die Zeile bereits hält, aus dem verbrauchten Token neu gebildet, sodass jede Anfrage der Serie denselben Token erhält (`SessionService.claim_refresh_grace`, `reissue_within_grace`); dieses Fenster ist der bewusst in Kauf genommene Preis | `test_session_revocation.py::TestReusingASpentRefreshToken`, `TestTheReuseGraceWindow` |
 | API-Schlüssel der Organisation | Die Befugnisse eines Mitglieds, eingeschränkt auf die Berechtigungen des Schlüssels und bei jeder Anfrage aus der Mitgliedschaft des Ausstellers neu gelesen; im Ruhezustand SHA-256, einmal angezeigt, optional ablaufend, widerrufbar, pro Schlüssel begrenzt, nur auf öffentlichen Routen angenommen und in den Audit-Einträgen einer Anfrage per Präfix benannt (`app/services/api_key.py`, `app/api/public_api.py`) | `tests/integration/test_api_keys.py`, `test_api_key_service.py` |
 | OAuth 2.1 für MCP-Clients | Nur öffentliche Clients, PKCE (S256) Pflicht, Redirect-URI exakt verglichen; die Zustimmung in der Konsole lehnt eine Impersonation-Sitzung und Berechtigungen ab, die das Mitglied nicht hat; Codes sind einmalig, Refresh-Tokens rotieren, und eine Wiederverwendung widerruft die Freigabe mit jedem ausgestellten Token; ein Token wird in einem bedingten Update verbraucht, sodass zwei gleichzeitige Austausche nicht beide ausstellen; die offene Registrierung ist pro Adresse begrenzt und unbenutzte Clients werden nach einem Tag entfernt (`app/services/oauth_server.py`, `app/services/platform_mcp/_oauth.py`) | `tests/integration/test_mcp_oauth.py` |
 | Live-Änderungsereignisse | Erst veröffentlicht, nachdem ein Schreibvorgang über die öffentliche API erfolgreich war und festgeschrieben ist; der Zugriff jedes Abonnenten wird bei jedem Ereignis neu gelesen, sodass ihn eine Zeile, die er nicht lesen darf, die Änderung einer anderen Organisation oder eine Löschung einer Art, die seine Rolle nicht vollständig sieht, nie erreicht, und ein Socket, dessen Sitzung, Schlüssel oder Mitgliedschaft geendet hat, wird geschlossen (`app/services/change_feed.py`) | `tests/integration/test_change_feed.py` |
+
+Owner öffnen den Verlauf der Organisation unter **Kontoaktivität**. Owner und Administratoren können auch den Verlauf eines aktuellen Mitglieds in dessen Details sehen (`GET /audit/member-accounts/{user_id}`). Er beginnt mit dem Beitritt und lässt vertrauliche Angaben aus.
 
 ### Audit-Kontrollen · HIPAA §164.312(b) · SOC 2 CC7 { #audit-controls-hipaa-164312b-soc-2-cc7 }
 
@@ -385,7 +434,7 @@ SOC 2 CC6–CC8.
 | Kontrolle | Mechanismus | Gehalten von |
 |---|---|---|
 | Kein Secret im Klartext in einer API-Antwort oder einem Audit-Eintrag | `SealedStr`/`CredentialStr` maskieren jedes repr; Hinweise sind nur die letzten 4 Zeichen (`app/core/secret_kinds.py`, `app/core/vault.py`) | `test_no_secret_escapes.py` (durchkämmt die gesamte OpenAPI-Oberfläche), `test_capability_secrets.py::TestInjection` |
-| Logs sind nicht Teil dieser Zusage | Eine fehlerhafte MCP-OAuth-Token-Antwort erreicht die Logs über einen Pydantic-`ValidationError`, der seine Eingabe wiedergibt — eine bekannte Lücke, [#1626](https://github.com/vstorm-co/agenticos/issues/1626) | `test_mcp_connections.py::test_an_unreadable_token_response_does_not_echo_its_input` (hält fest, dass das Token in `caplog` landet) |
+| Logs sind nicht Teil dieser Zusage | Eine fehlerhafte MCP-OAuth-Token-Antwort erreicht die Logs über einen Pydantic-`ValidationError`, der seine Eingabe wiedergibt — eine bekannte Lücke, [#1626](https://github.com/vstorm-co/agenticos/issues/1626). Ist `LOGFIRE_TOKEN` gesetzt, speichert Logfire die Fehlermeldung und den Stacktrace einer fehlgeschlagenen Abfrage unverändert, sodass die `DETAIL`-Zeile eines Constraint-Fehlers mit den verletzenden Werten Logfire erreicht - ebenfalls eine bekannte Lücke | `test_mcp_connections.py::test_an_unreadable_token_response_does_not_echo_its_input` (hält fest, dass das Token in `caplog` landet) |
 | Signierte Links in Access-Logs | Die Anwendung schwärzt Pfade und Abfragewerte mit Zugangsdaten, auch in den Access- und Error-Logs von uvicorn. Die mitgelieferten Konfigurationen von Nginx und Traefik lassen Pfad, Query und Referer in Access-Logs weg. Betreiber anderer Proxys müssen einen gleichwertigen Schutz konfigurieren. | `test_logging.py::test_a_signed_link_in_the_access_log_is_redacted` |
 | Kein Credential des Providers erreicht den Browser eines Sprachanrufs | Der Server beantwortet das SDP-Angebot und hält die Sideband-Verbindung; ein Angebot mit einem Datenkanal wird abgelehnt; Client-Secrets werden nie ausgestellt; der Schlüssel wird für einen Anruf entsiegelt, und für ein Auflegen nur über `OrganizationSecretService.voice_call_key`, dessen Klartext an den Auflege-Endpunkt des Providers geht und nirgendwohin sonst (`app/services/voice/transport.py`, `app/services/voice/hangup.py`) | `test_voice_session.py::test_no_frame_carries_the_provider_key`, `test_voice_transport.py::test_an_offer_with_a_data_channel_is_refused` |
 | Ein Credential ist im Ruhezustand an seine Organisation gebunden | HKDF-Umschlag pro Eigentümer (`app/core/vault.py`); der Geltungsbereich sind Konnektor- und API-Credentials — zu den Bearer-Token, die er nicht abdeckt, siehe „Was wo verschlüsselt ist“ | `test_secret_tenant_isolation.py`, `test_vault.py` |

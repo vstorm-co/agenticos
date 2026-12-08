@@ -110,6 +110,9 @@ class Session(Base):
     # Only this sign-in proved this mailbox. A different password session must
     # never inherit proof supplied by the real owner in another session.
     proved_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # How the person signed in to open it; null for a session opened on another's
+    # word or before this was recorded. A rotation keeps it.
+    sign_in_method: Mapped[str | None] = mapped_column(String(20), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
     app_platform: Mapped[str | None] = mapped_column(String(16), nullable=True)
     """The AgenticOS app this session is signed in through - `macos`, `windows`,

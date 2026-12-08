@@ -9,20 +9,35 @@ bearer token for one outbound catalog request;
 :meth:`OrganizationSecretService.transcription_key`, which returns the key a
 transcription request names; :meth:`OrganizationSecretService.voice_call_key`,
 which opens the key a voice call was held with only to hang that call up (#54);
-and :meth:`OrganizationSecretService.oauth_app`, which hands
+:meth:`OrganizationSecretService.connector_credential`, which opens a
+sync source's credential for one connection test and hands it to the connector;
+:meth:`OrganizationSecretService.oauth_app`, which hands
 an OAuth client's secret to the provider's own token endpoint inside the connect
-flow and to nowhere else. `smtp_email_service` opens one permitted SMTP account
-straight into its transport, never returning credentials to an API caller.
+flow and to nowhere else; and
+:meth:`OrganizationSecretService.dropbox_app_for_authorization`, which hands a
+Dropbox app's key and secret to the flow that authorizes it again.
+`smtp_email_service` opens one permitted SMTP account straight into its transport,
+never returning credentials to an API caller.
+`integration_token` exchanges an approved service-account credential directly at
+its provider token endpoint and returns only the short-lived access token.
 `native_runtime_key` exports a selected key only to a native template whose initiating
 member independently has vault visibility; it is never an HTTP secret reader.
 `event_source_credentials` opens only an organization-wide ingress credential
 for the live webhook verifier, never for an API response.
+`retire_dropbox_grant` opens a replaced or unsaved Dropbox grant from a worker job
+only to revoke it at Dropbox.
 """
 
 import hashlib
-from typing import TYPE_CHECKING, cast
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from secrets import compare_digest
+from typing import TYPE_CHECKING, Literal, cast
 from uuid import UUID, uuid4
 
+from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import secret_purposes
@@ -37,14 +52,17 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
+    NOT_STORED_FOR_ADDRESS_REASON,
     ApiKeySecret,
     AwsCredentialsSecret,
+    DropboxAppSecret,
     GithubOAuthAppSecret,
     GoogleOAuthAppSecret,
     McpOAuthClientSecret,
     MicrosoftOAuthAppSecret,
     SecretKind,
     SecretValue,
+    SlackOAuthAppSecret,
     SmtpAccountSecret,
     StorableSecret,
     WebhookCredentialsSecret,
@@ -76,24 +94,49 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.background_jobs import enqueue
+from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization, revoke_authorization
 from app.services.notifications import NotificationService
 from app.services.sharing import Deferred, ShareChange, register_sharing_guard
+from app.worker.jobs import RETIRE_DROPBOX_GRANT, DropboxGrantRetired, RetireDropboxGrant
 
 if TYPE_CHECKING:
     from app.agents.pi_keys import NativeKeyProvider, NativeRuntimeKey
     from app.services.email.service import EmailService
+    from app.services.integrations.app_auth import ApplicationGrant
     from app.services.model_catalog import CatalogModel
 
 # The credentials a connect flow spends: separate kinds even where the fields are
 # identical, because a kind names what a credential is for.
-OAuthAppSecret = GithubOAuthAppSecret | GoogleOAuthAppSecret | MicrosoftOAuthAppSecret
+OAuthAppSecret = (
+    GithubOAuthAppSecret | GoogleOAuthAppSecret | MicrosoftOAuthAppSecret | SlackOAuthAppSecret
+)
+
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class SecretUpdateOutcome:
+    """A saved secret, and what the request knows of the authorization a rotation replaced.
+
+    `previous_authorization` is set only when a Dropbox credential's refresh token
+    changed: `REVOKING` when a job will ask Dropbox to revoke the earlier one once
+    the change commits, `KEPT` when another credential holds it.
+    """
+
+    secret: OrganizationSecret
+    previous_authorization: PreviousAuthorization | None = None
 
 
 class OrganizationSecretService:
     """Manage the secrets an organization's capabilities may reference."""
 
-    def __init__(self, db: AsyncSession) -> None:
+    def __init__(
+        self, db: AsyncSession, *, dropbox_oauth: Callable[[], DropboxOAuth] = DropboxOAuth
+    ) -> None:
         self.db = db
+        self._dropbox_oauth = dropbox_oauth
 
     @staticmethod
     def _check_purpose(purpose: str, kind: SecretKind) -> None:
@@ -333,7 +376,30 @@ class OrganizationSecretService:
         _deployment_managed: bool = False,
         endpoints: list[str] | None = None,
     ) -> OrganizationSecret:
-        """Rename, re-describe or rotate a secret.
+        """Rename, re-describe or rotate a secret; see :meth:`update_reporting`."""
+        outcome = await self.update_reporting(
+            ctx,
+            secret_id,
+            name=name,
+            description=description,
+            value=value,
+            _deployment_managed=_deployment_managed,
+            endpoints=endpoints,
+        )
+        return outcome.secret
+
+    async def update_reporting(
+        self,
+        ctx: AuthContext,
+        secret_id: UUID,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        value: StorableSecret | None = None,
+        _deployment_managed: bool = False,
+        endpoints: list[str] | None = None,
+    ) -> SecretUpdateOutcome:
+        """Rename, re-describe or rotate a secret, and report a revoked authorization.
 
         A rotation may not change the kind: agents were published against a
         capability that requires one shape, and swapping an API key for an AWS
@@ -350,6 +416,11 @@ class OrganizationSecretService:
             AuthorizationError: If a rotation would change the credential of a
                 custom-priced model without budget permission.
             AlreadyExistsError: If the new name is taken.
+
+        Rotating a Dropbox credential to a different refresh token asks Dropbox to
+        revoke the earlier one, but only once this change commits: :meth:`_retire_dropbox`
+        queues a job in this transaction and makes no call, so a rollback leaves the
+        earlier authorization alone and the outcome never blocks the rotation.
         """
         if endpoints is not None and value is None:
             raise refused_field(
@@ -366,6 +437,7 @@ class OrganizationSecretService:
             raise BadRequestError(
                 message="The automatic deployment sandbox credential is managed by the deployment; create a separate Vault credential for another host"
             )
+        previous_authorization: PreviousAuthorization | None = None
         update_data: dict[str, object] = {}
 
         if name is not None and name != secret.name:
@@ -401,8 +473,17 @@ class OrganizationSecretService:
                 update_data["endpoints"] = _distinct(endpoints)
 
         if not update_data:
-            return secret
+            return SecretUpdateOutcome(secret)
 
+        if isinstance(value, DropboxAppSecret):
+            # Locked, and re-read past the session's cache, before the earlier grant is
+            # read: two re-authorizations of one credential would otherwise both start
+            # from the same earlier grant, and the loser's new grant would stay live at
+            # Dropbox with nothing stored to revoke it by.
+            await organization_secret_repo.get_for_rotation(
+                self.db, secret_id, organization_id=ctx.organization_id
+            )
+            previous_authorization = await self._retire_dropbox(ctx, secret, value)
         secret = await organization_secret_repo.update(
             self.db, secret=secret, update_data=update_data
         )
@@ -424,10 +505,15 @@ class OrganizationSecretService:
                 "kind": secret.kind,
                 "hint": secret.hint,
                 **({"endpoints": _origins(secret.endpoints)} if value is not None else {}),
+                **(
+                    {"previous_authorization": previous_authorization.value}
+                    if previous_authorization is not None
+                    else {}
+                ),
             },
         )
         await notifications.security_event(entry, recipients=audience)
-        return secret
+        return SecretUpdateOutcome(secret, previous_authorization)
 
     async def delete(self, ctx: AuthContext, secret_id: UUID) -> None:
         """Delete a secret.
@@ -438,6 +524,11 @@ class OrganizationSecretService:
         another secret is the alternative, and it is worse.
         """
         secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
+        previous_authorization = (
+            await self._retire_dropbox(ctx, secret, None)
+            if secret.kind == SecretKind.DROPBOX_APP.value
+            else None
+        )
         await organization_secret_repo.delete(
             self.db, secret_id, organization_id=ctx.organization_id
         )
@@ -454,7 +545,15 @@ class OrganizationSecretService:
             action="secret.deleted",
             target_type="secret",
             target_id=str(secret_id),
-            details={"name": secret.name, "kind": secret.kind},
+            details={
+                "name": secret.name,
+                "kind": secret.kind,
+                **(
+                    {"previous_authorization": previous_authorization.value}
+                    if previous_authorization is not None
+                    else {}
+                ),
+            },
         )
         await notifications.security_event(entry, recipients=audience)
 
@@ -527,7 +626,7 @@ class OrganizationSecretService:
         ):
             raise refused_field("secret_id", "That key is not in this organization's vault")
         if url is not None and not may_send(secret.endpoints, url):
-            raise refused_field(field, NOT_STORED_FOR_ADDRESS)
+            raise refused_field(field, NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON)
         return secret
 
     async def open_for_address(
@@ -623,7 +722,9 @@ class OrganizationSecretService:
             if secret.purpose != provider or secret.kind != SecretKind.API_KEY.value:
                 raise BadRequestError(message="Choose an API key for this provider")
             if sent_to is not None and not may_send(secret.endpoints, sent_to):
-                raise refused_field("base_url", NOT_STORED_FOR_ADDRESS)
+                raise refused_field(
+                    "base_url", NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON
+                )
             value = unseal_kind(
                 secret.sealed_secret,
                 model=ApiKeySecret,
@@ -916,6 +1017,65 @@ class OrganizationSecretService:
             key_version=row.key_version,
         )
 
+    async def integration_token(
+        self,
+        *,
+        organization_id: UUID,
+        secret_id: UUID,
+        provider: str,
+        subject: str | None,
+        scopes: list[str],
+    ) -> SecretStr:
+        """Renew a grant without silently retaining revoked application permissions."""
+        grant = await self.integration_grant(
+            organization_id=organization_id,
+            secret_id=secret_id,
+            provider=provider,
+            subject=subject,
+            scopes=scopes,
+        )
+        if provider == "microsoft" and not set(scopes) <= grant.granted_scopes:
+            raise AuthorizationError(
+                message="Microsoft application permissions changed; reconnect this account after checking administrator consent"
+            )
+        return grant.access_token
+
+    async def integration_grant(
+        self,
+        *,
+        organization_id: UUID,
+        secret_id: UUID,
+        provider: str,
+        subject: str | None,
+        scopes: list[str],
+    ) -> ApplicationGrant:
+        """Hand a previously authorized native account's credential directly to its token transport.
+
+        This narrow plaintext reader returns the token and provider permission metadata.
+        The account service checks the source generation and narrows permissions.
+        """
+        from app.core.secret_kinds import EntraAppSecret, GcpServiceAccountSecret
+        from app.services.integrations import ApplicationGrant, google_token, microsoft_token
+
+        row = await organization_secret_repo.get(
+            self.db, secret_id, organization_id=organization_id
+        )
+        expected = SecretKind.GCP_SERVICE_ACCOUNT if provider == "google" else SecretKind.ENTRA_APP
+        if row is None or row.kind != expected.value:
+            raise NotFoundError(message="The integration credential is no longer available")
+        value = unseal_secret(
+            row.sealed_secret,
+            kind=expected,
+            scope=VaultScope.organization(organization_id),
+            key_version=row.key_version,
+        )
+        if provider == "google" and isinstance(value, GcpServiceAccountSecret):
+            token = await google_token(value, subject=subject, scopes=scopes)
+            return ApplicationGrant(access_token=token, granted_scopes=frozenset(scopes))
+        if provider == "microsoft" and isinstance(value, EntraAppSecret):
+            return await microsoft_token(value)
+        raise NotFoundError(message="The integration credential belongs to another provider")
+
     async def native_runtime_key(
         self, *, organization_id: UUID, user_id: UUID, secret_id: UUID, provider: NativeKeyProvider
     ) -> NativeRuntimeKey:
@@ -981,15 +1141,20 @@ class OrganizationSecretService:
         return value
 
     async def get_usable(
-        self, ctx: AuthContext, secret_id: UUID, *, kind: SecretKind
+        self,
+        ctx: AuthContext,
+        secret_id: UUID,
+        *,
+        kind: SecretKind,
+        perm: Perm = Perm.SECRETS_VIEW,
     ) -> OrganizationSecret:
-        """A secret of `kind` the caller may see, for naming on something that sends it.
+        """A secret of `kind` the caller may bind with the requested authority.
 
         Raises:
-            NotFoundError: If the caller may not see it, or it is another kind - the
+            NotFoundError: If the caller lacks the requested authority, or it is another kind - the
                 two read alike, as everywhere secrets are referenced.
         """
-        secret = await self._get(ctx, secret_id)
+        secret = await self._get(ctx, secret_id, perm=perm)
         if secret.kind != kind.value:
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         return secret
@@ -1001,6 +1166,63 @@ class OrganizationSecretService:
         carries the envelope used by this service's internal credential paths.
         """
         return await self._get(ctx, secret_id)
+
+    async def connector_credential(
+        self, ctx: AuthContext, secret_id: UUID, *, kind: SecretKind
+    ) -> StorableSecret:
+        """Open a sync source's credential for one connection test.
+
+        The caller must be able to view it and it must be `kind`; either refusal
+        reads as "not found". The value goes to the connector and nowhere else.
+
+        Raises:
+            NotFoundError: If the caller may not see it, or it is another kind.
+        """
+        row = await self.get_usable(ctx, secret_id, kind=kind)
+        return unseal_secret(
+            row.sealed_secret,
+            kind=kind,
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=row.key_version,
+        )
+
+    async def dropbox_app_for_authorization(
+        self, ctx: AuthContext, secret_id: UUID
+    ) -> DropboxAppSecret:
+        """Open a Dropbox credential the caller may edit, to authorize it again.
+
+        The fourth plaintext reader, and as narrow as the others: it hands the
+        app key and secret to the authorization flow, which spends them at
+        Dropbox's token endpoint and nowhere else. Per-secret `secrets:edit`, the
+        check a rotation makes, so a grant is honoured.
+
+        Raises:
+            NotFoundError: If the caller may not edit it, or it does not exist.
+            BadRequestError: If it is another kind of secret.
+        """
+        secret = await self._get(ctx, secret_id, perm=Perm.SECRETS_EDIT)
+        if secret.kind != SecretKind.DROPBOX_APP.value:
+            raise BadRequestError(
+                message=f"{secret.name} is not a Dropbox app credential.",
+                details={"secret_id": str(secret_id), "kind": secret.kind},
+            )
+        return unseal_kind(
+            secret.sealed_secret,
+            model=DropboxAppSecret,
+            scope=VaultScope.organization(ctx.organization_id),
+            key_version=secret.key_version,
+        )
+
+    async def refuse_taken_name(self, ctx: AuthContext, name: str) -> None:
+        """Refuse a name that is in use, as :meth:`create` would.
+
+        For a flow that stores a secret only after a redirect, so a taken name is
+        known before the person has consented to anything.
+
+        Raises:
+            AlreadyExistsError: If the name is taken.
+        """
+        await self._refuse_duplicate_name(ctx, name)
 
     async def _get(
         self, ctx: AuthContext, secret_id: UUID, *, perm: Perm = Perm.SECRETS_VIEW
@@ -1019,6 +1241,161 @@ class OrganizationSecretService:
         if not allowed:
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         return secret
+
+    @staticmethod
+    def _holds_token(other: OrganizationSecret, token: str, scope: VaultScope) -> bool:
+        """Whether another Dropbox credential holds `token`; one that cannot be opened counts.
+
+        Treated as sharing so the earlier authorization is kept rather than revoked
+        under a credential this cannot read.
+        """
+        try:
+            opened = unseal_kind(
+                other.sealed_secret,
+                model=DropboxAppSecret,
+                scope=scope,
+                key_version=other.key_version,
+            )
+        except BadRequestError:
+            logger.warning("Dropbox credential %s cannot be opened to compare tokens", other.id)
+            return True
+        return compare_digest(token.encode(), opened.refresh_token.get_secret_value().encode())
+
+    async def _retire_dropbox(
+        self, ctx: AuthContext, secret: OrganizationSecret, replacement: DropboxAppSecret | None
+    ) -> PreviousAuthorization | None:
+        """Queue the revocation of the authorization `secret` holds, as it is replaced or deleted.
+
+        Makes no call to Dropbox: revoking before the change commits would leave a
+        credential that then rolls back dead at Dropbox. The job is queued in this
+        request's transaction, so it exists only if the change does.
+
+        `None` when nothing was asked: the refresh token is unchanged. `KEPT` when
+        another credential holds the token. Otherwise `REVOKING`. A value that cannot
+        be opened is queued anyway: the job fails, and the admins are told.
+        """
+        # Before the repository write, which mutates this very row.
+        sealed, key_version = secret.sealed_secret, secret.key_version
+        scope = VaultScope.organization(ctx.organization_id)
+        try:
+            previous = unseal_kind(
+                sealed, model=DropboxAppSecret, scope=scope, key_version=key_version
+            )
+        except BadRequestError:
+            logger.warning(
+                "The earlier Dropbox authorization of secret %s cannot be opened", secret.id
+            )
+        else:
+            old_token = previous.refresh_token.get_secret_value()
+            if replacement is not None and compare_digest(
+                old_token.encode(), replacement.refresh_token.get_secret_value().encode()
+            ):
+                return None
+            holders = await organization_secret_repo.list_by_kind(
+                self.db, organization_id=ctx.organization_id, kind=SecretKind.DROPBOX_APP.value
+            )
+            if any(
+                self._holds_token(other, old_token, scope)
+                for other in holders
+                if other.id != secret.id
+            ):
+                return PreviousAuthorization.KEPT
+        await self.queue_dropbox_retirement(
+            organization_id=ctx.organization_id,
+            sealed=sealed,
+            key_version=key_version,
+            reason="replaced" if replacement is not None else "deleted",
+            name=secret.name,
+            secret_id=secret.id,
+        )
+        return PreviousAuthorization.REVOKING
+
+    async def queue_dropbox_retirement(
+        self,
+        *,
+        organization_id: UUID,
+        sealed: str,
+        key_version: int,
+        reason: Literal["replaced", "deleted", "unclaimed"],
+        name: str,
+        secret_id: UUID | None = None,
+        member_id: UUID | None = None,
+        run_after: datetime | None = None,
+    ) -> None:
+        """Queue the revocation of a Dropbox grant in the caller's transaction.
+
+        `sealed` is a whole `DropboxAppSecret` sealed under the organization's scope, as
+        the vault row held it. Deliberately no dedupe key: two grants must never share a job.
+        """
+        await enqueue(
+            self.db,
+            RETIRE_DROPBOX_GRANT,
+            RetireDropboxGrant(
+                organization_id=organization_id,
+                sealed=sealed,
+                key_version=key_version,
+                reason=reason,
+                name=name,
+                secret_id=secret_id,
+                member_id=member_id,
+            ),
+            organization_id=organization_id,
+            run_after=run_after,
+        )
+
+    async def retire_dropbox_grant(self, job: RetireDropboxGrant) -> DropboxGrantRetired:
+        """Revoke a retired grant at Dropbox unless a credential of its organization holds it now.
+
+        Reads only the job's organization. Raises when Dropbox does not confirm, so
+        the worker retries; the last failure reaches :meth:`report_unretired_dropbox_grant`.
+
+        Raises:
+            BadRequestError: The grant cannot be opened under the organization's vault scope.
+            ExternalServiceError: Dropbox did not confirm the revocation.
+        """
+        scope = VaultScope.organization(job.organization_id)
+        value = unseal_kind(
+            job.sealed, model=DropboxAppSecret, scope=scope, key_version=job.key_version
+        )
+        if job.member_id is not None:
+            # Held through the revoke below (at most its 15 second bound), which
+            # delays only this member's Save. It orders a Save against this check;
+            # that no Save follows rests on the hold having expired a grace ago.
+            await hold_subject(self.db, LockScope.DROPBOX_HOLD_PER_MEMBER, job.member_id)
+        token = value.refresh_token.get_secret_value()
+        holders = await organization_secret_repo.list_by_kind(
+            self.db, organization_id=job.organization_id, kind=SecretKind.DROPBOX_APP.value
+        )
+        if any(self._holds_token(row, token, scope) for row in holders):
+            return DropboxGrantRetired(status="kept")
+        oauth = self._dropbox_oauth()
+        try:
+            await revoke_authorization(oauth, value)
+        finally:
+            await oauth.aclose()
+        logger.info(
+            "Retired a Dropbox grant (%s) of organization %s", job.reason, job.organization_id
+        )
+        return DropboxGrantRetired(status="revoked")
+
+    async def report_unretired_dropbox_grant(self, job: RetireDropboxGrant) -> None:
+        """Tell the organization's admins a retired grant is still alive at Dropbox.
+
+        Runs when the retirement ended for good. It runs at least once, so an admin may
+        get the notice twice.
+        """
+        notifications = NotificationService(self.db)
+        audience = await notifications.hold_security_audience(job.organization_id)
+        entry = await record_audit(
+            self.db,
+            actor_user_id=None,
+            organization_id=job.organization_id,
+            action="secret.dropbox_revocation_failed",
+            target_type="secret",
+            target_id=str(job.secret_id) if job.secret_id is not None else None,
+            details={"name": job.name, "reason": job.reason},
+        )
+        await notifications.security_event(entry, recipients=audience)
 
     async def _refuse_duplicate_name(self, ctx: AuthContext, name: str) -> None:
         existing = await organization_secret_repo.get_by_name(

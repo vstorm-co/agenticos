@@ -4,24 +4,31 @@ import { useMoney } from "@/components/providers/currency-provider";
 
 import type { ReactNode } from "react";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Activity, KeyRound } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { EmptyState, ErrorState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
+  ChoiceGroup,
   DataTable,
-  FigureCard,
+  Figure,
+  ListCard,
   ListCardControlsRow,
+  ListCardEmpty,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   type Column,
 } from "@/components/ui";
 import { CacheBustsCard } from "@/components/runs/cache-busts-card";
@@ -76,7 +83,7 @@ function CostCell({ cost, partial, title }: { cost: string; partial?: boolean; t
   const { format: formatMoney } = useMoney();
   return (
     <span className="font-mono text-xs tabular-nums">
-      {formatMoney(cost, locale, 4)}
+      {formatMoney(cost, locale)}
       {partial && (
         <span className="text-muted-foreground" title={title}>
           {" +"}
@@ -168,16 +175,19 @@ export function SpendTab({
   // had anything to show them.
   const canView = can(Perm.runsView);
   const [facet, setFacet] = useState<SpendFacet>("agent");
+  const facetLabelId = useId();
   const range = { from: periodStart(period), to: periodEnd(period) };
   const { spend, isLoading, error, refetch } = useSpend(range, { enabled: canView });
 
   if (!canView) {
     return (
-      <EmptyState
-        icon={Activity}
-        title={t("noAccessToRuns")}
-        description={t("runsViewIsMissing")}
-      />
+      <ListCard namedByPage fill empty title={t("spend")}>
+        <ListCardEmpty
+          icon={Activity}
+          title={t("noAccessToRuns")}
+          description={t("runsViewIsMissing")}
+        />
+      </ListCard>
     );
   }
   if (isLoading) return <SpendSkeleton />;
@@ -319,41 +329,37 @@ export function SpendTab({
 
   const windowTotal = spend.by_agent.reduce((sum, row) => sum + Number(row.cost_usd), 0);
   const runCount = spend.by_agent.reduce((sum, row) => sum + row.run_count, 0);
-  const dearest = [...spend.by_agent].sort(
-    (left, right) => Number(right.cost_usd) - Number(left.cost_usd),
-  )[0];
+  // An agent that spent nothing is nobody's dearest: "$0.00" there named a winner of nothing.
+  const dearest = spend.by_agent
+    .filter((row) => Number(row.cost_usd) > 0)
+    .sort((left, right) => Number(right.cost_usd) - Number(left.cost_usd))[0];
 
   return (
     <div className="space-y-4">
       {/* The figures the tab was making a reader compute from its own table: what
           the window cost, what the month has cost so far, what one run costs on
-          average, and which agent is spending the most. The last two are the ones
-          worth a card - an average is the number a budget is set from, and the
-          dearest agent is where a bill is questioned first. */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <FigureCard
-          label={t("spendWindow")}
-          caption={t("overTheWindowAbove")}
-          value={formatMoney(windowTotal, locale)}
-        />
-        <FigureCard
-          label={t("monthToDate")}
-          caption={t("calendarAligned")}
-          value={formatMoney(spend.month_to_date_usd, locale)}
-        />
-        <FigureCard
-          label={t("perRun")}
-          caption={t("overRunsInWindow", { count: runCount })}
-          value={runCount === 0 ? "\u2014" : formatMoney(windowTotal / runCount, locale, 4)}
-        />
-        <FigureCard
-          label={t("dearestAgent")}
-          caption={
-            dearest === undefined ? t("noAgentHasSpent") : formatMoney(dearest.cost_usd, locale)
-          }
-          value={dearest?.agent_name ?? "\u2014"}
-        />
-      </div>
+          average, and which agent is spending the most. One card, as the
+          dashboard draws its summary, and the window that drives the whole tab
+          in its toolbar - where Runs keeps it - rather than in the third card. */}
+      <Card>
+        {periodControl ? <ListCardControlsRow>{periodControl}</ListCardControlsRow> : null}
+        <CardContent className="grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+          <Figure label={t("spendWindow")} value={formatMoney(windowTotal, locale)} />
+          <Figure label={t("monthToDate")} value={formatMoney(spend.month_to_date_usd, locale)} />
+          <Figure
+            label={t("perRun")}
+            caption={t("overRunsInWindow", { count: runCount })}
+            value={runCount === 0 ? "\u2014" : formatMoney(windowTotal / runCount, locale)}
+          />
+          <Figure
+            label={t("dearestAgent")}
+            caption={
+              dearest === undefined ? t("noAgentHasSpent") : formatMoney(dearest.cost_usd, locale)
+            }
+            value={dearest?.agent_name ?? "\u2014"}
+          />
+        </CardContent>
+      </Card>
 
       {/* The bill's shape over the window, a bar a day: when the money went,
           which the totals above cannot say - a spike on one afternoon and a
@@ -361,7 +367,6 @@ export function SpendTab({
       <Card>
         <CardHeader className="space-y-1 px-5 pt-4 pb-2">
           <CardTitle className="text-sm">{t("spendOverTime")}</CardTitle>
-          <CardDescription className="text-xs">{t("spendOverTimeHint")}</CardDescription>
         </CardHeader>
         <CardContent className="px-3 pb-4">
           <TrendChart
@@ -389,8 +394,8 @@ export function SpendTab({
       <Card>
         {/* The same header grammar as the history tab's: what the card is on
             the left, its export on the right, carrying the page's window. */}
-        <CardHeader className="flex-col items-start justify-between gap-3 space-y-0 border-b px-4 py-4 sm:flex-row sm:px-5">
-          <div className="w-full min-w-0 space-y-1 sm:flex-1">
+        <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b px-4 py-4 sm:px-5">
+          <div className="min-w-0 flex-1 space-y-1">
             <CardTitle className="text-sm">{t("whereTheMoneyWent")}</CardTitle>
             {/* The window the server chose, said the way it was chosen. There is no
                 `?? 30` here on purpose: `period_days` is null the moment `from` is
@@ -410,19 +415,41 @@ export function SpendTab({
         <CardContent className="p-0">
           {/* The facet switch lives inside the container it slices, like every
               list card's filters. One table below, four subjects. */}
-          <ListCardControlsRow role="group" aria-label={t("spendFacet")}>
-            {periodControl}
-            {FACETS.map((entry) => (
-              <Button
-                key={entry.id}
-                variant={facet === entry.id ? "secondary" : "outline"}
-                size="sm"
-                aria-pressed={facet === entry.id}
-                onClick={() => setFacet(entry.id)}
+          <ListCardControlsRow>
+            <span id={facetLabelId} className="sr-only">
+              {t("spendFacet")}
+            </span>
+            {/* One choice of four, so one segmented control rather than four
+                buttons of equal weight beside the window. On a phone the four
+                wrapped onto a second line, so there it is a select. */}
+            <div className="max-sm:hidden">
+              <ChoiceGroup
+                labelledBy={facetLabelId}
+                value={facet}
+                options={FACETS.map((entry) => ({ value: entry.id, label: t(entry.labelKey) }))}
+                onChange={setFacet}
+              />
+            </div>
+            <div className="min-w-0 flex-1 sm:hidden">
+              <Select
+                value={facet}
+                onValueChange={(value) => {
+                  const next = FACETS.find((entry) => entry.id === value);
+                  if (next) setFacet(next.id);
+                }}
               >
-                {t(entry.labelKey)}
-              </Button>
-            ))}
+                <SelectTrigger aria-labelledby={facetLabelId} className="h-9 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FACETS.map((entry) => (
+                    <SelectItem key={entry.id} value={entry.id}>
+                      {t(entry.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </ListCardControlsRow>
           {facet === "agent" && (
             <DataTable<CostByAgent>

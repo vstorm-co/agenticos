@@ -10,25 +10,56 @@
  */
 
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+import { invitationUnavailable } from "@/lib/invitation-failure";
 import { INVITATION_FLOW_PARAM } from "@/lib/invitation-links";
-import type { InvitationAccepted } from "@/types";
+import type { InvitationAccepted, StagedInvitationPreview } from "@/types";
+
+/** What staging a link came to: a flow to sign in with, or why there is none. */
+export type StagingOutcome =
+  | { status: "staged"; flow: string }
+  /** The link was refused - expired, withdrawn, used or never real; trying again cannot help. */
+  | { status: "refused" }
+  /** No answer about the link arrived; the same link may stage in a moment. */
+  | { status: "unavailable" };
 
 /**
  * Exchange an invitation token for the server-set handle cookie.
  *
  * Answers the flow id the exchange minted - what the pending landing carries so the
- * accept can find this staging's cookie among any others - or `null` when the token
- * was not staged. A forged or expired token is refused, but so is a transient
- * failure or a rate limit, and the caller cannot tell them apart from here; it keeps
- * the invitee on the link they hold and offers to try again, rather than sending
- * them to sign in with nothing staged to come back to.
+ * accept can find this staging's cookie among any others - or why there is none.
+ * The two reasons lead to different screens: a refused link cannot be retried, and
+ * the invitee needs a new one, while a server that was unreachable or rate limited
+ * leaves the link as good as it was. They used to be one answer, so an expired link
+ * offered "try again" for ever (#3730).
  */
-export async function stageInvitation(token: string): Promise<string | null> {
+export async function stageInvitation(token: string): Promise<StagingOutcome> {
   try {
     const { flow } = await apiClient.post<{ staged: boolean; flow: string }>("/invitations/stage", {
       token,
     });
-    return flow;
+    return { status: "staged", flow };
+  } catch (error) {
+    if (invitationUnavailable(error)) return { status: "unavailable" };
+    if (error instanceof ApiError) return { status: "refused" };
+    throw error;
+  }
+}
+
+/**
+ * What the flow's staged invitation offers, or `null` when it cannot be read.
+ *
+ * Only a hint for the sign-in pages - which one opens first, and the organization
+ * they name - so a refusal or a failed read answers `null` and the pages fall back
+ * to their plain form. The accept after sign-in is what decides.
+ */
+export async function previewStagedInvitation(
+  flow: string,
+): Promise<StagedInvitationPreview | null> {
+  try {
+    return await apiClient.get<StagedInvitationPreview>(
+      `/invitations/stage?${INVITATION_FLOW_PARAM}=${encodeURIComponent(flow)}`,
+    );
   } catch {
     return null;
   }
@@ -39,6 +70,7 @@ export async function stageInvitation(token: string): Promise<string | null> {
  *
  * A landing reached with no flow still asks, and is refused as a miss: there is no
  * cookie to redeem, and the card reports it the same way it reports a lapsed one.
+ * Every refusal is thrown as it came, for `invitationFailure` to read.
  */
 export async function acceptStagedInvitation(flow: string | null): Promise<string> {
   const path = flow

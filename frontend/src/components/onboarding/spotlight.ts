@@ -201,17 +201,25 @@ export function onlyHiddenMatches(selector: string): boolean {
  * what the coach wants for a target that must appear rather than be skipped, where
  * a fixed deadline would strand the freeze with no cut-out and no way forward.
  *
- * A hidden match is skipped rather than returned: a control the reader cannot see
- * is one they cannot operate, and pointing the walk at it is worse than waiting for
- * the copy that is on screen (`isRendered`).
+ * A hidden match is skipped when finding a spotlight target. A section activation
+ * may use a marked desktop tab to change the section its visible phone picker
+ * controls. The caller must activate that tab without spotlighting or focusing it.
  */
 export function waitForElement(
   selector: string,
   signal: AbortSignal,
   timeoutMs: number | null = 4000,
+  { allowResponsiveTab = false }: { allowResponsiveTab?: boolean } = {},
 ): Promise<Element | null> {
+  const find = () =>
+    findVisible(selector) ??
+    (allowResponsiveTab
+      ? ([...document.querySelectorAll(selector)].find((element) =>
+          element.matches('[data-responsive-tab-activation] [role="tab"]'),
+        ) ?? null)
+      : null);
   return new Promise((resolve) => {
-    const existing = findVisible(selector);
+    const existing = find();
     if (existing) {
       resolve(existing);
       return;
@@ -231,7 +239,7 @@ export function waitForElement(
     // navigation sheet opening, a tab panel being revealed - and a childList
     // watch alone never sees that.
     const observer = new MutationObserver(() => {
-      const found = findVisible(selector);
+      const found = find();
       if (found) finish(found);
     });
     const timer = timeoutMs === null ? null : setTimeout(() => finish(null), timeoutMs);

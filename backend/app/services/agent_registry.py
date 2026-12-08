@@ -44,6 +44,7 @@ from app.agents.capabilities.browser_use import (
 from app.agents.capabilities.browser_use._route import check_address
 from app.agents.capabilities.channel_tools import CHANNEL_TOOLS_CAPABILITY_ID
 from app.agents.capabilities.coding_agent import CODING_AGENT_ID, CodingAgentConfig
+from app.agents.capabilities.completion_check import CompletionCheckConfig
 from app.agents.capabilities.computer_use import (
     COMPUTER_USE_ID,
     ComputerUseConfig,
@@ -120,20 +121,25 @@ from app.repositories import (
     skill_repo,
     skill_version_repo,
     user_repo,
+    virtual_table_repo,
 )
 from app.repositories import group as group_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.agent import (
     MAX_CATEGORIES,
     MAX_TAGS,
+    AgentCaller,
+    AgentCallerList,
     AgentCard,
     AgentCeiling,
     AgentDetail,
     AgentDraftRevision,
+    AgentPublished,
     AgentRead,
     AgentTemplateCatalog,
     AgentTemplateRead,
     AgentVersionRead,
+    CallerUpdated,
     CapabilityEnabled,
     DelegationTree,
     DelegationTreeNode,
@@ -164,6 +170,7 @@ from app.services.access import (
     MCP_CONNECTION,
     SECRET,
     SKILL,
+    TABLE,
     WORKFLOW,
     accessible_ids,
     resolve_access,
@@ -171,6 +178,7 @@ from app.services.access import (
 )
 from app.services.agent_defaults import ARCHITECT
 from app.services.channels.base import ROOM_HANDLES
+from app.services.channels.public_line import refuse_unbounded_bindings, served_versions
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_storage import (
     IMAGE_MIME_TYPES,
@@ -619,6 +627,86 @@ def _variable_problems(spec: AgentSpec) -> _SpecProblems:
     return problems
 
 
+def _run_limit_problems(bindings: Sequence[CapabilityBindingSpec]) -> _SpecProblems:
+    """A per-tool budget naming an id none of the agent's capabilities offers.
+
+    Refused at publish: at run time it would match nothing, and the tool the
+    author meant to cap would run without a cap and without anyone being told.
+    """
+    problems = _SpecProblems()
+    known = {definition.id: definition for definition in all_capabilities()}
+    offered = {
+        tool.id
+        for binding in bindings
+        if binding.enabled and binding.id in known
+        for tool in known[binding.id].tools
+    }
+    for binding in bindings:
+        if binding.id != "run_limits" or not binding.enabled:
+            continue
+        for tool_id in sorted(set(binding.config.get("per_tool") or {}) - offered):
+            problems.refuse(
+                "capabilities.run_limits.config.per_tool",
+                f"Capability 'run_limits' sets a budget for '{tool_id}', which no tool of this agent has",
+            )
+    return problems
+
+
+def _verification_problems(bindings: Sequence[CapabilityBindingSpec]) -> _SpecProblems:
+    """Require verification on an agent with no shell to test in.
+
+    It watches the commands the agent runs in its sandbox, so it needs the sandbox
+    capability on a backend that has a shell, with shell commands allowed - the
+    coding agent's own condition. Without one nothing is ever edited or tested
+    and the capability would read as a safeguard that does nothing.
+    """
+    problems = _SpecProblems()
+    if not any(b.id == "require_verification" and b.enabled for b in bindings):
+        return problems
+    sandbox = next((b for b in bindings if b.id == "sandbox" and b.enabled), None)
+    try:
+        config = None if sandbox is None else SandboxConfig.model_validate(sandbox.config)
+    except ValidationError:
+        # The sandbox binding's own validation reports its invalid field.
+        return problems
+    if config is None or config.backend not in {"service", "local"} or not config.include_execute:
+        problems.refuse(
+            "capabilities.require_verification",
+            "Capability 'require_verification' checks the commands the agent runs in its "
+            "sandbox, so it needs the Sandbox capability on a sandbox connection with shell "
+            "commands allowed",
+        )
+    return problems
+
+
+def _completion_check_problems(config: CompletionCheckConfig) -> _SpecProblems:
+    """A completion check with no judge, or a judge with nothing to check against.
+
+    Required here and not in the config's own validation, so a draft can be saved
+    half-filled. The judge's model and effort are the author's to choose: a model
+    picked for them would be one somebody else's change can swap, and a judge at
+    its default effort has refused correct answers.
+    """
+    problems = _SpecProblems()
+    base = "capabilities.completion_check.config"
+    if config.goal and not config.criteria.strip():
+        problems.refuse(
+            f"{base}.criteria",
+            "Capability 'completion_check': say what a finished answer must have (the criteria)",
+        )
+    if config.goal and config.model_profile_id is None:
+        problems.refuse(
+            f"{base}.model_profile_id",
+            "Capability 'completion_check': pick the judge model that checks the answer",
+        )
+    if config.goal and config.effort is None:
+        problems.refuse(
+            f"{base}.effort",
+            "Capability 'completion_check': choose how hard the judge reasons (its effort)",
+        )
+    return problems
+
+
 def _rename_clash_problems(spec: AgentSpec) -> list[str]:
     """Each rename onto a tool name another of the agent's capabilities offers (#2890).
 
@@ -936,6 +1024,27 @@ def bound_skill_ids(spec: AgentSpec) -> set[UUID]:
     return set(spec.skill_ids).union(*(specialist.skill_ids for specialist in inline))
 
 
+def _pin_of(spec: AgentSpec, delegate_id: UUID) -> UUID | None:
+    """The version `spec` pins `delegate_id` at, or None when it does not pin it."""
+    return next(
+        (ref.agent_version_id for ref in spec.subagents if ref.agent_id == delegate_id), None
+    )
+
+
+def _repinned(spec: AgentSpec, delegate_id: UUID, version_id: UUID) -> AgentSpec:
+    """`spec` with its pin on `delegate_id`, if any, moved to `version_id`."""
+    return spec.model_copy(
+        update={
+            "subagents": [
+                ref.model_copy(update={"agent_version_id": version_id})
+                if ref.agent_id == delegate_id
+                else ref
+                for ref in spec.subagents
+            ]
+        }
+    )
+
+
 def _subagents_config(spec: AgentSpec) -> SubagentsConfig | None:
     """The delegation policy this spec runs under, or None when it cannot delegate.
 
@@ -986,7 +1095,9 @@ def _binding_model_refs(bindings: Sequence[CapabilityBindingSpec]) -> list[_Mode
             # Reported by `_binding_problems`; a config that does not parse
             # names no model anybody could run.
             continue
-        if isinstance(config, WebBrowserConfig):
+        if isinstance(config, CompletionCheckConfig):
+            name, profile_id = "model_profile_id", config.model_profile_id
+        elif isinstance(config, WebBrowserConfig):
             name, profile_id = "step_model_profile_id", config.step_model_profile_id
         elif isinstance(config, FollowUpsConfig):
             name, profile_id = "model_profile_id", config.model_profile_id
@@ -1186,6 +1297,26 @@ def _window_of(profile: ModelProfile | None) -> int | None:
     if profile.context_length is not None:
         return profile.context_length
     return resolve_context_window(f"{profile.provider}:{profile.model}")
+
+
+def _answers_with_setup(agent: Agent, *, is_assistant: bool, published_with_model: bool) -> bool:
+    """Whether a chat turn to this agent gets the setup reply until a model is chosen.
+
+    The listing's mirror of `ShippedAgentService.setup_candidate`, so an empty
+    chat can say so before the first message: the shipped starter, or the
+    enabled Architect, before its first publication - and the starter published
+    without a model, which every turn has to bring its own to.
+    """
+    key = (agent.shipped_template or {}).get("key")
+    starter = key == agent_templates.STARTER_TEMPLATE
+    if agent.status == AgentStatus.DRAFT.value and agent.current_version_id is None:
+        return starter or (key == ARCHITECT and is_assistant)
+    return (
+        starter
+        and agent.status == AgentStatus.PUBLISHED.value
+        and agent.current_version_id is not None
+        and not published_with_model
+    )
 
 
 def _published_models(
@@ -1758,19 +1889,12 @@ class AgentRegistryService:
                     agent.shipped_template
                     and agent.shipped_template.get("key") == agent_templates.STARTER_TEMPLATE
                 ),
-                setup_required=bool(
-                    agent.shipped_template
-                    and (
-                        agent.shipped_template.get("key") == agent_templates.STARTER_TEMPLATE
-                        or (
-                            agent.shipped_template.get("key") == ARCHITECT
-                            and assistant is not None
-                            and assistant.enabled
-                            and assistant.agent_id == agent.id
-                        )
-                    )
-                    and agent.status == AgentStatus.DRAFT.value
-                    and agent.current_version_id is None
+                setup_required=_answers_with_setup(
+                    agent,
+                    is_assistant=assistant is not None
+                    and assistant.enabled
+                    and assistant.agent_id == agent.id,
+                    published_with_model=agent.current_version_id in profile_ids,
                 ),
                 shared_user_count=shared_counts.get(agent.id, 0) if agent.id in configurable else 0,
                 shared_groups=groups[agent.id] if agent.id in configurable else [],
@@ -2569,6 +2693,8 @@ class AgentRegistryService:
         for binding in spec.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))
         problems.add(_rename_clash_problems(spec))
+        problems.merge(_run_limit_problems(spec.capabilities))
+        problems.merge(_verification_problems(spec.capabilities))
 
         # A model, named. There is no organization-wide default to fall back
         # on: a model an agent did not choose is one somebody else's change can
@@ -2598,6 +2724,9 @@ class AgentRegistryService:
                 problems.add([f"Reviewer '{reviewer.name}': say what it looks for"])
 
         problems.add(await self._collection_problems(ctx, spec.collection_ids))
+        problems.add(
+            await self._table_problems(ctx, [grant.table_id for grant in spec.table_bindings])
+        )
         problems.add(await self.skill_problems(ctx, spec.skill_ids, spec.skill_bindings))
         problems.add(await self._context_problems(ctx, spec.context_ids))
 
@@ -2744,12 +2873,41 @@ class AgentRegistryService:
         except BadRequestError as exc:
             problems.merge(_config_problems(binding.id, exc))
         else:
+            from app.services.integrations import PRODUCTS, AccountSelection, IntegrationService
+
+            if (
+                binding.enabled
+                and binding.id in PRODUCTS
+                and isinstance(config, AccountSelection)
+                and config.account == "organization"
+            ):
+                try:
+                    product = PRODUCTS[binding.id]
+                    accounts = await IntegrationService(self.db).binding_accounts(
+                        product, config, ctx
+                    )
+                    for account in accounts:
+                        for operation in product.operations:
+                            if f"{product.id}_{operation.id}" not in config.disabled_tools:
+                                IntegrationService.check_operation_scopes(
+                                    account, product, operation
+                                )
+                except (AuthorizationError, BadRequestError, NotFoundError) as exc:
+                    problems.merge(
+                        _SpecProblems.at(
+                            f"capabilities.{binding.id}.config.connection_id", exc.message
+                        )
+                    )
             problems.add(await _browser_problems(config, has_secret=binding.secret_id is not None))
             problems.add(_computer_use_problems(config))
             if isinstance(config, WebBrowserConfig) and config.step_model_profile_id is not None:
                 problems.add(await self.model_profile_problems(ctx, config.step_model_profile_id))
             if isinstance(config, FollowUpsConfig) and config.model_profile_id is not None:
                 problems.add(await self.model_profile_problems(ctx, config.model_profile_id))
+            if isinstance(config, CompletionCheckConfig) and binding.enabled:
+                problems.merge(_completion_check_problems(config))
+                if config.goal and config.model_profile_id is not None:
+                    problems.add(await self.model_profile_problems(ctx, config.model_profile_id))
             if isinstance(config, PhoneCallsConfig):
                 from app.services.telephony.policy import PhonePolicyService
 
@@ -3214,6 +3372,25 @@ class AgentRegistryService:
             )
             if not reachable:
                 problems.append(f"Collection not found: {collection_id}")
+        return problems
+
+    async def _table_problems(self, ctx: AuthContext, table_ids: Sequence[UUID]) -> list[str]:
+        """Validate tables lent through app bindings against the publisher's access.
+
+        Missing, cross-organization and inaccessible tables have the same refusal
+        to avoid disclosing another person's private table identifiers. These grants
+        do not restore the withdrawn table tools or offer platform MCP to a public line.
+        """
+        problems: list[str] = []
+        for table_id in table_ids:
+            table = await virtual_table_repo.get_table(
+                self.db, table_id, organization_id=ctx.organization_id
+            )
+            reachable = table is not None and await resolve_access(
+                self.db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
+            )
+            if not reachable:
+                problems.append(f"Table not found: {table_id}")
         return problems
 
     async def skill_problems(
@@ -3820,6 +3997,8 @@ class AgentRegistryService:
         problems = _SpecProblems()
         for binding in specialist.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))
+        problems.merge(_run_limit_problems(specialist.capabilities))
+        problems.merge(_verification_problems(specialist.capabilities))
         problems.add(await self._collection_problems(ctx, specialist.collection_ids))
         problems.add(
             await self.skill_problems(ctx, specialist.skill_ids, specialist.skill_bindings)
@@ -4117,6 +4296,209 @@ class AgentRegistryService:
         await self.validate_spec(ctx, spec, agent_id=agent.id)
         return await self._freeze(ctx, agent, spec, note=note, draft=draft)
 
+    async def callers(self, ctx: AuthContext, agent_id: UUID) -> AgentCallerList:
+        """Published agents pinning this agent, with pins visible to configuration readers.
+
+        What the publish dialog offers to move along with a publish. A caller the
+        person may not inspect is counted in `hidden` and never named.
+        """
+        agent = await self.get(ctx, agent_id)
+        pairs = await agent_repo.pinning_callers(
+            self.db, agent_id=agent.id, organization_id=ctx.organization_id
+        )
+        rows = [caller for caller, _ in pairs]
+        visible = await self._visible_callers(ctx, rows)
+        publishable = await self._publishable_callers(
+            ctx, [caller for caller in rows if caller.id in visible]
+        )
+        pins = {
+            caller.id: _pin_of(AgentSpec.model_validate(published.spec), agent.id)
+            for caller, published in pairs
+            if caller.id in visible
+        }
+        numbers = await agent_repo.get_versions_by_ids(
+            self.db,
+            [pin for pin in pins.values() if pin is not None],
+            organization_id=ctx.organization_id,
+        )
+        items = []
+        for caller, _ in pairs:
+            if caller.id not in visible:
+                continue
+            pin = pins[caller.id]
+            pinned = numbers.get(pin) if pin is not None else None
+            items.append(
+                AgentCaller(
+                    agent_id=caller.id,
+                    name=caller.name,
+                    pinned_version=pinned.version if pinned is not None else None,
+                    stale=pin != agent.current_version_id,
+                    can_publish=caller.id in publishable,
+                )
+            )
+        return AgentCallerList(items=items, hidden=len(pairs) - len(items))
+
+    async def _visible_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
+        visible = await accessible_ids(
+            self.db,
+            ctx,
+            [caller for caller in callers if caller.workflow_id is None],
+            Perm.AGENTS_CONFIGURATION,
+            resource_type=AGENT,
+        )
+        # A workflow step's agent inherits the workflow's visibility.
+        workflow_ids = {caller.workflow_id for caller in callers if caller.workflow_id is not None}
+        if workflow_ids:
+            workflows = await workflow_repo.get_by_ids(
+                self.db, list(workflow_ids), organization_id=ctx.organization_id
+            )
+            visible_workflows = await accessible_ids(
+                self.db, ctx, workflows, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
+            )
+            visible.update(
+                caller.id for caller in callers if caller.workflow_id in visible_workflows
+            )
+        return visible
+
+    async def _publishable_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
+        publishable = await accessible_ids(
+            self.db,
+            ctx,
+            [
+                caller
+                for caller in callers
+                if caller.workflow_id is None and _may_change_system_agent(ctx, caller)
+            ],
+            Perm.AGENTS_PUBLISH,
+            resource_type=AGENT,
+        )
+        if publishable and not ctx.has(Perm.ORG_SETTINGS):
+            assistant = await organization_assistant_repo.get(self.db, ctx.organization_id)
+            if assistant is not None:
+                publishable.discard(assistant.agent_id)
+        return publishable
+
+    async def publish_with_callers(
+        self,
+        ctx: AuthContext,
+        agent_id: UUID,
+        *,
+        note: str | None,
+        update_callers: Sequence[UUID],
+    ) -> AgentPublished:
+        """Publish the draft, then republish each named caller pinned to the new version.
+
+        One transaction: a caller that may not be republished, or whose spec
+        refuses with the new pin, refuses the whole publish, this agent's
+        version included. Pinning stays a decision - the person names every
+        caller that moves - but it is one decision instead of one per caller.
+        """
+        wanted = sorted(set(update_callers))
+        if not wanted:
+            version = await self.publish(ctx, agent_id, note=note)
+            return AgentPublished.model_validate(version)
+
+        delegate = await self.get(ctx, agent_id, perm=Perm.AGENTS_PUBLISH)
+        candidates = await agent_repo.get_many(self.db, wanted, organization_id=ctx.organization_id)
+        # Refuse unknown or unauthorized callers before locking any agent.
+        await self._check_caller_pins(
+            ctx, delegate, wanted, [candidates[row_id] for row_id in wanted if row_id in candidates]
+        )
+
+        # Include the target in the order: two published agents can pin
+        # each other's older versions, and both can be published at once.
+        locked: list[Agent] = []
+        for row_id in sorted({agent_id, *wanted}):
+            row = await agent_repo.get(
+                self.db, row_id, organization_id=ctx.organization_id, for_update=True
+            )
+            if row is not None and row_id != agent_id:
+                locked.append(row)
+        # The locked reads refresh rows that a concurrent publish may have changed.
+        published = await self._check_caller_pins(ctx, delegate, wanted, locked)
+        version = await self.publish(ctx, agent_id, note=note)
+        updated = await self._move_callers(ctx, delegate, version, locked, published)
+        return AgentPublished.model_validate(version).model_copy(
+            update={"callers_updated": updated}
+        )
+
+    async def _check_caller_pins(
+        self,
+        ctx: AuthContext,
+        delegate: Agent,
+        wanted: Sequence[UUID],
+        candidates: Sequence[Agent],
+    ) -> dict[UUID, AgentSpec]:
+        """Return the requested pins, refusing anything the publisher cannot move."""
+        visible = await self._visible_callers(ctx, candidates)
+        published: dict[UUID, AgentSpec] = {}
+        for row in candidates:
+            if row.id not in visible or row.status == AgentStatus.ARCHIVED.value:
+                continue
+            if row.current_version_id is None:
+                continue
+            current = await agent_repo.get_version(
+                self.db, row.current_version_id, organization_id=ctx.organization_id
+            )
+            if current is None:
+                continue
+            spec = AgentSpec.model_validate(current.spec)
+            if _pin_of(spec, delegate.id) is not None:
+                published[row.id] = spec
+        unknown = [caller_id for caller_id in wanted if caller_id not in published]
+        if unknown:
+            raise refused_field(
+                "update_callers",
+                f"Not an agent that delegates to '{delegate.name}': "
+                + ", ".join(str(caller_id) for caller_id in unknown),
+                agent_ids=unknown,
+            )
+        callers = [row for row in candidates if row.id in published]
+        publishable = await self._publishable_callers(ctx, callers)
+        blocked = [row for row in callers if row.id not in publishable]
+        if blocked:
+            raise AuthorizationError(
+                message="You may not republish "
+                + ", ".join(f"'{row.name}'" for row in blocked)
+                + f", so they cannot move onto the next version of '{delegate.name}'",
+                details={"agent_ids": [row.id for row in blocked]},
+            )
+        return published
+
+    async def _move_callers(
+        self,
+        ctx: AuthContext,
+        delegate: Agent,
+        version: AgentVersion,
+        callers: Sequence[Agent],
+        published: Mapping[UUID, AgentSpec],
+    ) -> list[CallerUpdated]:
+        """Republish each caller with its pin on the delegate moved to `version`."""
+        updated: list[CallerUpdated] = []
+        for row in callers:
+            draft = AgentSpec.model_validate(row.draft_spec)
+            try:
+                frozen = await self.publish_spec(
+                    ctx,
+                    row.id,
+                    _repinned(published[row.id], delegate.id, version.id),
+                    draft=_repinned(draft, delegate.id, version.id),
+                    note=f"Moved {delegate.name} to version {version.version}",
+                )
+            except BadRequestError as exc:
+                raise BadRequestError(
+                    message=(
+                        f"'{row.name}' does not publish with '{delegate.name}' version "
+                        f"{version.version}: {exc.message}"
+                    ),
+                    details={
+                        "agent_id": row.id,
+                        "problems": (exc.details or {}).get("problems", []),
+                    },
+                ) from exc
+            updated.append(CallerUpdated(agent_id=row.id, name=row.name, version=frozen.version))
+        return updated
+
     async def _freeze(
         self,
         ctx: AuthContext,
@@ -4160,7 +4542,16 @@ class AgentRegistryService:
         )
         # `current_version_id` is the default environment's pointer, so the step
         # that moves environments is the step that moves it - see below.
+        served_before = await served_versions(
+            self.db, organization_id=ctx.organization_id, agent_id=agent.id
+        )
         headed = await self._move_environments_that_follow(ctx, agent=agent, version=version)
+        await refuse_unbounded_bindings(
+            self.db,
+            organization_id=ctx.organization_id,
+            agent_id=agent.id,
+            served_before=served_before,
+        )
         await self.withdraw_creator_consent(ctx, agent, environment_ids=headed)
         if notify_evals:
             from app.services.eval_suite import EvalSuiteService
@@ -4372,12 +4763,21 @@ class AgentRegistryService:
         # version exists, and what serves it is a promotion. Putting the old
         # version back in front of people directly is one click on the history
         # row - promote - rather than two here.
+        served_before = await served_versions(
+            self.db, organization_id=ctx.organization_id, agent_id=agent.id
+        )
         headed = await self._move_environments_that_follow(ctx, agent=agent, version=version)
         from app.services.eval_suite import EvalSuiteService
 
         # A rollback is a publish: the suites a publish runs - a guarded
         # follower's guards among them - run on the version it minted.
         await EvalSuiteService(self.db).version_published(ctx, agent=agent, version=version)
+        await refuse_unbounded_bindings(
+            self.db,
+            organization_id=ctx.organization_id,
+            agent_id=agent.id,
+            served_before=served_before,
+        )
         await self.withdraw_creator_consent(ctx, agent, environment_ids=headed)
         await record_audit(
             self.db,

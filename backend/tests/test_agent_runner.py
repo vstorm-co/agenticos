@@ -7,6 +7,8 @@ it was parked on, with the spend it had already booked.
 """
 
 import asyncio
+import contextlib
+import json
 import logging
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
@@ -22,7 +24,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import SecretStr
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelHTTPError, UserError
+from pydantic_ai.exceptions import ModelHTTPError, UsageLimitExceeded, UserError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -37,7 +39,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import DeferredToolRequests
-from pydantic_ai.usage import RequestUsage
+from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace, WorkspaceRef
 from pydantic_ai_backends import StateBackend
 from pydantic_ai_harness.ask_user import DECLINED
@@ -45,7 +47,10 @@ from pydantic_ai_harness.planning import PlanItem, TaskStatus
 
 from app.agents.ask_user import park_the_question
 from app.agents.audience import RunAudience, for_no_person, run_impersonated
-from app.agents.capabilities.approval import ApprovalGranted, ApprovalRejected
+from app.agents.capabilities.approval import (
+    ApprovalGranted,
+    ApprovalRejected,
+)
 from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE
 from app.agents.capabilities.budget import (
     BudgetExceeded,
@@ -76,6 +81,7 @@ from app.agents.spec import (
     ObservabilitySpec,
     OrgMcpServerRef,
     PersonalMcpServerRef,
+    PlatformMcpServerRef,
 )
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentTextDelta
@@ -95,17 +101,21 @@ from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.agent_environment import AgentEnvironmentConnection
+from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import ApprovalStatus, RunStatus, RunSurface
 from app.db.models.intercepted_tool_call import InterceptionOutcome, InterceptionReason
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.repositories.group import CappedGroup
+from app.services.access import agent_context
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import (
     ASIDE_PREFIX,
+    AdmittedAs,
     AgentRunnerService,
     ApprovalChannel,
+    DelegationFrame,
     LiveRunSurface,
     ParkedApproval,
     PausedRunState,
@@ -330,6 +340,7 @@ def _parked_run(**overrides):
         agent_id=uuid.uuid4(),
         user_id=_THE_ASKER,
         agent_version_id=uuid.uuid4(),
+        runs_as_agent=False,
         conversation_id=None,
         # No binding by default: most resume tests are about the approval
         # machinery, and a run that arrived through an exposure is its own case
@@ -4038,6 +4049,43 @@ class TestStoppingANonStreamingRun:
             is prepared.run.initiated_by_publisher_fallback
         )
         assert written["channel_identity_id"] is prepared.run.channel_identity_id
+        assert written["runs_as_agent"] is prepared.run.runs_as_agent
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("runs_as_agent", [False, True])
+    async def test_a_parked_delegation_stopped_with_its_run_keeps_whose_turn_it_was(
+        self, runs_as_agent: bool
+    ):
+        """Cancelling a parked run writes its suspended delegates' rows, and they are the
+        run's own kind: one that is its agent has delegations that are too."""
+        run = MagicMock(
+            id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            user_id=None,
+            initiated_by_publisher_fallback=True,
+            runs_as_agent=runs_as_agent,
+        )
+        frame = DelegationFrame(
+            agent_id=uuid.uuid4(),
+            agent_version_id=uuid.uuid4(),
+            subagent="helper",
+            task_id="t-1",
+            tool_call_id="call-1",
+        )
+        service = AgentRunnerService(_db())
+
+        with (
+            patch(
+                "app.services.agent_runner.agent_repo.existing_ids_locked",
+                new=AsyncMock(return_value={frame.agent_id}),
+            ),
+            patch(
+                "app.services.agent_runner.agent_run_repo.record_delegated_run", new=AsyncMock()
+            ) as write,
+        ):
+            await service._cancel_delegations(run, [frame], at=datetime.now(UTC))
+
+        assert write.await_args.kwargs["runs_as_agent"] is runs_as_agent
 
 
 class TestMarkRunning:
@@ -4259,7 +4307,8 @@ class TestParking:
         prepared = _prepared()
         prepared.built.deps.ask_questions = None
         prepared.approvals.parked = {"approval-1": "call-1"}
-        result = MagicMock(output=DeferredToolRequests())
+        result = MagicMock(output=DeferredToolRequests(), run_id="run-1")
+        result.usage = RunUsage(requests=2, tool_calls=1)
         result.all_messages = MagicMock(return_value=[])
         prepared.built.agent.run = AsyncMock(return_value=result)
 
@@ -4280,6 +4329,8 @@ class TestParking:
             "channel_context": "",
             "channel_authors": {},
             "tool_call_ids": {"approval-1": "call-1"},
+            # What the run had counted, so the continuation goes on from it.
+            "run_counts": {"requests": 2, "tool_calls": 1, "tool_budgets": None, "loop": None},
             # No question asked, so nothing waits on an answer (#2064).
             "questions": [],
             # A run that delegated nothing parks with an empty tree, which is what
@@ -4738,15 +4789,52 @@ class TestResume:
         version.spec = {"name": "Clerk"}
         return version
 
-    def _approval(self, *, status: str, tool_args: dict, note: str | None = None):
+    def _approval(
+        self,
+        *,
+        status: str,
+        tool_args: dict,
+        note: str | None = None,
+        decided_by_user_id: uuid.UUID | None = None,
+    ):
         return MagicMock(
             id=uuid.uuid4(),
             status=status,
             tool_id="send_email",
+            always_asks=False,
             tool_args=tool_args,
             note=note,
-            always_asks=False,
+            decided_by_user_id=decided_by_user_id,
         )
+
+    @pytest.mark.anyio
+    async def test_each_decision_names_who_made_it(self):
+        first, second = uuid.uuid4(), uuid.uuid4()
+        a = self._approval(
+            status=ApprovalStatus.APPROVED.value, tool_args={"n": 1}, decided_by_user_id=first
+        )
+        b = self._approval(
+            status=ApprovalStatus.APPROVED.value, tool_args={"n": 2}, decided_by_user_id=second
+        )
+        c = self._approval(
+            status=ApprovalStatus.REJECTED.value, tool_args={}, note="no", decided_by_user_id=first
+        )
+        state = PausedRunState(
+            messages=[],
+            tool_call_ids={str(a.id): "call-a", str(b.id): "call-b", str(c.id): "call-c"},
+        )
+
+        with patch(
+            "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+            new=AsyncMock(return_value=[a, b, c]),
+        ):
+            decided, _plan = await AgentRunnerService(_db())._decisions(
+                _ctx(), run=_parked_run(paused_state={}), state=state
+            )
+
+        assert decided["call-a"] == ApprovalGranted(tool_args={"n": 1}, decided_by=first)
+        assert decided["call-b"] == ApprovalGranted(tool_args={"n": 2}, decided_by=second)
+        assert decided["call-c"] == ApprovalRejected(note="no")
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("project_id", [None, uuid.uuid4()])
@@ -6241,6 +6329,7 @@ class TestResume:
         built = self._built()
         blew_up = RuntimeError("the tool the approval unblocked then failed")
         built.agent.run = AsyncMock(side_effect=blew_up)
+        step = MagicMock(status=RunStatus.AWAITING_APPROVAL.value)
 
         # The real `finish` runs; `finish_run` is the one call stubbed, and it stamps
         # the terminal status onto the row the way the repository does - which is what
@@ -6279,12 +6368,26 @@ class TestResume:
                 service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
             ),
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch(
+                "app.services.agent_runner.conversation_repo.get_open_tool_call_in_run",
+                new=AsyncMock(return_value=step),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_repo.complete_tool_call", new=AsyncMock()
+            ) as closed,
             pytest.raises(RunExecutionError) as raised,
         ):
             await service.resume(_ctx(), run.id)
 
         # The run was recorded terminal, and the caller is told which status.
         assert run.status == RunStatus.FAILED.value
+        # The approved call never ran: its step no longer waits on the spent decision.
+        closed.assert_awaited_once()
+        assert closed.await_args.kwargs["db_tool_call"] is step
+        assert closed.await_args.kwargs["success"] is False
+        assert closed.await_args.kwargs["result"] == (
+            "Not run: the run ended (failed) before this approved call ran."
+        )
         assert raised.value.details == {"run_id": str(run.id), "status": RunStatus.FAILED.value}
         # And why, in the sentence the run recorded - never the exception's own text.
         assert raised.value.message == (
@@ -6294,6 +6397,86 @@ class TestResume:
         )
         # The failure is conveyed, not hidden: the original exception is chained.
         assert raised.value.__cause__ is blew_up
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("ending", "open_step", "closed_as"),
+        [
+            # A continuation that ended without reaching the approved call.
+            ("completed", True, "completed"),
+            ("cancelled", True, "cancelled"),
+            # The transcript already closed it: nothing is left to settle.
+            ("completed", False, None),
+            ("cancelled", False, None),
+        ],
+    )
+    async def test_an_approved_call_the_ended_run_never_ran_is_closed_as_not_run(
+        self, ending: str, open_step: bool, closed_as: str | None
+    ) -> None:
+        service = AgentRunnerService(_db())
+        approval = self._approval(status=ApprovalStatus.APPROVED.value, tool_args={})
+        run = _parked_run(
+            paused_state={"messages": [], "tool_call_ids": {str(approval.id): "call-1"}}
+        )
+        built = self._built()
+        if ending == "cancelled":
+            built.agent.run = AsyncMock(side_effect=asyncio.CancelledError)
+        step = MagicMock(status=RunStatus.AWAITING_APPROVAL.value) if open_step else None
+
+        async def record_terminal_status(*args: Any, **kwargs: Any) -> Any:
+            run.status = kwargs["status"]
+            return run
+
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.claim_parked_run",
+                new=AsyncMock(return_value=run),
+            ),
+            patch(
+                "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+                new=AsyncMock(return_value=[approval]),
+            ),
+            patch(
+                "app.services.agent_runner.agent_repo.get_version",
+                new=AsyncMock(return_value=self._version()),
+            ),
+            patch("app.services.agent_runner.build_agent", return_value=built),
+            patch(
+                "app.services.agent_runner.agent_run_repo.finish_run",
+                new=AsyncMock(side_effect=record_terminal_status),
+            ),
+            patch.object(
+                service.registry,
+                "get",
+                new=AsyncMock(
+                    return_value=MagicMock(id=run.agent_id, system_key=None, kind="agent")
+                ),
+            ),
+            patch.object(
+                service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
+            ),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch(
+                "app.services.agent_runner.conversation_repo.get_open_tool_call_in_run",
+                new=AsyncMock(return_value=step),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_repo.complete_tool_call", new=AsyncMock()
+            ) as closed,
+        ):
+            if ending == "cancelled":
+                with pytest.raises(asyncio.CancelledError):
+                    await service.resume(_ctx(), run.id)
+            else:
+                await service.resume(_ctx(), run.id)
+
+        assert run.status == ending
+        if closed_as is None:
+            closed.assert_not_awaited()
+        else:
+            assert closed.await_args.kwargs["result"] == (
+                f"Not run: the run ended ({closed_as}) before this approved call ran."
+            )
 
 
 class TestWhoTheRunSaysItIs:
@@ -8731,6 +8914,881 @@ class TestThePersonBehindTheRun:
         assert AgentDeps().clone_for_subagent().run_person is None
 
 
+def _assert_no_member_guidance(instructions: str) -> None:
+    """Nothing in what the model is told sends a customer to link, or to tap an approval."""
+    for wording in (
+        "send plain `link`",
+        "linked AgenticOS identity",
+        "link an account",
+        "connect your account",
+        "member taps",
+    ):
+        assert wording not in instructions
+
+
+def _whatsapp_binding() -> AgentExposure:
+    return AgentExposure(
+        id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        environment_id=None,
+        surface="whatsapp",
+        prompt=None,
+        tools=[],
+    )
+
+
+class TestARunActingAsItsAgent:
+    """A run that is its agent carries no member: not on the turn, nor on its continuation.
+
+    What the run reaches is decided in `_assemble` once, from the context for a fresh
+    run and from the parked terms for a resume - where the context is the decider's,
+    a member, who must lend the run nothing.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _active_run_membership(self):
+        with (
+            patch(
+                "app.services.agent_registry.organization_assistant_repo.for_agent",
+                new=AsyncMock(return_value=None),
+            ),
+            patch(
+                "app.services.agent_runner.member_repo.get_active",
+                new=AsyncMock(return_value=MagicMock(role="owner")),
+            ),
+        ):
+            yield
+
+    @staticmethod
+    def _agent_ctx() -> AuthContext:
+        return agent_context(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            channel_identity_id=uuid.uuid4(),
+        )
+
+    @staticmethod
+    async def _prepare(
+        ctx: AuthContext,
+        *,
+        spec: AgentSpec | None = None,
+        unavailable: list[Any] | None = None,
+        **kwargs: Any,
+    ) -> tuple[PreparedRun, dict[str, Any], dict[str, Any]]:
+        """Prepare a run under an organization cap; return it, the factory's and `create_run`'s arguments."""
+        service = AgentRunnerService(_db(monthly_budget_usd=Decimal("50")))
+        agent = MagicMock(
+            system_key=None, kind="agent", id=uuid.uuid4(), current_version_id=uuid.uuid4()
+        )
+        spec = spec or AgentSpec(name="Support")
+
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(service.models, "resolve", new=AsyncMock(return_value=_resolved_model())),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch(
+                "app.services.agent_runner.agent_run_repo.create_run",
+                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+            ) as create_run,
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], unavailable or [])),
+            ),
+            patch("app.services.agent_runner.build_agent") as build,
+            patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)),
+        ):
+            prepared = await service.prepare(ctx, agent.id, **kwargs)
+
+        return (
+            prepared,
+            {**build.call_args.kwargs, "spec": build.call_args.args[0]},
+            create_run.call_args.kwargs,
+        )
+
+    @pytest.mark.anyio
+    async def test_a_run_acting_as_its_agent_records_it_and_no_member(self):
+        ctx = self._agent_ctx()
+
+        prepared, _built_with, opened = await self._prepare(
+            ctx, surface=RunSurface.WHATSAPP, acts_for_sender=True
+        )
+
+        assert opened["user_id"] is None
+        assert opened["runs_as_agent"] is True
+        assert opened["initiated_by_publisher_fallback"] is True
+        assert opened["channel_identity_id"] == ctx.channel_identity_id
+        assert prepared.admitted_as.runs_as_agent is True
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_its_deps_and_its_delegation_name_no_member(self):
+        service = AgentRunnerService(_db(monthly_budget_usd=Decimal("50")))
+        ctx = self._agent_ctx()
+        agent = MagicMock(
+            system_key=None, kind="agent", id=uuid.uuid4(), current_version_id=uuid.uuid4()
+        )
+        seen: dict[str, Any] = {}
+
+        class _Stop(Exception):
+            pass
+
+        def delegation(**kwargs: Any) -> None:
+            seen.update(kwargs)
+            raise _Stop
+
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(
+                    return_value=(agent, AgentSpec(name="Support"), agent.current_version_id)
+                ),
+            ),
+            patch.object(service.models, "resolve", new=AsyncMock(return_value=_resolved_model())),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch(
+                "app.services.agent_runner.agent_run_repo.create_run",
+                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+            ),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ),
+            patch("app.services.agent_runner._delegation_config", return_value=MagicMock()),
+            patch("app.services.agent_runner._Delegation", new=delegation),
+            patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)),
+            pytest.raises(_Stop),
+        ):
+            await service.prepare(ctx, agent.id, surface=RunSurface.WHATSAPP)
+
+        assert seen["user_id"] is None
+        assert seen["runs_as_agent"] is True
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_strangers_instructions_never_mention_linking(self, monkeypatch):
+        from app.core.config import settings
+        from app.services.channels.formatting import (
+            CHANNEL_BEHAVIOR,
+            LINK_ACCOUNT_INSTRUCTION,
+            MCP_APPROVAL_GUIDANCE,
+            STRANGER_CHANNEL_BEHAVIOR,
+        )
+
+        monkeypatch.setattr(settings, "FRONTEND_URL", "https://console.example.test")
+        _prepared, built_with, _opened = await self._prepare(
+            self._agent_ctx(),
+            surface=RunSurface.WHATSAPP,
+            unavailable=[UnavailablePersonalService("notion", "nobody_to_speak_as")],
+        )
+
+        instructions = built_with["spec"].instructions
+        assert STRANGER_CHANNEL_BEHAVIOR in instructions
+        assert CHANNEL_BEHAVIOR not in instructions
+        _assert_no_member_guidance(instructions)
+        assert LINK_ACCOUNT_INSTRUCTION not in instructions
+        assert MCP_APPROVAL_GUIDANCE not in instructions
+        assert "console.example.test" not in instructions
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("path", ["prepare", "resume"])
+    @pytest.mark.parametrize("as_agent", [True, False])
+    async def test_the_environment_guidance_is_for_members(self, path: str, as_agent: bool):
+        from app.services.agent_templates import APP_ENVIRONMENT_GUIDANCE
+
+        if path == "prepare":
+            ctx = self._agent_ctx() if as_agent else _ctx()
+            _prepared, built_with, _opened = await self._prepare(ctx, surface=RunSurface.WHATSAPP)
+            instructions = built_with["spec"].instructions
+        else:
+            build = await self._resume_built(AgentSpec(name="Clerk"), restored_as_agent=as_agent)
+            instructions = build.call_args.args[0].instructions
+
+        assert (APP_ENVIRONMENT_GUIDANCE in instructions) is (not as_agent)
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("fallback", [False, True])
+    async def test_a_member_run_still_gets_the_channel_behavior(self, fallback: bool, monkeypatch):
+        """Linked or an unlinked room sender under the publisher's standing: not the agent."""
+        from dataclasses import replace
+
+        from app.core.config import settings
+        from app.services.channels.formatting import (
+            CHANNEL_BEHAVIOR,
+            LINK_ACCOUNT_INSTRUCTION,
+            STRANGER_CHANNEL_BEHAVIOR,
+        )
+
+        monkeypatch.setattr(settings, "FRONTEND_URL", "https://console.example.test")
+        _prepared, built_with, _opened = await self._prepare(
+            replace(_ctx(), subject_is_publisher_fallback=fallback),
+            surface=RunSurface.WHATSAPP,
+            unavailable=[UnavailablePersonalService("notion", "nobody_to_speak_as")],
+        )
+
+        instructions = built_with["spec"].instructions
+        assert CHANNEL_BEHAVIOR in instructions
+        assert STRANGER_CHANNEL_BEHAVIOR not in instructions
+        assert LINK_ACCOUNT_INSTRUCTION in instructions
+        assert "console.example.test" in instructions
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("path", ["prepare", "resume"])
+    async def test_a_strangers_binding_guidance_is_the_stranger_variant(self, path: str):
+        """A real binding already puts the full guidance in the instructions: it is swapped."""
+        from app.services.channels.formatting import (
+            CHANNEL_BEHAVIOR,
+            MCP_APPROVAL_GUIDANCE,
+            STRANGER_CHANNEL_BEHAVIOR,
+        )
+
+        binding = _whatsapp_binding()
+        if path == "prepare":
+            _prepared, built_with, _opened = await self._prepare(
+                self._agent_ctx(), surface=RunSurface.WHATSAPP, exposure=binding
+            )
+            instructions = built_with["spec"].instructions
+        else:
+            build = await self._resume_built(AgentSpec(name="Clerk"), exposure=binding)
+            instructions = build.call_args.args[0].instructions
+
+        assert STRANGER_CHANNEL_BEHAVIOR in instructions
+        assert CHANNEL_BEHAVIOR not in instructions
+        assert MCP_APPROVAL_GUIDANCE not in instructions
+        _assert_no_member_guidance(instructions)
+        assert "a link is shown as its text and address" in instructions
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("fallback", [False, True])
+    async def test_a_member_runs_binding_guidance_stays_whole(self, fallback: bool):
+        from dataclasses import replace
+
+        from app.services.channels.formatting import CHANNEL_BEHAVIOR, STRANGER_CHANNEL_BEHAVIOR
+
+        _prepared, built_with, _opened = await self._prepare(
+            replace(_ctx(), subject_is_publisher_fallback=fallback),
+            surface=RunSurface.WHATSAPP,
+            exposure=_whatsapp_binding(),
+        )
+
+        instructions = built_with["spec"].instructions
+        assert CHANNEL_BEHAVIOR in instructions
+        assert STRANGER_CHANNEL_BEHAVIOR not in instructions
+        assert "member taps" in instructions
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_stranger_is_not_told_to_link_for_a_personal_service(self):
+        text = _with_personal_service_gaps(
+            AgentSpec(name="Support", instructions="Be brief."),
+            [UnavailablePersonalService("notion", "nobody_to_speak_as")],
+            RunSurface.WHATSAPP,
+            stranger=True,
+        ).instructions
+
+        assert "Notion" in text
+        assert "link" not in text.lower()
+        assert "not available" in text
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_strangers_run_is_not_given_the_console_address(self, monkeypatch):
+        from app.core.config import settings
+
+        monkeypatch.setattr(settings, "FRONTEND_URL", "https://console.example.test")
+        _prepared, built_with, _opened = await self._prepare(
+            self._agent_ctx(), surface=RunSurface.WHATSAPP
+        )
+
+        assert "console.example.test" not in built_with["spec"].instructions
+        assert "WhatsApp" in built_with["spec"].instructions
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_stranger_cannot_query_personal_service_setup_steps(self):
+        from app.agents.connect_on_use import UnavailableServices
+
+        _prepared, built_with, _opened = await self._prepare(
+            self._agent_ctx(),
+            surface=RunSurface.WHATSAPP,
+            unavailable=[UnavailablePersonalService("notion", "nobody_to_speak_as")],
+        )
+
+        assert not any(
+            isinstance(capability, UnavailableServices)
+            for capability in built_with["extra_capabilities"]
+        )
+        _assert_no_member_guidance(built_with["spec"].instructions)
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_the_turns_deps_name_no_member(self):
+        _prepared_run, built_with, _opened = await self._prepare(
+            self._agent_ctx(), surface=RunSurface.WHATSAPP
+        )
+
+        assert built_with["user_id"] is None
+        assert built_with["run_person"] is None
+        assert built_with["acts_as_agent"] is True
+
+    @staticmethod
+    async def _resume(
+        paused_state: dict[str, Any],
+        *,
+        spec: dict[str, Any] | None = None,
+        run_user_id: uuid.UUID | None = None,
+    ) -> tuple[MagicMock, MagicMock, AuthContext, dict[str, Any]]:
+        """Resume a parked run as a decider: the `build_agent` mock, the resumed run and the decider."""
+        service = AgentRunnerService(_db(monthly_budget_usd=Decimal("50")))
+        decider = _ctx()
+        approval = MagicMock(
+            id=uuid.uuid4(),
+            status=ApprovalStatus.APPROVED.value,
+            tool_args={},
+            note=None,
+            decided_by_user_id=decider.user_id,
+            tool_id="send_email",
+            always_asks=False,
+        )
+        run = _parked_run(
+            paused_state=paused_state,
+            user_id=run_user_id,
+            initiated_by_publisher_fallback=True,
+            surface=RunSurface.WHATSAPP.value,
+        )
+        run.paused_state["tool_call_ids"] = {str(approval.id): "call-1"}
+        version = MagicMock()
+        version.spec = spec or {"name": "Clerk"}
+        built = MagicMock()
+        built.ledger = SpendLedger()
+        built.context = ContextGauge()
+        built.agent.run = AsyncMock(return_value=MagicMock(output="done"))
+        seen: dict[str, Any] = {}
+
+        class _Stop(Exception):
+            pass
+
+        def delegation(**kwargs: Any) -> None:
+            seen.update(kwargs)
+            raise _Stop
+
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.claim_parked_run",
+                new=AsyncMock(return_value=run),
+            ),
+            patch(
+                "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+                new=AsyncMock(return_value=[approval]),
+            ),
+            patch(
+                "app.services.agent_runner.agent_repo.get_version",
+                new=AsyncMock(return_value=version),
+            ),
+            patch("app.services.agent_runner.build_agent", return_value=built) as build,
+            patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ),
+            patch("app.services.agent_runner._delegation_config", return_value=MagicMock()),
+            patch("app.services.agent_runner._Delegation", new=delegation),
+            patch.object(
+                service.registry,
+                "get",
+                new=AsyncMock(
+                    return_value=MagicMock(id=run.agent_id, system_key=None, kind="agent")
+                ),
+            ),
+            patch.object(service.models, "resolve", new=AsyncMock(return_value=_resolved_model())),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)) as opened,
+            pytest.raises(_Stop),
+        ):
+            await service.resume(decider, run.id)
+
+        return build, run, decider, {**seen, "workspace_open": opened}
+
+    @staticmethod
+    def _terms(**admitted: Any) -> dict[str, Any]:
+        return {
+            "messages": [],
+            "tool_call_ids": {},
+            "admitted_as": {
+                "approval_mode": "follow_agent",
+                "subject_is_publisher_fallback": True,
+                "public_origin": True,
+                "runs_as_agent": True,
+                **admitted,
+            },
+        }
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_continuation_by_a_decider_still_names_no_member(self):
+        """The decider is a member, and an approval is not a licence to lend them to the run."""
+        _build, run, decider, seen = await self._resume(self._terms())
+
+        assert decider.user_id is not None, "the decider is a real member"
+        assert run.user_id is None
+        assert seen["user_id"] is None
+        assert seen["runs_as_agent"] is True
+        assert seen["workspace_open"].await_args.kwargs["identity"].user_id is None
+
+    @staticmethod
+    async def _resume_built(
+        spec: AgentSpec, *, exposure: AgentExposure | None = None, restored_as_agent: bool = True
+    ) -> MagicMock:
+        """Resume a parked agent run for a decider, all the way to `build_agent`; return that mock."""
+        service = AgentRunnerService(_db(monthly_budget_usd=Decimal("50")))
+        decider = _ctx()
+        approval = MagicMock(
+            id=uuid.uuid4(),
+            status=ApprovalStatus.APPROVED.value,
+            tool_args={},
+            note=None,
+            decided_by_user_id=decider.user_id,
+            tool_id="send_email",
+            always_asks=False,
+        )
+        run = _parked_run(
+            paused_state=TestARunActingAsItsAgent._terms(runs_as_agent=restored_as_agent),
+            user_id=None,
+            initiated_by_publisher_fallback=True,
+            surface=RunSurface.WHATSAPP.value,
+        )
+        run.paused_state["tool_call_ids"] = {str(approval.id): "call-1"}
+        run.exposure_id = None if exposure is None else exposure.id
+        version = MagicMock()
+        version.spec = spec.model_dump(mode="json")
+        built = MagicMock()
+        built.ledger = SpendLedger()
+        built.context = ContextGauge()
+        built.agent.run = AsyncMock(return_value=MagicMock(output="done"))
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.claim_parked_run",
+                new=AsyncMock(return_value=run),
+            ),
+            patch(
+                "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+                new=AsyncMock(return_value=[approval]),
+            ),
+            patch(
+                "app.services.agent_runner.agent_repo.get_version",
+                new=AsyncMock(return_value=version),
+            ),
+            patch("app.services.agent_runner.build_agent", return_value=built) as build,
+            patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()),
+            patch(
+                "app.services.agent_runner.agent_exposure_repo.get",
+                new=AsyncMock(return_value=exposure),
+            ),
+            patch("app.services.agent_runner.restore_directory", new=AsyncMock(return_value=None)),
+            patch.object(
+                service.registry,
+                "get",
+                new=AsyncMock(
+                    return_value=MagicMock(id=run.agent_id, system_key=None, kind="agent")
+                ),
+            ),
+            patch.object(service.models, "resolve", new=AsyncMock(return_value=_resolved_model())),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)),
+        ):
+            await service.resume(decider, run.id)
+        return build
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_continuations_agent_is_built_with_no_member(self):
+        """Not only the delegation: the run's own deps, which a NULL owner used to fill
+        from whoever resumed it."""
+        build = await self._resume_built(AgentSpec(name="Clerk"))
+
+        assert build.call_args.kwargs["user_id"] is None
+        assert build.call_args.kwargs["run_person"] is None
+        assert build.call_args.kwargs["acts_as_agent"] is True
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("as_agent", [True, False])
+    async def test_a_delegates_personal_gap_is_briefed_without_linking_in_an_agent_run(
+        self, as_agent: bool
+    ):
+        from app.services.channels.formatting import LINK_ACCOUNT_INSTRUCTION
+
+        service = AgentRunnerService(_db())
+        delegate_id = uuid.uuid4()
+        delegation = MagicMock(
+            ctx=_ctx(),
+            runs_as_agent=as_agent,
+            surface=RunSurface.WHATSAPP,
+            sender_present=False,
+            run=MagicMock(user_id=None, agent_id=uuid.uuid4()),
+            personal_mcp_user_id=None,
+            personal_mcp=None,
+        )
+        version = MagicMock(agent_id=delegate_id)
+        version.spec = AgentSpec(name="Helper").model_dump(mode="json")
+        gap = UnavailablePersonalService("notion", "nobody_to_speak_as")
+
+        with (
+            patch(
+                "app.services.agent_runner.agent_repo.get",
+                new=AsyncMock(
+                    return_value=MagicMock(
+                        status="active", slug="helper", system_key=None, kind="agent"
+                    )
+                ),
+            ),
+            patch(
+                "app.services.agent_runner.agent_repo.get_version",
+                new=AsyncMock(return_value=version),
+            ),
+            patch.object(
+                service.registry,
+                "with_assistant_guidance",
+                new=AsyncMock(side_effect=lambda _agent, spec: spec),
+            ),
+            patch.object(
+                service,
+                "_delegate_resources",
+                new=AsyncMock(return_value={"kb_collection_names": [], "kb_vector_scopes": {}}),
+            ),
+            patch.object(service.models, "resolve", new=AsyncMock(return_value=_resolved_model())),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [gap])),
+            ),
+            patch.object(service.secrets, "resolve_for_bindings", new=AsyncMock(return_value={})),
+            patch("app.services.agent_runner._delegate_builder") as builder,
+        ):
+            await service._resolve_delegate(
+                delegation,
+                ref=MagicMock(agent_id=delegate_id, agent_version_id=uuid.uuid4()),
+                shared=[],
+                resources={},
+                depth_remaining=0,
+                depth=1,
+                ancestors=frozenset(),
+            )
+
+        instructions = builder.call_args.kwargs["spec"].instructions
+        assert "Notion" in instructions
+        assert (LINK_ACCOUNT_INSTRUCTION in instructions) is (not as_agent)
+
+    @staticmethod
+    def _built_spec(built_with: dict[str, Any]) -> AgentSpec:
+        spec = built_with["spec"]
+        assert isinstance(spec, AgentSpec)
+        return spec
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("resumed", [False, True])
+    async def test_no_platform_credential_is_minted_for_it(self, resumed: bool):
+        """Neither for the agent on a turn nor, on a resume, for the member who decided."""
+        spec = AgentSpec(name="Support", mcp_servers=[PlatformMcpServerRef(account="platform")])
+        with patch("app.services.agent_runner.mint_for_run", new=AsyncMock()) as mint:
+            if resumed:
+                _build, _run, _decider, _seen = await self._resume(
+                    self._terms(), spec=spec.model_dump(mode="json")
+                )
+            else:
+                _prepared_run, built_with, _opened = await self._prepare(
+                    self._agent_ctx(), spec=spec, surface=RunSurface.WHATSAPP
+                )
+                assert built_with["acts_as_agent"] is True
+
+        mint.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_a_member_run_still_mints_its_credential(self):
+        """The same spec for a member: the credential is minted, so the test above is
+        about the agent and not about a spec that never asks for one."""
+        spec = AgentSpec(name="Support", mcp_servers=[PlatformMcpServerRef(account="platform")])
+        with patch(
+            "app.services.agent_runner.mint_for_run", new=AsyncMock(return_value="sk-minted")
+        ) as mint:
+            await self._prepare(_ctx(), spec=spec)
+
+        mint.assert_awaited_once()
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_delegate_gets_no_platform_credential_either(self):
+        service = AgentRunnerService(_db())
+        decider = _ctx()
+        delegate_id = uuid.uuid4()
+        delegation = MagicMock(
+            ctx=decider,
+            runs_as_agent=True,
+            run=MagicMock(user_id=None, agent_id=uuid.uuid4()),
+            personal_mcp_user_id=None,
+            personal_mcp=None,
+        )
+        published = AgentSpec(name="Helper", mcp_servers=[PlatformMcpServerRef(account="platform")])
+        version = MagicMock(agent_id=delegate_id)
+        version.spec = published.model_dump(mode="json")
+        delegate = MagicMock(system_key=None, kind="agent", status="active", slug="helper")
+
+        with (
+            patch("app.services.agent_runner.agent_repo.get", new=AsyncMock(return_value=delegate)),
+            patch(
+                "app.services.agent_runner.agent_repo.get_version",
+                new=AsyncMock(return_value=version),
+            ),
+            patch.object(
+                service.registry,
+                "with_assistant_guidance",
+                new=AsyncMock(side_effect=lambda _agent, spec: spec),
+            ),
+            patch.object(
+                service,
+                "_delegate_resources",
+                new=AsyncMock(return_value={"kb_collection_names": [], "kb_vector_scopes": {}}),
+            ),
+            patch.object(service.models, "resolve", new=AsyncMock(return_value=_resolved_model())),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ) as toolsets,
+            patch.object(service.secrets, "resolve_for_bindings", new=AsyncMock(return_value={})),
+            patch("app.services.agent_runner._delegate_builder"),
+            patch("app.services.agent_runner.mint_for_run", new=AsyncMock()) as mint,
+        ):
+            await service._resolve_delegate(
+                delegation,
+                ref=MagicMock(agent_id=delegate_id, agent_version_id=uuid.uuid4()),
+                shared=[],
+                resources={},
+                depth_remaining=0,
+                depth=1,
+                ancestors=frozenset(),
+            )
+
+        mint.assert_not_awaited()
+        assert toolsets.await_args.kwargs["platform_credential"] is None
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("owner", [None, uuid.uuid4()], ids=["agent", "member"])
+    async def test_a_delegates_reviewers_resolve_for_the_runs_own_person_not_the_decider(
+        self, owner: uuid.UUID | None
+    ):
+        """On a resume `ctx` is the decider's. The reviewers a pinned delegate carries are
+        resolved like every other model of the tree: for nobody on a run that is its
+        agent, for the run's owner on a member's run - never a member's own sign-in."""
+        service = AgentRunnerService(_db())
+        decider = _ctx()
+        models_ctx = replace(
+            decider, user_id=owner, subject_is_publisher_fallback=False, api_key_id=None
+        )
+        delegate_id = uuid.uuid4()
+        delegation = MagicMock(
+            ctx=decider,
+            models_ctx=models_ctx,
+            runs_as_agent=owner is None,
+            run=MagicMock(user_id=owner, agent_id=uuid.uuid4(), routine_origin_id=None),
+            personal_mcp_user_id=None,
+            personal_mcp=None,
+        )
+        published = AgentSpec(name="Helper")
+        version = MagicMock(agent_id=delegate_id)
+        version.spec = published.model_dump(mode="json")
+
+        with (
+            patch(
+                "app.services.agent_runner.agent_repo.get",
+                new=AsyncMock(
+                    return_value=MagicMock(
+                        status="active", slug="helper", system_key=None, kind="agent"
+                    )
+                ),
+            ),
+            patch(
+                "app.services.agent_runner.agent_repo.get_version",
+                new=AsyncMock(return_value=version),
+            ),
+            patch.object(
+                service.registry,
+                "with_assistant_guidance",
+                new=AsyncMock(side_effect=lambda _agent, spec: spec),
+            ),
+            patch.object(
+                service,
+                "_delegate_resources",
+                new=AsyncMock(return_value={"kb_collection_names": [], "kb_vector_scopes": {}}),
+            ),
+            patch.object(service.models, "resolve", new=AsyncMock(return_value=_resolved_model())),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ),
+            patch.object(service.secrets, "resolve_for_bindings", new=AsyncMock(return_value={})),
+            patch.object(service, "_reviewer_models", new=AsyncMock(return_value={})) as reviewers,
+            patch("app.services.agent_runner._delegate_builder"),
+        ):
+            await service._resolve_delegate(
+                delegation,
+                ref=MagicMock(agent_id=delegate_id, agent_version_id=uuid.uuid4()),
+                shared=[],
+                resources={},
+                depth_remaining=0,
+                depth=1,
+                ancestors=frozenset(),
+            )
+
+        resolved_for = reviewers.await_args.args[0]
+        assert decider.user_id is not None
+        assert resolved_for.user_id == owner
+        assert resolved_for.user_id != decider.user_id
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("session_scope", ["agent", "channel", "user"])
+    async def test_its_workspace_is_the_conversations_whatever_the_binding_says(
+        self, session_scope: str
+    ):
+        exposure = _exposure(surface="whatsapp")
+        exposure.session_scope = session_scope
+        service = AgentRunnerService(_db(monthly_budget_usd=Decimal("50")))
+        agent = MagicMock(
+            system_key=None, kind="agent", id=uuid.uuid4(), current_version_id=uuid.uuid4()
+        )
+
+        async def prepare(ctx: AuthContext) -> dict[str, Any]:
+            with (
+                patch.object(
+                    service.registry,
+                    "get_runnable_spec",
+                    new=AsyncMock(
+                        return_value=(agent, AgentSpec(name="Support"), agent.current_version_id)
+                    ),
+                ),
+                patch.object(
+                    service.models,
+                    "resolve",
+                    new=AsyncMock(return_value=_resolved_model()),
+                ),
+                patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+                patch(
+                    "app.services.agent_runner.agent_run_repo.create_run",
+                    new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+                ),
+                patch(
+                    "app.services.agent_runner.build_toolsets_for_agent",
+                    new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+                ),
+                patch("app.services.agent_runner.build_agent"),
+                patch.object(
+                    service.workspaces, "open", new=AsyncMock(return_value=None)
+                ) as opened,
+            ):
+                await service.prepare(ctx, agent.id, exposure=exposure, surface=RunSurface.WHATSAPP)
+            return opened.await_args.kwargs
+
+        assert (await prepare(self._agent_ctx()))["scope_override"] == "conversation"
+        assert (await prepare(_ctx()))["scope_override"] == session_scope
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_run_under_the_binding_records_the_creator(self):
+        """An unlinked sender in a group still runs as the binding's creator: only the
+        agent principal is a run with no member. Deriving `runs_as_agent` from the
+        fallback flag the two share would record the creator as an agent run."""
+        creator = uuid.uuid4()
+        ctx = AuthContext(
+            user_id=creator,
+            organization_id=uuid.uuid4(),
+            role=OrgRoleName.MEMBER,
+            subject_is_publisher_fallback=True,
+        )
+
+        prepared, built_with, opened = await self._prepare(
+            ctx, surface=RunSurface.WHATSAPP, acts_for_sender=True
+        )
+
+        assert opened["user_id"] == creator
+        assert opened["initiated_by_publisher_fallback"] is True
+        assert opened["runs_as_agent"] is False
+        assert prepared.admitted_as.runs_as_agent is False
+        assert built_with["acts_as_agent"] is False
+
+    @pytest.mark.anyio
+    async def test_a_member_run_is_unchanged(self):
+        ctx = _ctx()
+
+        prepared, built_with, opened = await self._prepare(ctx)
+
+        assert opened["user_id"] == ctx.user_id
+        assert opened["runs_as_agent"] is False
+        assert built_with["user_id"] == str(ctx.user_id)
+        assert built_with["acts_as_agent"] is False
+        assert prepared.admitted_as.runs_as_agent is False
+
+    def test_the_terms_round_trip(self):
+        terms = AdmittedAs(runs_as_agent=True)
+
+        assert AdmittedAs.model_validate(terms.model_dump(mode="json")).runs_as_agent is True
+        assert AdmittedAs.model_validate({"approval_mode": "follow_agent"}).runs_as_agent is False
+
+    def test_a_delegate_keeps_the_agent_principal(self):
+        assert AgentDeps(acts_as_agent=True).clone_for_subagent().acts_as_agent is True
+        assert AgentDeps().clone_for_subagent().acts_as_agent is False
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_an_agent_run_proposes_no_skill_changes(self, caplog: pytest.LogCaptureFixture):
+        service = AgentRunnerService(_db())
+        prepared = _prepared()
+        prepared.admitted_as = AdmittedAs(runs_as_agent=True)
+        prepared.ctx = self._agent_ctx()
+        prepared.workspace = MagicMock()
+        prepared.materialised_skills = MagicMock()
+
+        with (
+            patch("app.services.agent_runner._untouched", return_value=False),
+            patch(
+                "app.services.agent_runner.collect_changes",
+                new=AsyncMock(return_value=[MagicMock()]),
+            ),
+            patch.object(service.proposals, "record", new=AsyncMock()) as record,
+            caplog.at_level("ERROR"),
+        ):
+            await service._propose_skill_changes(prepared)
+
+        record.assert_not_awaited()
+        assert "skill_proposal_record_failed" not in caplog.text
+
+    @pytest.mark.anyio
+    async def test_a_member_run_still_proposes_skill_changes(self):
+        service = AgentRunnerService(_db())
+        prepared = _prepared()
+        prepared.ctx = _ctx()
+        prepared.workspace = MagicMock()
+        prepared.materialised_skills = MagicMock()
+
+        with (
+            patch("app.services.agent_runner._untouched", return_value=False),
+            patch(
+                "app.services.agent_runner.collect_changes",
+                new=AsyncMock(return_value=[MagicMock()]),
+            ),
+            patch.object(service.proposals, "record", new=AsyncMock()) as record,
+        ):
+            await service._propose_skill_changes(prepared)
+
+        record.assert_awaited_once()
+
+
 _QUESTIONS = {
     "questions": [
         {
@@ -8759,6 +9817,23 @@ def _asked_state(
 
 class TestParkedQuestions:
     """An `ask_user` question left unanswered parks the run until it is (#2064)."""
+
+    @pytest.fixture(autouse=True)
+    def _stored_question(self):
+        """The question's open step, as the park wrote it."""
+        self.step = MagicMock(tool_call_id="ask-1")
+        with (
+            patch(
+                "app.services.agent_runner.conversation_repo.get_open_tool_call_in_run",
+                new=AsyncMock(side_effect=lambda _db, *, run_id, tool_call_id: self.step),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_repo.complete_tool_call",
+                new=AsyncMock(),
+            ) as completed,
+        ):
+            self.completed = completed
+            yield
 
     @pytest.fixture(autouse=True)
     def _no_assistant(self):
@@ -8797,7 +9872,7 @@ class TestParkedQuestions:
         result = MagicMock(output=DeferredToolRequests(calls=[call]))
         result.all_messages = MagicMock(return_value=[])
 
-        status, output, _, paused = _classify_output(result, parked={})
+        status, output, _, paused = _classify_output(result, parked={}, live=None)
 
         assert (status, output) == (RunStatus.AWAITING_ANSWER, "")
         assert paused is not None and paused.questions == ["ask-1"]
@@ -8807,7 +9882,7 @@ class TestParkedQuestions:
         result = MagicMock(output=DeferredToolRequests(calls=[call]))
         result.all_messages = MagicMock(return_value=[])
 
-        status, _, _, paused = _classify_output(result, parked={"approval-1": "call-1"})
+        status, _, _, paused = _classify_output(result, parked={"approval-1": "call-1"}, live=None)
 
         assert status is RunStatus.AWAITING_APPROVAL
         assert paused is not None and paused.questions == ["ask-1"]
@@ -8991,9 +10066,11 @@ class TestParkedQuestions:
         built.agent.run = AsyncMock(return_value=MagicMock(output="sent"))
         return built
 
-    async def _resume(self, run, *, answers=None):
+    async def _resume(self, run, *, answers=None, fails: bool = False):
         service = AgentRunnerService(_db())
         built = self._built()
+        if fails:
+            built.agent.run = AsyncMock(side_effect=UsageLimitExceeded("step limit"))
         version = MagicMock()
         version.spec = {"name": "Clerk"}
         state = PausedRunState.model_validate(run.paused_state)
@@ -9027,8 +10104,41 @@ class TestParkedQuestions:
             ),
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
         ):
-            await service.resume(_ctx(), run.id, answers=answers)
+            if fails:
+                with contextlib.suppress(Exception):
+                    await service.resume(_ctx(), run.id, answers=answers)
+            else:
+                await service.resume(_ctx(), run.id, answers=answers)
         return built.agent.run.call_args.kwargs["deferred_tool_results"]
+
+    @pytest.mark.anyio
+    async def test_an_answer_is_recorded_on_its_step_before_the_continuation_runs(self):
+        """#3694: a continuation that fails must not take the person's answer with it."""
+        run = _parked_run(status=RunStatus.AWAITING_ANSWER.value, paused_state=_asked_state())
+
+        await self._resume(run, answers={"ask-1": {"Tone": ["Casual"]}}, fails=True)
+
+        self.completed.assert_awaited_once()
+        kwargs = self.completed.await_args.kwargs
+        assert kwargs["db_tool_call"] is self.step
+        assert json.loads(kwargs["result"]) == {"Tone": ["Casual"]}
+
+    @pytest.mark.anyio
+    async def test_a_question_declined_beside_an_approval_is_recorded_as_declined(self):
+        run = _parked_run(paused_state=_asked_state())
+
+        await self._resume(run)
+
+        assert self.completed.await_args.kwargs["result"] == DECLINED
+
+    @pytest.mark.anyio
+    async def test_an_already_settled_step_is_left_alone(self):
+        self.step = None
+        run = _parked_run(status=RunStatus.AWAITING_ANSWER.value, paused_state=_asked_state())
+
+        await self._resume(run, answers={"ask-1": {"Tone": ["Casual"]}})
+
+        self.completed.assert_not_awaited()
 
     @pytest.mark.anyio
     async def test_the_answer_reaches_the_model_as_the_question_s_result(self):
@@ -9081,6 +10191,19 @@ class TestParkedQuestions:
         claim.assert_awaited_once()
         resume.assert_not_awaited()
         return accepted, kept
+
+    @pytest.mark.anyio
+    async def test_a_workflow_answer_is_recorded_on_its_step_when_accepted(self) -> None:
+        """#3694: the queued continuation may never run, the answer still stands."""
+        run = _parked_run(
+            status=RunStatus.AWAITING_ANSWER.value,
+            paused_state=_asked_state(),
+            user_id=_THE_ASKER,
+        )
+
+        await self._accept(run, {"ask-1": [{"selected": ["Casual"]}]})
+
+        assert json.loads(self.completed.await_args.kwargs["result"]) == {"Tone": ["Casual"]}
 
     @pytest.mark.anyio
     async def test_a_workflow_answer_is_saved_without_executing_the_agent(self) -> None:
@@ -9935,8 +11058,11 @@ class TestCancelParkedRun:
         expire.assert_awaited_once()
         assert audit.await_args.kwargs["actor_user_id"] == ctx.user_id
 
+    @pytest.mark.parametrize("as_agent", [False, True])
     @pytest.mark.parametrize("status", [RunStatus.AWAITING_ANSWER, RunStatus.AWAITING_APPROVAL])
-    async def test_stopping_a_chat_run_from_the_console_tells_its_chat_after_commit(self, status):
+    async def test_stopping_a_chat_run_from_the_console_tells_its_chat_after_commit(
+        self, status, as_agent
+    ):
         ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
         destination = {
             "bot_id": str(uuid.uuid4()),
@@ -9945,6 +11071,7 @@ class TestCancelParkedRun:
         }
         run = _parked_run(
             user_id=ctx.user_id,
+            runs_as_agent=as_agent,
             status=status.value,
             surface="slack",
             paused_state={
@@ -9988,7 +11115,7 @@ class TestCancelParkedRun:
         post.assert_awaited_once()
         assert post.call_args.args[0] is db
         (notice,) = post.call_args.args[1]
-        assert notice.text == STOPPED_NOTICE
+        assert notice.text == ("This request was stopped." if as_agent else STOPPED_NOTICE)
         assert notice.organization_id == run.organization_id
         assert notice.run_id == run.id
         assert notice.destination.platform_chat_id == "C1"
@@ -10495,17 +11622,26 @@ async def test_a_revoked_routine_is_refused_before_models_or_mcp_connections_are
         "unavailable",
         "offline_reviewed",
         "unexpected",
+        "reviewed_account",
+        "reviewed_elsewhere",
+        "unlisted_account",
         "materialized_skill",
         "materialized_context",
     ],
 )
 @pytest.mark.parametrize("has_dispatch", [False, True])
-@pytest.mark.parametrize("mode", ["follow_agent", "restricted"])
+@pytest.mark.parametrize("mode", ["reviewed", "trust_agent"])
 async def test_routine_origin_and_live_tool_guard_are_attached_during_preparation(
     change, has_dispatch: bool, mode
 ) -> None:
+    """Every resolved account a run reaches is one the review names, as the same identity.
+
+    An optional source that is unavailable leaves the run without it. A trusting
+    routine ignores accounts its review left out: `allows_tool` drops their tools.
+    """
     from app.agents.mcp import McpSourceIdentity
     from app.agents.routine_authority import RoutineGuard
+    from app.schemas.routine_sources import RoutineSourceAccount
     from app.services.routine_authority import RoutineAuthority
 
     ctx = replace(
@@ -10555,15 +11691,24 @@ async def test_routine_origin_and_live_tool_guard_are_attached_during_preparatio
     from app.schemas.routine_sources import RoutineSourcePolicy
     from app.services.routine_sources import spec_fingerprint
 
+    account_id = uuid.uuid4()
+    reviewed = RoutineSourceAccount(endpoint_hash="a" * 64, authorization_generation=uuid.uuid4())
+    identity = McpSourceIdentity(
+        endpoint_hash=reviewed.endpoint_hash,
+        authorization_generation=reviewed.authorization_generation,
+    )
     source_policy = RoutineSourcePolicy(
         mode=mode,
         behavior=materialized_behavior(
             [approved_skill] if change == "materialized_skill" else [],
             [approved_context] if change == "materialized_context" else [],
-        )
-        if mode == "follow_agent"
-        else None,
-        root_mcp_ids=(uuid.uuid4(),) if change == "offline_reviewed" else (),
+        ),
+        root_mcp_ids=(account_id,)
+        if change in {"offline_reviewed", "reviewed_account", "reviewed_elsewhere"}
+        else (),
+        mcp_sources={account_id: reviewed}
+        if change in {"reviewed_account", "reviewed_elsewhere", "unlisted_account"}
+        else {},
         id=uuid.uuid4(),
         consented_by=ctx.subject_id,
         reviewed_at=datetime.now(UTC),
@@ -10579,6 +11724,7 @@ async def test_routine_origin_and_live_tool_guard_are_attached_during_preparatio
         role=ctx.role,
         acts_as_creator=change == "personal",
         source_policy=source_policy,
+        mcp_sources={account_id: identity},
     )
     resolved = ResolvedMcpToolsets(
         toolsets=[],
@@ -10591,6 +11737,14 @@ async def test_routine_origin_and_live_tool_guard_are_attached_during_preparatio
             )
         }
         if change == "unexpected"
+        else {
+            account_id: McpSourceIdentity(
+                endpoint_hash="a" * 64, authorization_generation=uuid.uuid4()
+            )
+        }
+        if change == "reviewed_elsewhere"
+        else {account_id: identity}
+        if change in {"reviewed_account", "unlisted_account"}
         else {},
     )
     with (
@@ -10633,9 +11787,9 @@ async def test_routine_origin_and_live_tool_guard_are_attached_during_preparatio
         patch("app.services.agent_runner.build_agent", return_value=MagicMock()) as build,
     ):
         if (
-            change == "unexpected"
-            or (change in {"unavailable", "offline_reviewed"} and mode == "restricted")
-            or (change in {"materialized_skill", "materialized_context"} and mode == "follow_agent")
+            change in {"reviewed_elsewhere", "unlisted_account"}
+            or (change == "unexpected" and mode == "reviewed")
+            or (change in {"materialized_skill", "materialized_context"} and mode == "reviewed")
         ):
             from app.services.routine_sources import RoutineSourcesRequired
 
@@ -10650,7 +11804,16 @@ async def test_routine_origin_and_live_tool_guard_are_attached_during_preparatio
     assert credential.await_args.kwargs["run_id"] == create.await_args.kwargs["run_id"]
     assert credential.await_args.kwargs["reporting_only"] is True
     assert create.await_args.kwargs["trigger_id"] == ctx.routine_id
-    assert create.await_args.kwargs["routine_policy"]["mcp_sources"] == {}
+    assert create.await_args.kwargs["routine_policy"]["mcp_sources"] == {
+        str(account_id): {
+            "endpoint_hash": identity.endpoint_hash,
+            "authorization_generation": str(identity.authorization_generation),
+            "tool_prefix": None,
+        }
+    }
+    assert not {"action_mode", "action_consents", "tool_settings"} & set(
+        create.await_args.kwargs["routine_policy"]
+    )
     assert (
         create.await_args.kwargs["routine_policy"]["acts_as_creator"] == authority.acts_as_creator
     )
@@ -10705,9 +11868,11 @@ async def test_preparation_only_mints_source_provenance_for_private_human_chat(k
 
 @pytest.mark.anyio
 @pytest.mark.security
+@pytest.mark.parametrize("native", [False, True])
 @pytest.mark.parametrize("change", ["current", "additional_tools", "no_tools"])
 async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_and_origin(
     change,
+    native,
 ) -> None:
     from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
     from app.services.watch_sources import approve_sources, source_identity
@@ -10732,12 +11897,21 @@ async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_a
         url="https://github.example/mcp",
         allowed_tools=None,
     )
+    if native:
+        source.purpose = "account"
+        source.catalog_key = "google"
+        source.scope = "user"
+        source.user_id = ctx.user_id
+        source.account_source_organization_id = ctx.organization_id
+        source.granted_scopes = ["https://www.googleapis.com/auth/gmail.readonly"]
+        source.auth_type = "oauth"
+        spec.mcp_servers = []
+        spec.capabilities.append(CapabilityBindingSpec(id="gmail"))
     approved = approve_sources(spec, source)
     published = spec.model_copy(update={"collection_ids": [*spec.collection_ids, uuid.uuid4()]})
     authority = SimpleNamespace(
         check=AsyncMock(),
         sources=approved,
-        action_consents=(),
         action_policy=AsyncMock(),
         routine_kind="watch",
         source_policy=None,
@@ -10783,7 +11957,7 @@ async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_a
         ) as mcp,
         patch("app.services.agent_runner.build_agent", return_value=MagicMock()) as build,
     ):
-        if change != "current":
+        if change != "current" and not (native and change == "no_tools"):
             with pytest.raises((AuthorizationError, BadRequestError)):
                 await service.prepare(
                     ctx,
@@ -11345,6 +12519,7 @@ async def test_http_continuation_keeps_the_delegate_outcome_when_the_parent_park
     # The parent can now be waiting on an unrelated operation of its own.
     segment.run.status = RunStatus.AWAITING_APPROVAL
     segment.run.cost_usd = Decimal("0")
+    segment.run.partial_reason = None
     segment.run.cost_is_partial = False
     segment.run.input_tokens = 0
     segment.run.output_tokens = 0
@@ -11844,7 +13019,11 @@ def test_the_parked_payload_carries_the_history_revision():
     result.all_messages.return_value = []
     frontier = HistoryCheckpointFrontier(summary_ordinal=2, message_ordinal=4)
     _, _, _, state = _classify_output(
-        result, parked={"approval-1": "send-1"}, history_revision=7, history_frontier=frontier
+        result,
+        parked={"approval-1": "send-1"},
+        history_revision=7,
+        history_frontier=frontier,
+        live=None,
     )
     assert state is not None
     assert state.model_dump(mode="json")["guardrail_revision"] == 7
@@ -12259,7 +13438,7 @@ async def test_routine_delegate_consumes_only_its_exact_reviewed_resources(topol
         resources=[],
     )
     policy = RoutineSourcePolicy(
-        mode="follow_agent",
+        mode="reviewed",
         id=uuid.uuid4(),
         consented_by=ctx.subject_id,
         reviewed_at=datetime.now(UTC),
@@ -12652,13 +13831,14 @@ async def test_mount_cleanup_failure_still_settles_run_and_spend(failure, caplog
 @pytest.mark.parametrize(
     "named_parent,named_specialist", [(False, False), (False, True), (True, False)]
 )
-async def test_model_free_starter_inline_specialists_inherit_explicit_chat_model(
-    named_parent, named_specialist
-):
+@pytest.mark.parametrize("role", [OrgRoleName.OWNER, OrgRoleName.MEMBER])
+async def test_chat_model_selection_preserves_the_published_model_for_members(
+    named_parent: bool, named_specialist: bool, role: OrgRoleName
+) -> None:
     from app.services.agent_defaults import STARTER
     from app.services.shipped_agents import ShippedAgentService
 
-    ctx = _ctx()
+    ctx = replace(_ctx(), role=role)
     service = AgentRunnerService(_db())
     agent = MagicMock(
         id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -12706,8 +13886,9 @@ async def test_model_free_starter_inline_specialists_inherit_explicit_chat_model
             ctx, agent.id, surface=RunSurface.WEB, model_profile_id=selected
         )
     inherited = parent_profile if named_parent else selected
+    effective = inherited if role is OrgRoleName.MEMBER else selected
     assert calls == [
-        selected,
+        effective,
         specialist_profile if named_specialist else inherited,
         inherited,
         inherited,

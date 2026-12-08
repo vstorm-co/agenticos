@@ -6,10 +6,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useAuthStore } from "@/stores";
 import { useTranslations } from "next-intl";
 
-import {
-  DeploymentSettingsLayout,
-  DeploymentSettingsPanel,
-} from "@/components/admin/deployment-settings-layout";
+import { DeploymentSettingsLayout } from "@/components/admin/deployment-settings-layout";
 import { CurrencySettingsEditor } from "./currency-settings";
 import { validCurrencySettings } from "@/lib/currency-api";
 import { DeploymentUpdatesCard } from "@/components/admin/deployment-updates-card";
@@ -18,17 +15,18 @@ import { ApnsKeyCard } from "@/components/admin/apns-key-card";
 import { useSignInProviders } from "@/components/auth/oauth-buttons";
 import { ConsoleNavigationSelection } from "@/components/settings/console-navigation-controls";
 import { ConsoleNoticeControls } from "@/components/settings/console-notice-controls";
-import { NAV_GROUPS } from "@/lib/nav-sections";
+import { CONFIGURABLE_NAVIGATION_GROUPS } from "@/lib/nav-sections";
 import { ChatHomeControls } from "@/components/settings/chat-home-controls";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { BrandingImageField } from "@/components/admin/branding-image-field";
 import { DictationAudioCard } from "@/components/admin/dictation-audio-card";
 import { DomainListField } from "@/components/admin/domain-list-field";
+import { EmailConfirmationSetting } from "@/components/admin/email-confirmation-setting";
 import { ErrorState } from "@/components/states";
 import { LoadingForm } from "@/components/states/loading-form";
 import {
   Button,
   FormField,
-  Label,
   Input,
   Select,
   SelectContent,
@@ -45,7 +43,7 @@ import {
   type DefaultOrganizationRole,
   type DeploymentSettingsPatch,
 } from "@/hooks/use-deployment-settings";
-import { getErrorMessage } from "@/lib/api-error";
+import { fieldProblems, getErrorMessage } from "@/lib/api-error";
 import { BUILT_IN_BRANDING, type NoticeLevel, type SignupMode } from "@/lib/branding";
 
 const SIGNUP_MODES: readonly SignupMode[] = ["open", "invite_only", "closed"];
@@ -140,6 +138,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     default_organization_id: settings?.default_organization_id,
     default_organization_role: settings?.default_organization_role,
     dictation_compressed_audio: settings?.dictation_compressed_audio,
+    email_confirmation_required: settings?.email_confirmation_required,
     onboarding_reminders_available: settings?.onboarding_reminders_available,
     chat_costs_available: settings?.chat_costs_available,
     console_availability: settings?.console_availability,
@@ -231,6 +230,9 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
   };
 
   const busy = uploadImage.isPending || clearImage.isPending;
+  const confirmationRefusal = fieldProblems(save.error).find(
+    (problem) => problem.field === "email_confirmation_required",
+  )?.message;
 
   return (
     <LoadingForm loading={isLoading}>
@@ -243,6 +245,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
           (draft.currency_settings != null && !validCurrencySettings(draft.currency_settings))
         }
         pending={save.isPending}
+        failed={save.isError}
         onSave={submit}
         onDiscard={() => {
           setEdits({});
@@ -250,11 +253,11 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
         }}
         identity={
           <>
-            <DeploymentSettingsPanel
+            <SectionCard
+              framed
               title={experience("presentation.deploymentTitle")}
               description={experience("presentation.deploymentHint")}
-            >
-              <div className="space-y-4">
+              action={
                 <Button
                   type="button"
                   variant="ghost"
@@ -265,29 +268,35 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                     set("console_availability", { ...draft.console_availability, navigation: null })
                   }
                 >
-                  {experience("presentation.inheritNavigation")}
+                  {experience("presentation.resetNavigation")}
                 </Button>
+              }
+            >
+              <SettingsRow>
                 <ConsoleNavigationSelection
                   value={draft.console_availability?.navigation}
-                  allowed={NAV_GROUPS.filter(
-                    (group) => !group.adminOnly && !group.switcherOnly,
-                  ).flatMap((group) => group.items.map((item) => item.labelKey))}
+                  allowed={CONFIGURABLE_NAVIGATION_GROUPS.flatMap((group) =>
+                    group.items.map((item) => item.labelKey),
+                  )}
                   disabled={save.isPending || isLoading}
                   onChange={(navigation) =>
                     set("console_availability", { ...draft.console_availability, navigation })
                   }
                 />
-              </div>
-              <ConsoleNoticeControls
-                mode="availability"
-                value={draft.console_availability ?? undefined}
-                disabled={save.isPending || isLoading}
-                onChange={(changes) =>
-                  set("console_availability", { ...draft.console_availability, ...changes })
-                }
-              />
-            </DeploymentSettingsPanel>
-            <DeploymentSettingsPanel
+              </SettingsRow>
+              <SettingsRow>
+                <ConsoleNoticeControls
+                  mode="availability"
+                  value={draft.console_availability ?? undefined}
+                  disabled={save.isPending || isLoading}
+                  onChange={(changes) =>
+                    set("console_availability", { ...draft.console_availability, ...changes })
+                  }
+                />
+              </SettingsRow>
+            </SectionCard>
+            <SectionCard
+              framed
               title={experience("title")}
               description={experience("deploymentHint")}
             >
@@ -299,88 +308,86 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   set("chat_home_available", { ...edits.chat_home_available, [field]: value })
                 }
               />
-            </DeploymentSettingsPanel>
-            <DeploymentSettingsPanel
-              title={experience("costs.title")}
-              description={experience("costs.deploymentHint")}
-            >
-              <div
-                className="flex items-center justify-between gap-4"
-                data-tour="deployment-chat-costs"
-              >
-                <Label htmlFor="deployment-chat-costs">{experience("costs.available")}</Label>
-                <Switch
-                  id="deployment-chat-costs"
-                  checked={draft.chat_costs_available !== false}
-                  disabled={save.isPending || isLoading}
-                  onCheckedChange={(value) => set("chat_costs_available", value)}
-                />
-              </div>
-            </DeploymentSettingsPanel>
-            <DeploymentSettingsPanel
-              title={experience("remindersTitle")}
-              description={experience("remindersDeploymentHint")}
-            >
-              <div className="flex items-center justify-between gap-4">
-                <Label htmlFor="deployment-reminders">{experience("remindersEnabled")}</Label>
-                <Switch
-                  id="deployment-reminders"
-                  checked={draft.onboarding_reminders_available !== false}
-                  disabled={save.isPending || isLoading}
-                  onCheckedChange={(value) => set("onboarding_reminders_available", value)}
-                />
-              </div>
-            </DeploymentSettingsPanel>
-            <DeploymentSettingsPanel
+              {/* One switch each: rows of the chat-home card, not cards of their own. */}
+              <SettingsRow
+                className="mt-4"
+                tour="deployment-chat-costs"
+                htmlFor="deployment-chat-costs"
+                label={experience("costs.available")}
+                description={experience("costs.deploymentHint")}
+                control={
+                  <Switch
+                    id="deployment-chat-costs"
+                    checked={draft.chat_costs_available !== false}
+                    disabled={save.isPending || isLoading}
+                    onCheckedChange={(value) => set("chat_costs_available", value)}
+                  />
+                }
+              />
+              <SettingsRow
+                htmlFor="deployment-reminders"
+                label={experience("remindersEnabled")}
+                description={experience("remindersDeploymentHint")}
+                control={
+                  <Switch
+                    id="deployment-reminders"
+                    checked={draft.onboarding_reminders_available !== false}
+                    disabled={save.isPending || isLoading}
+                    onCheckedChange={(value) => set("onboarding_reminders_available", value)}
+                  />
+                }
+              />
+            </SectionCard>
+            <SectionCard
+              framed
               title={t("brandingIdentity")}
               description={t("brandingIdentityHint")}
+              contentClassName="space-y-5"
             >
-              <div className="grid gap-5 sm:grid-cols-2">
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("brandingName")}
-                  htmlFor="app-name"
-                  description={t("brandingNameHint")}
-                >
-                  <Input
-                    id="app-name"
-                    // The built-in itself, so "empty means the default" is visible rather
-                    // than described. Not copy: it is the product's own name, read from
-                    // the one constant that holds it.
-                    placeholder={BUILT_IN_BRANDING.appName}
-                    maxLength={64}
-                    {...text("app_name")}
-                  />
-                </FormField>
-
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("brandingTagline")}
-                  htmlFor="tagline"
-                  description={t("brandingTaglineHint")}
-                >
-                  <Input
-                    id="tagline"
-                    placeholder={BUILT_IN_BRANDING.tagline}
-                    maxLength={160}
-                    {...text("tagline")}
-                  />
-                </FormField>
-
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("brandingDescription")}
-                  htmlFor="description"
-                  description={t("brandingDescriptionHint")}
-                >
-                  <Input
-                    id="description"
-                    placeholder={BUILT_IN_BRANDING.description}
-                    maxLength={320}
-                    {...text("description")}
-                  />
-                </FormField>
-
+              <FormField
+                className="max-w-120"
+                label={t("brandingName")}
+                htmlFor="app-name"
+                description={t("brandingNameHint")}
+              >
+                <Input
+                  id="app-name"
+                  // The built-in itself, so "empty means the default" is visible rather
+                  // than described. Not copy: it is the product's own name, read from
+                  // the one constant that holds it.
+                  placeholder={BUILT_IN_BRANDING.appName}
+                  maxLength={64}
+                  {...text("app_name")}
+                />
+              </FormField>
+              <FormField
+                className="max-w-120"
+                label={t("brandingTagline")}
+                htmlFor="tagline"
+                description={t("brandingTaglineHint")}
+              >
+                <Input
+                  id="tagline"
+                  placeholder={BUILT_IN_BRANDING.tagline}
+                  maxLength={160}
+                  {...text("tagline")}
+                />
+              </FormField>
+              <FormField
+                className="max-w-120"
+                label={t("brandingDescription")}
+                htmlFor="description"
+                description={t("brandingDescriptionHint")}
+              >
+                <Input
+                  id="description"
+                  placeholder={BUILT_IN_BRANDING.description}
+                  maxLength={320}
+                  {...text("description")}
+                />
+              </FormField>
+              {/* Two short pickers side by side: the logo and the tab icon are one decision. */}
+              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
                 <BrandingImageField
                   kind="logo"
                   version={settings?.logo_version ?? null}
@@ -396,209 +403,215 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   onClear={() => clearImage.mutate("favicon")}
                 />
               </div>
-            </DeploymentSettingsPanel>
-
-            <DeploymentSettingsPanel
+            </SectionCard>
+            <SectionCard
+              framed
               title={t("brandingLegal")}
               description={t("brandingLegalHint")}
+              contentClassName="space-y-5"
             >
-              <div className="grid gap-5 sm:grid-cols-2">
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("brandingFooter")}
-                  htmlFor="footer-text"
-                >
-                  <Input id="footer-text" maxLength={280} {...text("footer_text")} />
-                </FormField>
-                <FormField
-                  label={t("brandingTerms")}
-                  htmlFor="terms-url"
-                  description={t("brandingLinkHint")}
-                >
-                  <Input
-                    id="terms-url"
-                    type="url"
-                    placeholder="https://example.com/terms"
-                    {...text("terms_url")}
-                  />
-                </FormField>
-                <FormField label={t("brandingPrivacy")} htmlFor="privacy-url">
-                  <Input
-                    id="privacy-url"
-                    type="url"
-                    placeholder="https://example.com/privacy"
-                    {...text("privacy_url")}
-                  />
-                </FormField>
-              </div>
-            </DeploymentSettingsPanel>
+              <FormField className="max-w-120" label={t("brandingFooter")} htmlFor="footer-text">
+                <Input id="footer-text" maxLength={280} {...text("footer_text")} />
+              </FormField>
+              <FormField
+                className="max-w-120"
+                label={t("brandingTerms")}
+                htmlFor="terms-url"
+                description={t("brandingLinkHint")}
+              >
+                <Input
+                  id="terms-url"
+                  type="url"
+                  placeholder="https://example.com/terms"
+                  {...text("terms_url")}
+                />
+              </FormField>
+              <FormField className="max-w-120" label={t("brandingPrivacy")} htmlFor="privacy-url">
+                <Input
+                  id="privacy-url"
+                  type="url"
+                  placeholder="https://example.com/privacy"
+                  {...text("privacy_url")}
+                />
+              </FormField>
+            </SectionCard>
           </>
         }
         access={
           <>
-            <DeploymentSettingsPanel
+            <SectionCard
+              framed
               title={t("passwordSignInTitle")}
               description={t("passwordSignInHint")}
             >
-              <div
-                data-tour="deployment-password-sign-in"
-                className="flex items-center justify-between gap-4"
-              >
-                <Label htmlFor="password-sign-in">{t("passwordSignInEnabled")}</Label>
-                <Switch
-                  id="password-sign-in"
-                  checked={draft.password_sign_in_enabled ?? true}
-                  onCheckedChange={(checked) => set("password_sign_in_enabled", checked)}
-                  disabled={
-                    save.isPending ||
-                    ((draft.password_sign_in_enabled ?? true) && signInProviders.length === 0)
-                  }
-                />
-              </div>
-              {settings?.password_sign_in_forced && (
-                <p className="text-warning-ink text-sm" role="status">
-                  {t("passwordSignInForced")}
-                </p>
-              )}
-            </DeploymentSettingsPanel>
-            <DeploymentSettingsPanel title={mfa("title")} description={mfa("deploymentPolicyHint")}>
-              <div className="flex items-center justify-between gap-4">
-                <Label htmlFor="deployment-require-mfa">{mfa("requireMfa")}</Label>
-                <Switch
-                  id="deployment-require-mfa"
-                  checked={draft.require_mfa === true}
-                  disabled={save.isPending || !verified}
-                  onCheckedChange={(checked) => set("require_mfa", checked)}
-                />
-              </div>
-              {!verified && (
-                <p className="text-muted-foreground text-sm">{mfa("policyEditorHint")}</p>
-              )}
-            </DeploymentSettingsPanel>
-            <DeploymentSettingsPanel title={t("accessSignup")} description={t("accessSignupHint")}>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("accessMode")}
-                  htmlFor="signup-mode"
-                  description={t(`accessMode_${draft.signup_mode ?? "open"}`)}
-                >
-                  <Select
-                    value={draft.signup_mode ?? "open"}
-                    onValueChange={(value) => set("signup_mode", value as SignupMode)}
-                    disabled={save.isPending}
-                  >
-                    <SelectTrigger id="signup-mode">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SIGNUP_MODES.map((mode) => (
-                        <SelectItem key={mode} value={mode}>
-                          {t(`accessModeLabel_${mode}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("accessDomains")}
-                  htmlFor="allowed-domains"
-                  description={t("accessDomainsHint")}
-                >
-                  <DomainListField
-                    domains={draft.allowed_email_domains ?? []}
-                    onChange={(next) => set("allowed_email_domains", next)}
-                    disabled={save.isPending}
-                  />
-                </FormField>
-              </div>
-            </DeploymentSettingsPanel>
-
-            <DeploymentSettingsPanel
-              title={t("newAccountsTitle")}
-              description={t("newAccountsHint")}
-            >
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="bg-background/50 flex items-start justify-between gap-4 rounded-xl p-4 sm:col-span-2">
-                  <div className="min-w-0">
-                    <p className="text-foreground text-sm font-medium">
-                      {t("personalOrganizations")}
-                    </p>
-                    <p className="text-muted-foreground mt-0.5 text-xs">
-                      {t("personalOrganizationsHint")}
-                    </p>
-                  </div>
+              <SettingsRow
+                tour="deployment-password-sign-in"
+                htmlFor="password-sign-in"
+                label={t("passwordSignInEnabled")}
+                control={
                   <Switch
+                    id="password-sign-in"
+                    checked={draft.password_sign_in_enabled ?? true}
+                    onCheckedChange={(checked) => set("password_sign_in_enabled", checked)}
+                    disabled={
+                      save.isPending ||
+                      ((draft.password_sign_in_enabled ?? true) && signInProviders.length === 0)
+                    }
+                  />
+                }
+              >
+                {settings?.password_sign_in_forced && (
+                  <p className="text-warning-ink text-sm" role="status">
+                    {t("passwordSignInForced")}
+                  </p>
+                )}
+              </SettingsRow>
+            </SectionCard>
+            <SectionCard framed title={mfa("title")} description={mfa("deploymentPolicyHint")}>
+              <SettingsRow
+                htmlFor="deployment-require-mfa"
+                label={mfa("requireMfa")}
+                control={
+                  <Switch
+                    id="deployment-require-mfa"
+                    checked={draft.require_mfa === true}
+                    disabled={save.isPending || !verified}
+                    onCheckedChange={(checked) => set("require_mfa", checked)}
+                  />
+                }
+              >
+                {!verified && (
+                  <p className="text-muted-foreground text-[13px]">{mfa("policyEditorHint")}</p>
+                )}
+              </SettingsRow>
+            </SectionCard>
+            <SectionCard
+              framed
+              title={t("accessSignup")}
+              description={t("accessSignupHint")}
+              contentClassName="space-y-5"
+            >
+              <FormField
+                className="max-w-120"
+                label={t("accessMode")}
+                htmlFor="signup-mode"
+                description={t(`accessMode_${draft.signup_mode ?? "open"}`)}
+              >
+                <Select
+                  value={draft.signup_mode ?? "open"}
+                  onValueChange={(value) => set("signup_mode", value as SignupMode)}
+                  disabled={save.isPending}
+                >
+                  <SelectTrigger id="signup-mode">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SIGNUP_MODES.map((mode) => (
+                      <SelectItem key={mode} value={mode}>
+                        {t(`accessModeLabel_${mode}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField
+                className="max-w-120"
+                label={t("accessDomains")}
+                htmlFor="allowed-domains"
+                description={t("accessDomainsHint")}
+              >
+                <DomainListField
+                  domains={draft.allowed_email_domains ?? []}
+                  onChange={(next) => set("allowed_email_domains", next)}
+                  disabled={save.isPending}
+                />
+              </FormField>
+              <EmailConfirmationSetting
+                checked={draft.email_confirmation_required ?? false}
+                disabled={save.isPending}
+                onChange={(required) => set("email_confirmation_required", required)}
+                refusal={confirmationRefusal}
+              />
+            </SectionCard>
+
+            <SectionCard framed title={t("newAccountsTitle")} description={t("newAccountsHint")}>
+              <SettingsRow
+                htmlFor="personal-organizations"
+                label={t("personalOrganizations")}
+                description={t("personalOrganizationsHint")}
+                descriptionId="personal-organizations-hint"
+                control={
+                  <Switch
+                    id="personal-organizations"
                     checked={draft.personal_organizations ?? true}
                     onCheckedChange={(checked) => set("personal_organizations", checked)}
                     disabled={save.isPending}
-                    aria-label={t("personalOrganizations")}
+                    aria-describedby="personal-organizations-hint"
                   />
-                </div>
-
-                <FormField
-                  className="sm:col-span-2"
-                  label={t("defaultOrganization")}
-                  htmlFor="default-organization"
-                  description={t("defaultOrganizationHint")}
-                >
-                  <Select
-                    value={draft.default_organization_id ?? NO_DEFAULT}
-                    onValueChange={(value) =>
-                      set("default_organization_id", value === NO_DEFAULT ? null : value)
-                    }
-                    disabled={save.isPending}
-                  >
-                    <SelectTrigger id="default-organization">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_DEFAULT}>{t("defaultOrganizationNone")}</SelectItem>
-                      {teams.map((org) => (
-                        <SelectItem key={org.id} value={org.id}>
-                          {org.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-
-                {draft.default_organization_id && (
+                }
+              />
+              <SettingsRow>
+                <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
                   <FormField
-                    label={t("defaultOrganizationRole")}
-                    htmlFor="default-organization-role"
-                    description={t("defaultOrganizationRoleHint")}
+                    label={t("defaultOrganization")}
+                    htmlFor="default-organization"
+                    description={t("defaultOrganizationHint")}
                   >
                     <Select
-                      value={draft.default_organization_role ?? "member"}
+                      value={draft.default_organization_id ?? NO_DEFAULT}
                       onValueChange={(value) =>
-                        set("default_organization_role", value as DefaultOrganizationRole)
+                        set("default_organization_id", value === NO_DEFAULT ? null : value)
                       }
                       disabled={save.isPending}
                     >
-                      <SelectTrigger id="default-organization-role" className="capitalize">
+                      <SelectTrigger id="default-organization">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {DEFAULT_ORGANIZATION_ROLES.map((role) => (
-                          <SelectItem key={role} value={role} className="capitalize">
-                            {role}
+                        <SelectItem value={NO_DEFAULT}>{t("defaultOrganizationNone")}</SelectItem>
+                        {teams.map((org) => (
+                          <SelectItem key={org.id} value={org.id}>
+                            {org.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </FormField>
-                )}
-              </div>
-            </DeploymentSettingsPanel>
+                  {draft.default_organization_id && (
+                    <FormField
+                      label={t("defaultOrganizationRole")}
+                      htmlFor="default-organization-role"
+                      description={t("defaultOrganizationRoleHint")}
+                    >
+                      <Select
+                        value={draft.default_organization_role ?? "member"}
+                        onValueChange={(value) =>
+                          set("default_organization_role", value as DefaultOrganizationRole)
+                        }
+                        disabled={save.isPending}
+                      >
+                        <SelectTrigger id="default-organization-role" className="capitalize">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DEFAULT_ORGANIZATION_ROLES.map((role) => (
+                            <SelectItem key={role} value={role} className="capitalize">
+                              {role}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                  )}
+                </div>
+              </SettingsRow>
+            </SectionCard>
 
             {/* Beside sign-up rather than under branding: a ceiling is about who may
           use this deployment and how much of it, which is the question the card
           above answers for the door. */}
-            <DeploymentSettingsPanel title={t("limitsTitle")} description={t("limitsHint")}>
-              <div className="grid gap-5 sm:grid-cols-2">
+            <SectionCard framed title={t("limitsTitle")} description={t("limitsHint")}>
+              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
                 <FormField
                   label={t("limitsOrganizations")}
                   htmlFor="max-organizations"
@@ -622,90 +635,97 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   />
                 </FormField>
               </div>
-            </DeploymentSettingsPanel>
+            </SectionCard>
 
-            <DeploymentSettingsPanel
-              title={t("adminAccessTitle")}
-              description={t("adminAccessHint")}
-            >
-              <div className="bg-background/50 flex items-start justify-between gap-4 rounded-xl p-4 sm:col-span-2">
-                <div className="min-w-0">
-                  <p className="text-foreground text-sm font-medium">
-                    {t("impersonationNoticeToggle")}
-                  </p>
-                  <p className="text-muted-foreground mt-0.5 text-xs">
-                    {t("impersonationNoticeToggleHint")}
-                  </p>
-                </div>
-                <Switch
-                  checked={draft.notify_impersonated_users ?? false}
-                  onCheckedChange={(checked) => set("notify_impersonated_users", checked)}
-                  disabled={save.isPending}
-                  aria-label={t("impersonationNoticeToggle")}
-                />
-              </div>
-            </DeploymentSettingsPanel>
+            <SectionCard framed title={t("adminAccessTitle")} description={t("adminAccessHint")}>
+              <SettingsRow
+                htmlFor="notify-impersonated-users"
+                label={t("impersonationNoticeToggle")}
+                description={t("impersonationNoticeToggleHint")}
+                descriptionId="notify-impersonated-users-hint"
+                control={
+                  <Switch
+                    id="notify-impersonated-users"
+                    checked={draft.notify_impersonated_users ?? false}
+                    onCheckedChange={(checked) => set("notify_impersonated_users", checked)}
+                    disabled={save.isPending}
+                    aria-describedby="notify-impersonated-users-hint"
+                  />
+                }
+              />
+            </SectionCard>
           </>
         }
         notices={
-          <div className="bg-card grid gap-5 rounded-xl border p-4 sm:p-5 @min-[36rem]/deployment:grid-cols-2">
-            <FormField
-              className="@min-[36rem]/deployment:col-span-2"
-              label={t("noticeAnnouncement")}
-              htmlFor="announcement"
+          <>
+            <SectionCard
+              framed
+              title={t("noticeAnnouncement")}
               description={t("noticeAnnouncementHint")}
-            >
-              <Textarea id="announcement" rows={2} maxLength={500} {...text("announcement")} />
-            </FormField>
-
-            {timingField("announcement_expires_at")}
-            <FormField label={t("noticeLevel")} htmlFor="announcement-level">
-              <Select
-                value={draft.announcement_level ?? "info"}
-                onValueChange={(value) => set("announcement_level", value as NoticeLevel)}
-                disabled={save.isPending}
-              >
-                <SelectTrigger id="announcement-level">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {NOTICE_LEVELS.map((level) => (
-                    <SelectItem key={level} value={level}>
-                      {t(`noticeLevelLabel_${level}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-
-            <div className="bg-background/50 flex items-start justify-between gap-4 rounded-xl p-4 @min-[36rem]/deployment:col-span-2">
-              <div className="min-w-0">
-                <p className="text-foreground text-sm font-medium">{t("maintenanceToggle")}</p>
-                <p className="text-muted-foreground mt-0.5 text-xs">{t("maintenanceToggleHint")}</p>
-              </div>
-              <Switch
-                checked={draft.maintenance_mode ?? false}
-                onCheckedChange={(checked) => set("maintenance_mode", checked)}
-                disabled={save.isPending}
-                aria-label={t("maintenanceToggle")}
-              />
-            </div>
-
-            <FormField
-              className="@min-[36rem]/deployment:col-span-2"
-              label={t("maintenanceMessage")}
-              htmlFor="maintenance-message"
-              description={t("maintenanceMessageHint")}
+              contentClassName="space-y-5"
             >
               <Textarea
-                id="maintenance-message"
+                id="announcement"
+                className="max-w-2xl"
                 rows={2}
                 maxLength={500}
-                {...text("maintenance_message")}
+                // The card's title is the field's name; a second "Announcement" above
+                // the box would only repeat it.
+                aria-label={t("noticeAnnouncement")}
+                {...text("announcement")}
               />
-            </FormField>
-            {timingField("maintenance_planned_end_at")}
-          </div>
+              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
+                {timingField("announcement_expires_at")}
+                <FormField label={t("noticeLevel")} htmlFor="announcement-level">
+                  <Select
+                    value={draft.announcement_level ?? "info"}
+                    onValueChange={(value) => set("announcement_level", value as NoticeLevel)}
+                    disabled={save.isPending}
+                  >
+                    <SelectTrigger id="announcement-level">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {NOTICE_LEVELS.map((level) => (
+                        <SelectItem key={level} value={level}>
+                          {t(`noticeLevelLabel_${level}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </div>
+            </SectionCard>
+            <SectionCard
+              framed
+              title={t("maintenanceToggle")}
+              description={t("maintenanceToggleHint")}
+              contentClassName="space-y-5"
+              action={
+                <Switch
+                  checked={draft.maintenance_mode ?? false}
+                  onCheckedChange={(checked) => set("maintenance_mode", checked)}
+                  disabled={save.isPending}
+                  aria-label={t("maintenanceToggle")}
+                />
+              }
+            >
+              <FormField
+                className="max-w-2xl"
+                label={t("maintenanceMessage")}
+                htmlFor="maintenance-message"
+                description={t("maintenanceMessageHint")}
+              >
+                <Textarea
+                  id="maintenance-message"
+                  rows={2}
+                  maxLength={500}
+                  {...text("maintenance_message")}
+                />
+              </FormField>
+              <div className="max-w-120">{timingField("maintenance_planned_end_at")}</div>
+            </SectionCard>
+          </>
         }
         services={
           <>

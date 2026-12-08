@@ -520,7 +520,6 @@ it.each([en, pl, de, tr])(
   (catalog) => {
     const messages = new Map(entries(catalog));
     for (const key of [
-      "chat.hints.shortcuts",
       "chat.homeInbox.openInbox",
       "agents.buildSummary.variables",
       "agents.buildSummary.voice",
@@ -548,6 +547,23 @@ describe.each([
   });
 });
 
+describe.each([
+  ["en", en],
+  ["pl", pl],
+  ["de", de],
+  ["tr", tr],
+])("%s native Odoo node descriptions", (_locale, catalog) => {
+  it("renders payload field names as literal copy without ICU arguments", () => {
+    const descriptions = Object.entries(catalog.workflowNodes.node)
+      .filter(([key]) => key.startsWith("integration_odoo_"))
+      .map(([, entry]) => entry.description);
+    expect(descriptions.length).toBeGreaterThan(0);
+    for (const description of descriptions) {
+      expect(icuContract(description).arguments).toEqual([]);
+    }
+  });
+});
+
 it("names Ukrainian breadcrumb navigation accessibly", () => {
   const t = createTranslator({ locale: "uk", messages: uk });
   expect(t("dashboard.breadcrumb")).toBe("Навігаційний шлях");
@@ -555,15 +571,13 @@ it("names Ukrainian breadcrumb navigation accessibly", () => {
   expect(t("workflows.scopeBreadcrumbLabel")).toBe("Область робочого процесу");
 });
 
-it("describes Ukrainian agent edits and archival without changing their meaning", () => {
+it("describes Ukrainian agent edits without changing their meaning", () => {
   const t = createTranslator({ locale: "uk", messages: uk.agents });
   expect(t("editedWhen", { when: "30 листопада" })).toBe("Змінено 30 листопада");
-  expect(t("menuArchiveHint")).toBe("Приховує зі списків вибору; історія залишається");
 });
 
 it("keeps Ukrainian setup reminder copy meaningful at one and twenty-one days", () => {
   const t = createTranslator({ locale: "uk", messages: uk.start.sidebarReminder });
-  expect(t("heading")).toBe("Налаштуйте робочий простір під себе");
   expect(t("manualTitle")).toBe("Покрокове налаштування");
   expect(t("snoozeDays", { days: 1 })).toBe("Нагадати через 1 день");
   expect(t("snoozeDays", { days: 21 })).toBe("Нагадати через 21 день");

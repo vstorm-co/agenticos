@@ -52,14 +52,7 @@ describe("the layouts", () => {
         viewLayout("me", audience).flatMap((section) =>
           section.entries.map((entry) => entry.widget),
         ),
-      ).toEqual([
-        "my-summary",
-        "conversations",
-        "projects",
-        "my-top-agents",
-        "my-agents",
-        "recent-visuals",
-      ]);
+      ).toEqual(["my-summary", "conversations", "projects", "my-agents", "recent-visuals"]);
     }
   });
   it("every entry names a widget the registry has, with a span the grid knows", () => {
@@ -140,14 +133,13 @@ describe("visibleSections", () => {
     expect(sections[0]?.entries.map((entry) => entry.widget)).toEqual(["my-agents"]);
   });
 
-  it("a caller with nothing still sees their own notifications, and nothing else", () => {
-    expect(visibleSections(LAYOUTS.steward, () => false, false)).toEqual([
-      {
-        id: "attention",
-        titleKey: "attention",
-        entries: [{ widget: "notifications", span: "s6", rows: "r3" }],
-      },
-    ]);
+  it("leaves the notifications to the bell rather than repeating them as a card", () => {
+    // The bell lists the same rows; a card beside it was the inbox twice over.
+    const widgets = LAYOUTS.steward.flatMap((section) =>
+      section.entries.map((entry) => entry.widget),
+    );
+    expect(widgets).not.toContain("notifications");
+    expect(visibleSections(LAYOUTS.steward, () => false, false)).toEqual([]);
   });
 
   it("opens the organization's view on its figures, and keeps the person's and the host's apart", () => {

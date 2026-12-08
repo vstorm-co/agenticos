@@ -211,6 +211,16 @@ describe("useOrganizations", () => {
     expect(toast.success).toHaveBeenCalledWith("Organization created");
   });
 
+  it("creates quietly for a caller that announces the organization itself", async () => {
+    const result = await hook();
+    vi.mocked(apiClient.post).mockResolvedValue(org({ id: "org-2", name: "Beta" }));
+
+    await result.current.createOrg({ name: "Beta" }, { announce: false });
+
+    await waitFor(() => expect(result.current.orgs.map((o) => o.id)).toEqual(["org-1", "org-2"]));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it("lets a refused creation through, because the form has a field to blame", async () => {
     // This used to toast "Failed to create organization" and discard what the
     // server said was wrong.
@@ -332,6 +342,18 @@ describe("useOrganizations", () => {
     await result.current.setChatApprovalWaiver("org-1", true);
 
     await waitFor(() => expect(result.current.orgs[0]?.chat_may_waive_approvals).toBe(true));
+  });
+
+  it("sends whether routines may trust their agent and keeps the answer", async () => {
+    const result = await hook();
+    vi.mocked(apiClient.patch).mockResolvedValue(org({ routines_may_trust_agent: true }));
+
+    await result.current.setRoutinesMayTrustAgent("org-1", true);
+
+    expect(apiClient.patch).toHaveBeenCalledWith("/orgs/org-1", {
+      routines_may_trust_agent: true,
+    });
+    await waitFor(() => expect(result.current.orgs[0]?.routines_may_trust_agent).toBe(true));
   });
 
   it("persists an explicit footer opt-out and updates the organization cache", async () => {

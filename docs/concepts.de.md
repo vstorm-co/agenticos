@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "369e4ff82c40"
 ---
 
 # Begriffe { #concepts }
@@ -407,6 +407,19 @@ Problemen filtert, sollte nicht durch korrekt arbeitende Plattform waten müssen
 | `cancelled`         | wurde gestoppt: die Stopp-Schaltfläche im Composer, ein weggefallener Socket, eine von oben abgebrochene Delegation. Auf jeder Oberfläche, nicht nur der streamenden   |
 | `awaiting_approval` | ist auf einem Approval geparkt und ist **fortsetzbar** — sein Nachrichtenverlauf ist gespeichert, sodass die Entscheidung für die Unterhaltung gilt, zu der sie gehört |
 
+Ein Run mit dem Status `completed` kann trotzdem einen **Teilgrund** tragen:
+seine Antwort ist nicht alles, was verlangt wurde. Die Gründe, nach Vorrang:
+
+| Teilgrund | Der Run wurde abgeschlossen, aber |
+|---|---|
+| `request_limit` | er erreichte sein Schrittlimit und antwortete mit dem, was er hatte |
+| `tool_calls_limit` | er erreichte sein Tool-Aufruf-Budget und antwortete mit dem, was er hatte |
+| `goal_unmet` | die [Abschlussprüfung](reference/capabilities.md#completion-check) nahm die Antwort nie an |
+| `unverified` | die Antwort ist ungeprüft: die Änderungen wurden nicht getestet oder der Judge konnte nicht laufen |
+
+Die Konsole zeigt es als Badge **Partial**. Es ist eine Markierung auf einem
+abgeschlossenen Run, kein eigener Status.
+
 Ein Run, der _innerhalb einer Delegation_ parkt, speichert eine Ebene je Agent,
 jede mit ihrer eigenen Unterhaltung, sodass ein Approval den stehengebliebenen
 Delegierten fortsetzt, statt seine Arbeit neu zu beginnen.
@@ -690,6 +703,19 @@ ist schlimmer als eine Ablehnung, weil niemand es erfährt.
 
 Bezahlt wird das im Builder, der jeden Pin mit dem vergleicht, was der Delegate
 jetzt veröffentlicht, und anbietet, ihn weiterzusetzen.
+
+Der Veröffentlichungsdialog zeigt die Agenten, die den zu veröffentlichenden
+Agenten gepinnt haben. Wählen Sie die Aufrufer aus, die zur neuen Version
+wechseln sollen. Das System veröffentlicht sie in derselben Transaktion erneut
+und setzt den Pin auch in ihren Entwürfen auf die neue Version. Aufrufer,
+die Sie nicht neu veröffentlichen dürfen, behalten ihren Pin. Aufrufer,
+die Sie nicht sehen dürfen, erscheinen nur als Anzahl.
+
+Über die API listet `GET /api/v1/agents/{agent_id}/callers` sie auf, und
+`update_callers` in `POST /api/v1/agents/{agent_id}/publish` nennt die, die
+mitgehen. Verweigert einer, wird nichts veröffentlicht. Ein Aufrufer, dessen
+Standard-Environment gepinnt ist, erhält eine neue Version, aber dieses
+Environment bleibt, wo es ist, wie bei jeder anderen Veröffentlichung.
 
 Siehe die [`subagents`-Capability](reference/capabilities.md#delegation) für die
 Obergrenzen und die Tools, und

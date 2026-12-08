@@ -48,7 +48,7 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PROJECT_NAME` | `agenticos` | Display name for the project |
+| `PROJECT_NAME` | `AgenticOS` | Display name for the project |
 | `API_V1_STR` | `/api/v1` | API version prefix |
 | `DEBUG` | `false` | Enable debug mode (verbose errors, auto-reload) |
 | `ENVIRONMENT` | `local` | One of: `development`, `local`, `staging`, `production` |
@@ -56,6 +56,7 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `MODELS_CACHE_DIR` | `./models_cache` | Directory for cached ML models |
 | `MEDIA_DIR` | `./media` | Directory for uploaded files |
 | `MAX_UPLOAD_SIZE_MB` | `50` | Knowledge-base document cap, and the number the whole-request ceiling below is derived from. A document at this size is chunked and embedded, not held in one piece |
+| `APP_TASK_SCRATCH_DAYS` | `0` | Days an [App task](artifacts.md#app-tasks) may sit untouched before its own copies of its input files are removed. `0` keeps them until the task is deleted. Its answers, history and delivered files stay; a Project's files are never touched |
 | `CHAT_MAX_UPLOAD_SIZE_MB` | `10` | What may be attached in chat. Its own setting rather than the one above, because an attachment to an agent with no workspace is pasted whole into the prompt — so the two surfaces fail differently at the same size. Was a hardcoded 10 MiB no operator could raise ([#498](https://github.com/vstorm-co/agenticos/issues/498)); the frontend container reads the same `CHAT_MAX_UPLOAD_SIZE_MB` at runtime, so give both containers one value or the composer refuses a file the server would take |
 | `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | What a **stranger** may upload to a hosted page. A ceiling on top of `CHAT_MAX_UPLOAD_SIZE_MB`, never a way past it |
 | `ML_MAX_UPLOAD_SIZE_MB` | `25` | What one call to the [ML services](ml-services.md) may submit — a document to parse, a scan to recognise, a recording to transcribe. Its own setting because the bytes are parsed or sent to an engine inside one request rather than written down, so the ceiling is about what a single synchronous call may occupy. It sits at the transcription client's own 25 MB, the smallest engine ceiling behind that surface |
@@ -63,6 +64,7 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `BROWSER_CDP_ALLOWED_HOSTS` | `[]` (empty) | Hostnames a browsing agent may drive a Chromium at. A `cdp_url` comes from an agent spec, which anyone holding `edit` on that agent writes, so the address is tenant-controlled and the request is this deployment's - the reason this is an allowlist rather than the SSRF guard every other tenant-supplied URL goes through. That guard admits only _public_ addresses, so it refuses the isolated browser service on the deployment's own network that [the capability](reference/capabilities.md#browser-automation) tells you to run, and accepts a CDP debugger exposed to the internet, which is worse. Matching is exact and case-folded, with no globs. Empty refuses browser automation outright |
 | `SMS_LINK_MAX_AGE_DAYS` | `90` | How long a phone number stays linked to an account before the person has to link it again. A number can be reassigned or taken over, so an SMS link lapses; `0` keeps links for ever. |
 | `MIRAGE_ALLOWED_HOSTS` | `[]` (empty) | Hostnames a [virtual terminal](reference/capabilities.md#mirage) folder may connect to when its author types the address: an SSH server, the host in a Postgres or MongoDB DSN, an IMAP server. The address comes from an agent spec or a secret it names, and the connection is made from this deployment. Matching is exact and case-folded. Publishing checks a typed host, and each run checks the hosts inside secrets. Empty allows no typed address. Services with a fixed API, such as Drive, GitHub and Notion, need no entry |
+| `ODOO_ALLOWED_HOSTS` | `[]` | Exact HTTPS Odoo hosts permitted to receive database API keys; empty denies every host. Checked at connection and on every request. |
 | `COMPUTER_DAEMON_ALLOWED_HOSTS` | `[]` (empty) | Hostnames a [computer-use](reference/capabilities.md#computer-use) agent may drive a `computerd` desktop at. `daemon_url` is in the agent spec and a run sends the daemon's token to whatever it names, so this is the same allowlist as `BROWSER_CDP_ALLOWED_HOSTS`: exact and case-folded, with no globs. Checked at publish and again whenever a run opens the daemon, so removing a host stops agents already published. The token is not a setting: it is the organization's, in its vault, so every organization can name an allowed host and only the one holding that desktop's token gets in. Empty refuses the daemon backend; a desktop in the agent's sandbox needs no entry |
 | `BROWSER_SIGN_IN_CDP_URL` | `""` (empty) | The browser a person signs in to a site with from **Settings → Sign-ins**, where no agent names one - the compose `browser` service is `http://browser:9222`. Its host must be in `BROWSER_CDP_ALLOWED_HOSTS`. The site has to be a public address, and only the person who opened it may watch it. Empty hides the option |
 | `VISUAL_RENDER_CDP_URL` | `""` (empty) | The browser a [visual](reference/capabilities.md#visuals) is drawn to a picture with where no frame can run it - a reply in Slack, Telegram or Mattermost, and the dashboard thumbnail of a page. The compose `browser` service is `http://browser:9222`; its host must be in `BROWSER_CDP_ALLOWED_HOSTS`. The drawing reaches nothing from there: every request it makes is answered by the deployment or refused. Empty sends a chat app the answer without the picture |
@@ -180,6 +182,8 @@ recovery override.
 | `GOOGLE_CLIENT_SECRET` | (empty) | Google OAuth2 client secret |
 | `GOOGLE_REDIRECT_URI` | `http://localhost:8000/api/v1/oauth/google/callback` | OAuth2 callback URL |
 | `FRONTEND_URL` | `http://localhost:3000` | Frontend URL for OAuth2 redirects |
+| `OAUTH_BRIDGE_URL` | empty | Optional trusted HTTPS OAuth broker for native accounts; see [Continue with AgenticOS](integrations.md#continue-with-agenticos). Empty uses your own provider credentials. |
+| `OAUTH_BRIDGE_ACCESS_KEY` | empty | Server-only deployment key issued after review; request access at dev@vstorm.co. Without it the shared connection option is hidden. |
 | `DESKTOP_DEEP_LINK_SCHEME` | `agenticos` | The scheme the desktop shell registers for a sign-in handed to the system browser ([Desktop](desktop.md#signing-in)). The callback builds a redirect out of it, so it is a setting rather than anything a caller can choose |
 
 Getting the pair: [Google Cloud console](https://console.cloud.google.com/) →
@@ -199,6 +203,23 @@ and the refresh token is good for a week. The frontend swaps the code for the
 token pair server to server at `POST /api/v1/oauth/exchange`, which redeems it
 exactly once.
 
+### GitHub sign-in
+
+After configuring the backend credentials, add `github` to the frontend's
+`OAUTH_PROVIDERS`. Use a dedicated GitHub OAuth App for console sign-in.
+Repository access for agents is configured separately.
+
+| Backend setting | Purpose |
+| --- | --- |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub OAuth App credentials |
+| `GITHUB_REDIRECT_URI` | Default: `http://localhost:8000/api/v1/oauth/github/callback` |
+
+Register the exact callback in the GitHub OAuth App. The flow requests
+`user:email` and reads the verified primary address from `/user/emails`,
+including private addresses. It uses PKCE and the existing invitation,
+registration and session rules. The backend discards the provider token after
+sign-in.
+
 ### Single sign-on (generic OIDC)
 
 Any identity provider that publishes a discovery document: Microsoft Entra ID,
@@ -215,6 +236,7 @@ for its staff - without this, its MFA and its offboarding are solved twice.
 | `OIDC_SCOPES` | `openid email profile` | Space-separated. Add the provider's own scope where it needs one for the claims |
 | `OIDC_VERIFIED_CLAIM` | (empty) | A third claim to accept as "this address is confirmed", for a provider that names it something of its own |
 | `OIDC_GROUPS_CLAIM` | (empty) | The claim listing a person's groups, usually `groups`. Set, each sign-in applies the [directory group mappings](directory.md#directory-group-mappings); empty leaves memberships alone. Refused together with `LDAP_URL` |
+| `MATRIX_OIDC_HOMESERVERS` | `{}` | A JSON object from a Matrix server name to the client URL of its homeserver, `{"example.org": "https://matrix.example.org"}`, for homeservers whose accounts are this provider's sign-in and nothing else. A sender there, writing to a bot on that URL, is linked without `link` to the member whose sign-in carried that username - see [Matrix](channels.md#matrix). Set, each sign-in records `preferred_username`. Only for a provider that never reuses a username or lets people change their own. Needs `OIDC_ISSUER` |
 | `OIDC_REQUIRED_ACR_VALUES` | (empty) | Space-separated authentication contexts that this issuer asserts after MFA. With this set, AgenticOS requests these values and requires a matching `acr` in the verified ID token. |
 
 To require MFA through your identity provider, apply its MFA policy to the AgenticOS client. If the issuer sends an `acr` claim in its ID token, set `OIDC_REQUIRED_ACR_VALUES` to the values it documents for MFA. The values are issuer-specific. Missing and unaccepted values prevent sign-in. The UserInfo response supplies profile fields and has no bearing on this check.
@@ -400,9 +422,10 @@ the URL itself, rather than leaving both to redis-py's defaults.
     Neither driver consults the container's trust store, and the image runs as a
     non-root user with no entrypoint that could rebuild it. asyncpg and libpq
     both read the CA file `PGSSLROOTCERT` names; redis-py trusts whatever bundle
-    OpenSSL points at, which `SSL_CERT_FILE` overrides. Mount the CA once and set
-    both variables to it - `verify-ca` and `verify-full` fail without the first,
-    since asyncpg then looks for `~/.postgresql/root.crt` and finds nothing.
+    OpenSSL points at, which `SSL_CERT_FILE` overrides. Point `PGSSLROOTCERT` at
+    the CA and `SSL_CERT_FILE` at a bundle that also holds the public roots (see
+    [Custom CA](#custom-ca)) - `verify-ca` and `verify-full` fail without the
+    first, since asyncpg then looks for `~/.postgresql/root.crt` and finds nothing.
 
 !!! note "Every service that opens a store connection needs the change"
 
@@ -421,9 +444,10 @@ x-managed: &managed
     PGSSLROOTCERT: /run/tls/managed-ca.crt
     REDIS_HOST: redis.internal.example.com
     REDIS_SSL: "true"
-    SSL_CERT_FILE: /run/tls/managed-ca.crt
+    SSL_CERT_FILE: /run/tls/ca-bundle.pem
   volumes:
     - ./ca/managed-ca.crt:/run/tls/managed-ca.crt:ro
+    - ./ca/ca-bundle.pem:/run/tls/ca-bundle.pem:ro
 
 services:
   app: *managed
@@ -435,6 +459,17 @@ The bundled `db` and `redis` services keep starting, unused; `agenticos cmd
 doctor` shows which store each connection actually reached and whether it was
 encrypted (`postgres: tls=on/off`, `redis: tls=on/off`, from `pg_stat_ssl` and the
 URL scheme).
+
+## Custom CA
+
+The backend runs in containers that do not see the host's trust store, so
+connections to a model server or another endpoint whose certificate comes from
+your own CA fail with `CERTIFICATE_VERIFY_FAILED`. Mount a PEM bundle into `app`
+and `worker` and set `SSL_CERT_FILE` to its path: model providers, MCP
+connections, Redis and most other clients read their trusted CAs from that file,
+while S3 and Bedrock read `AWS_CA_BUNDLE` and Git sources `GIT_SSL_CAINFO`. The
+file replaces the default list rather than adding to it, so the bundle must hold
+the public roots as well as your CA.
 
 ## Email (SMTP)
 

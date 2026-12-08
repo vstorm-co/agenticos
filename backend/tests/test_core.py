@@ -1,7 +1,7 @@
 """Tests for core modules."""
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
-from app.core.config import settings
+from app.core.config import Settings, settings
 from app.core.exceptions import (
     AlreadyExistsError,
     AppException,
@@ -22,8 +22,8 @@ class TestSettings:
     """Tests for settings configuration."""
 
     def test_project_name_is_set(self):
-        """Test project name is configured."""
-        assert settings.PROJECT_NAME == "agenticos"
+        """The built-in name is the product's own spelling; a deployment's `.env` may differ."""
+        assert Settings.model_fields["PROJECT_NAME"].default == "AgenticOS"
 
     def test_api_v1_str_is_set(self):
         """Test API version string is set."""

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
@@ -22,7 +23,7 @@ import { OutcomeActions } from "@/components/chat/outcome-cards";
 import { NotificationGlyph, NotificationMeta } from "@/components/layout/notification-glyph";
 import { useNotificationInbox, useUnreadNotificationCount } from "@/hooks";
 import { isInAppPath } from "@/lib/notification-link";
-import type { Notification } from "@/lib/notifications-api";
+import { groupRepeats, type NotificationGroup } from "@/lib/notification-repeats";
 import { useSidebarStore } from "@/stores";
 import { cn, timeAgo } from "@/lib/utils";
 
@@ -40,6 +41,8 @@ interface NotificationBellProps {
   /** The sidebar row (icon, label, badge) above `md`; a bare icon below it,
    * where `MobileHeader` has no room for a labelled row. */
   variant?: "row" | "icon";
+  /** Restyles the icon variant's button, such as the phone bar's round one. */
+  className?: string;
 }
 
 /**
@@ -52,7 +55,7 @@ interface NotificationBellProps {
  * corner of a sidebar is a thing nobody sees, and this is the one control in
  * the console whose job is to be noticed without being looked at.
  */
-export function NotificationBell({ variant = "row" }: NotificationBellProps) {
+export function NotificationBell({ variant = "row", className }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const phone = useSyncExternalStore(subscribeToViewport, isPhoneViewport, () => false);
   const t = useTranslations("nav");
@@ -87,8 +90,13 @@ export function NotificationBell({ variant = "row" }: NotificationBellProps) {
         count={unread}
         label={label}
         size={36}
-        variant="dot"
-        className="text-muted-foreground hover:text-foreground touch:min-h-11 touch:min-w-11 shrink-0 rounded-lg"
+        // The number, not a dot: "something is waiting" is not enough to
+        // decide whether to look now.
+        variant="count"
+        className={cn(
+          "text-muted-foreground hover:text-foreground touch-hit shrink-0 rounded-lg",
+          className,
+        )}
       />
     );
   const panel = (
@@ -118,7 +126,13 @@ export function NotificationBell({ variant = "row" }: NotificationBellProps) {
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      {variant === "icon" ? (
+        <IconTooltip label={label}>
+          <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        </IconTooltip>
+      ) : (
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      )}
       <PopoverContent
         side={variant === "row" ? "right" : "bottom"}
         align="start"
@@ -212,7 +226,7 @@ function NotificationPanel({
             <button
               type="button"
               onClick={() => void markAllRead().catch(() => {})}
-              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-10 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
             >
               {t("markAllRead")}
             </button>
@@ -221,7 +235,7 @@ function NotificationPanel({
             <button
               type="button"
               onClick={() => void clearAll().catch(() => {})}
-              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
+              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-10 min-h-8 rounded-md px-2 text-[13px] transition-colors outline-none focus-visible:ring-2"
             >
               {t("clearAll")}
             </button>
@@ -242,10 +256,10 @@ function NotificationPanel({
         ) : (
           <>
             <ul className="space-y-0.5">
-              {notifications.map((item) => (
+              {groupRepeats(notifications).map((group) => (
                 <NotificationRow
-                  key={item.id}
-                  item={item}
+                  key={group.item.id}
+                  group={group}
                   onRead={markRead}
                   onDismiss={dismiss}
                   onNavigate={onNavigate}
@@ -257,7 +271,7 @@ function NotificationPanel({
                 type="button"
                 onClick={loadMore}
                 disabled={isLoadingMore}
-                className="text-muted-foreground hover:text-foreground touch:min-h-11 min-h-9 w-full py-2 text-center text-xs disabled:opacity-50"
+                className="text-muted-foreground hover:text-foreground touch:min-h-10 min-h-9 w-full py-2 text-center text-xs disabled:opacity-50"
               >
                 {t("loadMore")}
               </button>
@@ -285,12 +299,12 @@ function PanelSkeleton() {
 }
 
 function NotificationRow({
-  item,
+  group,
   onRead,
   onDismiss,
   onNavigate,
 }: {
-  item: Notification;
+  group: NotificationGroup;
   onRead: (id: string) => Promise<void>;
   onDismiss: (id: string) => Promise<void>;
   onNavigate: () => void;
@@ -299,7 +313,9 @@ function NotificationRow({
   const tNotifications = useTranslations("notifications");
   const tStop = useTranslations("improvement.stop");
   const locale = useLocale();
-  const unread = item.read_at === null;
+  const { item, repeats } = group;
+  const unreadIds = repeats.filter((entry) => entry.read_at === null).map((entry) => entry.id);
+  const unread = unreadIds.length > 0;
   const rowClassName =
     "hover:bg-foreground/[0.04] focus-visible:ring-ring flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 pr-9 text-left outline-none focus-visible:ring-2";
 
@@ -307,8 +323,8 @@ function NotificationRow({
   // outcome, but an unhandled rejection (a row the read-time gate has since
   // hidden, a dropped connection) must not reach the console as one.
   const handleRead = () => {
-    if (unread) {
-      onRead(item.id).catch(() => {});
+    for (const id of unreadIds) {
+      onRead(id).catch(() => {});
     }
   };
 
@@ -336,7 +352,17 @@ function NotificationRow({
         >
           {notificationSummary(item, tNotifications, tStop, locale)}
         </span>
-        <NotificationMeta item={item}>{timeAgo(item.created_at, tTime, locale)}</NotificationMeta>
+        <NotificationMeta item={item}>
+          {timeAgo(item.created_at, tTime, locale)}
+          {repeats.length > 1 ? (
+            <span
+              aria-label={tNotifications("repeated", { count: repeats.length })}
+              className="bg-muted text-foreground/80 rounded px-1.5 font-medium tabular-nums"
+            >
+              ×{repeats.length}
+            </span>
+          ) : null}
+        </NotificationMeta>
       </span>
       <span
         aria-hidden
@@ -384,14 +410,16 @@ function NotificationRow({
       )}
       <button
         type="button"
-        onClick={() => void onDismiss(item.id).catch(() => {})}
+        onClick={() =>
+          void Promise.all(repeats.map((entry) => onDismiss(entry.id))).catch(() => {})
+        }
         aria-label={tNotifications("dismissRow")}
         // Revealed on hover, and on focus for anyone tabbing - kept mounted
         // either way, because a control that only exists on hover is one a
         // keyboard never reaches. `touch:` keeps it out permanently on a device
         // that cannot hover at all, where a tap produces no `focus-visible`
         // either and there would otherwise be no way to find it.
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:opacity-100 touch:min-h-11 touch:min-w-11 absolute top-1.5 right-1 flex size-11 items-center justify-center rounded-lg opacity-0 transition-opacity outline-none group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 sm:size-7"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:opacity-100 touch-hit absolute top-1.5 right-1 flex size-11 items-center justify-center rounded-lg opacity-0 transition-opacity outline-none group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 sm:size-7"
       >
         <X className="h-3 w-3" aria-hidden />
       </button>

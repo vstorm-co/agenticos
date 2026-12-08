@@ -85,10 +85,12 @@ async def test_actual_delegate_resource_filter_and_builder_use_child_specific_dr
     delegation.isolation = None
     delegation.answering_call = None
     delegation.user_id = str(ctx.user_id)
+    delegation.runs_as_agent = False
     delegation.user_name = None
     delegation.recorders = []
     delegation.budget = MagicMock()
     delegation.approvals = MagicMock()
+    delegation.stash = MagicMock()
     built = MagicMock()
     build = MagicMock(return_value=built)
     monkeypatch.setattr(runners, "build_agent", build)

@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
+import { requestSignInLink } from "@/lib/sign-in-link";
 import { useAuthStore } from "@/stores/auth-store";
 
 export interface ReceivedInvitation {
@@ -55,4 +56,19 @@ export function useReceivedInvitations(enabled: boolean) {
     },
   });
   return { ...query, data: query.data?.pages.flat(), accept };
+}
+
+/**
+ * Email the signed-in address a sign-in link that proves its mailbox.
+ *
+ * Received invitations are listed only to a session that proved the address they
+ * were sent to, and a password sign-in proves nothing about mail. Without this the
+ * list was silently empty for every password user; the link is the existing proof,
+ * offered where the list would be (#3730).
+ */
+export function useMailboxProofLink() {
+  return useMutation({
+    mutationFn: ({ email, returnTo }: { email: string; returnTo: string }) =>
+      requestSignInLink(email, returnTo),
+  });
 }

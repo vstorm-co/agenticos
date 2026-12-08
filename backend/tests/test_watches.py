@@ -30,7 +30,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.db.models.agent_run import AgentRun, RunStatus
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.main import app
 from app.schemas.watch import WatchCreate, WatchRead, WatchUpdate
@@ -490,6 +490,8 @@ class TestOneLook:
         status=RunStatus.COMPLETED,
         check=None,
         retain_check=True,
+        integration_cursor=None,
+        partial_reason=None,
     ):
         async def execute(ctx, agent_id, prompt, **kwargs):
             if error is not None:
@@ -497,6 +499,7 @@ class TestOneLook:
             receipt = kwargs["watch_receipt"]
             assert isinstance(receipt, WatchReadReceipt)
             receipt.completed_calls = source_reads
+            receipt.integration_cursor = integration_cursor
             receipt.check = (check or AsyncMock()) if retain_check else None
             assert "structured" not in kwargs and "output_schema" not in kwargs
             return "Brak nowych istotnych zmian.", AgentRun(
@@ -507,6 +510,7 @@ class TestOneLook:
                 model_label="chosen-model",
                 routine_kind="watch",
                 routine_origin_id=watch.id,
+                partial_reason=partial_reason,
             )
 
         run = AsyncMock(side_effect=execute)
@@ -768,6 +772,14 @@ class TestTheRoutes:
         assert response.status_code == 403
         service.list_mine.assert_not_called()
         service.delete.assert_not_called()
+
+    async def test_connection_choices_are_returned_by_the_personal_source_service(
+        self, client: AsyncClient, service
+    ):
+        service.connections = AsyncMock(return_value=[])
+        response = await client.get("/api/v1/me/watches/connections")
+        assert response.status_code == 200 and response.json() == []
+        service.connections.assert_awaited_once()
 
     async def test_set_up_list_change_and_remove(self, client: AsyncClient, service):
         read = watch_read(_watch(), organization=_organization(), connection=_named(_connection()))
@@ -1041,6 +1053,77 @@ async def test_a_requested_no_change_report_is_delivered_only_after_a_successful
         report.assert_not_awaited()
 
 
+async def test_a_partial_answer_is_delivered_and_needs_attention_not_a_failed_check():
+    """The summary exists, so it is delivered; health does not read it as a clean check."""
+    from app.services import routine_health
+
+    watch = _watch(report_mode="every_check", source_conversation_id=uuid.uuid4(), max_failures=3)
+    watch.is_active = True
+    patches, _ = TestOneLook._patches(watch, partial_reason="request_limit")
+    message, blocked = AsyncMock(), AsyncMock()
+    record = AsyncMock()
+    with ExitStack() as stack:
+        for each in patches:
+            stack.enter_context(each)
+        stack.enter_context(
+            patch.object(routine_health.RoutineHealthService, "_record", new=record)
+        )
+        stack.enter_context(
+            patch(
+                f"{LOOK}.ConversationService",
+                return_value=MagicMock(
+                    get_conversation=AsyncMock(
+                        return_value=MagicMock(
+                            id=watch.source_conversation_id, organization_id=ORG, user_id=USER
+                        )
+                    )
+                ),
+            )
+        )
+        stack.enter_context(patch(f"{LOOK}.conversation_repo.create_message", new=message))
+        stack.enter_context(
+            patch(f"{LOOK}.agent_repo.get", new=AsyncMock(return_value=MagicMock(id=AGENT)))
+        )
+        stack.enter_context(
+            patch(
+                f"{LOOK}.NotificationService",
+                return_value=MagicMock(routine_finished=AsyncMock(), watch_blocked=blocked),
+            )
+        )
+        await WatchLook(MagicMock()).look(watch.id)
+
+    assert "Brak nowych istotnych zmian" in message.await_args.kwargs["content"]
+    assert message.await_args.kwargs["partial_reason"] is PartialReason.REQUEST_LIMIT
+    assert record.await_args.kwargs["healthy"] is False
+    blocked.assert_not_awaited()
+
+
+async def test_a_partial_check_does_not_resolve_the_failed_check_as_recovered():
+    watch = _watch(report_mode="every_check", max_failures=3)
+    watch.is_active = True
+    patches, _ = TestOneLook._patches(watch, partial_reason="request_limit")
+    resolve = AsyncMock()
+    with ExitStack() as stack:
+        for each in patches:
+            stack.enter_context(each)
+        stack.enter_context(patch(f"{LOOK}.OutcomeService.resolve_routine_failure", new=resolve))
+        stack.enter_context(
+            patch(f"{LOOK}.agent_repo.get", new=AsyncMock(return_value=MagicMock(id=AGENT)))
+        )
+        stack.enter_context(
+            patch(
+                f"{LOOK}.NotificationService",
+                return_value=MagicMock(routine_finished=AsyncMock(), watch_blocked=AsyncMock()),
+            )
+        )
+        stack.enter_context(
+            patch("app.services.routine_health.RoutineHealthService._record", new=AsyncMock())
+        )
+        await WatchLook(MagicMock()).look(watch.id)
+
+    assert "check" not in [call.kwargs["reason"] for call in resolve.await_args_list]
+
+
 async def test_a_retried_report_activation_does_not_pay_for_a_second_read():
     watch = _watch(report_mode="every_check", last_reported_activation=NOW)
     patches, execute = TestOneLook._patches(watch)
@@ -1176,3 +1259,73 @@ async def test_a_changes_only_watch_delivers_its_finding_summary_without_a_compl
         assert await WatchLook(MagicMock()).look(watch.id) == 1
     assert post.await_args.kwargs["conversation_id"] == watch.source_conversation_id
     notice.assert_not_awaited()
+
+
+@pytest.mark.parametrize("outcome", ["quiet", "record_failed", "revoked"])
+async def test_integration_cursor_is_persisted_only_after_an_authorized_consumed_check(outcome):
+    cursor = {"history_id": "consumed"}
+    check = AsyncMock(
+        side_effect=AuthorizationError(message="revoked") if outcome == "revoked" else None
+    )
+    patches, _ = TestOneLook._patches(_watch(), integration_cursor=cursor, check=check)
+    update = AsyncMock()
+    with ExitStack() as stack:
+        for each in patches:
+            stack.enter_context(each)
+        stack.enter_context(patch(f"{LOOK}.watch_repo.update_fields", new=update))
+        stack.enter_context(
+            patch(
+                f"{LOOK}.outcome_repo.count_run_findings",
+                new=AsyncMock(
+                    return_value=0,
+                    side_effect=RuntimeError("write failed")
+                    if outcome == "record_failed"
+                    else None,
+                ),
+            )
+        )
+        if outcome == "record_failed":
+            with pytest.raises(RuntimeError):
+                await WatchLook(MagicMock()).look(uuid.uuid4())
+        else:
+            assert await WatchLook(MagicMock()).look(uuid.uuid4()) == 0
+    if outcome == "quiet":
+        assert update.await_args.kwargs["changes"] == {"integration_cursor": cursor}
+    else:
+        update.assert_not_awaited()
+
+
+async def test_native_slack_watch_checks_the_selected_history_before_it_is_saved():
+    from app.services.integrations import IntegrationService
+
+    connection = _named(_connection(server="slack", purpose="account"))
+    connection.account_source_organization_id = ORG
+    connection.auth_type = "bearer"
+    connection.granted_scopes = ["channels:history"]
+    spec = AgentSpec.model_validate(
+        {
+            "name": "Monitor",
+            "capabilities": [
+                {"id": "slack", "config": {"account": "personal", "channels": ["D1"]}}
+            ],
+        }
+    )
+    create, patches = TestSettingOneUp._patches(_organization(), connection)
+    check = AsyncMock(
+        side_effect=BadRequestError(message="selected conversation requires im:history")
+    )
+    with (
+        patches[0],
+        patches[1],
+        patches[2],
+        patches[3],
+        patch.object(WatchService, "_selected_spec", new=AsyncMock(return_value=spec)),
+        patch.object(IntegrationService, "validate_feed_selection", new=check),
+        pytest.raises(BadRequestError, match="im:history"),
+    ):
+        await WatchService(MagicMock()).create(
+            _ctx(),
+            _create(connection_id=connection.id, preset_key=None, integration_product_id="slack"),
+        )
+    check.assert_awaited_once_with(connection, ("D1",), organization_id=ORG)
+    create.assert_not_awaited()

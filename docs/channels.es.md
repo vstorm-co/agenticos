@@ -1,11 +1,11 @@
 ---
-source_sha: "a832932c22ec"
+source_sha: "52c1394aaf4f"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
 
 Un agent que solo responde dentro de este dashboard es una demo. El mismo agent
-publicado responde en ocho sitios, y todos ellos ejecutan la *misma versión
+publicado responde en nueve sitios, y todos ellos ejecutan la *misma versión
 congelada* con el mismo budget, la misma puerta de aprobación y las mismas
 comprobaciones de tenant — cambia la superficie, no el agent.
 
@@ -19,6 +19,7 @@ comprobaciones de tenant — cambia la superficie, no el agent.
 | **Slack** | un token de bot | una cuenta de Slack, opcionalmente vinculada a un miembro |
 | **Telegram** | un token de bot | una cuenta de Telegram, opcionalmente vinculada |
 | **Mattermost** | un token de bot y la URL de tu servidor | una cuenta de Mattermost, opcionalmente vinculada |
+| **WhatsApp** | una app de Meta, un número de empresa y un token de acceso | una cuenta de WhatsApp, vinculada con un código enviado desde el chat |
 
 El dashboard también se abre como [aplicación de escritorio](desktop.md): una
 ventana alrededor de la misma consola, cargada del mismo servidor, sin nada
@@ -32,7 +33,7 @@ empaquetado.
     - **Un run que falló sigue en el historial con lo que gastó** — los tokens se
       gastaron antes de que se rompiera, y un budget que ignora eso no es un budget.
 
-!!! info "Tres de esas ocho son una sola tabla, y sus filas se distinguen por un `kind`"
+!!! info "Tres de esas nueve son una sola tabla, y sus filas se distinguen por un `kind`"
 
     Un widget, un socket en crudo y una página alojada son cada uno un *embed* — y
     el kind queda fijado al crearlo, porque una etiqueta ya pegada, un cliente ya
@@ -399,6 +400,8 @@ Ahora sí. Cada «no» de abajo tiene un motivo, y un motivo es o bien «aquí e
 estaría mal» o bien «esto todavía no está construido» — nunca silencio.
 
 La última columna es Teams (#1985), en representación de las plataformas de chat.
+WhatsApp (#2076) lee y envía archivos y notas de voz, responde en un único mensaje y
+ofrece las aprobaciones y las preguntas como botones: mira [WhatsApp](#whatsapp).
 
 | | `/chat` (panel) | WebSocket en crudo | La API pública | Teams |
 |---|---|---|---|---|
@@ -1093,6 +1096,27 @@ organización — responde `404`, tanto la card como el endpoint.
 
 ## SMS { #sms }
 
+### Configuración desde terminal { #terminal-setup }
+
+Desde `backend/`, registra un número existente sin poner su token en los argumentos:
+
+```bash
+uv run agenticos cmd channel-add-sms --name "SMS assistant" \
+  --account-sid AC_REPLACE_WITH_YOUR_ACCOUNT_SID --from-number +15551234567 --org ORGANIZATION_UUID
+uv run agenticos cmd channel-configure-sms-webhook --bot-id BOT_UUID --org ORGANIZATION_UUID
+```
+
+El primer comando pide el token en privado (también admite `--auth-token-file`),
+lo sella en Vault y exige identidades vinculadas con tres solicitudes por minuto.
+El segundo muestra la URL POST sin consultar al proveedor. Más adelante, `--inspect`
+lee la configuración; `--apply` verifica cuenta, número y capacidad SMS antes de
+establecer solo la URL de recepción y el método del número existente. No compra
+números ni envía mensajes. Una escritura sin confirmación no se reintenta automáticamente.
+
+El límite de solicitudes no es un tope monetario. Configura por separado las
+restricciones y controles de facturación de Twilio; los presupuestos del modelo
+no limitan los cargos del operador. Firmas, proxy, entrega y pruebas de pago son pasos posteriores.
+
 Un SMS a un número de Twilio llega a un agent como un mensaje directo en cualquier otra
 plataforma: por el mismo router, la identidad vinculada, la política de acceso y los
 presupuestos (#2082). Solo el transporte es nuevo.
@@ -1142,6 +1166,38 @@ se devuelven al modelo. La aceptación de la API significa envío al proveedor,
 no entrega del operador. Consulta [formatos y límites de Twilio](https://www.twilio.com/docs/messaging/guides/accepted-mime-types).
 
 ## Correo electrónico { #email }
+
+### Terminal y relay de confianza { #terminal-setup-and-trusted-relay }
+
+Configura primero un proveedor saliente que entregue correo. La [plantilla SMTP](assets/setup/email-bot.env.example)
+solo contiene marcadores. Desde `backend/`, crea el bot y su configuración privada:
+
+```bash
+uv run agenticos cmd channel-add-email --name "Email assistant" \
+  --address agent@example.com --relay-config /private/path/relay.json --org ORGANIZATION_UUID
+uv run agenticos cmd email-relay-send --config /private/path/relay.json --message received.json
+```
+
+El archivo se crea sin sobrescribir con permisos `0600`. Contiene la clave HMAC del
+relay; AgenticOS guarda su copia en Vault. No lo incluyas en commits ni en el bridge
+compartido y mantenlo privado en tu receptor de correo. La creación rechaza el
+proveedor `log` y exige identidades vinculadas. No consulta IMAP, configura SMTP,
+registra dominios ni envía correo.
+
+Por defecto, el comando de relay solo valida el [formato JSON](assets/setup/email-relay-message.example.json).
+Para mensajes reales, obtiene la prueba DMARC del receptor de confianza, conserva
+el Message-ID original y añade `--send` para firmar y enviar. El `pass` sintético
+del ejemplo no es una verificación. El receptor necesita una cola duradera de
+reintentos con el mismo Message-ID. Un webhook aceptado no confirma la respuesta
+del agente ni la entrega del correo.
+
+Incluye `auto_submitted`, `precedence` y `envelope_from` cuando estén disponibles.
+Se ignoran autorespuestas, correo bulk/list/junk y rebotes con remitente vacío antes
+de procesar adjuntos; los mensajes del propio bot no se encolan. Las respuestas
+incluyen `Auto-Submitted: auto-replied` y `X-Auto-Response-Suppress: All`. Los relays
+anteriores siguen siendo compatibles, pero sin metadatos la detección es limitada.
+Consulta [RFC 3834](https://www.rfc-editor.org/rfc/rfc3834.html). La validación real
+de buzón y SMTP queda para después; es un relay, no otro proveedor de buzones.
 
 Un correo a una dirección llega a un agente como un mensaje directo en cualquier otra plataforma: por
 el mismo router, la misma identidad vinculada, la misma política de acceso y los mismos presupuestos
@@ -1202,7 +1258,7 @@ Las `references` entrantes deben ser una lista de cadenas sin CR ni LF; las entr
 1. **api.slack.com/apps → Create New App → From scratch.** Ponle nombre y elige el
    workspace.
 2. **OAuth & Permissions → Bot Token Scopes → Add an OAuth Scope**, y añade los
-   trece de abajo. *Install to Workspace* sigue en gris hasta que se añade al menos
+   catorce de abajo. *Install to Workspace* sigue en gris hasta que se añade al menos
    uno, que es lo que está esperando una app en blanco.
 3. **Install App → Install to Workspace → Allow.** Copia el **Bot User OAuth
    Token** (`xoxb-…`).
@@ -1247,6 +1303,7 @@ Las `references` entrantes deben ser una lista de cadenas sin CR ni LF; las entr
       scopes:
         bot:
           - chat:write
+          - reactions:write
           - files:write
           - files:read
           - app_mentions:read
@@ -1360,6 +1417,7 @@ adaptador:
 | Scope | Qué lo necesita |
 |---|---|
 | `chat:write` | `chat.postMessage`, y `chat.update` para la respuesta reescrita según se escribe |
+| `reactions:write` | `reactions.add` para la confirmación de recepción predeterminada 👀. Vuelve a instalar una aplicación existente después de añadir este permiso. |
 | `files:write` | `files.upload` — un gráfico o un fichero que el agent devuelve |
 | `files:read` | un adjunto que alguien publicó, descargado de `url_private_download` |
 | `app_mentions:read` | que lo nombren en un canal |
@@ -1422,7 +1480,7 @@ también, o el bot conserva el acceso que tenía.
 Funciona en canales y en DMs. Un mensaje de una cuenta vinculada se ejecuta como
 esa persona — nunca como el bot; uno de una cuenta que nadie ha vinculado se
 ejecuta bajo la vinculación, y solo en un canal. En un mensaje directo se pide la
-cuenta primero.
+cuenta primero, salvo en una [línea pública de WhatsApp](#whatsapp-public-line).
 
 Una cuenta vinculada cuyo miembro ha dejado la organización, o cuya cuenta ha sido
 desactivada, se trata como no vinculada: rechazada en un mensaje directo, ejecutada
@@ -1474,6 +1532,22 @@ por dos cosas distintas en un DM obtiene dos, por la misma razón.
 3. Registra el webhook desde la UI, o ejecuta polling en desarrollo — no hace falta
    ninguna URL pública.
 
+Para registrar un bot desde el terminal, omita `--token`: el comando solicita el
+token sin mostrarlo ni guardarlo en el historial del shell. Si hay varias
+organizaciones, indique `--org <organization-id>`.
+
+```bash
+uv run agenticos cmd channel-add-bot --platform telegram --name "Support" --mode jwt_linked
+```
+
+Para automatización, use `--token-file /run/secrets/telegram-token` o `--token-file -`
+para leer de stdin. El archivo UTF-8 debe contener un token de 10–500
+caracteres, con un salto de línea final opcional. Restrinja el acceso al operador.
+No combine `--token-file` con `--token`. Los comandos existentes con `--token`
+siguen funcionando, pero el secreto literal puede quedar en el historial y en
+los argumentos del proceso. El registro no vincula un agente; vincule un agente
+publicado antes de probar. Estas opciones también sirven para otras plataformas de bots.
+
 Registrar el webhook es lo que le entrega a Telegram el secreto del bot, y **un bot
 sin secreto rechaza todas las llamadas de webhook** en vez de confiar en ellas. Así
 que a un bot que se pasa de polling a modo webhook hay que registrarle el webhook
@@ -1494,6 +1568,37 @@ varios mensajes, y un bloque de código cortado entre dos de ellos se cierra y s
 vuelve a abrir.
 
 ## Mattermost { #mattermost }
+
+En **Canales → Añadir canal → Mattermost**, elige la **configuración manual**
+para un bot existente o **Usar plugin** para la instalación guiada. Tras conectar
+en Mattermost, **Actualizar canales** vuelve a cargar los canales y los vínculos
+con agentes.
+
+### Instalar el plugin de configuración { #install-the-setup-plugin }
+
+Descarga el [paquete publicado y sus sumas de verificación](https://github.com/vstorm-co/agenticos-mattermost/releases/latest) o compila desde el código fuente.
+
+El [plugin de servidor de Mattermost](https://github.com/vstorm-co/agenticos-mattermost)
+crea el bot local y lo conecta con un agente de tu propia instancia de AgenticOS.
+Compila el paquete para Linux amd64/arm64, súbelo en la administración de plugins
+de Mattermost y configura la URL HTTPS de AgenticOS, el ID de la organización y
+el ID del agente publicado. Como administrador del sistema de Mattermost,
+ejecuta `/agenticos connect` en el canal de equipo elegido. El diálogo privado
+utiliza una sola vez un token de acceso de AgenticOS de corta duración; el plugin
+no lo guarda. La configuración requiere `channels:manage` y permiso para publicar
+el agente. El token del bot va directamente al Vault de tu instancia.
+
+`/agenticos invite` añade el bot a otro equipo y canal seleccionados.
+`/agenticos disconnect` revoca el token del bot y elimina el canal de AgenticOS;
+desactivar el plugin no revoca el acceso. `/agenticos status` muestra el estado
+del registro, no la conexión en tiempo real. Cada persona sigue teniendo que
+vincular su propia identidad de AgenticOS. No se requiere AgenticOS Bridge ni
+registrar una aplicación del proveedor. El primer paquete tiene pruebas locales
+automatizadas; queda pendiente la validación en un Mattermost en ejecución.
+El README del plugin describe instalación, limpieza y recuperación.
+
+### Configuración manual { #manual-setup }
+
 
 Mattermost es autoalojado, así que un bot lleva **la URL de tu servidor** además de
 su token — no hay ningún api.mattermost.com al que recurrir. Registrar uno sin ella
@@ -1658,7 +1763,10 @@ inquilino. Donde este despliegue inicia la sesión de las personas con Entra en 
 mismo inquilino, una cuenta de Teams sin vincular se vincula al miembro que inicia
 sesión con la dirección que da la lista de miembros de Teams, sin enlace que pulsar;
 en cualquier otro caso se aplica el flujo de vinculación como en toda plataforma, y
-`require_link` decide como allí.
+`require_link` decide como allí. Una cuenta que su titular desvinculó sigue
+desvinculada hasta que la vincule él mismo. Los miembros con un segundo factor
+propio se vinculan con el flujo de enlace, y también todos cuando cada inicio de
+sesión lo necesita (la política de MFA o `OIDC_REQUIRED_ACR_VALUES`).
 
 **Las aprobaciones y las preguntas son Adaptive Cards.** Una pulsación se decide
 como el miembro que pulsó, y la tarjeta se sustituye por lo elegido. Un archivo que
@@ -1671,6 +1779,77 @@ la que está el bot, y un trigger puede nombrar uno de los canales de equipo o c
 grupo de la organización: la respuesta de cada ejecución se publica entonces ahí como
 un mensaje nuevo, con el nombre del trigger. Nunca se ofrece un chat personal — es de
 alguien.
+
+## Google Chat { #google-chat }
+
+Registra una aplicación de Chat independiente en un proyecto de Google Cloud con
+una cuenta de Google Workspace. Elige la configuración de aplicaciones de Chat
+que no sean complementos de Google Workspace.
+
+1. En la consola de Google Cloud, elige o crea un proyecto, habilita la **API de
+   Google Chat** y crea en él una **cuenta de servicio**. Añade una **clave JSON**
+   a la cuenta de servicio y descárgala.
+2. Registra el bot: **Canales → Añadir canal**, plataforma **Google Chat**, y pega
+   la clave descargada como **clave de la cuenta de servicio**. Solo se guardan la
+   dirección de la cuenta y la clave privada, selladas en el vault.
+3. En la **Configuration** de la API de Chat, da a la aplicación un nombre y un
+   avatar, elige **HTTP endpoint URL** como conexión y pega la **URL del endpoint
+   HTTP** que muestran los ajustes del bot. Pon también **Authentication
+   Audience** en **HTTP endpoint URL**. En *Visibility*, elige quién de tu dominio
+   puede añadir la aplicación.
+4. Publica el agente y vincúlalo al bot en **Canales → Vincular agente** o en
+   la pestaña **Disponibilidad** del agente. Añade la aplicación de Chat a un
+   espacio o abre un mensaje directo.
+
+**Cada evento se verifica antes de leerlo.** Google firma cada uno con un token
+de ID de OpenID Connect: su firma se comprueba con las claves que publica Google,
+el emisor debe ser Google, la audiencia debe ser la propia URL del endpoint de
+este bot, no debe haber caducado y debe haberse emitido para la cuenta de
+servicio de Chat (`chat@system.gserviceaccount.com`). Una petición que no supera
+alguna de estas comprobaciones recibe un 401 antes de usar ningún campo del
+cuerpo. La audiencia *Project number* firma de otro modo y no se acepta, así que
+la audiencia debe ser la URL del endpoint.
+
+Usa el endpoint HTTPS público que muestran los ajustes del bot. Su origen se
+obtiene de `PUBLIC_BASE_URL`. Reserva ese endpoint para esta aplicación. Si lo
+cambias, actualiza también la configuración en Google Cloud para que el webhook
+y la audiencia del token sigan coincidiendo.
+
+Los mensajes se ponen en cola para el agente y la cuenta de servicio publica
+la respuesta por la API de Chat. Así el run puede superar los 30 segundos que
+Chat espera una respuesta síncrona.
+
+| Dónde | Cuándo responde |
+|---|---|
+| Un mensaje directo | A cada mensaje. El chat es una conversación |
+| Un espacio con hilos | Cuando se le @menciona o se usa su comando de barra, en el hilo donde se preguntó — cada hilo es su propia conversación |
+| Un espacio sin hilos | Cuando se le @menciona o se usa su comando de barra. El espacio es una conversación |
+
+Los temas de los espacios agrupados antiguos también tienen conversaciones
+independientes. La respuesta a un hilo que ya no está disponible queda en la consola.
+
+**Quién habla** se determina por el ID de usuario de Chat del remitente.
+Para usar el bot como miembro de AgenticOS, envía `/link` en un mensaje directo
+y confirma la vinculación en la consola con tu propia cuenta. Esto también se
+aplica al iniciar sesión en AgenticOS con Google.
+
+**Las aprobaciones y las preguntas son tarjetas.** Una pulsación se decide como
+el miembro que pulsó, y la tarjeta se sustituye por lo elegido. Las respuestas se
+transmiten en un mensaje que se reescribe a medida que el agente escribe, y una
+respuesta más larga que un mensaje continúa en el siguiente.
+
+**Lo que una aplicación de Chat no puede hacer.** La API de Chat acepta un
+archivo de una aplicación solo con las credenciales de una persona, nunca con las
+de la propia aplicación, así que un archivo o gráfico que crea el agente se
+nombra en la respuesta en lugar de adjuntarse; está en la consola. Las reacciones
+también necesitan las credenciales de una persona, así que un bot de Google Chat
+no confirma un mensaje con una reacción. Se lee un archivo que alguien sube en un
+mensaje al bot; uno compartido desde Drive no, porque la aplicación no tiene
+acceso al Drive de la persona.
+
+Una rutina creada en un mensaje directo con el bot publica sus respuestas de
+vuelta en ese mensaje directo, como en las demás plataformas de chat
+([Respuestas de rutinas en un chat privado](#routine-answers-in-a-private-chat)).
 
 ## Discord { #discord }
 
@@ -1888,6 +2067,12 @@ notificar a nadie: cada mensaje lleva un `m.mentions` vacío. Las respuestas se
 envían como Markdown renderizado a HTML, y el HTML de la salida del modelo se
 escapa, nunca se envía como marcado.
 
+Las respuestas y ediciones del bot usan el tipo de mensaje `m.notice` de
+Matrix para que otros bots puedan ignorarlas. Las imágenes y los archivos
+adjuntos conservan su presentación habitual en el cliente de Matrix y llevan
+una marca para que otros bots de AgenticOS los ignoren en los hilos activos.
+Los avisos y los adjuntos del bot siguen incluyéndose en el historial.
+
 **Las aprobaciones y las preguntas van numeradas.** Matrix no tiene botones, y
 las encuestas no están en la especificación, así que una petición lista sus
 opciones como líneas numeradas en el hilo. Una respuesta que es solo el número
@@ -1919,6 +2104,13 @@ lee según su última edición, y los archivos que publicó el propio bot se dej
 fuera. Donde la vinculación lo permite, el agent puede describir la sala, listar
 sus miembros y leer su historial.
 
+**Publicar desde una rutina.** Con las acciones
+[Desde cualquier ejecución](#connected-messaging-actions) concedidas, cualquier
+ejecución del agente, también la de una rutina, puede encontrar las salas de
+grupo a las que se unió el bot, leerlas y publicar en ellas. Estas acciones
+requieren una sala sin cifrar con al menos tres miembros que se hayan unido,
+incluido el bot.
+
 **Quién habla** lo determinan conjuntamente el ID de Matrix (`@ada:example.org`)
 y la URL de cliente del homeserver configurado. `/link` confirma esa pareja;
 otro homeserver requiere un vínculo separado, aunque declare el mismo ID.
@@ -1928,6 +2120,359 @@ finales; las rutas diferentes conservan autoridades separadas. Cambiar el
 servidor del bot no permite reanudar la identidad anterior ni enviar una
 respuesta anterior por el servidor nuevo. Una conversación de sala se muestra
 en la consola a quienes siguen perteneciendo a esa sala.
+
+**Vinculado sin `link`, donde el homeserver es su inicio de sesión.** Si las
+cuentas del homeserver provienen solo del proveedor de identidad con el que
+inicia sesión AgenticOS - el Matrix Authentication Service con las contraseñas
+y el registro desactivados, y el localpart importado de `preferred_username` tal
+como llega (la plantilla `{{ user.preferred_username }}`, sin `| lower`) y con
+`action: require` -, asocie su
+nombre de servidor a su URL de cliente en
+[`MATRIX_OIDC_HOMESERVERS`](configuration.md#single-sign-on-generic-oidc), como en
+`{"example.org": "https://matrix.example.org"}`. Un remitente `@ada:example.org`
+que escribe a un bot cuya URL de homeserver es esa queda entonces vinculado al
+miembro cuyo inicio de sesión a través de ese proveedor llevaba el nombre de
+usuario `ada`, sin enlace y sin mensaje directo. A un bot que apunta a otro
+homeserver no se le cree quién escribe desde `example.org`, diga lo que diga ese
+homeserver de sí mismo.
+
+Solo se vinculan cuentas que inician sesión a través del proveedor, nunca una
+cuenta con contraseña, y si el miembro puede usar el bot lo sigue decidiendo su
+pertenencia. Los nombres de usuario se registran al iniciar sesión una vez
+activada la opción, así que quien no haya iniciado sesión desde entonces conserva
+`link` hasta que lo haga. El proveedor tiene que enviar `preferred_username`, en
+el token de ID o en UserInfo. Un nombre de usuario que no es un localpart válido
+tal como llega - `Ada`, ` ada` - se registra como ningún nombre.
+
+Los miembros con un segundo factor propio siguen usando `link`. También todos
+cuando cada inicio de sesión necesita un segundo factor (la política de MFA del
+despliegue o `OIDC_REQUIRED_ACR_VALUES`). El inicio de sesión del homeserver
+nunca mostró ese factor a AgenticOS. Las organizaciones que exigen MFA
+también requieren un vínculo manual. Los vínculos automáticos siguen vigentes
+en las organizaciones que los permiten.
+
+!!! warning "Actívelo solo donde los nombres de usuario son permanentes"
+
+    Un nombre de usuario pertenece a la primera cuenta que lo presenta aquí, y el
+    vínculo supone que es la persona a la que el homeserver dio el mismo
+    localpart. Eso solo se cumple mientras el proveedor nunca da un nombre de
+    usuario a una segunda persona, nunca deja que nadie cambie el suyo y envía al
+    Matrix Authentication Service el mismo `preferred_username` que a AgenticOS.
+    Un nombre que el proveedor cambió o reutilizó antes de activar la opción, o
+    antes de que su primer titular vuelva a iniciar sesión aquí, puede vincular
+    `@ada` al miembro equivocado.
+
+    Cuando una segunda cuenta presenta un nombre, el nombre ya no vincula a nadie
+    y se deshace todo vínculo que hizo; la persona detrás de `@ada` usa `link`. Un
+    nombre que su titular deja de usar no vincula a nadie nuevo y conserva los
+    vínculos que hizo. Los administradores del homeserver pueden crear cualquier
+    cuenta en él o iniciar sesión como ella, así que pueden actuar como cualquier
+    miembro con un nombre de usuario registrado y sin segundo factor, no solo como
+    quienes vincularon Matrix.
+
+Desvincular - `/unlink`, la configuración de la cuenta, revocarlo todo - se
+mantiene: la cuenta no se vuelve a vincular hasta que su titular la vincule él
+mismo. Una desvinculación hecha en el homeserver asociado sigue valiendo después
+de que el bot pase a otra URL. Una desvinculación enviada a través de cualquier
+otro homeserver vale solo allí, porque cualquier homeserver puede reclamar el
+mismo id de usuario. Confirmar el vínculo en el homeserver asociado en ese
+momento restablece el consentimiento para cambios de URL posteriores. La
+vinculación automática por nombre solo acepta cuentas del emisor OIDC
+configurado en ese momento.
+
+Cada
+vínculo hecho así se registra como `channel_identity_vouched`, y cada uno
+deshecho como `channel_identity_vouch_revoked`. Las cuentas de ese servidor que
+no creó el proveedor - un bot emitido con `mas-cli`, un usuario de appservice,
+los puppets de un bridge - también se aceptan por su localpart, así que ningún
+nombre de usuario del proveedor puede coincidir con una de ellas.
+
+## WhatsApp { #whatsapp }
+
+Los mensajes verificados y los estados de ventana cerrada se admiten como trabajos duraderos de PostgreSQL en la transacción del webhook. Ejecuta los pools `agent` y `system`. El worker verifica que el bot siga activo en la misma organización. Los trabajos serializan lotes por cliente y reintentan errores; es procesamiento al menos una vez, sin garantía de envío externo exactamente una vez. El texto y los metadatos quedan en el deployment local, nunca en AgenticOS Bridge. Rige la retención de trabajos; olvidar al cliente elimina copias no ejecutándose, mientras que el trabajo en curso puede terminar.
+
+Cambiar el token de acceso, el secreto de la aplicación, el ID del número de
+teléfono o el ID de la cuenta de WhatsApp Business invalida los mensajes y
+estados de entrega pendientes de la conexión anterior. Pide al remitente que
+envíe un nuevo mensaje después de restablecer la conexión.
+
+Un bot de WhatsApp es un número de empresa en la **WhatsApp Business Cloud API** de
+Meta, y el agent responde **solo en chats directos** (#2076). El bot lee **texto**,
+**imágenes**, **documentos** y **notas de voz**, y una **ubicación** compartida llega
+como texto. Una nota de voz se transcribe con la clave de speech-to-text de la
+organización, con las mismas reglas que en las demás plataformas
+([lo que comparten todos los canales](#what-every-channel-shares)). Un **vídeo**, un
+**sticker** y un **contacto** se rechazan por su nombre, de modo que quien escribe
+sabe qué no puede leer el bot. Todo mensaje pasa por las mismas comprobaciones de
+acceso, duplicados y límite de frecuencia que cualquier otro.
+
+1. En [Meta for Developers](https://developers.facebook.com), crea una app con el
+   caso de uso **WhatsApp** y conéctala a una cuenta de WhatsApp Business.
+2. Elige un número y apunta su **phone number ID** y el **WhatsApp Business
+   account ID (WABA ID)**. Si usas el número de prueba de Meta, añade el teléfono
+   del destinatario de prueba en **API Setup → To**.
+   [Configuración de prueba de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started)
+3. Para el uso habitual, crea un **System User** en los ajustes de Meta Business,
+   dale acceso a la app y a la cuenta, y genera un
+   [token de usuario del sistema](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens#system-user-access-tokens)
+   con `whatsapp_business_messaging` y `whatsapp_business_management`.
+   Para una prueba corta, usa el token temporal de **API Setup**.
+4. Copia el **app secret** de la app (*App settings → Basic*). Elige un **verify
+   token**: cualquier cadena que solo conozcáis tú y Meta.
+5. Regístralo: **Channels → Add channel**, plataforma `whatsapp`, con el token de
+   acceso, los dos ID, el app secret y el verify token. La CLI acepta lo mismo
+   (`channel-add-bot --platform whatsapp --whatsapp-phone-number-id ...
+   --whatsapp-account-id ... --whatsapp-verify-token ... --webhook-secret <app secret>`;
+   mira [Comandos](commands.md)). La API llama al app secret `webhook_secret`.
+6. En Meta, en **WhatsApp → Configuration** (o **Use cases → Customize →
+   Configuration**), introduce la **URL HTTPS pública** del bot
+   (`/api/v1/whatsapp/{bot_id}/webhook`) y el token de verificación.
+   Verifica la URL y suscribe el campo `messages`.
+   [Configuración del webhook](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint)
+7. [Suscribe la app a la cuenta WABA](https://developers.facebook.com/documentation/business-messaging/whatsapp/reference/whatsapp-business-account/subscribed-apps-api)
+   con `POST /{WABA_ID}/subscribed_apps`. Comprueba con `GET` en la misma
+   ruta que la app aparece. Repite el paso para cada WABA que deba enviar eventos.
+8. Para producción, pon la app en modo **Live** y usa el número de empresa
+   registrado.
+
+**Comprueba la entrega en ambas direcciones.** Envía un mensaje desde el móvil
+de prueba al bot y comprueba que AgenticOS lo procese. Confirma la respuesta en
+el móvil o comprueba si el
+[webhook de estado](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/status) devuelve
+`delivered` o `read`. Una solicitud de envío exitosa indica que Meta la
+aceptó. Si el estado es `failed`, revisa el código de error y el
+[estado](https://developers.facebook.com/documentation/business-messaging/whatsapp/support/health-status) del número y de la WABA para detectar
+restricciones de cuenta, perfil o pago.
+
+**Varios números en una misma app de Meta.** Para compartir una URL de
+callback, registra todos sus bots en la misma organización de AgenticOS.
+Cada mensaje llega al bot de su número si el secreto de su app verifica la
+entrega. Mantén activo el bot al que pertenece la URL. Si falla el registro
+de clientes de un bot, Meta reintenta toda la entrega. Usa una app de Meta
+con su propio secreto para cada organización de AgenticOS. Dentro de una
+organización, puedes configurar un callback de Meta para un número concreto.
+
+**Cada POST se comprueba antes de leerse.** Meta firma cada entrega; la firma se
+compara con el app secret sobre los bytes en crudo antes de analizar o guardar nada,
+y una petición que no la supera recibe un 401. Un bot sin app secret rechaza todos
+los POST, así que nunca responde a una petición sin firmar.
+
+**Quién habla** es el **business-scoped user ID** del remitente en WhatsApp, no su
+número de teléfono. AgenticOS guarda ese ID, el nombre de perfil que eligió el
+remitente y, como etiqueta del remitente, el nombre de usuario de WhatsApp si lo
+tiene y, si no, el número de teléfono enmascarado como `•••• 1234`; ningún log
+contiene nunca un ID de mensaje ni un número de teléfono.
+
+### Vincular con un código { #linking-with-a-code }
+
+WhatsApp no tiene una sesión de navegador que compartir, así que la vinculación se
+confirma desde el chat. Quien el bot no conoce le escribe y recibe un enlace; lo
+abre y confirma en el navegador con la sesión iniciada. La página muestra entonces
+un **código de 6 dígitos** que debe **enviar desde ese chat de WhatsApp en menos de
+5 minutos**. El texto enviado antes del código recibe un recordatorio de qué hacer.
+Otro mensaje de 6 dígitos cancela la solicitud, así que adivinar cuesta una nueva
+confirmación.
+
+La página de confirmación muestra el nombre de perfil del remitente
+marcado como **no verificado** — lo elige la propia persona, así que no prueba nada
+— y el número enmascarado, para que el miembro vea qué chat está conectando. El
+código se aplica solo a WhatsApp; las demás plataformas se vinculan como antes.
+
+Como un operador no puede ver el business-scoped user ID de un remitente, la
+política de acceso **`whitelist`** es poco práctica aquí. Usa `jwt_linked` y deja
+que las personas se vinculen.
+
+### Cómo se ven las respuestas { #how-answers-look }
+
+WhatsApp no puede editar un mensaje, así que la respuesta llega como **un solo
+mensaje** cuando está lista, y una de más de 4096 caracteres se divide en ese
+límite sin cortar un emoji. El Markdown se convierte al formato propio de
+WhatsApp: un bloque de código sigue siendo un bloque de código, una tabla pasa a ser
+un bloque monoespaciado y una URL se deja intacta. El mensaje que enviaste se marca
+como **leído** y aparece un **indicador de escritura** mientras el agent trabaja.
+
+**Los gráficos y los archivos se envían** como contenido multimedia de WhatsApp. Una
+respuesta corta, de hasta 1024 caracteres, pasa a ser el pie del primer archivo; una
+más larga va primero como texto y los archivos la siguen. Una imagen de más de 5 MB y
+cualquier archivo que no sea una imagen JPEG o PNG se envía como documento. Un archivo
+`text/*` o JSON se sube como texto plano y conserva su nombre. Si Meta rechaza un
+archivo, la respuesta lleva una breve nota de que un archivo no se pudo enviar, así
+que quien escribe nunca se queda sin saberlo.
+
+**Las aprobaciones y las preguntas son botones.** Una aprobación muestra **Approve** y
+**Reject**. Una pregunta con hasta 3 opciones cortas muestra botones; una opción más
+larga o más opciones pasan a ser una lista de hasta 10 filas. Un texto más largo de lo
+que cabe en un mensaje con botones va primero como mensajes normales. Los siguientes
+pasos que sugiere el agent llegan igual, como botones o lista.
+
+WhatsApp no puede editar un mensaje, así que una pulsación se responde con un breve
+mensaje que cita la pregunta. Una pregunta de selección múltiple se ofrece de nuevo
+tras cada elección. Una pulsación de otro chat se ignora, y una pulsación que Meta
+entrega dos veces actúa una sola vez.
+
+### Respuestas pasadas 24 horas { #whatsapp-late-answers }
+
+Meta solo permite a una empresa enviar mensajes de formato libre dentro de las 24
+horas posteriores al último mensaje del cliente. Una respuesta que está lista más
+tarde, porque una aprobación se decidió al día siguiente, por ejemplo, no puede salir
+como texto normal. AgenticOS guarda cuándo escribió por última vez cada cliente, con
+la hora del propio mensaje de Meta, y trata la ventana como cerrada cinco minutos
+antes para que un envío lento no llegue después del corte de Meta. A un cliente del
+que no hay registro se le envía como hasta ahora, y que Meta rechace un mensaje por
+estar fuera de la ventana se toma como la última palabra.
+
+**Elige una plantilla de respuesta tardía.** En WhatsApp Manager, crea una plantilla
+**utility** cuyo cuerpo tenga exactamente una variable, con texto fijo antes y
+después, por ejemplo `Aquí está la respuesta a tu mensaje anterior: {{1}} Escríbenos
+aquí si necesitas algo más.` Espera a que Meta la apruebe y elígela en **Late-answer
+template** (plantilla de respuesta tardía) al editar el bot. La consola solo lista
+las plantillas que sirven: aprobadas, utility, con una variable en el cuerpo, nada
+más que varíe y como mucho un botón de respuesta rápida. Pulsar ese botón después de
+que llegue su respuesta no cuenta como un mensaje nuevo.
+
+**Qué hace una respuesta tardía:**
+
+- Una respuesta corta sale enseguida dentro de la plantilla, en una sola línea.
+- Una respuesta más larga, o con un gráfico o un archivo, sale como vista previa: el
+  principio de la respuesta y una invitación a responder. La respuesta completa llega
+  cuando el cliente vuelve a escribir, antes de la respuesta a su nuevo mensaje.
+- Varias respuestas tardías para un mismo cliente esperan todas y salen por orden, la
+  más antigua primero.
+- Una aprobación o una pregunta también espera al cliente. Se ofrece de nuevo cuando
+  su siguiente mensaje ya se ha respondido, y mientras tanto se puede decidir en la
+  consola.
+- Un aviso de que una solicitud caducó, se detuvo o no pudo continuar también sale
+  dentro de la plantilla. Sin plantilla, espera y sale cuando el cliente vuelve a
+  escribir.
+
+Antes de enviar una vista previa o una respuesta retenida, AgenticOS
+comprueba si el remitente original conserva acceso al chat y si la vinculación
+del agente con el canal sigue activa.
+
+**Sin plantilla, o con una que Meta rechaza,** no se envía nada. El run sigue
+esperando el siguiente mensaje del cliente, la página del run dice «Not delivered» y
+por qué, y la lista de bots avisa de que el bot no tiene plantilla de respuesta
+tardía.
+
+**Antes de que se cierre la ventana.** Cuando el run de un cliente sigue esperando
+una aprobación 20 horas después de su último mensaje, el bot le envía un mensaje
+breve diciendo que la respuesta tardará un poco más, con un botón **Keep me posted**.
+Pulsarlo, o cualquier respuesta, vuelve a abrir la ventana, así que la respuesta
+puede llegar como un mensaje normal. El bot responde a la pulsación con un breve
+agradecimiento y no la pasa al agente. Cada ventana recibe como mucho un mensaje así.
+
+### Lo que cuesta { #what-it-costs }
+
+Los mensajes entrantes son gratuitos. Meta incluye **1.000 mensajes de
+servicio entregados gratis por número de empresa al mes** y cobra por
+los adicionales. Las respuestas tardías usan plantillas utility. El coste
+depende de la entrega, del mercado del destinatario y de si hay una ventana
+gratuita aplicable. [Precios de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
+
+### Límites { #limits }
+
+- **Solo chats directos**; no hay grupos.
+- **La plantilla de respuesta tardía solo contiene texto.** Los gráficos y
+  archivos esperan hasta que el cliente vuelva a escribir.
+- **El límite de mensajes de Meta** se comparte entre los números de una
+  cartera empresarial. Una cartera nueva puede llegar a 250 destinatarios
+  distintos fuera de la ventana de servicio en un período móvil de 24 horas.
+  [Límites de mensajes](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)
+- **Los archivos están limitados por `CHAT_MAX_UPLOAD_SIZE_MB`**, el mismo límite que en
+  las demás plataformas, y **las notas de voz por 25 MB**. Un archivo por encima del
+  límite se rechaza con su motivo.
+- **El contenido multimedia solo viene de `lookaside.fbsbx.com`**, el host desde el que
+  lo sirve Meta. Un archivo de cualquier otra dirección, o tras una redirección, se
+  rechaza y quien escribe sabe que no se pudo descargar.
+- **Una respuesta larga llega como varios mensajes, que pueden llegar desordenados**:
+  Meta no garantiza el orden de los mensajes enviados en rápida sucesión.
+- **Cuando Meta rechaza el token de acceso** (caducado o revocado), el bot aparece
+  como **caído** con lo que hay que hacer, y el siguiente mensaje enviado con éxito
+  lo borra. El estado caduca tras 15 minutos sin tráfico.
+
+### Una línea pública { #whatsapp-public-line }
+
+Por defecto, a un cliente que no ha vinculado una cuenta se le pide que la vincule.
+Un número de empresa que atiende al público no puede pedirlo, así que un bot de
+WhatsApp tiene un interruptor, **Responder a personas sin cuenta vinculada**
+(`answer_unlinked_direct` en la política de acceso; desde la CLI
+`channel-public-line --bot-id ... --on`). Está apagado hasta que alguien lo
+enciende y solo existe en bots de WhatsApp. Un bot nuevo no puede arrancar con él
+encendido, porque el diálogo de alta no lo muestra: un bot nuevo aún no tiene
+agente, así que vincula uno primero. `mode=group_only` se rechaza mientras esté
+encendido.
+
+**La contrapartida es el punto.** Con el interruptor encendido, cualquiera que tenga
+el número puede escribir al bot, y el bot responde con todo lo que alcanza la
+especificación del agente vinculado: sus instrucciones, su conocimiento, sus
+herramientas y su presupuesto. Decídelo antes de vincular el agente, y vincula un
+agente escrito para desconocidos.
+
+- **El run de un desconocido actúa como agente, sin rol de miembro.** Solo usa los permisos publicados y las conexiones de organización vinculadas explícitamente. No tiene cuentas personales ni servidor MCP de la plataforma, incluidas sus operaciones de tablas. Se rechaza publicar páginas. Revisa las capabilities activadas y las herramientas MCP de organización antes de abrir la línea.
+- **Se exige un límite de gasto.** La línea necesita un presupuesto mensual del
+  agente vinculado o el tope mensual de la organización. Sin uno se rechazan:
+  encender el interruptor, vincular un agente, cambiar su entorno, reanudar una
+  vinculación en pausa, reactivar el bot y borrar un entorno que dejaría la
+  vinculación sin límite. También se rechaza una publicación, un rollback o una
+  promoción que dejaría sin límite una vinculación que responde a desconocidos.
+  Quitar el tope de la organización no se rechaza. En su lugar, el bot deja de
+  responder a desconocidos mientras no exista límite, y el aviso del bot lo muestra.
+- **Una negativa es una frase neutra para el cliente.** Un cliente cuyo mensaje se
+  rechaza, o cuyo turno falla, recibe una línea simple como «Sorry, I could not
+  answer that. Please try again later.» y nunca el motivo, el límite ni el nombre de
+  nada configurado.
+- **Las aprobaciones llegan como texto plano y se deciden en la consola.** Al
+  cliente se le dice que la solicitud está esperando y no puede aprobarla. Quienes
+  deciden ven el número enmascarado o el nombre de usuario junto al nombre de
+  perfil, marcado como no verificado.
+- **Las preguntas se rechazan.** Cuando el agente quisiera hacerle al cliente una
+  pregunta estructurada, se rechaza, y no se ofrecen botones de siguientes pasos.
+- **Vincular solo si se pide.** No se pide al cliente que vincule. Si quiere, lo
+  solicita, y rige el flujo habitual con [código](#linking-with-a-code). Las
+  respuestas no llevan el pie de uso ni la dirección de la consola.
+- **Vincular exige `channels:manage` o una solicitud.** Quien tiene `channels:manage`
+  decide vincular un agente a un bot que responde a desconocidos, cambiar el entorno
+  de la vinculación y reanudar una en pausa. Cualquier otra persona que pueda
+  editar la vinculación presenta en su lugar una solicitud, con una nota de hasta
+  500 caracteres. La ruta responde `202` con un `request_id` y se notifica a quienes
+  tienen el permiso. La aprobación aplica el cambio como quien aprueba. Una
+  solicitud nueva de la misma persona sustituye a la pendiente, y una solicitud se
+  cierra cuando la línea deja de responder a desconocidos o cuando otro agente toma
+  el bot. Pausar y desvincular no necesitan solicitud.
+- **Los archivos de clientes están desactivados por defecto.** **Aceptar archivos de
+  clientes** (`accept_customer_files`) deja que un desconocido envíe imágenes y
+  documentos, hasta `EMBED_MAX_UPLOAD_SIZE_MB` (5 por defecto). Los archivos
+  pertenecen al miembro que creó la vinculación. Con el ajuste apagado, o con una
+  vinculación sin creador, el archivo se rechaza con una frase neutra.
+- **Las notas de voz necesitan un tope de la organización.** La nota de voz de un
+  desconocido se comprueba antes de descargar nada: la línea debe tener un límite, la
+  organización un tope mensual que no esté alcanzado, y la nota puede pesar como
+  máximo 2 MB. La transcripción no cuenta en el gasto propio del agente, así que un
+  presupuesto solo en el agente no basta. Una nota rechazada, también con la
+  transcripción desactivada, recibe «This line does not accept voice messages.»
+
+#### La vista de clientes y olvidar a un cliente { #the-customer-view-and-forgetting-a-customer }
+
+**Canales → el bot → Clientes** lista a las personas que han escrito a una línea
+pública. Quien tiene `channels:manage` ve el número de teléfono completo y puede
+buscar por él. El número se guarda solo para un remitente que el bot admitió como
+desconocido, y se borra cuando el remitente vincula una cuenta.
+
+**Olvidar a este cliente** borra a un cliente en todos los bots de WhatsApp de la
+organización (desde la CLI, `channel-forget-customer --bot-id ... --by bsuid|phone`,
+que lista las coincidencias y pide confirmación). Rechaza a un cliente que ha
+vinculado una cuenta. Cancela sus runs aparcados, oculta los argumentos, el
+contexto y las notas de sus aprobaciones, borra los manifiestos de sus runs y sus
+notificaciones de aprobación, borra los trabajos de devolución que no están en
+marcha y elimina sus sandboxes. Una entrada de auditoría registra los recuentos. Lo
+que no alcanza figura en
+[Protección de datos](data-protection.md#whatsapp-customers).
+
+!!! warning "Apagar la línea no avisa a un run aparcado"
+
+    El run de un desconocido que espera una decisión cuando apagas la línea queda
+    aparcado, y el cliente no recibe ningún mensaje sobre él. Decídelo o cancélalo
+    desde la consola.
 
 ## Un bot que no puede arrancar se detiene, en vez de reintentar { #a-bot-that-cannot-start-stops-rather-than-retrying }
 
@@ -2072,7 +2617,7 @@ la confirmación. Los intentos agotados aparecen en **Admin → Background jobs*
 
 ### Respuestas de rutinas en un chat privado { #routine-answers-in-a-private-chat }
 
-Cuando una rutina creada en un chat privado de Telegram, Slack, Mattermost, Teams, Discord o Matrix abre un chat nuevo para cada ejecución (`chat_mode=per_run`), el bot también publica la respuesta de cada ejecución en el chat donde se creó, para que la persona la lea donde la pidió. La ejecución completa queda en su propio chat de la consola.
+Cuando una rutina creada en un chat privado de Telegram, Slack, Mattermost, Teams, Google Chat, Discord o Matrix abre un chat nuevo para cada ejecución (`chat_mode=per_run`), el bot también publica la respuesta de cada ejecución en el chat donde se creó, para que la persona la lea donde la pidió. La ejecución completa queda en su propio chat de la consola.
 
 El envío de la respuesta de una rutina a un chat privado tiene un único intento registrado de forma duradera. Si el worker se detiene o la plataforma no confirma la recepción, la entrega se marca como no disponible y no se repite automáticamente. La respuesta completa permanece en la consola. Así se evitan mensajes duplicados tras un envío de resultado incierto.
 
@@ -2124,21 +2669,35 @@ bot:
   otro abajo. Pulsar uno es la valoración de la respuesta de ese run por quien
   pulsa, la misma que registra la consola, y pulsar de nuevo la cambia. Un pulgar
   abajo pregunta luego **¿qué estuvo mal?** en un modal de Slack o un diálogo de
-  Mattermost; la respuesta queda como comentario de la valoración. Telegram acepta
-  los pulgares sin la pregunta.
+  Mattermost; la respuesta queda como comentario de la valoración. En Teams, la
+  tarjeta de valoración aparece después de la respuesta y sus archivos adjuntos.
+  En un chat privado, un pulgar hacia abajo abre el formulario de comentarios.
+  En una conversación compartida, la tarjeta sigue disponible para todos los
+  participantes. Telegram acepta los pulgares sin la pregunta.
 
 **Valorar en Mattermost no requiere una cuenta de AgenticOS.** La identidad del
 participante, firmada por el servidor, es la autora del voto. Cada persona puede
 cambiar su voto; los botones siguen disponibles para las demás y la confirmación
-es privada. El comentario negativo pertenece al mismo participante. Slack y
-Telegram conservan el requisito de vinculación; aprobar herramientas también
-requiere pertenecer a la organización. Las valoraciones de canal devuelven
+es privada. El comentario negativo pertenece al mismo participante. Para valorar
+en Slack, Telegram y Teams se requiere una cuenta de miembro vinculada. Aprobar
+herramientas sigue requiriendo pertenecer a la organización. Las valoraciones de canal devuelven
 `user_id: null` en la API, sin atribuirlas al propietario del bot. Actualiza la
 base de datos antes de iniciar esta versión. Revertir la migración elimina las
 valoraciones de canal y conserva las de cuentas.
 
 La tarjeta *Answer quality* incluye estos votos y los separa por superficie,
 para mostrar diferencias entre la consola y Mattermost.
+
+**Las palabras propias del bot siguen el idioma de quien escribe.** El agente
+responde en el idioma en que se le pregunta. Lo que el bot añade alrededor de esa
+respuesta - la tarjeta de valoración y su formulario de comentario, `/help` y los
+demás comandos, la invitación a vincular la cuenta, el mensaje ante una respuesta
+vacía - sigue el idioma que el miembro vinculado eligió para la consola. El
+francés está traducido; una frase aún sin traducir queda en inglés. Quien no
+tiene la cuenta vinculada recibe inglés, salvo en Discord, donde el formulario de
+valoración sigue el idioma de su cliente de Discord. El menú de comandos de
+Telegram y el paquete de la app de Teams se fijan una vez por bot y quedan en
+inglés.
 
 ## Qué comparte cada canal { #what-every-channel-shares }
 
@@ -2148,7 +2707,7 @@ para mostrar diferencias entre la consola y Mattermost.
 
     La conversación canónica usa el mismo historial y mecanismo de compaction que el chat web: una ventana de 200 mensajes guardados y su resumen conservado. No se vuelve a añadir el hilo original después de resumirlo. `/new` crea una conversación nueva sin recargar la discusión anterior. Cuando la plataforma lo permite, se recuperan una sola vez hasta cuatro archivos anteriores del hilo, con los límites habituales de adjuntos y los requisitos de cuenta vinculada.
 
-- **Los mensajes entrantes normales son duraderos.** Los mensajes de Slack, Mattermost, Telegram, Teams y Discord entran en la cola de PostgreSQL antes de responder al webhook o completar la admisión del flujo nativo. Los workers los procesan en orden por bot e hilo. Tras comenzar la ejecución, perder un worker no repite automáticamente el run de pago ni los efectos de sus herramientas. El operador puede inspeccionar los trabajos fallidos; una petición nueva debe considerar las acciones ya realizadas.
+- **Los mensajes entrantes normales son duraderos.** Los mensajes de Slack, Mattermost, Telegram, Teams, Google Chat y Discord entran en la cola de PostgreSQL antes de responder al webhook o completar la admisión del flujo nativo. Los workers los procesan en orden por bot e hilo. Tras comenzar la ejecución, perder un worker no repite automáticamente el run de pago ni los efectos de sus herramientas. El operador puede inspeccionar los trabajos fallidos; una petición nueva debe considerar las acciones ya realizadas.
 
     La respuesta final se guarda en la transacción terminal del run. Una respuesta cuyo envío no se ha intentado puede entregarse desde esa copia sin volver a ejecutar el modelo. Se reclama el intento antes de contactar al proveedor: un resultado de transporte ambiguo queda sin confirmar y no se reintenta a ciegas. Los indicadores de streaming y las interacciones opcionales de UI siguen siendo best-effort. Los comandos `/agent` y atajos de mensajes de Slack usan admisión duradera tanto por HTTP como por Socket Mode; la confirmación sigue al commit del trabajo. El polling de Telegram guarda cada lote antes de que el SDK avance el offset. Discord resuelve los metadatos fuera del bucle de recepción del Gateway para no bloquear interacciones posteriores. Las decisiones de prompts y otras acciones nativas de UI conservan su gestión actual.
 
@@ -2167,6 +2726,8 @@ para mostrar diferencias entre la consola y Mattermost.
 - **Los servicios personales ausentes explican sus requisitos.** Si el agent necesita un servicio MCP personal no disponible, `check_service_access` devuelve motivo, pasos pendientes y, cuando corresponde, un enlace a ajustes. Vincular la identidad del canal y conectar el servicio son pasos distintos. No empieza ninguna operación externa y ninguna cuenta del publicador o de la organización sustituye la cuenta personal del remitente. Una respuesta basada en una fuente personal sigue visible para los participantes del hilo actual.
 
 - **El diagnóstico separa configuración de acceso confirmado.** La acción de inspección de la tabla de canales comprueba bot, transporte, vinculación, agent publicado y la identidad y conexiones personales de quien inició sesión. No llama al modelo ni prueba la autorización en el proveedor. Los webhooks y la ausencia de heartbeat quedan sin confirmar. El dashboard distingue bots desconectados, desconocidos y pausados.
+
+El diagnóstico de servicios personales incluye enlaces MCP y productos nativos como Gmail y Outlook. Las comprobaciones nativas usan solo las cuentas accesibles del usuario conectado en esta organización, con su autorización almacenada, caducidad y permisos de lectura. No renuevan credenciales ni confirman que el proveedor aceptará una solicitud.
 
 - **Un bot responde como un agent.** Un usuario bot es una única identidad en el
   chat: el mismo avatar, el mismo nombre, sea cual sea el agent que produjo la
@@ -2343,6 +2904,10 @@ para mostrar diferencias entre la consola y Mattermost.
     **Un mensaje directo pide una cuenta.** Es una conversación con una sola
     persona, así que una cuenta de chat no vinculada se rechaza hasta que nombre
     una.
+
+    La excepción es un bot de WhatsApp con su [línea pública](#whatsapp-public-line)
+    activada: allí un remitente sin vincular recibe respuesta del propio agente, solo
+    con los permisos de su especificación publicada.
 
     **Un canal responde a cualquiera que esté en él.** Quien pudo invitar al bot
     eligió la audiencia, así que a un remitente sin cuenta vinculada no se le
@@ -3132,7 +3697,7 @@ message**, en el hilo del que vino el mensaje. Ver
 flowchart TD
     A{a site of your own?} -->|no| L{a link will do?}
     L -->|yes| H[a hosted page]
-    L -->|no| T[Slack, Teams, Telegram or Mattermost]
+    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord or WhatsApp]
     A -->|yes| U{your own interface?}
     U -->|yes| WS[the raw WebSocket]
     U -->|no| P{visitors signed in to your product?}
@@ -3145,7 +3710,7 @@ flowchart TD
 - Dentro de tu producto, por usuario → **widget, modo `jwt`**.
 - Una interfaz enteramente propia → **WebSocket**.
 - Ningún sitio propio, y con un enlace basta → **una página alojada**.
-- Donde el equipo ya habla → **Slack, Teams, Telegram o Mattermost**.
+- Donde el equipo ya habla → **Slack, Teams, Telegram, Mattermost, Discord o WhatsApp**.
 - Otro sistema completamente distinto → la API REST (`POST /api/v1/agents/{id}/run`).
 
 !!! success "Los cuatro primeros son un mismo objeto"
@@ -3158,7 +3723,7 @@ flowchart TD
 ## Resumen { #recap }
 
 - **Un runner detrás de cada superficie.** El chat web, una página alojada, un
-  widget, la API, Slack, Teams, Telegram y Mattermost llegan todos al mismo código, así que
+  widget, la API, Slack, Teams, Telegram, Mattermost, Discord y WhatsApp llegan todos al mismo código, así que
   la gobernanza no es algo que un llamante pueda esquivar.
 - Un bot responde como **un agent**, y una mención se ejecuta como **el remitente** —
   nunca como el bot.
@@ -3219,6 +3784,21 @@ El correo entrante se lee como un flujo limitado a 25 MiB antes de verificar la 
 
 Antes de aceptar correo de forma duradera, cada organización tiene un máximo de 4096 trabajos de entrega retenidos y 256 MiB de contenido, incluidas entregas completadas y fallidas. La admisión se serializa entre workers; los Message-ID duplicados siguen siendo idempotentes. Al alcanzar la cuota se devuelve HTTP 429 antes de almacenar otro contenido; la limpieza de retención o la eliminación de trabajos libera capacidad.
 
+Comprueba la configuración desde el terminal del backend sin enviar mensajes:
+
+```bash
+uv run agenticos cmd channel-imessage-check --bot-id <uuid> --org <uuid>
+uv run agenticos cmd channel-imessage-check --bot-id <uuid> --org <uuid> --inspect
+```
+
+Por defecto muestra instrucciones sin contactar con el Mac. `--inspect` comprueba
+la autenticación REST y los metadatos de webhooks del callback exacto de este bot.
+Detecta callbacks ausentes, duplicados o con autenticación antigua sin mostrar
+contraseñas ni leer conversaciones. Un callback correcto no demuestra entrega ni
+vinculación del agente. El registro sigue siendo una acción explícita y separada
+con `channel-webhook-register`; no cambia permisos de macOS ni Private API.
+
+
 ## Historial anterior y vistas autenticadas { #history-pages-and-live-views }
 
 `read_channel_history` admite `query` (texto literal), `author_id`, `after` y `before` (fechas ISO con zona horaria). Los límites temporales son exclusivos. Usa `cursor="start"` para paginar sin filtros y continúa con el cursor devuelto manteniendo filtros, ámbito y límite. Una página sin coincidencias puede tener continuación. Cada llamada examina una página acotada, no todo el archivo; los mensajes siguen limitados a 500 caracteres.
@@ -3232,7 +3812,7 @@ Las acciones de navegador y ordenador pueden mostrar un enlace autenticado duran
 
 ## Acciones en aplicaciones de chat conectadas { #connected-messaging-actions }
 
-Las casillas de **Lo que este agente puede hacer** conceden herramientas reales. Las herramientas de conversación solo usan el canal o hilo entrante; las instrucciones de vinculación son texto separado para esa superficie. El grupo **Desde cualquier ejecución** concede `find_chat_channels`, `read_chat_messages` y `send_chat_message` en un bot de Mattermost o Slack. Las nuevas vinculaciones activan estas acciones y las herramientas de conversación compatibles; las selecciones existentes se conservan. Una acción activa abarca todos los canales a los que pertenece el bot, también desde el chat web, otras conversaciones de usuarios vinculados y rutinas. `list_chat_connections` muestra bots autorizados y el destino actual verificado.
+Las casillas de **Lo que este agente puede hacer** conceden herramientas reales. Las herramientas de conversación solo usan el canal o hilo entrante; las instrucciones de vinculación son texto separado para esa superficie. El grupo **Desde cualquier ejecución** concede `find_chat_channels`, `read_chat_messages` y `send_chat_message` en un bot de Mattermost, Slack o Matrix. Las nuevas vinculaciones activan estas acciones y las herramientas de conversación compatibles; las selecciones existentes se conservan. Una acción activa abarca todos los canales a los que pertenece el bot, también desde el chat web, otras conversaciones de usuarios vinculados y rutinas. `list_chat_connections` muestra bots autorizados y el destino actual verificado.
 
 Cada operación vuelve a comprobar la pertenencia a la organización, acceso al agente, vinculación y bot activos, además de pertenencia al canal y correspondencia del hilo. No se une a canales ni utiliza bots de otros agentes. La búsqueda y el historial devuelven páginas limitadas con cursores; una página sin coincidencias no es el final si hay cursor. Los fallos del proveedor son rechazos, no resultados vacíos. Las demás plataformas conservan sus herramientas de conversación; las acciones entre canales solo se ofrecen donde el adaptador verifica la pertenencia.
 
@@ -3240,7 +3820,7 @@ En un run de chat - el chat web o una conversación de canal vinculada - `send_c
 
 Antes de crear un informe recurrente, acuerda zona horaria, frecuencia y destino, incluido usar el hilo actual o una publicación nueva. Escribe los identificadores verificados del bot, canal e hilo y la tarea completa en el prompt, terminando con `send_chat_message`; la copia de la consola queda en el registro.
 
-Las rutinas nuevas admiten automáticamente la configuración inicialmente disponible del agente dentro de los permisos del creador. Las ampliaciones posteriores de fuentes o comportamiento, incluidas instrucciones o skills efectivos modificados, requieren la revisión de acceso del propietario. Las cuentas MCP opcionales ausentes no bloquean otras tareas. El envío mantiene las aprobaciones del agente y los controles obligatorios; no prometas entrega desatendida si se necesita aprobación. Una configuración obligatoria ausente guarda la rutina en pausa. Repara la rutina existente en vez de duplicarla o cambiar vinculaciones compartidas sin acuerdo.
+Las rutinas nuevas revisan la configuración disponible de su agente al crearse, dentro de los permisos del creador. El crecimiento posterior de fuentes, los cambios de vinculaciones o skills, o un cambio del prompt requieren la revisión de acceso del propietario; los cambios en las instrucciones del agente no. Las cuentas MCP opcionales ausentes no bloquean otras tareas. El envío mantiene las aprobaciones del agente y los controles obligatorios; no prometas entrega desatendida si se necesita aprobación. Una configuración obligatoria ausente guarda la rutina en pausa. Repara la rutina existente en vez de duplicarla o cambiar vinculaciones compartidas sin acuerdo.
 
 Las tareas largas transmiten texto y etapas reales de herramientas. En canales de texto la etapa actual sigue visible tras una frase de avance; las actualizaciones limitadas muestran tiempo transcurrido y pasos terminados, sin porcentajes inventados. La respuesta final sustituye el estado temporal. Las plataformas con transmisión nativa conservan su propia cronología.
 

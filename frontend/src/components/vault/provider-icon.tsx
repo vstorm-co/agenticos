@@ -5,6 +5,7 @@ import {
   Box,
   CircleUserRound,
   KeyRound,
+  Mail,
   Network,
   Plug,
   Route,
@@ -30,6 +31,7 @@ import { cn } from "@/lib/utils";
  */
 const SERVICE_MARKS: Readonly<Record<string, LucideIcon>> = {
   custom: KeyRound,
+  imap: Mail,
   sandboxd: Box,
   daytona: Box,
   e2b: Box,
@@ -43,6 +45,7 @@ const SERVICE_MARKS: Readonly<Record<string, LucideIcon>> = {
   "system-one": Workflow,
   stav: Route,
   martllm: Route,
+  requesty: Route,
   synthetic: Atom,
   // Custom endpoints identify a server rather than a model maker.
   openai_compatible: Plug,

@@ -4,18 +4,17 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { ConversationSearchDialog } from "./conversation-search-dialog";
 
+const warsaw = {
+  id: "c-1",
+  title: "Warsaw trip",
+  updated_at: "2026-11-19T10:00:00Z",
+  snippet: "Visit **Warsaw** <script>literal</script>",
+  hits: 2,
+};
 const state = vi.hoisted(() => ({
   isError: false,
   refetch: vi.fn(),
-  items: [
-    {
-      id: "c-1",
-      title: "Warsaw trip",
-      updated_at: "2026-11-19T10:00:00Z",
-      snippet: "Visit **Warsaw** <script>literal</script>",
-      hits: 2,
-    },
-  ],
+  items: [] as Record<string, unknown>[],
 }));
 vi.mock("@/hooks", () => ({
   useConversationSearch: () => ({
@@ -28,6 +27,7 @@ vi.mock("@/hooks", () => ({
 vi.mock("@/components/ui/list-controls", () => ({ useDebounced: (value: string) => value }));
 beforeEach(() => {
   state.isError = false;
+  state.items = [warsaw];
   vi.clearAllMocks();
 });
 
@@ -46,7 +46,7 @@ it("shows highlighted excerpts as safe text and opens a result with the keyboard
 it("keeps a failed search explicit and offers a retry", async () => {
   state.isError = true;
   render(<ConversationSearchDialog open onOpenChange={vi.fn()} onSelect={vi.fn()} />);
-  expect(screen.getByRole("alert")).toHaveTextContent("Could not search conversations");
+  expect(screen.getByRole("alert")).toHaveTextContent("Could not search chats");
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(state.refetch).toHaveBeenCalledOnce();
 });
@@ -62,4 +62,25 @@ it("retries with Enter without selecting a cached result", async () => {
   await user.keyboard("{Enter}");
   expect(state.refetch).toHaveBeenCalledOnce();
   expect(onSelect).not.toHaveBeenCalled();
+});
+
+it("leaves out an excerpt that only repeats the title", async () => {
+  state.items = [
+    { id: "c-2", title: "hej", updated_at: "2026-11-19T10:00:00Z", snippet: "**hej**" },
+  ];
+  render(<ConversationSearchDialog open onOpenChange={vi.fn()} onSelect={vi.fn()} />);
+  await userEvent.type(screen.getByRole("combobox"), "hej");
+  expect(screen.getByRole("option").querySelectorAll("p")).toHaveLength(0);
+});
+
+it("draws the face of the agent that answered, not a generic chat icon", async () => {
+  state.items = [
+    {
+      ...warsaw,
+      agents: [{ id: "a-1", slug: "support", name: "Support", has_avatar: false }],
+    },
+  ];
+  render(<ConversationSearchDialog open onOpenChange={vi.fn()} onSelect={vi.fn()} />);
+  await userEvent.type(screen.getByRole("combobox"), "Warsaw");
+  expect(screen.getByRole("option").querySelector('[title="Support"]')).not.toBeNull();
 });

@@ -54,9 +54,6 @@ export function MyNotes({ agents }: { agents: readonly AgentUsage[] }) {
         <SearchInput value={q} onChange={setQ} maxLength={200} placeholder={view("searchNotes")} />
       }
     >
-      <p className="text-muted-foreground border-b px-4 py-3 text-xs leading-5 sm:px-5">
-        {view("notesHint")}
-      </p>
       {isLoading ? (
         <LoadingState className="flex-1" variant="skeleton-list" rows={3} />
       ) : error || !page ? (

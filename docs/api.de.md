@@ -1,5 +1,5 @@
 ---
-source_sha: "76a4a2422a81"
+source_sha: "3540a91e5c3c"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -85,13 +85,13 @@ Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Sc
 Schlüssel ein.** Ein Schlüssel, den Sie erstellt haben, oder das Token eines
 MCP-Clients, den Sie autorisiert haben, darf Ihre eigenen [Routinen](triggers.md),
 die als Sie handeln (`runs_as_creator`), und Ihre [Watches](console.md) anlegen und
-ändern, die Quellen einer Routine prüfen und einen Agenten veröffentlichen, ohne
+ändern, den Zugriff einer Routine prüfen und einen Agenten veröffentlichen, ohne
 die Zustimmung Ihrer als Sie handelnden Routinen zu entziehen. Der Lauf einer
-solchen Routine bleibt an ihre gewählte Quellenrichtlinie, aktuelle Berechtigungen und ihr Budget gebunden. Die
+solchen Routine bleibt an ihre Zugriffsprüfung, aktuelle Berechtigungen und ihr Budget gebunden. Die
 Laufberechtigung eines Agenten außerhalb Ihres privaten Chats kann das nicht,
 ebenso wenig ein Administrator, der Sie imitiert.
 
-Bei Routinen automatisiert `source_mode=follow_agent` die Ersteinrichtung innerhalb der Erstellerbefugnisse; spätere Quellen- oder Verhaltenserweiterungen werden dadurch nicht genehmigt. Der Eigentümer kann die aktuelle Konfiguration ausdrücklich über den durch Prüftoken geschützten Quellenendpunkt bestätigen. Die Metadaten trennen `required_unavailable_sources` von optionalen MCP-Lücken in `unavailable_sources`. Eine ältere folgende Richtlinie ohne Verhaltensnachweis erfordert eine Prüfung; bestehende eingeschränkte Richtlinien behalten ihre Regeln.
+Das Erstellen einer Routine prüft ihren Zugriff innerhalb der Befugnisse des Erstellers; spätere Quellenerweiterungen genehmigt es nicht. `GET /agents/{agent_id}/triggers/{trigger_id}/access` liefert die [Zugriffsprüfung](governance.md#routine-access) der Routine: ihre Quellen, die Einstellung jedes Tools und ein `review_token`. `PUT` auf denselben Pfad mit diesem Token speichert eine neue und wird mit 409 abgelehnt, wenn sich Quellen, Tools oder die Routine seitdem geändert haben. Ein von Ihnen mit `personal:consent` ausgestellter Schlüssel darf `ask`, `off` und `allow` für lesende Tools setzen. `allow` für ein Tool, das etwas ändert, `delegates: allow` und `mode: trust_agent` brauchen eine Konsolensitzung; eine über einen Schlüssel erstellte Routine beginnt daher mit diesen Tools auf Fragen. Die Prüfung trennt `required_unavailable_sources` von optionalen MCP-Lücken in `unavailable_sources`.
 
 Auch Unterhaltungen sind öffentlich: `GET /api/v1/conversations` listet die Chats
 des Ausstellers (`runs:view`), `POST /api/v1/conversations` mit `title` und
@@ -245,6 +245,16 @@ Anmeldung. Ein von einer anderen Session gekoppeltes Gerät und eine
 Impersonation werden abgelehnt, bis sie bestätigen. Ein API-Schlüssel kann nicht
 bestätigen und wird daher ebenfalls abgelehnt, außer beim Einladen von Personen.
 
+### Eine unbestätigte Adresse { #an-unconfirmed-address }
+
+Wo das Deployment [bestätigte E-Mail-Adressen
+verlangt](deployment.md#confirmed-email-addresses), wird ein Konto, dessen Adresse
+nicht bestätigt ist, mit `403` und `EMAIL_CONFIRMATION_REQUIRED` abgelehnt — bei der
+Anmeldung, bei einem Refresh, mit einem Access-Token und mit einem von ihm
+ausgestellten API-Schlüssel. Das Öffnen des an die Adresse gesendeten
+Anmeldelinks bestätigt sie; danach gelingen dieselben Anfragen.
+App-Admins werden nie auf diese Weise abgelehnt.
+
 ### Arbeit, die nach der Anfrage läuft { #work-that-runs-after-the-request }
 
 Ein [Eval-Run](evals.md) oder eine Anfrage an den [Authoring-Assistenten](authoring.md)
@@ -353,6 +363,14 @@ Sprache der Konsole auf jedem Gerät, und `PATCH /api/v1/users/me/agent-context`
 speichert seine Rolle (`job_title`) und woran er arbeitet (`about`), was jeder
 Agent erfährt. Jede braucht einen Schlüssel, der für `agents:run` ausgestellt
 wurde.
+
+Ein Schlüssel kann auch die Antwort eines Agents in einem Dataset ablegen:
+`POST /api/v1/datasets/{dataset_id}/cases/from-message` mit der `message_id` der
+Antwort, wie **Add to dataset** in Activity - etwa ein geplanter Workflow, der die
+negativ bewerteten Antworten sammelt. Er braucht `datasets:edit` auf dem Dataset
+und `runs:view` oder Zugriff auf die Unterhaltung, um die Antwort zu lesen. Dieselbe
+Antwort ein zweites Mal wird mit `409` abgelehnt. Die übrigen Dataset-Routen
+bleiben der Sitzung vorbehalten.
 
 `POST /api/v1/agents` legt einen Agent aus dem Spec im Body an und lässt ein
 leeres Feld leer. Mit `"from_starter": true` füllt es, was der Spec auslässt -
@@ -555,6 +573,27 @@ und `type` mit Pfaden relativ zum Eingabeobjekt. Der Vertrag stammt aus der
 aktuellen veröffentlichten Version oder bei `"mode": "test"` aus dem Draft.
 Er gilt ebenso über WebSocket und MCP sowie beim Aufruf durch einen anderen
 Workflow.
+
+Die Felder **file** und **files** eines Triggers nehmen Dateien an, die mit dem Start
+hochgeladen werden. `POST /api/v1/workflow-runs/with-files` ist multipart: `start` ist
+der JSON-Body von oben als Zeichenfolge, und zu jedem `files`-Teil nennt ein
+`fields`-Teil sein Feld, in derselben Reihenfolge.
+
+Ein `file`-Feld nimmt eine Datei, ein
+`files`-Feld bis zu 20. Jede Datei ist ein Dokument, eine Tabelle, Text oder ein Bild bis
+`MAX_UPLOAD_SIZE_MB`, zusammen höchstens `WORKFLOW_RUN_MAX_FILE_BYTES`
+(`413 FILE_QUOTA_EXCEEDED`), und wird eine der eigenen Dateien des Runs, die die
+Run-Aufbewahrung mit ihnen entfernt. Eine Datei für ein Feld, das keine nimmt, oder eine
+zu viel ergibt `422 WORKFLOW_RUN_INPUT_INVALID`; ein in `input` geschriebener Verweis für
+ein Dateifeld wird mit `file_not_supplied` abgewiesen.
+
+```bash
+curl -X POST "$BASE/api/v1/workflow-runs/with-files" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Organization-Id: $ORG_ID" \
+  -F "start={\"workflow_id\": \"$WORKFLOW_ID\", \"input\": {\"brief\": \"Quote it\"}}" \
+  -F "fields=contract" -F "files=@contract.pdf"
+```
 
 `deadline_seconds` (bis zu dreißig Tage) setzt eine Deadline, die jedes Mal
 geprüft wird, bevor ein Knoten ausgeführt wird: Der erste nach Ablauf fällige
