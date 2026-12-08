@@ -1,5 +1,5 @@
 ---
-source_sha: "074855b0aedb"
+source_sha: "342a2c11dfe4"
 ---
 
 # Begriffe { #concepts }
@@ -745,6 +745,19 @@ ist schlimmer als eine Ablehnung, weil niemand es erfährt.
 
 Bezahlt wird das im Builder, der jeden Pin mit dem vergleicht, was der Delegate
 jetzt veröffentlicht, und anbietet, ihn weiterzusetzen.
+
+Der Veröffentlichungsdialog zeigt die Agenten, die den zu veröffentlichenden
+Agenten gepinnt haben. Wählen Sie die Aufrufer aus, die zur neuen Version
+wechseln sollen. Das System veröffentlicht sie in derselben Transaktion erneut
+und setzt den Pin auch in ihren Entwürfen auf die neue Version. Aufrufer,
+die Sie nicht neu veröffentlichen dürfen, behalten ihren Pin. Aufrufer,
+die Sie nicht sehen dürfen, erscheinen nur als Anzahl.
+
+Über die API listet `GET /api/v1/agents/{agent_id}/callers` sie auf, und
+`update_callers` in `POST /api/v1/agents/{agent_id}/publish` nennt die, die
+mitgehen. Verweigert einer, wird nichts veröffentlicht. Ein Aufrufer, dessen
+Standard-Environment gepinnt ist, erhält eine neue Version, aber dieses
+Environment bleibt, wo es ist, wie bei jeder anderen Veröffentlichung.
 
 Siehe die [`subagents`-Capability](reference/capabilities.md#delegation) für die
 Obergrenzen und die Tools, und

@@ -1,5 +1,5 @@
 ---
-source_sha: "776976acf289"
+source_sha: "d22535d61e11"
 ---
 
 # Słownik { #glossary }
@@ -46,7 +46,7 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | W konsoli | Co to jest | W API i spec |
 |---|---|---|
 | Czat | Rozmowa z agentem w przeglądarce | `conversation` |
-| Kanał | Slack, Telegram, Mattermost, Discord albo Matrix, gdzie ludzie piszą do agenta | `channel_bot` |
+| Kanał | Slack, Telegram, Mattermost, Teams, Discord, Matrix albo WhatsApp, gdzie ludzie piszą do agenta | `channel_bot` |
 | Rutyna | Agent działający sam, według harmonogramu albo zdarzenia | `trigger` |
 | Zarchiwizowana (baza wiedzy) | Baza wiedzy odłożona bez usuwania czegokolwiek: tylko do odczytu, z zatrzymanymi zaplanowanymi synchronizacjami, pomijana przez agenty, które ją wiążą; **Przywróć** przywraca ją w niezmienionym stanie | `archived_at` |
 | Zarchiwizowany (skill) | Skill odłożony bez usuwania czegokolwiek: tylko do odczytu, niewczytywany przez agenty, które go wiążą, z anulowanymi otwartymi sesjami ulepszania i sprawdzeniami; **Przywróć** przywraca go w niezmienionym stanie | `archived_at` |
@@ -73,6 +73,8 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Grupa | Dział albo zespół, któremu udostępnia się agentów, skille i wiedzę | `group` |
 | Lider | Członek grupy, który decyduje, kto jeszcze do niej należy | `is_lead` |
 | Zatwierdzenie | Wywołanie narzędzia czekające, aż człowiek na nie pozwoli | `approval` |
+| Dostęp rutyny | Do czego rutyna może sięgać i, dla każdego narzędzia, Bez pytania, Najpierw zapytaj lub Wyłączone | `GET`/`PUT /agents/{id}/triggers/{trigger_id}/access` |
+| Zaufaj agentowi | Harmonogram, który podąża za źródłami swojego agenta bez nowego przeglądu | `mode: trust_agent`, `routines_may_trust_agent` |
 | Budget | Limit wydatków, który zatrzymuje runy po osiągnięciu | `budget` |
 | Zabezpieczenia | Kontrole, które redagują albo blokują to, co przepływa przez run | `guardrails` |
 | Vault | Miejsce na klucze i tokeny, zapieczętowane i nigdy więcej niepokazywane | `secret` |
@@ -133,6 +135,26 @@ w [Capabilities](capabilities.md).
 | Pytania do użytkownika | `ask_user` |
 | Wersje robocze | `drafts` |
 | Przeglądarka | `browser_use` |
+| Word | `word` |
+| IMAP mail | `imap_mail` |
+| Odoo Contacts | `odoo_contacts` |
+| Odoo CRM | `odoo_crm` |
+| Odoo Sales | `odoo_sales` |
+| Odoo Invoicing | `odoo_accounting` |
+| Odoo Inventory | `odoo_inventory` |
+| Odoo Projects | `odoo_projects` |
+| Slack | `slack` |
+| Teams | `teams` |
+| Excel | `excel` |
+| OneDrive / SharePoint | `microsoft_files` |
+| Outlook Calendar | `outlook_calendar` |
+| Outlook mail | `outlook_mail` |
+| Google Slides | `google_slides` |
+| Google Sheets | `google_sheets` |
+| Google Docs | `google_docs` |
+| Google Drive | `google_drive` |
+| Google Calendar | `google_calendar` |
+| Gmail | `gmail` |
 | Informacje o kanale czatu | `channel_tools` |
 | Podłączone komunikatory | `channel_actions` |
 | Połączenia telefoniczne | `phone_calls` |

@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.111.0"
+version = "1.113.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -9,6 +9,9 @@ authors = [
 ]
 
 dependencies = [
+    # IMAP connected accounts reuse Mirage's email protocol and MIME parser.
+    # Keep this pin aligned with the optional terminal backends below.
+    "mirage-ai[email]==0.1.0",
     # Uncapped on purpose. FastAPI, Pydantic AI, Logfire and genai-prices track
     # the newest release: this platform's whole subject matter moves at their
     # pace, and genai-prices in particular *is* the model price snapshot, so an
@@ -20,12 +23,12 @@ dependencies = [
     # is what makes the request's transaction commit before the response is sent
     # (#353), and an older FastAPI answers `TypeError` at import rather than
     # quietly reverting. CI exercises the version recorded in uv.lock.
-    "fastapi>=0.165.0",
+    "fastapi>=0.165.1",
     "uvicorn[standard]>=0.54.0",
     "pydantic[email]>=2.14.4",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
-    "logfire[fastapi,asyncpg,redis,httpx]>=6.0.1",
+    "logfire[fastapi,asyncpg,redis,httpx]>=6.1.0",
     "sqlalchemy[asyncio]>=2.1.9",
     "asyncpg>=0.32.0",
     # Alembic's, not the application's. Every application URL is
@@ -58,9 +61,9 @@ dependencies = [
     # whatever is current, which is fine as long as the lock resolves to at least
     # as new: this group's bump once locked 2.30.0 while `main` already held
     # 2.31.0, and the image installs the lock verbatim (`uv sync --frozen`).
-    "pydantic-ai-slim[openai,typesafe,openrouter,anthropic,google,duckduckgo,web-fetch,groq,mistral,cohere,huggingface,xai,openai-realtime,google-realtime,xai-realtime,elevenlabs-realtime]>=2.76.0",
-    "genai-prices>=0.2.5",
-    "pydantic-ai-slim[mcp]>=2.76.0",
+    "pydantic-ai-slim[openai,typesafe,openrouter,anthropic,google,duckduckgo,web-fetch,groq,mistral,cohere,huggingface,xai,openai-realtime,google-realtime,xai-realtime,elevenlabs-realtime]>=2.77.0",
+    "genai-prices>=0.3.0",
+    "pydantic-ai-slim[mcp]>=2.77.0",
     # The MCP SDK. Uncapped since #1820 moved the one path where our code and
     # the SDK exchange HTTP objects onto `httpx2`, which 2.0 migrated the whole
     # SDK to: `PinnedAsyncClient` (`app/core/pinned_http.py`) and the MCP OAuth
@@ -89,7 +92,7 @@ dependencies = [
     # freeze the detectors and the model registry they read. Every agent also
     # wraps RepairToolArguments, whose json-repair dependency is selected by
     # its capability extra in the 0.64 release.
-    "pydantic-ai-harness[boxd,code-mode,e2b,opensandbox,repair-tool-arguments]>=0.76.0",
+    "pydantic-ai-harness[boxd,code-mode,e2b,opensandbox,repair-tool-arguments]>=0.77.0",
     # The provider adapter uses SDK 1.2 retry and transport configuration explicitly.
     "opensandbox>=1.2.1,<2",
     "websockets>=17.4",
@@ -142,7 +145,7 @@ dependencies = [
     # platform's three skills tools collapsed to one: the catalog is the model's
     # own capability list, `load_capability` opens a skill, and only
     # `read_skill_resource` survives as a tool (#1658).
-    "pydantic-ai-skills>=2.1.2",
+    "pydantic-ai-skills>=2.1.3",
     # `console` for the tools, `workspaces` for the workspace capabilities,
     # `remote` for the Files panel's archive client and `daytona` for Daytona
     # connections (the `daytona` package; the old `daytona-sdk` never imported).
@@ -701,6 +704,11 @@ include = [
     "app/services/rag/web_page.py",
     # Which host is sent the Entra app's secret, its Graph token or neither.
     "app/services/rag/connectors/sharepoint.py",
+    "app/services/rag/connectors/slack.py",
+    "app/services/rag/connectors/odoo.py",
+    "app/services/rag/connectors/_http.py",
+    # Which host is sent the app's refresh token and the access token it mints.
+    "app/services/rag/connectors/dropbox.py",
     # The query strings a knowledge search runs, and the one place an expansion
     # failure is allowed to fall back to the plain query (#1649).
     "app/services/rag/query_analysis.py",
@@ -856,14 +864,19 @@ include = [
     "app/services/skill_workspace.py",
     "app/services/channels/attachments.py",
     "app/services/channels/sms_media.py",
+    "app/services/channels/sms_setup.py",
     "app/services/channels/dedupe.py",
     "app/services/channels/stream_lease.py",
     "app/services/channels/feedback.py",
+    "app/services/channels/i18n.py",
     "app/services/channels/membership.py",
     "app/services/channels/mentions.py",
     "app/services/channels/observation.py",
     "app/schemas/channel_observer.py",
     "app/db/models/channel_observation.py",
+    "app/services/channels/public_line.py",
+    "app/services/channel_binding_requests.py",
+    "app/services/channels/whatsapp_erasure.py",
     # Approvals and questions offered as buttons in a chat, and the Slack app
     # around the bot (#2064, #2067, #2068).
     "app/services/channels/prompts.py",
@@ -882,6 +895,11 @@ include = [
     "app/services/channels/slack_manifest.py",
     "app/services/channels/telegram_format.py",
     "app/services/channels/telegram_press.py",
+    "app/services/channels/whatsapp_format.py",
+    "app/services/channels/whatsapp_interactive.py",
+    "app/services/channels/whatsapp_payload.py",
+    "app/services/channels/whatsapp_templates.py",
+    "app/services/channels/whatsapp_window.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
     "app/repositories/channel_prompt.py",
@@ -934,15 +952,20 @@ include = [
     "app/api/routes/v1/admin_announcements.py",
     "app/services/mcp_catalog.py",
     "app/services/portal_catalog.py",
+    "app/core/mail_credential.py",
+    "app/core/odoo_credential.py",
+    "app/services/integrations/**",
     "app/services/portals/__init__.py",
     "app/services/portals/base.py",
     "app/services/portals/exceptions.py",
     "app/services/portals/github.py",
     "app/services/portals/github_app.py",
+    "app/services/portals/github_app_manifest.py",
     "app/services/portals/_api.py",
     "app/services/portals/_calendar.py",
     "app/services/portals/_files.py",
     "app/services/portals/github_oauth.py",
+    "app/services/sign_in_identity.py",
     "app/services/portals/google_calendar.py",
     "app/services/portals/google_drive.py",
     "app/services/portals/mail_auth.py",
@@ -968,6 +991,9 @@ include = [
     "app/services/bedrock_models.py",
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
+    "app/services/dropbox_oauth.py",
+    "app/services/dropbox_authorization.py",
+    "app/worker/tasks/dropbox_tasks.py",
     "app/services/runtime_tool_approvals.py",
     "app/repositories/chatgpt_registration.py",
     # Same shape and the same reason as `image_models`: what a picker offers is
@@ -1038,6 +1064,8 @@ include = [
     "app/repositories/agent_environment.py",
     "app/repositories/agent_exposure.py",
     "app/repositories/channel_observation.py",
+    "app/repositories/channel_binding_request.py",
+    "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
     "app/repositories/mcp_connection.py",
@@ -1153,6 +1181,12 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/db/models/app_task.py",
+    "app/schemas/app_task.py",
+    "app/repositories/app_task.py",
+    "app/services/app_task.py",
+    "app/api/routes/v1/app_tasks.py",
+    "app/worker/tasks/app_task_tasks.py",
     "app/services/artifact_bindings.py",
     "app/services/artifact_log_bindings.py",
     "app/services/artifact_consent.py",
@@ -1285,12 +1319,11 @@ include = [
     "app/services/routine_sources.py",
     "app/services/channel_actions.py",
     "app/schemas/routine_sources.py",
-    "app/services/routine_actions.py",
-    "app/schemas/routine_actions.py",
+    "app/services/routine_access.py",
+    "app/schemas/routine_access.py",
     "app/services/routine_readiness.py",
     "app/schemas/routine_readiness.py",
-    "app/services/routine_tools.py",
-    "app/schemas/routine_tools.py",
+    "app/schemas/routine_tool_keys.py",
     "app/services/routine_delivery.py",
     "app/repositories/routine_delivery.py",
     "app/api/routes/v1/memory.py",
@@ -1761,6 +1794,11 @@ include = [
     "app/services/rag/web_page.py",
     # Which host is sent the Entra app's secret, its Graph token or neither.
     "app/services/rag/connectors/sharepoint.py",
+    "app/services/rag/connectors/slack.py",
+    "app/services/rag/connectors/odoo.py",
+    "app/services/rag/connectors/_http.py",
+    # Which host is sent the app's refresh token and the access token it mints.
+    "app/services/rag/connectors/dropbox.py",
     # The query strings a knowledge search runs, and the one place an expansion
     # failure is allowed to fall back to the plain query (#1649).
     "app/services/rag/query_analysis.py",
@@ -1919,14 +1957,19 @@ include = [
     "app/services/skill_workspace.py",
     "app/services/channels/attachments.py",
     "app/services/channels/sms_media.py",
+    "app/services/channels/sms_setup.py",
     "app/services/channels/dedupe.py",
     "app/services/channels/stream_lease.py",
     "app/services/channels/feedback.py",
+    "app/services/channels/i18n.py",
     "app/services/channels/membership.py",
     "app/services/channels/mentions.py",
     "app/services/channels/observation.py",
     "app/schemas/channel_observer.py",
     "app/db/models/channel_observation.py",
+    "app/services/channels/public_line.py",
+    "app/services/channel_binding_requests.py",
+    "app/services/channels/whatsapp_erasure.py",
     # Approvals and questions offered as buttons in a chat, and the Slack app
     # around the bot (#2064, #2067, #2068).
     "app/services/channels/prompts.py",
@@ -1945,6 +1988,11 @@ include = [
     "app/services/channels/slack_manifest.py",
     "app/services/channels/telegram_format.py",
     "app/services/channels/telegram_press.py",
+    "app/services/channels/whatsapp_format.py",
+    "app/services/channels/whatsapp_interactive.py",
+    "app/services/channels/whatsapp_payload.py",
+    "app/services/channels/whatsapp_templates.py",
+    "app/services/channels/whatsapp_window.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
     "app/repositories/channel_prompt.py",
@@ -2027,15 +2075,20 @@ include = [
     "app/api/routes/v1/admin_announcements.py",
     "app/services/mcp_catalog.py",
     "app/services/portal_catalog.py",
+    "app/core/mail_credential.py",
+    "app/core/odoo_credential.py",
+    "app/services/integrations/**",
     "app/services/portals/__init__.py",
     "app/services/portals/base.py",
     "app/services/portals/exceptions.py",
     "app/services/portals/github.py",
     "app/services/portals/github_app.py",
+    "app/services/portals/github_app_manifest.py",
     "app/services/portals/_api.py",
     "app/services/portals/_calendar.py",
     "app/services/portals/_files.py",
     "app/services/portals/github_oauth.py",
+    "app/services/sign_in_identity.py",
     "app/services/portals/google_calendar.py",
     "app/services/portals/google_drive.py",
     "app/services/portals/mail_auth.py",
@@ -2061,6 +2114,9 @@ include = [
     "app/services/bedrock_models.py",
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
+    "app/services/dropbox_oauth.py",
+    "app/services/dropbox_authorization.py",
+    "app/worker/tasks/dropbox_tasks.py",
     "app/services/runtime_tool_approvals.py",
     "app/repositories/chatgpt_registration.py",
     # Same shape and the same reason as `image_models`: what a picker offers is
@@ -2131,6 +2187,8 @@ include = [
     "app/repositories/agent_environment.py",
     "app/repositories/agent_exposure.py",
     "app/repositories/channel_observation.py",
+    "app/repositories/channel_binding_request.py",
+    "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
     "app/repositories/mcp_connection.py",
@@ -2246,6 +2304,12 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/db/models/app_task.py",
+    "app/schemas/app_task.py",
+    "app/repositories/app_task.py",
+    "app/services/app_task.py",
+    "app/api/routes/v1/app_tasks.py",
+    "app/worker/tasks/app_task_tasks.py",
     "app/services/artifact_bindings.py",
     "app/services/artifact_log_bindings.py",
     "app/services/artifact_consent.py",
@@ -2378,12 +2442,11 @@ include = [
     "app/services/routine_sources.py",
     "app/services/channel_actions.py",
     "app/schemas/routine_sources.py",
-    "app/services/routine_actions.py",
-    "app/schemas/routine_actions.py",
+    "app/services/routine_access.py",
+    "app/schemas/routine_access.py",
     "app/services/routine_readiness.py",
     "app/schemas/routine_readiness.py",
-    "app/services/routine_tools.py",
-    "app/schemas/routine_tools.py",
+    "app/schemas/routine_tool_keys.py",
     "app/services/routine_delivery.py",
     "app/repositories/routine_delivery.py",
     "app/api/routes/v1/memory.py",

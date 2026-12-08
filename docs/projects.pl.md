@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "53435982aaa5"
+source_sha: "abc23bedee41"
 ---
 
 # Projekty { #projects }
@@ -239,9 +239,10 @@ poza projektem jest odrzucana, zanim cokolwiek zostanie zapisane.
 
 Projekt otwiera się na **Plikach**. Pliki można też upuścić w dowolnym miejscu
 karty, a każdy pokazuje postęp przesyłania; pusty projekt to jedno miejsce na
-pierwsze pliki. **Czaty** to tabela czatów projektu, a **Aplikacje** -
+pierwsze pliki. **Czaty** to tabela czatów projektu, **Aplikacje** -
 aplikacje opublikowane przez run w jednym z nich, te, które czytający może
-otworzyć. **Instrukcje** edytuje się w Markdownie, ze Źródłem i Podglądem, jak
+otworzyć - a [**Workflow runs**](#workflow-runs) praca wykonana przez aplikację
+dla tego projektu. **Instrukcje** edytuje się w Markdownie, ze Źródłem i Podglądem, jak
 instrukcje agenta w Agent Builderze, nad nazwą, opisem i domyślnym agentem projektu.
 
 Upuść pliki z komputera na folder, aby przesłać je do niego, albo w innym miejscu zakładki Pliki, aby dodać je do głównego katalogu projektu. Zatrzymanie przeciąganego elementu nad zwiniętym folderem rozwija go po krótkiej chwili. Podpowiedź pozostaje w obszarze plików, akcje wiersza mają stałe miejsce, a foldery nie pokazują liczników. Długa kolejka przesyłania pokazuje pierwsze trzy pozycje i liczbę oczekujących. Ikony rozróżniają kod, JSON, markup, dokumenty, arkusze i multimedia w projektach, załącznikach czatu, RAG oraz plikach skilli.
@@ -250,6 +251,28 @@ Desktop przekazuje przeciągane pliki do tych samych celów co aplikacja webowa.
 Upuszczenie na plik wybiera folder, w którym się on znajduje, a upuszczenie na pusty
 obszar dowolnego panelu wybiera główny katalog projektu. Blobby i Dock zachowują
 osobne dodawanie plików do czatu.
+
+## Workflow runs { #workflow-runs }
+
+Praca wykonana przez aplikację w zadaniu trzymanym w projekcie -
+[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Workflow runs**,
+od najnowszej aktywności, z aplikacją, osobą, która zaczęła zadanie, i jego statusem.
+Można zawęzić listę według statusu, workflowu i dni, w których zadanie było aktywne.
+
+Otwórz zadanie, aby zobaczyć każdy jego run z workflowem, statusem, tym, kto go
+uruchomił i kiedy, ponowienie oznaczone jako ponowienie oraz pierwszy wiersz błędu.
+
+Run,
+którego wyników nie udało się zapisać, mówi dlaczego, a **Save again** zapisuje je jako
+osoba, która go naciska, jeśli może używać projektu.
+Niżej są pliki, które dostało, liczba odpowiedzi zapisanych przez stronę i to, co
+dostarczyły runy, każdy plik otwierany jako własny plik projektu. **Open in** wraca do
+aplikacji z otwartym zadaniem. Jego autor albo ktoś, kto może edytować projekt, może je
+usunąć: znikają historia i odpowiedzi, a pliki w folderze projektu zostają.
+
+Wymienione są tylko zadania trzymane w tym projekcie: nigdy osobiste zadanie członka ani
+praca dla innego projektu, która użyła tej samej aplikacji albo workflowu. Zakładkę
+czyta każdy, kto może oglądać projekt.
 
 ## Widok grafu { #graph-view }
 
@@ -386,7 +409,7 @@ sięgał do niego już tylko projekt, więc znika razem z nim.
 
 Na stronie projektu wybierz **Pilnuj projektu**. Wskaż opublikowanego agenta, którego możesz edytować, przejrzyj zasoby i połączone konta, nazwij nowego agenta i tabelę zadań, wybierz częstotliwość i jawnie zatwierdź publikację oraz uruchomienie. Powstają prywatna kopia agenta, tabela zadań (prywatna, chyba że wybierzesz widoczność dla organizacji), zapisane widoki wszystkich zadań, tablicy, otwartych zadań i blokad oraz rutyna przypięta do nowej wersji. Oryginalny agent pozostaje bez zmian.
 
-Rutyna działa jako Ty wewnątrz projektu i raportuje w jego rozmowie. Czyta stan zadań, sprawdza postępy w zatwierdzonych źródłach, aktualizuje kolejne kroki i wskazuje blokady oraz terminy. Wysłanie zewnętrznego przypomnienia nadal wymaga zwykłej autoryzacji. Nowe źródła, ponowna zgoda konta lub wymiana przestrzeni projektu wymagają ponownego przeglądu źródeł. Utrata dostępu do projektu zatrzymuje kolejne narzędzia; oczekujące powiadomienia ponownie sprawdzają bieżący dostęp odbiorcy. Identyczna ponowiona konfiguracja wykorzystuje istniejące zasoby. Częstotliwość i źródła zmienisz w Rutynach, a tabelę otworzysz ze strony projektu.
+Rutyna działa jako Ty wewnątrz projektu i raportuje w jego rozmowie. Czyta stan zadań, sprawdza postępy w zatwierdzonych źródłach, aktualizuje kolejne kroki i wskazuje blokady oraz terminy. Wysłanie zewnętrznego przypomnienia nadal wymaga zwykłej autoryzacji. Nowe źródła, ponowna zgoda konta lub wymiana przestrzeni projektu wymagają ponownego przeglądu dostępu. Utrata dostępu do projektu zatrzymuje kolejne narzędzia; oczekujące powiadomienia ponownie sprawdzają bieżący dostęp odbiorcy. Identyczna ponowiona konfiguracja wykorzystuje istniejące zasoby. Częstotliwość i przegląd dostępu zmienisz w Rutynach, a tabelę otworzysz ze strony projektu.
 
 Rozmowę harmonogramową w projekcie, która nie ma właściciela, może zmienić, zarchiwizować lub usunąć osoba z prawem edycji tego projektu. Rozmowami rozpoczętymi przez inną osobę nadal zarządza ich właściciel.
 

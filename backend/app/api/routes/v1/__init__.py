@@ -39,6 +39,7 @@ from app.api.routes.v1 import sandbox_connections
 from app.api.routes.v1 import agent
 from app.api.routes.v1 import rag
 from app.api.routes.v1 import files
+from app.api.routes.v1 import app_tasks
 from app.api.routes.v1 import generated_media
 from app.api.routes.v1 import channels
 from app.api.routes.v1 import audit
@@ -86,6 +87,7 @@ from app.api.routes.v1 import slack_webhook
 from app.api.routes.v1 import a2a, external_agents, mattermost_webhook, portability, projects
 from app.api.routes.v1 import google_chat_webhook
 from app.api.routes.v1 import teams_webhook
+from app.api.routes.v1 import whatsapp_webhook
 from app.api.routes.v1 import embed as embed_widget
 from app.api.routes.v1 import embed_generated_media
 from app.api.routes.v1 import members, organizations
@@ -212,6 +214,7 @@ v1_router.include_router(virtual_table_triggers.router, prefix="/tables", tags=[
 # aliases for the v1 policy's 90 days (docs/api.md), so a script written against
 # them keeps working while it is moved.
 v1_router.include_router(artifacts.router, prefix="/apps", tags=["apps"])
+v1_router.include_router(app_tasks.router, tags=["apps:tasks"])
 v1_router.include_router(artifacts.public_router, prefix="/public/apps", tags=["apps:public"])
 v1_router.include_router(artifacts.router, prefix="/artifacts", tags=["apps"], deprecated=True)
 v1_router.include_router(visuals.router, prefix="/visuals", tags=["visuals"])
@@ -343,6 +346,7 @@ v1_router.include_router(
     sharing.project_sharing_router, prefix="/projects", tags=["projects:sharing"]
 )
 v1_router.include_router(teams_webhook.router, prefix="/teams", tags=["teams"])
+v1_router.include_router(whatsapp_webhook.router, prefix="/whatsapp", tags=["whatsapp"])
 v1_router.include_router(google_chat_webhook.router, prefix="/google-chat", tags=["google-chat"])
 
 v1_router.include_router(organizations.router, prefix="/orgs", tags=["organizations"])

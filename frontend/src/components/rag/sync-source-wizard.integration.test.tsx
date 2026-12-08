@@ -10,6 +10,8 @@ import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import type {
   ConnectorInfo,
+  SyncSourceCheck,
+  SyncSourceCheckResult,
   SyncSourceCreate,
   SyncSourceRead,
   SyncSourceUpdate,
@@ -152,6 +154,21 @@ describe("the sync wizard's target collection", () => {
     await userEvent.click(screen.getByRole("button", { name: /Create source/ }));
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ collection_name: "handbook" }));
+  });
+
+  it("starts on the mode that leaves unchanged files alone, not on Full", async () => {
+    const onSubmit = vi.fn();
+    await openScheduleStep({
+      collections: [{ name: "handbook", scope: "org" }],
+      defaultCollection: "handbook",
+      onSubmit,
+    });
+
+    expect(screen.getByText("New and changed")).toBeVisible();
+    expect(screen.getByText("Changed only")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /Create source/ }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ sync_mode: "new_only" }));
   });
 
   it("offers no choice when the caller offered one collection", async () => {
@@ -465,6 +482,69 @@ async function pickTheCredential() {
   await userEvent.click(await screen.findByLabelText(/Vault credential/));
   await userEvent.click(await screen.findByRole("option", { name: /Drive service account/ }));
 }
+
+/** The Dropbox source's config as the backend describes it: Space, with its labels. */
+const DROPBOX_SPACE: ConnectorInfo = {
+  type: "dropbox",
+  name: "Dropbox",
+  enabled: true,
+  config_schema: {
+    type: "object",
+    properties: {
+      space: {
+        type: "string",
+        enum: ["personal", "team"],
+        default: "personal",
+        title: "Space",
+        "x-enum-labels": { personal: "Personal", team: "Team space" },
+      },
+    },
+  },
+  secret_kind: "none",
+};
+
+/** Walk a Dropbox source to its configure step, choose a Space if asked, then create it. */
+async function createDropboxSource(space?: string) {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  withQuery(
+    <SyncSourceWizard
+      open
+      onOpenChange={vi.fn()}
+      connectors={[DROPBOX_SPACE]}
+      collections={[{ name: "handbook", scope: "org" }]}
+      defaultCollection="handbook"
+      onSubmit={onSubmit}
+    />,
+  );
+  await userEvent.type(screen.getByLabelText("Source name"), "Team docs");
+  await userEvent.click(screen.getByRole("button", { name: /Dropbox/ }));
+  await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+  expect(screen.getByLabelText("Space")).toHaveTextContent("Personal");
+  if (space) {
+    await userEvent.click(screen.getByLabelText("Space"));
+    await userEvent.click(await screen.findByRole("option", { name: space }));
+  }
+  await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+  await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+  await userEvent.click(screen.getByRole("button", { name: /Create source/ }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  const [[created]] = onSubmit.mock.calls as [[SyncSourceCreate]];
+  return created;
+}
+
+describe("a Dropbox source's space", () => {
+  it("is drawn with the backend's labels and sent when chosen", async () => {
+    const created = await createDropboxSource("Team space");
+
+    expect(created.config).toEqual({ space: "team" });
+  });
+
+  it("is left out when untouched, so the stored config keeps its shape", async () => {
+    const created = await createDropboxSource();
+
+    expect(created.config).not.toHaveProperty("space");
+  });
+});
 
 describe("a config the connector refuses", () => {
   it("marks the input the server named, on the step that holds it", async () => {
@@ -791,5 +871,92 @@ describe("editing a source that exists", () => {
     const folderId = await screen.findByLabelText(/Google Drive Folder ID/);
     expect(folderId).toHaveAttribute("aria-invalid", "true");
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("testing the connection from the credential step", () => {
+  async function openCredentialStepWith(
+    connector: ConnectorInfo,
+    onCheck: (data: SyncSourceCheck) => Promise<SyncSourceCheckResult>,
+  ) {
+    withQuery(
+      <SyncSourceWizard
+        open
+        onOpenChange={vi.fn()}
+        connectors={[connector]}
+        collections={[{ name: "handbook", scope: "org" }]}
+        defaultCollection="handbook"
+        onSubmit={vi.fn()}
+        onCheck={onCheck}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText("Source name"), "Engineering docs");
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(connector.name) }));
+    await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+    const folder = screen.queryByLabelText(/Google Drive Folder ID/);
+    if (folder) await userEvent.type(folder, "1AbC");
+    await userEvent.click(screen.getByRole("button", { name: /Continue/ }));
+  }
+
+  const CHECKABLE: ConnectorInfo = { ...GDRIVE, can_check: true };
+
+  it("is offered only once a credential is chosen", async () => {
+    await openCredentialStepWith(CHECKABLE, vi.fn());
+
+    await screen.findByLabelText(/Vault credential/);
+    expect(screen.queryByRole("button", { name: /Test connection/ })).toBeNull();
+
+    await pickTheCredential();
+
+    expect(screen.getByRole("button", { name: /Test connection/ })).toBeVisible();
+  });
+
+  it("is not offered for a connector that cannot check", async () => {
+    await openCredentialStepWith(GDRIVE, vi.fn());
+    await pickTheCredential();
+
+    expect(screen.queryByRole("button", { name: /Test connection/ })).toBeNull();
+  });
+
+  it("is not offered for a connector with no credential", async () => {
+    await openCredentialStepWith({ ...CONNECTOR, can_check: true }, vi.fn());
+
+    expect(await screen.findByText(/needs no credential/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Test connection/ })).toBeNull();
+  });
+
+  it("posts the connector, the config and the credential's id, and lists what it found", async () => {
+    const onCheck = vi
+      .fn()
+      .mockResolvedValue({ ok: false, findings: ["The library has no folder."] });
+    await openCredentialStepWith(CHECKABLE, onCheck);
+    await pickTheCredential();
+
+    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
+
+    expect(await screen.findByText("The library has no folder.")).toBeVisible();
+    expect(onCheck).toHaveBeenCalledWith({
+      connector_type: "gdrive",
+      config: expect.objectContaining({ folder_id: "1AbC" }),
+      secret_id: "secret-1",
+    });
+  });
+
+  it("says when the connection works", async () => {
+    await openCredentialStepWith(CHECKABLE, vi.fn().mockResolvedValue({ ok: true, findings: [] }));
+    await pickTheCredential();
+
+    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
+
+    expect(await screen.findByText("The connection works.")).toBeVisible();
+  });
+
+  it("says so when the check itself could not run", async () => {
+    await openCredentialStepWith(CHECKABLE, vi.fn().mockRejectedValue("offline"));
+    await pickTheCredential();
+
+    await userEvent.click(screen.getByRole("button", { name: /Test connection/ }));
+
+    expect(await screen.findByText(/could not be tested/)).toBeVisible();
   });
 });

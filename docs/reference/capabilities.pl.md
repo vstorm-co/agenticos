@@ -1,5 +1,5 @@
 ---
-source_sha: "b4a0c97a0554"
+source_sha: "d0e86ed88ccf"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -130,7 +130,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents` | `knowledge:read` | — | bez zmian |
 | `skills` | Skille | wiedza | `read_skill_resource` | `knowledge:read` | — | dostosowana |
 | `context` | Kontekst | wiedza | `list_context`, `read_context` | — | — | bez zmian |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Pamięć | wiedza | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | bez zmian |
 | `conversation_search` | Poprzednie rozmowy | wiedza | `search_conversations`, `read_conversation` | `conversations:read` | — | bez zmian |
 | `workflows` | Workflowy | automatyzacja | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | bez zmian |
@@ -236,18 +236,37 @@ wstrzymuje i zapisuje:
 | `coding_agent` | `run_coding_agent` |
 | `computer_use` | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` |
 | `drafts` | `write_draft` |
+| `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
 | `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
+| `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
+| `google_docs` | `google_docs_batch_update`, `google_docs_create` |
+| `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
+| `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
 | `memory_files` | `write_memory`, `edit_memory`, `delete_memory`, `remember`, `correct_memory`, `share_memory` |
+| `microsoft_files` | `microsoft_files_upload_file` |
 | `mirage` | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` |
 | `monitor` | `start_monitor`, `list_monitors`, `stop_monitor` |
+| `odoo_accounting` | `odoo_accounting_create_invoice_lines`, `odoo_accounting_create_invoices`, `odoo_accounting_post_invoices`, `odoo_accounting_update_invoice_lines`, `odoo_accounting_update_invoices` |
+| `odoo_contacts` | `odoo_contacts_create_contacts`, `odoo_contacts_update_contacts` |
+| `odoo_crm` | `odoo_crm_create_leads`, `odoo_crm_update_leads` |
+| `odoo_inventory` | `odoo_inventory_confirm_transfers`, `odoo_inventory_create_moves`, `odoo_inventory_create_products`, `odoo_inventory_create_transfers`, `odoo_inventory_reserve_transfers`, `odoo_inventory_update_moves`, `odoo_inventory_update_products`, `odoo_inventory_update_transfers`, `odoo_inventory_validate_transfers` |
+| `odoo_projects` | `odoo_projects_create_projects`, `odoo_projects_create_tasks`, `odoo_projects_update_projects`, `odoo_projects_update_tasks` |
+| `odoo_sales` | `odoo_sales_confirm_orders`, `odoo_sales_create_order_lines`, `odoo_sales_create_orders`, `odoo_sales_update_order_lines`, `odoo_sales_update_orders` |
+| `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
+| `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
 | `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
+| `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
+| `teams` | `teams_post_channel`, `teams_post_message` |
 | `text_to_speech` | `generate_speech` |
 | `video_generation` | `generate_video` |
 | `visuals` | `draw`, `revise_visual`, `read_visual` |
+| `word` | `word_write_document` |
 | `workflows` | `run_workflow` |
 
 Każde inne narzędzie powyżej tylko czyta, ale samo czytanie nie wystarcza, by
@@ -263,8 +282,29 @@ powodem `external`:
 | `artifacts` | `preview_artifact` |
 | `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
 | `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
+| `excel` | `excel_list_sheets` |
+| `gmail` | `gmail_list_labels`, `gmail_read_message`, `gmail_read_thread`, `gmail_search_threads` |
+| `google_calendar` | `google_calendar_free_busy`, `google_calendar_list_events` |
+| `google_docs` | `google_docs_read` |
+| `google_drive` | `google_drive_file_metadata`, `google_drive_read_file`, `google_drive_search_files` |
+| `google_sheets` | `google_sheets_read`, `google_sheets_read_range` |
+| `google_slides` | `google_slides_read` |
+| `imap_mail` | `imap_mail_read_message`, `imap_mail_search_messages` |
+| `microsoft_files` | `microsoft_files_list_children`, `microsoft_files_read_file`, `microsoft_files_read_metadata`, `microsoft_files_search_files` |
+| `odoo_accounting` | `odoo_accounting_fields_invoice_lines`, `odoo_accounting_fields_invoices`, `odoo_accounting_read_invoice_lines`, `odoo_accounting_read_invoices`, `odoo_accounting_search_invoice_lines`, `odoo_accounting_search_invoices` |
+| `odoo_contacts` | `odoo_contacts_fields_contacts`, `odoo_contacts_read_contacts`, `odoo_contacts_search_contacts` |
+| `odoo_crm` | `odoo_crm_fields_leads`, `odoo_crm_read_leads`, `odoo_crm_search_leads` |
+| `odoo_inventory` | `odoo_inventory_fields_moves`, `odoo_inventory_fields_products`, `odoo_inventory_fields_stock_levels`, `odoo_inventory_fields_transfers`, `odoo_inventory_read_moves`, `odoo_inventory_read_products`, `odoo_inventory_read_stock_levels`, `odoo_inventory_read_transfers`, `odoo_inventory_search_moves`, `odoo_inventory_search_products`, `odoo_inventory_search_stock_levels`, `odoo_inventory_search_transfers` |
+| `odoo_projects` | `odoo_projects_fields_projects`, `odoo_projects_fields_tasks`, `odoo_projects_read_projects`, `odoo_projects_read_tasks`, `odoo_projects_search_projects`, `odoo_projects_search_tasks` |
+| `odoo_sales` | `odoo_sales_fields_order_lines`, `odoo_sales_fields_orders`, `odoo_sales_read_order_lines`, `odoo_sales_read_orders`, `odoo_sales_search_order_lines`, `odoo_sales_search_orders` |
+| `outlook_calendar` | `outlook_calendar_free_busy`, `outlook_calendar_list_events` |
+| `outlook_mail` | `outlook_mail_read_message`, `outlook_mail_search_messages` |
+| `slack` | `slack_list_channels`, `slack_list_users`, `slack_lookup_user`, `slack_my_mentions`, `slack_read_history`, `slack_read_thread`, `slack_search_messages` |
+| `teams` | `teams_list_chats`, `teams_read_channel`, `teams_read_messages` |
+| `visuals` | `preview_visual` |
 | `web_fetch` | `web_fetch`, niezależnie od jego `allowed_domains` |
 | `web_research` | `web_search` |
+| `word` | `word_read_document` |
 
 Binding `web_fetch` albo `web_research`, który przekazuje wywołanie providerowi
 modelu (`native` albo `auto` dla pobierania), jest w evalu budowany z własną
@@ -1288,10 +1328,17 @@ jedynymi limitami wartymi ustawienia.
 
 ## Projekty { #projects }
 
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`
-i `write_project_file` działają na projektach dostępnych bieżącemu członkowi.
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
+`write_project_file` i `present_project_file` działają na projektach dostępnych
+bieżącemu członkowi.
 Capability deklaruje `projects:read` i `projects:write`; run ponownie sprawdza zakres zapisu. Tylko
 `write_project_file` zmienia treść; capability nie daje powłoki.
+
+`present_project_file` pokazuje istniejący plik wybranego projektu pod odpowiedzią jako
+kartę z **Open** i **Download**: skoroszyt albo PDF zapisany przez skrypt, bez kopiowania
+i przepisywania. Karta wskazuje zapisany plik projektu, więc każdy czytelnik otwiera go
+ze swoim dostępem do projektu, a karta mówi, gdy plik usunięto albo nie da się go już
+otworzyć.
 
 Wybór nie uruchamia środowiska, trwa jeden run i pokazuje osobny cel poleceń.
 Działa dla połączonych nadawców prywatnych kanałów, ale nie niezweryfikowanej
@@ -1309,6 +1356,8 @@ włączone narzędzia powłoki Sandbox. Nadal obowiązują zatwierdzenia, aktual
 
 `ls`, `read_file`, `glob`, `grep` — _odczyt._
 `write_file`, `edit_file`, `execute` — _zapis i uruchamianie._
+`present_file` — _pokazanie pliku zapisanego przez skrypt pod odpowiedzią jako karty z
+**Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
 
 Workspace, który przeżywa między turami. `code_execution` liczy i zapomina; ten
 pamięta, a na backendzie opartym na kontenerze ma prawdziwą powłokę. Agent, któremu
@@ -1745,7 +1794,7 @@ wygenerowanych plików organizacji: run musi sam zrobić ten obraz.
 
 | Konfiguracja | Domyślnie | Wartości |
 | --- | --- | --- |
-| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba` |
+| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba`, `giky` |
 | `model` | `gemini-omni-1.1-flash` | Modele tego providera z `app/core/catalog/video_models.json` |
 | `resolution` | pierwsza modelu | Domyślna; agent może poprosić o inną dla każdego klipu, do `max_resolution` |
 | `max_resolution` | brak: dowolna, którą renderuje model | Najwyższa, o jaką może poprosić agent; co najmniej `resolution` |
@@ -1759,7 +1808,7 @@ wygenerowanych plików organizacji: run musi sam zrobić ten obraz.
 
 **To, co potrafi każdy model, to dane.** Katalog podaje zakres długości modelu,
 proporcje obrazu, rozdzielczości, czy klipy mają dźwięk i czy model może zacząć
-od obrazu, a Builder oferuje tylko to. BytePlus jest [celem sekretu](../secrets.md)
+od obrazu, a Builder oferuje tylko to. BytePlus i Giky są [celami sekretów](../secrets.md)
 w vault; Google, xAI i Alibaba Cloud już są providerami modeli. Brakuje OpenAI:
 jego API wideo wyłączono 24.09.2026.
 
@@ -1774,10 +1823,10 @@ zwykłą wartością jako domyślną, a dźwięk jest oferowany tylko tam, gdzie
 robi go opcjonalnym.
 
 **Klip to zadanie, na które czeka się jak na obraz.** Gemini odpowiada w samym
-żądaniu; BytePlus, xAI i Alibaba przyjmują zadanie, o które się odpytuje. W obu
-przypadkach wywołanie czeka minutę albo kilka, najwyżej `timeout_seconds`.
+żądaniu; BytePlus, xAI, Alibaba i Giky przyjmują zadanie, o które się odpytuje. W
+obu przypadkach wywołanie czeka minutę albo kilka, najwyżej `timeout_seconds`.
 Zadanie po tym czasie jest anulowane tam, gdzie provider na to pozwala - w
-BytePlus, póki czeka w kolejce - a wywołanie dostaje odpowiedź zamiast ponowienia,
+BytePlus i Giky, póki czeka w kolejce - a wywołanie dostaje odpowiedź zamiast ponowienia,
 bo xAI i Alibaba nie dokumentują anulowania i mogą dokończyć oraz rozliczyć
 zadanie. Klip jest pobierany, zanim wygaśnie adres providera, a klucz nigdy nie
 trafia do hosta z plikami.
@@ -1801,7 +1850,32 @@ ponowienia przy odmowie zachęcałaby do jej obejścia. Zadanie po limicie czasu
 anulowane razem z przebiegiem jest księgowane według szacunku, o ile jego żądanie
 mogło już dotrzeć do providera, bo provider może je jeszcze dokończyć i rozliczyć. Klip zrobiony, ale nie
 do pobrania, też jest księgowany i zwracany jako wynik, a nie kierowany z powrotem
-do modelu: druga próba zostałaby rozliczona ponownie.
+do modelu: druga próba zostałaby rozliczona ponownie. Tak samo jest z zadaniem,
+które wywołanie straciło z oczu po przyjęciu go przez providera - odczyt stanu
+został odrzucony albo zawiódł w sposób, którego nie warto ponawiać, stanu nie da
+się odczytać albo identyfikatora zadania nie da się zmieścić w żadnym adresie - bo wciąż może
+zostać zrobione i rozliczone.
+
+**Giky trzeba wybrać samemu; jest dla zespołu, który już rozlicza wideo na
+koncie Giky API.** Oferuje Wan 3.0 (`wan-3-0`), od 2 do 30 sekund w 480p, 720p
+albo 1080p, z opcjonalnym dźwiękiem, z tekstu albo z obrazu początkowego, w tej
+samej cenie. Giky przyjmuje obraz tylko pod adresem, więc obraz początkowy jest
+najpierw wysyłany do tymczasowego magazynu Giky, a zadanie podaje zwrócony
+podpisany adres. Nieudane wysłanie albo takie, po którym zostaje mniej niż 30
+sekund limitu czasu - za mało na jakikolwiek klip - kończy wywołanie, zanim
+powstanie jakiekolwiek zadanie, więc nic nie jest księgowane. Wywołanie wysyła
+najwyżej jedno zadanie, z własnym `Idempotency-Key` i nigdy nie wysyła go
+ponownie. Zadanie w stanie `needs_review` jest w trakcie uzgadniania, a nie
+nieudane: wywołanie dalej je odpytuje, a po limicie czasu dostaje odpowiedź i
+jest księgowane jak każde inne zadanie po limicie. Zadanie w kolejce, którego
+anulowanie Giky potwierdzi, nigdy nie zostało rozliczone i nic nie jest
+księgowane. Odpowiedź 5xx na wysłanie mogła już utworzyć zadanie, więc jest
+księgowana i zwracana jak żądanie, którego odpowiedź zginęła. Wyniki są czytane
+tylko z zadania `succeeded` i pobierane bez klucza. Cena z katalogu dla
+rozdzielczości i długości to szacunek, z którym pyta się budżet. Gdy zadanie
+podaje rozliczone `billed_usd`, księgowana jest ta kwota zamiast szacunku, nawet
+gdy klipu potem nie da się pobrać. Dopóki jest null, rachunek jest nieznany i
+zostaje szacunek.
 
 ## Coding agent { #coding-agent }
 
@@ -3435,6 +3509,11 @@ Konsola wysyła odpowiedź przez aktywne połączenie czatu, dzięki czemu deleg
 zadawać dalsze pytania podczas kontynuacji. Karta bez połączenia czeka na jego
 przywrócenie.
 
+Odpowiedzi są zapisywane w chwili przyjęcia, a kolejne tury rozmowy je niosą - także w
+rozmowie projektu, współdzielonej i kanałowej - więc agent czyta to, na co już
+odpowiedziano, zamiast pytać ponownie, nawet gdy kontynuacja się nie powiodła albo
+osiągnęła limit kroków.
+
 Odpowiedzieć może tylko osoba, której zadano pytanie. Klienci API mogą używać
 `POST /runs/{run_id}/answers`; `GET /runs/{run_id}/questions` odczytuje kartę. Po dobie
 (`QUESTION_EXPIRY_HOURS`, 24) run kończy się jako anulowany, a krok zapisuje, że
@@ -3730,6 +3809,12 @@ Korekta `[session:api] Użyj danych z UE` trafia do sesji `api`. Przy jednej akt
 
 Zadania coding w sandboxie w tym samym zestawie narzędzi wykonują się kolejno, aby ich migawki plików się nie nakładały; niezależne sesje lokalne nadal działają równolegle.
 
+
+Wbudowane połączenia Google, Microsoft, Slack i IMAP również działają w tym obszarze. [Wbudowane integracje](../integrations.md) opisują konfigurację, wybór konta, capabilities, operacje workflow, synchronizację wiedzy i trwałe kursory zmian.
+
+### Obszary biznesowe Odoo { #odoo-business-areas }
+
+`odoo_contacts`, `odoo_crm`, `odoo_sales`, `odoo_accounting`, `odoo_inventory` i `odoo_projects` korzystają ze wspólnych ustawień konta integracji. Wyszukiwanie, odczyt i metadane pól są tylko do odczytu; tworzenie i edycja zawsze wymagają zatwierdzenia. Stany magazynowe są tylko do odczytu. Transport JSON-2, wymagane moduły, limity zmian i indeksowanie wybranych pól opisuje [Odoo](../integrations.md#odoo). Podpięcie konta organizacji wymaga dostępu do połączenia; wykonanie ponownie sprawdza aktualne uprawnienia autora opublikowanej wersji.
 
 ## Podłączone komunikatory (`channel_actions`) { #connected-chat-apps-channel_actions }
 

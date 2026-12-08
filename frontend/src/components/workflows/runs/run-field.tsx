@@ -13,11 +13,13 @@ import {
   Switch,
   Textarea,
 } from "@/components/ui";
+import { APP_TASK_ACCEPT } from "@/lib/app-tasks-api";
 import {
   type FieldProblem,
   type FormValue,
   type InputField,
   fieldCaption,
+  isFileField,
 } from "@/lib/workflows/input-fields";
 
 interface RunFieldProps {
@@ -26,6 +28,8 @@ interface RunFieldProps {
   value: FormValue | undefined;
   problem: FieldProblem | undefined;
   onChange: (value: FormValue) => void;
+  /** Where the form uploads files with the run: what a file field takes them with. */
+  onFiles?: (files: File[]) => void;
 }
 
 /**
@@ -37,6 +41,7 @@ export function RunField({
   value,
   problem,
   onChange,
+  onFiles,
   idPrefix = "run-field",
 }: RunFieldProps) {
   const t = useTranslations("pages.workflows");
@@ -54,6 +59,49 @@ export function RunField({
           )}
         </div>
         <Switch id={id} checked={value === true} onCheckedChange={onChange} />
+      </div>
+    );
+  }
+
+  if (isFileField(field) && onFiles !== undefined) {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id} className="flex items-baseline gap-1.5">
+          {caption}
+          {!field.required && (
+            <span className="text-muted-foreground text-xs font-normal">
+              {t("startRunOptional")}
+            </span>
+          )}
+        </Label>
+        <Input
+          id={id}
+          type="file"
+          multiple={field.type === "files"}
+          accept={APP_TASK_ACCEPT}
+          aria-invalid={problem !== undefined}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => onFiles(Array.from(event.target.files ?? []))}
+        />
+        <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+          {field.description ?? t("startRunFileUpload")}
+        </p>
+        {problem !== undefined && (
+          <p className="text-destructive text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
+        )}
+      </div>
+    );
+  }
+
+  if (isFileField(field)) {
+    // Without uploads, a file comes from an App task, which stages it for the run.
+    return (
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium">{caption}</p>
+        <p className="text-muted-foreground text-xs">{t("startRunFileField")}</p>
+        {problem !== undefined && (
+          <p className="text-destructive text-xs">{t(`startRunFieldProblem.${problem}`)}</p>
+        )}
       </div>
     );
   }

@@ -1,0 +1,423 @@
+"""App tasks, their files and their history (#3712)."""
+
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.app_task import (
+    TASK_STATUS_OF_RUN,
+    AppTask,
+    AppTaskEvent,
+    AppTaskEventKind,
+    AppTaskFile,
+    AppTaskFileRole,
+    AppTaskStatus,
+)
+from app.db.models.artifact import Artifact
+from app.db.models.workflow import Workflow
+from app.db.models.workflow_run import WorkflowRun
+
+
+async def create(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    artifact_id: UUID,
+    project_id: UUID | None,
+    folder: str | None,
+    created_by_user_id: UUID | None,
+    title: str,
+) -> AppTask:
+    row = AppTask(
+        organization_id=organization_id,
+        artifact_id=artifact_id,
+        project_id=project_id,
+        folder=folder,
+        created_by_user_id=created_by_user_id,
+        title=title,
+        status=AppTaskStatus.DRAFT.value,
+        revision=1,
+        state={},
+        state_version=0,
+    )
+    db.add(row)
+    await db.flush()
+    await db.refresh(row)
+    return row
+
+
+async def get(
+    db: AsyncSession, task_id: UUID, *, organization_id: UUID, for_update: bool = False
+) -> AppTask | None:
+    """One task, in one organization - never a lookup by id alone."""
+    query = select(AppTask).where(AppTask.id == task_id, AppTask.organization_id == organization_id)
+    if for_update:
+        query = query.with_for_update()
+    return (await db.execute(query)).scalar_one_or_none()
+
+
+async def list_visible(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    project_ids: Sequence[UUID],
+    artifact_id: UUID | None = None,
+    project_id: UUID | None = None,
+    statuses: Sequence[str] = (),
+    workflow_id: UUID | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+    q: str | None = None,
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[AppTask], int]:
+    """Tasks a reader sees: their own personal ones, and those of `project_ids`.
+
+    Narrowed to one App, one Project, some statuses, the tasks with a run of one
+    workflow, a window of last activity, or titles containing `q`. Most recently
+    active first.
+    """
+    query = select(AppTask).where(
+        AppTask.organization_id == organization_id,
+        or_(
+            and_(AppTask.project_id.is_(None), AppTask.created_by_user_id == user_id),
+            AppTask.project_id.in_(list(project_ids)),
+        ),
+    )
+    if artifact_id is not None:
+        query = query.where(AppTask.artifact_id == artifact_id)
+    if project_id is not None:
+        query = query.where(AppTask.project_id == project_id)
+    if statuses:
+        # As the task reads now, not as last stored: a run moves on without its task.
+        query = query.where(_current_status().in_(list(statuses)))
+    if workflow_id is not None:
+        query = query.where(
+            select(AppTaskEvent.id)
+            .where(
+                AppTaskEvent.task_id == AppTask.id,
+                AppTaskEvent.details["workflow_id"].astext == str(workflow_id),
+            )
+            .exists()
+        )
+    if since is not None:
+        query = query.where(AppTask.last_activity_at >= since)
+    if until is not None:
+        query = query.where(AppTask.last_activity_at < until)
+    if q:
+        query = query.where(AppTask.title.icontains(q, autoescape=True))
+    total = int((await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one())
+    rows = await db.execute(
+        query.order_by(AppTask.last_activity_at.desc(), AppTask.id).offset(skip).limit(limit)
+    )
+    return list(rows.scalars().all()), total
+
+
+async def touch(db: AsyncSession, task: AppTask, *, now: datetime, **changes: Any) -> AppTask:
+    for key, value in changes.items():
+        setattr(task, key, value)
+    task.last_activity_at = now
+    await db.flush()
+    await db.refresh(task)
+    return task
+
+
+async def add_file(db: AsyncSession, **values: Any) -> AppTaskFile:
+    # The clock, not the transaction's `now()`: several files of one delivery keep their order.
+    row = AppTaskFile(created_at=datetime.now(UTC), **values)
+    db.add(row)
+    await db.flush()
+    await db.refresh(row)
+    return row
+
+
+async def get_file(db: AsyncSession, file_id: UUID, *, task_id: UUID) -> AppTaskFile | None:
+    result = await db.execute(
+        select(AppTaskFile).where(AppTaskFile.id == file_id, AppTaskFile.task_id == task_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def sibling(db: AsyncSession, of: AppTaskFile, *, name: str) -> AppTaskFile | None:
+    """Resolve a relative reference within the same result or input revision."""
+    if of.role == AppTaskFileRole.DELIVERABLE.value:
+        group = AppTaskFile.origin_run_id == of.origin_run_id
+    else:
+        group = and_(
+            AppTaskFile.revision <= of.revision,
+            or_(AppTaskFile.superseded_in.is_(None), AppTaskFile.superseded_in > of.revision),
+        )
+    result = await db.execute(
+        select(AppTaskFile)
+        .where(
+            AppTaskFile.task_id == of.task_id,
+            AppTaskFile.role == of.role,
+            AppTaskFile.filename == name,
+            AppTaskFile.storage_path.is_not(None),
+            group,
+        )
+        .order_by(AppTaskFile.revision.desc(), AppTaskFile.created_at.desc(), AppTaskFile.id.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+async def files(db: AsyncSession, task_id: UUID) -> list[AppTaskFile]:
+    result = await db.execute(
+        select(AppTaskFile)
+        .where(AppTaskFile.task_id == task_id)
+        .order_by(AppTaskFile.created_at, AppTaskFile.id)
+    )
+    return list(result.scalars().all())
+
+
+async def active_inputs(db: AsyncSession, task_id: UUID) -> list[AppTaskFile]:
+    """The inputs of the task's current revision."""
+    result = await db.execute(
+        select(AppTaskFile)
+        .where(
+            AppTaskFile.task_id == task_id,
+            AppTaskFile.role == AppTaskFileRole.INPUT.value,
+            AppTaskFile.superseded_in.is_(None),
+        )
+        .order_by(AppTaskFile.created_at, AppTaskFile.id)
+    )
+    return list(result.scalars().all())
+
+
+async def delete_file(db: AsyncSession, row: AppTaskFile) -> None:
+    await db.delete(row)
+    await db.flush()
+
+
+async def counts(db: AsyncSession, task_ids: Sequence[UUID]) -> dict[UUID, tuple[int, int]]:
+    """Each task's (runs started, files delivered)."""
+    if not task_ids:
+        return {}
+    submitted = await db.execute(
+        select(AppTaskEvent.task_id, func.count())
+        .where(
+            AppTaskEvent.task_id.in_(list(task_ids)),
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+        .group_by(AppTaskEvent.task_id)
+    )
+    delivered = await db.execute(
+        select(AppTaskFile.task_id, func.count())
+        .where(
+            AppTaskFile.task_id.in_(list(task_ids)),
+            AppTaskFile.role == AppTaskFileRole.DELIVERABLE.value,
+        )
+        .group_by(AppTaskFile.task_id)
+    )
+    runs = {task_id: int(count) for task_id, count in submitted.all()}
+    files_by_task = {task_id: int(count) for task_id, count in delivered.all()}
+    return {task_id: (runs.get(task_id, 0), files_by_task.get(task_id, 0)) for task_id in task_ids}
+
+
+async def add_event(db: AsyncSession, **values: Any) -> AppTaskEvent:
+    row = AppTaskEvent(created_at=datetime.now(UTC), **values)
+    db.add(row)
+    await db.flush()
+    await db.refresh(row)
+    return row
+
+
+async def events(db: AsyncSession, task_id: UUID) -> list[AppTaskEvent]:
+    """The task's history in order, excluding receipts for duplicate submissions."""
+    result = await db.execute(
+        select(AppTaskEvent)
+        .where(
+            AppTaskEvent.task_id == task_id,
+            AppTaskEvent.kind != AppTaskEventKind.SUBMISSION_RECEIPT.value,
+        )
+        .order_by(AppTaskEvent.created_at, AppTaskEvent.id)
+    )
+    return list(result.scalars().all())
+
+
+async def submission(db: AsyncSession, task_id: UUID, key: str) -> AppTaskEvent | None:
+    """The original submission or a receipt binding `key` to the same run."""
+    result = await db.execute(
+        select(AppTaskEvent).where(
+            AppTaskEvent.task_id == task_id, AppTaskEvent.idempotency_key == key
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def submission_for_run(
+    db: AsyncSession, *, organization_id: UUID, task_id: UUID, run_id: UUID
+) -> AppTaskEvent | None:
+    return await db.scalar(
+        select(AppTaskEvent).where(
+            AppTaskEvent.organization_id == organization_id,
+            AppTaskEvent.task_id == task_id,
+            AppTaskEvent.workflow_run_id == run_id,
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+    )
+
+
+async def submitted_revisions(db: AsyncSession, task_id: UUID) -> set[int]:
+    result = await db.execute(
+        select(AppTaskEvent.revision)
+        .where(
+            AppTaskEvent.task_id == task_id, AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value
+        )
+        .distinct()
+    )
+    return set(result.scalars().all())
+
+
+def _submitted_at() -> ColumnElement[datetime]:
+    """When the task submitted a run, which the clock stamps; a run's own `created_at`
+    is its transaction's start and ties within one. Runs without a submission fall back to it."""
+    submitted = (
+        select(func.min(AppTaskEvent.created_at))
+        .where(
+            AppTaskEvent.workflow_run_id == WorkflowRun.id,
+            AppTaskEvent.kind == AppTaskEventKind.SUBMITTED.value,
+        )
+        .scalar_subquery()
+    )
+    return func.coalesce(submitted, WorkflowRun.created_at)
+
+
+def _current_status() -> ColumnElement[str]:
+    """A task's status as its latest kept run says, as `AppTaskService` reads it; the
+    stored one while it has none."""
+    latest = (
+        select(WorkflowRun.status)
+        .where(WorkflowRun.app_task_id == AppTask.id)
+        .order_by(_submitted_at().desc(), WorkflowRun.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return case(
+        *((latest == run, task.value) for run, task in TASK_STATUS_OF_RUN.items()),
+        (latest.is_(None), AppTask.status),
+        else_=AppTaskStatus.RUNNING.value,
+    )
+
+
+async def runs(db: AsyncSession, task_id: UUID, *, organization_id: UUID) -> list[WorkflowRun]:
+    """The task's own runs whose history is still kept, oldest first; not the runs they called.
+
+    Ordered by when the task submitted each one (`_submitted_at`).
+    """
+    result = await db.execute(
+        select(WorkflowRun)
+        .where(
+            WorkflowRun.app_task_id == task_id,
+            WorkflowRun.organization_id == organization_id,
+        )
+        .order_by(_submitted_at(), WorkflowRun.id)
+    )
+    return list(result.scalars().all())
+
+
+async def deliverables_of_run(db: AsyncSession, run_id: UUID) -> list[AppTaskFile]:
+    result = await db.execute(
+        select(AppTaskFile)
+        .where(
+            AppTaskFile.workflow_run_id == run_id,
+            AppTaskFile.role == AppTaskFileRole.DELIVERABLE.value,
+        )
+        .order_by(AppTaskFile.created_at, AppTaskFile.id)
+    )
+    return list(result.scalars().all())
+
+
+async def idle_with_scratch(db: AsyncSession, *, before: datetime, limit: int) -> list[AppTask]:
+    """Tasks idle since `before` whose private input copies are still kept."""
+    result = await db.execute(
+        select(AppTask)
+        .where(AppTask.last_activity_at < before, AppTask.scratch_expired_at.is_(None))
+        .order_by(AppTask.last_activity_at)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    return list(result.scalars().all())
+
+
+async def forget_storage(db: AsyncSession, file_ids: Sequence[UUID]) -> None:
+    """Record that these inputs' private copies are gone."""
+    if file_ids:
+        await db.execute(
+            update(AppTaskFile).where(AppTaskFile.id.in_(list(file_ids))).values(storage_path=None)
+        )
+
+
+async def storage_paths(db: AsyncSession, task_ids: Sequence[UUID]) -> list[str]:
+    """Every stored object the tasks keep, for removing them with the tasks."""
+    if not task_ids:
+        return []
+    result = await db.execute(
+        select(AppTaskFile.storage_path).where(
+            AppTaskFile.task_id.in_(list(task_ids)), AppTaskFile.storage_path.is_not(None)
+        )
+    )
+    return [path for path in result.scalars().all() if path is not None]
+
+
+async def task_ids_of(
+    db: AsyncSession, *, project_id: UUID | None = None, artifact_id: UUID | None = None
+) -> list[UUID]:
+    query = select(AppTask.id)
+    if project_id is not None:
+        query = query.where(AppTask.project_id == project_id)
+    if artifact_id is not None:
+        query = query.where(AppTask.artifact_id == artifact_id)
+    return list((await db.execute(query)).scalars().all())
+
+
+async def project_ids_of_app(db: AsyncSession, artifact_id: UUID) -> list[UUID]:
+    """The Projects an App's tasks were created for."""
+    result = await db.execute(
+        select(AppTask.project_id)
+        .where(AppTask.artifact_id == artifact_id, AppTask.project_id.is_not(None))
+        .distinct()
+    )
+    return [project_id for project_id in result.scalars().all() if project_id is not None]
+
+
+async def delivery_of(db: AsyncSession, run_id: UUID) -> AppTaskEvent | None:
+    """How delivering a run's files ended, once it has."""
+    result = await db.execute(
+        select(AppTaskEvent)
+        .where(
+            AppTaskEvent.workflow_run_id == run_id,
+            AppTaskEvent.kind.in_(["delivered", "delivery_failed"]),
+        )
+        .order_by(AppTaskEvent.created_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+async def app_titles(
+    db: AsyncSession, artifact_ids: Sequence[UUID], *, organization_id: UUID
+) -> dict[UUID, str]:
+    result = await db.execute(
+        select(Artifact.id, Artifact.title).where(
+            Artifact.id.in_(list(artifact_ids)), Artifact.organization_id == organization_id
+        )
+    )
+    return dict(result.tuples().all())
+
+
+async def workflow_names(
+    db: AsyncSession, workflow_ids: Sequence[UUID], *, organization_id: UUID
+) -> dict[UUID, str]:
+    result = await db.execute(
+        select(Workflow.id, Workflow.name).where(
+            Workflow.id.in_(list(workflow_ids)), Workflow.organization_id == organization_id
+        )
+    )
+    return dict(result.tuples().all())

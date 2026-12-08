@@ -10,6 +10,7 @@ import io
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -672,6 +673,23 @@ class TestRatingAnAnswer:
         assert str(put.url).endswith("/activities/card-1")
         assert "Thanks" in connector.body(put)["text"]
 
+    @pytest.mark.parametrize("message_id", [".", "..", "card/section", "card?section"])
+    async def test_feedback_requires_a_single_activity_path_segment(
+        self, adapter: TeamsAdapter, connector: _Connector, message_id: str
+    ) -> None:
+        with pytest.raises(ChannelNotConfigured, match="activity identifier"):
+            await adapter.settle_feedback(TOKEN, self._press(message_id=message_id), True)
+        assert connector.posts() == []
+
+    async def test_feedback_keeps_the_opaque_activity_id(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        await adapter.settle_feedback(TOKEN, self._press(message_id="f:card|1"), True)
+
+        (put,) = connector.posts()
+        assert put.url.raw_path.endswith(b"/activities/f:card%7C1")
+        assert connector.body(put)["id"] == "f:card|1"
+
     async def test_a_thumbs_down_is_left_for_the_question(
         self, adapter: TeamsAdapter, connector: _Connector
     ) -> None:
@@ -708,6 +726,24 @@ class TestRatingAnAnswer:
         assert (box["type"], box["id"], box["isRequired"]) == ("Input.Text", "comment", True)
         (send,) = card["actions"]
         assert send["data"] == {"aos": f"aosfbc:{self.RUN}"}
+
+    async def test_a_french_speaker_rates_in_french(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = f"{conversation_key(CHANNEL)}:1700000000001"
+        message = OutgoingMessage(platform_chat_id=chat, text="la réponse", locale="fr")
+        await adapter.offer_feedback(TOKEN, message, "answer-1", self.RUN, bot_id="bot-1")
+        await adapter.ask_feedback_comment(
+            TOKEN, replace(self._press(), locale="fr"), self.RUN, bot_id="bot-1"
+        )
+
+        offered, asked = connector.posts()
+        rating = connector.body(offered)["attachments"][0]["content"]
+        assert rating["body"][0]["text"].startswith("Cette réponse vous a-t-elle aidé ?")
+        assert [action["title"] for action in rating["actions"]] == ["👍 Utile", "👎 Pas utile"]
+        comment = connector.body(asked)["attachments"][0]["content"]
+        assert comment["body"][0]["text"] == "Quel était le problème ?"
+        assert comment["actions"][0]["title"] == "Envoyer"
 
     async def test_with_no_card_to_turn_the_box_is_posted(
         self, adapter: TeamsAdapter, connector: _Connector

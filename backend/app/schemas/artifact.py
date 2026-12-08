@@ -16,6 +16,7 @@ from pydantic import (
     TypeAdapter,
 )
 
+from app.schemas.app_task import AppTaskDeliverable
 from app.schemas.base import BaseSchema
 from app.schemas.virtual_table import (
     MAX_FILTERS,
@@ -282,6 +283,16 @@ class ArtifactActionRunCreate(BaseSchema):
     """What a viewer starts an action with."""
 
     input: dict[str, Any] = Field(default_factory=dict, description="The workflow's declared input")
+    task_id: UUID | None = Field(
+        default=None,
+        description="The App task to start it for: its file fields then name the task's inputs",
+    )
+    idempotency_key: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+        description="The same key on the same task answers the run it already started",
+    )
 
 
 class ArtifactActionRunStarted(BaseSchema):
@@ -303,6 +314,21 @@ class ArtifactActionRun(BaseSchema):
     output_text: str | None = None
     output_structured: dict[str, Any] | None = None
     error_message: str | None = None
+    task_id: UUID | None = Field(
+        default=None, description="The App task the run was submitted for, if any"
+    )
+    files: list[AppTaskDeliverable] = Field(
+        default_factory=list,
+        description="The files the run delivered to its task: the page opens or downloads "
+        "them through the console by id, and never learns where they are kept",
+    )
+    delivering: bool = Field(
+        default=False,
+        description="The run succeeded and its files are still being saved to its task",
+    )
+    delivery_error: str | None = Field(
+        default=None, description="Why the run's files could not be saved to its task"
+    )
 
 
 class ActionDisclosure(BaseSchema):

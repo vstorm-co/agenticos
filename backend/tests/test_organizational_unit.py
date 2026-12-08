@@ -159,7 +159,7 @@ class TestWhatTheWorkerStampsOnAnUploadsChunks:
 
         @asynccontextmanager
         async def _worker_db() -> AsyncIterator[MagicMock]:
-            yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+            yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
 
         @asynccontextmanager
         async def _pipeline(**_kwargs: object) -> AsyncIterator[MagicMock]:
@@ -239,7 +239,7 @@ async def _connector_sync(
 
     @asynccontextmanager
     async def _worker_db() -> AsyncIterator[MagicMock]:
-        yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+        yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
 
     with (
         patch.object(rag_tasks, "VectorStore", return_value=store),
@@ -254,6 +254,7 @@ async def _connector_sync(
             new=AsyncMock(
                 return_value=MagicMock(
                     archived_at=None,
+                    status="running",
                     collection_name=source.collection_name,
                     organization_id=source.organization_id,
                     knowledge_base_id=source.knowledge_base_id,
@@ -275,7 +276,10 @@ async def _connector_sync(
         patch.object(rag_tasks, "IngestionConfigService") as config_service,
         patch.object(rag_tasks.IngestionService, "ingest_file", new=ingest),
         patch.dict(rag_tasks.CONNECTOR_REGISTRY, {"gdrive": lambda: connector}),
-        patch("app.services.rag_sync.RAGSyncService", return_value=MagicMock()),
+        patch(
+            "app.services.rag_sync.RAGSyncService",
+            return_value=MagicMock(complete_sync=AsyncMock(return_value=MagicMock())),
+        ),
         patch("app.services.rag_document.RAGDocumentService", return_value=documents),
     ):
         config_service.return_value.build_processor = AsyncMock(return_value=MagicMock())

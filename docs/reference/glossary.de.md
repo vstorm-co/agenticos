@@ -1,5 +1,5 @@
 ---
-source_sha: "776976acf289"
+source_sha: "d22535d61e11"
 ---
 
 # Glossar { #glossary }
@@ -47,7 +47,7 @@ nicht bricht.
 | In der Konsole | Was es ist | In API und Spec |
 |---|---|---|
 | Chat | Das Gespräch mit einem Agent im Browser | `conversation` |
-| Kanal | Slack, Telegram, Mattermost, Discord oder Matrix, wo Menschen einen Agent erreichen | `channel_bot` |
+| Kanal | Slack, Telegram, Mattermost, Teams, Discord, Matrix oder WhatsApp, wo Menschen einen Agent erreichen | `channel_bot` |
 | Routine | Ein Agent, der selbstständig läuft, nach Zeitplan oder Ereignis | `trigger` |
 | Archiviert (Wissensdatenbank) | Eine Wissensdatenbank, die weggelegt wurde, ohne etwas zu löschen: schreibgeschützt, ihre geplanten Syncs angehalten, von den Agents, die sie binden, übersprungen; **Wiederherstellen** bringt sie unverändert zurück | `archived_at` |
 | Archiviert (Skill) | Ein Skill, der weggelegt wurde, ohne etwas zu löschen: schreibgeschützt, von den Agents, die ihn binden, nicht geladen, seine offenen Verbesserungssitzungen und Prüfungen abgebrochen; **Wiederherstellen** bringt ihn unverändert zurück | `archived_at` |
@@ -74,6 +74,8 @@ nicht bricht.
 | Gruppe | Eine Abteilung oder ein Team, mit dem Agents, Skills und Wissen geteilt werden | `group` |
 | Leitung | Ein Gruppenmitglied, das bestimmt, wer noch dazugehört | `is_lead` |
 | Freigabe | Ein Tool-Aufruf, der darauf wartet, dass ein Mensch ihn erlaubt | `approval` |
+| Routinezugriff | Was eine Routine erreichen darf und, pro Tool, Ohne Rückfrage, Erst fragen oder Off | `GET`/`PUT /agents/{id}/triggers/{trigger_id}/access` |
+| Dem Agent vertrauen | Ein Zeitplan, der den Quellen seines Agents ohne neue Prüfung folgt | `mode: trust_agent`, `routines_may_trust_agent` |
 | Budget | Ein Ausgabenlimit, das Runs stoppt, sobald es erreicht ist | `budget` |
 | Schutzregeln | Prüfungen, die schwärzen oder blockieren, was durch einen Run fließt | `guardrails` |
 | Vault | Wo Schlüssel und Tokens liegen, versiegelt und nie wieder angezeigt | `secret` |
@@ -134,6 +136,26 @@ Jede ist unter [Capabilities](capabilities.md) beschrieben.
 | Rückfragen | `ask_user` |
 | Entwürfe | `drafts` |
 | Webbrowser | `browser_use` |
+| Word | `word` |
+| IMAP mail | `imap_mail` |
+| Odoo Contacts | `odoo_contacts` |
+| Odoo CRM | `odoo_crm` |
+| Odoo Sales | `odoo_sales` |
+| Odoo Invoicing | `odoo_accounting` |
+| Odoo Inventory | `odoo_inventory` |
+| Odoo Projects | `odoo_projects` |
+| Slack | `slack` |
+| Teams | `teams` |
+| Excel | `excel` |
+| OneDrive / SharePoint | `microsoft_files` |
+| Outlook Calendar | `outlook_calendar` |
+| Outlook mail | `outlook_mail` |
+| Google Slides | `google_slides` |
+| Google Sheets | `google_sheets` |
+| Google Docs | `google_docs` |
+| Google Drive | `google_drive` |
+| Google Calendar | `google_calendar` |
+| Gmail | `gmail` |
 | Infos zum Chat-Kanal | `channel_tools` |
 | Verbundene Chat-Apps | `channel_actions` |
 | Telefonanrufe | `phone_calls` |

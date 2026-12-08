@@ -43,6 +43,28 @@ async def get_locked(
     return result.scalar_one_or_none()
 
 
+async def get_for_rotation(
+    db: AsyncSession, secret_id: UUID, *, organization_id: UUID
+) -> OrganizationSecret | None:
+    """The secret re-read past the session's cache, its row locked against another rotation.
+
+    `FOR NO KEY UPDATE`: it excludes a second rotation but not an insert that
+    references the row, whose foreign-key check takes `FOR KEY SHARE`. The stronger
+    lock would deadlock with a model profile created on this secret, which holds
+    its own advisory lock first.
+    """
+    result = await db.execute(
+        select(OrganizationSecret)
+        .where(
+            OrganizationSecret.id == secret_id,
+            OrganizationSecret.organization_id == organization_id,
+        )
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 async def get_by_name(
     db: AsyncSession, name: str, *, organization_id: UUID
 ) -> OrganizationSecret | None:
@@ -76,6 +98,23 @@ async def list_org_visible_by_kind(
             OrganizationSecret.visibility == Visibility.ORG.value,
         )
         .order_by(OrganizationSecret.name.asc())
+    )
+    return list(result.scalars().all())
+
+
+async def list_by_kind(
+    db: AsyncSession, *, organization_id: UUID, kind: str
+) -> list[OrganizationSecret]:
+    """Every secret of a kind in the organization, whatever its visibility.
+
+    For a check that must see all holders of a credential - whether another secret
+    uses the same token - rather than the ones a caller may pick.
+    """
+    result = await db.execute(
+        select(OrganizationSecret).where(
+            OrganizationSecret.organization_id == organization_id,
+            OrganizationSecret.kind == kind,
+        )
     )
     return list(result.scalars().all())
 

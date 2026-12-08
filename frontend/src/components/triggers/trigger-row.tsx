@@ -23,7 +23,10 @@ import { TriggerFormDialog } from "@/components/triggers/trigger-form-dialog";
 import { TriggerRunsSheet } from "@/components/triggers/trigger-runs-view";
 import { TriggerSummary } from "@/components/triggers/trigger-summary";
 import { Badge, Button, ConfirmDialog, ActionTooltip, TooltipProvider } from "@/components/ui";
-import { ActionConsentsDialog } from "@/components/triggers/action-consents-dialog";
+import {
+  RoutineAccessDialog,
+  type RoutineAccessTab,
+} from "@/components/triggers/routine-access-dialog";
 import { RoutineBlockers } from "@/components/triggers/routine-blockers";
 import { useCanWatch } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
@@ -97,7 +100,7 @@ export function TriggerRow({
   const t = useTranslations("triggers");
   const th = useTranslations("housekeeping");
   const me = useAuthStore((state) => state.user?.id);
-  const [consenting, setConsenting] = useState(false);
+  const [reviewing, setReviewing] = useState<RoutineAccessTab | null>(null);
   const { setActive, runNow, remove, archive, unarchive } = useTriggers(trigger.agent_id);
   const archived = trigger.archived_at != null;
   const impersonating = useAuthStore((state) => Boolean(state.user?.impersonation));
@@ -290,6 +293,9 @@ export function TriggerRow({
       )}
       <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 empty:hidden @min-[48rem]/routine:max-w-[50%] @min-[48rem]/routine:basis-auto">
         {trigger.runs_as_creator && <Badge variant="outline">{t("actsAsCreator")}</Badge>}
+        {trigger.access_mode === "trust_agent" && (
+          <Badge variant="warning">{t("access.trustsAgent")}</Badge>
+        )}
         {(trigger.waiting_device_count ?? 0) > 0 && (
           <Badge variant="secondary">
             {t("local.waitingDevice", { count: trigger.waiting_device_count ?? 0 })}
@@ -341,14 +347,14 @@ export function TriggerRow({
           <TooltipProvider>
             <div className="ml-auto flex shrink-0 flex-wrap items-center gap-0.5">
               {isOwner && (
-                <ActionTooltip label={t("toolSettings.title")}>
+                <ActionTooltip label={t("access.label")}>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
                     data-tour="routine-access"
-                    aria-label={t("toolSettings.title")}
-                    onClick={() => setConsenting(true)}
+                    aria-label={t("access.label")}
+                    onClick={() => setReviewing("tools")}
                   >
                     <ShieldCheck className="h-4 w-4" />
                   </Button>
@@ -387,7 +393,7 @@ export function TriggerRow({
                     aria-label={trigger.is_active ? t("pause") : t("resume")}
                     disabled={setActive.isPending}
                     onClick={() => {
-                      if (!trigger.is_active && trigger.setup_required) setConsenting(true);
+                      if (!trigger.is_active && trigger.setup_required) setReviewing("tools");
                       else
                         setActive.mutate({ triggerId: trigger.id, isActive: !trigger.is_active });
                     }}
@@ -433,14 +439,15 @@ export function TriggerRow({
           blockers={blockers}
           paused={!trigger.is_active}
           canReview={isOwner}
-          onReview={() => setConsenting(true)}
+          onReview={setReviewing}
           onOpenRuns={openRuns}
         />
       )}
-      {consenting && (
-        <ActionConsentsDialog
+      {reviewing && (
+        <RoutineAccessDialog
           trigger={trigger}
-          onClose={() => setConsenting(false)}
+          initialTab={reviewing}
+          onClose={() => setReviewing(null)}
           onSaved={
             trigger.setup_required
               ? async () => {

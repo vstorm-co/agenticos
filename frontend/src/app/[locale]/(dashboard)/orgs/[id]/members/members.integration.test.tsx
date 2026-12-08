@@ -519,27 +519,53 @@ describe("the members table's role control", () => {
 });
 
 describe("members' account activity", () => {
-  it("is shown to an Owner, the one role holding org:delete", async () => {
-    serve("owner", [{ permission: Perm.orgDelete, scope: "all" }]);
+  function activityRequests() {
+    return vi
+      .mocked(apiClient.get)
+      .mock.calls.filter(([path]) => path.startsWith("/audit/member-accounts"));
+  }
+
+  it("fetches organization-wide activity only when an Owner opens its tab", async () => {
+    serve("owner", [
+      { permission: Perm.orgDelete, scope: "all" },
+      { permission: Perm.orgSettings, scope: "all" },
+    ]);
     await mount();
 
-    expect(await screen.findByText("Members' account activity")).toBeInTheDocument();
+    await screen.findByText("peer@acme.test");
+    await userEvent.click(await screen.findByRole("link", { name: "Security" }));
+    expect(screen.queryByText("Members' account activity")).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
+    await userEvent.click(screen.getByRole("link", { name: "Account activity" }));
+
+    expect(await screen.findByText("Nothing yet.")).toBeVisible();
     expect(apiClient.get).toHaveBeenCalledWith("/audit/member-accounts?limit=20", {
       headers: { "X-Organization-Id": "org-1" },
     });
   });
 
-  it("is not shown to an Admin, who manages members but not their accounts", async () => {
-    serve("admin");
+  it("lets an Admin read the selected member's history without opening the whole trail", async () => {
+    serve("admin", [{ permission: Perm.auditRead, scope: "all" }]);
     await mount();
-    await roleCell("peer@acme.test");
+    expect(screen.queryByRole("link", { name: "Account activity" })).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
 
-    expect(screen.queryByText("Members' account activity")).toBeNull();
-    expect(
-      vi
-        .mocked(apiClient.get)
-        .mock.calls.filter(([path]) => path.startsWith("/audit/member-accounts")),
-    ).toEqual([]);
+    const details = await openMember("peer@acme.test");
+
+    expect(await details.findByText("Nothing yet.")).toBeVisible();
+    expect(activityRequests()).toEqual([
+      ["/audit/member-accounts/user-peer?limit=20", { headers: { "X-Organization-Id": "org-1" } }],
+    ]);
+  });
+
+  it("leaves activity out of a regular member's details", async () => {
+    serve("member");
+    await mount();
+
+    const details = await openMember("peer@acme.test");
+
+    expect(details.queryByText("Recent security activity")).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
   });
 });
 

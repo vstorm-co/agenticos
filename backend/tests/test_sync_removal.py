@@ -116,7 +116,8 @@ async def _syncing(
         forget_document=AsyncMock(),
         vector_scope=AsyncMock(return_value=ROW_SCOPE),
     )
-    syncs = MagicMock(complete_sync=AsyncMock(return_value=log))
+    # A finished run answers with its log; `None` would read as cancelled meanwhile.
+    syncs = MagicMock(complete_sync=AsyncMock(return_value=log or MagicMock()))
     notifications = MagicMock(sync_completed=AsyncMock(), sync_failed=AsyncMock())
     remove = AsyncMock(return_value=vectors_removed)
     ingest = AsyncMock(
@@ -133,7 +134,7 @@ async def _syncing(
 
     @asynccontextmanager
     async def _db() -> Any:
-        yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+        yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
 
     with (
         patch.object(rag_tasks, "VectorStore", return_value=store),
@@ -152,6 +153,7 @@ async def _syncing(
                     collection_name=source.collection_name,
                     organization_id=source.organization_id,
                     knowledge_base_id=_BASE.id,
+                    status="running",
                 )
             ),
         ),
@@ -406,4 +408,4 @@ class TestOneRunOfASourceAtATime:
 
 @asynccontextmanager
 async def _no_db() -> Any:
-    yield MagicMock(execute=AsyncMock(), refresh=AsyncMock())
+    yield MagicMock(execute=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())

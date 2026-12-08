@@ -505,7 +505,7 @@ async def claims_about(db: AsyncSession, owner_key: str) -> list[MemoryClaim]:
 
 
 async def identities_of(db: AsyncSession, user_id: UUID) -> list[ChannelIdentity]:
-    """Their Slack, Telegram and Mattermost accounts, as this deployment knows them."""
+    """Their Slack, Telegram, Mattermost, Teams, Discord and WhatsApp accounts, as this deployment knows them."""
     result = await db.execute(select(ChannelIdentity).where(ChannelIdentity.user_id == user_id))
     return list(result.scalars().all())
 
@@ -1999,8 +1999,6 @@ async def routine_source_export_size(db: AsyncSession, user_id: UUID) -> int:
     size = await db.scalar(
         select(
             func.coalesce(func.sum(func.length(cast(AgentTrigger.approved_sources, Text))), 0)
-            + func.coalesce(func.sum(func.length(cast(AgentTrigger.action_consents, Text))), 0)
-            + func.coalesce(func.sum(func.length(cast(AgentTrigger.tool_settings, Text))), 0)
             + func.count(AgentTrigger.id) * 1024
         ).where(AgentTrigger.created_by_user_id == user_id)
     )
@@ -2012,7 +2010,7 @@ async def purge_routine_authority(db: AsyncSession, user_id: UUID) -> None:
     await db.execute(
         sql_update(AgentTrigger)
         .where(AgentTrigger.created_by_user_id == user_id)
-        .values(approved_sources=None, action_consents=[], tool_settings=[])
+        .values(approved_sources=None)
     )
     await db.execute(
         sql_update(AgentRun).where(AgentRun.user_id == user_id).values(routine_policy=None)

@@ -21,7 +21,7 @@ import {
 import type { ChatTesting, SteerDraft } from "@/hooks/use-chat";
 import { AgentPicker, isChattable } from "./agent-picker";
 import { ChatApprovalSelector } from "./chat-approval-selector";
-import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { useChatModelOverride, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { ChatControls } from "./chat-controls";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import { useChatHomeOptions } from "@/components/settings/console-experience-provider";
@@ -146,32 +146,6 @@ import {
 } from "@/components/voice/voice-call-view";
 import type { VoiceTransport } from "@/types/voice";
 
-/**
- * How many tokens the model that will answer next accepts, or `null`.
- *
- * The denominator of the context gauge, and deliberately not stored with the
- * reading it divides: how much history there is survives a model change, what
- * share of a window that is does not. A history of 500,000 tokens is half of a
- * 1M-context model and 390% of a 128K one, and the second is a request the
- * provider refuses outright — so the figure has to move the moment somebody
- * switches, which it does because this is read from the current selection.
- *
- * The override the picker holds first, then the agent's own published model.
- * `null` where neither can say, and the gauge is then not drawn at all: a share
- * against an assumed window is a guess presented as a measurement, and the guess
- * errs in the direction that lets a run reach the ceiling.
- */
-function useContextWindow(modelProfileId: string | null): number | null {
-  const { profiles } = useModelProviders();
-  const { agents } = useAgents({ includeArchived: true });
-  const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-
-  if (modelProfileId !== null) {
-    return profiles.find((profile) => profile.id === modelProfileId)?.context_length ?? null;
-  }
-  return agents.find((agent) => agent.id === selectedAgentId)?.context_window_tokens ?? null;
-}
-
 /** A prompt to send for the reader, once - the AI Architect widget's bubbles. */
 export interface ChatPrompt {
   /** Distinguishes two sends of the same words. */
@@ -248,11 +222,22 @@ export function ChatContainer({
   // The model override the picker holds, mirrored here because the context gauge
   // is a share of *its* window rather than of the agent's default.
   const { modelProfileId } = useSavedChatControls();
-  const contextWindow = useContextWindow(modelProfileId);
+  const { can } = usePermissions();
   const { agents, isLoading: agentsLoading } = useAgents({ includeArchived: true });
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId);
   const agentModel = selectedAgent?.published_model ?? null;
+  const { profiles } = useModelProviders();
+  const effectiveProfileId = useChatModelOverride(
+    selectedAgent,
+    can(Perm.connectionsManage),
+    modelProfileId,
+    profiles,
+  );
+  const contextWindow =
+    effectiveProfileId === null
+      ? (selectedAgent?.context_window_tokens ?? null)
+      : (profiles.find((profile) => profile.id === effectiveProfileId)?.context_length ?? null);
   const agentCapabilities = selectedAgent?.published_capabilities ?? null;
   // Deliberately unfiltered, which is what calling this with no arguments
   // means. The sidebar's copy of this list is narrowed by whatever is in its
@@ -500,6 +485,7 @@ export function ChatContainer({
     isConnected,
     isProcessing,
     isStopping,
+    isFollowingOtherTurn,
     canStopParked,
     compacting,
     compactionImpossible,
@@ -567,7 +553,6 @@ export function ChatContainer({
 
   // A message addressed to a workflow goes to it instead of the agent: the
   // picker's choice, read from the same cached list the picker shows.
-  const { can } = usePermissions();
   const { workflows } = useWorkflows({ enabled: can(Perm.workflowsRun) });
   const selectedWorkflowId = useAgentSelectionStore((state) => state.selectedWorkflowId);
   const selectedWorkflow =
@@ -984,6 +969,7 @@ export function ChatContainer({
         onConnectionResponse={sendConnectionResponse}
         onStop={stopGeneration}
         isStopping={isStopping}
+        isFollowingOtherTurn={isFollowingOtherTurn}
         canStopParked={canStopParked}
         voice={voice}
         onStartCall={startCall}
@@ -1133,6 +1119,7 @@ interface ChatUIProps {
   onConnectionResponse?: (connected: boolean) => void;
   onStop?: () => void;
   isStopping?: boolean;
+  isFollowingOtherTurn?: boolean;
   canStopParked?: boolean;
   /** The voice call this page holds (#54): its bar stands in for the composer while it is on. */
   voice: VoiceSession;
@@ -1233,6 +1220,7 @@ function ChatUIContent({
   onConnectionResponse,
   onStop,
   isStopping = false,
+  isFollowingOtherTurn = false,
   canStopParked = false,
   voice,
   onStartCall,
@@ -1596,6 +1584,10 @@ function ChatUIContent({
     !compact && messages.length === 0 && voice.call.phase === "idle" && !isLoadingConversation;
   const showDailyBriefing = showWorkspaceHome && mainChat && !emptyState && !conversationId;
   const composeSuggestion = (text: string) => setIncoming({ id: Date.now(), files: [], text });
+  const contentRail = cn(
+    "mx-auto w-full",
+    compact ? "px-3" : mainChat ? "chat-content-rail" : "max-w-5xl px-2 sm:px-4",
+  );
   return (
     <div className="chat-surface @container/sources-layout relative flex h-full min-h-0 w-full overflow-hidden">
       <MentionShareDialog people={peopleMentions.question} onAnswer={peopleMentions.answer} />
@@ -1640,7 +1632,7 @@ function ChatUIContent({
             ref={bindScroller}
             data-chat-scroller
             className={cn(
-              "flex-1 scrollbar-thin overflow-y-auto [overflow-anchor:none]",
+              "flex-1 scrollbar-thin [scrollbar-gutter:stable_both-edges] overflow-y-auto [overflow-anchor:none]",
               showWorkspaceHome && "flex-none overflow-visible pb-0!",
             )}
             style={{
@@ -1661,9 +1653,7 @@ function ChatUIContent({
               ref={transcriptRef}
               data-transcript
               data-main-transcript={mainChat || undefined}
-              className={cn(
-                compact ? "px-3 py-3 text-sm" : "mx-auto max-w-5xl px-2 py-4 sm:px-4 sm:py-6",
-              )}
+              className={cn(contentRail, compact ? "py-3 text-sm" : "py-4 sm:py-6")}
             >
               {/* Who else has this chat open, held at the top while the transcript scrolls:
                 a project's chat is several people's at once. */}
@@ -1686,6 +1676,11 @@ function ChatUIContent({
                       showGreeting={homeOptions.greeting}
                       showDiscoveryHints={homeOptions.feature_hints}
                       suggestionsSlot={!compact ? homeHintsSlot : undefined}
+                      notice={
+                        showDailyBriefing && homeOptions.inbox ? (
+                          <ChatHomeInbox onDiscuss={composeSuggestion} />
+                        ) : undefined
+                      }
                       onPick={
                         showDailyBriefing ? composeSuggestion : (picked) => sendMessage(picked)
                       }
@@ -1850,10 +1845,10 @@ function ChatUIContent({
                 <ArrowDown aria-hidden />
               </button>
             )}
-            <div data-chat-composer-region>
+            <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
               {/* Findings and approval decisions sit beside the composer. */}
               {conversationId && !compact && (
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl px-2 sm:px-4">
+                <div className={cn(contentRail, "pointer-events-auto")}>
                   <OutcomeCards
                     conversationId={conversationId}
                     className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2"
@@ -1861,17 +1856,14 @@ function ChatUIContent({
                 </div>
               )}
               {personalGaps.length > 0 && (
-                <div className="chat-composer-suggestions pointer-events-auto mx-auto w-full max-w-5xl px-2 pb-2 sm:px-4 sm:pb-2">
+                <div
+                  className={cn(contentRail, "chat-composer-suggestions pointer-events-auto pb-2")}
+                >
                   <ConnectServicesCard gaps={personalGaps} />
                 </div>
               )}
               {pendingApproval && onResumeDecisions && (
-                <div
-                  className={cn(
-                    "pointer-events-auto mx-auto w-full pb-2",
-                    compact ? "px-3" : "max-w-5xl px-2 sm:px-4",
-                  )}
-                >
+                <div className={cn(contentRail, "pointer-events-auto pb-2")}>
                   <div className="chat-composer-width">
                     <ToolApprovalDialog
                       savedDecisions={pendingApproval.savedDecisions}
@@ -1885,7 +1877,7 @@ function ChatUIContent({
                 </div>
               )}
               {pendingConnection && onConnectionResponse && (
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl px-2 pb-2 sm:px-4 sm:pb-2">
+                <div className={cn(contentRail, "pointer-events-auto pb-2")}>
                   <ConnectAccountPrompt
                     request={pendingConnection}
                     disabled={readOnly || !isConnected || isStopping}
@@ -1895,20 +1887,16 @@ function ChatUIContent({
               )}
               <div
                 className={cn(
-                  "pointer-events-auto mx-auto w-full",
+                  contentRail,
+                  "pointer-events-auto",
                   // Glass in the page: the answer scrolls on behind the composer,
                   // blurred, and the strip fades to the page by the caption under it
                   // so no line of text is ever cut in half behind the words.
                   compact
-                    ? "px-3 pt-1 pb-1.5"
-                    : "max-w-5xl bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] px-2 pb-2 sm:px-4 sm:pb-4",
+                    ? "pt-1 pb-1.5"
+                    : "bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] pb-2 sm:pb-4",
                 )}
               >
-                {showDailyBriefing && homeOptions.inbox && (
-                  <div data-chat-home-secondary>
-                    <ChatHomeInbox onDiscuss={composeSuggestion} />
-                  </div>
-                )}
                 <InterruptedNotice
                   interrupted={interrupted}
                   detached={detachedTurnPending}
@@ -2066,7 +2054,7 @@ function ChatUIContent({
                           costs the row a button. */}
                             <ChatInput
                               composerDraft={composerDraft}
-                              autoFocus={!compact && !onCall}
+                              autoFocus={!compact && !onCall && !(showDailyBriefing && phoneLayout)}
                               focusRequest={composerFocusRequest}
                               onSend={sendMessage}
                               // Mentions address the agent the thread is talking to -
@@ -2094,6 +2082,7 @@ function ChatUIContent({
                               }
                               onStop={onStop}
                               stopDisabled={isStopping}
+                              isFollowingOtherTurn={isFollowingOtherTurn}
                               slashContext={slashContext}
                               commands={slashCommands}
                               attachmentSlot={attachmentSlot}

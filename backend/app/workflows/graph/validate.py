@@ -81,7 +81,7 @@ from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.virtual_table import ColumnDef
-from app.services.access import TABLE, WORKFLOW, resolve_access
+from app.services.access import TABLE, WORKFLOW, can_read_workflow_task, resolve_access
 from app.workflows import _registry
 from app.workflows.contracts.definition import TRIGGER_CATEGORY, NodeDefinition, Port
 from app.workflows.contracts.io import (
@@ -694,10 +694,8 @@ async def file_binding_problems(
 ) -> Problems:
     """Whether each `FileRef` a binding names is a file its author may hand a run.
 
-    A file is always some run's output - there is no organization-wide one - so
-    the author has to be able to see the workflow whose run made it. The same
-    organization is not enough: an id learned from another workflow's run would
-    otherwise be laundered into this one's imports, which a step then trusts.
+    A file belongs to its producing run. The author needs access to its workflow
+    and to the producing run's App task, if it has one.
     """
     problems: Problems = []
     refs = list(islice(graph_file_refs(graph), settings.WORKFLOW_GRAPH_MAX_BINDINGS + 1))
@@ -723,11 +721,13 @@ async def file_binding_problems(
             else None
         )
         if (
-            workflow is None
-            or (ctx.api_key_id is not None and run is not None and not run.public_origin)
+            run is None
+            or workflow is None
+            or (ctx.api_key_id is not None and not run.public_origin)
             or not await resolve_access(
                 db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
             )
+            or not await can_read_workflow_task(db, ctx, run)
         ):
             problems.append((field, "This file does not exist or is not accessible"))
     return problems
