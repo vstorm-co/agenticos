@@ -63,6 +63,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - A link to a chat conversation no longer opens an empty chat when the conversation loads slowly or the request fails: the address keeps its `?id=` and the error is shown. Only a conversation that is gone or not yours is closed.
 
+- The chat usage ring divides by the tighter of the selected agent's listed
+
 ## [1.112.0] - 2026-12-07
 
 ### Added
