@@ -791,7 +791,7 @@ async def test_two_console_turns_cannot_reserve_the_last_agent_seat(
     await db.commit()
 
     factory = async_sessionmaker(engine, expire_on_commit=False)
-    first, second = uuid4(), uuid4()
+    first, second = seeded.agent.id, uuid4()
     contesting = asyncio.Event()
 
     async def reserve_other_seat() -> None:

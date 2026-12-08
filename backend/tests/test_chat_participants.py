@@ -122,6 +122,7 @@ class TestChatParticipantService:
         taking_part: list[UUID],
         limit: int = 6,
         admitted: list[UUID] | None = None,
+        deleted: set[UUID] = frozenset(),
         conversation_exists: bool = True,
         member: bool = True,
         refused: set[UUID] = frozenset(),
@@ -147,6 +148,10 @@ class TestChatParticipantService:
                         else None
                     )
                 ),
+            ),
+            patch(
+                "app.services.chat_participants.agent_repo.existing_ids_locked",
+                AsyncMock(side_effect=lambda db, ids, *, organization_id: set(ids) - deleted),
             ),
             patch(
                 "app.services.chat_participants.conversation_repo.answering_agents",
@@ -212,6 +217,14 @@ class TestChatParticipantService:
             )
         assert refused.value.details == {"max_agents_per_chat": 2, "taking_part": 2}
         service.db.flush.assert_not_awaited()
+
+    async def test_a_deleted_agent_frees_its_seat(self) -> None:
+        deleted, joining = uuid4(), uuid4()
+        service, _ = self._service(taking_part=[], admitted=[deleted], deleted={deleted}, limit=1)
+
+        await service.reserve(conversation_id=uuid4(), organization_id=uuid4(), agent_ids=[joining])
+
+        service.db.flush.assert_awaited_once()
 
     async def test_cannot_reserve_on_a_missing_or_foreign_conversation(self) -> None:
         service, _ = self._service(taking_part=[], conversation_exists=False)
