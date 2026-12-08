@@ -33,7 +33,7 @@ from app.db.models.workflow import Workflow
 from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeEvent
-from app.services import change_feed
+from app.services import change_feed, org_presence
 from app.services.api_key import ApiKeyService
 
 pytestmark = pytest.mark.anyio
@@ -804,6 +804,41 @@ class TestStream:
 
         assert socket.closed == (1011, "Live updates were interrupted")
         assert bus.pubsubs[0].closed
+
+    @pytest.mark.security
+    async def test_a_console_session_keeps_its_person_online_and_nobody_else_does(
+        self, db: AsyncSession, bus: _Bus, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        viewer = await _join(db, organization, OrgRoleName.VIEWER)
+        outsider = await _person(db)
+        key = await _key(db, organization, owner)
+        await db.commit()
+        viewer_token = create_access_token(str(viewer.id))
+        beats: list[tuple[uuid.UUID, uuid.UUID]] = []
+        beaten = anyio.Event()
+
+        async def seen(organization_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+            beats.append((organization_id, user_id))
+            beaten.set()
+            return False
+
+        monkeypatch.setattr(org_presence, "seen", seen)
+
+        # The script holding the owner's key, a dead credential and someone from
+        # outside the organization; the viewer last, whose beat ends the wait.
+        for token in (key, "not-a-token", create_access_token(str(outsider.id)), viewer_token):
+            socket = _Socket()
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(_stream, socket, organization, token)
+                await _settled(bus.listening)
+                if token == viewer_token:
+                    await _settled(beaten)
+                await socket.frame({"type": "websocket.disconnect"})
+            bus.listening = anyio.Event()
+
+        assert beats == [(organization.id, viewer.id)]
 
 
 class TestDatasetVisibility:

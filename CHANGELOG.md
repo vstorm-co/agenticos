@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/v1/presence?user_ids=` says whether each named member of your organization has the console open: `available` while one of their consoles is open, `offline` five minutes after the last one closes. The console's live-update socket keeps a person online, and an API key's socket does not. Members outside your organization are left out of the answer. The console does not show presence yet (#3902).
+
 ## [1.114.0] - 2026-12-08
 
 ### Upgrading

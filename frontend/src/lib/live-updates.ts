@@ -105,6 +105,8 @@ const STALE: Record<ChangeResource, (orgId: string) => QueryKey[]> = {
   knowledge_gap: () => [qk.knowledgeGaps.all(), qk.improvements.all()],
   // An improvement session moved on: its timeline, the proposal it wrote and the checks it ran.
   improvement: () => [qk.improvements.all(), qk.authoring.all(), qk.evalRuns.all()],
+  // Nothing reads presence yet; the faces that show it (#3902) add their query here.
+  presence: () => [],
 };
 
 export function staleQueries(event: ChangeEvent): QueryKey[] {

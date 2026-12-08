@@ -2587,6 +2587,14 @@ def get_dashboard_layout_service(db: DBSession) -> DashboardLayoutService:
 
 
 DashboardLayoutSvc = Annotated[DashboardLayoutService, Depends(get_dashboard_layout_service)]
+from app.services.presence import PresenceService
+
+
+def get_presence_service(db: DBSession) -> PresenceService:
+    return PresenceService(db)
+
+
+PresenceSvc = Annotated[PresenceService, Depends(get_presence_service)]
 from app.services.dashboard_preset import DashboardPresetService
 
 
