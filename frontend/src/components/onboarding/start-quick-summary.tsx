@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { useModelProfiles } from "@/hooks/use-model-providers";
+import { useOrganizations } from "@/hooks/use-organizations";
 import type { Onboarding } from "@/lib/onboarding-api";
 import {
   QUICK_CHAPTERS,
@@ -63,8 +64,14 @@ function StartQuickSummary({
 }) {
   const t = useTranslations("start.quick");
   const conversation = useConversation(false);
-  // The first task is something to try, not a setting to change.
-  const steps = useQuickSteps({ askName: true }).filter((step) => step !== "task");
+  const { activeOrg } = useOrganizations();
+  // A company is settled by its organization; whom the deployment is for is
+  // offered to change only to an owner without one. The first task is
+  // something to try, not a setting to change.
+  const hasCompany = activeOrg?.is_personal === false;
+  const steps = useQuickSteps({ askName: true, personal: !hasCompany }).filter(
+    (step) => step !== "task" && (step !== "usage" || !hasCompany),
+  );
   // Setup can be finished with no model, and then nothing answers: the
   // summary says what is left, and who has to do it.
   const { profiles, loaded } = useModelProfiles();

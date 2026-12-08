@@ -20792,6 +20792,7 @@
       "keys": "Press 1–{last} to choose",
       "saveFailed": "I couldn't save that ({reason}). Want to try again?",
       "steps": {
+        "usage": "Who it's for",
         "company": "Company",
         "language": "Language",
         "role": "Focus",
@@ -20826,11 +20827,20 @@
         "name": "What should your teammates and agents call you?",
         "job": "Tell me a little about yourself. What's your role?",
         "work": "What are you working on these days? A sentence or two is plenty.",
-        "hours": "And when do you usually work?"
+        "hours": "And when do you usually work?",
+        "usage": "Who are you setting this up for: a company, or just yourself?"
       },
       "composer": {
         "choose": "Choose an answer above",
         "waiting": "AgenticOS is typing…"
+      },
+      "usage": {
+        "hint": "Just yourself skips the company's name, the sign-up rules and the invitations. You can add a company later.",
+        "label": "Who it's for",
+        "company": "A company",
+        "companyHint": "Name it, invite people, choose how they sign in",
+        "personal": "Just me",
+        "personalHint": "No company and no invitations. Nobody else can sign up"
       },
       "company": {
         "hint": "It names the workspace your team joins. You can change it later.",

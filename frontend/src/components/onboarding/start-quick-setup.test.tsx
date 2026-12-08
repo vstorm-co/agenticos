@@ -263,13 +263,13 @@ it("moves the progress on as an accepted answer is sent, and back if the server 
   await question("Now your company: what is it called?");
   const progress = () => screen.getByRole("progressbar", { name: "Setup progress" });
   await user.type(box(), "ada@northwind.com{Enter}");
-  expect(progress()).toHaveAttribute("aria-valuenow", "2");
+  expect(progress()).toHaveAttribute("aria-valuenow", "3");
 
   await user.type(box(), "Northwind{Enter}");
-  expect(progress()).toHaveAttribute("aria-valuetext", "Step 3 of 13: Deployment · Sign-up");
+  expect(progress()).toHaveAttribute("aria-valuetext", "Step 4 of 14: Deployment · Sign-up");
 
   await act(async () => refuse(new Error("An organization with this name already exists")));
-  expect(progress()).toHaveAttribute("aria-valuenow", "2");
+  expect(progress()).toHaveAttribute("aria-valuenow", "3");
 });
 
 it("passes on the server's refusal as the agent's reply and stays on the question", async () => {
@@ -295,10 +295,47 @@ it("opens on the language, before any question has to be understood", async () =
   expect(await question("First: which language should we use?")).toBeVisible();
   expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
     "aria-valuetext",
-    "Step 1 of 13: You · Language",
+    "Step 1 of 14: You · Language",
   );
-  await userEvent.setup().keyboard("1");
+  const user = userEvent.setup();
+  await user.keyboard("1");
+  expect(
+    await question("Who are you setting this up for: a company, or just yourself?"),
+  ).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /A company/ }));
   expect(await question("Now your company: what is it called?")).toBeVisible();
+  expect(within(thread()).getByText("A company")).toBeVisible();
+  // A company keeps sign-up as it was until it is asked about.
+  expect(env.patchSettings).not.toHaveBeenCalled();
+});
+
+it("asks an owner setting it up alone nothing a company needs, and closes sign-up", async () => {
+  env.search = "start-step=quick.usage";
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />, { wrapper });
+  await question("Who are you setting this up for: a company, or just yourself?");
+  await user.click(screen.getByRole("button", { name: /Just me/ }));
+
+  expect(
+    await question("Next, the important part: how should your agents reach a model?"),
+  ).toBeVisible();
+  expect(env.patchSettings).toHaveBeenCalledWith("/admin/settings", { signup_mode: "closed" });
+  expect(within(thread()).getByText("Just me")).toBeVisible();
+  // No company, sign-up rules, newcomers or team: language, whom, AI, tools
+  // and the five about the owner.
+  expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
+    "aria-valuetext",
+    "Step 3 of 9: Organization · AI",
+  );
+});
+
+it("carries on alone when the page opens past whom it is for without a company", async () => {
+  env.search = "start-step=quick.tools";
+  render(<StartQuickSetup data={data} />, { wrapper });
+  expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
+    "aria-valuetext",
+    "Step 4 of 9: Organization · Tools",
+  );
 });
 
 it("goes from the language to sign-up when the owner already works in a company", async () => {
@@ -311,7 +348,7 @@ it("goes from the language to sign-up when the owner already works in a company"
   expect(within(thread()).getByText("Northwind Labs")).toBeVisible();
   expect(screen.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute(
     "aria-valuetext",
-    "Step 3 of 13: Deployment · Sign-up",
+    "Step 4 of 14: Deployment · Sign-up",
   );
 });
 
@@ -589,7 +626,7 @@ it("asks who the owner is, what they work on and when, before the sidebar", asyn
   await question("Tell me a little about yourself. What's your role?");
   expect(screen.getByRole("progressbar")).toHaveAttribute(
     "aria-valuetext",
-    "Step 9 of 13: You · Your role",
+    "Step 10 of 14: You · Your role",
   );
   await user.type(screen.getByRole("textbox", { name: "Your role" }), "Founder{Enter}");
   expect(env.patchSettings).toHaveBeenCalledWith("/users/me", { job_title: "Founder" });
@@ -785,4 +822,17 @@ it("leaves the model to an administrator for someone who may not connect one", (
   expect(screen.queryByRole("heading", { name: "Deployment" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Organization" })).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "You" })).toBeVisible();
+});
+
+it("sums up a deployment set up alone without a company's rows, and turns it into a company", async () => {
+  const user = userEvent.setup();
+  render(<StartQuickReview data={data} />, { wrapper });
+  expect(screen.getByText("Just me")).toBeVisible();
+  for (const row of ["Company", "Sign-up", "Two-step sign-in", "Newcomers", "Team"])
+    expect(screen.queryByRole("button", { name: `Change: ${row}` })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Change: Who it's for" }));
+  await question("Who are you setting this up for: a company, or just yourself?");
+  await user.click(screen.getByRole("button", { name: /A company/ }));
+  expect(await question("Now your company: what is it called?")).toBeVisible();
 });

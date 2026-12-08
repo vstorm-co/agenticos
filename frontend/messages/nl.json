@@ -20676,6 +20676,7 @@
       "keys": "Druk op 1–{last} om te kiezen",
       "saveFailed": "Ik kon dat niet opslaan ({reason}). Wil je het opnieuw proberen?",
       "steps": {
+        "usage": "Voor wie",
         "company": "Bedrijf",
         "language": "Taal",
         "role": "Focus",
@@ -20710,11 +20711,20 @@
         "name": "Hoe moeten je teamgenoten en agents je noemen?",
         "job": "Vertel me iets over jezelf. Wat is je rol?",
         "work": "Waar werk je op dit moment aan? Een zin of twee is genoeg.",
-        "hours": "En wanneer werk je meestal?"
+        "hours": "En wanneer werk je meestal?",
+        "usage": "Voor wie stel je dit in: voor een bedrijf, of alleen voor jezelf?"
       },
       "composer": {
         "choose": "Kies hierboven een antwoord",
         "waiting": "AgenticOS typt…"
+      },
+      "usage": {
+        "hint": "Alleen voor jezelf slaat de bedrijfsnaam, de aanmeldregels en de uitnodigingen over. Je kunt later een bedrijf toevoegen.",
+        "label": "Voor wie",
+        "company": "Een bedrijf",
+        "companyHint": "Geef het een naam, nodig mensen uit, kies hoe ze inloggen",
+        "personal": "Alleen ik",
+        "personalHint": "Geen bedrijf en geen uitnodigingen. Niemand anders kan zich aanmelden"
       },
       "company": {
         "hint": "Dit wordt de naam van de workspace waar je team lid van wordt. Je kunt hem later wijzigen.",

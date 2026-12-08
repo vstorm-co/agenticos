@@ -42,6 +42,7 @@ import {
   quickStepsFor,
   roleFromNavigation,
   type QuickStep,
+  type QuickUsage,
 } from "@/lib/onboarding/quick-start";
 import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
@@ -79,6 +80,7 @@ import {
   LandingStep,
   MfaStep,
   TeamStep,
+  UsageStep,
   landingOf,
   useDeploymentAnswers,
 } from "./start-quick-admin-steps";
@@ -126,13 +128,28 @@ export function StartQuickSetup({
   // The name is asked only of an account without one, and that is settled as
   // the conversation opens: answering it must not take its turn out of the thread.
   const [named] = useState(() => !!useAuthStore.getState().user?.full_name?.trim());
-  const steps = useQuickSteps({ askName: !named });
+  const companySteps = useQuickSteps({ askName: !named, personal: false });
+  const personalSteps = useQuickSteps({ askName: !named, personal: true });
   const greeting = useGreeting();
-  // A company organization answers the company's question already: an owner
-  // who arrives through one, or who has just created it, is not asked it.
+  // A company organization answers whom this is for and what the company is
+  // called already: an owner who arrives through one, or who has just created
+  // it, is not asked either.
   const hasCompany = activeOrg?.is_personal === false;
-  const asked = (item: QuickStep) => item !== "company" || !hasCompany;
+  const asked = (item: QuickStep) => (item !== "usage" && item !== "company") || !hasCompany;
   const requested = quickStepFrom(search.get("start-step"));
+  // Whom the deployment is for is not saved as such: a company has its
+  // organization, and an owner without one who is already past the question -
+  // in the address, or on the finished setup's summary - chose to be alone.
+  const [usage, setUsage] = useState<QuickUsage | null>(() => {
+    if (hasCompany) return "company";
+    if (change) return "personal";
+    if (requested === "company") return "company";
+    const past =
+      requested !== null && personalSteps.indexOf(requested) > personalSteps.indexOf("usage");
+    return past ? "personal" : null;
+  });
+  const personal = !hasCompany && usage === "personal";
+  const steps = personal ? personalSteps : companySteps;
   const first = steps.find(asked) ?? steps[0]!;
   const [step, setStep] = useState<QuickStep>(() =>
     change
@@ -202,6 +219,7 @@ export function StartQuickSetup({
                 <Exchange
                   key={item}
                   step={item}
+                  told={item === "usage" && usage !== null ? t(`usage.${usage}`) : undefined}
                   greeting={position === 0 ? greeting : undefined}
                   fresh={conversation.turn > 0 && position === index - 1}
                 />
@@ -223,10 +241,28 @@ export function StartQuickSetup({
           </AfterWriting>
         )}
       </AgentTurn>
+      {step === "usage" && (
+        <UsageStep
+          chosen={change ? usage : null}
+          onChoose={(choice) => {
+            carryQuickAnswer("usage", t(`usage.${choice}`));
+            setUsage(choice);
+            // From the summary, a company still needs its name; the summary
+            // then lists what a company is asked.
+            if (change && choice === "company") {
+              setStep("company");
+              conversation.next();
+              return;
+            }
+            const chosen = choice === "personal" ? personalSteps : companySteps;
+            go(chosen[chosen.indexOf("usage") + 1] ?? "task");
+          }}
+        />
+      )}
       {step === "company" && (
         <CompanyStep
           rename={hasCompany && change ? activeOrg : undefined}
-          next={after("company")}
+          next={change ? null : after("company")}
           onSent={conversation.sent}
           onDone={() => go(after("company"))}
         />
@@ -269,10 +305,17 @@ export function StartQuickSetup({
 }
 
 /**
- * The questions this person is asked, by what they run. The summary lists the
- * name with the rest; the conversation asks it only of an account without one.
+ * The questions this person is asked, by what they run and, for the
+ * deployment's owner, whom it is for. The summary lists the name with the
+ * rest; the conversation asks it only of an account without one.
  */
-export function useQuickSteps({ askName }: { askName: boolean }): QuickStep[] {
+export function useQuickSteps({
+  askName,
+  personal,
+}: {
+  askName: boolean;
+  personal: boolean;
+}): QuickStep[] {
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
   const { can } = usePermissions();
   return quickStepsFor({
@@ -280,6 +323,7 @@ export function useQuickSteps({ askName }: { askName: boolean }): QuickStep[] {
     organization: appAdmin || can(Perm.orgSettings),
     invite: can(Perm.membersManage),
     named: !askName,
+    personal,
   });
 }
 
@@ -309,18 +353,24 @@ export function ChangeProgress({ label, onBack }: { label: string; onBack?: () =
   );
 }
 
-/** A question already answered, and the person's answer to it. */
+/**
+ * A question already answered, and the person's answer to it: as `told` in
+ * this conversation where nothing saved says it yet.
+ */
 function Exchange({
   step,
   greeting,
+  told,
   fresh,
 }: {
   step: QuickStep;
   greeting?: string;
+  told?: string;
   fresh: boolean;
 }) {
+  const saved = useAnswer(step);
   return (
-    <AnsweredTurn answer={useAnswer(step)} fresh={fresh}>
+    <AnsweredTurn answer={told ?? saved} fresh={fresh}>
       <AskedQuestion step={step} greeting={greeting} />
     </AnsweredTurn>
   );
@@ -349,6 +399,8 @@ export function useAnswer(step: QuickStep): string | null | undefined {
     step === "name" || step === "job" || step === "work" || step === "hours" ? step : "name",
   );
   if (step === "name" || step === "job" || step === "work" || step === "hours") return about;
+  if (step === "usage")
+    return activeOrg ? t(activeOrg.is_personal ? "usage.personal" : "usage.company") : undefined;
   if (step === "company") return activeOrg && !activeOrg.is_personal ? activeOrg.name : null;
   if (step === "access" || step === "mfa" || step === "landing") {
     const settings = deployment.settings;
@@ -404,7 +456,8 @@ function CompanyStep({
   onDone,
 }: {
   rename?: Organization | null;
-  next: QuickStep;
+  /** Where the conversation goes on after the switch; `null` back to the summary. */
+  next: QuickStep | null;
   onSent: Sent;
   onDone: () => void;
 }) {
@@ -440,7 +493,8 @@ function CompanyStep({
         carryQuickAnswer("company", org.name);
         // The organization's own start loads after the switch and carries on
         // from the step in the address.
-        setUrlParam("start-step", `quick.${next}`);
+        setUrlParam("start-step", next === null ? null : `quick.${next}`);
+        if (next === null) setUrlParam("change", null);
         switchOrg(org.id);
       }}
       onSent={onSent}

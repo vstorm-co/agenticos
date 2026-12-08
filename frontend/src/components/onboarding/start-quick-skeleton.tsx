@@ -36,7 +36,13 @@ function useQuickShape(): { steps: readonly QuickStep[]; step: QuickStep } {
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
   const named = useAuthStore((store) => !!store.user?.full_name?.trim());
   const step = quickStepFrom(useSearchParams().get("start-step"));
-  const mine = quickStepsFor({ deployment: appAdmin, organization: true, invite: true, named });
+  const may = { deployment: appAdmin, organization: true, invite: true, named };
+  // An owner past whom the deployment is for, on a question a company is
+  // asked as well, most likely chose to be alone: a company's start reloads
+  // only onto its own questions.
+  const alone = quickStepsFor({ ...may, personal: true });
+  const personal = appAdmin && step !== null && alone.indexOf(step) > alone.indexOf("usage");
+  const mine = personal ? alone : quickStepsFor({ ...may, personal: false });
   const steps = step === null || mine.includes(step) ? mine : QUICK_STEPS;
   return { steps, step: step ?? steps[0]! };
 }

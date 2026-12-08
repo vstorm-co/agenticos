@@ -20559,6 +20559,7 @@
       "keys": "Naciśnij 1–{last}, aby wybrać",
       "saveFailed": "Nie udało się tego zapisać ({reason}). Spróbujemy jeszcze raz?",
       "steps": {
+        "usage": "Dla kogo",
         "company": "Firma",
         "language": "Język",
         "role": "Zakres",
@@ -20593,11 +20594,20 @@
         "name": "Jak mają się do Ciebie zwracać współpracownicy i agenty?",
         "job": "Opowiedz mi trochę o sobie. Jaka jest Twoja rola?",
         "work": "Nad czym teraz pracujesz? Wystarczy zdanie lub dwa.",
-        "hours": "A kiedy zwykle pracujesz?"
+        "hours": "A kiedy zwykle pracujesz?",
+        "usage": "Dla kogo to ustawiamy: dla firmy czy tylko dla Ciebie?"
       },
       "composer": {
         "choose": "Wybierz odpowiedź powyżej",
         "waiting": "AgenticOS pisze…"
+      },
+      "usage": {
+        "hint": "Tylko dla siebie pomija nazwę firmy, zasady rejestracji i zaproszenia. Firmę możesz dodać później.",
+        "label": "Dla kogo",
+        "company": "Dla firmy",
+        "companyHint": "Nazwa, zaproszenia i zasady logowania",
+        "personal": "Tylko dla mnie",
+        "personalHint": "Bez firmy i zaproszeń. Nikt inny się nie zarejestruje"
       },
       "company": {
         "hint": "To nazwa przestrzeni, do której dołączy Twój zespół. Możesz ją później zmienić.",

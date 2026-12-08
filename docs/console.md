@@ -1397,8 +1397,12 @@ unfinished, has one conversation with AgenticOS that reads like `/chat`, in
 chapters by role. The bar names the chapter and the question, such as
 **Deployment · Sign-up**.
 
-- **Deployment**, for an application administrator. The company name, unless
-  they arrived in a company organization already, creates that organization and
+- **Deployment**, for an application administrator. The first question,
+  unless they arrived in a company organization already, is who the
+  deployment is for: **A company** or **Just me**. Just me skips the company
+  name, sign-up, two-step sign-in, newcomers and the team, keeps the person in
+  their own space and closes registration; the summary can turn it into a
+  company later. The company name creates that organization and
   switches to it. Sign-up chooses who may create an account: only people
   invited, anyone who can reach the address, or nobody new. Two-step sign-in
   chooses whether everyone needs a second step; requiring it first sets up the

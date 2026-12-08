@@ -28,6 +28,7 @@ import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/api-error";
 import type { SignupMode } from "@/lib/branding";
 import { isLoopbackAddress } from "@/lib/local-server";
+import type { QuickUsage } from "@/lib/onboarding/quick-start";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores";
 import { StartAccountMfa } from "./start-account-mfa";
@@ -75,6 +76,52 @@ export function useDeploymentAnswers(enabled: boolean) {
     enabled,
   });
   return { settings: query.data ?? null };
+}
+
+/**
+ * Whom the deployment is for. A company goes on to its name, who may join and
+ * the team. A deployment for its owner alone asks none of that, and closes
+ * sign-up: on an address others can reach, the default lets anybody register.
+ */
+export function UsageStep({
+  chosen,
+  onChoose,
+}: {
+  chosen: QuickUsage | null;
+  onChoose: (usage: QuickUsage) => void;
+}) {
+  const t = useTranslations("start.quick.usage");
+  const { settings, waiting, answer, failed } = useDeploymentAnswer();
+  const [busy, setBusy] = useState<QuickUsage | null>(null);
+  const options: ChoiceOption<QuickUsage>[] = [
+    { id: "company", title: t("company"), hint: t("companyHint"), icon: Building2 },
+    { id: "personal", title: t("personal"), hint: t("personalHint"), icon: UserRound },
+  ];
+  async function choose(usage: QuickUsage) {
+    if (usage === "personal" && settings?.signup_mode !== "closed") {
+      setBusy(usage);
+      if (!(await answer({ signup_mode: "closed" }))) {
+        setBusy(null);
+        return;
+      }
+    }
+    onChoose(usage);
+  }
+  return (
+    <>
+      {failed}
+      <Answers>
+        <Choices
+          label={t("label")}
+          options={options}
+          chosen={chosen}
+          busy={busy}
+          waiting={waiting}
+          onChoose={(usage) => void choose(usage)}
+        />
+      </Answers>
+    </>
+  );
 }
 
 const SIGNUP_ICONS = { invite_only: Mail, open: Globe2, closed: LockKeyhole } as const;

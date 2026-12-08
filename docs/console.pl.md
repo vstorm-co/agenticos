@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc8a678ea4"
+source_sha: "8668a9cf1e16"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1422,8 +1422,12 @@ prowadzi jedną rozmowę z AgenticOS, która wygląda jak `/chat`, w rozdziałac
 zależnych od roli. Pasek pokazuje rozdział i pytanie, na przykład
 **Wdrożenie · Rejestracja** (Deployment · Sign-up).
 
-- **Wdrożenie**, dla administratora aplikacji. Nazwa firmy, o ile administrator
-  nie trafił już do organizacji firmowej, tworzy tę organizację i przełącza do
+- **Wdrożenie**, dla administratora aplikacji. Pierwsze pytanie, o ile
+  administrator nie trafił już do organizacji firmowej, brzmi: dla kogo jest
+  ten deployment, **Dla firmy** czy **Tylko dla mnie**. Tylko dla mnie pomija
+  nazwę firmy, rejestrację, logowanie dwuetapowe, nowe osoby i zespół, zostawia
+  osobę w jej własnej przestrzeni i zamyka rejestrację; podsumowanie pozwala
+  później zmienić to na firmę. Nazwa firmy tworzy tę organizację i przełącza do
   niej. Rejestracja wybiera, kto może założyć konto: tylko zaproszeni, każdy,
   kto dotrze pod ten adres, albo na razie nikt nowy. Logowanie dwuetapowe
   wybiera, czy każdy potrzebuje drugiego kroku; wymaganie go najpierw

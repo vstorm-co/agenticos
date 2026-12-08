@@ -40,7 +40,7 @@ it("stands between two turns as the conversation resumes: the answer sent at the
   expect(screen.queryByText(/what is your company called/)).not.toBeInTheDocument();
   // The bar names the chapter and the step it loads, as the conversation will.
   expect(screen.getByText("Deployment · Sign-up")).toBeInTheDocument();
-  expect(screen.getByText("3/14")).toBeInTheDocument();
+  expect(screen.getByText("4/15")).toBeInTheDocument();
   expect(screen.getByText("Open the app")).toBeInTheDocument();
 });
 

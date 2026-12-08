@@ -20676,6 +20676,7 @@
       "keys": "Pressione 1–{last} para escolher",
       "saveFailed": "Não consegui salvar isso ({reason}). Quer tentar de novo?",
       "steps": {
+        "usage": "Para quem",
         "company": "Empresa",
         "language": "Idioma",
         "role": "Foco",
@@ -20710,11 +20711,20 @@
         "name": "Como seus colegas e agentes devem chamar você?",
         "job": "Fale um pouco sobre você. Qual é o seu cargo?",
         "work": "No que você está trabalhando agora? Uma ou duas frases bastam.",
-        "hours": "E quando você costuma trabalhar?"
+        "hours": "E quando você costuma trabalhar?",
+        "usage": "Para quem você está configurando isto: para uma empresa ou só para você?"
       },
       "composer": {
         "choose": "Escolha uma resposta acima",
         "waiting": "AgenticOS está digitando…"
+      },
+      "usage": {
+        "hint": "Só para você pula o nome da empresa, as regras de cadastro e os convites. Você pode adicionar uma empresa depois.",
+        "label": "Para quem",
+        "company": "Uma empresa",
+        "companyHint": "Dê um nome, convide pessoas, defina como entram",
+        "personal": "Só eu",
+        "personalHint": "Sem empresa e sem convites. Ninguém mais pode se cadastrar"
       },
       "company": {
         "hint": "Ele dá nome ao workspace em que sua equipe vai entrar. Você pode alterá-lo depois.",

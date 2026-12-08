@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc8a678ea4"
+source_sha: "8668a9cf1e16"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1483,9 +1483,13 @@ terminar, mantiene una sola conversación con AgenticOS que se lee como `/chat`,
 en capítulos según su rol. La barra nombra el capítulo y la pregunta, por
 ejemplo **Deployment · Sign-up**.
 
-- **Despliegue**, para un administrador de la aplicación. El nombre de la
-  empresa crea esa organización y cambia a ella, salvo que el administrador ya
-  haya llegado a una organización de empresa. El registro elige quién puede
+- **Despliegue**, para un administrador de la aplicación. La primera pregunta,
+  salvo que el administrador ya haya llegado a una organización de empresa, es
+  para quién es el despliegue: **A company** o **Just me**. Just me omite el
+  nombre de la empresa, el registro, el inicio de sesión en dos pasos, las
+  personas nuevas y el equipo, deja a la persona en su propio espacio y cierra
+  el registro; el resumen puede convertirlo en una empresa más adelante. El
+  nombre de la empresa crea esa organización y cambia a ella. El registro elige quién puede
   crear una cuenta: solo las personas invitadas, cualquiera que llegue a la
   dirección o nadie nuevo por ahora. El inicio de sesión en dos pasos elige si
   todos necesitan un segundo paso; exigirlo configura primero el del propio

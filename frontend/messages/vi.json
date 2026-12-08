@@ -20712,6 +20712,7 @@
       "keys": "Nhấn 1–{last} để chọn",
       "saveFailed": "Tôi chưa lưu được ({reason}). Bạn có muốn thử lại không?",
       "steps": {
+        "usage": "Dành cho ai",
         "company": "Công ty",
         "language": "Ngôn ngữ",
         "role": "Trọng tâm",
@@ -20746,11 +20747,20 @@
         "name": "Đồng nghiệp và các agent nên gọi bạn là gì?",
         "job": "Kể cho mình một chút về bạn nhé. Vai trò của bạn là gì?",
         "work": "Dạo này bạn đang làm gì? Một hai câu là đủ.",
-        "hours": "Còn bạn thường làm việc vào lúc nào?"
+        "hours": "Còn bạn thường làm việc vào lúc nào?",
+        "usage": "Bạn thiết lập cho ai: cho một công ty hay chỉ cho riêng bạn?"
       },
       "composer": {
         "choose": "Chọn một câu trả lời ở trên",
         "waiting": "AgenticOS đang nhập…"
+      },
+      "usage": {
+        "hint": "Chỉ cho riêng bạn sẽ bỏ qua tên công ty, quy tắc đăng ký và lời mời. Bạn có thể thêm công ty sau.",
+        "label": "Dành cho ai",
+        "company": "Một công ty",
+        "companyHint": "Đặt tên, mời mọi người, chọn cách đăng nhập",
+        "personal": "Chỉ mình tôi",
+        "personalHint": "Không có công ty và lời mời. Không ai khác đăng ký được"
       },
       "company": {
         "hint": "Đây sẽ là tên workspace mà nhóm của bạn tham gia. Bạn có thể đổi sau.",

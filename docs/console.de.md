@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc8a678ea4"
+source_sha: "8668a9cf1e16"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1509,9 +1509,14 @@ ist, führt ein einziges Gespräch mit AgenticOS, das sich wie `/chat` liest, in
 Kapiteln nach Rolle. Die Leiste nennt Kapitel und Frage, etwa
 **Deployment · Sign-up**.
 
-- **Deployment**, für einen Anwendungsadministrator. Der Firmenname legt diese
-  Organisation an und wechselt in sie, sofern der Administrator nicht schon in
-  einer Firmenorganisation angekommen ist. Die Registrierung legt fest, wer ein
+- **Deployment**, für einen Anwendungsadministrator. Die erste Frage, sofern
+  der Administrator nicht schon in einer Firmenorganisation angekommen ist,
+  lautet, für wen das Deployment ist: **A company** oder **Just me**. Just me
+  überspringt den Firmennamen, die Registrierung, die Zwei-Schritt-Anmeldung,
+  neue Personen und das Team, lässt die Person in ihrem eigenen Bereich und
+  schließt die Registrierung; die Zusammenfassung kann daraus später ein
+  Unternehmen machen. Der Firmenname legt diese Organisation an und wechselt in
+  sie. Die Registrierung legt fest, wer ein
   Konto anlegen darf: nur Eingeladene, jeder, der die Adresse erreicht, oder
   vorerst niemand Neues. Die Zwei-Schritt-Anmeldung legt fest, ob jeder einen
   zweiten Schritt braucht; wer sie verlangt, richtet zuerst den eigenen ein,
