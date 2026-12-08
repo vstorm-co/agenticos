@@ -23,6 +23,22 @@ Two things are versioned separately from this file and worth knowing about:
 
 - `GET /api/v1/presence?user_ids=` says whether each named member of your organization has the console open: `available` while one of their consoles is open, `offline` five minutes after the last one closes. The console's live-update socket keeps a person online, and an API key's socket does not. Members outside your organization are left out of the answer. The console does not show presence yet (#3902).
 
+### Changed
+
+- The setup conversation asks who you are: your name when the account has none, your role, what you work on, and when you work (time zone and working week). These fill **Settings → Profile → What your agents know about you**, and the role and work can be skipped. A member is asked only what their profile is missing. The last turn has one **Go to the chat** button that opens a new chat with AgenticOS (or another published agent that can answer while AgenticOS cannot yet), or with the starting agent an administrator chose for members. The three example tasks and the example screen they opened in the chat were removed, as was the separate language and appearance screen at the start. The language is the conversation's first question, for an owner, an organization administrator and a member alike, so every later question is asked in it.
+
+- The setup conversation keeps its composer at the bottom at one size, as the chat does, instead of swapping it for each question's options. One-tap answers, the language list, the working week and the other forms now appear under the question in the conversation, and the composer says to choose an answer above. Moving to the next question glides the view for about 0.7 s instead of jumping, and the progress bar fills over the same time on the same curve, from the moment an answer is sent; with reduced motion both move at once. A reply taller than the screen, such as the subscriptions, is shown down to its end, where its buttons are.
+
+- The deployment owner's setup conversation first asks who the deployment is for: **A company** or **Just me**. Just me skips the company name, sign-up, two-step sign-in, newcomers and team invitations, keeps the owner in their own space and closes registration, so nobody else can create an account. The summary can turn it into a company later.
+
+### Fixed
+
+- Opening the setup conversation no longer flashes another screen while it loads: the loading state now has the conversation's layout, from the sign-in check onward.
+
+- The setup's last button opens the chat on a deployment served over plain HTTP on a LAN address. The browser has no `crypto.randomUUID` there, so the button failed without leaving the setup.
+
+- Somebody whom sign-up placed in the company is no longer asked, at the top of their setup conversation, to prove their mailbox to see invitations. The setup's last turn mentions invitation-only sign-up only when it switched sign-up to that, and names only the Finish setup items the person will find.
+
 ## [1.114.0] - 2026-12-08
 
 ### Upgrading

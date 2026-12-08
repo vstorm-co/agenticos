@@ -1,5 +1,5 @@
 ---
-source_sha: "598743757d49"
+source_sha: "bb27ce4f16a9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1296,6 +1296,8 @@ Skrzynka wymaga potwierdzenia adresu w bieżącej sesji: świeżego logowania pr
 
 Żeby lista nie była po cichu pusta, onboarding pokazuje takiej sesji w jej miejscu **Wyślij mi link do logowania** (Email me a sign-in link). Przycisk wysyła zwykły link do logowania na adres konta; jego otwarcie potwierdza skrzynkę i wraca na tę samą stronę. Propozycja pojawia się tylko tam, gdzie wdrożenie pozwala na logowanie lokalne, które obejmuje linki do logowania wysyłane e-mailem - w przeciwnym razie serwer odmawia wysłania linku. Powiadomienie o zaproszeniach widoczne w całym koncie milczy, zamiast pytać na każdej stronie.
 
+Onboarding pokazuje listę i link tylko kontu, które nie ma jeszcze firmy: kogo rejestracja umieściła w firmie, kto dołączył z zaproszenia albo kto administruje wdrożeniem, tego nie prosi o potwierdzenie skrzynki w trakcie konfiguracji.
+
 Bursztynowe kropki oznaczają zakładki organizacji i odpowiadające im karty głosu, nocnych sugestii, utrzymania pamięci oraz Architecta, gdy brakuje konfiguracji lub sugestie są wyłączone. Najedź na kropkę lub ustaw na niej fokus, aby przeczytać wyjaśnienie; kliknij lub dotknij, aby je otworzyć. Wskaźniki korzystają z zapisanych ustawień, znikają po uzupełnieniu konfiguracji i respektują uprawnienia do jej zmiany. Wyłączone sugestie są opcją do uruchomienia, a nie błędem. Karta powiadomień iPhone oznacza też brak klucza Apple. Ograniczenie ruchu wyłącza pulsowanie.
 
 Zapisane logowania do stron mają zwarty panel ustawień na pełną szerokość, zamiast rozciągać jeden wpis na całą stronę. Znane usługi pokazują wbudowane logo marki; pozostałe strony korzystają z własnej favicony bez przesyłania odsyłacza, a gdy obraz jest niedostępny — z ikony globu.
@@ -1397,7 +1399,7 @@ W nowej organizacji nowy czat zaczyna się od dostarczonego **AgenticOS**, chyba
 
 Pierwsze zadanie nigdy nie tworzy własnego agenta. Przygotowanie go publikuje dostarczonego AgenticOS na wybranym wspólnym modelu czatu i wymaga `agents:edit` oraz `agents:publish`. Model już ustawiony w jego drafcie zostaje zachowany jako czyjś wybór, już opublikowany AgenticOS jest używany bez zmian, a zarchiwizowanego trzeba najpierw przywrócić w **Agents**. Publikacja przechodzi zwykłe kontrole modelu, budżetu i zakresów. Zwykłe drafty i niedostępni agenci nie stają się wykonywalni przez onboarding.
 
-Zamknięcie osobistej propozycji startowej odkłada ją na obowiązujący dla tego członkostwa okres 1, 3 lub 7 dni według czasu serwera. Może wrócić, jeśli konfiguracja pozostaje nieukończona, a przypomnienia są włączone. Opuszczenie ostatniej tury rozmowy - przez przykład lub jej przycisk - zapisuje ukończenie dla tego członkostwa. Opcjonalne pola, zaproszenia, model, agent ani run AI nie są wymagane. Ukończenie onboardingu i udane zadanie to osobne stany.
+Zamknięcie osobistej propozycji startowej odkłada ją na obowiązujący dla tego członkostwa okres 1, 3 lub 7 dni według czasu serwera. Może wrócić, jeśli konfiguracja pozostaje nieukończona, a przypomnienia są włączone. Opuszczenie ostatniej tury rozmowy przyciskiem **Przejdź do czatu** (Go to the chat) zapisuje ukończenie dla tego członkostwa. Opcjonalne pola, zaproszenia, model, agent ani run AI nie są wymagane. Ukończenie onboardingu i udane zadanie to osobne stany.
 
 Otwórz **Pierwsze kroki** z dashboardu, propozycji przy pierwszym użyciu lub pomocy
 strony. Na desktopie baner startowy czatu jest półprzezroczystą nakładką nad konsolą.
@@ -1412,7 +1414,7 @@ Start uwzględnia uprawnienia osoby i jej dotychczasową pracę:
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Administrator aplikacji                              | Jedna rozmowa konfiguracyjna w trzech rozdziałach: wdrożenie, organizacja i jego własny start.     |
 | Administrator organizacji                            | Ta sama rozmowa od rozdziału organizacji, bez pytań o wdrożenie.                                   |
-| Nowe konto członka                                   | Krótka rozmowa: tylko pytania, na które konto jeszcze nie odpowiedziało, a potem pierwsze zadanie. |
+| Nowe konto członka                                   | Krótka rozmowa: tylko pytania, na które konto jeszcze nie odpowiedziało, a potem czat.             |
 | Istniejące konto dołączające do kolejnej organizacji | Ta sama rozmowa w tej organizacji; zapisane imię i język nie są pytane ponownie.                   |
 
 Kto konfiguruje wdrożenie albo organizację, dopóki jej etap jest nieukończony,
@@ -1420,8 +1422,12 @@ prowadzi jedną rozmowę z AgenticOS, która wygląda jak `/chat`, w rozdziałac
 zależnych od roli. Pasek pokazuje rozdział i pytanie, na przykład
 **Wdrożenie · Rejestracja** (Deployment · Sign-up).
 
-- **Wdrożenie**, dla administratora aplikacji. Nazwa firmy, o ile administrator
-  nie trafił już do organizacji firmowej, tworzy tę organizację i przełącza do
+- **Wdrożenie**, dla administratora aplikacji. Pierwsze pytanie, o ile
+  administrator nie trafił już do organizacji firmowej, brzmi: dla kogo jest
+  ten deployment, **Dla firmy** czy **Tylko dla mnie**. Tylko dla mnie pomija
+  nazwę firmy, rejestrację, logowanie dwuetapowe, nowe osoby i zespół, zostawia
+  osobę w jej własnej przestrzeni i zamyka rejestrację; podsumowanie pozwala
+  później zmienić to na firmę. Nazwa firmy tworzy tę organizację i przełącza do
   niej. Rejestracja wybiera, kto może założyć konto: tylko zaproszeni, każdy,
   kto dotrze pod ten adres, albo na razie nikt nowy. Logowanie dwuetapowe
   wybiera, czy każdy potrzebuje drugiego kroku; wymaganie go najpierw
@@ -1436,17 +1442,25 @@ zależnych od roli. Pasek pokazuje rozdział i pytanie, na przykład
   zaprasza ludzi e-mailem albo linkiem, jeśli osoba może zarządzać członkami.
   Każdy z tych trzech kroków można pominąć. Wyjście z rozdziału zapisuje etap
   organizacji jako ukończony.
-- **Ty**. Język ustawia język konsoli i odpowiedzi. Rola - korzystanie z
-  agentów, budowanie agentów albo prowadzenie platformy - ustawia sidebar w
-  zakresie, na jaki pozwalają uprawnienia. Ostatnia tura proponuje pierwsze
-  zadanie.
+- **Ty**. O język rozmowa pyta na samym początku, przed pytaniami o wdrożenie,
+  więc każde kolejne pytanie jest już w nim; ustawia język konsoli i
+  odpowiedzi. O imię rozmowa pyta tylko
+  wtedy, gdy konto go nie ma. Rola, czym się zajmujesz i kiedy pracujesz -
+  strefa czasowa, odczytana z przeglądarki, oraz zwykły tydzień, własne dni i
+  godziny albo godziny zmienne - uzupełniają to, co **Settings → Profile** nazywa
+  *What your agents know about you*; rolę i pracę można pominąć. Zakres -
+  korzystanie z agentów, budowanie agentów albo prowadzenie platformy - ustawia
+  sidebar w zakresie, na jaki pozwalają uprawnienia. Ostatnia tura ma jeden
+  przycisk, **Przejdź do czatu** (Go to the chat), który otwiera nowy czat z
+  AgenticOS albo z innym opublikowanym agentem, który może odpowiedzieć, gdy
+  AgenticOS jeszcze nie może.
 
 Otwarcie ostatniej tury zapisuje każdy wciąż otwarty etap jako ukończony. Jeśli
 etap wdrożenia był jeszcze otwarty, a rejestracja była otwarta dla wszystkich,
 przełącza się na rejestrację tylko z zaproszeniem. Jeśli nie ma jeszcze agenta,
-a istnieje wspólny model czatu, AgenticOS zostaje opublikowany dla pierwszego
-zadania; bez modelu tura proponuje **Podłącz AI** (Connect AI), które wraca do
-pytania o AI. Budżet i branding mają działające ustawienia domyślne i czekają na
+a istnieje wspólny model czatu, AgenticOS zostaje opublikowany, a przycisk czeka,
+aż publikacja się skończy; bez modelu tura mówi o tym, a czat pokazuje drogi do
+podłączenia modelu. Budżet i branding mają działające ustawienia domyślne i czekają na
 liście **Dokończ konfigurację** (Finish setup) na dashboardzie.
 
 **Pierwsze kroki** (Get started) po ukończonej konfiguracji otwiera podsumowanie w
@@ -1468,13 +1482,14 @@ przeglądarce.
 
 Start członka to krótsza rozmowa w organizacji, do której dołączył. Pyta o imię
 tylko wtedy, gdy konto go nie ma, o język tylko wtedy, gdy konto nigdy go nie
-wybrało, i o rolę tylko wtedy, gdy dostępna jest więcej niż jedna. Gdy żaden
+wybrało, o rolę, pracę i godziny pracy tylko wtedy, gdy profil ich jeszcze nie
+zawiera, i o zakres tylko wtedy, gdy dostępny jest więcej niż jeden. Gdy żaden
 opublikowany agent nie może mu odpowiedzieć, mówi o tym: kto może podłączyć model
 (`connections:manage`), dowiaduje się, że może to zrobić w czacie, a pozostali - że
 model podłącza administrator, z linkiem do e-maila do właściciela organizacji.
 
-Ostatnia tura proponuje przykładowe zadania, gdy agent może odpowiedzieć; w
-przeciwnym razie prowadzi do czatu, by podłączyć model, albo do dashboardu. Wiersz
+Ostatnia tura ma jeden przycisk, **Przejdź do czatu** (Go to the chat): otwiera nowy
+czat z agentem, którego administrator wybrał dla członków, albo z AgenticOS. Wiersz
 członka w sidebarze znika, gdy wyśle on wiadomość w czacie w tej organizacji.
 
 Przewodnik AgenticOS objaśnia każdą decyzję przygotowanymi wiadomościami interfejsu.

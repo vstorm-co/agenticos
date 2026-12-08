@@ -20532,13 +20532,8 @@
     "organizations": "Your organizations",
     "agent": "Who answers",
     "tryExample": "Try this task",
-    "exampleHint": "These are fictional materials. Edit them if you like, then run the task.",
-    "demoHint": "This is a recorded demonstration. Connecting AI lets you run it on your own material.",
     "material": "Material and question",
-    "recordedExample": "Recorded example result",
-    "demoNotRun": "This example was written in advance. No AI was called, your edits have not been processed, and no successful run has been recorded.",
     "run": "Run this task",
-    "runNotice": "Running sends this material to the model configured for the selected agent and may incur provider charges. It uses the organization's agent and spending limits.",
     "back": "Back to getting started",
     "connectTitle": "Connect AI and prepare your first task",
     "connectHint": "Choose a shared chat model or add an available provider. A consumer subscription does not automatically include API usage. Your provider sets the price.",
@@ -20731,9 +20726,7 @@
     },
     "preferences": {
       "languageTitle": "Which language feels natural?",
-      "languageHint": "Choose the language for your workspace. You can change it anytime.",
       "appearanceTitle": "Make the app feel like yours.",
-      "appearanceHint": "Pick a style and a color mode. Your choice applies right away.",
       "position": "{current} of {total}",
       "continue": "Continue",
       "finish": "Continue to setup"
@@ -20799,31 +20792,55 @@
       "keys": "Press 1–{last} to choose",
       "saveFailed": "I couldn't save that ({reason}). Want to try again?",
       "steps": {
+        "usage": "Who it's for",
         "company": "Company",
         "language": "Language",
-        "role": "Role",
+        "role": "Focus",
         "ai": "AI",
         "tools": "Tools",
-        "task": "First task",
+        "task": "Chat",
         "access": "Sign-up",
         "mfa": "Two-step sign-in",
         "landing": "Newcomers",
-        "team": "Team"
+        "team": "Team",
+        "name": "Name",
+        "job": "Your role",
+        "work": "Your work",
+        "hours": "Working hours"
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Hi! I'll set this up with you in a few quick questions. First: what is your company called?",
-        "language": "Now a few things about you. Which language should we use?",
-        "role": "Got it. What will you mostly do here?",
-        "ai": "Now the important part: how should your agents reach a model?",
+        "company": "Now your company: what is it called?",
+        "language": "First: which language should we use?",
+        "role": "Last question: what will you mostly do here?",
+        "ai": "Next, the important part: how should your agents reach a model?",
         "tools": "Should your agents reach any tools, like GitHub, Linear or Notion? This one is optional.",
-        "task": "All set. Want to try a first task together?",
+        "task": "That's everything, thank you. AgenticOS is waiting for you in the chat.",
         "skipped": "Skipped for now",
         "typing": "AgenticOS is typing",
         "access": "Thanks. Who should be able to create an account here?",
         "mfa": "Should everyone sign in with a second step, like an authenticator app?",
         "landing": "Where should new people start when they join?",
-        "team": "Want to invite your team now?"
+        "team": "Want to invite your team now?",
+        "greeting": "Hi! I'll set this up with you in a few quick questions.",
+        "greetingNamed": "Hi {name}! I'll set this up with you in a few quick questions.",
+        "name": "What should your teammates and agents call you?",
+        "job": "Tell me a little about yourself. What's your role?",
+        "work": "What are you working on these days? A sentence or two is plenty.",
+        "hours": "And when do you usually work?",
+        "usage": "Who are you setting this up for: a company, or just yourself?"
+      },
+      "composer": {
+        "choose": "Choose an answer above",
+        "waiting": "AgenticOS is typing…"
+      },
+      "usage": {
+        "hint": "Just yourself skips the company's name, the sign-up rules and the invitations. You can add a company later.",
+        "label": "Who it's for",
+        "company": "A company",
+        "companyHint": "Name it, invite people, choose how they sign in",
+        "personal": "Just me",
+        "personalHint": "No company and no invitations. Nobody else can sign up"
       },
       "company": {
         "hint": "It names the workspace your team joins. You can change it later.",
@@ -20885,16 +20902,15 @@
         "continue": "Continue with {count, plural, one {# tool} other {# tools}}"
       },
       "task": {
-        "hint": "Pick an example and I’ll open it in the chat.",
-        "label": "First task examples",
-        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list. New accounts join by invitation until you change it there.",
-        "dashboard": "Go to the dashboard",
-        "open": "Try it",
-        "preparing": "Preparing your agent…",
-        "noModel": "There’s no model yet, so an agent can’t answer. Connect one and we’ll try a first task together.",
-        "ownModel": "Your {model} subscription answers your own chats, so pick an example to try it. Teammates’ agents need a shared model; add one from Finish setup on the dashboard.",
-        "connect": "Connect AI",
-        "failed": "Something went wrong: {reason}"
+        "hint": "Ask it anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
+        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list.",
+        "laterTeam": "Two-step verification and the budget wait on the dashboard’s Finish setup list.",
+        "invitationOnly": "New accounts join by invitation until you change it there.",
+        "preparing": "Preparing AgenticOS…",
+        "noModel": "One thing is missing: no AI model is connected yet, so AgenticOS can't answer. The chat shows how to connect one: your own subscription, a provider key or a local model.",
+        "ownModel": "Your {model} subscription answers your own chats. Teammates' agents need a shared model; add one from Finish setup on the dashboard.",
+        "failed": "Something went wrong: {reason}",
+        "openChat": "Go to the chat"
       },
       "chapters": {
         "deployment": "Deployment",
@@ -20951,30 +20967,8 @@
         "noAi": "One thing is left: no model is connected yet, so agents cannot answer. Change AI below to use your own subscription, a provider key or a local model.",
         "waitForAi": "This is what we chose. No agent can answer you yet: an administrator still has to connect an AI model. You can look around in the meantime.",
         "back": "Back to the summary"
-      }
-    },
-    "member": {
-      "title": "Get started in {workspace}",
-      "steps": {
-        "name": "Name",
-        "language": "Language",
-        "role": "Role",
-        "ai": "AI",
-        "task": "First task"
-      },
-      "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
-      "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
-      "chat": {
-        "name": "First: what should your teammates call you?",
-        "language": "Which language should we use?",
-        "role": "Got it. What will you mostly do here?",
-        "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",
-        "aiConnect": "Before you start: no agent can answer here yet, because no AI model is connected.",
-        "task": "All set. Want to try a first task?",
-        "taskWaiting": "That's all I need. Once an agent can answer you, you'll find it in the chat."
       },
       "name": {
-        "hint": "Teammates and agents see it. You can change it later in your profile.",
         "label": "Your name",
         "placeholder": "Alex Morgan",
         "send": "Send",
@@ -20987,7 +20981,74 @@
           "email": "That looks like an email address. I need your name, like Alex Morgan. What should we call you?",
           "url": "That looks like a web address. I need your name. What should we call you?",
           "server": "I couldn't save that name. The server said: “{reason}”. Could you try again?"
+        },
+        "hint": "Teammates and agents see it. You can change it later in your profile."
+      },
+      "skipQuestion": "Skip this question",
+      "job": {
+        "hint": "Every agent reads it at the start of a conversation, so you never have to explain it again.",
+        "label": "Your role",
+        "placeholder": "Head of sales at Northwind",
+        "send": "Send",
+        "enter": "Press Enter to send",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't catch that. What's your role? You can also skip the question.",
+          "long": "That's {count} characters, and this field holds at most {max}. What's the short version?",
+          "server": "I couldn't save that. The server said: “{reason}”. Could you try again?"
         }
+      },
+      "work": {
+        "hint": "Projects, clients, topics: whatever you would otherwise explain at the start of every chat.",
+        "label": "What you work on",
+        "placeholder": "Enterprise deals in the Nordics; weekly pipeline reviews with the CFO.",
+        "send": "Send",
+        "enter": "Enter sends, Shift+Enter starts a new line",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "I didn't catch that. What are you working on? You can also skip the question.",
+          "long": "That's {count} characters, and this field holds at most {max}. Could you shorten it a little?",
+          "server": "I couldn't save that. The server said: “{reason}”. Could you try again?"
+        }
+      },
+      "hours": {
+        "hint": "Agents plan around your hours and time zone; nothing is held back or moved.",
+        "label": "Working hours",
+        "zone": "Your time zone",
+        "usualHint": "The usual working week",
+        "own": "Set my own days and hours",
+        "ownHint": "Pick the days, then when you start and finish",
+        "varies": "It varies",
+        "variesHint": "Agents won't assume a schedule",
+        "back": "Back",
+        "save": "Save my hours"
+      }
+    },
+    "member": {
+      "title": "Get started in {workspace}",
+      "steps": {
+        "name": "Name",
+        "language": "Language",
+        "role": "Focus",
+        "ai": "AI",
+        "task": "Chat",
+        "job": "Your role",
+        "work": "Your work",
+        "hours": "Working hours"
+      },
+      "greeting": "Hi! Welcome to {workspace}. A few quick questions and you're in.",
+      "greetingNamed": "Hi {name}! Welcome to {workspace}. A few quick questions and you're in.",
+      "chat": {
+        "name": "What should your teammates call you?",
+        "language": "Which language should we use?",
+        "role": "Got it. What will you mostly do here?",
+        "ai": "Before you start: no agent can answer you here yet. An administrator connects the AI model and decides which agents you can use.",
+        "aiConnect": "Before you start: no agent can answer here yet, because no AI model is connected.",
+        "task": "That's everything, thank you. Your agents are waiting in the chat.",
+        "taskWaiting": "That's all I need. Once an agent can answer you, you'll find it in the chat."
+      },
+      "name": {
+        "hint": "Teammates and agents see it. You can change it later in your profile."
       },
       "role": {
         "hint": "This sets your sidebar. You can change it any time from the sidebar."
@@ -21001,12 +21062,10 @@
         "continue": "Continue"
       },
       "task": {
-        "hint": "Pick an example and I'll open it in the chat.",
-        "hintWaiting": "Meanwhile, the dashboard shows what's shared with you.",
+        "hint": "Ask anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
+        "hintWaiting": "The chat says what is still missing, and you can look around in the meantime.",
         "hintConnect": "The chat is where you connect a model; your agents answer once one is there.",
         "chat": "Go to the chat",
-        "connect": "Connect AI in the chat",
-        "dashboard": "Go to the dashboard",
         "failed": "Something went wrong: {reason}"
       }
     }

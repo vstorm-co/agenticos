@@ -20433,13 +20433,8 @@
     "organizations": "Các tổ chức của bạn",
     "agent": "Ai trả lời",
     "tryExample": "Thử tác vụ này",
-    "exampleHint": "Đây là các tài liệu hư cấu. Hãy chỉnh sửa nếu muốn, rồi chạy tác vụ.",
-    "demoHint": "Đây là một bản demo đã ghi sẵn. Kết nối AI để chạy nó trên tài liệu của riêng bạn.",
     "material": "Tài liệu và câu hỏi",
-    "recordedExample": "Kết quả ví dụ đã ghi sẵn",
-    "demoNotRun": "Ví dụ này được viết trước. Không có AI nào được gọi, các chỉnh sửa của bạn chưa được xử lý và chưa có run nào thành công được ghi nhận.",
     "run": "Chạy tác vụ này",
-    "runNotice": "Việc chạy sẽ gửi tài liệu này đến mô hình được cấu hình cho agent đã chọn và có thể phát sinh phí từ provider. Nó dùng giới hạn agent và chi tiêu của tổ chức.",
     "back": "Quay lại phần bắt đầu",
     "connectTitle": "Kết nối AI và chuẩn bị tác vụ đầu tiên",
     "connectHint": "Chọn một mô hình hội thoại dùng chung hoặc thêm một provider khả dụng. Gói đăng ký cá nhân không tự động bao gồm mức sử dụng API. Provider của bạn quyết định giá.",
@@ -20651,9 +20646,7 @@
     },
     "preferences": {
       "languageTitle": "Ngôn ngữ nào phù hợp với bạn?",
-      "languageHint": "Chọn ngôn ngữ cho workspace. Bạn có thể thay đổi bất cứ lúc nào.",
       "appearanceTitle": "Tạo cảm giác ứng dụng thuộc về bạn.",
-      "appearanceHint": "Chọn phong cách và chế độ màu. Lựa chọn được áp dụng ngay.",
       "position": "{current} trên {total}",
       "continue": "Tiếp tục",
       "finish": "Tiếp tục thiết lập"
@@ -20719,31 +20712,55 @@
       "keys": "Nhấn 1–{last} để chọn",
       "saveFailed": "Tôi chưa lưu được ({reason}). Bạn có muốn thử lại không?",
       "steps": {
+        "usage": "Dành cho ai",
         "company": "Công ty",
         "language": "Ngôn ngữ",
-        "role": "Vai trò",
+        "role": "Trọng tâm",
         "ai": "AI",
         "tools": "Công cụ",
-        "task": "Tác vụ đầu tiên",
+        "task": "Chat",
         "access": "Đăng ký",
         "mfa": "Đăng nhập hai bước",
         "landing": "Người mới",
-        "team": "Nhóm"
+        "team": "Nhóm",
+        "name": "Tên",
+        "job": "Vai trò",
+        "work": "Công việc",
+        "hours": "Giờ làm việc"
       },
       "chat": {
         "agent": "AgenticOS",
-        "company": "Xin chào! Tôi sẽ cùng bạn thiết lập qua vài câu hỏi nhanh. Trước tiên: công ty của bạn tên là gì?",
-        "language": "Giờ là vài điều về bạn. Chúng ta dùng ngôn ngữ nào?",
-        "role": "Đã rõ. Bạn sẽ chủ yếu làm gì ở đây?",
+        "company": "Giờ đến công ty của bạn: công ty tên là gì?",
+        "language": "Trước tiên: chúng ta dùng ngôn ngữ nào?",
+        "role": "Câu cuối: bạn sẽ chủ yếu làm gì ở đây?",
         "ai": "Giờ đến phần quan trọng: các agent của bạn nên kết nối với mô hình bằng cách nào?",
         "tools": "Các agent của bạn có cần dùng công cụ nào không, như GitHub, Linear hoặc Notion? Bước này không bắt buộc.",
-        "task": "Xong cả rồi. Bạn có muốn cùng thử một tác vụ đầu tiên không?",
+        "task": "Vậy là xong, cảm ơn bạn. AgenticOS đang chờ bạn trong khung chat.",
         "skipped": "Tạm bỏ qua",
         "typing": "AgenticOS đang nhập",
         "access": "Cảm ơn. Ai được phép tạo tài khoản ở đây?",
         "mfa": "Mọi người có nên đăng nhập với bước thứ hai, như ứng dụng xác thực không?",
         "landing": "Người mới nên bắt đầu ở đâu khi tham gia?",
-        "team": "Bạn có muốn mời nhóm của mình ngay bây giờ không?"
+        "team": "Bạn có muốn mời nhóm của mình ngay bây giờ không?",
+        "greeting": "Xin chào! Mình sẽ cùng bạn thiết lập qua vài câu hỏi ngắn.",
+        "greetingNamed": "Xin chào {name}! Mình sẽ cùng bạn thiết lập qua vài câu hỏi ngắn.",
+        "name": "Đồng nghiệp và các agent nên gọi bạn là gì?",
+        "job": "Kể cho mình một chút về bạn nhé. Vai trò của bạn là gì?",
+        "work": "Dạo này bạn đang làm gì? Một hai câu là đủ.",
+        "hours": "Còn bạn thường làm việc vào lúc nào?",
+        "usage": "Bạn thiết lập cho ai: cho một công ty hay chỉ cho riêng bạn?"
+      },
+      "composer": {
+        "choose": "Chọn một câu trả lời ở trên",
+        "waiting": "AgenticOS đang nhập…"
+      },
+      "usage": {
+        "hint": "Chỉ cho riêng bạn sẽ bỏ qua tên công ty, quy tắc đăng ký và lời mời. Bạn có thể thêm công ty sau.",
+        "label": "Dành cho ai",
+        "company": "Một công ty",
+        "companyHint": "Đặt tên, mời mọi người, chọn cách đăng nhập",
+        "personal": "Chỉ mình tôi",
+        "personalHint": "Không có công ty và lời mời. Không ai khác đăng ký được"
       },
       "company": {
         "hint": "Đây sẽ là tên workspace mà nhóm của bạn tham gia. Bạn có thể đổi sau.",
@@ -20805,16 +20822,15 @@
         "continue": "Tiếp tục với {count, plural, other {# công cụ}}"
       },
       "task": {
-        "hint": "Chọn một ví dụ và tôi sẽ mở nó trong cuộc trò chuyện.",
-        "label": "Ví dụ tác vụ đầu tiên",
-        "later": "Ai được tham gia, xác minh hai bước, budget và nhận diện thương hiệu đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển. Tài khoản mới chỉ tham gia theo lời mời cho đến khi bạn thay đổi ở đó.",
-        "dashboard": "Đến bảng điều khiển",
-        "open": "Thử ngay",
-        "preparing": "Đang chuẩn bị agent của bạn…",
-        "noModel": "Chưa có mô hình nên agent chưa thể trả lời. Hãy kết nối một mô hình và chúng ta sẽ cùng thử nhiệm vụ đầu tiên.",
-        "ownModel": "Gói {model} của bạn trả lời các cuộc trò chuyện của riêng bạn, nên hãy chọn một ví dụ để thử. Agent của nhóm cần một mô hình dùng chung; hãy thêm từ danh sách Hoàn tất thiết lập trên bảng điều khiển.",
-        "connect": "Kết nối AI",
-        "failed": "Đã xảy ra lỗi: {reason}"
+        "hint": "Hỏi bất cứ điều gì, hoặc nói việc bạn muốn hoàn thành. Nó đã biết bạn là ai và làm việc khi nào.",
+        "later": "Ai được tham gia, xác minh hai bước, budget và nhận diện thương hiệu đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển.",
+        "laterTeam": "Xác minh hai bước và budget đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển.",
+        "invitationOnly": "Tài khoản mới chỉ tham gia theo lời mời cho đến khi bạn thay đổi ở đó.",
+        "preparing": "Đang chuẩn bị AgenticOS…",
+        "noModel": "Còn thiếu một thứ: chưa có mô hình AI nào được kết nối, nên AgenticOS chưa thể trả lời. Khung chat sẽ chỉ cách kết nối: gói đăng ký của bạn, khóa nhà cung cấp hoặc mô hình cục bộ.",
+        "ownModel": "Gói đăng ký {model} của bạn trả lời các cuộc chat của riêng bạn. Agent của đồng nghiệp cần một mô hình dùng chung; hãy thêm trong mục Hoàn tất thiết lập trên bảng điều khiển.",
+        "failed": "Đã xảy ra lỗi: {reason}",
+        "openChat": "Đến khung chat"
       },
       "chapters": {
         "deployment": "Triển khai",
@@ -20871,30 +20887,8 @@
         "noAi": "Chỉ còn một việc: chưa có mô hình nào được kết nối, nên agent chưa thể trả lời. Hãy đổi AI bên dưới để dùng gói đăng ký của riêng bạn, key của provider hoặc mô hình cục bộ.",
         "waitForAi": "Đây là những gì đã chọn. Chưa agent nào có thể trả lời bạn: quản trị viên vẫn cần kết nối một mô hình AI. Trong lúc chờ, bạn có thể xem qua mọi thứ.",
         "back": "Quay lại phần tóm tắt"
-      }
-    },
-    "member": {
-      "title": "Bắt đầu với {workspace}",
-      "steps": {
-        "name": "Tên",
-        "language": "Ngôn ngữ",
-        "role": "Vai trò",
-        "ai": "AI",
-        "task": "Tác vụ đầu tiên"
-      },
-      "greeting": "Xin chào! Chào mừng bạn đến với {workspace}. Chỉ vài câu hỏi nhanh là bạn có thể bắt đầu.",
-      "greetingNamed": "Xin chào {name}! Chào mừng bạn đến với {workspace}. Chỉ vài câu hỏi nhanh là bạn có thể bắt đầu.",
-      "chat": {
-        "name": "Trước tiên: đồng nghiệp nên gọi bạn là gì?",
-        "language": "Chúng ta nên dùng ngôn ngữ nào?",
-        "role": "Đã rõ. Bạn sẽ chủ yếu làm gì ở đây?",
-        "ai": "Trước khi bắt đầu: hiện chưa agent nào có thể trả lời bạn ở đây. Quản trị viên sẽ kết nối mô hình AI và quyết định bạn được dùng những agent nào.",
-        "aiConnect": "Trước khi bắt đầu: hiện chưa agent nào có thể trả lời ở đây, vì chưa kết nối mô hình AI nào.",
-        "task": "Xong cả rồi. Bạn có muốn thử một tác vụ đầu tiên không?",
-        "taskWaiting": "Tôi chỉ cần vậy thôi. Khi agent có thể trả lời bạn, bạn sẽ thấy nó trong cuộc trò chuyện."
       },
       "name": {
-        "hint": "Đồng nghiệp và agent sẽ thấy tên này. Bạn có thể đổi sau trong hồ sơ.",
         "label": "Tên của bạn",
         "placeholder": "Nguyễn Minh Anh",
         "send": "Gửi",
@@ -20907,7 +20901,74 @@
           "email": "Đây có vẻ là một địa chỉ email. Tôi cần tên của bạn, ví dụ Nguyễn Minh Anh. Chúng tôi nên gọi bạn là gì?",
           "url": "Đây có vẻ là một địa chỉ web. Tôi cần tên của bạn. Chúng tôi nên gọi bạn là gì?",
           "server": "Tôi không lưu được tên đó. Máy chủ báo: “{reason}”. Bạn thử lại được không?"
+        },
+        "hint": "Đồng nghiệp và các agent sẽ thấy tên này. Bạn có thể đổi sau trong hồ sơ."
+      },
+      "skipQuestion": "Bỏ qua câu hỏi này",
+      "job": {
+        "hint": "Mọi agent đều đọc thông tin này khi bắt đầu cuộc trò chuyện, nên bạn không phải giải thích lại.",
+        "label": "Vai trò của bạn",
+        "placeholder": "Trưởng phòng kinh doanh tại Northwind",
+        "send": "Gửi",
+        "enter": "Nhấn Enter để gửi",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Mình chưa nhận được gì. Vai trò của bạn là gì? Bạn cũng có thể bỏ qua câu hỏi.",
+          "long": "Đó là {count} ký tự, trong khi ô này chứa tối đa {max}. Bản ngắn gọn là gì?",
+          "server": "Mình không lưu được. Máy chủ báo: “{reason}”. Bạn thử lại nhé?"
         }
+      },
+      "work": {
+        "hint": "Dự án, khách hàng, chủ đề: những gì bạn vẫn phải giải thích ở đầu mỗi cuộc chat.",
+        "label": "Việc bạn đang làm",
+        "placeholder": "Các hợp đồng doanh nghiệp ở Bắc Âu; họp rà soát pipeline hằng tuần với CFO.",
+        "send": "Gửi",
+        "enter": "Enter để gửi, Shift+Enter để xuống dòng",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Mình chưa nhận được gì. Bạn đang làm gì? Bạn cũng có thể bỏ qua câu hỏi.",
+          "long": "Đó là {count} ký tự, trong khi ô này chứa tối đa {max}. Bạn rút gọn một chút được không?",
+          "server": "Mình không lưu được. Máy chủ báo: “{reason}”. Bạn thử lại nhé?"
+        }
+      },
+      "hours": {
+        "hint": "Các agent lên kế hoạch theo giờ làm và múi giờ của bạn; không có gì bị giữ lại hay dời đi.",
+        "label": "Giờ làm việc",
+        "zone": "Múi giờ của bạn",
+        "usualHint": "Tuần làm việc thông thường",
+        "own": "Tự đặt ngày và giờ",
+        "ownHint": "Chọn ngày, rồi giờ bắt đầu và kết thúc",
+        "varies": "Không cố định",
+        "variesHint": "Các agent sẽ không giả định lịch làm việc",
+        "back": "Quay lại",
+        "save": "Lưu giờ làm"
+      }
+    },
+    "member": {
+      "title": "Bắt đầu với {workspace}",
+      "steps": {
+        "name": "Tên",
+        "language": "Ngôn ngữ",
+        "role": "Trọng tâm",
+        "ai": "AI",
+        "task": "Chat",
+        "job": "Vai trò",
+        "work": "Công việc",
+        "hours": "Giờ làm việc"
+      },
+      "greeting": "Xin chào! Chào mừng bạn đến với {workspace}. Chỉ vài câu hỏi nhanh là bạn có thể bắt đầu.",
+      "greetingNamed": "Xin chào {name}! Chào mừng bạn đến với {workspace}. Chỉ vài câu hỏi nhanh là bạn có thể bắt đầu.",
+      "chat": {
+        "name": "Đồng nghiệp nên gọi bạn là gì?",
+        "language": "Chúng ta nên dùng ngôn ngữ nào?",
+        "role": "Đã rõ. Bạn sẽ chủ yếu làm gì ở đây?",
+        "ai": "Trước khi bắt đầu: hiện chưa agent nào có thể trả lời bạn ở đây. Quản trị viên sẽ kết nối mô hình AI và quyết định bạn được dùng những agent nào.",
+        "aiConnect": "Trước khi bắt đầu: hiện chưa agent nào có thể trả lời ở đây, vì chưa kết nối mô hình AI nào.",
+        "task": "Vậy là xong, cảm ơn bạn. Các agent đang chờ bạn trong khung chat.",
+        "taskWaiting": "Tôi chỉ cần vậy thôi. Khi agent có thể trả lời bạn, bạn sẽ thấy nó trong cuộc trò chuyện."
+      },
+      "name": {
+        "hint": "Đồng nghiệp và agent sẽ thấy tên này. Bạn có thể đổi sau trong hồ sơ."
       },
       "role": {
         "hint": "Lựa chọn này quyết định thanh bên của bạn. Bạn có thể đổi bất cứ lúc nào từ thanh bên."
@@ -20921,12 +20982,10 @@
         "continue": "Tiếp tục"
       },
       "task": {
-        "hint": "Chọn một ví dụ và tôi sẽ mở nó trong cuộc trò chuyện.",
-        "hintWaiting": "Trong lúc chờ, bảng điều khiển hiển thị những gì đã được chia sẻ với bạn.",
+        "hint": "Hỏi bất cứ điều gì, hoặc nói việc bạn muốn hoàn thành. Nó đã biết bạn là ai và làm việc khi nào.",
+        "hintWaiting": "Khung chat sẽ cho biết còn thiếu gì, và bạn có thể xem quanh trong lúc chờ.",
         "hintConnect": "Cuộc trò chuyện là nơi bạn kết nối mô hình; agent của bạn sẽ trả lời khi đã có mô hình.",
         "chat": "Đến cuộc trò chuyện",
-        "connect": "Kết nối AI trong cuộc trò chuyện",
-        "dashboard": "Đến bảng điều khiển",
         "failed": "Đã xảy ra lỗi: {reason}"
       }
     }

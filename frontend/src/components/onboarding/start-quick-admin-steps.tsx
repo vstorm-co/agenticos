@@ -28,10 +28,11 @@ import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/api-error";
 import type { SignupMode } from "@/lib/branding";
 import { isLoopbackAddress } from "@/lib/local-server";
+import type { QuickUsage } from "@/lib/onboarding/quick-start";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores";
 import { StartAccountMfa } from "./start-account-mfa";
-import { AgentTurn, Choices, Dock, Replies, type ChoiceOption } from "./start-quick-chat";
+import { AgentTurn, Answers, Choices, Replies, type ChoiceOption } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
 
 /**
@@ -77,6 +78,52 @@ export function useDeploymentAnswers(enabled: boolean) {
   return { settings: query.data ?? null };
 }
 
+/**
+ * Whom the deployment is for. A company goes on to its name, who may join and
+ * the team. A deployment for its owner alone asks none of that, and closes
+ * sign-up: on an address others can reach, the default lets anybody register.
+ */
+export function UsageStep({
+  chosen,
+  onChoose,
+}: {
+  chosen: QuickUsage | null;
+  onChoose: (usage: QuickUsage) => void;
+}) {
+  const t = useTranslations("start.quick.usage");
+  const { settings, waiting, answer, failed } = useDeploymentAnswer();
+  const [busy, setBusy] = useState<QuickUsage | null>(null);
+  const options: ChoiceOption<QuickUsage>[] = [
+    { id: "company", title: t("company"), hint: t("companyHint"), icon: Building2 },
+    { id: "personal", title: t("personal"), hint: t("personalHint"), icon: UserRound },
+  ];
+  async function choose(usage: QuickUsage) {
+    if (usage === "personal" && settings?.signup_mode !== "closed") {
+      setBusy(usage);
+      if (!(await answer({ signup_mode: "closed" }))) {
+        setBusy(null);
+        return;
+      }
+    }
+    onChoose(usage);
+  }
+  return (
+    <>
+      {failed}
+      <Answers>
+        <Choices
+          label={t("label")}
+          options={options}
+          chosen={chosen}
+          busy={busy}
+          waiting={waiting}
+          onChoose={(usage) => void choose(usage)}
+        />
+      </Answers>
+    </>
+  );
+}
+
 const SIGNUP_ICONS = { invite_only: Mail, open: Globe2, closed: LockKeyhole } as const;
 
 /** Who may create an account on the deployment. */
@@ -95,7 +142,7 @@ export function AccessStep({ onDone }: { onDone: () => void }) {
   return (
     <>
       {failed}
-      <Dock>
+      <Answers>
         <Choices
           label={t("label")}
           options={options}
@@ -104,7 +151,7 @@ export function AccessStep({ onDone }: { onDone: () => void }) {
           waiting={waiting}
           onChoose={(mode) => void choose(mode)}
         />
-      </Dock>
+      </Answers>
     </>
   );
 }
@@ -153,7 +200,7 @@ export function MfaStep({ onDone }: { onDone: () => void }) {
           </div>
         </AgentTurn>
       )}
-      <Dock>
+      <Answers>
         {settingUp ? (
           <Replies>
             <Button type="button" variant="ghost" size="sm" onClick={() => setSettingUp(false)}>
@@ -179,7 +226,7 @@ export function MfaStep({ onDone }: { onDone: () => void }) {
             onChoose={choose}
           />
         )}
-      </Dock>
+      </Answers>
     </>
   );
 }
@@ -233,7 +280,7 @@ export function LandingStep({ onDone }: { onDone: () => void }) {
   return (
     <>
       {failed}
-      <Dock>
+      <Answers>
         <Choices
           label={t("label")}
           options={options}
@@ -242,7 +289,7 @@ export function LandingStep({ onDone }: { onDone: () => void }) {
           waiting={waiting}
           onChoose={(landing) => void choose(landing)}
         />
-      </Dock>
+      </Answers>
     </>
   );
 }
@@ -298,7 +345,7 @@ export function TeamStep({ onDone }: { onDone: () => void }) {
           )}
         </div>
       </AgentTurn>
-      <Dock>
+      <Answers>
         <Replies>
           {invited > 0 ? (
             <Button type="button" size="sm" onClick={onDone}>
@@ -311,7 +358,7 @@ export function TeamStep({ onDone }: { onDone: () => void }) {
             </Button>
           )}
         </Replies>
-      </Dock>
+      </Answers>
       {orgId && (
         <>
           <InviteMemberDialog orgId={orgId} open={inviting} onOpenChange={setInviting} />
