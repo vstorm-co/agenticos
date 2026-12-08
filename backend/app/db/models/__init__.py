@@ -57,6 +57,7 @@ from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.sandbox_operation import SandboxOperation
 from app.db.models.agent_exposure import AgentExposure, ExposureSurface
+from app.db.models.agent_pin import AgentPin
 from app.db.models.channel_observation import ChannelObservation, ChannelObservationReceipt
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerAttempt
@@ -309,6 +310,7 @@ __all__ = [
     "RAGDocumentClaim",
     "SyncLog",
     "SyncSource",
+    "AgentPin",
     "ConversationFavourite",
     "ConversationLastRead",
     "ConversationShare",

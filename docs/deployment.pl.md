@@ -1,5 +1,5 @@
 ---
-source_sha: "762675566014"
+source_sha: "77718165767e"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -46,6 +46,17 @@ Koszty raportowe, szacunki i pola limitów używają jednego utrwalonego kursu o
 Operator, który nigdy nie otworzył tej strony, nie ma w ogóle wiersza. Konsola
 rozstrzyga null względem `APP_NAME` i `SITE` w `frontend/src/lib/`; backend
 rozstrzyga go względem `settings.PROJECT_NAME` dla poczty, którą wysyła sam.
+
+Nazwa trafia też tam, gdzie backend nazywa coś od produktu. Każde z tych miejsc
+zachowuje własną nazwę produktu, `AgenticOS`, dopóki nie ustawi się innej:
+
+| Gdzie | Kiedy dociera tam zmiana nazwy |
+|---|---|
+| Agent startowy, którego dostaje każda nowa organizacja, i jego wpis w katalogu szablonów. Jego uchwyt pozostaje `@agenticos` | Organizacje utworzone później. Już zainstalowany agent zachowuje swoją nazwę; zmień ją w Builderze |
+| Prośba o zatwierdzenie narzędzia platformy w kanale („create routine in …”) | Następna prośba |
+| Pytanie, które własne narzędzia platformy zadają przez środowisko kodowania | Następne pytanie |
+| Serwer MCP platformy, tak jak wyświetla go Claude albo Cursor | Następny restart API i workera |
+| `{{platform_name}}` w instrukcjach agenta oraz konsola webowa, tak jak nazywa ją `{{channel}}` | Następne uruchomienie |
 
 Dwie stałe na jedną nazwę produktu mogą się rozjechać, więc
 `backend/tests/test_deployment_settings.py` przypina je do siebie. Czyta

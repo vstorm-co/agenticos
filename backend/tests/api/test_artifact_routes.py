@@ -1792,6 +1792,23 @@ class TestTheVisualFrame:
         assert response.headers["x-content-type-options"] == "nosniff"
         assert "__agenticosVisualDocument" in response.text
 
+    @pytest.mark.security
+    async def test_diagram_frame_has_no_network_images_even_when_tiles_are_configured(
+        self, client: OpenClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(settings, "VISUAL_MAP_TILES", "openstreetmap")
+        app.dependency_overrides.pop(deps.get_auth_context)
+        async with client() as http:
+            response = await http.get(
+                f"{settings.API_V1_STR}/artifact-content/visual-frame?diagram=true"
+            )
+        assert response.status_code == 200
+        directives = response.headers["content-security-policy"].split("; ")
+        assert "sandbox allow-scripts" in directives
+        assert "img-src data: blob:" in directives
+        assert "connect-src 'none'" in directives
+        assert "frame-src 'none'" in directives
+
     async def test_a_module_library_answers_cors_for_an_opaque_origin(
         self, client: OpenClient
     ) -> None:

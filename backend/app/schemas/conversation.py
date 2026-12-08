@@ -53,6 +53,7 @@ class HistorySource(BaseSchema):
     conversation_id: UUID
     limit: int
     exclude_message_id: UUID | None = None
+    answering_agent_id: UUID | None = None
 
 
 class LocalMessageFileSource(BaseSchema):

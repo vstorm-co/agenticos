@@ -365,7 +365,16 @@ export function useDelegatedRuns(parentRunId: string) {
  * with the query disabled there is no `[]` from a refusal for the queue to draw
  * as "nothing waiting".
  */
-export function useApprovals(options?: { enabled?: boolean; skip?: number }) {
+export function useApprovals(options?: {
+  enabled?: boolean;
+  skip?: number;
+  /**
+   * Keep polling while the page is hidden. The desktop app's console window
+   * closes to the tray hidden, and it still has to see a new approval to raise
+   * its notification.
+   */
+  refetchInBackground?: boolean;
+}) {
   // The queue is server-paged. It used to ask for no page at all and take the
   // route's default fifty, so with fifty or more waiting, the request an alert
   // was about was the one row its reader could not reach - the alert addresses
@@ -382,6 +391,7 @@ export function useApprovals(options?: { enabled?: boolean; skip?: number }) {
     },
     networkMode: "offlineFirst",
     refetchInterval: 30_000,
+    refetchIntervalInBackground: options?.refetchInBackground ?? false,
     enabled: options?.enabled ?? true,
     // The previous page stays on screen while the next loads. Not only to avoid
     // a flash of empty table: `total` is what the pager counts, and a page

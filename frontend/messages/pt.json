@@ -2031,6 +2031,7 @@
       "workedFor": "Trabalhou por {duration} · {count, plural, =1 {1 etapa} other {# etapas}}",
       "elapsedSeconds": "{seconds}s",
       "elapsedMinutes": "{minutes}m{seconds, plural, =0 {} other { #s}}",
+      "elapsedHours": "{hours}h{minutes, plural, =0 {} other { #m}}",
       "stopped": "Interrompido{count, plural, =0 {} =1 { · 1 etapa} other { · # etapas}}",
       "stoppedAfter": "Interrompido após {duration}{count, plural, =0 {} =1 { · 1 etapa} other { · # etapas}}",
       "activityCount": "{count, plural, one {# ação} other {# ações}}",
@@ -2131,7 +2132,6 @@
       "messageDelegate": "Mensagem ao delegado",
       "moreEntries": "e mais {count, plural, =1 {1} other {#}} - abra a visualização bruta para ver todos",
       "noArguments": "Sem argumentos",
-      "technicalDetails": "Detalhes técnicos",
       "noContext": "Nenhum arquivo de contexto está anexado a este agente.",
       "noSkills": "Nenhuma skill está anexada a este agente.",
       "noRelevantDocuments": "Nenhum documento relevante encontrado",
@@ -2152,6 +2152,15 @@
       "removeStep": "Remover etapa",
       "removingStep": "Removendo uma etapa",
       "result": "Resultado",
+      "showRaw": "Mostrar bruto",
+      "showFormatted": "Mostrar formatado",
+      "input": "Entrada",
+      "showMore": "Mostrar mais",
+      "showLess": "Mostrar menos",
+      "showMoreCount": "Mostrar mais {count}",
+      "itemCount": "{count, plural, one {# item} other {# itens}}",
+      "fieldCount": "{count, plural, one {# campo} other {# campos}}",
+      "rowDetails": "Detalhes da linha",
       "errorResult": "Erro",
       "runPython": "Executar Python",
       "running": "Executando…",
@@ -2385,6 +2394,8 @@
       "transferredProjectFile": "Ficheiro do projeto transferido",
       "previewingVisual": "Visualizando um visual",
       "previewVisual": "Visualizar um visual",
+      "passingTheTurn": "Passando a vez",
+      "passedTheTurn": "Passou a vez",
       "presentingFile": "A mostrar ficheiro…",
       "presentedFile": "Ficheiro mostrado"
     },
@@ -2511,11 +2522,12 @@
       "kind": {
         "mcp": "Servidores MCP",
         "capability": "Capacidades",
-        "agent": "Agentes",
+        "agent": "Especialistas a quem delega",
         "collection": "Bases de conhecimento",
         "skill": "Skills",
         "context": "Arquivos de contexto",
         "member": "Pessoas",
+        "participant": "Trazer para esta conversa",
         "project": "Projetos",
         "conversation": "Chats"
       },
@@ -3080,7 +3092,60 @@
       "shared": "Partilhada consigo"
     },
     "runFailedNoAnswer": "O agente não respondeu.",
-    "viewRun": "Ver run"
+    "viewRun": "Ver run",
+    "presence": {
+      "heading": "Agentes",
+      "thinking": "Pensando",
+      "waitingApproval": "Precisa da sua aprovação",
+      "waitingAnswer": "Tem uma pergunta para você",
+      "stopped": "Parado",
+      "done": "Resposta pronta",
+      "forAgent": "Para {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, one {Mais # agente} other {Mais # agentes}}",
+      "showFewer": "Mostrar menos",
+      "pin": "Fixar {name}",
+      "unpin": "Desafixar {name}",
+      "runsOf": "Execuções de {name}",
+      "place": {
+        "chat": "Chat",
+        "routine": "Rotina",
+        "channel": "Canal",
+        "delegation": "Delegado",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Ocioso",
+        "thinking": "Pensando",
+        "working": "Trabalhando",
+        "waiting": "Esperando você",
+        "stopped": "Parado",
+        "done": "Resposta pronta"
+      },
+      "newChatWith": "Novo chat com {name}",
+      "approveAction": "Aprovar: {action}",
+      "approveVia": "{action} · pedido por {name}",
+      "moreApprovals": "{count, plural, one {Depois desta espera mais # chamada} other {Depois desta esperam mais # chamadas}}",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "answerInChat": "Responder no chat",
+      "answerPlaceholder": "A sua resposta",
+      "answerLabel": "Responder a {name}",
+      "send": "Enviar",
+      "answerSent": "Enviado. {name} continua.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "O navegador ou o ecrã está aberto",
+      "watchScreen": "Ver o ecrã de {name}",
+      "watch": "Ver o ecrã"
+    },
+    "markdown": {
+      "drawing": "A desenhar…",
+      "diagram": "Diagrama",
+      "showSource": "Mostrar código",
+      "openSource": "Abrir nas fontes"
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Já aprovada: {action}",
@@ -5473,6 +5538,10 @@
         "title": "Coloque para trabalhar",
         "body": "Disponibilidade é onde um agente publicado entra no ar - um chat web, um embed no seu site, Slack ou Telegram - e onde você decide com quem compartilhá-lo."
       },
+      "agent-background": {
+        "title": "O trabalho que faz sozinho",
+        "body": "Segundo plano lista as rotinas e os monitoramentos do agente, o que fizeram por último e o que parou ou continua falhando - o trabalho que ele faz quando ninguém está ao teclado."
+      },
       "agent-history": {
         "title": "Cada versão, guardada",
         "body": "Cada publicação congela a especificação como uma versão que você pode promover a um ambiente, reverter ou usar para ler o histórico de execuções."
@@ -6330,6 +6399,10 @@
         "title": "Perguntas aguardando você",
         "body": "Encontre as perguntas às quais um agente está aguardando sua resposta. Abra o chat para responder."
       },
+      "inbox-workflow-questions": {
+        "title": "Perguntas de workflows",
+        "body": "Escolha Responder para abrir o formulário da etapa pendente na página do run."
+      },
       "inbox-filters": {
         "title": "O que chegou para você por conta própria",
         "body": "Descobertas dos seus monitores e das sugestões noturnas, as urgentes primeiro. Filtre pela origem ou abra Concluídos para recuperar uma que você recusou."
@@ -6553,6 +6626,10 @@
       "memory-views": {
         "title": "Duas formas de os agentes lembrarem",
         "body": "Memórias guarda fatos, preferências e decisões. Notas guarda arquivos mais longos e listas de verificação. Pesquise em todo o armazenamento e, depois, abra uma entrada para ver sua origem e gerenciar seu uso."
+      },
+      "routine-event-prompt": {
+        "title": "Campos do evento",
+        "body": "Insira campos do exemplo nos pontos da mensagem onde os valores do evento devem aparecer."
       },
       "routine-advanced": {
         "title": "Mantenha os padrões ou ajuste",
@@ -7951,7 +8028,8 @@
       "draftDiscarded": "Rascunho redefinido para a versão publicada mais recente.",
       "discardVersionChanged": "Uma versão mais nova foi publicada. Revise-a antes de descartar o rascunho.",
       "speechUseOrganizationDefaults": "Usar padrões da organização",
-      "speechOrganizationDefaultsHint": "Herdar o provedor, o modelo, a voz e a chave da organização em conjunto. Desative para configurar a voz própria deste agente."
+      "speechOrganizationDefaultsHint": "Herdar o provedor, o modelo, a voz e a chave da organização em conjunto. Desative para configurar a voz própria deste agente.",
+      "background": "Segundo plano"
     },
     "auth": {
       "backSign": "Voltar para entrar",
@@ -8799,6 +8877,7 @@
       "stepApprovalsCounted": "{count, plural, one {# aguardando} other {# aguardando}}",
       "stepApprovalExpires": "expira {at}",
       "stepApprovalNamed": "{count, plural, one {# aprovador nomeado} other {# aprovadores nomeados}}",
+      "stepApprovalReview": "Rever proposta",
       "stepApprovalProposal": "Proposta",
       "stepApprovalRestore": "Restaurar original",
       "stepApprovalShowChanges": "Mostrar alterações",
@@ -10852,6 +10931,12 @@
       },
       "starterAgentMissing": "Esta função não faz nada no momento: o agente inicial do AgenticOS em que ela está registrada está ausente, não publicado ou foi renomeado. Publique-o novamente com o identificador agenticos."
     },
+    "agentsPerChat": "Agentes numa conversa",
+    "agentsPerChatDescription": "Quantos agentes as pessoas podem trazer para uma conversa com @, contando o inicial. Cada um responde como ele mesmo e lê o que os outros disseram.",
+    "agentsPerChatOne": "1 · só o agente inicial",
+    "agentsPerChatCount": "{count, plural, one {# agente} other {# agentes}}",
+    "agentsPerChatSaved": "Uma conversa pode agora ter até {count} agentes",
+    "agentsPerChatFailed": "Não foi possível alterar quantos agentes uma conversa pode ter",
     "routineTrust": "Rotinas podem confiar no agente delas",
     "routineTrustDescription": "Se uma rotina pode usar futuras ferramentas e fontes do agente dela sem que o criador as revise novamente.",
     "routineTrustHint": "Quando isto está ativado, alguém que pode decidir aprovações pode deixar uma rotina agendada seguir o agente dela: contas da organização, ferramentas e fontes que o agente ganhar depois são usadas sem nova revisão. Contas pessoais ainda precisam de revisão, e o criador é notificado quando o acesso aumenta. Desativado por padrão.",
@@ -11242,6 +11327,18 @@
     "editDescriptionSchedule": "Altere a mensagem, a frequência ou o ambiente.",
     "editDescriptionEvent": "Altere a mensagem, o filtro ou o ambiente. Para apontar para outra fonte, exclua este gatilho e crie um novo.",
     "prompt": "Mensagem",
+    "eventPrompt": {
+      "title": "Campos do evento",
+      "enable": "Usar campos do evento na mensagem",
+      "help": "Insira um campo na posição do cursor ou digite uma referência como {example}.",
+      "search": "Buscar campos do evento",
+      "noFields": "Nenhum campo do evento corresponde à busca.",
+      "more": "Mostrar mais campos",
+      "insert": "Inserir {reference}",
+      "preview": "Prévia com exemplo",
+      "previewResult": "Prompt composto",
+      "previewFailed": "Não foi possível visualizar o prompt. Verifique as referências aos campos e tente novamente."
+    },
     "promptHelp": "O que o agente recebe toda vez que o gatilho dispara.",
     "promptPlaceholder": "Resuma o que mudou desde ontem.",
     "nameLabel": "Nome",
@@ -15574,6 +15671,10 @@
         "title": "Permitir que delegados façam perguntas",
         "description": "Permite que um delegado faça uma pergunta à pessoa que aguarda, em vez de adivinhar. Funciona apenas em delegação sync e apenas para os especialistas que este agente recebeu. Uma pergunta não é uma aprovação e não pode conceder uma."
       },
+      "delegate_without_asking": {
+        "title": "Delegar trabalho rotineiro sem perguntar",
+        "description": "Permite que este agente passe trabalho rotineiro a um delegado adequado sem perguntar antes, dizendo na resposta quem fez o quê. Ele ainda pergunta sobre decisões que cabem à pessoa, e ações que exigem aprovação continuam esperando por ela."
+      },
       "allow_dynamic": {
         "title": "Permitir que o agente crie especialistas",
         "description": "Permite que este agente escreva seus próprios especialistas durante a execução. Cada um é formado por instruções e um dos seus modelos, sem ferramentas nem conhecimento, consome o orçamento desta execução e desaparece após a resposta. Aplique um gate em `create_agent` para revisar cada um antes."
@@ -15596,7 +15697,7 @@
       },
       "allow_any_agent": {
         "title": "Usar outros agentes acessíveis",
-        "description": "Oferece as versões publicadas atuais de outros agentes que esta pessoa pode executar nesta organização, sob identificadores com prefixo de agente. Fixações explícitas mantêm as versões selecionadas. O catálogo é resolvido no início de cada execução interativa; trabalhos não supervisionados ficam limitados às fixações revisadas. Catálogos grandes aumentam o tempo de configuração e o contexto."
+        "description": "Oferece as versões publicadas atuais de outros agentes que esta pessoa pode executar nesta organização, sob identificadores com prefixo de agente. Fixações explícitas mantêm as versões selecionadas. O catálogo é definido para as execuções interativas dos membros. As rotinas usam os agentes aprovados na revisão de acesso. Catálogos grandes aumentam o tempo de configuração e o contexto."
       }
     },
     "system_reminders": {
@@ -17185,6 +17286,14 @@
     "openWorkingChat": "Abrir conversa",
     "preferences": "Preferências da caixa de entrada",
     "preferencesDescription": "Escolha quais sugestões automáticas chegam à sua Caixa de entrada.",
+    "workflowQuestions": {
+      "title": "Perguntas de workflow que aguardam sua resposta",
+      "failed": "Não foi possível carregar as perguntas de workflow.",
+      "open": "Responder a uma pergunta em {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Etapa do agente",
+      "answer": "Responder"
+    },
     "questions": {
       "title": "Perguntas aguardando você",
       "open": "Abrir chat: {conversation}, pergunta de {agent}",
@@ -30388,5 +30497,23 @@
     "reviewSources": "Revise as fontes desta rotina antes que ela possa rodar novamente. <link>Abrir a rotina</link>",
     "resumed": "Reativado",
     "deleted": "Excluído"
+  },
+  "agentBackground": {
+    "issuesTitle": "Precisa de atenção",
+    "unnamedRoutine": "Rotina sem nome",
+    "recentTitle": "Execuções recentes em segundo plano",
+    "recentEmpty": "Nada foi executado sozinho ainda",
+    "recentEmptyHint": "As execuções das rotinas e dos monitoramentos deste agente aparecem aqui.",
+    "routineRun": "Execução de rotina",
+    "watchRun": "Verificação de monitoramento",
+    "issue": {
+      "routineStopped": "{name} parou sozinha após falhas repetidas",
+      "routineSetup": "{name} precisa ser configurada antes de executar",
+      "routineBudget": "{name} gastou o orçamento mensal",
+      "routineFailing": "{name} falhou na última execução",
+      "watchStopped": "O monitoramento {name} está parado",
+      "watchFailing": "O monitoramento {name} falhou na última verificação",
+      "runsFailed": "{count, plural, one {# execução de rotina terminou} other {# execuções de rotina terminaram}} com um problema nesta semana"
+    }
   }
 }

@@ -707,6 +707,16 @@ export interface WorkflowQuestionRead {
   questions: ParkedQuestion[];
 }
 
+/** Personal Inbox summary for a workflow step waiting for the reader's answer. */
+export interface WaitingWorkflowQuestion {
+  workflow_id: Uuid;
+  workflow_run_id: Uuid;
+  node_run_id: Uuid;
+  workflow_name: string;
+  node_name: string | null;
+  asked_at: string;
+}
+
 export type WorkflowQuestionResponses = Record<string, AskUserAnswer[]>;
 
 export interface WorkflowNodeRunList {

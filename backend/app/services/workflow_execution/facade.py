@@ -60,6 +60,8 @@ from app.schemas.workflow_log_entry import (
     WorkflowRecentLogs,
 )
 from app.schemas.workflow_run import (
+    WaitingWorkflowQuestion,
+    WaitingWorkflowQuestionList,
     WorkflowCausingRun,
     WorkflowEventList,
     WorkflowEventRead,
@@ -1064,6 +1066,55 @@ class WorkflowExecutionService:
             run,
             load=lambda child_id: self._load(ctx, child_id, Perm.WORKFLOWS_VIEW),
             can_answer=can_answer,
+        )
+
+    async def list_waiting_questions(
+        self, ctx: AuthContext, *, skip: int, limit: int
+    ) -> WaitingWorkflowQuestionList:
+        """List the signed-in person's questions without exposing the prompt or model state."""
+        from app.workflows._registry import all_node_definitions
+
+        if ctx.user_id is None or ctx.api_key_id is not None or ctx.key_scopes is not None:
+            return WaitingWorkflowQuestionList(items=[], total=0)
+
+        async def access_for(perm: Perm) -> workflow_run_repo.WorkflowScope:
+            shared = await visible_resource_ids(self.db, ctx, resource_type=WORKFLOW, perm=perm)
+            return ctx.scope_for(perm), shared or ()
+
+        now = datetime.now(UTC)
+        rows, total = await workflow_run_repo.waiting_question_steps(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            view=await access_for(Perm.WORKFLOWS_VIEW),
+            run=await access_for(Perm.WORKFLOWS_RUN),
+            edit=await access_for(Perm.WORKFLOWS_EDIT),
+            task_reader=await self._task_reader(ctx),
+            now=now,
+            asked_since=now - timedelta(hours=settings.QUESTION_EXPIRY_HOURS),
+            skip=skip,
+            limit=limit,
+        )
+        if not rows:
+            return WaitingWorkflowQuestionList(items=[], total=total)
+        names: dict[tuple[str | None, int | None], str] = {
+            (definition.id, definition.version): definition.name
+            for definition in all_node_definitions()
+        }
+        return WaitingWorkflowQuestionList(
+            items=[
+                WaitingWorkflowQuestion(
+                    workflow_id=row.workflow_id,
+                    workflow_run_id=row.workflow_run_id,
+                    node_run_id=row.node_run_id,
+                    workflow_name=row.workflow_name,
+                    node_name=row.node_label
+                    or names.get((row.definition_id, row.definition_version)),
+                    asked_at=row.asked_at,
+                )
+                for row in rows
+            ],
+            total=total,
         )
 
     async def answer_questions(

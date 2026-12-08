@@ -205,8 +205,9 @@ while the app is locked.
 - **A title that stays in view.** Once a page's title scrolls up under the top
   bar, the bar shows it. A switch ticks under the finger as it flips.
 - **Swipe for the menu.** Swipe in from the left edge to open the navigation,
-  and swipe it back to close it. The workflow canvas and anything scrolled
-  sideways keep their own drag.
+  and swipe it back to close it. The menu follows the finger; let go past half
+  way, or flick, and it finishes the move. The workflow canvas and anything
+  scrolled sideways keep their own drag.
 - **Round buttons and sheets.** The top bar's buttons are round and float over
   the page, and its edge shows only once the page runs under it. A sheet has its
   close button on the left and its title centred. Tap the line above an answer,

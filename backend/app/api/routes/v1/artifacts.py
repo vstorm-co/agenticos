@@ -585,12 +585,12 @@ async def get_map_tile(z: int, x: int, y: int) -> Response:
 
 
 @content_router.get("/visual-frame", response_class=Response)
-async def get_visual_frame() -> Response:
+async def get_visual_frame(diagram: bool = False) -> Response:
     """The page a visual is drawn in: fixed, holding no visual, under the app sandbox.
 
     The console posts the drawing into it while the agent writes it.
     """
-    return visual_frame_response(await frame_document())
+    return visual_frame_response(await frame_document(), diagram=diagram)
 
 
 @content_router.get(

@@ -316,7 +316,7 @@ from app.agents.voice import VoiceOptions, handed_off, without_voice_unavailable
 from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.audit import current_impersonator, record_audit
 from app.core.background import spawn_after_commit
-from app.core.config import settings
+from app.core.config import PRODUCT_NAME, settings
 from app.core.exceptions import (
     AppException,
     AuthorizationError,
@@ -454,6 +454,7 @@ from app.services.conversation import (
     check_history_snapshot,
     model_context_check,
 )
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.device_hub import LocalTarget
 from app.services.mcp_catalog import get_entry as mcp_catalog_entry
 from app.services.mcp_connection import (
@@ -3648,7 +3649,7 @@ def _catalog_delegate_access(ctx: AuthContext, agent_id: UUID) -> Callable[[], A
     async def check() -> None:
         from app.services.access import member_context
 
-        if ctx.user_id is None or ctx.subject_is_publisher_fallback:
+        if ctx.user_id is None or not ctx.runs_for_member:
             raise AuthorizationError(message="Discovered delegates need an identified member")
         async with get_db_context() as db:
             current = await member_context(
@@ -4072,6 +4073,11 @@ def _routine_mcp_refs(spec: AgentSpec) -> list[McpServerRef]:
     return refs
 
 
+async def platform_name(db: AsyncSession) -> str:
+    """What the deployment calls itself, for `{{platform_name}}` and the console's name."""
+    return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
+
+
 class AgentRunnerService:
     """Prepare, execute and account for agent runs."""
 
@@ -4143,6 +4149,7 @@ class AgentRunnerService:
             organization_name=organization_name,
             surface=surface.value,
             groups=tuple(groups),
+            platform_name=await platform_name(self.db),
         )
 
         # The account's own zone when the surface did not send one - a schedule, a
@@ -6878,11 +6885,12 @@ class AgentRunnerService:
                     ancestors=ancestors,
                 )
             )
+        # Catalog discovery is interactive. Routines may delegate only within
+        # their reviewed snapshot, which covers explicit and inline delegates.
         if (
             config.allow_any_agent
+            and delegation.ctx.runs_for_member
             and delegation.routine_check is None
-            and delegation.ctx.user_id is not None
-            and not delegation.ctx.subject_is_publisher_fallback
         ):
             catalog_key = "/".join(str(identifier) for identifier in sorted(ancestors))
             if catalog_key not in delegation.stash.discovered:
@@ -9018,12 +9026,13 @@ class AgentRunnerService:
             if turn is not None:
                 await live_turn.publish(turn, kind, payload)
 
-        if live_surface is not None:
+        # A continuation the server runs after a web chat decision has no response
+        # to carry its delegations' outcomes, so the trace is the only place a
+        # waiting delegation panel can learn that its delegate finished.
+        async def narrate(event: SubagentEvent) -> None:
+            await emit(event.kind, event.model_dump(mode="json"))
 
-            async def narrate(event: SubagentEvent) -> None:
-                await emit(event.kind, event.model_dump(mode="json"))
-
-            prepared.built.deps.subagent_events = narrate
+        prepared.built.deps.subagent_events = narrate
 
         interrupted = False
         try:

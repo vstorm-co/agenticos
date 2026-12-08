@@ -8,6 +8,7 @@ the seam between the replayed trace and the live channel is tested as it runs.
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable, Iterator
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -170,6 +171,29 @@ class _Store:
         if self.fail:
             raise ConnectionError("redis went away")
         return list(self.lists.get(key, []))
+
+
+@pytest.fixture(autouse=True)
+def one_agent_per_chat(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The turns here are one agent's: it is admitted and nobody else takes part."""
+    service = MagicMock()
+    service.admit = AsyncMock(
+        side_effect=lambda **kwargs: [
+            SimpleNamespace(
+                id=agent_id,
+                name="Agent",
+                slug="agent",
+                description=None,
+                has_avatar=False,
+                avatar_color=None,
+            )
+            for agent_id in dict.fromkeys(kwargs["agent_ids"])
+        ]
+    )
+    service.others = AsyncMock(return_value=[])
+    monkeypatch.setattr(
+        "app.services.agent_session.ChatParticipantService", MagicMock(return_value=service)
+    )
 
 
 @pytest.fixture

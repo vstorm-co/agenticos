@@ -167,6 +167,7 @@ export function useWorkflowRun(runId: string) {
     onSuccess: (cancelled) => {
       queryClient.setQueryData(qk.workflows.run(runId), cancelled);
       void queryClient.invalidateQueries({ queryKey: qk.workflows.runNodes(runId) });
+      void queryClient.invalidateQueries({ queryKey: qk.workflows.waitingQuestions() });
       toastDone(t("runCancelled"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),

@@ -31,6 +31,13 @@ from app.core.sanitize import (
 SmtpTlsMode = Literal["auto", "implicit", "starttls"]
 """How an encrypted SMTP connection is opened: chosen by the port, or forced."""
 
+PRODUCT_NAME = "AgenticOS"
+"""The product's own name where the backend shows one, until an operator renames the deployment.
+
+Resolved through `DeploymentSettingsService.app_name_or`, which prefers the name set
+under Admin -> Settings -> Identity.
+"""
+
 
 def _reaches_host(listed: PrivateAllowlist, host: str, *, suffix_reaches: bool) -> bool:
     """Whether a parsed entry names *host*: exactly, by suffix, or by a network holding it."""

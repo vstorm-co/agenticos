@@ -626,6 +626,8 @@ export interface Agent {
    * only.
    */
   context_window_tokens?: number | null;
+  /** Explicit window from the published compaction binding. Listing only. */
+  compaction_window_override?: number | null;
   /**
    * The model the published version runs on, so the chat's model picker can open
    * showing what the conversation is on and offer a way back after an override.

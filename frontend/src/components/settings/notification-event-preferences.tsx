@@ -88,7 +88,10 @@ export function NotificationEventPreferences() {
         <ErrorState description={error} cta={{ label: tc("retry"), onClick: retry }} />
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          {/* Pinned on a phone: the column names are only in this row, and a
+              screen below it was a wall of unlabelled switches. Lifted by the
+              page inset, which a sticky row otherwise leaves open above it. */}
+          <div className="max-sm:bg-card flex flex-col gap-3 max-sm:sticky max-sm:-top-(--page-inset-top) max-sm:z-10 max-sm:py-2 sm:flex-row sm:items-center sm:gap-4">
             <SearchInput
               value={list.query}
               onChange={list.setQuery}

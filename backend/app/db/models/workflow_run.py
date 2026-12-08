@@ -425,6 +425,24 @@ class WorkflowRun(Base, TimestampMixin):
     ended_at: Mapped[datetime | None] = mapped_column(SADateTime(timezone=True), nullable=True)
 
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_workflow_runs_causation_run_id",
+            "causation_run_id",
+            postgresql_where=text("causation_run_id IS NOT NULL"),
+        ),
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_workflow_runs_retry_of_run_id",
+            "retry_of_run_id",
+            postgresql_where=text("retry_of_run_id IS NOT NULL"),
+        ),
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_workflow_runs_reply_conversation_id",
+            "reply_conversation_id",
+            postgresql_where=text("reply_conversation_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "(workflow_version_id IS NULL) != (draft_graph_snapshot IS NULL)",
             name="ck_workflow_run_graph_source_xor",

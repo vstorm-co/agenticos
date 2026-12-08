@@ -84,7 +84,7 @@ from app.agents.spec import (
     PlatformMcpServerRef,
 )
 from app.agents.steering import SteeringInbox
-from app.agents.subagent_events import SubagentTextDelta
+from app.agents.subagent_events import SubagentFinished, SubagentTextDelta
 from app.agents.subagent_runtime import DelegationSpend, DelegationStash, ParkedDelegation
 from app.agents.tool_names import taken_tool_names
 from app.agents.tool_repair import RepairTally
@@ -12656,6 +12656,34 @@ async def test_web_resume_trace_is_closed_on_success_failure_and_cancellation(
                     raise ending
         assert announce.await_count == int(person)
         end.assert_awaited_once_with(turn)
+
+
+@pytest.mark.anyio
+async def test_a_server_continuation_publishes_its_delegations_to_the_trace() -> None:
+    """No response carries a background continuation's delegations, so the trace must."""
+    from app.services import chat_room, live_turn
+
+    prepared = _prepared()
+    prepared.run.surface = "web"
+    prepared.run.conversation_id = uuid.uuid4()
+    prepared.built.deps = AgentDeps()
+    turn = live_turn.Turn(str(prepared.run.conversation_id), "continuation")
+    event = SubagentFinished(task_id="child-1", subagent="researcher", depth=0, status="completed")
+    with (
+        patch.object(live_turn, "begin", new=AsyncMock(return_value=turn)),
+        patch.object(live_turn, "publish", new=AsyncMock()) as publish,
+        patch.object(live_turn, "end", new=AsyncMock()),
+        patch.object(chat_room, "turn_begun", new=AsyncMock()),
+    ):
+        async with AgentRunnerService(_db())._resume_stream(prepared) as stream:
+            assert stream is not None
+            assert prepared.built.deps.subagent_events is not None
+            await prepared.built.deps.subagent_events(event)
+    assert publish.await_args_list[-1].args == (
+        turn,
+        "subagent_complete",
+        event.model_dump(mode="json"),
+    )
 
 
 @pytest.mark.anyio

@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/states";
 import {
   InviteLinkDialog,
   InviteMemberDialog,
+  OrgAgentsPerChat,
   OrgApprovalWaiver,
   OrgRoutineTrust,
   OrgAssistant,
@@ -420,6 +421,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgCurrency org={org} />}
           {org && <OrgSpendingLimit org={org} />}
           {org && <OrgApprovalWaiver org={org} />}
+          {org && <OrgAgentsPerChat org={org} />}
           {org && <OrgRoutineTrust org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}

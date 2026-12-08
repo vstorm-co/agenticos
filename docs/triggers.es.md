@@ -1,5 +1,5 @@
 ---
-source_sha: "fca52e1ce154"
+source_sha: "6f569f108f8c"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -289,11 +289,37 @@ reintentarlo tras el minuto, siempre que la firma siga siendo reciente. Solo cue
 correcta, así que nadie sin el secreto puede agotarlo - y es lo que impide que un
 secreto filtrado o un relé en bucle gaste el budget en una tarde.
 
-**Lo que llegó son datos, nunca instrucciones.** El mensaje del run es tu prompt,
-y después el evento dentro de un bloque `<event_content>` que le dice al modelo
-que lo lea como datos. Una issue, un correo o un nombre de archivo lo escribe
-quien lo envió, y una frase dentro que suene a orden sigue siendo parte del
-evento.
+**Los valores del evento se tratan como datos.** Por defecto, el mensaje
+del run contiene tu prompt seguido del evento dentro de un bloque
+`<event_content>`. Una issue, un correo o un nombre de archivo los escribe
+quien los envía. Una frase que suena a orden sigue siendo parte del evento.
+
+Al crear o editar una rutina por eventos, abre **Event fields** debajo de
+**Message**. Usa **Or paste example JSON** o elige **Listen for event** si la
+rutina usa un origen de webhook reutilizable. Si el conector consulta los
+eventos, usa una muestra de los datos que entrega a la rutina. Coloca el cursor
+en el mensaje o selecciona el texto que quieras reemplazar. Elige un campo.
+El editor inserta una referencia como `{{ issue.title }}` y activa
+**Use inline event fields**.
+
+Activa **Use inline event fields** para escribir referencias. Usa un índice
+para acceder a un elemento de una lista, como en `{{ items[0].name }}`, y
+comillas para las claves literales, como en `{{ issue["short title"] }}`.
+Un mensaje admite hasta 20 referencias. Puedes repetir el mismo campo.
+Desactiva **Use inline event fields** para conservar las llaves dobles tal
+como están escritas.
+
+**Preview with sample** compone el prompt solo con los datos de la muestra.
+Cuando llega un evento, las
+referencias se completan con texto, números, valores booleanos o nulos,
+marcados como datos del evento. Los campos ausentes, los objetos, las listas
+y los valores que superan el límite de tamaño aparecen como no disponibles.
+La rutina guarda el mensaje y la opción elegida. Al cambiar de origen,
+añade una muestra del nuevo origen para comprobar las referencias.
+**Run now** usa el mensaje tal como está escrito.
+
+La API de triggers activa las referencias con `event_prompt_template: true`.
+Con esta opción desactivada, la rutina usa el mensaje tal como está escrito.
 
 ## Rotar el secreto y editar el filtro { #rotating-the-secret-and-editing-the-filter }
 

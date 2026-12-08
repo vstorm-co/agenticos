@@ -29,6 +29,7 @@ from app.agents.runtime_questions import (
     RuntimeQuestionRequest,
     RuntimeQuestionsCallback,
 )
+from app.core.config import PRODUCT_NAME
 from app.core.exceptions import AppException
 
 _JSON = TypeAdapter(JsonValue)
@@ -156,7 +157,7 @@ class RuntimeTools:
                 for index, question in enumerate(wire_questions(request))
             ]
             response = await callback(
-                RuntimeQuestionRequest(runtime_name="AgenticOS", questions=questions)
+                RuntimeQuestionRequest(runtime_name=PRODUCT_NAME, questions=questions)
             )
             return (
                 AskUserResponse(cancelled=True)
