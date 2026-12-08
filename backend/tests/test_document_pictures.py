@@ -1,5 +1,6 @@
 """Stored document pictures: who keeps them, who may open them, and the tool that does."""
 
+import io
 import json
 import uuid
 from types import TracebackType
@@ -7,6 +8,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from PIL import Image
 from pydantic_ai import BinaryContent, ModelRetry, RunContext, ToolReturn
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
@@ -24,7 +26,15 @@ from app.worker.tasks import rag_tasks
 
 pytestmark = pytest.mark.anyio
 
-PNG = b"\x89PNG\r\n\x1a\nimage"
+
+def _png(width: int = 4, height: int = 4) -> bytes:
+    out = io.BytesIO()
+    # One bit a pixel, so a canvas past the limit costs the test little memory.
+    Image.new("1", (width, height)).save(out, format="PNG")
+    return out.getvalue()
+
+
+PNG = _png()
 
 ORG = uuid.uuid4()
 OTHER_ORG = uuid.uuid4()
@@ -92,7 +102,17 @@ class TestKeepingAPicture:
         )
 
     @pytest.mark.security
-    @pytest.mark.parametrize("data", [b"<html><script>alert(1)</script>", b"%PDF-1.7", b""])
+    @pytest.mark.parametrize(
+        "data",
+        [
+            b"<html><script>alert(1)</script>",
+            b"%PDF-1.7",
+            b"",
+            b"\x89PNG\r\n\x1a\nnot really",
+            _png(8_000, 6_000),
+        ],
+        ids=["html", "pdf", "empty", "broken", "huge canvas"],
+    )
     async def test_bytes_that_are_not_an_image_are_not_kept(self, data: bytes) -> None:
         """A parser service can label anything an image; the console would serve it inline."""
         storage = _storage()

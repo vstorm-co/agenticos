@@ -2,6 +2,7 @@
 """RAG document service."""
 
 import asyncio
+import io
 import logging
 import os
 import tempfile
@@ -17,6 +18,8 @@ import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.blocking import run_blocking
+from PIL import Image, UnidentifiedImageError
+
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
@@ -80,6 +83,20 @@ from app.worker.jobs import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _drawable(data: bytes) -> bool:
+    """Whether an image's declared canvas is one a browser can be asked to decode.
+
+    Read from the header alone; the pixels are never decoded here.
+    """
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            width, height = image.size
+    except Image.DecompressionBombError, UnidentifiedImageError, OSError:
+        return False
+    return 0 < width * height <= settings.CHAT_IMAGE_MAX_PIXELS
+
 
 _ORIGINAL_COPIES = 4
 """Object-store originals copied to this host's temporary storage at once.
@@ -742,14 +759,16 @@ class RAGDocumentService:
         Kept under the type its own bytes say, and only as PNG, JPEG, GIF or
         WebP: `mime_type` is the parser's word, and a parser service can label
         anything, HTML included, which the console would then serve from its
-        own origin. Anything else is not kept and returns `None`, so its tag
+        own origin. A picture whose canvas is past `CHAT_IMAGE_MAX_PIXELS`, which
+        a few kilobytes can declare, is not kept either, since a reader's
+        browser would have to decode it whole. Either returns `None`, so its tag
         carries no id.
 
         Raises:
             IntegrityError: The document was deleted while it was parsed.
         """
         sniffed = sniff_image_header(data)
-        if sniffed is None:
+        if sniffed is None or not _drawable(data):
             logger.info("A picture of %s declared as %s is not an image kept", doc_id, mime_type)
             return None
         mime_type = sniffed
