@@ -501,6 +501,26 @@ describe("document pictures", () => {
     expect(screen.getByText("The pump")).toBeInTheDocument();
   });
 
+  it("names an uncaptioned picture to a hosted visitor as an image not loaded", () => {
+    const { container } = render(
+      <MediaSurfaceContext.Provider value={{ kind: "hosted", publicKey: "pk" }}>
+        <MarkdownContent content={`![](picture:${id})`} />
+      </MediaSurfaceContext.Provider>,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).not.toContain("picture:");
+  });
+
+  it("writes an image out as its caption and address where links are inert", () => {
+    const { container } = render(
+      <MarkdownContent content="![a chart](https://example.test/chart.png)" inertLinks />,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toContain("a chart (https://example.test/chart.png)");
+  });
+
   it("leaves other addresses and a missing organization alone", () => {
     expect(pictureAddress("https://example.test/a.png", "org-1")).toBe(
       "https://example.test/a.png",
