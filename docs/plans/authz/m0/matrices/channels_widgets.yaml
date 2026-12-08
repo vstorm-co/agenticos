@@ -1025,27 +1025,23 @@ entries:
     resource: "a telephone call to P-OWNER's org-visible agent; the caller's app-admin flag is withdrawn mid-call"
     action: "the call's next heartbeat (still_allowed)"
     entry_point: still_allowed
-    expected: allowed
+    expected: principal_revoked
     source:
       - plan §M0 characterization tests (widgets/channels)
       - CS-049
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-631
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-042]
-    note: "Asserts today's answer. M-CHN-043 is the console socket control, which does end the call."
+    note: "F-631 fixed: with no session token the heartbeat re-reads the flag off the account, so the withdrawn flag leaves a Viewer without agents:run and the call ends, as M-CHN-043 does on the console socket."
     filled_by: agent:channels_widgets-matrix-filler-2
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/voice/session.py:154
-        shows: "is_app_admin is copied from the context the call was claimed with."
-      - ref: backend/app/services/voice/session.py:155
-        shows: "It is re-read only for a caller with an auth_token; a telephone call has none."
+      - ref: backend/app/services/voice/session.py:168
+        shows: "With no session token the flag is re-read off the account."
       - ref: backend/app/services/telephony/runtime.py:700
-        shows: "The telephone call's VoiceCaller has auth_token=None."
-      - ref: backend/app/services/voice/session.py:198
-        shows: "A Viewer holds no agents:run, so only the stale flag lets the heartbeat pass."
+        shows: "The telephone call's VoiceCaller has no auth_token."
   - id: M-CHN-043
     principal: P-APP-ADMIN-MEMBER
     resource: "a console voice call to P-OWNER's org-visible agent; the caller's app-admin flag is withdrawn mid-call"

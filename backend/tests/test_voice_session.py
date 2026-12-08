@@ -451,6 +451,28 @@ async def test_an_app_admin_revoked_mid_call_loses_the_flag_at_the_next_heartbea
     assert ctx is not None and ctx.is_app_admin is False
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("still_admin", [True, False])
+async def test_a_telephone_caller_s_flag_is_read_off_the_account_at_each_heartbeat(
+    monkeypatch, still_admin: bool
+):
+    """A telephone call carries no session token to re-read the flag from (F-631)."""
+    from dataclasses import replace
+
+    from app.services.voice.session import still_allowed
+
+    _allowed_world(monkeypatch, None)
+    account = AsyncMock(return_value=SimpleNamespace(is_app_admin=still_admin))
+    monkeypatch.setattr(f"{_M}.user_repo.get_by_id", account)
+    caller = _caller()
+    caller = replace(caller, auth_token=None, ctx=replace(caller.ctx, is_app_admin=True))
+
+    ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
+
+    assert ctx is not None and ctx.is_app_admin is still_admin
+    account.assert_awaited_once()
+
+
 async def test_reaching_the_time_cap_speaks_a_notice_and_ends():
     socket = FakeSocket([_START])
     realtime = FakeRealtime(hold=True)
