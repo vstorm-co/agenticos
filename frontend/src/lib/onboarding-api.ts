@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { apiClient } from "@/lib/api-client";
+import { clientUuid } from "@/lib/ids";
 
 export const START_GOALS = ["meeting", "document", "compare"] as const;
 export type StartGoal = (typeof START_GOALS)[number];
@@ -138,7 +139,7 @@ export const prepareStarter = async (modelId: string, organizationId?: string) =
  */
 export function firstChat(agentId?: string): string {
   const query = new URLSearchParams({
-    new: crypto.randomUUID(),
+    new: clientUuid(),
     ...(agentId ? { with: agentId } : { answerer: "agenticos" }),
   });
   return `/chat?${query}`;

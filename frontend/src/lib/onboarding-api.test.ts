@@ -57,6 +57,20 @@ it("opens the first chat on AgenticOS unless an agent is named", () => {
   expect(chosen.searchParams.has("example")).toBe(false);
 });
 
+it("opens the first chat over plain HTTP, where the browser has no randomUUID", () => {
+  // A deployment on a LAN address is not a secure context, and the button
+  // threw there instead of opening the chat.
+  vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  try {
+    const chat = new URL(firstChat(), "http://pc:3020");
+    expect(chat.searchParams.get("new")).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("validates a read-only teammate preview", async () => {
   vi.mocked(apiClient.get).mockResolvedValue({ has_common_agent: false });
   expect(await previewMemberStart(id)).toEqual({ has_common_agent: false });
