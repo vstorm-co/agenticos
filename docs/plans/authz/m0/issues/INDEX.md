@@ -1,15 +1,15 @@
 # M0 authorization findings: issues by when to fix them
 
-35 findings in `docs/plans/authz/m0/findings.yaml`, filed 2026-12-08 as #3862-#3895 (F-501 is #2239). Each draft
+39 findings in `docs/plans/authz/m0/findings.yaml`. 35 were filed 2026-12-08 as #3862-#3895 (F-501 is #2239); F-961, F-971, F-972 and F-981 were filed the same day as #3943, #3944, #3942 and #3941. Each draft
 starts with a **When to fix** line; each folder's README says what the group means.
 Bug fixes always land in their own PR (plan §6). A fix flips the matrix cases that
 pin the finding as `suspicious` to the new answer in the same PR.
 
 | Folder | Count | When |
 |---|---|---|
-| [`fix-now/`](fix-now/README.md) | 12 | Live bugs. File and fix now, independent of the milestones |
-| [`m2/`](m2/README.md) | 13 | Fixed by M2 (construction sites, the 2026-12-04 decision) |
-| [`m4/`](m4/README.md) | 4 | Fixed by M4 (named policies for shareable resources) |
+| [`fix-now/`](fix-now/README.md) | 13 | Live bugs. File and fix now, independent of the milestones |
+| [`m2/`](m2/README.md) | 14 | Fixed by M2 (construction sites, the 2026-12-04 decision) |
+| [`m4/`](m4/README.md) | 6 | Fixed by M4 (named policies for shareable resources) |
 | [`m5/`](m5/README.md) | 2 | Fixed by M5 (membership, parked calls) |
 | [`latent/`](latent/README.md) | 4 | Not reachable today; fix whenever convenient |
 | [`withdrawn/`](withdrawn/README.md) | 1 | F-104, false. Do not file |

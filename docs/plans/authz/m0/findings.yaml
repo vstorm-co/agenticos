@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: 10fb1a8ceb
+  commit: abd026c58d
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -1476,3 +1476,117 @@ entries:
         shows: "A uuid4 generation is stored in the same dict."
       - ref: "backend/app/services/agent_exposure.py:551"
         shows: "The audit details now carry jsonable_encoder(changes), so the UUIDs serialize."
+  - id: F-961
+    summary: >-
+      An API key reads and lists its issuer's personal App tasks without holding
+      a scope for them. GET /app-tasks/{id} (a PUBLIC route with no require)
+      reaches AppTaskService._task, which admits a personal task on the creator
+      comparison alone, so a key holding only agents:view reads the issuer's
+      task; the same key gets not_found for a Project task and the task's runs
+      refuse keys (can_read_workflow_task). The App's task list does the same:
+      list_visible adds the issuer's personal tasks whatever the key's scopes, so
+      a key holding only artifacts:view lists them, while it lists no Project
+      task. Own data through a key is gated elsewhere (personal_key_needs, R-345).
+    source_ids: [M-ATK-017, M-ATK-046, R-279, R-345]
+    severity: consistency
+    issue: 3943
+    fix_policy: separate_pr
+    filled_by: agent:newfindings-filler
+    status: verified
+    verified_by: agent:findings-verifier-d
+    disagreements: []
+    evidence:
+      - ref: "backend/app/api/routes/v1/app_tasks.py:27"
+        shows: "The router is marked PUBLIC, so no route carries a require(...) gate."
+      - ref: "backend/app/services/app_task.py:169"
+        shows: "A personal task passes when the caller is its creator; the credential and its scopes are not read."
+      - ref: "backend/app/services/app_task.py:284"
+        shows: "list_for_app narrows Projects by the caller's view right and passes on; the personal tasks are added later by the repository."
+      - ref: "backend/app/repositories/app_task.py:88"
+        shows: "list_visible selects every personal task of the caller, with no scope test."
+      - ref: "backend/app/services/access.py:260"
+        shows: "The task's runs are refused to any key that did not start a public-origin run."
+      - ref: "backend/app/api/deps.py:1763"
+        shows: "personal_key_needs is how a person's own settings are held to what a key was issued for."
+  - id: F-971
+    summary: >-
+      A knowledge source keeps syncing from an organization connected account
+      its creator has lost access to. Saving the source asks authority.authorize
+      (mcp:manage through resolve_access) once, in binding_account. Every sync
+      and token renewal then calls IntegrationService.source_token from the
+      worker with only the organization and connection id, which checks the
+      account's read scope and nothing about who may use it. Runs re-check at use
+      (run_author, require_reviewed_accounts); a source never does. Shown at the
+      service level; the worker path was not run end to end.
+    source_ids: [M-INT-060, R-293, R-289]
+    severity: correctness
+    issue: 3944
+    fix_policy: separate_pr
+    filled_by: agent:newfindings-filler
+    status: verified
+    verified_by: agent:findings-verifier-d
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/sync_source.py:544"
+        shows: "Saving a source binds the account through binding_account with the saver's context."
+      - ref: "backend/app/services/integrations/service.py:288"
+        shows: "binding_account authorizes an organization account only here, at save time."
+      - ref: "backend/app/services/integrations/service.py:357"
+        shows: "source_token checks the product's read scope and no one's right to the account."
+      - ref: "backend/app/worker/tasks/rag_tasks.py:1041"
+        shows: "The worker mints the token, and renews it, by organization and connection id alone."
+      - ref: "backend/app/services/integrations/authority.py:16"
+        shows: "authorize is the mcp:manage check a run repeats at use and a source does not."
+  - id: F-972
+    summary: >-
+      McpConnectionService.connect_application_account refuses an impersonated
+      request but does not re-read the caller's active membership, unlike
+      account_start and the IMAP, Odoo and Slack connect flows (R-297). A context
+      built before the member was removed can still bind a vault service-account
+      credential as an account. Console requests rebuild the context on every
+      request, so the window is small; an integration holding a long-lived
+      context is the only way to hit it.
+    source_ids: [M-INT-061, M-INT-031, R-297]
+    severity: consistency
+    issue: 3942
+    fix_policy: separate_pr
+    filled_by: agent:newfindings-filler
+    status: verified
+    verified_by: agent:findings-verifier-d
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/mcp_connection.py:2412"
+        shows: "connect_application_account refuses impersonation and then goes straight to the credential lookup."
+      - ref: "backend/app/services/mcp_connection.py:2597"
+        shows: "connect_imap_account re-reads the active membership first."
+      - ref: "backend/app/services/mcp_connection.py:2316"
+        shows: "account_start re-reads it too."
+  - id: F-981
+    summary: >-
+      A web chat run whose last parked call an API key decided is never
+      continued and never ended. ParkedRunService._decide_in_web_chat queues the
+      continuation only when a person decided; the key cannot resume the run
+      itself because a run a person started is continued from a session; and
+      end_stranded skips a web run no continuation was queued for
+      (_continuation_outstanding), as the test treating it as "left to its API
+      caller" assumes a caller that can resume. expire_stale handles only pending
+      calls. The run stays awaiting_approval until a person with a session
+      resumes it. A liveness gap, not a bypass; channel runs in the same state are
+      swept (R-033).
+    source_ids: [M-RUN-101, M-RUN-105, R-269, R-333, R-033]
+    severity: correctness
+    issue: 3941
+    fix_policy: separate_pr
+    filled_by: agent:newfindings-filler
+    status: verified
+    verified_by: agent:findings-verifier-d
+    disagreements: []
+    evidence:
+      - ref: "backend/app/services/parked_runs.py:198"
+        shows: "The continuation job is queued only when a person decided."
+      - ref: "backend/app/services/agent_runner.py:9170"
+        shows: "resume refuses an API key for a run a person started."
+      - ref: "backend/app/services/approvals.py:991"
+        shows: "The stranded sweep skips a web run whose decision queued no continuation."
+      - ref: "backend/tests/test_approval_expiry.py:875"
+        shows: "A test pins that such a run is left to its caller."

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 10fb1a8ceb
+  commit: abd026c58d
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
 # Read README.md before adding a case.

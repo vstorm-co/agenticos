@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: 10fb1a8ceb
+  commit: abd026c58d
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:

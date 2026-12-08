@@ -359,18 +359,19 @@ entries:
     expected: allowed
     source:
       - R-279
-    pinned_as: current
-    finding_ids: []
+    pinned_as: suspicious
+    finding_ids:
+      - F-961
     test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-017]
     note: "A personal task is read on the creator comparison alone: a key with agents:view only, holding no Project or App scope, reads it."
     filled_by: agent:apptasks-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier-2
     disagreements:
       - by: agent:app_tasks-matrix-verifier
         field: pinned_as
         note: "Expected allowed is what the code answers (confirmed by running the case and by mutation of _task's personal arm: M-ATK-008, -009, -012, -022 fail). But the answer looks wrong: a key issued with agents:view only reads its issuer's personal App task (AppTaskService._task, app_task.py:169, checks the creator and no key scope), while the same key gets not_found for a Project task (M-ATK-018) and can_read_workflow_task refuses the task's runs to a key. It should be pinned_as suspicious once a finding exists in findings.yaml (a key narrowed below the App task permissions still reads a personal task's answers; severity low, an issuer's own data). Left draft until the coordinator files that finding and sets finding_ids."
-        resolved: false
+        resolved: true
     evidence:
       - ref: backend/app/services/app_task.py:169
         shows: A personal task passes only when the caller is its creator.
@@ -987,3 +988,25 @@ entries:
     evidence:
       - ref: backend/app/services/app_task.py:201
         shows: A personal task is continued by its creator acting as themselves; a key is not.
+  - id: M-ATK-046
+    principal: P-KEY-MEMBER-ARTIFACTS
+    resource: "the App's task list: a personal task of P-MEMBER, the key's issuer, and a task of P-OWNER in an organization-visible Project (control: P-MEMBER's session lists both)"
+    action: "list the App's tasks over HTTP"
+    entry_point: GET /apps/{artifact_id}/tasks
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: suspicious
+    finding_ids:
+      - F-961
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-046]
+    note: "A key issued with artifacts:view only opens the page and is listed its issuer's personal task, which list_visible selects on the creator alone. The Project task is not listed to it (no projects:view), so the listing applies the key's scopes to Projects and not to personal tasks. The setup asserts the session lists both tasks and the key lists only the personal one."
+    filled_by: agent:newfindings-filler
+    status: verified
+    verified_by: agent:app_tasks-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:284
+        shows: list_for_app asks which Projects the caller may view (a key without projects:view gets none) and passes them on.
+      - ref: backend/app/repositories/app_task.py:88
+        shows: list_visible adds every personal task whose creator is the caller, with no scope or credential test.

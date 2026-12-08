@@ -1101,3 +1101,48 @@ entries:
     evidence:
       - ref: backend/app/services/integrations/service.py:189
         shows: An account of another provider refuses.
+  - id: M-INT-060
+    principal: P-BUILDER
+    resource: "org Google account with a Drive read scope, private, shared with P-BUILDER by a use grant; P-BUILDER's grant is revoked after the knowledge source was saved against it (control: authority.authorize passes before the revocation and refuses after)"
+    action: mint a knowledge source token on a sync
+    entry_point: IntegrationService.source_token
+    expected: allowed
+    source:
+      - R-293
+      - R-289
+    pinned_as: suspicious
+    finding_ids:
+      - F-971
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-060]
+    note: "Saving a source asks authority.authorize (mcp:manage through resolve_access) once; every later sync and token renewal reaches source_token, which takes only the organization and the connection id and asks no one. The setup shows the save-time question passing, the grant removed, the same question refused, and source_token still answering with the token. The vault read of the stored token is replaced by a stub, as in M-INT-023. The sync worker (rag_tasks.py:1041) is not run: the service-level call is the one it makes."
+    filled_by: agent:newfindings-filler
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:357
+        shows: source_token checks only that the account carries the product's read scope; it never calls authorize.
+      - ref: backend/app/services/integrations/service.py:288
+        shows: binding_account, which saving a source calls, is where authorize runs for an organization account.
+  - id: M-INT-061
+    principal: P-ADMIN
+    resource: "P-ADMIN's own service-account credential in the vault; P-ADMIN's context built before they were removed from the organization"
+    action: bind an application credential as an account
+    entry_point: McpConnectionService.connect_application_account
+    expected: allowed
+    source:
+      - R-297
+    pinned_as: suspicious
+    finding_ids:
+      - F-972
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-061]
+    note: "Partner of M-INT-031, M-INT-034, M-INT-037 and M-INT-054, where the same stale context is refused: connect_application_account refuses impersonation but never re-reads the membership. The Google token exchange is replaced by a stub; the credential lookup (secrets:edit through the stale role) passes."
+    filled_by: agent:newfindings-filler
+    status: verified
+    verified_by: agent:integrations-matrix-verifier-2
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2412
+        shows: connect_application_account refuses an impersonated request and then goes on to the credential lookup, with no membership read.
+      - ref: backend/app/services/mcp_connection.py:2597
+        shows: connect_imap_account, the sibling, re-reads the active membership before anything else.

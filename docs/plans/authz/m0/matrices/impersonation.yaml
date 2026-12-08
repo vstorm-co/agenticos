@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 10fb1a8ceb
+  commit: abd026c58d
   scope: "Impersonation: what an app admin acting as a member may and may not do"
   prefix: IMP
 # Read README.md before adding a case.

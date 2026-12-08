@@ -1,4 +1,4 @@
-# Fixed by M2: migrate construction sites (13)
+# Fixed by M2: migrate construction sites (14)
 
 Each is a place that builds a caller's context its own way, mostly the 2026-12-04
 pattern "the request accepts the app admin bypass, the queued work refuses
@@ -23,3 +23,4 @@ unless one becomes urgent.
 | F-922 (#3883) | channels/voice | A stranger runs as the binding creator, a linked member as themselves |
 | F-923 (#3884) | channels/voice | Widget published through the bypass, visitor turns refused |
 | F-952 (#3885) | routines/triggers | Routine created through the bypass, every fire refused |
+| F-972 (#3942) | integrations | Binding an application credential does not re-read the membership |

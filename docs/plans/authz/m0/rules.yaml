@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 10fb1a8ceb
+  commit: abd026c58d
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -8259,7 +8259,7 @@ entries:
     on_refusal: not_found
     target_milestone: M5
     description: A task is read by its creator when it is personal, and by whoever may view its Project (resolve_access PROJECT, projects:view) when it has one. Every refusal is told as not found, so a task's existence is not revealed. The task is looked up only inside the caller's organization.
-    finding_ids: []
+    finding_ids: [F-961]
     existing_tests: []
     filled_by: agent:apptasks-filler
     status: verified
@@ -8703,7 +8703,7 @@ entries:
     on_refusal: authorization_error
     target_milestone: M5
     description: A knowledge source token is minted only for an organization account of the organization (no person), that carries the product's read permissions; otherwise the caller must reconnect the account.
-    finding_ids: []
+    finding_ids: [F-971]
     existing_tests: []
     filled_by: agent:integrations-filler
     status: verified
@@ -8853,7 +8853,7 @@ entries:
       membership (the context may predate a removal) before contacting the provider: account_start,
       connect_imap_account, connect_odoo_account and connect_slack_token. The consent callback itself
       is R-008.
-    finding_ids: []
+    finding_ids: [F-972]
     existing_tests: []
     filled_by: agent:integrations-filler
     status: verified

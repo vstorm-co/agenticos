@@ -33,7 +33,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator, set_impersonator
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.core.secret_kinds import SecretKind
 from app.db.models.agent import Agent, AgentVersion
@@ -1573,6 +1573,26 @@ async def _(w: World) -> Outcome:
 @case("M-RUN-104")
 async def _(w: World) -> Outcome:
     return await _stopped(w, "P-OTHER-ORG-OWNER", started_by="P-MEMBER")
+
+
+@case("M-RUN-105")
+async def _(w: World) -> Outcome:
+    parked = await _web_chat_parked(w, "P-MEMBER", "ordinary")
+    ctx = await _approvals_only_key(w)
+    service = ParkedRunService(
+        w.db, runner=AgentRunnerService(w.db), approvals=ApprovalService(w.db)
+    )
+    # The key's decision is the setup: it is recorded and queues no continuation (M-RUN-101).
+    assert await _decided_in_web_chat(w, ctx, parked) == "filtered_out"
+
+    async def resumed() -> object:
+        try:
+            return await service.resume(ctx, parked.run_id)
+        except AuthorizationError as error:
+            assert "A run a person started" in error.message, "refused for another reason"
+            raise
+
+    return await outcome(resumed)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

@@ -1,7 +1,7 @@
 meta:
   kind: searches
   schema_version: 1
-  commit: 10fb1a8ceb
+  commit: abd026c58d
   scope: "The searches that define a complete inventory, and the map from a path to its area"
 
 # `pattern` is a Python regular expression, matched against one line at a time.
@@ -64,7 +64,7 @@ searches:
     paths: ["backend/app/**/*.py"]
     purpose: metric
     inventory: null
-    count_at_commit: 201
+    count_at_commit: 202
   - id: S-21
     description: "Batch decisions through the core"
     pattern: 'accessible_ids\('
@@ -78,7 +78,7 @@ searches:
     paths: ["backend/app/**/*.py"]
     purpose: metric
     inventory: null
-    count_at_commit: 34
+    count_at_commit: 36
 
 # Read by people and agents for bugs.yaml; the validator does not run them.
 history:

@@ -1,4 +1,4 @@
-# Fix now (12)
+# Fix now (13)
 
 Live bugs: a real user gets a wrong answer today, and no milestone fixes them
 sooner. File them now and fix each in its own PR. A fix flips the matrix cases
@@ -19,3 +19,4 @@ every milestone after it must then preserve the new answer.
 | F-941 (#3870) | A personal knowledge base stays usable after its owner leaves the org | |
 | F-942 (#3871) | `/rag` write routes refuse a Viewer holding an edit grant | |
 | F-951 (#3872) | A routine whose creator lost run access is never disabled | |
+| F-981 (#3941) | A web run whose last call a key approved is never continued or ended | |

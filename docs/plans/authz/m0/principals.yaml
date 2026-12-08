@@ -1,7 +1,7 @@
 meta:
   kind: principals
   schema_version: 1
-  commit: 10fb1a8ceb
+  commit: abd026c58d
   scope: "One actor used by the matrices; `fixture` is the pytest fixture that creates it"
 # Add a principal here before a case uses it. Keep `fixture: null` until the
 # fixture exists.
@@ -142,6 +142,10 @@ entries:
     description: P-MEMBER acting through a key narrowed to agents:view, holding no Project or App permission
     setup: API key issued by P-MEMBER through ApiKeyService.create with scopes [agents:view] only
     fixture: tests/integration/test_authz_matrix_app_tasks.py _narrow_key (ApiKeyService.create over World.setup_ctx('P-MEMBER'), presented with World.present)
+  - id: P-KEY-MEMBER-ARTIFACTS
+    description: P-MEMBER acting through a key narrowed to artifacts:view, which opens an App's page but holds no Project permission
+    setup: API key issued by P-MEMBER through ApiKeyService.create with scopes [artifacts:view] only
+    fixture: tests/integration/test_authz_matrix_app_tasks.py _narrow_key (ApiKeyService.create over World.setup_ctx('P-MEMBER') with Perm.ARTIFACTS_VIEW, presented with World.present)
   - id: P-AGENT-PRINCIPAL
     description: "A run that is the agent itself: no member, no role, only the agent's own grants"
     setup: "Context from access.agent_context: user_id None, role anonymous, principal_agent_id set, subject_is_publisher_fallback true, agent_grants holding use on its own agent plus whatever the case names"

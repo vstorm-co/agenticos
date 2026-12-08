@@ -29,23 +29,27 @@ from pydantic import SecretStr
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.clients.redis import RedisClient
+from app.core.exceptions import AuthorizationError
 from app.core.mail_credential import ImapCredential
 from app.core.odoo_credential import OdooCredential
 from app.core.permissions import AuthContext, OrgRoleName
+from app.core.secret_kinds import SecretKind
 from app.core.security import verify_token
 from app.db.models.agent import AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRun
-from app.repositories import mcp_connection_repo
+from app.repositories import mcp_connection_repo, resource_grant_repo
 from app.schemas.routine_sources import RoutineSourcePolicy
 from app.services.dropbox_authorization import DropboxAuthorizationService
 from app.services.dropbox_oauth import DropboxOAuth
 from app.services.impersonation import ImpersonationService
 from app.services.integrations import PRODUCTS, AccountSelection, IntegrationService, authority
 from app.services.mcp_connection import McpConnectionService
+from app.services.organization_secret import OrganizationSecretService
 from app.services.watch_sources import approve_sources
 from tests.dropbox_fake import APP_KEY, APP_SECRET, DropboxAccount
 from tests.integration import authz_matrix
@@ -1003,6 +1007,77 @@ async def _(w: World) -> Outcome:
     return await _selected(
         w, "P-OWNER", AccountSelection(account="organization", connection_id=row.id)
     )
+
+
+@case("M-INT-060")
+async def _(w: World) -> Outcome:
+    row = await _org_account(
+        w, scopes=["https://www.googleapis.com/auth/drive.readonly"], visibility=PRIVATE
+    )
+    await w.grant("mcp_connection", row.id, "P-BUILDER", GrantLevel.USE)
+    # What saving the source asks, once: the builder may bind the account.
+    await authority.authorize(w.db, row, await w.setup_ctx("P-BUILDER"))
+    revoked = await resource_grant_repo.revoke(
+        w.db,
+        organization_id=w.org_a.id,
+        subject_user_id=w.users["P-BUILDER"].id,
+        resource_type="mcp_connection",
+        resource_id=row.id,
+    )
+    assert revoked, "the grant was not there to remove"
+    # The same question asked now is refused, so what follows runs on authority nobody holds.
+    with pytest.raises(AuthorizationError):
+        await authority.authorize(w.db, row, await w.setup_ctx("P-BUILDER"))
+    w.acted_as.add("P-BUILDER")
+    token = SecretStr("access-token")
+    with patch.object(
+        McpConnectionService, "integration_access_token", new=AsyncMock(return_value=token)
+    ):
+        return await outcome(
+            lambda: IntegrationService(w.db).source_token(
+                organization_id=w.org_a.id, connection_id=row.id, provider="google"
+            )
+        )
+
+
+async def _gcp_secret(w: World, owner: str) -> OrganizationSecret:
+    """`owner`'s own service-account credential in the vault, private to them."""
+    row = OrganizationSecret(
+        id=uuid.uuid4(),
+        organization_id=w.org_a.id,
+        name=f"service account {uuid.uuid4().hex[:6]}",
+        purpose=SecretKind.GCP_SERVICE_ACCOUNT.value,
+        visibility="private",
+        owner_user_id=w.users[owner].id,
+        created_by_user_id=w.users[owner].id,
+        kind=SecretKind.GCP_SERVICE_ACCOUNT.value,
+        sealed_secret="sealed",
+    )
+    w.db.add(row)
+    await w.db.flush()
+    return row
+
+
+@case("M-INT-061")
+async def _(w: World) -> Outcome:
+    secret = await _gcp_secret(w, "P-ADMIN")
+    ctx = await w.setup_ctx("P-ADMIN")
+    await w.remove("P-ADMIN")
+    w.acted_as.add("P-ADMIN")
+    grant = AsyncMock(return_value=SecretStr("provider-access-token"))
+    with patch.object(OrganizationSecretService, "integration_token", new=grant):
+        return await outcome(
+            lambda: McpConnectionService(w.db).connect_application_account(
+                ctx,
+                provider="google",
+                secret_id=secret.id,
+                subject="mailbox@example.com",
+                products=["gmail"],
+                write=False,
+                label="Mail",
+                for_organization=False,
+            )
+        )
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

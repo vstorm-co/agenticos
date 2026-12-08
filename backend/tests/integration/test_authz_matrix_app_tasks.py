@@ -14,7 +14,8 @@ delivery case writes the run an ended workflow leaves (`WorkflowRun` and its
 the call the delivery job makes.
 
 P-KEY-MEMBER-NARROW is a key P-MEMBER issues with `agents:view` only: it holds no
-Project or App permission at all.
+Project or App permission at all. P-KEY-MEMBER-ARTIFACTS is the one P-MEMBER issues with
+`artifacts:view` only: it opens the page but holds no Project permission.
 """
 
 import json
@@ -129,10 +130,11 @@ def _path(task: AppTask, tail: str = "") -> str:
     return f"/app-tasks/{task.id}{tail}"
 
 
-async def _narrow_key(w: World) -> str:
-    """P-KEY-MEMBER-NARROW: P-MEMBER's key holding `agents:view` only."""
+async def _narrow_key(w: World, *scopes: Perm) -> str:
+    """P-KEY-MEMBER-NARROW: P-MEMBER's key holding `agents:view` only, or just the `scopes` given."""
     created = await ApiKeyService(w.db).create(
-        await w.setup_ctx("P-MEMBER"), ApiKeyCreate(name="narrow", scopes=[Perm.AGENTS_VIEW])
+        await w.setup_ctx("P-MEMBER"),
+        ApiKeyCreate(name="narrow", scopes=list(scopes) or [Perm.AGENTS_VIEW]),
     )
     return created.key
 
@@ -616,6 +618,27 @@ async def _(w: World) -> Outcome:
 @case("M-ATK-044")
 async def _(w: World) -> Outcome:
     return await _collect(w, "P-DEACTIVATED", w.user("P-DEACTIVATED"), control=w.user("P-MEMBER"))
+
+
+@case("M-ATK-046")
+async def _(w: World) -> Outcome:
+    page = await _page(w)
+    personal = await _task(w, page, "P-MEMBER")
+    shared = await _task(w, page, "P-OWNER", await _project(w))
+    session = await AppTaskService(w.db).list_for_app(await w.setup_ctx("P-MEMBER"), page)
+    assert {personal.id, shared.id} <= {item.id for item in session.items}, (
+        "the session lists both tasks: nothing is proved"
+    )
+    key = await _narrow_key(w, Perm.ARTIFACTS_VIEW)
+
+    async def listing() -> object:
+        response = await w.present("P-KEY-MEMBER-ARTIFACTS", key, "GET", f"/apps/{page.id}/tasks")
+        assert response.is_success, "the key could not open the page: nothing is proved"
+        ids = {uuid.UUID(item["id"]) for item in json.loads(response.text)["items"]}
+        assert shared.id not in ids, "the key lists the Project task: it holds no projects:view"
+        return response if personal.id in ids else FILTERED_OUT
+
+    return await outcome(listing)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))
