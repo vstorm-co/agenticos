@@ -1,9 +1,12 @@
 # Fix now (13)
 
 Live bugs: a real user gets a wrong answer today, and no milestone fixes them
-sooner. File them now and fix each in its own PR. A fix flips the matrix cases
-pinned as `suspicious` for that finding to the new expected answer in the same PR;
-every milestone after it must then preserve the new answer.
+sooner. File them now and fix each in its own commit. A fix flips the matrix cases
+pinned as `suspicious` for that finding to the new expected answer in the same
+change; every milestone after it must then preserve the new answer.
+
+All but F-501 are fixed in one PR, `fix/authz-m0-fix-now`, with one commit per
+cause (F-103 and F-616 share one). F-501 duplicates #2239 and is left to it.
 
 | Finding (issue) | One line | Pair with |
 |---|---|---|
