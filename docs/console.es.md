@@ -1,5 +1,5 @@
 ---
-source_sha: "114627b6eea7"
+source_sha: "495578812ab1"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1387,7 +1387,7 @@ El primer mensaje, también una sugerencia, recibe una respuesta de configuraci�
 
 Una primera tarea nunca crea un agente propio. Prepararla publica el AgenticOS incluido en el modelo de chat compartido elegido y requiere `agents:edit` y `agents:publish`. Un modelo ya fijado en su borrador se conserva como elección de alguien, un AgenticOS ya publicado se usa tal cual y uno archivado debe restaurarse antes en **Agents**. La publicación pasa las comprobaciones habituales de modelo, presupuesto y alcances. Los borradores ordinarios y los agentes inaccesibles no se vuelven ejecutables mediante el onboarding.
 
-Cerrar la propuesta personal inicial la pausa durante el intervalo efectivo de 1, 3 o 7 días de esta pertenencia, según la hora del servidor. Puede volver si la configuración sigue incompleta y los recordatorios están activados. Salir de la última intervención de la conversación - con un ejemplo o con su botón - registra la finalización para esta pertenencia. No hacen falta campos opcionales, invitaciones, un modelo, un agente ni un run de IA. Completar el onboarding y realizar una tarea correctamente son estados separados.
+Cerrar la propuesta personal inicial la pausa durante el intervalo efectivo de 1, 3 o 7 días de esta pertenencia, según la hora del servidor. Puede volver si la configuración sigue incompleta y los recordatorios están activados. Salir de la última intervención de la conversación con su botón **Go to the chat** registra la finalización para esta pertenencia. No hacen falta campos opcionales, invitaciones, un modelo, un agente ni un run de IA. Completar el onboarding y realizar una tarea correctamente son estados separados.
 
 Abre **Get started** desde el panel, la propuesta inicial o la ayuda de una página.
 En escritorio, el aviso del chat flota como una capa translúcida sobre la consola.
@@ -1403,7 +1403,7 @@ El inicio respeta los permisos y el trabajo que ya existe:
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Administrador de la aplicación        | Una conversación de configuración en tres capítulos: el despliegue, la organización y su propio inicio.     |
 | Administrador de organización         | La misma conversación desde el capítulo de organización, sin preguntas sobre el despliegue.                 |
-| Cuenta nueva de miembro               | Una conversación corta: solo las preguntas que la cuenta aún no ha respondido, y después una primera tarea. |
+| Cuenta nueva de miembro               | Una conversación corta: solo las preguntas que la cuenta aún no ha respondido, y después el chat.           |
 | Cuenta existente en otra organización | La misma conversación en esa organización; un nombre y un idioma guardados no se vuelven a preguntar.       |
 
 Quien configura el despliegue o una organización, mientras su etapa sigue sin
@@ -1427,17 +1427,22 @@ ejemplo **Deployment · Sign-up**.
   ofrece el catálogo MCP. Equipo invita a personas por correo o con un enlace,
   si la persona puede gestionar miembros. Cada uno de estos tres pasos se puede
   omitir. Salir del capítulo registra la etapa de organización como terminada.
-- **Tú**. El idioma fija el de la consola y el de las respuestas. El rol - usar
-  agentes, crear agentes o gestionar la plataforma - define la barra lateral,
-  hasta donde llegan sus permisos. La última intervención ofrece una primera
-  tarea.
+- **Tú**. El idioma fija el de la consola y el de las respuestas. El nombre
+  solo se pregunta cuando la cuenta no tiene ninguno. Tu rol, en qué trabajas y
+  cuándo trabajas - la zona horaria, leída del navegador, y la semana habitual,
+  tus propios días y horas u horas variables - completan lo que **Settings →
+  Profile** llama *What your agents know about you*; el rol y el trabajo se
+  pueden omitir. El enfoque - usar agentes, crear agentes o gestionar la
+  plataforma - define la barra lateral, hasta donde llegan sus permisos. La
+  última intervención tiene un solo botón, **Go to the chat**, que abre un chat
+  nuevo con AgenticOS.
 
 Abrir la última intervención registra como terminada cualquier etapa que siga
 abierta. Si la etapa de despliegue seguía abierta y cualquiera podía
 registrarse, el registro pasa a ser solo por invitación. Si aún no hay ningún
-agente y existe un modelo de chat compartido, AgenticOS se publica para la
-primera tarea; sin modelo, la intervención ofrece **Connect AI**, que vuelve a
-la pregunta de IA. El presupuesto y la marca conservan un valor predeterminado
+agente y existe un modelo de chat compartido, AgenticOS se publica y el botón
+espera a que termine; sin modelo, la intervención lo dice y el chat muestra las
+formas de conectar uno. El presupuesto y la marca conservan un valor predeterminado
 que funciona y esperan en la lista **Finish setup** del dashboard.
 
 **Get started** con la configuración terminada abre un resumen con el aspecto de
@@ -1458,14 +1463,15 @@ ocultar; lo abierto y lo ocultado se recuerda en este navegador.
 
 El inicio de un miembro es una conversación más corta en la organización a la que
 se unió. Pregunta el nombre solo cuando la cuenta no tiene ninguno, el idioma solo
-cuando la cuenta nunca ha elegido uno y el rol solo cuando se ofrece más de uno.
+cuando la cuenta nunca ha elegido uno, el rol, el trabajo y el horario solo cuando
+el perfil aún no los tiene, y el enfoque solo cuando se ofrece más de uno.
 Cuando ningún agente publicado puede responderle, lo dice: a quien puede conectar
 un modelo (`connections:manage`) se le indica que puede hacerlo en el chat, y a los
 demás que lo conecta un administrador, con un enlace para escribir al propietario
 de la organización.
 
-La última intervención ofrece tareas de ejemplo cuando un agente puede responder;
-si no, lleva al chat para conectar un modelo o al dashboard. Su fila en la barra
+La última intervención tiene un solo botón, **Go to the chat**: abre un chat nuevo
+con el agente que un administrador eligió para los miembros, o con AgenticOS. Su fila en la barra
 lateral desaparece en cuanto el miembro envía un mensaje en un chat de esa
 organización.
 

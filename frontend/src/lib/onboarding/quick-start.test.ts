@@ -167,7 +167,9 @@ describe("carried answers without storage", () => {
 
 describe("quickStepsFor", () => {
   it("asks the deployment's owner every chapter, in order", () => {
-    expect(quickStepsFor({ deployment: true, organization: true, invite: true })).toEqual([
+    expect(
+      quickStepsFor({ deployment: true, organization: true, invite: true, named: true }),
+    ).toEqual([
       "company",
       "access",
       "mfa",
@@ -176,27 +178,30 @@ describe("quickStepsFor", () => {
       "tools",
       "team",
       "language",
+      "job",
+      "work",
+      "hours",
       "role",
       "task",
     ]);
+  });
+
+  it("asks the name only of an account that has none", () => {
+    expect(
+      quickStepsFor({ deployment: false, organization: false, invite: false, named: false }),
+    ).toEqual(["language", "name", "job", "work", "hours", "role", "task"]);
   });
 
   it("skips the team for somebody who may set the organization up but not invite", () => {
-    expect(quickStepsFor({ deployment: false, organization: true, invite: false })).toEqual([
-      "ai",
-      "tools",
-      "language",
-      "role",
-      "task",
-    ]);
+    expect(
+      quickStepsFor({ deployment: false, organization: true, invite: false, named: true }),
+    ).toEqual(["ai", "tools", "language", "job", "work", "hours", "role", "task"]);
   });
 
   it("asks everybody else only about themselves", () => {
-    expect(quickStepsFor({ deployment: false, organization: false, invite: true })).toEqual([
-      "language",
-      "role",
-      "task",
-    ]);
+    expect(
+      quickStepsFor({ deployment: false, organization: false, invite: true, named: true }),
+    ).toEqual(["language", "job", "work", "hours", "role", "task"]);
   });
 
   it("names the chapter each step belongs to", () => {

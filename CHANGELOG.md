@@ -19,7 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- The setup conversation asks who you are: your name when the account has none, your role, what you work on, and when you work (time zone and working week). These fill **Settings → Profile → What your agents know about you**, and the role and work can be skipped. A member is asked only what their profile is missing. The last turn has one **Go to the chat** button that opens a new chat with AgenticOS, or with the starting agent an administrator chose for members. The three example tasks and the example screen they opened in the chat were removed, as was the separate language and appearance screen at the start.
+
 ### Fixed
+
+- Opening the setup conversation no longer flashes another screen while it loads: the loading state now has the conversation's layout, from the sign-in check onward.
 
 - **Stop generating** can cancel your active chat run after a reload. The composer waits for confirmation and reports failed or unconfirmed requests. When you watch another person's reply, **Stop following** closes the live stream while their run continues (#3843, #3844).
 

@@ -15818,13 +15818,8 @@
     "organizations": "Organizasyonlarınız",
     "agent": "Kim yanıtlasın",
     "tryExample": "Görevi deneyin",
-    "exampleHint": "Bunlar kurgusal içeriklerdir. Düzenleyip görevi çalıştırabilirsiniz.",
-    "demoHint": "Bu önceden hazırlanmış bir gösterimdir. Kendi içeriğinizi işlemek için yapay zekâyı bağlayın.",
     "material": "İçerik ve soru",
-    "recordedExample": "Önceden hazırlanmış örnek sonuç",
-    "demoNotRun": "Bu örnek önceden yazılmıştır. Yapay zekâ çağrılmadı, düzenlemeleriniz işlenmedi ve başarılı bir çalıştırma kaydedilmedi.",
     "run": "Görevi çalıştırın",
-    "runNotice": "Çalıştırma bu içeriği seçili ajanın modeline gönderir ve sağlayıcı ücreti doğurabilir. Ajanın ve organizasyonun harcama sınırları geçerlidir.",
     "back": "İlk adımlara dönün",
     "connectTitle": "Yapay zekâyı bağlayıp ilk görevi hazırlayın",
     "connectHint": "Paylaşılan bir sohbet modeli seçin veya bir sağlayıcı ekleyin. Bireysel uygulama aboneliği API kullanımını otomatik olarak kapsamaz. Fiyatı sağlayıcı belirler.",
@@ -15977,9 +15972,7 @@
     },
     "preferences": {
       "languageTitle": "Hangi dilde çalışmak istersin?",
-      "languageHint": "Çalışma alanının dilini seç. İstediğin zaman değiştirebilirsin.",
       "appearanceTitle": "Uygulamayı kendi tarzına göre düzenle.",
-      "appearanceHint": "Bir stil ve renk modu seç. Seçimin hemen uygulanır.",
       "position": "{total} adımda {current}. adım",
       "continue": "Devam et",
       "finish": "Kuruluma devam et"

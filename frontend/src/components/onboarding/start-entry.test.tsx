@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { useAuthStore } from "@/stores/auth-store";
@@ -10,7 +10,6 @@ const env = vi.hoisted(() => ({
   automatic: true,
   entry: "",
   flow: "",
-  preferencesDone: false,
   resume: false,
   activity: false,
   ready: false,
@@ -24,7 +23,7 @@ const env = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
     new URLSearchParams(
-      `${env.automatic ? "welcome=1" : ""}&entry=${env.entry}${env.resume ? "&start-step=member.context&workspace=org" : ""}${env.flow ? `&flow=${env.flow}` : ""}${env.preferencesDone ? "&preferences=done" : ""}`,
+      `${env.automatic ? "welcome=1" : ""}&entry=${env.entry}${env.resume ? "&start-step=member.context&workspace=org" : ""}${env.flow ? `&flow=${env.flow}` : ""}`,
     ),
 }));
 vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ replace: env.replace }) }));
@@ -49,19 +48,11 @@ vi.mock("@/hooks/use-start", () => ({
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizationList: () => ({ isPending: env.orgPending, data: env.noOrg ? [] : [{}] }),
 }));
-vi.mock("./start-hub", () => ({ StartHub: () => <h1>Workspace setup</h1> }));
-vi.mock("./start-preferences", () => ({
-  StartPreferences: ({
-    onContinue,
-    children,
-  }: {
-    onContinue: () => void;
-    children?: ReactNode;
-  }) => (
+vi.mock("./start-hub", () => ({
+  StartHub: ({ invitation }: { invitation?: ReactNode }) => (
     <>
-      {children}
-      <h1>Personal preferences</h1>
-      <button onClick={onContinue}>Finish preferences</button>
+      {invitation}
+      <h1>Workspace setup</h1>
     </>
   ),
 }));
@@ -84,7 +75,6 @@ beforeEach(() => {
     automatic: true,
     entry: "",
     flow: "",
-    preferencesDone: false,
     resume: false,
     activity: false,
     ready: false,
@@ -125,14 +115,13 @@ it("allows an administrator without any organization to create one", () => {
 });
 
 it.each(["account", "joined"])(
-  "starts fresh %s entry with preferences, then workspace setup",
+  "opens a fresh %s entry straight on its conversation, with no screen before it",
   (entry) => {
     env.entry = entry;
     env.ready = true;
     render(<StartEntry />);
-    expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Finish preferences" }));
     expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
     expect(env.replace).not.toHaveBeenCalled();
   },
 );
@@ -141,30 +130,19 @@ it("keeps new-account onboarding before workspace activity checks", () => {
   env.ready = true;
   env.activity = true;
   render(<StartEntry />);
-  expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
   expect(env.replace).not.toHaveBeenCalled();
 });
-it("embeds only the staged invitation during fresh preferences and preserves flow and navigation state on Continue", () => {
+it("hands a fresh entry's staged invitation to the conversation, without the received list", () => {
   env.entry = "account";
   env.flow = "0123456789abcdef0123456789abcdef";
-  window.history.replaceState(
-    { retained: "navigation-state" },
-    "",
-    `/onboarding?welcome=1&entry=account&flow=${env.flow}#anchor`,
-  );
   render(<StartEntry />);
   expect(screen.getByText("Staged invitation inline")).toBeVisible();
   expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Finish preferences" }));
-  expect(window.history.state).toEqual({ retained: "navigation-state" });
-  expect(new URLSearchParams(window.location.search).get("preferences")).toBe("done");
-  expect(new URLSearchParams(window.location.search).get("flow")).toBe(env.flow);
-  expect(window.location.hash).toBe("#anchor");
   expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
-  expect(screen.queryByText("Staged invitation inline")).not.toBeInTheDocument();
 });
 
-it("offers received invitations inline during preferences when no staged flow exists", () => {
+it("offers received invitations inline when no staged flow exists", () => {
   env.entry = "account";
   render(<StartEntry />);
   expect(screen.getByText("Received invitations inline")).toBeVisible();
@@ -174,7 +152,7 @@ it("offers received invitations inline during preferences when no staged flow ex
 it("does not ask somebody who has just joined from an invitation to prove a mailbox", () => {
   env.entry = "joined";
   render(<StartEntry />);
-  expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
   expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();
 });
 
@@ -193,26 +171,10 @@ it("does not offer the deployment's administrator the received invitations", () 
   expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();
 });
 
-it.each(["account", "joined"])(
-  "does not restart completed preferences after a %s refresh",
-  (entry) => {
-    env.entry = entry;
-    env.preferencesDone = true;
-    env.flow = "0123456789abcdef0123456789abcdef";
-    render(<StartEntry />);
-    expect(screen.queryByRole("heading", { name: "Personal preferences" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Staged invitation inline")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
-  },
-);
-
-it("resumes a fresh-entry step without replaying preferences or placing invitations above the full-height hub", () => {
+it("resumes a fresh-entry step in its conversation", () => {
   env.entry = "account";
   env.resume = true;
-  env.flow = "0123456789abcdef0123456789abcdef";
   render(<StartEntry />);
-  expect(screen.queryByRole("heading", { name: "Personal preferences" })).not.toBeInTheDocument();
-  expect(screen.queryByText("Staged invitation inline")).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
 });
 it("keeps an explicitly resumed walkthrough open", () => {
@@ -285,16 +247,12 @@ it.each(["member.subscriptions", "member.welcome", "member.role", "preferences.l
 );
 
 it.each(["account", "joined"])(
-  "delegates a failed fresh %s read to the hub error flow instead of preferences",
+  "delegates a failed fresh %s read to the hub's error flow",
   (entry) => {
     env.entry = entry;
     env.failed = true;
-    const view = render(<StartEntry />);
-    expect(screen.queryByRole("heading", { name: "Personal preferences" })).not.toBeInTheDocument();
+    render(<StartEntry />);
     expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
     expect(env.replace).not.toHaveBeenCalled();
-    env.failed = false;
-    view.rerender(<StartEntry />);
-    expect(screen.getByRole("heading", { name: "Personal preferences" })).toBeVisible();
   },
 );

@@ -1,5 +1,5 @@
 ---
-source_sha: "114627b6eea7"
+source_sha: "495578812ab1"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1415,7 +1415,7 @@ In einer neuen Organisation beginnt ein neuer Chat mit dem mitgelieferten **Agen
 
 Eine erste Aufgabe legt nie einen eigenen Agent an. Ihre Vorbereitung veröffentlicht den mitgelieferten AgenticOS auf dem gewählten gemeinsamen Chatmodell und erfordert `agents:edit` und `agents:publish`. Ein im Entwurf bereits gesetztes Modell bleibt als bewusste Wahl erhalten, ein bereits veröffentlichter AgenticOS wird unverändert verwendet, und ein archivierter muss zuerst unter **Agents** wiederhergestellt werden. Die Veröffentlichung durchläuft die üblichen Prüfungen für Modell, Budget und Scopes. Gewöhnliche Entwürfe und unzugängliche Agenten werden durch das Onboarding nicht ausführbar.
 
-Das Schließen des persönlichen Startangebots pausiert es nach Serverzeit für das wirksame Intervall dieser Mitgliedschaft von 1, 3 oder 7 Tagen. Es kann zurückkehren, wenn die Einrichtung unvollständig und Erinnerungen eingeschaltet sind. Das Verlassen der letzten Runde des Gesprächs - über ein Beispiel oder ihre Schaltfläche - speichert den Abschluss für diese Mitgliedschaft. Optionale Felder, Einladungen, ein Modell, ein Agent oder ein KI-Run sind nicht erforderlich. Abgeschlossene Einrichtung und erfolgreiche Aufgabe sind getrennte Zustände.
+Das Schließen des persönlichen Startangebots pausiert es nach Serverzeit für das wirksame Intervall dieser Mitgliedschaft von 1, 3 oder 7 Tagen. Es kann zurückkehren, wenn die Einrichtung unvollständig und Erinnerungen eingeschaltet sind. Das Verlassen der letzten Runde des Gesprächs über ihre Schaltfläche **Go to the chat** speichert den Abschluss für diese Mitgliedschaft. Optionale Felder, Einladungen, ein Modell, ein Agent oder ein KI-Run sind nicht erforderlich. Abgeschlossene Einrichtung und erfolgreiche Aufgabe sind getrennte Zustände.
 
 Öffnen Sie **Erste Schritte** über das Dashboard, den Startvorschlag oder die
 Seitenhilfe. Auf dem Desktop liegt der Starthinweis als halbtransparente Ebene über
@@ -1430,7 +1430,7 @@ Der Einstieg berücksichtigt Berechtigungen und bestehende Arbeit:
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | Anwendungsadministrator                          | Ein Einrichtungsgespräch in drei Kapiteln: das Deployment, die Organisation und der eigene Start.                             |
 | Organisationsadministrator                       | Dasselbe Gespräch ab dem Organisationskapitel, ohne Fragen zum Deployment.                                                    |
-| Neues Mitgliedskonto                             | Ein kurzes Gespräch: nur die Fragen, die das Konto noch nicht beantwortet hat, dann eine erste Aufgabe.                       |
+| Neues Mitgliedskonto                             | Ein kurzes Gespräch: nur die Fragen, die das Konto noch nicht beantwortet hat, dann der Chat.                                 |
 | Bestehendes Konto in einer weiteren Organisation | Dasselbe Gespräch in dieser Organisation; ein gespeicherter Name und eine gespeicherte Sprache werden nicht erneut abgefragt. |
 
 Wer das Deployment oder eine Organisation einrichtet, solange deren Phase offen
@@ -1455,17 +1455,22 @@ Kapiteln nach Rolle. Die Leiste nennt Kapitel und Frage, etwa
   die Person Mitglieder verwalten darf. Jeder dieser drei Schritte lässt sich
   überspringen. Das Verlassen des Kapitels speichert die Organisationsphase als
   abgeschlossen.
-- **Du**. Die Sprache bestimmt Konsole und Antworten. Die Rolle - Agents
-  nutzen, Agents bauen oder die Plattform betreiben - legt die Seitenleiste
-  fest, so weit die Berechtigungen reichen. Die letzte Runde bietet eine erste
-  Aufgabe an.
+- **Du**. Die Sprache bestimmt Konsole und Antworten. Nach dem Namen fragt
+  das Gespräch nur, wenn das Konto keinen hat. Ihre Rolle, woran Sie arbeiten
+  und wann Sie arbeiten - die Zeitzone, aus dem Browser gelesen, und die übliche
+  Woche, eigene Tage und Zeiten oder wechselnde Zeiten - füllen aus, was
+  **Settings → Profile** *What your agents know about you* nennt; Rolle und
+  Arbeit lassen sich überspringen. Der Schwerpunkt - Agents nutzen, Agents bauen
+  oder die Plattform betreiben - legt die Seitenleiste fest, so weit die
+  Berechtigungen reichen. Die letzte Runde hat eine Schaltfläche, **Go to the
+  chat**, die einen neuen Chat mit AgenticOS öffnet.
 
 Das Öffnen der letzten Runde speichert jede noch offene Phase als
 abgeschlossen. War die Deployment-Phase noch offen und durfte sich jeder
 registrieren, wechselt die Registrierung auf nur mit Einladung. Gibt es noch
-keinen Agent, aber ein gemeinsames Chatmodell, wird AgenticOS für die erste
-Aufgabe veröffentlicht; ohne Modell bietet die Runde **Connect AI** an, das zur
-KI-Frage zurückkehrt. Budget und Branding behalten funktionierende
+keinen Agent, aber ein gemeinsames Chatmodell, wird AgenticOS veröffentlicht,
+und die Schaltfläche wartet, bis das geschehen ist; ohne Modell sagt die Runde
+das, und der Chat zeigt die Wege, eines zu verbinden. Budget und Branding behalten funktionierende
 Standardwerte und warten auf der Liste **Finish setup** im Dashboard.
 
 **Get started** nach abgeschlossener Einrichtung öffnet eine Zusammenfassung im
@@ -1488,14 +1493,16 @@ ausgeblendet wurde, merkt sich dieser Browser.
 
 Der Start eines Mitglieds ist ein kürzeres Gespräch in der Organisation, der es
 beigetreten ist. Es fragt nach dem Namen nur, wenn das Konto keinen hat, nach der
-Sprache nur, wenn das Konto nie eine gewählt hat, und nach der Rolle nur, wenn mehr
-als eine angeboten wird. Kann ihm kein veröffentlichter Agent antworten, sagt es
+Sprache nur, wenn das Konto nie eine gewählt hat, nach Rolle, Arbeit und
+Arbeitszeiten nur, wenn das Profil sie noch nicht enthält, und nach dem Schwerpunkt
+nur, wenn mehr als einer angeboten wird. Kann ihm kein veröffentlichter Agent antworten, sagt es
 das: Wer ein Modell verbinden darf (`connections:manage`), erfährt, dass das im Chat
 geht, alle anderen, dass ein Administrator es verbindet, mit einem Link für eine
 E-Mail an den Eigentümer der Organisation.
 
-Die letzte Runde bietet Beispielaufgaben an, wenn ein Agent antworten kann; sonst
-führt sie zum Chat, um ein Modell zu verbinden, oder zum Dashboard. Die Zeile des
+Die letzte Runde hat eine Schaltfläche, **Go to the chat**: Sie öffnet einen neuen
+Chat mit dem Agent, den ein Administrator für Mitglieder gewählt hat, oder mit
+AgenticOS. Die Zeile des
 Mitglieds in der Seitenleiste verschwindet, sobald es in dieser Organisation eine
 Nachricht in einem Chat gesendet hat.
 

@@ -1,18 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/lib/locale-navigation";
 import { useOrganizationList } from "@/hooks/use-organizations";
 import { useStart } from "@/hooks/use-start";
 import { shouldOfferStart } from "@/lib/onboarding-api";
 import { pendingSharedStart, startIsComplete } from "@/lib/onboarding/scopes";
-import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOnboardingLocationStore } from "@/stores/onboarding-location-store";
 import { StartSkeleton, startLoadingView } from "./start-skeleton";
 import { useStartVariant } from "./start-experience";
 import { StartHub } from "./start-hub";
-import { StartPreferences } from "./start-preferences";
 import { AcceptStagedInvitation } from "@/components/orgs/accept-staged-invitation";
 import { ReceivedInvitations } from "@/components/orgs/received-invitations";
 
@@ -24,19 +22,10 @@ export function StartEntry() {
   const automatic = search.get("welcome") === "1";
   const freshEntry = search.get("entry") === "account" || search.get("entry") === "joined";
   const resuming = search.has("start-step") || search.has("start-scope");
-  const [preferencesFinished, setPreferencesFinished] = useState(false);
-  const wantsPreferences =
-    freshEntry && !resuming && !preferencesFinished && search.get("preferences") !== "done";
   const userId = useAuthStore((state) => state.user?.id);
   const state = useStart();
   const scope = state.data?.organization_id;
   const completed = state.data ? startIsComplete(state.data) : undefined;
-  const showPreferences =
-    wantsPreferences &&
-    !state.isLoading &&
-    !state.error &&
-    !(appAdmin && state.waitingForScope) &&
-    state.data?.scopes === undefined;
   const query = search.toString();
   useEffect(() => {
     if (!userId || !scope || state.error || state.isLoading) return;
@@ -83,17 +72,6 @@ export function StartEntry() {
   ) : search.get("entry") === "account" && !appAdmin ? (
     <ReceivedInvitations presentation="inline" />
   ) : null;
-  if (showPreferences)
-    return (
-      <StartPreferences
-        onContinue={() => {
-          setUrlParam("preferences", "done");
-          setPreferencesFinished(true);
-        }}
-      >
-        {invitation}
-      </StartPreferences>
-    );
   if (established || organizations.isPending || ((automatic || resuming) && waitingForScope))
     return (
       <StartSkeleton

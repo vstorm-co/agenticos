@@ -34,8 +34,9 @@ const MEMBER_SEGMENTS = 3;
  */
 function useQuickShape(): { steps: readonly QuickStep[]; step: QuickStep } {
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
+  const named = useAuthStore((store) => !!store.user?.full_name?.trim());
   const step = quickStepFrom(useSearchParams().get("start-step"));
-  const mine = quickStepsFor({ deployment: appAdmin, organization: true, invite: true });
+  const mine = quickStepsFor({ deployment: appAdmin, organization: true, invite: true, named });
   const steps = step === null || mine.includes(step) ? mine : QUICK_STEPS;
   return { steps, step: step ?? steps[0]! };
 }
@@ -112,6 +113,9 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
           <Skeleton className="h-3.5 w-24 justify-self-end" />
         )}
       </div>
+      {/* The frame's grid has a row for a notice under the bar; without it
+          here the dock would rise into the thread's row, at the top. */}
+      <div className={styles.notice} />
       <div className={styles.scroller} aria-hidden>
         {index > 0 ? (
           // Between two turns - after the company is created, after a language

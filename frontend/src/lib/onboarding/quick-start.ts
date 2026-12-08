@@ -3,7 +3,8 @@
  *
  * The deployment's owner answers for the deployment (the company, who may join,
  * two-step sign-in, where newcomers land), then for the organization (AI,
- * tools, the team), then for themselves (language, role, a first task). An
+ * tools, the team), then for themselves: the language, who they are, what they
+ * work on and when - what every agent is told about them - and the sidebar. An
  * organization's administrator starts at the organization; everybody else has
  * their own conversation. Every question is one turn; the rest keeps a working
  * default and waits on the dashboard's Finish setup list.
@@ -11,7 +12,7 @@
 export const QUICK_CHAPTERS = {
   deployment: ["company", "access", "mfa", "landing"],
   organization: ["ai", "tools", "team"],
-  you: ["language", "role", "task"],
+  you: ["language", "name", "job", "work", "hours", "role", "task"],
 } as const;
 export type QuickChapter = keyof typeof QUICK_CHAPTERS;
 export type QuickStep = (typeof QUICK_CHAPTERS)[QuickChapter][number];
@@ -26,15 +27,18 @@ export function quickChapterOf(step: QuickStep): QuickChapter {
 
 /**
  * The questions a person is asked, in order: the deployment's chapter only for
- * its administrator, the organization's for whoever may set it up, and the
- * team only for somebody who may invite.
+ * its administrator, the organization's for whoever may set it up, the team
+ * only for somebody who may invite, and the name only for an account without
+ * one - sign-up usually asked it already.
  */
 export function quickStepsFor(may: {
   deployment: boolean;
   organization: boolean;
   invite: boolean;
+  named: boolean;
 }): QuickStep[] {
   return QUICK_STEPS.filter((step) => {
+    if (step === "name") return !may.named;
     const chapter = quickChapterOf(step);
     if (chapter === "deployment") return may.deployment;
     if (chapter === "organization") return may.organization && (step !== "team" || may.invite);

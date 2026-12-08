@@ -58,7 +58,7 @@ function StartQuickSummary({
   const t = useTranslations("start.quick");
   const conversation = useConversation(false);
   // The first task is something to try, not a setting to change.
-  const steps = useQuickSteps().filter((step) => step !== "task");
+  const steps = useQuickSteps({ askName: true }).filter((step) => step !== "task");
   // Setup can be finished with no model, and then nothing answers: the
   // summary says what is left, and who has to do it.
   const { profiles, loaded } = useModelProfiles();

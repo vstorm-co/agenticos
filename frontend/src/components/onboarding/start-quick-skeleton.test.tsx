@@ -39,7 +39,7 @@ it("stands between two turns as the conversation resumes: the answer sent at the
   expect(screen.queryByText(/what is your company called/)).not.toBeInTheDocument();
   // The bar names the chapter and the step it loads, as the conversation will.
   expect(screen.getByText("Deployment · Sign-up")).toBeInTheDocument();
-  expect(screen.getByText("2/10")).toBeInTheDocument();
+  expect(screen.getByText("2/14")).toBeInTheDocument();
   expect(screen.getByText("Open the app")).toBeInTheDocument();
 });
 
@@ -61,7 +61,22 @@ it("counts an organization administrator's steps without the deployment's", () =
   render(<StartQuickSkeleton conversation="quick" />);
 
   expect(screen.getByText("You · Language")).toBeInTheDocument();
-  expect(screen.getByText("4/6")).toBeInTheDocument();
+  expect(screen.getByText("4/10")).toBeInTheDocument();
+});
+
+it("leaves the name out of the count for an account that already has one", () => {
+  address.search = "start-step=quick.language";
+  useAuthStore.setState({
+    user: {
+      id: "admin",
+      email: "admin@example.com",
+      full_name: "Ola",
+      is_app_admin: false,
+    } as User,
+  });
+  render(<StartQuickSkeleton conversation="quick" />);
+
+  expect(screen.getByText("4/9")).toBeInTheDocument();
 });
 
 it("draws the answer's bar when nothing was carried", () => {

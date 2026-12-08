@@ -8,7 +8,15 @@ import {
   type MemberFacts,
 } from "./member-start";
 
-const settled: MemberFacts = { named: true, localeChosen: true, roles: 1, answerable: true };
+const settled: MemberFacts = {
+  named: true,
+  localeChosen: true,
+  hasJob: true,
+  hasWork: true,
+  hasHours: true,
+  roles: 1,
+  answerable: true,
+};
 
 describe("memberPlan", () => {
   it("asks only the first task of someone whose account and workspace hold the rest", () => {
@@ -16,13 +24,23 @@ describe("memberPlan", () => {
   });
 
   it("asks every question a new account in a workspace without agents leaves open", () => {
-    expect(memberPlan({ named: false, localeChosen: false, roles: 2, answerable: false })).toEqual([
-      "name",
-      "language",
-      "role",
-      "ai",
-      "task",
-    ]);
+    expect(
+      memberPlan({
+        named: false,
+        localeChosen: false,
+        hasJob: false,
+        hasWork: false,
+        hasHours: false,
+        roles: 2,
+        answerable: false,
+      }),
+    ).toEqual(["name", "language", "job", "work", "hours", "role", "ai", "task"]);
+  });
+
+  it("asks only what the profile does not already tell the agents", () => {
+    expect(memberPlan({ ...settled, hasJob: false })).toEqual(["job", "task"]);
+    expect(memberPlan({ ...settled, hasWork: false })).toEqual(["work", "task"]);
+    expect(memberPlan({ ...settled, hasHours: false })).toEqual(["hours", "task"]);
   });
 
   it("asks the role only when there is a choice", () => {
@@ -72,7 +90,13 @@ describe("memberPlanFrom", () => {
   });
 
   it("puts the steps in the order they are asked", () => {
-    expect(memberPlanFrom("task.role.name")).toEqual(["name", "role", "task"]);
+    expect(memberPlanFrom("task.role.hours.name.job")).toEqual([
+      "name",
+      "job",
+      "hours",
+      "role",
+      "task",
+    ]);
   });
 });
 
@@ -81,6 +105,9 @@ describe("REPORTED_STEP", () => {
     expect(Object.values(REPORTED_STEP)).toEqual([
       "member.profile",
       "preferences.language",
+      "member.profile",
+      "member.profile",
+      "member.profile",
       "member.welcome",
       "member.models",
       "member.task",

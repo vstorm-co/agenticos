@@ -1305,7 +1305,7 @@ In a new organization, a new chat starts on the shipped **AgenticOS** unless you
 
 A first task never creates an agent of its own. Preparing one publishes the shipped AgenticOS on the chosen shared chat model, and needs `agents:edit` and `agents:publish`. A model already set in its draft is kept as somebody's choice, an AgenticOS already published is used as it is, and an archived one has to be restored under **Agents** first. Publication runs the usual model, budget and scope checks. Ordinary drafts and inaccessible agents do not become runnable through onboarding.
 
-Closing the personal start offer snoozes it for this membership’s effective 1, 3 or 7 day interval, using server time. It can return if setup is unfinished and reminders are enabled. Leaving the last turn of the conversation - by an example or by its button - records completion for this membership. Optional fields, invitations, a model, an agent and an AI run are not required. Completion and a successful task are separate states.
+Closing the personal start offer snoozes it for this membership’s effective 1, 3 or 7 day interval, using server time. It can return if setup is unfinished and reminders are enabled. Leaving the last turn of the conversation by its **Go to the chat** button records completion for this membership. Optional fields, invitations, a model, an agent and an AI run are not required. Completion and a successful task are separate states.
 
 Open **Get started** from the dashboard, the first-use offer or a page's help.
 On desktop, the chat start notice is a translucent overlay above the console.
@@ -1321,7 +1321,7 @@ The start follows the person's authority and existing work:
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Application administrator                     | One setup conversation in three chapters: the deployment, the organization and their own start. |
 | Organization administrator                    | The same conversation from its organization chapter, with no deployment questions.              |
-| New member account                            | A short conversation: only the questions the account has not answered, then a first task.       |
+| New member account                            | A short conversation: only the questions the account has not answered, then the chat.           |
 | Existing account joining another organization | The same conversation in that organization; a saved name and language are not asked again.      |
 
 Whoever sets up the deployment or an organization, while its stage is
@@ -1344,15 +1344,20 @@ chapters by role. The bar names the chapter and the question, such as
   catalog. Team invites people by email or with a link, to whoever may manage
   members. Each of the three can be skipped. Leaving the chapter records the
   organization stage as finished.
-- **You**. Language sets the console and answer language. Role - use agents,
-  build agents or run the platform - sets the sidebar, offered as far as their
-  permissions reach. The last turn offers a first task.
+- **You**. Language sets the console and answer language. The name is asked
+  only when the account has none. Your role, what you work on and when you
+  work - the time zone, read from the browser, and the usual week, your own
+  days and hours, or hours that vary - fill in what **Settings → Profile**
+  calls *What your agents know about you*; the role and the work can be
+  skipped. Focus - use agents, build agents or run the platform - sets the
+  sidebar, offered as far as their permissions reach. The last turn has one
+  button, **Go to the chat**, which opens a new chat with AgenticOS.
 
 Opening the last turn records any stage still open as finished. If the
 deployment stage was still open and anyone could register, registration
 switches to invitation only. If there is no agent yet and a shared chat model
-exists, AgenticOS is published for the first task; without a model the turn
-offers **Connect AI**, which returns to the AI question. The budget and
+exists, AgenticOS is published, and the button waits until it is; without a
+model the turn says so, and the chat shows the ways to connect one. The budget and
 branding keep a working default and wait on the dashboard's **Finish setup**
 list.
 
@@ -1374,13 +1379,14 @@ hidden is remembered in this browser.
 
 A member's start is a shorter conversation in the organization they joined. It
 asks for a name only when the account has none, a language only when the account
-has never chosen one, and a role only when more than one is offered. When no
+has never chosen one, their role, work and working hours only when the profile
+does not hold them yet, and a focus only when more than one is offered. When no
 published agent can answer them, it says so: somebody who may connect a model
 (`connections:manage`) is told they can do it in the chat, and anybody else that an
 administrator connects it, with a link to email the organization's owner.
 
-The last turn offers example tasks when an agent can answer; otherwise it leads to the
-chat to connect a model, or to the dashboard. Its sidebar row goes once the member
+The last turn has one button, **Go to the chat**: it opens a new chat with the agent
+an administrator chose for members, or AgenticOS. Its sidebar row goes once the member
 has sent a message in a chat in that organization.
 
 A scripted AgenticOS companion explains each decision. These are interface messages,

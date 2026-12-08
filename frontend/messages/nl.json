@@ -20307,13 +20307,8 @@
     "organizations": "Je organisaties",
     "agent": "Wie antwoordt",
     "tryExample": "Deze taak proberen",
-    "exampleHint": "Dit is fictief materiaal. Bewerk het als je wilt en voer dan de taak uit.",
-    "demoHint": "Dit is een opgenomen demonstratie. Als je AI koppelt, kun je hem op je eigen materiaal uitvoeren.",
     "material": "Materiaal en vraag",
-    "recordedExample": "Opgenomen voorbeeldresultaat",
-    "demoNotRun": "Dit voorbeeld is vooraf geschreven. Er werd geen AI aangeroepen, je bewerkingen zijn niet verwerkt en er is geen geslaagde run vastgelegd.",
     "run": "Deze taak uitvoeren",
-    "runNotice": "Uitvoeren stuurt dit materiaal naar het model dat voor de geselecteerde agent is ingesteld en kan kosten bij de provider meebrengen. Het gebruikt de agent- en uitgavenlimieten van de organisatie.",
     "back": "Terug naar aan de slag",
     "connectTitle": "AI koppelen en je eerste taak voorbereiden",
     "connectHint": "Kies een gedeeld chatmodel of voeg een beschikbare provider toe. Een consumentenabonnement omvat niet automatisch API-gebruik. Je provider bepaalt de prijs.",
@@ -20506,9 +20501,7 @@
     },
     "preferences": {
       "languageTitle": "Welke taal voelt natuurlijk aan?",
-      "languageHint": "Kies de taal voor je workspace. Je kunt ze altijd wijzigen.",
       "appearanceTitle": "Maak de app helemaal van jou.",
-      "appearanceHint": "Kies een stijl en een kleurmodus. Je keuze geldt meteen.",
       "position": "{current} van {total}",
       "continue": "Doorgaan",
       "finish": "Doorgaan met instellen"
@@ -20576,29 +20569,39 @@
       "steps": {
         "company": "Bedrijf",
         "language": "Taal",
-        "role": "Rol",
+        "role": "Focus",
         "ai": "AI",
         "tools": "Tools",
-        "task": "Eerste taak",
+        "task": "Chat",
         "access": "Registratie",
         "mfa": "Aanmelden in twee stappen",
         "landing": "Nieuwkomers",
-        "team": "Team"
+        "team": "Team",
+        "name": "Naam",
+        "job": "Je rol",
+        "work": "Je werk",
+        "hours": "Werktijden"
       },
       "chat": {
         "agent": "AgenticOS",
         "company": "Hoi! Ik zet dit samen met je op in een paar korte vragen. Eerst: hoe heet je bedrijf?",
         "language": "Nu een paar dingen over jou. Welke taal gebruiken we?",
-        "role": "Duidelijk. Wat ga je hier vooral doen?",
-        "ai": "Nu het belangrijke deel: hoe bereiken je agents een model?",
+        "role": "Laatste vraag: wat ga je hier vooral doen?",
+        "ai": "Nu het belangrijkste: hoe moeten je agents een model bereiken?",
         "tools": "Moeten je agents tools kunnen gebruiken, zoals GitHub, Linear of Notion? Deze stap is optioneel.",
-        "task": "Alles staat klaar. Zullen we samen een eerste taak proberen?",
+        "task": "Dat was alles, bedankt. AgenticOS wacht op je in de chat.",
         "skipped": "Voorlopig overgeslagen",
         "typing": "AgenticOS typt",
         "access": "Bedankt. Wie mag hier een account aanmaken?",
         "mfa": "Moet iedereen zich aanmelden met een tweede stap, zoals een authenticator-app?",
         "landing": "Waar moeten nieuwe mensen beginnen als ze erbij komen?",
-        "team": "Wil je je team nu uitnodigen?"
+        "team": "Wil je je team nu uitnodigen?",
+        "greeting": "Hoi! Ik zet dit samen met je op in een paar korte vragen.",
+        "greetingNamed": "Hoi {name}! Ik zet dit samen met je op in een paar korte vragen.",
+        "name": "Hoe moeten je teamgenoten en agents je noemen?",
+        "job": "Vertel me iets over jezelf. Wat is je rol?",
+        "work": "Waar werk je op dit moment aan? Een zin of twee is genoeg.",
+        "hours": "En wanneer werk je meestal?"
       },
       "company": {
         "hint": "Dit wordt de naam van de workspace waar je team lid van wordt. Je kunt hem later wijzigen.",
@@ -20660,16 +20663,13 @@
         "continue": "Doorgaan met {count, plural, one {# tool} other {# tools}}"
       },
       "task": {
-        "hint": "Kies een voorbeeld en ik open het in de chat.",
-        "label": "Voorbeelden van een eerste taak",
+        "hint": "Vraag wat je wilt, of zeg wat er gedaan moet worden. Het weet al wie je bent en wanneer je werkt.",
         "later": "Wie lid kan worden, tweestapsverificatie, budget en huisstijl wachten in de lijst Instellen afronden op het dashboard. Nieuwe accounts worden alleen op uitnodiging lid, tot je dat daar wijzigt.",
-        "dashboard": "Naar het dashboard",
-        "open": "Probeer het",
-        "preparing": "Je agent wordt voorbereid…",
-        "noModel": "Er is nog geen model, dus een agent kan niet antwoorden. Koppel er een en dan proberen we samen een eerste taak.",
-        "ownModel": "Je {model}-abonnement beantwoordt je eigen chats, dus kies een voorbeeld om het te proberen. Agents van je team hebben een gedeeld model nodig; voeg er een toe via Instellen afronden op het dashboard.",
-        "connect": "AI koppelen",
-        "failed": "Er ging iets mis: {reason}"
+        "preparing": "AgenticOS wordt voorbereid…",
+        "noModel": "Er ontbreekt nog één ding: er is geen AI-model gekoppeld, dus AgenticOS kan niet antwoorden. De chat laat zien hoe je er een koppelt: je eigen abonnement, een providersleutel of een lokaal model.",
+        "ownModel": "Je {model}-abonnement beantwoordt je eigen chats. De agents van je teamgenoten hebben een gedeeld model nodig; voeg er een toe via Instelling afronden op het dashboard.",
+        "failed": "Er ging iets mis: {reason}",
+        "openChat": "Naar de chat"
       },
       "chapters": {
         "deployment": "Implementatie",
@@ -20726,30 +20726,8 @@
         "noAi": "Nog één ding: er is nog geen model gekoppeld, dus agents kunnen niet antwoorden. Wijzig AI hieronder om je eigen abonnement, een providersleutel of een lokaal model te gebruiken.",
         "waitForAi": "Dit hebben we gekozen. Nog geen enkele agent kan je antwoorden: een beheerder moet eerst een AI-model koppelen. Je kunt intussen rondkijken.",
         "back": "Terug naar het overzicht"
-      }
-    },
-    "member": {
-      "title": "Aan de slag in {workspace}",
-      "steps": {
-        "name": "Naam",
-        "language": "Taal",
-        "role": "Rol",
-        "ai": "AI",
-        "task": "Eerste taak"
-      },
-      "greeting": "Hoi! Welkom bij {workspace}. Een paar korte vragen en je kunt aan de slag.",
-      "greetingNamed": "Hoi {name}! Welkom bij {workspace}. Een paar korte vragen en je kunt aan de slag.",
-      "chat": {
-        "name": "Eerst: hoe mogen je teamgenoten je noemen?",
-        "language": "Welke taal zullen we gebruiken?",
-        "role": "Duidelijk. Wat ga je hier vooral doen?",
-        "ai": "Voordat je begint: nog geen enkele agent kan je hier antwoorden. Een beheerder koppelt het AI-model en bepaalt welke agents je kunt gebruiken.",
-        "aiConnect": "Voordat je begint: nog geen enkele agent kan hier antwoorden, omdat er geen AI-model is gekoppeld.",
-        "task": "Alles staat klaar. Wil je een eerste taak proberen?",
-        "taskWaiting": "Meer heb ik niet nodig. Zodra een agent je kan antwoorden, vind je hem in de chat."
       },
       "name": {
-        "hint": "Je teamgenoten en agents zien hem. Je kunt hem later wijzigen in je profiel.",
         "label": "Je naam",
         "placeholder": "Sanne de Vries",
         "send": "Versturen",
@@ -20762,7 +20740,74 @@
           "email": "Dat lijkt op een e-mailadres. Ik heb je naam nodig, zoals Sanne de Vries. Hoe mogen we je noemen?",
           "url": "Dat lijkt op een webadres. Ik heb je naam nodig. Hoe mogen we je noemen?",
           "server": "Ik kon die naam niet opslaan. De server zei: “{reason}”. Wil je het opnieuw proberen?"
+        },
+        "hint": "Teamgenoten en agents zien hem. Je kunt hem later in je profiel wijzigen."
+      },
+      "skipQuestion": "Vraag overslaan",
+      "job": {
+        "hint": "Elke agent leest dit aan het begin van een gesprek, dus je hoeft het nooit meer uit te leggen.",
+        "label": "Je rol",
+        "placeholder": "Hoofd verkoop bij Northwind",
+        "send": "Versturen",
+        "enter": "Druk op Enter om te versturen",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Dat heb ik niet ontvangen. Wat is je rol? Je kunt de vraag ook overslaan.",
+          "long": "Dat zijn {count} tekens, en dit veld past er hoogstens {max}. Wat is de korte versie?",
+          "server": "Ik kon dat niet opslaan. De server zei: ‘{reason}’. Wil je het nog eens proberen?"
         }
+      },
+      "work": {
+        "hint": "Projecten, klanten, onderwerpen: alles wat je anders aan het begin van elke chat zou uitleggen.",
+        "label": "Waar je aan werkt",
+        "placeholder": "Grote deals in Scandinavië; wekelijkse pipeline-review met de CFO.",
+        "send": "Versturen",
+        "enter": "Enter verstuurt, Shift+Enter begint een nieuwe regel",
+        "count": "{count} / {max}",
+        "problems": {
+          "empty": "Dat heb ik niet ontvangen. Waar werk je aan? Je kunt de vraag ook overslaan.",
+          "long": "Dat zijn {count} tekens, en dit veld past er hoogstens {max}. Kun je het wat inkorten?",
+          "server": "Ik kon dat niet opslaan. De server zei: ‘{reason}’. Wil je het nog eens proberen?"
+        }
+      },
+      "hours": {
+        "hint": "Agents plannen rond je werktijden en tijdzone; niets wordt tegengehouden of verschoven.",
+        "label": "Werktijden",
+        "zone": "Je tijdzone",
+        "usualHint": "De gewone werkweek",
+        "own": "Eigen dagen en tijden instellen",
+        "ownHint": "Kies de dagen, daarna begin- en eindtijd",
+        "varies": "Dat wisselt",
+        "variesHint": "Agents gaan niet uit van een rooster",
+        "back": "Terug",
+        "save": "Werktijden opslaan"
+      }
+    },
+    "member": {
+      "title": "Aan de slag in {workspace}",
+      "steps": {
+        "name": "Naam",
+        "language": "Taal",
+        "role": "Focus",
+        "ai": "AI",
+        "task": "Chat",
+        "job": "Je rol",
+        "work": "Je werk",
+        "hours": "Werktijden"
+      },
+      "greeting": "Hoi! Welkom bij {workspace}. Een paar korte vragen en je kunt aan de slag.",
+      "greetingNamed": "Hoi {name}! Welkom bij {workspace}. Een paar korte vragen en je kunt aan de slag.",
+      "chat": {
+        "name": "Eerst: hoe mogen je teamgenoten je noemen?",
+        "language": "Welke taal zullen we gebruiken?",
+        "role": "Duidelijk. Wat ga je hier vooral doen?",
+        "ai": "Voordat je begint: nog geen enkele agent kan je hier antwoorden. Een beheerder koppelt het AI-model en bepaalt welke agents je kunt gebruiken.",
+        "aiConnect": "Voordat je begint: nog geen enkele agent kan hier antwoorden, omdat er geen AI-model is gekoppeld.",
+        "task": "Dat was alles, bedankt. Je agents wachten in de chat.",
+        "taskWaiting": "Meer heb ik niet nodig. Zodra een agent je kan antwoorden, vind je hem in de chat."
+      },
+      "name": {
+        "hint": "Je teamgenoten en agents zien hem. Je kunt hem later wijzigen in je profiel."
       },
       "role": {
         "hint": "Dit bepaalt je zijbalk. Je kunt het altijd wijzigen vanuit de zijbalk."
@@ -20776,12 +20821,10 @@
         "continue": "Doorgaan"
       },
       "task": {
-        "hint": "Kies een voorbeeld en ik open het in de chat.",
-        "hintWaiting": "Intussen laat het dashboard zien wat er met je is gedeeld.",
+        "hint": "Vraag wat je wilt, of zeg wat er gedaan moet worden. Het weet al wie je bent en wanneer je werkt.",
+        "hintWaiting": "De chat vertelt wat er nog ontbreekt, en je kunt intussen rondkijken.",
         "hintConnect": "In de chat koppel je een model; je agents antwoorden zodra er een is.",
         "chat": "Naar de chat",
-        "connect": "AI koppelen in de chat",
-        "dashboard": "Naar het dashboard",
         "failed": "Er ging iets mis: {reason}"
       }
     }

@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui";
-import { useSaveAccountName } from "@/hooks/use-account-profile";
 import { useConsoleExperience } from "@/hooks/use-console-experience";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useReportStartStep } from "@/hooks/use-report-start-step";
@@ -14,7 +13,7 @@ import { getLocaleFlag, getLocaleLabel } from "@/i18n";
 import { getErrorMessage } from "@/lib/api-error";
 import { useRouter } from "@/lib/locale-navigation";
 import { locales } from "@/lib/locales";
-import { exampleChat, type Onboarding, type StartGoal } from "@/lib/onboarding-api";
+import { firstChat, type Onboarding } from "@/lib/onboarding-api";
 import {
   memberPlan,
   memberPlanFrom,
@@ -23,12 +22,7 @@ import {
   REPORTED_STEP,
   type MemberStep,
 } from "@/lib/onboarding/member-start";
-import {
-  checkPersonName,
-  offeredRoles,
-  PERSON_NAME_MAX,
-  roleFromNavigation,
-} from "@/lib/onboarding/quick-start";
+import { offeredRoles, roleFromNavigation } from "@/lib/onboarding/quick-start";
 import { setUrlParam } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import { Perm } from "@/types/permissions";
@@ -42,7 +36,8 @@ import {
   StepProgress,
   useConversation,
 } from "./start-quick-chat";
-import { ExampleTasks, LanguageStep, RoleStep, TypedAnswer } from "./start-quick-steps";
+import { LanguageStep, RoleStep } from "./start-quick-steps";
+import { HoursStep, NameStep, ProfileTextStep, useAboutAnswer } from "./start-about-you";
 import { StartTypedMessage } from "./start-typed-message";
 import styles from "./start-quick-setup.module.css";
 
@@ -62,6 +57,9 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
   const search = useSearchParams();
   const named = useAuthStore((store) => !!store.user?.full_name?.trim());
   const localeChosen = useAuthStore((store) => !!store.user?.locale);
+  const hasJob = useAuthStore((store) => !!store.user?.job_title?.trim());
+  const hasWork = useAuthStore((store) => !!store.user?.about?.trim());
+  const hasHours = useAuthStore((store) => !!store.user?.time_zone && !!store.user?.working_hours);
   const { can } = usePermissions();
   const roles = offeredRoles({ build: can(Perm.agentsEdit), administer: can(Perm.orgSettings) });
   const turns = useTurns(data);
@@ -81,6 +79,9 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
       memberPlan({
         named,
         localeChosen,
+        hasJob,
+        hasWork,
+        hasHours,
         roles: roles.length,
         answerable: data.agents.length > 0 || data.member_starter_ready === true,
         ...policy,
@@ -158,11 +159,18 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
           onDone={() => go("language")}
         />
       )}
+      {(step === "job" || step === "work") && (
+        <ProfileTextStep
+          key={step}
+          field={step}
+          onSent={conversation.sent}
+          onDone={() => go(step)}
+        />
+      )}
+      {step === "hours" && <HoursStep onDone={() => go("hours")} />}
       {step === "role" && <RoleStep roles={roles} onDone={() => go("role")} />}
       {step === "ai" && <AiStep data={data} onDone={() => go("ai")} />}
-      {(step === "task" || step === null) && (
-        <TaskStep data={data} showExamples={step === "task"} />
-      )}
+      {(step === "task" || step === null) && <TaskStep data={data} />}
     </ConversationFrame>
   );
 }
@@ -170,6 +178,8 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
 /** What the agent says on each turn, the same in the thread as when it is asked. */
 function useTurns(data: Onboarding) {
   const t = useTranslations("start.member");
+  // Who the person is and when they work is asked as the owner is asked it.
+  const quick = useTranslations("start.quick");
   const name = useAuthStore((store) => store.user?.full_name?.trim() || null);
   const workspace = data.organization_name;
   const answerable = data.agents.length > 0 || data.member_starter_ready === true;
@@ -180,10 +190,12 @@ function useTurns(data: Onboarding) {
         ? t("greetingNamed", { name, workspace })
         : t("greeting", { workspace }),
     question: (step: MemberStep) => {
+      if (step === "job" || step === "work" || step === "hours") return quick(`chat.${step}`);
       if (step === "ai" && data.can_configure_model) return t("chat.aiConnect");
       return t(step === "task" && !answerable ? "chat.taskWaiting" : `chat.${step}`);
     },
     hint: (step: Exclude<MemberStep, "language">) => {
+      if (step === "job" || step === "work" || step === "hours") return quick(`${step}.hint`);
       if (step === "ai") {
         if (data.can_configure_model) return t("ai.hintConnect");
         return data.support_email
@@ -224,13 +236,15 @@ function Exchange({
  * What a finished question is shown back as, read from where the answer was
  * saved; `undefined` while that is still loading.
  */
-function useAnswer(step: MemberStep): string | undefined {
+function useAnswer(step: MemberStep): string | null | undefined {
   const t = useTranslations("start.member");
   const quick = useTranslations("start.quick");
   const current = useLocale();
-  const name = useAuthStore((store) => store.user?.full_name?.trim() || undefined);
+  const about = useAboutAnswer(
+    step === "name" || step === "job" || step === "work" || step === "hours" ? step : "name",
+  );
   const experience = useConsoleExperience();
-  if (step === "name") return name;
+  if (step === "name" || step === "job" || step === "work" || step === "hours") return about;
   if (step === "language") {
     const locale = locales.find((item) => item === current) ?? "en";
     return `${getLocaleFlag(locale)} ${getLocaleLabel(locale)}`;
@@ -246,40 +260,6 @@ function useAnswer(step: MemberStep): string | undefined {
   }
   // The AI turn's only answer; the task's is never shown, it leaves the page.
   return t("ai.continue");
-}
-
-/** The name teammates and agents see, kept on the account. */
-function NameStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) {
-  const t = useTranslations("start.member.name");
-  const saveName = useSaveAccountName();
-  return (
-    <TypedAnswer
-      copy={{
-        label: t("label"),
-        placeholder: t("placeholder"),
-        send: t("send"),
-        enter: t("enter"),
-        count: (count) => t("count", { count, max: PERSON_NAME_MAX }),
-        refused: (reason) => t("problems.server", { reason }),
-      }}
-      autoComplete="name"
-      max={PERSON_NAME_MAX}
-      check={(text) => {
-        const check = checkPersonName(text);
-        return check.ok
-          ? { ok: true, value: check.name }
-          : {
-              ok: false,
-              reply: t(`problems.${check.problem}`, { count: check.length, max: PERSON_NAME_MAX }),
-            };
-      }}
-      save={async (name) => {
-        await saveName(name);
-      }}
-      onSent={onSent}
-      onDone={onDone}
-    />
-  );
 }
 
 /**
@@ -309,37 +289,29 @@ function AiStep({ data, onDone }: { data: Onboarding; onDone: () => void }) {
 }
 
 /**
- * The last turn: a first task to try. Leaving it - by an example or for the
- * chat - is what finishes setup. Without an agent to answer, setup is just as
- * finished, since nothing is left to ask: the way out is the chat for someone
- * who may connect a model there, and the dashboard for anyone else.
+ * The last turn: everything is asked, and the way on is the chat - with the
+ * agent the organization chose for newcomers, otherwise AgenticOS. Leaving it
+ * is what finishes setup. With no agent to answer yet the chat is still where
+ * the person goes: it says what is missing and who can connect it.
  */
-function TaskStep({ data, showExamples }: { data: Onboarding; showExamples: boolean }) {
+function TaskStep({ data }: { data: Onboarding }) {
   const t = useTranslations("start.member.task");
   const errors = useTranslations("errors");
   const router = useRouter();
   const state = useStart();
   const configured = data.agents.find((entry) => entry.id === data.member_start_agent_id);
-  const starter = data.member_starter_ready ? data.setup_agent : null;
-  const agent = configured ?? data.agents.at(0) ?? starter;
-  const exit = agent ? "chat" : data.can_configure_model ? "connect" : "dashboard";
-  const [opening, setOpening] = useState<StartGoal | "app" | null>(null);
+  const [opening, setOpening] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  async function finish(goal: StartGoal | null) {
-    if (opening !== null) return;
-    setOpening(goal ?? "app");
+  async function finish() {
+    if (opening) return;
+    setOpening(true);
     setFailure(null);
     try {
-      await state.save.mutateAsync(goal ? { goal, completed: true } : { completed: true });
-      const destination = configured
-        ? `/chat?${new URLSearchParams({ with: configured.id, new: crypto.randomUUID() })}`
-        : exit === "dashboard"
-          ? "/dashboard"
-          : "/chat";
-      router.push(agent && goal ? exampleChat(agent.id, goal) : destination);
+      await state.save.mutateAsync({ completed: true });
+      router.push(firstChat(configured?.id));
     } catch (error) {
       setFailure(getErrorMessage(error, errors));
-      setOpening(null);
+      setOpening(false);
     }
   }
   return (
@@ -350,19 +322,9 @@ function TaskStep({ data, showExamples }: { data: Onboarding; showExamples: bool
         </AgentTurn>
       )}
       <Dock>
-        {agent && showExamples && (
-          <ExampleTasks disabled={false} opening={opening} onOpen={(goal) => void finish(goal)} />
-        )}
         <Replies>
-          <Button
-            type="button"
-            variant={agent && showExamples ? "outline" : "default"}
-            size="sm"
-            disabled={opening !== null}
-            aria-busy={opening === "app" || undefined}
-            onClick={() => void finish(null)}
-          >
-            {t(exit)}
+          <Button type="button" loading={opening} disabled={opening} onClick={() => void finish()}>
+            {t("chat")}
             <ArrowRight className="size-4" aria-hidden />
           </Button>
         </Replies>

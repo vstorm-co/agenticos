@@ -5,18 +5,34 @@ import type { StartStep } from "@/lib/onboarding-api";
  * account and the organization leave open.
  *
  * The name is asked when the account has none, the language when the account
- * never chose one - both belong to the account, so a second organization does
- * not ask again. The role is asked when there is more than one to choose; the
+ * never chose one, and who the person is, what they work on and when, while
+ * the profile does not say - all of it belongs to the account, so a second
+ * organization does not ask again. The role is asked when there is more than one to choose; the
  * AI turn appears only when no agent can answer this person, since a member
  * cannot connect a model. The organization can hide the AI or first-task question.
  */
-export const MEMBER_STEPS = ["name", "language", "role", "ai", "task"] as const;
+export const MEMBER_STEPS = [
+  "name",
+  "language",
+  "job",
+  "work",
+  "hours",
+  "role",
+  "ai",
+  "task",
+] as const;
 export type MemberStep = (typeof MEMBER_STEPS)[number];
 
 /** What decides which questions are left. */
 export interface MemberFacts {
   named: boolean;
   localeChosen: boolean;
+  /** The profile already says what the person does (`job_title`). */
+  hasJob: boolean;
+  /** The profile already says what they work on (`about`). */
+  hasWork: boolean;
+  /** The profile already holds their time zone and working hours. */
+  hasHours: boolean;
   /** How many roles the person may pick from. */
   roles: number;
   /** At least one published agent this person can run. */
@@ -29,6 +45,9 @@ export function memberPlan(facts: MemberFacts): MemberStep[] {
   return MEMBER_STEPS.filter((step) => {
     if (step === "name") return !facts.named;
     if (step === "language") return !facts.localeChosen;
+    if (step === "job") return !facts.hasJob;
+    if (step === "work") return !facts.hasWork;
+    if (step === "hours") return !facts.hasHours;
     if (step === "role") return facts.roles > 1;
     if (step === "ai") return !facts.answerable && !facts.hideModels;
     return !facts.hideFirstTask;
@@ -70,6 +89,9 @@ export function memberPlanFrom(
 export const REPORTED_STEP: Record<MemberStep, StartStep> = {
   name: "member.profile",
   language: "preferences.language",
+  job: "member.profile",
+  work: "member.profile",
+  hours: "member.profile",
   role: "member.welcome",
   ai: "member.models",
   task: "member.task",
