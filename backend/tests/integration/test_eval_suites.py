@@ -8,6 +8,9 @@ What the issue promises, checked where only a database shows it:
 - a result below the threshold tells the owner once, naming the failing cases;
 - a change to a bound skill fires the suites watching it, and an unrelated one
   does not;
+- a publish, a promotion or a dependency change records a change for the
+  suites whose checked version it reaches, and a scheduled run records whether
+  it followed one;
 
 and the refusals: another organization, the grants, a script or an
 administrator acting as somebody, the budget, the cost ceiling, model readiness, and an owner who has left.
@@ -2033,3 +2036,153 @@ async def test_a_start_refused_after_pricing_is_skipped_without_pausing_the_suit
     assert result.summary is not None and result.summary["message"] == refusal.message
     current = await db.get(EvalSuite, suite.id)
     assert current is not None and current.is_active
+
+
+async def _changed_at(db: AsyncSession, suite_id) -> datetime | None:
+    suite = await db.get(EvalSuite, suite_id)
+    assert suite is not None
+    await db.refresh(suite)
+    return suite.changed_at
+
+
+async def test_a_publish_records_a_change_for_the_suites_whose_version_it_moves(db) -> None:
+    ctx = await _owner(db)
+    agent, version = await _agent(db, ctx)
+    environments = AgentEnvironmentService(db)
+    dev = await environments.create(
+        ctx, agent.id, EnvironmentCreate(name="dev", version_id=version.id, tracks_latest=True)
+    )
+    staging = await environments.create(
+        ctx, agent.id, EnvironmentCreate(name="staging", version_id=version.id)
+    )
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    current = await service.create(ctx, agent.id, _suite_data(dataset))
+    following = await service.create(ctx, agent.id, _suite_data(dataset, environment_id=dev.id))
+    pinned = await service.create(ctx, agent.id, _suite_data(dataset, environment_id=staging.id))
+    before = datetime.now(UTC)
+
+    await AgentRegistryService(db).publish(ctx, agent.id)
+
+    for moved in (current, following):
+        changed = await _changed_at(db, moved.id)
+        assert changed is not None and changed >= before
+    assert await _changed_at(db, pinned.id) is None
+
+
+async def test_a_promotion_records_a_change_for_the_suites_on_that_environment_only(db) -> None:
+    ctx = await _owner(db)
+    agent, version = await _agent(db, ctx)
+    newer = AgentVersion(
+        id=uuid.uuid4(),
+        agent_id=agent.id,
+        organization_id=ctx.organization_id,
+        version=2,
+        spec={"name": "Clerk"},
+    )
+    db.add(newer)
+    await db.flush()
+    environments = AgentEnvironmentService(db)
+    staging = await environments.create(
+        ctx, agent.id, EnvironmentCreate(name="staging", version_id=version.id)
+    )
+    qa = await environments.create(
+        ctx, agent.id, EnvironmentCreate(name="qa", version_id=version.id)
+    )
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    on_staging = await service.create(
+        ctx, agent.id, _suite_data(dataset, environment_id=staging.id)
+    )
+    on_qa = await service.create(ctx, agent.id, _suite_data(dataset, environment_id=qa.id))
+
+    await environments.update(ctx, agent.id, staging.id, EnvironmentUpdate(version_id=newer.id))
+
+    assert await _changed_at(db, on_staging.id) is not None
+    assert await _changed_at(db, on_qa.id) is None
+
+
+async def test_a_dependency_change_is_recorded_for_a_scheduled_suite_without_running_it(
+    db,
+) -> None:
+    ctx = await _owner(db)
+    skills = SkillService(db)
+    bound = await skills.create(ctx, name="refunds", description="Refund policy", content="30 days")
+    unrelated = await skills.create(ctx, name="shipping", description="Shipping", content="2 days")
+    agent, _ = await _agent(db, ctx, spec={"skill_ids": [str(bound.id)]})
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    daily = EvalSuiteSchedule(cron="0 6 * * *")
+    scheduled = await service.create(ctx, agent.id, _suite_data(dataset, schedule=daily))
+    unscheduled = await service.create(ctx, agent.id, _suite_data(dataset))
+    paused = await service.create(ctx, agent.id, _suite_data(dataset, schedule=daily))
+    await service.update(ctx, agent.id, paused.id, EvalSuiteUpdate(is_active=False))
+    unpublished, _ = await _agent(db, ctx, spec={"skill_ids": [str(bound.id)]})
+    nothing_to_check = await service.create(
+        ctx, unpublished.id, _suite_data(dataset, schedule=daily)
+    )
+    unpublished.current_version_id = None
+    await db.flush()
+
+    await skills.update(ctx, unrelated.id, SkillUpdate(content="3 days"))
+    assert await _changed_at(db, scheduled.id) is None
+
+    await skills.update(ctx, bound.id, SkillUpdate(content="45 days"))
+
+    assert await _changed_at(db, scheduled.id) is not None
+    assert await _changed_at(db, paused.id) is not None
+    assert await _changed_at(db, unscheduled.id) is None
+    assert await _changed_at(db, nothing_to_check.id) is None
+    assert await _results(db, scheduled.id) == []
+
+
+async def test_a_scheduled_run_records_whether_it_followed_a_change(db) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    created = await service.create(
+        ctx, agent.id, _suite_data(dataset, schedule=EvalSuiteSchedule(cron="0 6 * * *"))
+    )
+    suite = await db.get(EvalSuite, created.id)
+    assert suite is not None
+    model = Model(db)
+
+    async def fire(at: datetime) -> None:
+        assert suite is not None
+        await eval_suite_repo.update(db, suite=suite, values={"next_fire_at": at})
+        await _sweep(db, model, now=at)
+
+    started = datetime.now(UTC) - timedelta(days=3)
+    await fire(started)
+    await fire(started + timedelta(days=1))
+    await AgentRegistryService(db).publish(ctx, agent.id)
+    await fire(datetime.now(UTC))
+
+    results = await _results(db, suite.id)
+    assert [(r.trigger, r.after_change) for r in results] == [
+        ("schedule", None),
+        ("schedule", False),
+        ("schedule", True),
+    ]
+
+
+async def test_run_on_change_only_stops_the_schedule(db) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    created = await service.create(
+        ctx, agent.id, _suite_data(dataset, schedule=EvalSuiteSchedule(cron="0 6 * * *"))
+    )
+
+    changed = await service.update(
+        ctx,
+        agent.id,
+        created.id,
+        EvalSuiteUpdate.model_validate({"schedule": None, "on_dependency_change": True}),
+    )
+    await _sweep(db, Model(db), now=datetime.now(UTC) + timedelta(days=3))
+
+    assert (changed.schedule, changed.on_dependency_change) == (None, True)
+    assert await _results(db, created.id) == []

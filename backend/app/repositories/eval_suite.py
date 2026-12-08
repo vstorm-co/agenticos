@@ -6,6 +6,7 @@ from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import delete, func, literal_column, or_, select
+from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -116,6 +117,48 @@ async def list_watching(
         query = query.where(EvalSuite.agent_id == agent_id)
     result = await db.execute(query.order_by(EvalSuite.created_at))
     return list(result.scalars().all())
+
+
+async def list_reading_dependencies(db: AsyncSession, *, organization_id: UUID) -> list[EvalSuite]:
+    """The suites a dependency change concerns: those that run on one, and every scheduled
+    suite, paused or not, since a change tells its next scheduled run apart from a repeat."""
+    result = await db.execute(
+        select(EvalSuite)
+        .where(
+            EvalSuite.organization_id == organization_id,
+            or_(
+                EvalSuite.schedule_cron.is_not(None),
+                EvalSuite.is_active.is_(True) & EvalSuite.on_dependency_change.is_(True),
+            ),
+        )
+        .order_by(EvalSuite.created_at)
+    )
+    return list(result.scalars().all())
+
+
+async def mark_changed(
+    db: AsyncSession, suite_ids: Sequence[UUID], *, organization_id: UUID, at: datetime
+) -> None:
+    """Record that what these suites check changed at `at`."""
+    if not suite_ids:
+        return
+    await db.execute(
+        sql_update(EvalSuite)
+        .where(EvalSuite.organization_id == organization_id, EvalSuite.id.in_(list(suite_ids)))
+        .values(changed_at=at)
+    )
+
+
+async def last_started_at(
+    db: AsyncSession, suite_id: UUID, *, organization_id: UUID
+) -> datetime | None:
+    """When this suite last started a run, whatever made it run."""
+    return await db.scalar(
+        select(func.max(EvalSuiteResult.started_at)).where(
+            EvalSuiteResult.organization_id == organization_id,
+            EvalSuiteResult.suite_id == suite_id,
+        )
+    )
 
 
 async def update(db: AsyncSession, *, suite: EvalSuite, values: dict[str, Any]) -> EvalSuite:

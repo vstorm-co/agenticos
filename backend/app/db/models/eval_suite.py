@@ -152,6 +152,9 @@ class EvalSuite(Base, TimestampMixin):
     schedule_cron: Mapped[str | None] = mapped_column(String(120), nullable=True)
     schedule_timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
     next_fire_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When the version this suite checks, or something that version reads, last
+    # changed: what tells a scheduled run that checked something new from a repeat.
+    changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Held while the suite guards an environment, so editing the dataset does not
     # move what the guard checks; null on a suite that guards nothing.
     pinned_dataset_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -262,6 +265,9 @@ class EvalSuiteResult(Base):
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A scheduled result only: whether what the suite checks changed since its
+    # previous run started. Null when there was no previous run to compare with.
+    after_change: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     __table_args__ = (
         CheckConstraint(
