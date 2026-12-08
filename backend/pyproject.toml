@@ -1606,6 +1606,7 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",
@@ -2684,6 +2685,7 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",

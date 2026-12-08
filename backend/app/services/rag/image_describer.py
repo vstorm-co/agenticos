@@ -1,7 +1,12 @@
 """LLM-based image description for RAG document processing."""
 
+import hashlib
+import json
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
+from typing import Protocol
 
 from pydantic_ai.exceptions import (
     FallbackExceptionGroup,
@@ -95,8 +100,33 @@ def _classify(exc: Exception) -> ImageDescriptionFailed | ImageModelUnusable:
     )
 
 
+@dataclass(frozen=True)
+class DescriptionKey:
+    """What an answer depends on besides the picture: the model and its instructions."""
+
+    model: str
+    settings_hash: str
+
+
+class DescriptionCache(Protocol):
+    """Where a document's picture descriptions are kept between parses of it."""
+
+    async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
+        """The kept description of each picture, by the sha256 of its bytes."""
+
+    async def save(
+        self, key: DescriptionKey, found: Mapping[str, str], current: Collection[str]
+    ) -> None:
+        """Keep `found`, and drop whatever is kept for a picture not in `current`."""
+
+
 class BaseImageDescriber(ABC):
     """Abstract base for LLM-based image description."""
+
+    @property
+    def cache_key(self) -> DescriptionKey | None:
+        """What a kept answer is filed under; `None` when this describer's are not kept."""
+        return None
 
     @abstractmethod
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
@@ -125,6 +155,17 @@ class PydanticAIImageDescriber(BaseImageDescriber):
         self.model = model
         self.prompt = prompt
         self.model_settings = model_settings or ModelSettings()
+
+    @property
+    def cache_key(self) -> DescriptionKey:
+        """The model and a hash of what it is asked, so a changed prompt or setting reads nothing old."""
+        asked = json.dumps(
+            {"prompt": self.prompt, "settings": self.model_settings}, sort_keys=True, default=str
+        )
+        return DescriptionKey(
+            model=f"{self.model.system}:{self.model.model_name}",
+            settings_hash=hashlib.sha256(asked.encode()).hexdigest(),
+        )
 
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
         """Describe one image; an empty answer is `""`, not a failure.

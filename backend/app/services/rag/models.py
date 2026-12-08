@@ -127,6 +127,23 @@ class PictureOutcome(BaseModel):
     total: int = 0
 
 
+class PictureFailures(BaseModel):
+    """Pictures of a document the description model could not describe."""
+
+    failed: int
+    total: int
+
+
+class IngestionWarnings(BaseModel):
+    """What went wrong without failing the document, kept on its tracking row.
+
+    Only controlled counts, never provider text: the row is read by everyone who
+    can see the knowledge base.
+    """
+
+    image_description: PictureFailures | None = None
+
+
 class Document(BaseModel):
     """A Document object that describes an ingested file."""
 
@@ -244,6 +261,12 @@ class IngestionResult(BaseModel):
     collection or its knowledge base was removed while the file was parsed, so
     nothing was written. Trying again cannot succeed, so the worker ends the job
     instead of handing it to a retry (#2561).
+
+    `model_unusable` names the cause of one such refusal: the model that describes
+    pictures cannot be used at all, so a sync that meets it stops instead of
+    meeting it again on every later file.
+
+    `warnings` is what went wrong in a document that still indexed.
     """
 
     status: IngestionStatus = IngestionStatus.NEW
@@ -253,6 +276,8 @@ class IngestionResult(BaseModel):
     chunk_count: int = 0
     replaced_document_id: str | None = None
     refused: bool = False
+    model_unusable: bool = False
+    warnings: IngestionWarnings | None = None
 
 
 class CollectionInfo(BaseModel):

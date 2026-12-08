@@ -2,6 +2,7 @@
 """RAG document service."""
 
 import logging
+from collections.abc import Collection, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -19,7 +20,8 @@ from app.db.vector_tables import VectorWriterKind, VectorScope
 from app.services.rag.config import get_supported_formats
 from app.services.rag.documents import has_indexable_text
 from app.services.rag.ingestion import IngestionService
-from app.services.rag.models import CollectionInfo, DocumentChunk
+from app.services.rag.image_describer import DescriptionKey
+from app.services.rag.models import CollectionInfo, DocumentChunk, IngestionWarnings
 from app.services.rag.parsed_snapshot import stored_snapshot_chunks
 from app.services.rag.vectorstore import BaseVectorStore
 from app.repositories import (
@@ -29,6 +31,7 @@ from app.repositories import (
     rag_document_repo,
     user_repo,
 )
+from app.repositories import rag_image_description as image_description_repo
 from app.repositories.rag_document import CollectionScope, IngestionCounts
 from app.schemas.rag import (
     RAGCollectionInfo,
@@ -100,6 +103,11 @@ def _tracked_item(doc: RAGDocument) -> RAGTrackedDocumentItem:
         embedding_model=doc.embedding_model,
         was_overridden=doc.ingestion_override is not None,
         organizational_unit=doc.organizational_unit,
+        ingestion_warnings=(
+            IngestionWarnings.model_validate(doc.ingestion_warnings)
+            if doc.ingestion_warnings
+            else None
+        ),
     )
 
 
@@ -507,6 +515,7 @@ class RAGDocumentService:
         *,
         chunk_count: int,
         replaced_document_id: str | None,
+        warnings: IngestionWarnings | None,
         attempt: int,
     ) -> bool:
         """Mark a document as successfully ingested, retiring what it replaced.
@@ -534,10 +543,16 @@ class RAGDocumentService:
         no longer matches the row's current one belongs to a superseded retry
         and is silently ignored, matching the delivery sweep's own "who still
         holds the claim" rule one layer up (Decision 3).
+
+        `warnings` is the same shape of trap and always written: a completion
+        that left the column alone would keep the last attempt's count of
+        undescribed pictures on a document whose pictures are now all described.
+        `None`, or warnings that say nothing, clear it.
         """
         doc = await rag_document_repo.get_by_id(self.db, UUID(doc_id))
         if doc is None:
             return False
+        stored = warnings.model_dump(mode="json", exclude_none=True) if warnings else None
         updated = await rag_document_repo.update_status(
             self.db,
             doc.id,
@@ -546,6 +561,8 @@ class RAGDocumentService:
             chunk_count=chunk_count,
             completed_at=datetime.now(UTC),
             expected_attempt=attempt,
+            ingestion_warnings=stored or None,
+            clear_ingestion_warnings=not stored,
         )
         if updated is None:
             # No row matched: deleted after the read above, or moved on to a newer
@@ -573,6 +590,46 @@ class RAGDocumentService:
         # `ingestion_failed` still fires, and a connector run still reports its
         # whole-attempt figure through `sync_completed`.
         return True
+
+    async def cached_image_descriptions(
+        self, doc_id: str, key: DescriptionKey, digests: Collection[str]
+    ) -> dict[str, str]:
+        """The kept descriptions of this document's pictures, by the sha256 of their bytes."""
+        return await image_description_repo.get_many(
+            self.db,
+            rag_document_id=UUID(doc_id),
+            model=key.model,
+            settings_hash=key.settings_hash,
+            digests=digests,
+        )
+
+    async def remember_image_descriptions(
+        self,
+        doc_id: str,
+        key: DescriptionKey,
+        found: Mapping[str, str],
+        current: Collection[str],
+    ) -> None:
+        """Keep `found` for this document and drop what it no longer holds.
+
+        Raises:
+            IntegrityError: The document was deleted while it was parsed, which
+                the caller treats as a reason to stop keeping, not to fail.
+        """
+        await image_description_repo.put_many(
+            self.db,
+            rag_document_id=UUID(doc_id),
+            model=key.model,
+            settings_hash=key.settings_hash,
+            found=found,
+        )
+        await image_description_repo.retain(
+            self.db,
+            rag_document_id=UUID(doc_id),
+            model=key.model,
+            settings_hash=key.settings_hash,
+            digests=current,
+        )
 
     async def discard_untracked(
         self, collection_name: str, vector_document_id: str, *, scope: VectorScope
@@ -812,6 +869,7 @@ class RAGDocumentService:
             status=DocumentStatus.PROCESSING,
             error_message="",
             completed_at=None,
+            clear_ingestion_warnings=True,
             ingestion_attempt=new_attempt,
             # Conditioned on the attempt this read still saw, not an
             # unconditional write - two concurrent retries reading the same

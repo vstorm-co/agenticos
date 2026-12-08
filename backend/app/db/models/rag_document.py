@@ -100,6 +100,12 @@ class RAGDocument(TimestampMixin, Base):
     parser_task: Mapped[dict[str, object] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
+    # Problems that did not fail the ingest, as `IngestionWarnings`: how many
+    # pictures could not be described. Null when there are none; written by every
+    # completion and cleared by a retry.
+    ingestion_warnings: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     # The model that described the images in this document, as `provider:model`.
     # Null means none did - either the configuration had image description off,
     # or the document predates this column. Stored resolved rather than as the

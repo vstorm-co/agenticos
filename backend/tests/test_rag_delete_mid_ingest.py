@@ -33,6 +33,7 @@ async def _complete(service: RAGDocumentService) -> bool:
         vector_document_id="vec-1",
         chunk_count=2,
         replaced_document_id=None,
+        warnings=None,
         attempt=1,
     )
 

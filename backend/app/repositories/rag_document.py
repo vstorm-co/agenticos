@@ -318,6 +318,8 @@ async def update_status(
     ingestion_attempt: int | None = None,
     expected_attempt: int | None = None,
     ingestion_config: dict[str, object] | None = None,
+    ingestion_warnings: dict[str, object] | None = None,
+    clear_ingestion_warnings: bool = False,
 ) -> RAGDocument | None:
     """Update the processing status of a RAG document.
 
@@ -338,6 +340,10 @@ async def update_status(
     .settle_delivery` gives the delivery sweep. Returns `None`, the same as
     a document that no longer exists, when the row has already moved past
     `expected_attempt`.
+
+    `ingestion_warnings` is written like the other fields, only when given; a
+    caller that means "none" says so with `clear_ingestion_warnings`, because
+    `None` already means "leave it".
     """
     if expected_attempt is not None:
         values: dict[str, Any] = {"status": status}
@@ -353,6 +359,10 @@ async def update_status(
             values["ingestion_attempt"] = ingestion_attempt
         if ingestion_config is not None:
             values["ingestion_config"] = ingestion_config
+        if clear_ingestion_warnings:
+            values["ingestion_warnings"] = None
+        elif ingestion_warnings is not None:
+            values["ingestion_warnings"] = ingestion_warnings
         result = await db.execute(
             sql_update(RAGDocument)
             .where(RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt)
@@ -380,6 +390,10 @@ async def update_status(
         doc.ingestion_attempt = ingestion_attempt
     if ingestion_config is not None:
         doc.ingestion_config = ingestion_config
+    if clear_ingestion_warnings:
+        doc.ingestion_warnings = None
+    elif ingestion_warnings is not None:
+        doc.ingestion_warnings = ingestion_warnings
     await db.flush()
     return doc
 

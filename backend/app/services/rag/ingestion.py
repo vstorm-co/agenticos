@@ -10,7 +10,14 @@ from app.services.rag.docling import DoclingRefused
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.failures import IngestionStage, failure_summary
 from app.services.rag.image_describer import ImageModelUnusable
-from app.services.rag.models import Document, DocumentInfo, IngestionResult, IngestionStatus
+from app.services.rag.models import (
+    Document,
+    DocumentInfo,
+    IngestionResult,
+    IngestionStatus,
+    IngestionWarnings,
+    PictureFailures,
+)
 from app.services.rag.vectorstore import BaseVectorStore, KnowledgeBaseRemovedError
 
 logger = logging.getLogger(__name__)
@@ -193,7 +200,11 @@ class IngestionService:
             # attempt says the same, and indexing without the pictures would hide it.
             logger.warning("The image description model cannot be used for %s", filepath.name)
             return self._failed(
-                exc, stage=IngestionStage.PARSE, filename=filepath.name, refused=True
+                exc,
+                stage=IngestionStage.PARSE,
+                filename=filepath.name,
+                refused=True,
+                model_unusable=True,
             )
         except Exception as exc:
             logger.exception("Parsing failed for %s", filepath.name)
@@ -315,12 +326,22 @@ class IngestionService:
                 },
             )
 
+            outcome = document.picture_outcome
             return IngestionResult(
                 status=IngestionStatus.DONE,
                 document_id=document.id,
                 message=f"Successfully {action} '{filepath.name}'",
                 chunk_count=chunk_count,
                 replaced_document_id=existing_id,
+                warnings=(
+                    IngestionWarnings(
+                        image_description=PictureFailures(
+                            failed=outcome.failed, total=outcome.total
+                        )
+                    )
+                    if outcome is not None and outcome.failed
+                    else None
+                ),
             )
 
         except EmbeddingBudgetError:
@@ -331,7 +352,12 @@ class IngestionService:
 
     @staticmethod
     def _failed(
-        exc: Exception, *, stage: IngestionStage, filename: str, refused: bool = False
+        exc: Exception,
+        *,
+        stage: IngestionStage,
+        filename: str,
+        refused: bool = False,
+        model_unusable: bool = False,
     ) -> IngestionResult:
         """The failure a caller may store, for an exception it may not.
 
@@ -347,6 +373,7 @@ class IngestionService:
             error_message=failure_summary(exc, stage=stage),
             message=f"Failed to process {filename}",
             refused=refused,
+            model_unusable=model_unusable,
         )
 
     async def remove_document(

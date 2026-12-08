@@ -10,6 +10,7 @@ from app.services.ingestion_config import IngestionOverride
 from app.services.rag.citation import cited_page
 from app.services.rag.config import DEFAULT_COLLECTION_NAME
 from app.services.rag.filters import RetrievalFilters
+from app.services.rag.models import IngestionWarnings
 
 
 class RAGSearchRequest(BaseSchema):
@@ -176,6 +177,9 @@ class RAGTrackedDocumentItem(BaseSchema):
     # start calling ordinary uploads departures.
     parser: str | None = None
     image_description_model: str | None = None
+    # What did not go right in a document that still indexed, for example how many
+    # pictures the description model could not describe; `None` when nothing.
+    ingestion_warnings: IngestionWarnings | None = None
     embedding_model: str | None = None
     was_overridden: bool = False
     # Which part of the organization the document was ingested as belonging to,

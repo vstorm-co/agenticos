@@ -4213,3 +4213,62 @@ def test_oidc_vouch_marks_only_identities_unlinked_before_it_as_declined() -> No
         engine.dispose()
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
+
+
+def test_picture_warnings_and_cache_round_trip_keeps_documents_and_matches_models() -> None:
+    reset = _alembic("downgrade", "base")
+    assert reset.returncode == 0, reset.stderr
+    previous = "0413_merge_chat_embedding"
+    result = _alembic("upgrade", previous)
+    assert result.returncode == 0, result.stderr
+    document = uuid4()
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO rag_documents (id, collection_name, filename, filesize, "
+                    "filetype, status, chunk_count) "
+                    "VALUES (:id, 'docs', 'a.pdf', 1, 'pdf', 'done', 1)"
+                ),
+                {"id": document},
+            )
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        with engine.begin() as connection:
+            columns = {
+                column["name"]: column
+                for column in inspect(connection).get_columns("rag_documents")
+            }
+            assert columns["ingestion_warnings"]["nullable"]
+            assert (
+                connection.scalar(
+                    text("SELECT ingestion_warnings FROM rag_documents WHERE id=:id"),
+                    {"id": document},
+                )
+                is None
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO rag_image_descriptions (id, rag_document_id, image_sha256, "
+                    "model, settings_hash, description) "
+                    "VALUES (:id, :document, :sha, 'm', :hash, 'd')"
+                ),
+                {"id": uuid4(), "document": document, "sha": "1" * 64, "hash": "2" * 64},
+            )
+            connection.execute(text("DELETE FROM rag_documents WHERE id=:id"), {"id": document})
+            assert connection.scalar(text("SELECT count(*) FROM rag_image_descriptions")) == 0
+        result = _alembic("check")
+        assert result.returncode == 0, result.stderr
+        result = _alembic("downgrade", previous)
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            inspector = inspect(connection)
+            assert "rag_image_descriptions" not in inspector.get_table_names()
+            assert "ingestion_warnings" not in {
+                column["name"] for column in inspector.get_columns("rag_documents")
+            }
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+    finally:
+        engine.dispose()

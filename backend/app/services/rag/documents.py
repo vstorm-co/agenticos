@@ -41,7 +41,11 @@ from app.services.rag.config import (
     PdfParser,
     RAGSettings,
 )
-from app.services.rag.image_describer import BaseImageDescriber, ImageDescriptionFailed
+from app.services.rag.image_describer import (
+    BaseImageDescriber,
+    DescriptionCache,
+    ImageDescriptionFailed,
+)
 from app.services.rag.models import (
     Document,
     DocumentImage,
@@ -1183,6 +1187,7 @@ class DocumentProcessor:
         settings: RAGSettings,
         image_describer: BaseImageDescriber | None = None,
         parser_task_store: ParserTaskStore | None = None,
+        description_cache: DescriptionCache | None = None,
     ):
         """Initialize the document processor.
 
@@ -1198,6 +1203,8 @@ class DocumentProcessor:
             parser_task_store: Where a parser that hands the file to a remote
                 service keeps the task it started, so a retry collects it
                 instead of submitting the file again. Only Docling uses it.
+            description_cache: Where this document's picture descriptions are
+                kept between parses of it, or `None` to describe every time.
         """
         self.settings = settings
         self.splitter = self._create_splitter(settings)
@@ -1205,6 +1212,7 @@ class DocumentProcessor:
         self.text_parser = TextDocumentParser()
         self.docx_parser = DocxDocumentParser()
         self.image_describer = image_describer
+        self.description_cache = description_cache
         self.pdf_parser = PdfParserFactory.create(
             parser_name=settings.pdf_parser.method,
             settings=settings,
@@ -1266,43 +1274,63 @@ class DocumentProcessor:
         distinct picture, but every place a picture is drawn keeps its own line.
         A picture whose description failed, or came back empty, loses its token.
         An `ImageModelUnusable` from the describer fails the document.
+
+        With a cache, a description kept from an earlier parse of this document
+        is used instead of a model call, and every new non-empty answer is kept
+        for the next one, also when the pass ends in a refusal.
         """
         for page in document.pages:
             page.content = strip_control_characters(page.content)
         issued = {image.image_id for page in document.pages for image in page.images}
         self._drop_small_images(document)
         describer = self.image_describer
+        digests = {
+            image.image_bytes: hashlib.sha256(image.image_bytes).hexdigest()
+            for page in document.pages
+            for image in page.images
+            if describer is not None
+        }
         answers: dict[bytes, str | None] = {}
-        digests: dict[bytes, str] = {}
+        fresh: dict[str, str] = {}
+        key = None if describer is None else describer.cache_key
+        cache = self.description_cache if key is not None and digests else None
+        if cache is not None and key is not None:
+            kept = await cache.load(key, set(digests.values()))
+            answers.update({data: kept[sha] for data, sha in digests.items() if sha in kept})
         failed = total = 0
         if describer is not None:
             # Pictures the parser saw named but could not extract are lost to the reader.
             failed = total = sum(page.missing_pictures for page in document.pages)
         limit = self.settings.chunk_size - 3
-        for page in document.pages:
-            lines: dict[str, str] = {}
-            for image in page.images:
-                if describer is None:
-                    continue
-                total += 1
-                if image.image_bytes not in answers:
-                    digests[image.image_bytes] = hashlib.sha256(image.image_bytes).hexdigest()
-                    try:
-                        answers[image.image_bytes] = await describer.describe(
-                            image.image_bytes, image.mime_type
-                        )
-                    except ImageDescriptionFailed:
-                        answers[image.image_bytes] = None
-                image.sha256 = digests[image.image_bytes]
-                answer = answers[image.image_bytes]
-                if answer is None:
-                    failed += 1
-                    continue
-                image.description = answer
-                line = description_line(image.kind, answer, limit=limit)
-                if line:
-                    lines[image.image_id] = line
-            page.content, page.picture_spans = place_pictures(page.content, lines, issued)
+        try:
+            for page in document.pages:
+                lines: dict[str, str] = {}
+                for image in page.images:
+                    if describer is None:
+                        continue
+                    total += 1
+                    if image.image_bytes not in answers:
+                        try:
+                            answer = await describer.describe(image.image_bytes, image.mime_type)
+                        except ImageDescriptionFailed:
+                            answers[image.image_bytes] = None
+                        else:
+                            answers[image.image_bytes] = answer
+                            if answer.strip():
+                                fresh[digests[image.image_bytes]] = answer
+                    image.sha256 = digests[image.image_bytes]
+                    answer = answers[image.image_bytes]
+                    if answer is None:
+                        failed += 1
+                        continue
+                    image.description = answer
+                    line = description_line(image.kind, answer, limit=limit)
+                    if line:
+                        lines[image.image_id] = line
+                page.content, page.picture_spans = place_pictures(page.content, lines, issued)
+        finally:
+            if cache is not None and key is not None:
+                await cache.save(key, fresh, set(digests.values()))
         document.picture_outcome = PictureOutcome(failed=failed, total=total) if total else None
 
     async def process_file(self, filepath: Path) -> Document:

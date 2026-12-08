@@ -2264,6 +2264,7 @@ class TestWhatACollectionReportsItHolds:
             vector_document_id=doc.vector_document_id,
             chunk_count=4,
             replaced_document_id=None,
+            warnings=None,
             attempt=1,
         )
 
@@ -2296,6 +2297,7 @@ class TestWhatACollectionReportsItHolds:
             vector_document_id=doc.vector_document_id,
             chunk_count=4,
             replaced_document_id=None,
+            warnings=None,
             attempt=1,
         )
 
@@ -2330,6 +2332,7 @@ class TestWhatACollectionReportsItHolds:
             vector_document_id=doc.vector_document_id,
             chunk_count=4,
             replaced_document_id=None,
+            warnings=None,
             attempt=1,
         )
 
@@ -2423,6 +2426,7 @@ class TestWhatACollectionReportsItHolds:
             vector_document_id=second.vector_document_id,
             chunk_count=12,
             replaced_document_id=first.vector_document_id,
+            warnings=None,
             attempt=1,
         )
 

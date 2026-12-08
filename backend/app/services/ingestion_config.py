@@ -52,6 +52,7 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationError,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -84,6 +85,7 @@ from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
     IMAGE_DESCRIPTION_PROMPT,
     BaseImageDescriber,
+    DescriptionCache,
     PydanticAIImageDescriber,
 )
 from app.services.service_connection import DOCLING_PROVIDER
@@ -208,6 +210,14 @@ class ImageDescription(BaseModel):
         ),
     )
 
+    cache_descriptions: bool = Field(
+        default=False,
+        description=(
+            "Remember what the model said about each picture of a document, so that "
+            "retrying it or indexing it again does not pay for the same pictures twice. "
+            "Only the same document row benefits: a sync opens a new row on every run."
+        ),
+    )
     min_image_area_percent: float = Field(
         default=0.5,
         ge=0.0,
@@ -416,12 +426,13 @@ class ImageDescriptionOverride(BaseModel):
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     thinking: ThinkingEffort | None = None
     min_image_area_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+    cache_descriptions: bool | None = None
 
-    @field_validator("min_image_area_percent")
+    @field_validator("min_image_area_percent", "cache_descriptions")
     @classmethod
-    def _not_null(cls, value: float | None) -> float:
+    def _not_null(cls, value: float | bool | None, info: ValidationInfo) -> float | bool:
         if value is None:
-            raise ValueError("min_image_area_percent cannot be null; omit it to inherit")
+            raise ValueError(f"{info.field_name} cannot be null; omit it to inherit")
         return value
 
     def applied_to(self, base: ImageDescription) -> ImageDescription:
@@ -742,23 +753,34 @@ class IngestionConfigService:
         config: IngestionConfig,
         *,
         task_store: ParserTaskStore | None = None,
+        description_cache: DescriptionCache | None = None,
     ) -> DocumentProcessor:
         """The parser/chunker pair a document is about to be run through.
+
+        `description_cache` is used only when the collection describes pictures
+        and asks to remember what was said about them.
 
         Every credential and address is resolved here, before the document is
         ingested, so a connection that has gone, been turned off or lost its key
         fails before any parsing starts. The queue retries such a failure once,
         as it does a LlamaParse key that is gone.
         """
+        rag_settings = rag_settings_for(
+            config,
+            llamaparse_api_key=await self._llamaparse_key(organization_id, config),
+            ocr_server_url=await self._ocr_server_url(organization_id, config),
+            docling=await self._docling_target(organization_id, config),
+        )
+        describer = await self.build_describer(organization_id, config)
         return DocumentProcessor(
-            settings=rag_settings_for(
-                config,
-                llamaparse_api_key=await self._llamaparse_key(organization_id, config),
-                ocr_server_url=await self._ocr_server_url(organization_id, config),
-                docling=await self._docling_target(organization_id, config),
-            ),
-            image_describer=await self.build_describer(organization_id, config),
+            settings=rag_settings,
+            image_describer=describer,
             parser_task_store=task_store,
+            description_cache=(
+                description_cache
+                if describer is not None and config.image_description.cache_descriptions
+                else None
+            ),
         )
 
     async def check_llamaparse_secret(

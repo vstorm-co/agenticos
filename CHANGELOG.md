@@ -24,6 +24,8 @@ Two things are versioned separately from this file and worth knowing about:
 - **By document structure** is a new chunking strategy for a knowledge base, in Knowledge → Ingestion settings and as `chunking_strategy: "structured"` in the ML `documents/analyze` API. It keeps a heading with the text below it, a table, list or code block in one chunk when it fits, and splits a longer one along its own rows, list items or code lines, repeating the table header or code fence in every piece. Overlap repeats whole blocks only, never a table or part of a split block. Links and images are never cut. The default stays Recursive.
 - **PyMuPDF output** is a new setting for a knowledge base, in Knowledge → Ingestion settings and as `pymupdf_output_format` in the collection's configuration and in an upload's override. Markdown, the default, reads tables as tables where they sit on the page; Plain text keeps the earlier output.
 - **Minimum picture size** is a new setting for a knowledge base, in Knowledge → Ingestion settings and as `image_description.min_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn smaller than this share of its page (0.5% by default; 0 keeps every picture) is not described. It applies to PyMuPDF, LiteParse and Docling.
+- **Remember picture descriptions** is a new setting for a knowledge base, in Knowledge → Ingestion settings and as `image_description.cache_descriptions` in the collection's configuration and in an upload's override. Off by default. When on, retrying or reindexing the same document reuses what the model said about its pictures instead of paying for them again; a sync opens a new document row on every run, so it does not benefit.
+- A document shows how many of its pictures could not be described. `GET` on a knowledge base's documents carries `ingestion_warnings.image_description` with `failed` and `total`; it is empty when every picture was described, and a retry clears it.
 
 ### Fixed
 
@@ -39,6 +41,8 @@ Two things are versioned separately from this file and worth knowing about:
 - PyMuPDF collections read Markdown on their next ingest, because the stored configuration has no choice yet. Re-ingest a PyMuPDF collection to get its tables as tables. Choose Plain text in the ingestion settings to keep the previous PyMuPDF output. The ML `documents/analyze` API's PyMuPDF output now has tables and escaped line starts too; the escaping backslashes also reach every chunking strategy's chunks.
 - Ingest a PyMuPDF, LiteParse or Docling document again to get its picture descriptions in place. A Docling collection that describes pictures transfers more data from Docling Serve, because the pictures now come with each result.
 - Knowledge bases on the markdown chunking strategy get different chunk text on their next ingest wherever a line had tabs, leading or trailing spaces, no-break spaces or private-use characters, because lines are no longer stripped or filtered.
+- Docling results are now read up to `DOCLING_MAX_RESULT_MB` (default 256, at least 1); a larger result refuses the document and names the setting. With image description on, pictures come inside the result, so a long, picture-heavy document needs a larger value and a worker with the memory for it (the result is parsed in memory, about twice its size).
+- The migration `0418_rag_picture_warn_cache` adds the `rag_documents.ingestion_warnings` column and the `rag_image_descriptions` table. It runs with the usual upgrade and changes no existing row.
 
 ## [1.111.0] - 2026-12-06
 

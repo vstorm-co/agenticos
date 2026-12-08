@@ -176,6 +176,7 @@ class BaseDocumentSource(ABC):
                 vector_document_id=result.document_id,
                 chunk_count=result.chunk_count,
                 replaced_document_id=result.replaced_document_id,
+                warnings=result.warnings,
                 attempt=1,
             )
             if not recorded:

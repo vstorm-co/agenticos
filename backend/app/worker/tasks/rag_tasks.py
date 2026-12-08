@@ -5,7 +5,7 @@ import hashlib
 import json
 import logging
 import tempfile
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Collection, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.agents.capabilities.budget import BudgetExceeded, SpendLedger, metered_by
@@ -54,6 +55,7 @@ from app.services.rag.documents import DocumentProcessor
 from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.failures import IngestionStage, failure_summary
 from app.services.rag.filters import Source
+from app.services.rag.image_describer import DescriptionKey
 from app.services.rag.ingestion import IngestionService
 from app.services.rag.models import IngestionResult, IngestionStatus
 from app.services.rag.provenance import iso_doc_date
@@ -484,6 +486,59 @@ class _DocumentParserTasks:
             )
 
 
+class _DocumentDescriptionCache:
+    """Where one document's picture descriptions are kept, in sessions of their own.
+
+    Two sessions per parse, one to read before the pictures are described and one
+    to write after, never one held open across the model calls.
+    """
+
+    def __init__(self, rag_document_id: str) -> None:
+        self._id = rag_document_id
+
+    async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                return await RAGDocumentService(db).cached_image_descriptions(
+                    self._id, key, digests
+                )
+        except SQLAlchemyError as exc:
+            # The cache only saves cost: without it, every picture is described.
+            logger.warning(
+                "Could not read the kept picture descriptions of %s (%s)",
+                self._id,
+                type(exc).__name__,
+            )
+            return {}
+
+    async def save(
+        self, key: DescriptionKey, found: Mapping[str, str], current: Collection[str]
+    ) -> None:
+        """Keep the answers; a document deleted mid-parse, or a database error, is noted, not failed.
+
+        The worker session commits when it exits, so a foreign key violation can
+        surface there as well as in the write: the catch is around the whole
+        block.
+        """
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                await RAGDocumentService(db).remember_image_descriptions(
+                    self._id, key, found, current
+                )
+        except IntegrityError:
+            logger.info("Document %s was deleted while its pictures were described", self._id)
+        except SQLAlchemyError as exc:
+            # The cache only saves cost: a failed write must never change how the
+            # document ends, a refusal into a retry least of all.
+            logger.warning(
+                "Could not keep the picture descriptions of %s (%s)", self._id, type(exc).__name__
+            )
+
+
 async def _run_ingestion(
     rag_document_id: str,
     collection_name: str,
@@ -530,6 +585,7 @@ async def _run_ingestion(
             organization_id,
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
+            description_cache=_DocumentDescriptionCache(rag_document_id),
         )
         # The collection's own scope, off the knowledge base this document is
         # tracked under: the base itself (#2537) and its tenant - its organization
@@ -643,6 +699,7 @@ async def _run_ingestion(
                 vector_document_id=result.document_id,
                 chunk_count=result.chunk_count,
                 replaced_document_id=result.replaced_document_id,
+                warnings=result.warnings,
                 attempt=attempt,
             )
             if not recorded:
@@ -872,6 +929,10 @@ async def _run_sync(
                         ingested += 1
                 else:
                     failed += 1
+                    if result.model_unusable:
+                        # Every later file would meet the same refusal.
+                        policy_failure = result.error_message
+                        break
             except Exception as e:
                 logger.warning("Sync file error %s: %s", filepath.name, e)
                 failed += 1
@@ -1125,6 +1186,7 @@ async def _settle_document_row(
                     vector_document_id=result.document_id,
                     chunk_count=result.chunk_count,
                     replaced_document_id=result.replaced_document_id,
+                    warnings=result.warnings,
                     attempt=1,
                 ):
                     await documents.discard_untracked(
@@ -1725,6 +1787,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
             with tempfile.TemporaryDirectory() as tmp_dir:
                 for remote_file in files:
                     row_id: str | None = None
+                    unusable_model: str | None = None
                     try:
                         # `sync_mode` used to reach one argument here and nothing
                         # else, so a scheduled source re-embedded every file every
@@ -1845,6 +1908,8 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 ingested += 1
                         else:
                             failed += 1
+                            if result.model_unusable:
+                                unusable_model = result.error_message
                     except WithdrawnFile as e:
                         logger.info("Not syncing %s: %s", remote_file.name, e.message)
                         withdrawn.add(remote_file.source_path)
@@ -1877,6 +1942,11 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             )
                         if isinstance(e, EmbeddingBudgetError):
                             raise
+                    if unusable_model is not None:
+                        # Every later file would meet the same refusal: the run
+                        # ends here and its log names the cause.
+                        notes.append(unusable_model)
+                        break
 
             if kept:
                 from app.services.rag_document import RAGDocumentService
