@@ -1,14 +1,15 @@
 """The request span carries no customer number (#2076)."""
 
 from unittest.mock import MagicMock, patch
-from uuid import uuid4
+from uuid import UUID
 
 import pytest
 
 from app.core.logfire_setup import SECRET_PATH_MARKER, redact_secret_arguments
 from app.schemas.channel_bot import WhatsAppCustomerSearch
 
-BOT = uuid4()
+# The identifier deliberately overlaps the phone digits and must survive redaction.
+BOT = UUID("60070080-0800-4111-8111-111111111111")
 PATH = f"/api/v1/channels/bots/{BOT}/whatsapp-customers/search"
 DIGITS = ("600", "700", "800")
 
@@ -34,9 +35,7 @@ def test_the_search_number_is_not_in_the_request_span(shape):
     result = redact_secret_arguments(_request(), attributes)
 
     assert result["values"]["bot_id"] == BOT
-    rendered = repr(result)
-    assert not any(part in rendered for part in DIGITS)
-    assert SECRET_PATH_MARKER in rendered
+    assert result["values"]["data"] == {"phone": SECRET_PATH_MARKER}
     assert attributes["values"]["data"] is body
 
 
