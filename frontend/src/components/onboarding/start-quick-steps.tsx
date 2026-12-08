@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowUp,
@@ -106,9 +106,15 @@ export function TypedAnswer({
   const [text, setText] = useState("");
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [pending, setPending] = useState<string | null>(null);
-  const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const input = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const id = useId();
   const length = [...text.trim()].length;
+  // The composer arrives once the question is written, after this mounts:
+  // it takes the keyboard as it appears, and again after each refused attempt.
+  const field = useCallback((element: HTMLInputElement | HTMLTextAreaElement | null) => {
+    input.current = element;
+    if (element && !touchKeyboard()) element.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (pending === null && !touchKeyboard()) input.current?.focus({ preventScroll: true });
   }, [attempts.length, pending]);
@@ -159,7 +165,7 @@ export function TypedAnswer({
             </label>
             {multiline ? (
               <textarea
-                ref={input}
+                ref={field}
                 id={`${id}-answer`}
                 className={cn(styles.composerInput, styles.composerArea)}
                 rows={1}
@@ -178,7 +184,7 @@ export function TypedAnswer({
               />
             ) : (
               <input
-                ref={input}
+                ref={field}
                 id={`${id}-answer`}
                 className={styles.composerInput}
                 autoComplete={autoComplete}

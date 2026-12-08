@@ -10,6 +10,7 @@ import {
   useConversation,
   useFollowingScroll,
 } from "./start-quick-chat";
+import { TypedAnswer } from "./start-quick-steps";
 import { StartTypedMessage } from "./start-typed-message";
 
 vi.mock("@/hooks/use-reduced-motion", () => ({ useReducedMotion: () => false }));
@@ -86,6 +87,40 @@ describe("ConversationFrame", () => {
     const input = await screen.findByRole("textbox", { name: "Your answer" }, { timeout: 4000 });
     expect(within(screen.getByRole("log")).queryByRole("textbox")).not.toBeInTheDocument();
     expect(input).toBeVisible();
+  });
+
+  it("gives the keyboard to the composer as it appears under a typed question", async () => {
+    // The composer mounts once the question is written, after the step: the
+    // step's own focus had already run and found nothing to focus.
+    function Asked() {
+      const conversation = useConversation(false);
+      return (
+        <ConversationFrame title="Setup" progress={null} conversation={conversation} history={null}>
+          <AgentTurn>
+            <StartTypedMessage message={QUESTION} />
+          </AgentTurn>
+          <TypedAnswer
+            copy={{
+              label: "Company name",
+              placeholder: "Northwind",
+              send: "Send",
+              enter: "Enter sends",
+              count: (count) => `${count}`,
+              refused: (reason) => reason,
+            }}
+            autoComplete="organization"
+            max={128}
+            check={(text) => ({ ok: true, value: text })}
+            save={async () => {}}
+            onSent={() => {}}
+            onDone={() => {}}
+          />
+        </ConversationFrame>
+      );
+    }
+    render(<Asked />);
+    const input = await screen.findByRole("textbox", { name: "Company name" }, { timeout: 4000 });
+    expect(input).toHaveFocus();
   });
 
   describe("on a reloaded page", () => {
