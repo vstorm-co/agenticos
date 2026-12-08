@@ -38,7 +38,7 @@ from app.services.ingestion_config import (
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.docling import DoclingTarget
 from app.services.rag.documents import PyMuPDFParser
-from app.services.rag.image_describer import PydanticAIImageDescriber
+from app.services.rag.image_describer import DeferredDescriber, PydanticAIImageDescriber
 
 pytestmark = pytest.mark.anyio
 
@@ -605,6 +605,22 @@ class TestAModelThatReadsScans:
         with patches[0], patches[1]:
             processor = await IngestionConfigService(_db()).build_processor(ORG, config)
 
+        parser = processor.pdf_parser
+        assert isinstance(parser, PyMuPDFParser)
+        assert parser._pictures is True
+
+    async def test_a_preview_resolves_the_model_and_asks_it_nothing(self) -> None:
+        profile, credential = _profile_and_credential()
+        config = IngestionConfig(
+            describe_images=True, image_description=ImageDescription(model_profile_id=profile.id)
+        )
+        patches = _resolving_to(profile, credential)
+        with patches[0], patches[1]:
+            processor = await IngestionConfigService(_db()).build_processor(
+                ORG, config, defer_model=True
+            )
+
+        assert isinstance(processor.image_describer, DeferredDescriber)
         parser = processor.pdf_parser
         assert isinstance(parser, PyMuPDFParser)
         assert parser._pictures is True

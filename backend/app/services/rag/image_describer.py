@@ -51,7 +51,20 @@ class ImageModelUnusable(ExternalServiceError):
     code = "IMAGE_MODEL_UNUSABLE"
 
 
+class DescriptionDeferred(Exception):
+    """Left for the index: a preview parse does not send anything to the model."""
+
+
 _UNUSABLE = (ModelAuthenticationError, ModelNotFoundError, ModelQuotaExceededError)
+
+_UNUSABLE_BECAUSE = {
+    # OpenRouter answers a model with no endpoint taking images this way too, and
+    # that is the likelier cause when the id was picked from the provider's list.
+    "ModelNotFoundError": (
+        "The image description model was not found, or does not accept images "
+        "(ModelNotFoundError). Choose a model that reads images."
+    ),
+}
 _TEMPORARY = (
     ModelRateLimitError,
     ModelUnavailableError,
@@ -86,7 +99,9 @@ def _classify(exc: Exception) -> ImageDescriptionFailed | ImageModelUnusable:
         name = type(unusable).__name__
         logger.warning("The image description model cannot be used (%s)", name)
         return ImageModelUnusable(
-            message=f"The image description model cannot be used ({name})",
+            message=_UNUSABLE_BECAUSE.get(
+                name, f"The image description model cannot be used ({name})"
+            ),
             details={"kind": name, "status": getattr(unusable, "status_code", None)},
         )
     temporary = next((leaf for leaf in leaves if _is_temporary(leaf)), None)
@@ -131,6 +146,17 @@ class BaseImageDescriber(ABC):
     @abstractmethod
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
         """Generate a text description of an image."""
+
+
+class DeferredDescriber(BaseImageDescriber):
+    """The model that will read a document when it is indexed, asked nothing now.
+
+    A preview parse is the parser alone: what a model would read is found and
+    marked, never sent.
+    """
+
+    async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
+        raise DescriptionDeferred
 
 
 class PydanticAIImageDescriber(BaseImageDescriber):

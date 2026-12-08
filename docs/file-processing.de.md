@@ -1,5 +1,5 @@
 ---
-source_sha: "4805e0b099a0"
+source_sha: "9452336e2111"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -605,15 +605,19 @@ indexieren.
 Das Original eines PDF wird als seine Seiten gezeigt, von der API gezeichnet,
 statt im PDF-Viewer des Browsers, damit beide Seiten gemeinsam scrollen: Wer
 eine scrollt, sieht in der anderen dieselbe Stelle derselben Seite. Jedes Bild,
-das der Parser gefunden hat, ist auf seiner Seite umrahmt: durchgezogen mit
-einem Funkeln, wenn ein Modell es beschrieben hat, gestrichelt, wenn es nicht
-gelesen wurde (zu klein, oder das Modell konnte es nicht beschreiben).
+das der Parser gefunden hat, ist auf seiner Seite umrahmt: gestrichelt mit einer
+Uhr, wenn ein Modell es beim Indexieren beschreibt, grau, wenn es zu klein zum
+Lesen ist. Eine gescannte Seite, die die OCR von PyMuPDF dem Modell überlässt,
+ist als Ganzes umrahmt.
 
-Im geparsten Text steht die Beschreibung eines Bildes abgesetzt vom Text darum
-herum, mit dem aus der Seite ausgeschnittenen Bild und dem Modell, das sie
-geschrieben hat; Bilder, die kein Chunk erwähnt, stehen mit dem Grund über ihrer
-Seite. Solange die Sammlung keine Bilder beschreibt, sagt die Vorschau das und
-bietet jedem, der die Sammlung bearbeiten darf, **Einstellungen öffnen** an.
+Die Vorschau sendet nichts an ein Modell, daher hält ein Modell, das keine
+Bilder liest, das Parsen nicht auf. Wo die Beschreibung eines Bildes hinkommt,
+zeigt der geparste Text das aus der Seite ausgeschnittene Bild und das Modell,
+das es beschreiben wird, und ein Hinweis über dem Text zählt die Bilder und
+gescannten Seiten, die auf das Indexieren warten. Bilder, die kein Chunk
+erwähnt, stehen mit dem Grund über ihrer Seite. Solange die Sammlung keine
+Bilder beschreibt, sagt die Vorschau das und bietet jedem, der die Sammlung
+bearbeiten darf, **Einstellungen öffnen** an.
 
 Über die API speichert `POST /kb/{kb_id}/documents?index=false` die Datei als
 `stored` und reiht nichts ein. `POST /rag/documents/{doc_id}/parse` antwortet
@@ -621,18 +625,23 @@ mit 202 und reiht einen `parse-document`-Job ein, der den Schnappschuss des
 geparsten Texts schreibt, den `GET /kb/{kb_id}/documents/{doc_id}/parsed`
 ausliefert. `parse_state` des Dokuments lautet `parsing`, `parsed` oder
 `failed`; `GET /kb/{kb_id}/documents/{doc_id}` liefert genau diese Zeile zum
-Abfragen. `POST /rag/documents/{doc_id}/retry` indexiert es. Der Schnappschuss
-enthält außerdem `describes_pictures`, `image_model` und `pictures`: jedes beim
-Parsen gefundene Bild mit seiner Seite, seinem Rechteck auf der Seite, seinem
-`fate` (`described`, `failed` oder `too_small`) und seiner Beschreibung. Die
-Seiten eines PDF mit ihren Maßen listet
-`GET /kb/{kb_id}/documents/{doc_id}/pages`, und
-`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` liefert eine Seite
-als JPEG mit 200 bis 2000 Pixeln Breite.
+Abfragen. `POST /rag/documents/{doc_id}/retry` indexiert es.
 
-Das Indexieren parst die Datei erneut. LlamaParse und Docling berechnen beide
-Durchläufe; Bildbeschreibungen aus der Vorschau werden wiederverwendet,
-unabhängig von der Einstellung **Bildbeschreibungen merken** der Sammlung.
+Der Schnappschuss enthält außerdem `describes_pictures`, `image_model` und
+`pictures`: jedes beim Parsen gefundene Bild mit seiner Seite, seinem Rechteck
+auf der Seite und seinem `fate`: `pending` für eines, das ein Modell beim
+Indexieren des Dokuments liest, `too_small` für eines, das zu klein zum Lesen
+ist. `scan` markiert eine ganze Seite ohne Textebene, die der OCR des Modells
+überlassen bleibt. Die Seiten eines PDF mit ihren Maßen listet
+`GET /kb/{kb_id}/documents/{doc_id}/pages`, und
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` liefert eine Seite als
+JPEG mit 200 bis 2000 Pixeln Breite.
+
+Das Indexieren parst die Datei erneut, und erst dann gehen Bilder und gescannte
+Seiten an das Modell der Sammlung. LlamaParse und Docling berechnen beide
+Durchläufe. Die Chunks der Vorschau halten den Platz eines Bildes statt seiner
+Beschreibung, daher können die beim Indexieren gespeicherten Chunks an anderen
+Stellen geschnitten sein.
 
 ### Unterstützte Formate { #supported-formats }
 
@@ -2357,7 +2366,7 @@ Dokument mit 30 Bildern. Der Worker lehnt ein Ergebnis über `DOCLING_MAX_RESULT
 | Was schiefging | Was passiert |
 |----------------|--------------|
 | Das Modell hat dieses Bild abgelehnt, nichts Brauchbares geantwortet, oder der Provider war kurz nicht erreichbar (nach seinen eigenen Wiederholungen) | Dieses Bild bleibt ohne Beschreibung; die anderen werden weiter beschrieben |
-| Das Modell ist gar nicht nutzbar: abgelehnter Schlüssel, ein Modell, das es nicht gibt, ein aufgebrauchtes Kontingent | Das Dokument schlägt mit diesem Grund fehl und wird **nicht** wiederholt. Eine Synchronisierung hält beim ersten solchen Dokument an, und ihr Log nennt die Ursache |
+| Das Modell ist gar nicht nutzbar: abgelehnter Schlüssel, ein Modell, das es nicht gibt oder das keine Bilder annimmt, ein aufgebrauchtes Kontingent | Das Dokument schlägt mit diesem Grund fehl und wird **nicht** wiederholt. Eine Synchronisierung hält beim ersten solchen Dokument an, und ihr Log nennt die Ursache. Ein Modell, das nicht gefunden wurde oder keine Bilder annimmt, wird so benannt; wählen Sie eines, das Bilder liest |
 | Eine Budget-Ablehnung oder ein Fehler der Plattform selbst | Das Dokument schlägt fehl wie bei jedem anderen Fehler |
 
 Ein fertiges Dokument, dessen Bilder nicht alle beschrieben wurden, zeigt auf der

@@ -59,6 +59,11 @@ class DocumentPage(BaseModel):
         exclude=True,
         description="Pictures the page names that the parser could not extract; counted as failed.",
     )
+    scan_deferred: bool = Field(
+        default=False,
+        exclude=True,
+        description="A scan the model reads when indexed, left unread by a preview parse.",
+    )
     picture_spans: list[Span] = Field(
         default_factory=list,
         exclude=True,
@@ -134,6 +139,8 @@ class PictureFate(StrEnum):
     DESCRIBED = "described"
     FAILED = "failed"
     TOO_SMALL = "too_small"
+    PENDING = "pending"
+    """Found by a preview parse, which sends nothing to the model: read when indexed."""
 
 
 class PictureRecord(BaseModel):
@@ -149,6 +156,10 @@ class PictureRecord(BaseModel):
     bbox: tuple[float, float, float, float] | None = None
     page_size: tuple[float, float] | None = None
     description: str = Field(default="", max_length=4000)
+    scan: bool = Field(
+        default=False,
+        description="The whole page, a scan with no text layer, rather than a picture on it.",
+    )
 
 
 class PictureFailures(BaseModel):

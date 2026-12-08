@@ -16,7 +16,7 @@ import pymupdf
 import pytest
 
 from app.services.rag.documents import PyMuPDFParser
-from app.services.rag.image_describer import BaseImageDescriber
+from app.services.rag.image_describer import BaseImageDescriber, DeferredDescriber
 
 pytestmark = pytest.mark.anyio
 
@@ -108,3 +108,26 @@ async def test_with_pictures_on_the_same_scan_also_yields_its_picture(tmp_path: 
     document = await parser.parse(_scan_with_a_picture(tmp_path / "scan.pdf"))
 
     assert len(document.pages[0].images) == 1
+
+
+async def test_a_preview_leaves_a_scan_unread_and_says_so(tmp_path: Path) -> None:
+    """A preview parse asks no model: the scan stays empty, marked for the index."""
+    parser = PyMuPDFParser(enable_ocr=True, image_describer=DeferredDescriber(), pictures=False)
+
+    document = await parser.parse(_scanned_pdf(tmp_path / "scan.pdf"))
+
+    assert document.pages[0].content == ""
+    assert document.pages[0].scan_deferred is True
+
+
+async def test_a_page_with_text_is_not_marked_as_a_scan(tmp_path: Path) -> None:
+    path = tmp_path / "text.pdf"
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), "A page that carries its own text layer. " * 3)
+    doc.save(str(path))
+    doc.close()
+    parser = PyMuPDFParser(enable_ocr=True, image_describer=DeferredDescriber(), pictures=False)
+
+    document = await parser.parse(path)
+
+    assert document.pages[0].scan_deferred is False

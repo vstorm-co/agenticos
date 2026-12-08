@@ -220,14 +220,18 @@ class RAGParsedPicture(BaseSchema):
 
     `bbox` is where it is drawn, in points from the top left of a page of
     `page_size`; both are null when the parser does not report placements.
-    `description` is what the model said, for a `described` picture only.
+    `description` is what the model said, for a `described` picture only. A
+    preview sends nothing to the model, so what it finds is `pending`: read when
+    the document is indexed. `scan` marks a whole page with no text layer, which
+    PyMuPDF's OCR hands to the same model.
     """
 
     page_num: int
-    fate: Literal["described", "failed", "too_small"]
+    fate: Literal["described", "failed", "too_small", "pending"]
     bbox: tuple[float, float, float, float] | None = None
     page_size: tuple[float, float] | None = None
     description: str = ""
+    scan: bool = False
 
 
 class RAGParsedContent(BaseSchema):

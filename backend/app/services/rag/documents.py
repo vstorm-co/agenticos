@@ -19,6 +19,7 @@ from app.services.office_archive import safe_unzip
 from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
 from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
 from app.services.rag._pictures import (
+    PICTURE_LABELS,
     count_pictures,
     description_line,
     picture_token,
@@ -44,6 +45,7 @@ from app.services.rag.config import (
 from app.services.rag.image_describer import (
     BaseImageDescriber,
     DescriptionCache,
+    DescriptionDeferred,
     ImageDescriptionFailed,
 )
 from app.services.rag.models import (
@@ -988,8 +990,12 @@ class PyMuPDFParser(BaseDocumentParser):
                 text = self._extract_text(page, repeated, tokens, figures, tables)
 
                 bare = without_tokens(text).strip()
+                scan_deferred = False
                 if self.enable_ocr and len(bare) < self.MIN_TEXT_LENGTH:
-                    ocr_text = await self._ocr_page(page, self._image_describer)
+                    try:
+                        ocr_text = await self._ocr_page(page, self._image_describer)
+                    except DescriptionDeferred:
+                        scan_deferred, ocr_text = True, ""
                     if len(ocr_text.strip()) > len(bare):
                         # The model's own markdown, unescaped; the pictures follow it.
                         text = "\n\n".join([ocr_text, *tokens.values()])
@@ -1001,6 +1007,7 @@ class PyMuPDFParser(BaseDocumentParser):
                         content=text,
                         images=images,
                         page_size=_unrotated_size(page),
+                        scan_deferred=scan_deferred,
                         # Markdown mode writes markdown, and so does the describer
                         # model behind the OCR fallback; plain text mode writes none.
                         dialect=dialect,
@@ -1544,7 +1551,10 @@ class DocumentProcessor:
         written afterwards stay valid through chunking. One model call is made per
         distinct picture, but every place a picture is drawn keeps its own line.
         A picture whose description failed, or came back empty, loses its token.
-        An `ImageModelUnusable` from the describer fails the document.
+        An `ImageModelUnusable` from the describer fails the document. A picture
+        a `DeferredDescriber` leaves for the index keeps a numbered label line,
+        `[Image #3]`, so a preview shows where it sits, and is recorded as
+        pending, as is a scan the parser left unread for the same reason.
 
         With a cache, a description kept from an earlier parse of this document
         is used instead of a model call, and every new non-empty answer is kept
@@ -1554,6 +1564,7 @@ class DocumentProcessor:
             page.content = strip_control_characters(page.content)
         issued = {image.image_id for page in document.pages for image in page.images}
         order = [image.image_id for page in document.pages for image in page.images]
+        position = {image_id: index for index, image_id in enumerate(order)}
         records = self._drop_small_images(document)
         describer = self.image_describer
         digests = {
@@ -1563,6 +1574,7 @@ class DocumentProcessor:
             if describer is not None
         }
         answers: dict[bytes, str | None] = {}
+        deferred: set[bytes] = set()
         fresh: dict[str, str] = {}
         key = None if describer is None else describer.cache_key
         cache = self.description_cache if key is not None and digests else None
@@ -1580,10 +1592,11 @@ class DocumentProcessor:
                 for image in page.images:
                     if describer is None:
                         continue
-                    total += 1
-                    if image.image_bytes not in answers:
+                    if image.image_bytes not in answers and image.image_bytes not in deferred:
                         try:
                             answer = await describer.describe(image.image_bytes, image.mime_type)
+                        except DescriptionDeferred:
+                            deferred.add(image.image_bytes)
                         except ImageDescriptionFailed:
                             answers[image.image_bytes] = None
                         else:
@@ -1591,6 +1604,15 @@ class DocumentProcessor:
                             if answer.strip():
                                 fresh[digests[image.image_bytes]] = answer
                     image.sha256 = digests[image.image_bytes]
+                    if image.image_bytes in deferred:
+                        # Numbered by its place in `document.pictures`, which a
+                        # preview lists every picture in: a chunk overlap repeats
+                        # the line, so its order among the lines says nothing.
+                        number = position[image.image_id] + 1
+                        lines[image.image_id] = f"[{PICTURE_LABELS[image.kind]} #{number}]"
+                        records[image.image_id] = _picture_record(page, image, PictureFate.PENDING)
+                        continue
+                    total += 1
                     answer = answers[image.image_bytes]
                     if answer is None:
                         failed += 1
@@ -1608,7 +1630,20 @@ class DocumentProcessor:
             if cache is not None and key is not None:
                 await cache.save(key, fresh, set(digests.values()))
         document.picture_outcome = PictureOutcome(failed=failed, total=total) if total else None
-        document.pictures = [records[image_id] for image_id in order if image_id in records]
+        document.pictures = [
+            *(records[image_id] for image_id in order if image_id in records),
+            *(
+                PictureRecord(
+                    page_num=page.page_num,
+                    fate=PictureFate.PENDING,
+                    bbox=None if page.page_size is None else (0, 0, *page.page_size),
+                    page_size=page.page_size,
+                    scan=True,
+                )
+                for page in document.pages
+                if page.scan_deferred
+            ),
+        ]
 
     async def process_file(self, filepath: Path) -> Document:
         """Main entry point: filepath -> Document with chunks.

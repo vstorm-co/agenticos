@@ -407,9 +407,12 @@ export interface KBParsedPage {
  */
 export interface KBParsedPicture {
   page_num: number;
-  fate: "described" | "failed" | "too_small";
+  /** `pending`: a preview sends nothing to a model; it is read when indexed. */
+  fate: "described" | "failed" | "too_small" | "pending";
   bbox: [number, number, number, number] | null;
   page_size: [number, number] | null;
+  /** The whole page, a scan with no text layer, rather than a picture on it. */
+  scan?: boolean;
   /** What the model said, for a described picture only. */
   description: string;
 }

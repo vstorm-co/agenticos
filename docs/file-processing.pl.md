@@ -1,5 +1,5 @@
 ---
-source_sha: "4805e0b099a0"
+source_sha: "9452336e2111"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -564,15 +564,18 @@ podglądu zostawia pliki zapisane, do zaindeksowania później z listy dokument�
 Oryginał PDF-a jest pokazany jako jego strony, rysowane przez API, a nie w
 przeglądarkowym podglądzie PDF, więc obie strony przewijają się razem:
 przewinięcie jednej pokazuje w drugiej to samo miejsce tej samej strony. Każdy
-obraz znaleziony przez parser jest obramowany na swojej stronie: ciągłą ramką z
-iskierką, gdy opisał go model, i przerywaną, gdy nie został odczytany (za mały
-albo model nie zdołał go opisać).
+obraz znaleziony przez parser jest obramowany na swojej stronie: przerywaną
+ramką z zegarem, gdy model opisze go przy indeksowaniu, i szarą, gdy jest za
+mały, by go odczytać. Zeskanowana strona, którą OCR PyMuPDF zostawia modelowi,
+jest obramowana w całości.
 
-W sparsowanym tekście opis obrazu jest odróżniony od otaczającego tekstu: obok
-stoi obraz wycięty ze strony i model, który go napisał; obrazy, o których nie
-wspomina żaden chunk, są wypisane nad swoją stroną razem z powodem. Gdy kolekcja
-nie opisuje obrazów, podgląd to mówi i każdemu, kto może edytować kolekcję,
-oferuje **Otwórz ustawienia**.
+Podgląd niczego nie wysyła do modelu, więc wybór modelu, który nie czyta
+obrazów, nie zatrzymuje parsowania. W miejscu, gdzie trafi opis obrazu,
+sparsowany tekst pokazuje obraz wycięty ze strony i model, który go opisze, a
+notka nad tekstem podaje, ile obrazów i zeskanowanych stron czeka na
+indeksowanie. Obrazy, o których nie wspomina żaden chunk, są wypisane nad swoją
+stroną razem z powodem. Gdy kolekcja nie opisuje obrazów, podgląd to mówi i
+każdemu, kto może edytować kolekcję, oferuje **Otwórz ustawienia**.
 
 Przez API `POST /kb/{kb_id}/documents?index=false` zapisuje plik ze statusem
 `stored` i niczego nie kolejkuje. `POST /rag/documents/{doc_id}/parse`
@@ -580,17 +583,21 @@ odpowiada 202 i kolejkuje zadanie `parse-document`, które zapisuje migawkę
 sparsowanego tekstu serwowaną przez `GET /kb/{kb_id}/documents/{doc_id}/parsed`.
 Pole `parse_state` dokumentu ma wartość `parsing`, `parsed` albo `failed`;
 `GET /kb/{kb_id}/documents/{doc_id}` zwraca ten jeden wiersz do odpytywania.
-`POST /rag/documents/{doc_id}/retry` go indeksuje. Migawka sparsowanego tekstu
-zawiera też `describes_pictures`, `image_model` i `pictures`: każdy obraz
-znaleziony przy parsowaniu, z jego stroną, prostokątem na stronie, `fate`
-(`described`, `failed` albo `too_small`) i opisem. Strony PDF-a wraz z ich
-rozmiarami wypisuje `GET /kb/{kb_id}/documents/{doc_id}/pages`, a
-`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` zwraca jedną stronę
-jako JPEG o szerokości od 200 do 2000 pikseli.
+`POST /rag/documents/{doc_id}/retry` go indeksuje.
 
-Indeksowanie parsuje plik ponownie. LlamaParse i Docling naliczają opłatę za
-oba parsowania; opisy obrazów z podglądu są używane ponownie, niezależnie od
-ustawienia **Zapamiętuj opisy obrazów** w kolekcji.
+Migawka sparsowanego tekstu zawiera też `describes_pictures`, `image_model` i
+`pictures`: każdy obraz znaleziony przy parsowaniu, z jego stroną, prostokątem
+na stronie i `fate`: `pending` dla obrazu, który model odczyta przy indeksowaniu
+dokumentu, `too_small` dla zbyt małego, by go odczytać. `scan` oznacza całą
+stronę bez warstwy tekstu, zostawioną OCR modelu. Strony PDF-a wraz z ich
+rozmiarami wypisuje `GET /kb/{kb_id}/documents/{doc_id}/pages`, a
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` zwraca jedną stronę jako
+JPEG o szerokości od 200 do 2000 pikseli.
+
+Indeksowanie parsuje plik ponownie i dopiero wtedy obrazy i zeskanowane strony
+trafiają do modelu kolekcji. LlamaParse i Docling naliczają opłatę za oba
+parsowania. Chunki podglądu trzymają miejsce obrazu zamiast jego opisu, więc
+chunki zapisane przy indeksowaniu mogą być pocięte w innych miejscach.
 
 ### Obsługiwane formaty { #supported-formats }
 
@@ -2207,7 +2214,7 @@ nazwę tego ustawienia; zobacz [Konfigurację](configuration.md).
 | Co poszło nie tak | Co się dzieje |
 |-------------------|---------------|
 | Model odrzucił ten obraz, nie odpowiedział niczym użytecznym albo provider był chwilowo niedostępny (po własnych ponowieniach) | Ten obraz zostaje bez opisu; pozostałe są nadal opisywane |
-| Modelu w ogóle nie da się użyć: odrzucony klucz, model, który nie istnieje, wyczerpany limit | Dokument kończy się błędem z tym powodem i **nie** jest ponawiany. Synchronizacja zatrzymuje się na pierwszym takim dokumencie, a jej log podaje przyczynę |
+| Modelu w ogóle nie da się użyć: odrzucony klucz, model, który nie istnieje albo nie przyjmuje obrazów, wyczerpany limit | Dokument kończy się błędem z tym powodem i **nie** jest ponawiany. Synchronizacja zatrzymuje się na pierwszym takim dokumencie, a jej log podaje przyczynę. Model, którego nie znaleziono albo który nie przyjmuje obrazów, jest tak nazwany, więc wybierz taki, który czyta obrazy |
 | Odmowa budżetu albo błąd samej platformy | Dokument kończy się błędem, jak przy każdym innym błędzie |
 
 Ukończony dokument, którego obrazów nie udało się opisać w całości, pokazuje pod

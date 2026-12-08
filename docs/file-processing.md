@@ -540,15 +540,17 @@ files stored, to index later from the document list.
 A PDF's original is shown as its pages, drawn by the API, rather than in the
 browser's PDF viewer, so the two sides scroll together: scrolling either one
 brings the same place of the same page into view on the other. Each picture the
-parser found is framed on its page, solid with a sparkle when a model described
-it and dashed when it was not read (too small, or the model could not describe
-it).
+parser found is framed on its page: dashed with a clock when a model describes it
+at indexing, grey when it is too small to read. A scanned page that PyMuPDF's
+OCR leaves for the model is framed whole.
 
-In the parsed text, a picture's description is drawn apart from the text around
-it, with the picture cut out of its page and the model that wrote it; pictures
-no chunk mentions are listed above their page with the reason. While the
-collection does not describe pictures, the preview says so and offers **Open
-settings** to anyone who may edit the collection.
+A preview sends nothing to a model, so choosing a model that cannot read images
+does not stop a parse. Where a picture's description will go, the parsed text
+shows the picture cut out of its page and the model that will describe it, and
+a note above the text counts the pictures and scanned pages left for indexing.
+Pictures no chunk mentions are listed above their page with the reason. While
+the collection does not describe pictures, the preview says so and offers
+**Open settings** to anyone who may edit the collection.
 
 Over the API, `POST /kb/{kb_id}/documents?index=false` stores the file as
 `stored` and queues nothing. `POST /rag/documents/{doc_id}/parse` answers 202
@@ -556,17 +558,21 @@ and queues a `parse-document` job, which writes the parsed-text snapshot that
 `GET /kb/{kb_id}/documents/{doc_id}/parsed` serves. The document's
 `parse_state` reads `parsing`, `parsed` or `failed`;
 `GET /kb/{kb_id}/documents/{doc_id}` returns that one row to poll.
-`POST /rag/documents/{doc_id}/retry` indexes it. The parsed snapshot also
-carries `describes_pictures`, `image_model` and `pictures`: each picture the
-parse found, with its page, its box on the page, its `fate` (`described`,
-`failed` or `too_small`) and its description. A PDF's pages are listed, with
-their sizes, by `GET /kb/{kb_id}/documents/{doc_id}/pages`, and
-`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` returns one page as
-a JPEG between 200 and 2000 pixels wide.
+`POST /rag/documents/{doc_id}/retry` indexes it.
 
-Indexing parses the file again. LlamaParse and Docling are billed for both
-parses; picture descriptions from the preview are reused, whatever the
-collection's **Remember picture descriptions** setting says.
+The parsed snapshot also carries `describes_pictures`, `image_model` and
+`pictures`: each picture the parse found, with its page, its box on the page and
+its `fate`: `pending` for one a model reads when the document is indexed,
+`too_small` for one too small to read. `scan` marks a whole page with no text
+layer, left for the model's OCR. A PDF's pages are listed, with their sizes, by
+`GET /kb/{kb_id}/documents/{doc_id}/pages`, and
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` returns one page as a
+JPEG between 200 and 2000 pixels wide.
+
+Indexing parses the file again, and only then are pictures and scanned pages
+sent to the collection's model. LlamaParse and Docling are billed for both
+parses. The preview's chunks hold a picture's place rather than its description,
+so the chunks an index stores can be cut in other places.
 
 ### Supported formats
 
@@ -2083,7 +2089,7 @@ names the setting; see [Configuration](configuration.md).
 | What went wrong | What happens |
 |-----------------|--------------|
 | The model rejected this picture, or answered with nothing usable, or the provider was briefly unavailable (after its own retries) | That picture gets no description; the others are still described |
-| The model cannot be used at all: a rejected key, a model that does not exist, a used-up quota | The document fails with that reason and is **not** retried. A sync stops at the first such document and its log names the cause |
+| The model cannot be used at all: a rejected key, a model that does not exist or does not accept images, a used-up quota | The document fails with that reason and is **not** retried. A sync stops at the first such document and its log names the cause. A model that is not found or does not accept images is named as such, so choose one that reads images |
 | A budget refusal or an error of the platform's own | The document fails, as any other failure |
 
 A finished document whose pictures were not all described shows **Pictures not

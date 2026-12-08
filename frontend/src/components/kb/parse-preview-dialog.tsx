@@ -12,6 +12,7 @@ import {
 import {
   CheckCircle2,
   CircleDashed,
+  Clock,
   FileText,
   ImageOff,
   Loader2,
@@ -541,7 +542,8 @@ function ParsedPreview({
           kbId={kbId}
           docId={documentId}
           chunk={chunk}
-          pictures={onPage(pageNum)}
+          pageNum={pageNum}
+          pictures={pictures}
           model={model}
         />
       )}
@@ -550,10 +552,11 @@ function ParsedPreview({
 }
 
 /**
- * Whether a model read this file's pictures, and which.
+ * Whether a model reads this file's pictures and scanned pages, and which.
  *
  * Off is said rather than left out: a diagram that reaches no chunk looks the
- * same as one that was never in the file.
+ * same as one that was never in the file. A preview sends nothing to a model,
+ * so what it found waits for the index, and the note says so.
  */
 function PicturesNote({
   parsed,
@@ -563,34 +566,66 @@ function PicturesNote({
   onOpenSettings?: () => void;
 }) {
   const t = useTranslations("kb");
-  const pictures = parsed.pictures ?? [];
+  const model = parsed.image_model ?? null;
+  const all = parsed.pictures ?? [];
+  const scans = all.filter((picture) => picture.scan).length;
+  const pictures = all.filter((picture) => !picture.scan);
+  const pending = pictures.filter((picture) => picture.fate === "pending").length;
   const described = pictures.filter((picture) => picture.fate === "described").length;
+  const scanNote =
+    scans > 0 ? (
+      <p className="text-brand mt-2 flex items-center gap-1.5 text-xs">
+        <Clock className="h-3.5 w-3.5 shrink-0" />
+        {model === null
+          ? t("previewScansPending", { count: scans })
+          : t("previewScansPendingBy", { count: scans, model })}
+      </p>
+    ) : null;
 
   if (!parsed.describes_pictures)
     return (
-      <div className="border-border bg-muted/40 mt-3 flex items-center gap-3 rounded-lg border px-3 py-2">
-        <ImageOff className="text-muted-foreground h-4 w-4 shrink-0" />
-        <p className="text-muted-foreground min-w-0 flex-1 text-xs">{t("previewPicturesOff")}</p>
-        {onOpenSettings !== undefined && (
-          <Button size="sm" variant="outline" onClick={onOpenSettings}>
-            {t("previewOpenSettings")}
-          </Button>
-        )}
-      </div>
+      <>
+        <div className="border-border bg-muted/40 mt-3 flex items-center gap-3 rounded-lg border px-3 py-2">
+          <ImageOff className="text-muted-foreground h-4 w-4 shrink-0" />
+          <p className="text-muted-foreground min-w-0 flex-1 text-xs">{t("previewPicturesOff")}</p>
+          {onOpenSettings !== undefined && (
+            <Button size="sm" variant="outline" onClick={onOpenSettings}>
+              {t("previewOpenSettings")}
+            </Button>
+          )}
+        </div>
+        {scanNote}
+      </>
     );
   if (pictures.length === 0)
-    return <p className="text-muted-foreground mt-3 text-xs">{t("previewNoPictures")}</p>;
+    return (
+      <>
+        <p className="text-muted-foreground mt-3 text-xs">{t("previewNoPictures")}</p>
+        {scanNote}
+      </>
+    );
+  if (pending > 0)
+    return (
+      <>
+        <p className="text-brand mt-3 flex items-center gap-1.5 text-xs">
+          <Clock className="h-3.5 w-3.5 shrink-0" />
+          {model === null
+            ? t("previewPicturesPending", { pending, total: pictures.length })
+            : t("previewPicturesPendingBy", { pending, total: pictures.length, model })}
+        </p>
+        {scanNote}
+      </>
+    );
   return (
-    <p className="text-brand mt-3 flex items-center gap-1.5 text-xs">
-      <Sparkles className="h-3.5 w-3.5 shrink-0" />
-      {parsed.image_model
-        ? t("previewPicturesDescribedBy", {
-            described,
-            total: pictures.length,
-            model: parsed.image_model,
-          })
-        : t("previewPicturesDescribed", { described, total: pictures.length })}
-    </p>
+    <>
+      <p className="text-brand mt-3 flex items-center gap-1.5 text-xs">
+        <Sparkles className="h-3.5 w-3.5 shrink-0" />
+        {model === null
+          ? t("previewPicturesDescribed", { described, total: pictures.length })
+          : t("previewPicturesDescribedBy", { described, total: pictures.length, model })}
+      </p>
+      {scanNote}
+    </>
   );
 }
 

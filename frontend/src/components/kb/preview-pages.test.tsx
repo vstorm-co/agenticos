@@ -28,6 +28,21 @@ const LOGO: KBParsedPicture = {
   page_size: [600, 800],
   description: "",
 };
+const WAITING: KBParsedPicture = {
+  page_num: 1,
+  fate: "pending",
+  bbox: [100, 200, 300, 400],
+  page_size: [600, 800],
+  description: "",
+};
+const SCAN: KBParsedPicture = {
+  page_num: 1,
+  fate: "pending",
+  bbox: [0, 0, 600, 800],
+  page_size: [600, 800],
+  description: "",
+  scan: true,
+};
 const BROKEN: KBParsedPicture = {
   page_num: 1,
   fate: "failed",
@@ -57,6 +72,7 @@ describe("PreviewChunk", () => {
         chunk={
           "Quarterly results.\n\n[Image: A bar chart of sales \\[2025\\] by quarter…]\n\nThe end."
         }
+        pageNum={1}
         pictures={[CHART, LOGO]}
         model="openai:gpt-4o"
       />,
@@ -85,6 +101,7 @@ describe("PreviewChunk", () => {
         kbId="kb"
         docId="doc"
         chunk="[Image: a photograph of the office]"
+        pageNum={1}
         pictures={[]}
         model={null}
       />,
@@ -95,6 +112,43 @@ describe("PreviewChunk", () => {
     expect(screen.getByText("a photograph of the office")).toBeVisible();
     // No picture recorded for that line, so nothing to cut out and nothing fetched.
     expect(readKBDocumentPage).not.toHaveBeenCalled();
+  });
+  it("draws a picture a preview left for the index where its description will go", async () => {
+    const { container } = render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk={"Quarterly results.\n\n[Image #2]\n\nThe end."}
+        pageNum={1}
+        pictures={[LOGO, WAITING]}
+        model="openai:gpt-4o"
+      />,
+      { wrapper },
+    );
+
+    const figure = screen
+      .getByText("openai:gpt-4o describes it when the document is indexed")
+      .closest("figure")!;
+    await waitFor(() => expect(figure.querySelector("img")).not.toBeNull());
+    expect(screen.queryByText("[Image #2]")).toBeNull();
+    expect(container.querySelectorAll("figure")).toHaveLength(1);
+  });
+
+  it("leaves a numbered line as text when its number names no pending picture", () => {
+    render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk={"[Image #1]\n\n[Image #9]"}
+        pageNum={1}
+        pictures={[LOGO]}
+        model={null}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByText(/\[Image #1\]/)).toBeVisible();
+    expect(screen.queryByText("A model describes it when the document is indexed")).toBeNull();
   });
 });
 
@@ -110,8 +164,10 @@ describe("UnreadPictures", () => {
     expect(within(list).getByText("The model could not describe it")).toBeVisible();
   });
 
-  it("says nothing when every picture was read", () => {
-    render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART]} />, { wrapper });
+  it("says nothing when every picture was read or waits for the index", () => {
+    render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART, WAITING, SCAN]} />, {
+      wrapper,
+    });
 
     expect(screen.queryByRole("list")).toBeNull();
   });
@@ -134,7 +190,7 @@ describe("OriginalPages", () => {
         kbId="kb"
         docId="doc"
         pages={[{ page_num: 1, width: 600, height: 800 }]}
-        pictures={[CHART, LOGO, BROKEN]}
+        pictures={[CHART, LOGO, BROKEN, WAITING, SCAN]}
       />,
       { wrapper },
     );
@@ -147,6 +203,11 @@ describe("OriginalPages", () => {
     expect(read.style.left).toBe(`${(100 / 600) * 100}%`);
     expect(read.style.top).toBe("25%");
     expect(screen.getByTitle("Too small to describe")).toBeInTheDocument();
+    expect(screen.getByTitle("Described when the document is indexed")).toBeInTheDocument();
+    // A scan waiting for the index is framed whole.
+    const scan = screen.getByTitle("Scanned page, read when the document is indexed");
+    expect(scan.style.width).toBe("100%");
+    expect(scan.style.height).toBe("100%");
     // A picture with no box has nowhere to be framed.
     expect(screen.queryByTitle("The model could not describe it")).toBeNull();
     expect(container.querySelector("[data-page='1']")).not.toBeNull();

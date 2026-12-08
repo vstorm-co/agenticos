@@ -256,6 +256,7 @@ async def test_a_preview_settles_on_the_row_through_the_repository(session, monk
                 "bbox": [10.0, 20.0, 110.0, 220.0],
                 "page_size": [595.0, 842.0],
                 "description": "A wiring diagram.",
+                "scan": False,
             }
         ],
     }
@@ -353,7 +354,8 @@ async def test_the_worker_writes_the_snapshot_and_records_it(monkeypatch, tmp_pa
     worker.documents.complete_parse.assert_awaited_once_with(
         str(job.rag_document_id), parsed_content_path=path, pictures=worker.parsed.pictures
     )
-    assert worker.build.await_args.kwargs["remember_descriptions"] is True
+    # A preview is the parser alone: the model is resolved, never asked.
+    assert worker.build.await_args.kwargs["defer_model"] is True
     assert not worker.copy.exists()
 
 
@@ -431,10 +433,8 @@ async def test_the_settler_raises_a_failure_it_cannot_record(monkeypatch, tmp_pa
     assert not worker.copy.exists()
 
 
-async def test_an_index_after_a_preview_reuses_its_picture_descriptions(
-    monkeypatch, tmp_path: Path
-) -> None:
-    """The index path builds its processor remembering descriptions for a previewed row."""
+async def test_an_index_after_a_preview_asks_the_model(monkeypatch, tmp_path: Path) -> None:
+    """The preview left the pictures for the index, so the index reads with the model."""
     record = _stored(parse_state=ParseState.PARSED, organizational_unit=None)
     worker = _Worker(monkeypatch, tmp_path, record)
     monkeypatch.setattr(rag_tasks.knowledge_base_repo, "get_by_id", AsyncMock(return_value=None))
@@ -451,7 +451,7 @@ async def test_an_index_after_a_preview_reuses_its_picture_descriptions(
             str(uuid4()), "handbooks", str(worker.copy), "policy.pdf", True, 1
         )
 
-    assert worker.build.await_args.kwargs["remember_descriptions"] is True
+    assert "defer_model" not in worker.build.await_args.kwargs
 
 
 def test_a_polled_document_reports_its_preview_parse(session) -> None:

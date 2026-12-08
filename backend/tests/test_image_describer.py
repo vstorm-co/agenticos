@@ -28,6 +28,8 @@ from app.services.rag.config import RAGSettings
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
     BaseImageDescriber,
+    DeferredDescriber,
+    DescriptionDeferred,
     ImageDescriptionFailed,
     ImageModelUnusable,
     PydanticAIImageDescriber,
@@ -347,3 +349,63 @@ async def test_a_recorded_description_is_kept_to_its_limit() -> None:
 
     [picture] = document.pictures
     assert picture.description == "x" * 4000
+
+
+async def test_a_model_without_image_input_is_named_as_the_likely_cause() -> None:
+    """OpenRouter answers a text-only model with 404, which reads as "not found"."""
+    with pytest.raises(ImageModelUnusable) as raised:
+        await _describe(_api(ModelNotFoundError))
+
+    assert "does not accept images" in raised.value.message
+    assert "Choose a model that reads images" in raised.value.message
+
+
+async def test_a_deferred_describer_asks_nothing_and_marks_every_picture_pending() -> None:
+    """A preview is the parser alone: where each picture sits, never what it shows."""
+    document = _document(b"small", b"a", b"a")
+    page = document.pages[0]
+    page.page_size = (100.0, 100.0)
+    for image, box in zip(
+        page.images,
+        [(0.0, 0.0, 1.0, 1.0), (0.0, 0.0, 50.0, 50.0), (0.0, 50.0, 50.0, 100.0)],
+        strict=True,
+    ):
+        image.bbox = box
+
+    await DocumentProcessor(
+        RAGSettings(min_image_area_percent=1), DeferredDescriber()
+    )._place_pictures(document)
+
+    assert [p.fate for p in document.pictures] == [
+        PictureFate.TOO_SMALL,
+        PictureFate.PENDING,
+        PictureFate.PENDING,
+    ]
+    # Each place a picture is drawn keeps a label numbered by its record.
+    assert page.content == "Text of the page.\n\n[Image #2]\n\n[Image #3]"
+    # Nothing was asked, so nothing failed.
+    assert document.picture_outcome is None
+
+
+async def test_a_deferred_scan_is_recorded_as_a_whole_page_pending() -> None:
+    document = _document()
+    page = document.pages[0]
+    page.page_size = (595.0, 842.0)
+    page.scan_deferred = True
+
+    await DocumentProcessor(RAGSettings(), DeferredDescriber())._place_pictures(document)
+
+    assert [(p.fate, p.scan, p.bbox) for p in document.pictures] == [
+        (PictureFate.PENDING, True, (0, 0, 595.0, 842.0))
+    ]
+
+
+async def test_ocr_leaves_a_scan_to_the_index() -> None:
+    from app.services.rag.documents import PyMuPDFParser
+
+    parser = PyMuPDFParser(enable_ocr=True)
+    page = MagicMock(number=0)
+    page.get_pixmap.return_value.tobytes.return_value = b"png"
+
+    with pytest.raises(DescriptionDeferred):
+        await parser._ocr_page(page, DeferredDescriber())

@@ -357,7 +357,10 @@ class TestEveryPathThatCompletesAnIngestPassesTheWarning:
         )
         local = tmp_path / "a.md"
         local.write_text("x")
-        ingestion = MagicMock(ingest_file=AsyncMock(return_value=_done()))
+        ingestion = MagicMock(
+            ingest_file=AsyncMock(return_value=_done()),
+            existing_document=AsyncMock(return_value=MagicMock(document_id=None)),
+        )
 
         await _Source()._ingest_tracked(ingestion, local, "docs", "a.md")
 

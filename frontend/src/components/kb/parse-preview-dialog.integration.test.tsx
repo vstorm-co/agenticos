@@ -231,6 +231,48 @@ describe("what a model read", () => {
     expect(screen.queryByRole("button", { name: "Open settings" })).toBeNull();
   });
 
+  it("says a preview sends nothing to the model: pictures and scans wait for the index", async () => {
+    current = row("parsed");
+    parsed = {
+      ...PARSED,
+      describes_pictures: true,
+      image_model: "openai:gpt-4o",
+      pictures: [
+        { page_num: 1, fate: "pending", bbox: null, page_size: null, description: "" },
+        { page_num: 1, fate: "too_small", bbox: null, page_size: null, description: "" },
+        { page_num: 2, fate: "pending", bbox: null, page_size: null, description: "", scan: true },
+      ],
+    };
+    show([STORED]);
+
+    expect(
+      await screen.findByText(
+        "Pictures to describe: 1 of 2, by openai:gpt-4o, when the document is indexed. A preview sends nothing to the model.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Scanned pages: 1. openai:gpt-4o reads them when the document is indexed."),
+    ).toBeVisible();
+  });
+
+  it("names the scans waiting for the index while describing pictures is off", async () => {
+    current = row("parsed");
+    parsed = {
+      ...PARSED,
+      describes_pictures: false,
+      image_model: null,
+      pictures: [
+        { page_num: 1, fate: "pending", bbox: null, page_size: null, description: "", scan: true },
+      ],
+    };
+    show([STORED]);
+
+    expect(await screen.findByText(/describing pictures is off/)).toBeVisible();
+    expect(
+      screen.getByText("Scanned pages: 1. A model reads them when the document is indexed."),
+    ).toBeVisible();
+  });
+
   it("draws a PDF's pages in place of the browser's viewer, so both panes can scroll together", async () => {
     current = row("parsed");
     pages = [

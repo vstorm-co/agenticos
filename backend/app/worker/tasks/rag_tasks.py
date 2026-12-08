@@ -23,7 +23,7 @@ from app.core.secret_kinds import SecretKind, StorableSecret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_name, try_hold_subject_on_connection
 from app.db.models.knowledge_base import KnowledgeBase
-from app.db.models.rag_document import DocumentStatus, ParseState
+from app.db.models.rag_document import DocumentStatus
 from app.db.models.sync_source import SyncSource
 from app.db.session import get_worker_connection, get_worker_db_context
 from app.db.vector_tables import VectorScope
@@ -373,8 +373,8 @@ async def parse_document(job: ParseDocument) -> dict[str, Any]:
 
     Reads the document with the settings on its row, as an index would, and
     writes each chunk as a line of the parsed-text snapshot the document's
-    Parsed view reads. Pictures are described and kept in the document's
-    description cache, so indexing it afterwards does not pay for them again.
+    Parsed view reads. Nothing is sent to a model: the pictures and scanned
+    pages one would read are marked as pending, and indexing reads them.
     A failure is put on the row, summarized, and the job is not retried: the
     person who asked parses it again. The scratch copy goes in every case.
     """
@@ -409,8 +409,7 @@ async def _run_preview(job: ParseDocument) -> dict[str, Any]:
         processor = await IngestionConfigService(db).build_processor(
             organization_id,
             IngestionConfig.model_validate(record.ingestion_config),
-            description_cache=_DocumentDescriptionCache(rag_document_id),
-            remember_descriptions=True,
+            defer_model=True,
         )
 
     ledger = SpendLedger(organization_id=organization_id)
@@ -702,8 +701,6 @@ async def _run_ingestion(
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
             description_cache=_DocumentDescriptionCache(rag_document_id),
-            # A previewed document's pictures were described by its preview.
-            remember_descriptions=record.parse_state == ParseState.PARSED,
         )
         # The collection's own scope, off the knowledge base this document is
         # tracked under: the base itself (#2537) and its tenant - its organization

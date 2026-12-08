@@ -1,5 +1,5 @@
 ---
-source_sha: "4805e0b099a0"
+source_sha: "9452336e2111"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -581,14 +581,18 @@ El original de un PDF se muestra como sus páginas, dibujadas por la API, en
 lugar de en el visor de PDF del navegador, para que ambos lados se desplacen
 juntos: desplazar uno lleva al otro al mismo punto de la misma página. Cada
 imagen que encontró el analizador aparece enmarcada en su página: con borde
-continuo y un destello cuando un modelo la describió, y discontinuo cuando no se
-leyó (demasiado pequeña, o el modelo no pudo describirla).
+discontinuo y un reloj cuando un modelo la describe al indexar, y en gris cuando
+es demasiado pequeña para leerla. Una página escaneada que el OCR de PyMuPDF deja
+al modelo aparece enmarcada entera.
 
-En el texto analizado, la descripción de una imagen se distingue del texto que
-la rodea, con la imagen recortada de su página y el modelo que la escribió; las
-imágenes que ningún fragmento menciona se listan sobre su página con el motivo.
-Mientras la colección no describe imágenes, la vista previa lo dice y ofrece
-**Abrir ajustes** a quien puede editar la colección.
+La vista previa no envía nada a un modelo, así que elegir un modelo que no lee
+imágenes no detiene el análisis. Donde irá la descripción de una imagen, el
+texto analizado muestra la imagen recortada de su página y el modelo que la
+describirá, y una nota sobre el texto cuenta las imágenes y páginas escaneadas
+que esperan a la indexación. Las imágenes que ningún fragmento menciona se
+listan sobre su página con el motivo. Mientras la colección no describe
+imágenes, la vista previa lo dice y ofrece **Abrir ajustes** a quien puede
+editar la colección.
 
 Por la API, `POST /kb/{kb_id}/documents?index=false` guarda el archivo como
 `stored` y no encola nada. `POST /rag/documents/{doc_id}/parse` responde 202 y
@@ -596,17 +600,22 @@ encola un trabajo `parse-document`, que escribe la instantánea del texto
 analizado que sirve `GET /kb/{kb_id}/documents/{doc_id}/parsed`. El
 `parse_state` del documento vale `parsing`, `parsed` o `failed`;
 `GET /kb/{kb_id}/documents/{doc_id}` devuelve esa única fila para consultarla.
-`POST /rag/documents/{doc_id}/retry` lo indexa. La instantánea también incluye
-`describes_pictures`, `image_model` y `pictures`: cada imagen que encontró el
-análisis, con su página, su rectángulo en la página, su `fate` (`described`,
-`failed` o `too_small`) y su descripción. Las páginas de un PDF, con sus medidas,
-las lista `GET /kb/{kb_id}/documents/{doc_id}/pages`, y
+`POST /rag/documents/{doc_id}/retry` lo indexa.
+
+La instantánea también incluye `describes_pictures`, `image_model` y `pictures`:
+cada imagen que encontró el análisis, con su página, su rectángulo en la página
+y su `fate`: `pending` para una que un modelo lee al indexar el documento,
+`too_small` para una demasiado pequeña para leerla. `scan` marca una página
+entera sin capa de texto, que queda para el OCR del modelo. Las páginas de un
+PDF, con sus medidas, las lista `GET /kb/{kb_id}/documents/{doc_id}/pages`, y
 `GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` devuelve una página
 como JPEG de 200 a 2000 píxeles de ancho.
 
-Indexar vuelve a analizar el archivo. LlamaParse y Docling cobran ambos
-análisis; las descripciones de imágenes de la vista previa se reutilizan, diga
-lo que diga el ajuste **Recordar las descripciones de imágenes** de la colección.
+Indexar vuelve a analizar el archivo, y solo entonces las imágenes y las páginas
+escaneadas van al modelo de la colección. LlamaParse y Docling cobran ambos
+análisis. Los fragmentos de la vista previa guardan el lugar de una imagen en vez
+de su descripción, así que los fragmentos que guarda la indexación pueden
+cortarse en otros puntos.
 
 ### Formatos admitidos { #supported-formats }
 
@@ -2255,7 +2264,7 @@ documento de 40 páginas con 30 imágenes. El worker rechaza un resultado mayor 
 | Qué falló | Qué ocurre |
 |-----------|------------|
 | El modelo rechazó esta imagen, no respondió nada útil, o el provider no estuvo disponible un momento (tras sus propios reintentos) | Esa imagen queda sin descripción; las demás se siguen describiendo |
-| El modelo no se puede usar en absoluto: una clave rechazada, un modelo que no existe, una cuota agotada | El documento falla con ese motivo y **no** se reintenta. Una sincronización se detiene en el primer documento así y su registro nombra la causa |
+| El modelo no se puede usar en absoluto: una clave rechazada, un modelo que no existe o no acepta imágenes, una cuota agotada | El documento falla con ese motivo y **no** se reintenta. Una sincronización se detiene en el primer documento así y su registro nombra la causa. Un modelo que no se encuentra o no acepta imágenes se nombra así; elija uno que lea imágenes |
 | Un rechazo por presupuesto o un error de la propia plataforma | El documento falla, como con cualquier otro error |
 
 Un documento terminado cuyas imágenes no se describieron todas muestra **Pictures

@@ -85,6 +85,7 @@ from app.services.rag.documents import DocumentProcessor
 from app.services.rag.image_describer import (
     IMAGE_DESCRIPTION_PROMPT,
     BaseImageDescriber,
+    DeferredDescriber,
     DescriptionCache,
     PydanticAIImageDescriber,
 )
@@ -801,14 +802,16 @@ class IngestionConfigService:
         *,
         task_store: ParserTaskStore | None = None,
         description_cache: DescriptionCache | None = None,
-        remember_descriptions: bool = False,
+        defer_model: bool = False,
     ) -> DocumentProcessor:
         """The parser/chunker pair a document is about to be run through.
 
+        `defer_model` is a preview's parse, which is the parser alone: the model is
+        resolved, so a profile that has gone is still refused, but asked nothing.
+        What it would read is marked for the preview, and read when indexed.
+
         `description_cache` is used only when the collection describes pictures
-        and asks to remember what was said about them, or when
-        `remember_descriptions` says so: a preview parse and the index that
-        follows it describe each picture once.
+        and asks to remember what was said about them.
 
         Every credential and address is resolved here, before the document is
         ingested, so a connection that has gone, been turned off or lost its key
@@ -822,14 +825,15 @@ class IngestionConfigService:
             docling=await self._docling_target(organization_id, config),
         )
         describer = await self.build_describer(organization_id, config)
+        if describer is not None and defer_model:
+            describer = DeferredDescriber()
         return DocumentProcessor(
             settings=rag_settings,
             image_describer=describer,
             parser_task_store=task_store,
             description_cache=(
                 description_cache
-                if describer is not None
-                and (config.image_description.cache_descriptions or remember_descriptions)
+                if describer is not None and config.image_description.cache_descriptions
                 else None
             ),
         )

@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ImageIcon, Loader2, Sparkles } from "lucide-react";
+import { Clock, ImageIcon, Loader2, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { MarkdownContent } from "@/components/chat/markdown-content";
@@ -75,7 +75,8 @@ function placement(picture: KBParsedPicture): CSSProperties | null {
  *
  * Drawn rather than embedded: a browser's PDF viewer cannot be followed as it
  * scrolls, and this column scrolls with the chunks beside it. A framed picture
- * marked with the sparkles is one a model read.
+ * marked with the sparkles is one a model read; one marked with the clock, or a
+ * scanned page framed whole, is left for the model to read when indexed.
  */
 export function OriginalPages({
   kbId,
@@ -139,18 +140,30 @@ function OriginalPage({
           const style = placement(picture);
           if (style === null) return null;
           const read = picture.fate === "described";
+          const pending = picture.fate === "pending";
           return (
             <span
               key={index}
-              title={t(`previewPicture_${picture.fate}`)}
+              title={t(picture.scan ? "previewScanPending" : `previewPicture_${picture.fate}`)}
               style={style}
               className={cn(
-                "absolute rounded-sm border-2",
-                read ? "border-brand bg-brand/10" : "border-muted-foreground/60 border-dashed",
+                "absolute border-2",
+                picture.scan ? "rounded-md" : "rounded-sm",
+                read && "border-brand bg-brand/10",
+                pending && "border-brand/70 border-dashed",
+                !read && !pending && "border-muted-foreground/60 border-dashed",
               )}
             >
               {read && (
                 <Sparkles className="bg-brand text-brand-foreground absolute -top-2.5 -right-2.5 h-5 w-5 rounded-full p-1" />
+              )}
+              {pending && (
+                <Clock
+                  className={cn(
+                    "bg-brand text-brand-foreground absolute h-5 w-5 rounded-full p-1",
+                    picture.scan ? "top-2 right-2" : "-top-2.5 -right-2.5",
+                  )}
+                />
               )}
             </span>
           );
@@ -222,6 +235,9 @@ function PictureCrop({
 
 const PICTURE_LINE = /^\[Image: ([\s\S]*)\]$/;
 
+/** Where a preview left a picture for the index: `[Image #3]`, numbered in `pictures`. */
+const PENDING_LINE = /^\[Image #(\d+)\]$/;
+
 /** A description line as the model said it: unescaped, without the cut's ellipsis. */
 function lineText(body: string): string {
   return body.replace(/\\([\\[\]|])/g, "$1").replace(/…$/, "");
@@ -244,19 +260,22 @@ function pictureOfLine(line: string, pictures: KBParsedPicture[]): KBParsedPictu
  *
  * A line the model wrote about a picture reads like any other text once indexed,
  * so it is drawn apart: the picture it describes, the model that described it,
- * and its words. The rest of the chunk renders as markdown, as before.
+ * and its words. A picture a preview left for the index is drawn where its
+ * description will go. The rest of the chunk renders as markdown, as before.
  */
 export function PreviewChunk({
   kbId,
   docId,
   chunk,
+  pageNum,
   pictures,
   model,
 }: {
   kbId: string;
   docId: string;
   chunk: string;
-  /** The page's pictures, for the crop a description line belongs to. */
+  pageNum: number;
+  /** The document's pictures, for the crop a description line belongs to. */
   pictures: KBParsedPicture[];
   model: string | null;
 }) {
@@ -272,14 +291,35 @@ export function PreviewChunk({
     );
     prose = [];
   };
+  const onPage = pictures.filter((picture) => picture.page_num === pageNum);
   for (const paragraph of chunk.split(/\n{2,}/)) {
+    const waiting = PENDING_LINE.exec(paragraph.trim());
+    const pending = waiting === null ? undefined : pictures[Number(waiting[1]) - 1];
+    if (pending?.fate === "pending") {
+      flush();
+      segments.push(
+        <figure
+          key={segments.length}
+          className="border-brand/40 my-2 flex items-center gap-3 rounded-lg border border-dashed p-2"
+        >
+          <PictureCrop kbId={kbId} docId={docId} picture={pending} className="w-28 shrink-0" />
+          <figcaption className="text-brand flex items-center gap-1 text-xs font-medium">
+            <Clock className="h-3.5 w-3.5 shrink-0" />
+            {model === null
+              ? t("previewDescribedWhenIndexed")
+              : t("previewDescribedByWhenIndexed", { model })}
+          </figcaption>
+        </figure>,
+      );
+      continue;
+    }
     const line = PICTURE_LINE.exec(paragraph.trim());
     if (line === null) {
       prose.push(paragraph);
       continue;
     }
     flush();
-    const picture = pictureOfLine(line[1]!, pictures);
+    const picture = pictureOfLine(line[1]!, onPage);
     segments.push(
       <figure
         key={segments.length}
@@ -302,7 +342,7 @@ export function PreviewChunk({
   return <div className="px-3 py-2">{segments}</div>;
 }
 
-/** Pictures on a page that no chunk holds a word about, and why. */
+/** Pictures on a page that no chunk holds a word about, and why; pending ones have a place. */
 export function UnreadPictures({
   kbId,
   docId,
@@ -313,7 +353,9 @@ export function UnreadPictures({
   pictures: KBParsedPicture[];
 }) {
   const t = useTranslations("kb");
-  const unread = pictures.filter((picture) => picture.fate !== "described");
+  const unread = pictures.filter(
+    (picture) => picture.fate !== "described" && picture.fate !== "pending",
+  );
   if (unread.length === 0) return null;
   return (
     <ul className="mb-3 flex flex-wrap gap-2" aria-label={t("previewUnreadPictures")}>
