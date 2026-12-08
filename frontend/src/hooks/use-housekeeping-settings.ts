@@ -37,7 +37,10 @@ export function useHousekeepingSettings(orgId: string): UseHousekeepingSettingsR
 
   const mutation = useMutation({
     mutationFn: updateHousekeepingSettings,
-    onSuccess: (settings) => queryClient.setQueryData<HousekeepingSettings>(queryKey, settings),
+    onSuccess: (settings) => {
+      queryClient.setQueryData<HousekeepingSettings>(queryKey, settings);
+      void queryClient.invalidateQueries({ queryKey: qk.housekeeping.all(orgId) });
+    },
   });
 
   const save = useCallback(

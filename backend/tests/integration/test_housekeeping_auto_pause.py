@@ -12,6 +12,7 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 
 import pytest
+from pydantic import JsonValue
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +25,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
 from app.db.models.sync_source import SyncSource
+from app.repositories import organization_repo
 from app.schemas.housekeeping import (
     HousekeepingKeepCreate,
     HousekeepingSettingsUpdate,
@@ -346,6 +348,83 @@ class TestCancelled:
         assert action.closed_reason == reason
         assert action.done_at is None
         assert await _audits(db, routine_id) == []
+
+
+class TestCalledOffAtOnce:
+    async def test_keeping_it_takes_the_planned_pause_off_the_list(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(published=True)
+        routine = await _unread(tenant, agent)
+        await _switch(tenant)
+        await _pass(tenant)
+        service = HousekeepingService(db)
+        assert [
+            item.resource_id for item in (await service.planned_actions(tenant.owner)).items
+        ] == [routine.id]
+
+        await _keep(tenant, routine, agent)
+
+        assert (await service.planned_actions(tenant.owner)).items == []
+        [action] = await _actions(db, routine.id)
+        assert action.closed_reason == "kept"
+
+    async def test_switching_the_policy_off_calls_off_what_is_not_paused_yet(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        paused = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 7)
+        planned = await _unread(tenant)
+        await _pass(tenant, 8)
+
+        await _switch(tenant, on=False)
+
+        [still] = (await HousekeepingService(db).planned_actions(tenant.owner)).items
+        assert still.resource_id == paused.id
+        assert still.done_at is not None
+        [action] = await _actions(db, planned.id)
+        assert action.closed_reason == "policy_off"
+
+    async def test_switching_one_type_off_leaves_the_other_planned(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        base = await _base(tenant)
+        await _source(tenant, base)
+        await _switch(tenant)
+        await _pass(tenant)
+
+        await _switch(tenant, routine_unread={"enabled": False})
+
+        [left] = (await HousekeepingService(db).planned_actions(tenant.owner)).items
+        assert left.resource_id == base.id
+        assert left.done_at is None
+        [action] = await _actions(db, routine.id)
+        assert action.closed_reason == "policy_off"
+
+    @pytest.mark.parametrize(
+        "stored",
+        [
+            {"auto_pause": {"enabled": False}},
+            {"auto_pause": {"enabled": True}, "routine_unread": {"enabled": False}},
+        ],
+    )
+    async def test_settings_written_past_the_service_still_stop_the_pause(
+        self, db: AsyncSession, tenant: Tenant, stored: dict[str, JsonValue]
+    ) -> None:
+        """The nightly pass reads the settings itself, so the opt-in holds whatever wrote them."""
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        await organization_repo.set_housekeeping_settings(db, tenant.org, settings=stored)
+
+        await _pass(tenant, 7)
+
+        [action] = await _actions(db, routine.id)
+        assert action.closed_reason == "policy_off"
+        assert (await _fresh(db, routine)).is_active is True
 
 
 class TestKnowledgeBase:

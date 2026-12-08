@@ -57,7 +57,12 @@ from app.schemas.housekeeping import (
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
-from app.services.housekeeping.policy import AutoPause, source_ids
+from app.services.housekeeping.policy import (
+    AutoPause,
+    call_off_disallowed,
+    call_off_kept,
+    source_ids,
+)
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
@@ -150,8 +155,14 @@ class HousekeepingService:
             changed.append(key)
         resolved = resolve_settings(stored)
         if changed:
+            await hold_subject(
+                self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id
+            )
             await organization_repo.set_housekeeping_settings(
                 self.db, organization, settings=stored
+            )
+            await call_off_disallowed(
+                self.db, ctx.organization_id, settings=resolved, now=datetime.now(UTC)
             )
             details: dict[str, JsonValue] = {"fields": list(changed)}
             if AUTO_REVOKE_KEY in changed:
@@ -397,6 +408,13 @@ class HousekeepingService:
             await housekeeping_repo.update_finding(
                 self.db, finding=finding, update_data={"closed_at": now}
             )
+        await call_off_kept(
+            self.db,
+            ctx.organization_id,
+            resource_type=data.resource_type,
+            resource_id=data.resource_id,
+            now=now,
+        )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

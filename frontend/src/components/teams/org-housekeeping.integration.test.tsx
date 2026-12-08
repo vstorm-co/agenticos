@@ -9,6 +9,7 @@ import { OrgHousekeeping } from "./org-housekeeping";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import type { HousekeepingSettings } from "@/lib/housekeeping-api";
+import { qk } from "@/lib/query-keys";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type { Organization } from "@/types";
 
@@ -141,6 +142,25 @@ describe("the housekeeping thresholds card", () => {
         auto_pause: { enabled: true },
       }),
     );
+  });
+
+  it("refreshes the planned pauses once a change is saved", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const planned = qk.housekeeping.planned("org-1", "routine");
+    client.setQueryData(planned, []);
+    render(
+      <QueryClientProvider client={client}>
+        <OrgHousekeeping org={ORG} />
+      </QueryClientProvider>,
+    );
+    await screen.findAllByRole("switch");
+
+    await userEvent.click(
+      within(row("Pause unread routines and unsearched syncs automatically")).getByRole("switch"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(client.getQueryState(planned)?.isInvalidated).toBe(true));
   });
 
   it("lists the knowledge base sync patterns right under the knowledge base threshold", async () => {

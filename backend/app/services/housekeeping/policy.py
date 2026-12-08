@@ -6,6 +6,7 @@ schedule. Watches are not paused, nor a routine whose suggestion waits behind it
 agent's, which stores none. The first pass that sees such a suggestion warns whoever
 answers for the resource and plans the pause a week later; the pass on or after that
 day pauses it only if the suggestion still stands, and otherwise records why not.
+A Keep, or a settings change that no longer allows the pause, closes it at once.
 
 A pause writes `is_active = false` on the routine or on each of the base's active
 scheduled sources, and nothing else: nothing is archived or deleted, and no key is
@@ -180,17 +181,8 @@ class AutoPause:
 
     async def _why_not(self, action: HousekeepingPlannedAction) -> str:
         """Why a planned pause will not happen, now that its suggestion is gone."""
-        key = (action.resource_type, action.resource_id)
-        kept = {
-            (keep.resource_type, keep.resource_id)
-            for keep in await housekeeping_repo.active_keeps(
-                self.db, organization_id=self.organization_id, now=self.now
-            )
-        }
-        row = self.rows.get(key)
+        row = self.rows.get((action.resource_type, action.resource_id))
         threshold = _threshold(self.settings, action.resource_type)
-        if key in kept:
-            return "kept"
         if row is None or row.archived_at is not None:
             return "gone"
         if isinstance(row, AgentTrigger):
@@ -315,6 +307,46 @@ class AutoPause:
             self.db, organization_id=self.organization_id, resource_type="agent", ids=[agent_id]
         )
         return next(row.name for row in rows if isinstance(row, Agent))
+
+
+async def call_off_kept(
+    db: AsyncSession,
+    organization_id: UUID,
+    *,
+    resource_type: str,
+    resource_id: UUID,
+    now: datetime,
+) -> None:
+    """Close a pause not made yet for a resource somebody has just kept."""
+    actions = await housekeeping_repo.open_planned_actions(
+        db, organization_id=organization_id, resource_type=resource_type
+    )
+    for action in [
+        action for action in actions if action.resource_id == resource_id and action.done_at is None
+    ]:
+        await housekeeping_repo.update_planned_action(
+            db, action=action, update_data={"closed_at": now, "closed_reason": "kept"}
+        )
+
+
+async def call_off_disallowed(
+    db: AsyncSession,
+    organization_id: UUID,
+    *,
+    settings: HousekeepingSettingsRead,
+    now: datetime,
+) -> None:
+    """Close the pauses not made yet that the organization's settings no longer allow."""
+    actions = await housekeeping_repo.open_planned_actions(db, organization_id=organization_id)
+    for action in [
+        action
+        for action in actions
+        if action.done_at is None
+        and not (settings.auto_pause.enabled and _threshold(settings, action.resource_type).enabled)
+    ]:
+        await housekeeping_repo.update_planned_action(
+            db, action=action, update_data={"closed_at": now, "closed_reason": "policy_off"}
+        )
 
 
 def source_ids(action: HousekeepingPlannedAction) -> list[JsonValue]:
