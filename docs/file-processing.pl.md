@@ -1,5 +1,5 @@
 ---
-source_sha: "d7dc0f09f0d3"
+source_sha: "1b6b46e9cb1a"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -603,6 +603,7 @@ Per kolekcja, na `/rag`, z możliwością nadpisania per upload — nie przez zm
 | Ustawienie | Domyślnie | Opis |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` zapisuje każdą tabelę jako tabelę markdown w miejscu, w którym leży na stronie: jej pierwszy wiersz jest nagłówkiem, a linie wewnątrz komórki są łączone przez `<br>`; linia zwykłego tekstu, która wyglądałaby jak markdown (`# 3`, `1. Step`, `- note`, początkowy `\|`), jest poprzedzana ukośnikiem wstecznym. `text` zachowuje wcześniejsze wyjście: tylko bloki tekstu, bez tabel. |
+| `pymupdf_remove_headers_footers` | `true` | Usuwa powtarzające się nagłówki i stopki: tekst w górnych lub dolnych 15% co najmniej 70% stron, przy czym przy porównywaniu stron liczby są pomijane, więc liczy się też stopka z numerem strony. Usuwany jest tylko taki tekst, między którym a krawędzią strony nie ma innego tekstu: linia sekcji powtarzana pod nagłówkiem, który zmienia się co stronę, zostaje. Dotyczy dokumentów od trzech stron. `false` zostawia każdą linię. |
 
 Kolekcja utworzona przed pojawieniem się tego ustawienia przy następnym wciąganiu
 czyta `markdown`. Wybierz `text`, aby zachować poprzednie wyjście. PyMuPDF znajduje
@@ -2091,6 +2092,13 @@ wszystkie obrazy z jej zasobów - niektóre eksporty wymieniają na każdej stro
 wszystkie obrazy dokumentu. LiteParse i Docling przekazują obrazy, które znalazły,
 razem z własnym wynikiem. Identyczne bajty obrazu są opisywane raz na dokument.
 
+PyMuPDF renderuje też jako obraz rysunek, który strona składa z
+linii i kształtów, na przykład schemat połączeń albo schemat blokowy: krótkie
+podpisy wydrukowane w nim i tuż obok idą razem z rysunkiem i znikają z tekstu, a
+tabela, którą PyMuPDF znajdzie w jego obrębie, jest uznawana za linie rysunku.
+Obramowanie tabeli i ramka wokół obrazu nie są rysunkami. Obrócona strona nie jest
+przeszukiwana pod kątem rysunków.
+
 #### Gdzie trafia opis { #where-a-description-goes }
 
 Każdy opis jest zapisywany **tam, gdzie leży jego obraz**, jako osobny akapit:
@@ -2113,7 +2121,7 @@ Obraz narysowany dwa razy jest opisany w obu miejscach za jedno wywołanie model
 
 | Parser | Jak znajdowane jest miejsce |
 |--------|-----------------------------|
-| PyMuPDF | Z kolejności czytania samego PyMuPDF, w obu formatach wyjścia. Obraz wewnątrz tabeli trafia zaraz za tabelę. |
+| PyMuPDF | Z geometrii strony, w obu formatach wyjścia: przed pierwszym tekstem poniżej górnej krawędzi obrazu w jego własnej kolumnie, z pominięciem nagłówków i stopek, a gdy takiego nie ma, za ostatnim tekstem nad nim. Obraz, w którego kolumnie nie ma tekstu, zachowuje kolejność samego PyMuPDF, a rysunek trafia wtedy na koniec strony. Obraz wewnątrz tabeli trafia zaraz za tabelę. |
 | LiteParse, `markdown` | Z odwołań LiteParse do obrazów (`![](img_p1_1.png)`). Odwołanie wewnątrz akapitu, wiersza tabeli lub bloku kodu stawia opis za tym blokiem. Żadne odwołanie nie trafia do chunka, przy opisie włączonym i wyłączonym. |
 | LiteParse, `text` | Z bloków rycin LiteParse dopasowanych do linii, które zapisał. Na stronie z kilkoma kolumnami opis trafia za pas kolumn, a strona, której nie da się dopasować, dostaje opisy na końcu. |
 | Docling | Z obrazów, które przychodzą w wyniku Doclinga. |

@@ -576,6 +576,7 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 | Setting | Default | Notes |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` writes each table as a markdown table where it sits on the page, its first row as the header and the lines inside a cell joined with `<br>`; a line of plain text that would read as markdown (`# 3`, `1. Step`, `- note`, a leading `\|`) is escaped with a backslash. `text` keeps the earlier output: text blocks only, no tables. |
+| `pymupdf_remove_headers_footers` | `true` | Drops running headers and footers: text at the top or bottom 15% of at least 70% of the pages, its numbers ignored when the pages are compared, so a footer carrying the page number counts. Only such text with no other text between it and the page's edge is dropped: a section line repeated under a heading that changes per page stays. Applies to documents of three pages or more. `false` keeps every line. |
 
 A collection created before this setting existed reads `markdown` on its next
 ingest. Choose `text` to keep the previous output. PyMuPDF finds ruled tables
@@ -1970,6 +1971,12 @@ resources list - some exports list every picture of the document on every page.
 LiteParse and Docling hand over the pictures they found with their own result.
 Identical picture bytes are described once per document.
 
+PyMuPDF also renders a figure a page draws out of lines and shapes, such as a wiring
+diagram or a flow chart, as a picture: the short labels printed in it and just
+around it go with the figure and leave the text, and a table PyMuPDF finds inside
+it is taken for the figure's lines. A table's own ruling and a frame around a
+picture are not figures. A rotated page is not searched for drawn figures.
+
 #### Where a description goes
 
 Each description is written **where its picture sits**, as a paragraph of its own:
@@ -1991,7 +1998,7 @@ model call. A chunk's `image_count` is the number of descriptions in that chunk.
 
 | Parser | How the place is found |
 |--------|------------------------|
-| PyMuPDF | From PyMuPDF's own reading order, in both output formats. A picture inside a table goes right after the table. |
+| PyMuPDF | From the page's geometry, in both output formats: before the first text below the picture's top in its own column, headers and footers aside, else after the last text above it. A picture whose column holds no text keeps PyMuPDF's own order, and a drawn figure there goes last. A picture inside a table goes right after the table. |
 | LiteParse, `markdown` | From LiteParse's picture references (`![](img_p1_1.png)`). A reference inside a paragraph, a table row or a code block puts the description after that block. No reference reaches a chunk, with description on or off. |
 | LiteParse, `text` | From LiteParse's figure blocks mapped onto the lines it wrote. On a page with several columns the description goes after the column band, and a page that cannot be mapped gets its descriptions at the end. |
 | Docling | From the pictures that come inline with Docling's result. |

@@ -1,5 +1,5 @@
 ---
-source_sha: "d7dc0f09f0d3"
+source_sha: "1b6b46e9cb1a"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -641,6 +641,7 @@ Umgebungsvariable. Gespeichert auf `knowledge_bases.ingestion_config`.
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` schreibt jede Tabelle dort als Markdown-Tabelle, wo sie auf der Seite steht, mit der ersten Zeile als Kopfzeile und den Zeilen innerhalb einer Zelle durch `<br>` verbunden; eine Zeile einfachen Texts, die wie Markdown gelesen würde (`# 3`, `1. Step`, `- note`, ein führendes `\|`), wird mit einem Backslash maskiert. `text` behält die frühere Ausgabe: nur Textblöcke, keine Tabellen. |
+| `pymupdf_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen: Text in den oberen oder unteren 15 % von mindestens 70 % der Seiten, wobei Zahlen beim Vergleich der Seiten ignoriert werden, sodass auch eine Fußzeile mit der Seitenzahl zählt. Entfernt wird nur solcher Text, zwischen dem und dem Seitenrand kein anderer Text steht: Eine Abschnittszeile, die unter einer von Seite zu Seite wechselnden Überschrift wiederkehrt, bleibt. Gilt für Dokumente ab drei Seiten. `false` behält jede Zeile. |
 
 Eine Collection, die vor dieser Einstellung angelegt wurde, liest beim nächsten
 Einlesen `markdown`. Wählen Sie `text`, um die bisherige Ausgabe zu behalten.
@@ -2232,6 +2233,14 @@ listen auf jeder Seite jedes Bild des Dokuments auf. LiteParse und Docling liefe
 die gefundenen Bilder mit ihrem eigenen Ergebnis. Identische Bildbytes werden pro
 Dokument nur einmal beschrieben.
 
+Eine Abbildung, die eine
+Seite aus Linien und Formen zeichnet, etwa ein Schaltplan oder ein Flussdiagramm,
+rendert PyMuPDF ebenfalls als Bild: Die kurzen Beschriftungen darin und direkt
+daneben gehören zur Abbildung und verlassen den Text, und eine Tabelle, die PyMuPDF
+darin findet, gilt als Linien der Abbildung. Die Linien einer Tabelle und ein
+Rahmen um ein Bild sind keine Abbildungen. Auf einer gedrehten Seite wird nicht nach
+gezeichneten Abbildungen gesucht.
+
 #### Wo eine Beschreibung landet { #where-a-description-goes }
 
 Jede Beschreibung wird **dort geschrieben, wo ihr Bild sitzt**, als eigener Absatz:
@@ -2254,7 +2263,7 @@ Modellaufruf. `image_count` eines Chunks ist die Zahl der Beschreibungen darin.
 
 | Parser | Wie die Stelle gefunden wird |
 |--------|------------------------------|
-| PyMuPDF | Aus der eigenen Lesereihenfolge von PyMuPDF, in beiden Ausgabeformaten. Ein Bild in einer Tabelle kommt direkt hinter die Tabelle. |
+| PyMuPDF | Aus der Geometrie der Seite, in beiden Ausgabeformaten: vor den ersten Text unterhalb der Oberkante des Bildes in seiner eigenen Spalte, Kopf- und Fußzeilen ausgenommen, sonst hinter den letzten Text darüber. Ein Bild, in dessen Spalte kein Text steht, behält die eigene Reihenfolge von PyMuPDF, und eine gezeichnete Abbildung kommt dann ans Ende. Ein Bild in einer Tabelle kommt direkt hinter die Tabelle. |
 | LiteParse, `markdown` | Aus den Bildverweisen von LiteParse (`![](img_p1_1.png)`). Ein Verweis in einem Absatz, einer Tabellenzeile oder einem Codeblock setzt die Beschreibung hinter diesen Block. Kein Verweis gelangt in einen Chunk, ob die Beschreibung an oder aus ist. |
 | LiteParse, `text` | Aus den Abbildungsblöcken von LiteParse, abgebildet auf die Zeilen, die es geschrieben hat. Auf einer Seite mit mehreren Spalten kommt die Beschreibung hinter das Spaltenband, und eine Seite, die sich nicht abbilden lässt, bekommt ihre Beschreibungen am Ende. |
 | Docling | Aus den Bildern, die im Ergebnis von Docling mitkommen. |

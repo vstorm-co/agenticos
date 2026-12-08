@@ -1,5 +1,5 @@
 ---
-source_sha: "d7dc0f09f0d3"
+source_sha: "1b6b46e9cb1a"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -617,6 +617,7 @@ de entorno. Se guarda en `knowledge_bases.ingestion_config`.
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
 | `pymupdf_output_format` | `markdown` | `markdown` escribe cada tabla como tabla markdown en el lugar donde está en la página, con su primera fila como encabezado y las líneas dentro de una celda unidas con `<br>`; una línea de texto plano que se leería como markdown (`# 3`, `1. Step`, `- note`, un `\|` inicial) se escapa con una barra invertida. `text` conserva la salida anterior: solo bloques de texto, sin tablas. |
+| `pymupdf_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos: texto en el 15 % superior o inferior de al menos el 70 % de las páginas, ignorando los números al comparar las páginas, de modo que también cuenta un pie que lleva el número de página. Solo se elimina ese texto cuando no hay otro texto entre él y el borde de la página: una línea de sección repetida bajo un encabezado que cambia en cada página se conserva. Se aplica a documentos de tres páginas o más. `false` conserva todas las líneas. |
 
 Una colección creada antes de este ajuste lee `markdown` en su próxima ingesta.
 Elige `text` para conservar la salida anterior. PyMuPDF solo encuentra tablas con
@@ -2135,6 +2136,13 @@ las imágenes del documento en cada página. LiteParse y Docling entregan las
 imágenes que encontraron junto con su propio resultado. Los bytes de imagen
 idénticos se describen una sola vez por documento.
 
+PyMuPDF también representa como imagen una
+figura que la página dibuja con líneas y formas, como un esquema de cableado o un
+diagrama de flujo: las etiquetas cortas impresas en ella y justo a su alrededor van
+con la figura y salen del texto, y una tabla que PyMuPDF encuentre dentro se toma
+por las líneas de la figura. El reglado de una tabla y el marco de una imagen no
+son figuras. En una página girada no se buscan figuras dibujadas.
+
 #### Dónde va una descripción { #where-a-description-goes }
 
 Cada descripción se escribe **donde está su imagen**, como un párrafo propio:
@@ -2157,7 +2165,7 @@ dos veces se describe en ambos lugares con una sola llamada al modelo. El
 
 | Parser | Cómo se encuentra el lugar |
 |--------|----------------------------|
-| PyMuPDF | Desde el orden de lectura del propio PyMuPDF, en ambos formatos de salida. Una imagen dentro de una tabla va justo después de la tabla. |
+| PyMuPDF | Desde la geometría de la página, en ambos formatos de salida: antes del primer texto por debajo del borde superior de la imagen en su propia columna, sin contar encabezados ni pies, y si no lo hay, después del último texto por encima. Una imagen en cuya columna no hay texto conserva el orden del propio PyMuPDF, y una figura dibujada va entonces al final. Una imagen dentro de una tabla va justo después de la tabla. |
 | LiteParse, `markdown` | Desde las referencias de LiteParse a imágenes (`![](img_p1_1.png)`). Una referencia dentro de un párrafo, una fila de tabla o un bloque de código pone la descripción después de ese bloque. Ninguna referencia llega a un chunk, con la descripción activada o no. |
 | LiteParse, `text` | Desde los bloques de figura de LiteParse, situados sobre las líneas que escribió. En una página con varias columnas la descripción va después de la franja de columnas, y una página que no se puede situar recibe sus descripciones al final. |
 | Docling | Desde las imágenes que llegan dentro del resultado de Docling. |
