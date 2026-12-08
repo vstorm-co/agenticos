@@ -36,7 +36,7 @@ read-only and no-store refusals are a `tool_error`.
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
 from contextlib import ExitStack, asynccontextmanager, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -67,6 +67,7 @@ from app.db.models.user import User
 from app.repositories import agent_run_repo, agent_trigger_repo, resource_grant_repo
 from app.schemas.agent_trigger import TriggerCreate, TriggerUpdate
 from app.schemas.api_key import ApiKeyCreate
+from app.schemas.event_source import EventSourceCreate
 from app.schemas.routine_access import RoutineAccessUpdate
 from app.schemas.routine_notifications import RoutineFinding
 from app.schemas.routine_tool_keys import RoutineCapabilityToolKey, RoutineCapabilityToolSetting
@@ -77,10 +78,15 @@ from app.services import routine_authority as routine_authority_module
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
 from app.services.api_key import ApiKeyService
+from app.services.event_sources import EventSourceService
 from app.services.routine_access import RoutineAccessService
 from app.services.routine_authority import RoutineAuthority
 from app.services.routine_delivery import RoutineFindingService
-from app.services.routine_sources import RoutineSourceService, read_policy
+from app.services.routine_sources import (
+    RoutineSourceService,
+    RoutineSourcesRequired,
+    read_policy,
+)
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.worker.jobs import FireTrigger
 from tests.integration import authz_matrix
@@ -1077,6 +1083,185 @@ async def _(w: World) -> Outcome:
 @case("M-RTN-063")
 async def _(w: World) -> Outcome:
     return await _review_as_key(w, "P-KEY-FULL")
+
+
+async def _routine_authority(
+    w: World, trigger: AgentTrigger
+) -> tuple[_RunReached, RoutineAuthority]:
+    """The fire's context and the authority its run captures, before anything is edited."""
+    reached = await _fired_run(w, "P-ROUTINE-CREATOR", trigger)
+    return reached, await _captured(w, reached)
+
+
+async def _refused_for_review(call: Callable[[], Awaitable[object]]) -> Outcome:
+    """`call`'s outcome; a refusal has to be the saved review's own (RoutineSourcesRequired)."""
+
+    async def named() -> object:
+        try:
+            return await call()
+        except RoutineSourcesRequired:
+            raise
+        except AuthorizationError as refusal:
+            raise AssertionError(f"refused by another rule: {refusal.message}") from refusal
+
+    return await outcome(named)
+
+
+async def _check_in_after(w: World, edit: Callable[[AgentTrigger], None]) -> Outcome:
+    """A routine's run re-checks its authority after the routine (or its review) was edited."""
+    agent = await w.agent("P-OWNER", ORG)
+    trigger = await _routine(w, "P-MEMBER", agent)
+    _, authority = await _routine_authority(w, trigger)
+    edit(trigger)
+    await w.db.flush()
+    return await _refused_for_review(lambda: authority.check_in(w.db, agent.id))
+
+
+async def _admit_after(
+    w: World, edit: Callable[[AgentTrigger], None], *, expected_id: UUID | None = None
+) -> Outcome:
+    """The fire's admission of the saved review after the routine (or its review) was edited."""
+    agent = await w.agent("P-OWNER", ORG)
+    trigger = await _routine(w, "P-MEMBER", agent)
+    reached = await _fired_run(w, "P-ROUTINE-CREATOR", trigger)
+    queued = read_policy(trigger.approved_sources).id
+    edit(trigger)
+    await w.db.flush()
+    return await _refused_for_review(
+        lambda: RoutineSourceService(w.db).require_current(
+            reached.ctx, trigger, expected_id=expected_id or queued
+        )
+    )
+
+
+def _rescope(trigger: AgentTrigger) -> None:
+    trigger.delivery_mode = "manual"
+
+
+def _reword(trigger: AgentTrigger) -> None:
+    trigger.prompt = "Summarise the quarter and send it to the whole company"
+
+
+def _reschedule(trigger: AgentTrigger) -> None:
+    trigger.interval_seconds = 7200
+
+
+def _reattribute(trigger: AgentTrigger, other: UUID) -> None:
+    trigger.approved_sources = {**(trigger.approved_sources or {}), "consented_by": str(other)}
+
+
+@case("M-RTN-064")
+async def _(w: World) -> Outcome:
+    return await _check_in_after(w, _rescope)
+
+
+@case("M-RTN-065")
+async def _(w: World) -> Outcome:
+    return await _check_in_after(w, _reschedule)
+
+
+@case("M-RTN-066")
+async def _(w: World) -> Outcome:
+    return await _check_in_after(w, _reword)
+
+
+@case("M-RTN-067")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    trigger = await _routine(w, "P-MEMBER", agent)
+    # A review saved before intent was recorded: nothing to compare the work with.
+    trigger.approved_sources = {**(trigger.approved_sources or {}), "intent_hash": None}
+    await w.db.flush()
+    _, authority = await _routine_authority(w, trigger)
+    _reword(trigger)
+    await w.db.flush()
+    return await _refused_for_review(lambda: authority.check_in(w.db, agent.id))
+
+
+@case("M-RTN-068")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-OWNER", ORG)
+    trigger = await _routine(w, "P-MEMBER", agent)
+    _, authority = await _routine_authority(w, trigger)
+    # A parked run keeps the review it was captured with; one that names another consenter.
+    assert authority.source_policy is not None
+    other = w.users["P-OWNER"].id
+    parked = replace(
+        authority,
+        source_policy=authority.source_policy.model_copy(update={"consented_by": other}),
+    )
+    return await _refused_for_review(lambda: parked.check_in(w.db, agent.id))
+
+
+@case("M-RTN-069")
+async def _(w: World) -> Outcome:
+    return await _admit_after(w, _rescope)
+
+
+@case("M-RTN-070")
+async def _(w: World) -> Outcome:
+    return await _admit_after(w, _reword)
+
+
+@case("M-RTN-071")
+async def _(w: World) -> Outcome:
+    other = w.users["P-OWNER"].id
+    return await _admit_after(w, lambda trigger: _reattribute(trigger, other))
+
+
+@case("M-RTN-072")
+async def _(w: World) -> Outcome:
+    return await _admit_after(w, _reschedule)
+
+
+@case("M-RTN-073")
+async def _(w: World) -> Outcome:
+    return await _admit_after(w, _reschedule, expected_id=uuid.uuid4())
+
+
+@case("M-RTN-074")
+async def _(w: World) -> Outcome:
+    load_builtins()
+    w.org_a.chat_may_waive_approvals = True
+    agent = await w.agent("P-ADMIN", ORG)
+    version = await w.db.get(AgentVersion, agent.current_version_id)
+    assert version is not None
+    spec = AgentSpec.model_validate({**version.spec, "capabilities": [{"id": "sandbox"}]})
+    version.spec = spec.model_dump(mode="json")
+    await w.db.flush()
+    ctx = await w.setup_ctx("P-ADMIN")
+    sources = [
+        (
+            await EventSourceService(w.db).create(
+                ctx, EventSourceCreate(name=f"Events {name}", visibility="org")
+            )
+        ).id
+        for name in ("A", "B")
+    ]
+    trigger = await AgentTriggerService(w.db).create(
+        ctx,
+        agent.id,
+        TriggerCreate(prompt="Triage what arrived", trigger_type="event", source_id=sources[0]),
+    )
+    assert await _give_consent(w, ctx, trigger) == "allowed"
+
+    def allows() -> bool:
+        tools = (trigger.approved_sources or {}).get("tools", [])
+        return isinstance(tools, list) and any(
+            isinstance(tool, dict) and tool.get("setting") == "allow" for tool in tools
+        )
+
+    w.acted_as.add("P-ADMIN")
+    service = AgentTriggerService(w.db)
+    # Choosing the source it already has changes nothing: the control.
+    await service.update(ctx, agent.id, trigger.id, TriggerUpdate(source_id=sources[0]))
+    assert trigger.is_active and allows(), "re-selecting the same source ended the consent"
+    await service.update(ctx, agent.id, trigger.id, TriggerUpdate(source_id=sources[1]))
+
+    async def answer() -> object:
+        return FILTERED_OUT if not allows() and not trigger.is_active else "consent kept"
+
+    return await outcome(answer)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

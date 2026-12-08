@@ -7880,3 +7880,212 @@ entries:
         shows: update defers a served binding the same way.
       - ref: backend/app/services/agent_exposure.py:592
         shows: _refuse_unbounded_line refuses a mixed change from a caller without channels:manage.
+
+  - id: R-251
+    name: RoutineAuthority._require_trigger (saved review binding)
+    location:
+      file: backend/app/services/routine_authority.py
+      line: 477
+      symbol: RoutineAuthority._require_trigger
+      anchor: or source_scope(trigger) != self.source_policy.scope_hash
+    area: routines
+    kind: composite
+    resource: agent_trigger
+    action: run_under_saved_review
+    inputs:
+      - ownership
+      - resource_state
+      - other_relation
+    monotonic: false
+    forbid_condition: 'The routine''s saved access review is not the one the run captured, or is not bound to the routine as it is now: its policy id, mode, tool settings, delegates or grandfathered flag changed, its scope (source_scope, the actor, origin and audience fields) changed, its consenter is no longer the routine''s creator, or its intent (routine_intent, the work) changed since the review was saved (a review with no intent_hash, a grandfathered one, skips only the last): refused whatever the caller''s or the creator''s role or app-admin flag.'
+    on_refusal: authorization_error
+    target_milestone: M5
+    description: "Every RoutineAuthority.check_in (and so every tool call and approval decision of a routine run) re-reads the routine and requires its saved review to be bound to it. The routine must be active, still created by the run's person, on the same agent, and acting as its creator if it did; the stored review must keep the captured id, mode, tools, delegates and grandfathered flag, its scope_hash must equal source_scope, its consented_by must still be the creator and, unless grandfathered (intent_hash None), its intent_hash must equal routine_intent. Reprioritising the work (title, cadence) changes neither hash. Refusal is RoutineSourcesRequired, an AuthorizationError; the creator re-reviews to resume."
+    finding_ids: []
+    existing_tests: []
+    filled_by: agent:routine-binding-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/routine_authority.py:464
+        shows: "The stored review keeps the captured policy id."
+      - ref: backend/app/services/routine_authority.py:477
+        shows: "The review's scope_hash must equal source_scope(trigger)."
+      - ref: backend/app/services/routine_authority.py:478
+        shows: "The review's consented_by must still be the routine's creator."
+      - ref: backend/app/services/routine_authority.py:479
+        shows: "The intent_hash must equal routine_intent(trigger), unless the review has none."
+      - ref: backend/app/services/routine_authority.py:484
+        shows: "A mismatch raises RoutineSourcesRequired."
+      - ref: backend/app/services/routine_authority.py:402
+        shows: "check_in re-reads the trigger through _trigger_in, which applies this check, on every call."
+  - id: R-252
+    name: RoutineAuthority.require_spec
+    location:
+      file: backend/app/services/routine_authority.py
+      line: 241
+      symbol: RoutineAuthority.require_spec
+      anchor: or self.source_policy.spec_hash not in compatible_spec_fingerprints(spec)
+    area: routines
+    kind: composite
+    resource: agent_trigger
+    action: run_under_saved_review
+    inputs:
+      - resource_state
+      - other_relation
+    monotonic: false
+    forbid_condition: 'The routine is a trigger and its saved review has no spec_hash among the fingerprints of the spec being run (a capability, MCP server, skill, context, table, delegate or approval binding changed since the review): refused whatever the caller''s or the creator''s role or app-admin flag.'
+    on_refusal: authorization_error
+    target_milestone: M5
+    description: >-
+      The run (agent_runner.py:4835) refuses a trigger routine whose spec no longer fingerprints to the reviewed one. The fingerprint leaves out _NON_SOURCE_FIELDS (routine_sources.py:75-93: instructions, model profile and settings, name, variables, budget and the like) on purpose, so changing only an agent's instructions or model keeps the routine's allow settings in force (test_instructions_alone_change_nothing_reviewed); that is deliberate and not a finding. Watches are not checked here.
+    finding_ids: []
+    existing_tests:
+      - backend/tests/integration/test_routine_sources.py::test_old_review_invalidates_live_authority_and_spec_widening
+    filled_by: agent:routine-binding-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/routine_authority.py:239
+        shows: "Only a trigger routine is checked."
+      - ref: backend/app/services/routine_authority.py:241
+        shows: "The review's spec_hash must be among compatible_spec_fingerprints(spec)."
+      - ref: backend/app/services/routine_authority.py:243
+        shows: "A mismatch raises RoutineSourcesRequired."
+      - ref: backend/app/services/routine_sources.py:75
+        shows: "_NON_SOURCE_FIELDS lists the spec fields the fingerprint ignores, with the comment that publishing instructions or model settings alone may still follow."
+      - ref: backend/app/services/agent_runner.py:4835
+        shows: "The run applies require_spec to the spec it is about to execute."
+  - id: R-253
+    name: RoutineSourceService.require_behavior (skills and context fingerprints)
+    location:
+      file: backend/app/services/routine_sources.py
+      line: 969
+      symbol: RoutineSourceService.require_behavior
+      anchor: 'if not _within_behavior('
+    area: routines
+    kind: composite
+    resource: agent_trigger
+    action: run_under_saved_review
+    inputs:
+      - resource_state
+      - other_relation
+    monotonic: false
+    forbid_condition: 'The routine does not trust its agent and its saved review recorded behavior, and a skill or context file the run would use differs in content from the reviewed one (or the agent can no longer be read): refused whatever the caller''s or the creator''s role or app-admin flag.'
+    on_refusal: authorization_error
+    target_milestone: M5
+    description: "Skills and context files the agent serves are fingerprinted into the saved review (behavior). check_in (RoutineSourceService.require_behavior, against a fresh review of the agent) and the run's materialisation of those files (RoutineAuthority.require_materialized) refuse a routine whose skill or context content changed since the review. A routine in trust_agent mode, and a review saved before behavior was recorded (behavior None), skip it."
+    finding_ids: []
+    existing_tests:
+      - backend/tests/integration/test_routine_sources.py::test_changed_materialized_instruction_resources_require_review
+    filled_by: agent:routine-binding-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/routine_sources.py:963
+        shows: "trust_agent mode and a review with no behavior skip the check."
+      - ref: backend/app/services/routine_sources.py:969
+        shows: "The current behavior fingerprints must be within the reviewed ones."
+      - ref: backend/app/services/routine_sources.py:975
+        shows: "Otherwise RoutineSourcesRequired."
+      - ref: backend/app/services/routine_authority.py:224
+        shows: "require_materialized applies the same comparison to the skills and context files the run loaded, again skipped for trust_agent or no behavior."
+      - ref: backend/app/services/routine_authority.py:396
+        shows: "check_in calls require_behavior with the review captured for the run."
+  - id: R-254
+    name: RoutineSourceService.current (admission of the saved review)
+    location:
+      file: backend/app/services/routine_sources.py
+      line: 1158
+      symbol: RoutineSourceService.current
+      anchor: or policy.scope_hash != source_scope(trigger)
+    area: routines
+    kind: composite
+    resource: agent_trigger
+    action: fire_under_saved_review
+    inputs:
+      - ownership
+      - resource_state
+      - other_relation
+    monotonic: false
+    forbid_condition: 'The stored review is not the one the fire was queued with, was consented by someone other than the routine''s creator, or its scope or intent no longer matches the routine (a review with no intent_hash skips only the intent comparison): refused whatever the caller''s or the creator''s role or app-admin flag.'
+    on_refusal: authorization_error
+    target_milestone: M5
+    description: "Before a fire opens a provider, require_current (current) admits the saved review only when its id is the queued one, its consented_by is the routine's creator, its scope_hash equals source_scope and, unless grandfathered, its intent_hash equals routine_intent; otherwise RoutineSourcesRequired. The same four bindings are re-checked on every tool call by R-251."
+    finding_ids: []
+    existing_tests: []
+    filled_by: agent:routine-binding-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1156
+        shows: "The review's id must be the expected one."
+      - ref: backend/app/services/routine_sources.py:1157
+        shows: "The review's consented_by must be the routine's creator."
+      - ref: backend/app/services/routine_sources.py:1158
+        shows: "The review's scope_hash must equal source_scope(trigger)."
+      - ref: backend/app/services/routine_sources.py:1159
+        shows: "The intent_hash must equal routine_intent(trigger), unless the review has none."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "A mismatch raises RoutineSourcesRequired."
+  - id: R-255
+    name: RoutineSourceService.current (ceiling of a reviewed routine)
+    location:
+      file: backend/app/services/routine_sources.py
+      line: 1176
+      symbol: RoutineSourceService.current
+      anchor: 'if not _within_ceiling(current, ceiling, review):'
+    area: routines
+    kind: composite
+    resource: agent_trigger
+    action: fire_under_saved_review
+    inputs:
+      - resource_state
+      - other_relation
+    monotonic: false
+    forbid_condition: 'The routine follows a reviewed ceiling (restricted mode) and its agent now reaches a source, account, tool, project or behavior outside it: refused whatever the caller''s or the creator''s role or app-admin flag. A trusting routine is not refused; it grows with a notification.'
+    on_refusal: authorization_error
+    target_milestone: M5
+    description: "A reviewed (restricted) routine is admitted only while what its agent reaches is within the review's ceiling (_within_ceiling: behavior or, for old reviews, spec hash; accounts, secrets, channels, MCP accounts and tools, project); a grown agent needs a new review (RoutineSourcesRequired). A routine in trust_agent mode instead grows into organization sources, with an audit entry and a notification, and personal sources nobody reviewed are left out of the run."
+    finding_ids: []
+    existing_tests:
+      - backend/tests/integration/test_routine_access.py::test_a_reviewed_routine_blocks_when_its_agent_reaches_further
+    filled_by: agent:routine-binding-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1168
+        shows: "The ceiling is the review's approved_ceiling."
+      - ref: backend/app/services/routine_sources.py:1176
+        shows: "A restricted routine outside its ceiling raises RoutineSourcesRequired."
+      - ref: backend/app/services/routine_sources.py:1172
+        shows: "A trusting routine outside its ceiling is expanded rather than refused."
+      - ref: backend/app/services/routine_sources.py:1271
+        shows: "_within_ceiling compares behavior (or the spec hash), accounts, MCP tools and project."
+  - id: R-256
+    name: moving a routine to another event source drops its allow settings
+    location:
+      file: backend/app/services/agent_trigger.py
+      line: 1549
+      symbol: AgentTriggerService.update
+      anchor: 'if source.id != trigger.source_id:'
+    area: routines
+    kind: composite
+    resource: agent_trigger
+    action: keep_consent_after_edit
+    inputs:
+      - resource_state
+      - other_relation
+    monotonic: false
+    forbid_condition: 'The routine is moved to a different reusable event source: its allow settings (standing consent) are dropped and it is paused for review whatever the editor''s role or app-admin flag.'
+    on_refusal: filtered_out
+    target_milestone: M5
+    description: "Selecting a different reusable event source for an event routine pauses it (is_active false) and replaces its saved review with a pending one that keeps only the creator's off and ask settings; every allow is dropped so moving back to a former source does not revive an earlier consent. A routine already waiting for setup is paused with its review as it is. The call itself succeeds. Re-selecting the same source changes nothing."
+    finding_ids: []
+    existing_tests: []
+    filled_by: agent:routine-binding-filler
+    status: draft
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1549
+        shows: "A source other than the current one triggers the consent reset."
+      - ref: backend/app/services/agent_trigger.py:1551
+        shows: "The routine is paused."
+      - ref: backend/app/services/agent_trigger.py:1554
+        shows: "The saved review becomes a pending review that keeps off and ask settings only."
+      - ref: backend/app/services/routine_access.py:117
+        shows: "pending_review keeps the restrictions of the old review and no allow."

@@ -1422,3 +1422,223 @@ entries:
         shows: "A key acts in person only when it holds personal:consent."
       - ref: backend/app/services/api_key.py:168
         shows: "The full_access preset holds every grantable permission but personal consent."
+  - id: M-RTN-064
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review; then the routine's delivery mode is changed (a field of source_scope, not of the routine's intent)"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-064]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065, the same re-check after a cadence edit that neither hash covers."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:477
+        shows: "The review's scope_hash no longer equals source_scope(trigger)."
+      - ref: backend/app/services/routine_authority.py:484
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-065
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review; then its interval is changed"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: allowed
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-065]
+    note: "Control for M-RTN-064, 066 and 068: reprioritising the work (cadence) changes neither scope nor intent, so the saved review still binds."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:477
+        shows: "The interval is no field of source_scope."
+      - ref: backend/app/services/routine_authority.py:479
+        shows: "Nor of routine_intent: the comparison still holds."
+  - id: M-RTN-066
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review; then the routine's prompt is rewritten"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-066]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065. Partner for the grandfathered skip: M-RTN-067."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:479
+        shows: "The review's intent_hash no longer equals routine_intent(trigger)."
+      - ref: backend/app/services/routine_authority.py:484
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-067
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review whose review has no intent_hash (saved before intent was recorded); then the prompt is rewritten"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: allowed
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-067]
+    note: "Partner for M-RTN-066: without an intent_hash the work is not compared, so a reworded prompt is admitted. Pinned as today's behaviour; the scope and consenter bindings still apply."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:480
+        shows: "A review with no intent_hash skips the intent comparison."
+  - id: M-RTN-068
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired by P-ROUTINE-CREATOR and its authority captured with the saved review; the run keeps (as a parked run does) a review naming another member as the one who consented"
+    action: "the run's next tool re-check (RoutineAuthority.check_in)"
+    entry_point: "RoutineAuthority.check_in"
+    expected: authorization_error
+    source:
+      - "R-251"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-068]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065. The check compares the review the authority captured with the routine's creator, so the case replaces the captured review (a resumed run takes it from its stored snapshot); editing the stored review instead changes nothing here (it does for M-RTN-071)."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_authority.py:478
+        shows: "The review's consented_by must be the routine's creator."
+      - ref: backend/app/services/routine_authority.py:484
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-069
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; then the routine's delivery mode is changed"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: authorization_error
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-069]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1158
+        shows: "The review's scope_hash no longer equals source_scope(trigger)."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-070
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; then the routine's prompt is rewritten"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: authorization_error
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-070]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1159
+        shows: "The review's intent_hash no longer equals routine_intent(trigger)."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-071
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; then the stored review names another member as the one who consented"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: authorization_error
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-071]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1157
+        shows: "The review's consented_by must be the routine's creator."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "The mismatch raises RoutineSourcesRequired."
+  - id: M-RTN-072
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; then its interval is changed"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: allowed
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-072]
+    note: "Control for M-RTN-069 to 071 and 073: a cadence edit changes neither scope nor intent, so the review is admitted."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1156
+        shows: "The review is the queued one."
+      - ref: backend/app/services/routine_sources.py:1158
+        shows: "The interval is no field of source_scope."
+  - id: M-RTN-073
+    principal: P-ROUTINE-CREATOR
+    resource: "schedule routine P-MEMBER created on an org-visible agent; fired (P-ROUTINE-CREATOR) and the queued saved review noted; admitted with a different review id than the stored one (a replaced review)"
+    action: "admit the saved review for the next fire (RoutineSourceService.require_current)"
+    entry_point: "RoutineSourceService.require_current"
+    expected: authorization_error
+    source:
+      - "R-254"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-073]
+    note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072, the same call with the stored id."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/routine_sources.py:1156
+        shows: "The review's id must be the one the fire was queued with."
+      - ref: backend/app/services/routine_sources.py:1161
+        shows: "A different id raises RoutineSourcesRequired."
+  - id: M-RTN-074
+    principal: P-ADMIN
+    resource: "event routine P-ADMIN created on a reusable event source A (organization-visible) on an agent whose spec has a tool that changes something (sandbox execute); the allow setting given; source B also organization-visible"
+    action: "move the routine to source B (AgentTriggerService.update, source_id)"
+    entry_point: "AgentTriggerService.update"
+    expected: filtered_out
+    source:
+      - "R-256"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-074]
+    note: "filtered_out: the call succeeds and the routine's allow setting is dropped and the routine paused. In-case control: first re-selecting source A leaves the routine active with its allow. The test asserts both."
+    filled_by: agent:routine-binding-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_trigger.py:1549
+        shows: "A source other than the current one starts the reset."
+      - ref: backend/app/services/agent_trigger.py:1551
+        shows: "The routine is paused."
+      - ref: backend/app/services/agent_trigger.py:1554
+        shows: "The saved review is replaced by a pending one that keeps off and ask only."
