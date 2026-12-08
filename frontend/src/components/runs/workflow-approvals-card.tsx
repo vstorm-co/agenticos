@@ -29,7 +29,7 @@ import {
 import { PageNavigation } from "@/components/ui/pagination-bar";
 import { useWorkflowApprovals } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
-import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_WIDE } from "@/lib/dialog-sizes";
+import { DIALOG_BODY, DIALOG_BROAD, DIALOG_COLUMN } from "@/lib/dialog-sizes";
 import { cn, formatDate } from "@/lib/utils";
 import { WORKFLOW_APPROVAL_PAGE_SIZE } from "@/lib/workflows/approvals-api";
 import { MAX_PROPOSAL_CHARS, type WorkflowApprovalRead } from "@/lib/workflows/types";
@@ -241,7 +241,7 @@ export function StepApprovalRow({
                   {t("stepApprovalReview")}
                 </Button>
               </DialogTrigger>
-              <DialogContent className={cn(DIALOG_WIDE, DIALOG_COLUMN)} dismissible={!deciding}>
+              <DialogContent className={cn(DIALOG_BROAD, DIALOG_COLUMN)} dismissible={!deciding}>
                 <DialogHeader>
                   <DialogTitle tabIndex={-1} data-initial-focus>
                     {approval.title}
