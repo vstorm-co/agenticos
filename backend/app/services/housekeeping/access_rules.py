@@ -15,6 +15,8 @@ SECRET_MIN_AGE = timedelta(days=30)
 class ApiKeyUnused:
     """A working key unused past the threshold, or never used past its own → suggest revoking.
 
+    A key the organization's unused-key policy has warned about is offered whatever
+    the thresholds, so its owner can keep it or revoke it during the warning week.
     A key is a personal resource, so the finding goes to the person who issued it.
     The platform's own keys and OAuth clients' access tokens are never offered.
     """
@@ -33,7 +35,8 @@ class ApiKeyUnused:
                 threshold, since, reason = never_used, key.created_at, "never_used"
             else:
                 threshold, since, reason = unused, key.last_used_at, "unused"
-            if threshold.enabled and since <= rule_input.now - timedelta(days=threshold.days):
+            past = threshold.enabled and since <= rule_input.now - timedelta(days=threshold.days)
+            if past or key.auto_revoke_warned_at is not None:
                 found.append(
                     Candidate(
                         resource_type="api_key",

@@ -49,6 +49,8 @@ async def actionable_ids(
             if isinstance(row, KnowledgeBase) and await writable_kb(db, ctx, row)
         }
     if resource_type == "api_key":
+        if not _manages_keys(ctx):
+            return set()
         return {row.id for row in rows if isinstance(row, ApiKey) and row.user_id == ctx.user_id}
     if resource_type == "secret":
         secrets = [row for row in rows if isinstance(row, OrganizationSecret)]
@@ -69,6 +71,11 @@ async def actionable_ids(
             db, ctx, [row for row in rows if isinstance(row, McpConnection)]
         )
     return await _manageable_routines(db, ctx, [r for r in rows if isinstance(r, AgentTrigger)])
+
+
+def _manages_keys(ctx: AuthContext) -> bool:
+    """The API keys page's own rule: a signed-in session, since a key never manages keys."""
+    return ctx.api_key_id is None and ctx.key_scopes is None
 
 
 def _decides_for_their_watches(ctx: AuthContext) -> bool:

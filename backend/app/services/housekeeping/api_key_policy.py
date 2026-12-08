@@ -6,7 +6,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.repositories import api_key_repo, housekeeping_repo, organization_repo
+from app.db.models.api_key import ApiKey
+from app.repositories import api_key_repo, housekeeping_repo, organization_repo, user_repo
 from app.schemas.housekeeping import resolve_settings
 from app.services.api_key import ApiKeyService
 from app.services.notifications import NotificationService
@@ -26,8 +27,10 @@ class ApiKeyRevocationPolicy:
 
     Off unless the organization switched it on. A key is never revoked without a
     warning at least a week old, even one already past the limit when the policy
-    is switched on. A use after the warning, a Keep on the key, or switching the
-    policy off withdraws the warning, so a later one starts the week again. The
+    is switched on. A use after the warning, a Keep on the key, switching the
+    policy off, or a longer limit that moves the revocation more than a week away
+    withdraws the warning, so a later one starts the week again. A key behind
+    unfinished work is left alone until that work ends. The
     platform's own keys and OAuth clients' access tokens are never touched.
 
     Example:
@@ -38,7 +41,13 @@ class ApiKeyRevocationPolicy:
         self.db = db
 
     async def apply(self, organization_id: UUID, *, now: datetime) -> RevocationResult:
-        """Warn and revoke as the policy says, once per key however often it runs."""
+        """Warn and revoke as the policy says, once per key however often it runs.
+
+        The owners' user rows are held first and every key row is locked and written
+        before the first revocation is audited: `record_audit` holds the
+        organization's audit chain lock to the end of the transaction, so nothing may
+        be locked after it.
+        """
         organization = await organization_repo.get_by_id(self.db, organization_id)
         if organization is None:
             return RevocationResult(warned=0, revoked=0)
@@ -50,37 +59,52 @@ class ApiKeyRevocationPolicy:
             )
             if keep.resource_type == "api_key"
         }
-        warned = revoked = 0
-        for listed in await api_key_repo.live_issued(
-            self.db, organization_id=organization_id, now=now
-        ):
-            applies = policy.enabled and listed.id not in kept
-            if not applies and listed.auto_revoke_warned_at is None:
-                continue
-            key = await api_key_repo.get_unrevoked_for_update(self.db, listed.id)
+        listed = [
+            key
+            for key in await api_key_repo.live_issued(
+                self.db, organization_id=organization_id, now=now
+            )
+            if (policy.enabled and key.id not in kept) or key.auto_revoke_warned_at is not None
+        ]
+        await user_repo.hold_key_share(self.db, sorted({key.user_id for key in listed}))
+        notices = NotificationService(self.db)
+        due: list[ApiKey] = []
+        warned = 0
+        for listed_key in listed:
+            key = await api_key_repo.get_unrevoked_for_update(self.db, listed_key.id)
             if key is None:
                 continue
+            applies = policy.enabled and key.id not in kept
+            unused_since = key.last_used_at or key.created_at
+            revoke_at = unused_since + timedelta(days=policy.days)
             warned_at = key.auto_revoke_warned_at
             if warned_at is not None and (
-                not applies or (key.last_used_at is not None and key.last_used_at > warned_at)
+                not applies
+                or (key.last_used_at is not None and key.last_used_at > warned_at)
+                or now < revoke_at - WARNING
             ):
                 key = await api_key_repo.update(
                     self.db, key=key, update_data={"auto_revoke_warned_at": None}
                 )
+                warned_at = None
             if not applies:
                 continue
-            revoke_at = (key.last_used_at or key.created_at) + timedelta(days=policy.days)
-            if key.auto_revoke_warned_at is None:
+            if warned_at is None:
                 if now >= revoke_at - WARNING:
                     key = await api_key_repo.update(
                         self.db, key=key, update_data={"auto_revoke_warned_at": now}
                     )
-                    await NotificationService(self.db).api_key_revocation(
-                        key, days=policy.days, revoke_on=max(revoke_at, now + WARNING)
+                    await notices.api_key_revocation(
+                        key,
+                        unused_days=(now - unused_since).days,
+                        revoke_on=max(revoke_at, now + WARNING),
                     )
                     warned += 1
-            elif now >= max(revoke_at, key.auto_revoke_warned_at + WARNING):
-                key = await ApiKeyService(self.db).revoke_unused(key, days=policy.days)
-                await NotificationService(self.db).api_key_revocation(key, days=policy.days)
-                revoked += 1
-        return RevocationResult(warned=warned, revoked=revoked)
+            elif now >= max(revoke_at, warned_at + WARNING):
+                due.append(key)
+        revoked = await ApiKeyService(self.db).revoke_unused(due, days=policy.days)
+        for key in revoked:
+            await notices.api_key_revocation(
+                key, unused_days=(now - (key.last_used_at or key.created_at)).days
+            )
+        return RevocationResult(warned=warned, revoked=len(revoked))

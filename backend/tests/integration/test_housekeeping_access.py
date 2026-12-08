@@ -9,6 +9,7 @@ offered for deletion.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -16,13 +17,15 @@ from sqlalchemy import Column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
-from app.core.permissions import AuthContext
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, Perm
 from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME
 from app.db.base import Base
 from app.db.models.agent import AgentStatus, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.background_job import BackgroundJob
 from app.db.models.event_source import EventSource, EventSourceCredential
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.notification import Notification, NotificationEventType
@@ -242,6 +245,54 @@ class TestUnusedKeys:
 
         assert await _open(db, tenant.org) == set()
 
+    @pytest.mark.security
+    async def test_a_scoped_api_key_cannot_keep_its_issuers_key(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        key = await _key(tenant, owner=member, used_days=120)
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+        through_key = replace(member, api_key_id=uuid.uuid4(), key_scopes=frozenset(Perm))
+
+        assert (await HousekeepingService(db).findings(through_key)).items == []
+        with pytest.raises(NotFoundError):
+            await HousekeepingService(db).record_keep(
+                through_key,
+                HousekeepingKeepCreate(
+                    resource_type="api_key", resource_id=key.id, reason="other", duration="never"
+                ),
+            )
+        assert [
+            item.resource_id for item in (await HousekeepingService(db).findings(member)).items
+        ] == [key.id]
+
+    async def test_a_key_behind_unfinished_work_is_neither_offered_nor_revoked(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=30)
+        key = await _key(tenant, used_days=300)
+        db.add(
+            BackgroundJob(
+                kind="run-agent",
+                pool="agent",
+                status="queued",
+                max_attempts=3,
+                organization_id=tenant.org.id,
+                payload={"api_key_id": str(key.id)},
+            )
+        )
+        await db.flush()
+
+        policy = ApiKeyRevocationPolicy(db)
+        first = await policy.apply(tenant.org.id, now=NOW)
+        later = await policy.apply(tenant.org.id, now=NOW + timedelta(days=8))
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert (first.warned, later.warned, later.revoked) == (0, 0, 0)
+        assert await _open(db, tenant.org) == set()
+        await db.refresh(key)
+        assert key.revoked_at is None
+
 
 class TestRevocationPolicy:
     async def test_the_policy_is_off_by_default(self, db: AsyncSession, tenant: Tenant) -> None:
@@ -311,6 +362,44 @@ class TestRevocationPolicy:
             if notice["wording"] == "api_key_revocation_warning"
         ]
         assert warning["revoke_on"] == (NOW + timedelta(days=7)).date().isoformat()
+
+    async def test_a_warned_key_is_offered_for_review_before_the_suggestion_threshold(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        key = await _key(tenant, used_days=83)
+
+        await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        listed = await HousekeepingService(db).findings(tenant.owner, resource_type="api_key")
+        assert [(item.resource_id, item.params["days"]) for item in listed.items] == [(key.id, 83)]
+        [warning] = await _notices(db, key)
+        assert warning["days"] == 83
+        assert warning["revoke_on"] == (NOW + timedelta(days=7)).date().isoformat()
+
+    async def test_a_longer_limit_withdraws_the_warning_and_warns_again_before_the_new_date(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _policy(tenant, days=90)
+        key = await _key(tenant, used_days=85)
+        policy = ApiKeyRevocationPolicy(db)
+        await policy.apply(tenant.org.id, now=NOW)
+
+        await _policy(tenant, days=365)
+        moved = await policy.apply(tenant.org.id, now=NOW + timedelta(days=8))
+        await db.refresh(key)
+        assert (moved.warned, moved.revoked) == (0, 0)
+        assert key.auto_revoke_warned_at is None
+
+        again = await policy.apply(tenant.org.id, now=NOW + timedelta(days=273))
+        assert (again.warned, again.revoked) == (1, 0)
+        warnings = [
+            notice
+            for notice in await _notices(db, key)
+            if notice["wording"] == "api_key_revocation_warning"
+        ]
+        assert warnings[-1]["revoke_on"] == (NOW + timedelta(days=280)).date().isoformat()
 
     async def test_a_use_after_the_warning_starts_the_clock_again(
         self, db: AsyncSession, tenant: Tenant
@@ -528,6 +617,25 @@ class TestUnreferencedSecrets:
         await HousekeepingService(db).compute(tenant.org.id, now=NOW)
 
         assert await _open(db, tenant.org) == set()
+
+    async def test_a_secret_referred_to_after_the_pass_drops_out_at_once(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        secret = await _secret(tenant)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        [finding] = (await service.findings(tenant.owner, resource_type="secret")).items
+
+        tenant.org.speech_to_text_provider = "openai"
+        tenant.org.speech_to_text_model = "whisper-1"
+        tenant.org.speech_to_text_secret_id = secret.id
+        await db.flush()
+
+        assert (await service.findings(tenant.owner)).items == []
+        assert (await service.summary(tenant.owner)).items == []
+        with pytest.raises(NotFoundError):
+            await service.snooze(tenant.owner, finding.id, "1w")
+        assert (await service.compute(tenant.org.id, now=NOW)).closed == 1
 
     async def test_secrets_found_by_kind_or_name_are_never_offered(
         self, db: AsyncSession, tenant: Tenant

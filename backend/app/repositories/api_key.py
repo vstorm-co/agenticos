@@ -92,8 +92,9 @@ async def list_for_organization(
 
 
 async def live_issued(db: AsyncSession, *, organization_id: UUID, now: datetime) -> list[ApiKey]:
-    """Keys people issued that still work: not revoked, not expired, not the platform's own
-    and not an OAuth client's access token."""
+    """Keys people issued that still work and nothing unfinished acts with: not revoked,
+    not expired, not the platform's own, not an OAuth client's access token, and not
+    behind queued or running work that would fail if the key stopped working."""
     result = await db.execute(
         select(ApiKey).where(
             ApiKey.organization_id == organization_id,
@@ -101,6 +102,7 @@ async def live_issued(db: AsyncSession, *, organization_id: UUID, now: datetime)
             ApiKey.internal.is_(False),
             ApiKey.revoked_at.is_(None),
             (ApiKey.expires_at.is_(None)) | (ApiKey.expires_at > now),
+            ~_backs_unfinished_run(),
         )
     )
     return list(result.scalars().all())

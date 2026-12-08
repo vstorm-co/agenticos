@@ -160,3 +160,17 @@ async def unreferenced(
         )
     )
     return list(result.scalars().all())
+
+
+async def referenced(db: AsyncSession, *, organization_id: UUID, ids: list[UUID]) -> set[UUID]:
+    """Which of these secrets something refers to now."""
+    if not ids:
+        return set()
+    result = await db.execute(
+        select(OrganizationSecret.id).where(
+            OrganizationSecret.organization_id == organization_id,
+            OrganizationSecret.id.in_(ids),
+            _referenced(),
+        )
+    )
+    return set(result.scalars().all())

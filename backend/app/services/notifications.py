@@ -3065,20 +3065,21 @@ class NotificationService:
         )
 
     async def api_key_revocation(
-        self, key: ApiKey, *, days: int, revoke_on: datetime | None = None
+        self, key: ApiKey, *, unused_days: int, revoke_on: datetime | None = None
     ) -> None:
         """Tell a key's owner the unused-key policy will revoke it on `revoke_on`, or has.
 
-        Once per warning - a use clears it, and a later warning is a new one - and
-        once per revocation. The link opens the keys to review, where the warning
-        offers Keep and Revoke now.
+        `unused_days` is how long the key has gone unused so far, which a warning
+        sent a week early gives as less than the policy's limit. Once per warning -
+        a use clears it, and a later warning is a new one - and once per revocation.
+        The link opens the keys to review, where the warning offers Keep and Revoke now.
         """
         path = self._link("/settings/api-keys?show=review", key.organization_id)
         if revoke_on is not None:
             warned_at = key.auto_revoke_warned_at or revoke_on
             occurrence_id = f"{key.id}:warning:{warned_at.isoformat()}"
             summary = (
-                f"Your API key {key.name} has not been used for {days} days and will be "
+                f"Your API key {key.name} has not been used for {unused_days} days and will be "
                 f"revoked on {revoke_on.date().isoformat()}. Keep it on the API keys page "
                 "if it is still needed."
             )
@@ -3089,7 +3090,7 @@ class NotificationService:
         else:
             occurrence_id = f"{key.id}:revoked"
             summary = (
-                f"Your API key {key.name} was revoked: it had not been used for {days} days. "
+                f"Your API key {key.name} was revoked: it had not been used for {unused_days} days. "
                 "Create a new key if you still need one."
             )
             render_context = {"wording": "api_key_revoked"}
@@ -3102,7 +3103,7 @@ class NotificationService:
             render_context={
                 **render_context,
                 "key_name": key.name,
-                "days": days,
+                "days": unused_days,
                 "app_name": settings.PROJECT_NAME,
                 "url": absolute_context_url(path),
             },
