@@ -60,6 +60,7 @@ def test_selected_fields_keep_scalar_values_and_report_unavailable_paths() -> No
     }
 
 
+@pytest.mark.security
 def test_selected_field_values_share_a_bounded_budget_after_json_encoding() -> None:
     fields = ["/too_long", "/unicode", "/remaining", "/flag"]
     payload = {"too_long": "x" * 2001, "unicode": "ą" * 329, "remaining": '"' * 15, "flag": False}

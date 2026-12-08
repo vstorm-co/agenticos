@@ -44,7 +44,12 @@ from app.services.agent_trigger import (
     _update_action,
 )
 from app.services.portal_catalog import DeliveryMode
-from app.services.portals import PortalTarget, RegisteredWebhook, WebhookRegistrationForbidden
+from app.services.portals import (
+    PolledEvent,
+    PortalTarget,
+    RegisteredWebhook,
+    WebhookRegistrationForbidden,
+)
 from app.worker.jobs import FIRE_TRIGGER, FireTrigger
 
 _SIGNING_SECRET = "a-signing-secret-16-plus"
@@ -1369,6 +1374,70 @@ class TestClaiming:
 
 
 class TestQueueingDeliveredFires:
+    @pytest.mark.parametrize("fields", [[], ["/subject"]])
+    async def test_polled_delivery_queues_the_matching_context_once(self, fields, queued_fires):
+        service = _service()
+        service._claim = AsyncMock(return_value=True)
+        trigger = _event_trigger(
+            event_source="gmail",
+            event_config={"subject_contains": "incident"},
+            event_payload_fields=fields,
+        )
+        policy_id = _source_policy().id
+        events = [
+            PolledEvent(delivery_id="ignored", payload={"subject": "Newsletter"}),
+            PolledEvent(
+                delivery_id="read-one",
+                payload={"subject": "Incident 82", "body": "Internal conversation"},
+            ),
+        ]
+        seen: set[str] = set()
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch(
+                "app.services.agent_trigger.rate_limit.trigger_delivery_allowed",
+                AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
+        ):
+            repo.list_active_for_event_source = AsyncMock(return_value=[trigger])
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            unadmitted = await service.prepare_polled_fires(
+                organization_id=_ORG, event_source="gmail", events=events, source_admissions={}
+            )
+            assert unadmitted.decisions == []
+            batch = await service.prepare_polled_fires(
+                organization_id=_ORG,
+                event_source="gmail",
+                events=events,
+                source_admissions={trigger.id: policy_id},
+                seen_deliveries=seen,
+            )
+            assert len(batch.decisions) == 1
+            await service.queue_matched_event(batch.decisions[0])
+            repeated = await service.prepare_polled_fires(
+                organization_id=_ORG,
+                event_source="gmail",
+                events=events,
+                source_admissions={trigger.id: policy_id},
+                seen_deliveries=seen,
+            )
+        assert repeated.decisions == []
+        service._claim.assert_awaited_once_with(trigger.id, "read-one")
+        (queued,) = queued_fires
+        assert queued.trigger_id == trigger.id and queued.source_policy_id == policy_id
+        assert queued_scopes == [_ORG]
+        assert queued.event_context is not None
+        if fields:
+            assert json.loads(queued.event_context) == {
+                "fields": {"/subject": "Incident 82"},
+                "unavailable": [],
+            }
+            assert queued.event_fields_key == trigger_events.event_field_selection_key(fields)
+        else:
+            assert "Subject: Incident 82" in queued.event_context
+            assert "Internal conversation" in queued.event_context
+            assert "event_fields_key" not in queued.model_dump()
+
     async def test_a_matched_delivery_queues_its_fire_with_the_rendered_context(
         self, queued_fires: list[FireTrigger]
     ):

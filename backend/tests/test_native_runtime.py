@@ -3,6 +3,7 @@
 import hashlib
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -15,7 +16,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.mcp_connection import McpConnection
 from app.schemas.watch_sources import WatchSources
-from app.services.agent_trigger import EventFireDecision, PolledFireBatch
+from app.services.agent_trigger import AgentTriggerService, EventFireDecision, PolledFireBatch
 from app.services.integrations import build_watch_toolset, feeds, poll_account, triggers, watch
 from app.services.integrations.service import AccountSelection, IntegrationService
 from app.services.mcp_connection import McpConnectionService
@@ -208,6 +209,7 @@ def poller(monkeypatch):
         queue_fire=AsyncMock(),
         polled_places=AsyncMock(return_value={"|inbox": datetime.min.replace(tzinfo=UTC)}),
     )
+    service.queue_matched_event = partial(AgentTriggerService.queue_matched_event, service)
     monkeypatch.setattr(
         triggers.agent_trigger_repo,
         "list_for_connection",
@@ -291,9 +293,15 @@ async def test_native_polling_queues_before_recording_the_consumed_position(
     monkeypatch.setattr(triggers, "get_adapter", lambda key: adapter)
     queued = await poll_account(AsyncMock(info={}), row)
     assert queued == 1
-    assert (
-        service.queue_fire.await_args.kwargs["source_policy_id"]
-        == service.prepare_polled_fires.return_value.decisions[0].source_policy_id
+    decision = service.prepare_polled_fires.return_value.decisions[0]
+    service.queue_fire.assert_awaited_once_with(
+        decision.trigger_id,
+        organization_id=row.account_source_organization_id,
+        event_context="matched event",
+        event_source_id=None,
+        event_fields_key=None,
+        activation_id=None,
+        source_policy_id=decision.source_policy_id,
     )
     cursor = store.await_args.kwargs["cursor"]
     assert list(cursor["products"]) == [key]
