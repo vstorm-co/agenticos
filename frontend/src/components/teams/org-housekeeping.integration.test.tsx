@@ -44,6 +44,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     skill: rule(60),
     mcp_connection: rule(60),
     channel_bot: rule(60),
+    model_profile: rule(30),
     api_access_unused: rule(90),
     api_access_never_used: rule(30),
     key_auto_revoke_policy: { enabled: false, days: 90 },
@@ -53,6 +54,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     kb_sync_cadence: { enabled: true },
     kb_noop_sync: { enabled: true },
     eval_schedule_unchanged: { enabled: true },
+    agent_expensive_model: { enabled: true },
     ...overrides,
   };
 }
@@ -79,7 +81,7 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
       60,
     );
-    expect(screen.getAllByRole("switch")).toHaveLength(17);
+    expect(screen.getAllByRole("switch")).toHaveLength(19);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -158,6 +160,26 @@ describe("the housekeeping thresholds card", () => {
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
         eval_schedule_unchanged: { enabled: false },
+      }),
+    );
+  });
+
+  it("lists the costly-model pattern under agents and the model threshold after bots", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const names = screen.getAllByRole("listitem").map((item) => item.textContent ?? "");
+    const agents = names.findIndex((name) => name.startsWith("Agent with no runs"));
+
+    expect(names[agents + 1]).toMatch(/^Rarely used agent on one of the costliest models/);
+    expect(names.some((name) => name.startsWith("Model never used since it was added"))).toBe(true);
+    await userEvent.click(
+      within(row("Rarely used agent on one of the costliest models")).getByRole("switch"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        agent_expensive_model: { enabled: false },
       }),
     );
   });
@@ -301,7 +323,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(17);
+    expect(await screen.findAllByRole("switch")).toHaveLength(19);
   });
 
   it("is not drawn on another organization's page", () => {

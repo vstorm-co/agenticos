@@ -2,9 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ModelProfilePicker } from "./model-profile-picker";
+import { apiClient } from "@/lib/api-client";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import { useOrgStore } from "@/stores/org-store";
 import type { ModelProfile } from "@/types/providers";
 
 vi.mock("@/lib/api-client", async () => {
@@ -600,3 +603,82 @@ it.each([
     expect(onChange).not.toHaveBeenCalled();
   },
 );
+
+describe("a model nothing used", () => {
+  const unused: HousekeepingFinding = {
+    id: "f-p1",
+    resource_type: "model_profile",
+    resource_id: "p1",
+    resource_name: "openai default",
+    rule: "model_profile_no_history",
+    reason_key: "model_never_used",
+    params: { days: 40 },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-01T00:00:00Z",
+    snoozed_until: null,
+  };
+
+  beforeEach(() => {
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    vi.mocked(apiClient.get).mockImplementation((path, options) => {
+      const params = options?.params;
+      const models = !Array.isArray(params) && params?.resource_type === "model_profile";
+      return Promise.resolve(
+        path === "/housekeeping/findings" && models
+          ? { items: [unused], total: 1 }
+          : { items: [], total: 0 },
+      );
+    });
+  });
+
+  afterEach(() => {
+    useOrgStore.setState({ activeOrgId: null });
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+  });
+
+  it("is badged where models are managed and deleted only after its name is typed", async () => {
+    mount({ allowAdd: true, allowRemove: true });
+
+    expect(await screen.findByText("Never used")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete openai default?" });
+    expect(dialog).toHaveTextContent(/Nothing has used it, so no agent changes/);
+    const confirm = within(dialog).getByRole("button", { name: "Delete" });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole("textbox"), "openai default");
+    deleteProfile.mutate.mockImplementationOnce(
+      (_id: string, options: { onSuccess: () => void; onSettled: () => void }) => {
+        options.onSuccess();
+        options.onSettled();
+      },
+    );
+    await userEvent.click(confirm);
+
+    expect(deleteProfile.mutate).toHaveBeenCalledWith("p1", expect.any(Object));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes the dialog without deleting when it is cancelled", async () => {
+    mount({ allowAdd: true, allowRemove: true });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }),
+    );
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(deleteProfile.mutate).not.toHaveBeenCalled();
+  });
+
+  it("is neither read nor shown where the panel only chooses", async () => {
+    mount({ allowAdd: true });
+
+    await screen.findByRole("button", { name: "Add model" });
+    expect(screen.queryByText("Never used")).toBeNull();
+    expect(apiClient.get).not.toHaveBeenCalledWith("/housekeeping/findings", expect.anything());
+  });
+});

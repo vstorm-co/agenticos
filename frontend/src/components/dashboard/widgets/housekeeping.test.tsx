@@ -224,6 +224,7 @@ describe("the housekeeping card", () => {
       "api_key",
       "secret",
       "eval_suite",
+      "model_profile",
     ]);
   });
 
@@ -317,6 +318,16 @@ describe("the housekeeping card", () => {
       "/agents/a3?tab=evals",
     ],
     [finding({ resource_type: "eval_suite", resource_id: "e2" }), "/evals?show=review"],
+    [finding({ resource_type: "model_profile", resource_id: "m9" }), "/agents?show=review"],
+    [
+      finding({
+        resource_type: "agent",
+        resource_id: "a8",
+        rule: "agent_expensive_model",
+        reason_key: "expensive_model",
+      }),
+      "/agents/a8?focus=model",
+    ],
     [
       finding({ resource_type: "agent", resource_id: "a9", reason_key: "archived_long" }),
       "/agents/a9",

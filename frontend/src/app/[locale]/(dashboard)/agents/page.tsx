@@ -23,6 +23,7 @@ import { AgentTemplateDialog } from "@/components/agents/agent-template-dialog";
 import { CreateAgentDialog } from "@/components/agents/create-agent-dialog";
 import { ArchiveAgentDialog } from "@/components/agents/archive-agent-dialog";
 import { DeleteAgentDialog } from "@/components/agents/delete-agent-dialog";
+import { UnusedModelsCard, useUnusedModels } from "@/components/agents/model-review";
 import { HousekeepingBanner, type FindingAction } from "@/components/housekeeping";
 import { LabelFilter } from "@/components/agents/label-filter";
 import { ListFilters } from "@/components/ui/list-filters";
@@ -60,6 +61,8 @@ type Filter = "all" | AgentStatus | "review";
 
 const FILTERS: Filter[] = ["all", "published", "draft", "archived", "review"];
 const AGENT_TYPES = ["agent"] as const;
+/** What the banner counts: agents, and the models nothing uses, which have no list of their own. */
+const BANNER_TYPES = ["agent", "model_profile"] as const;
 
 /** The shared list-card, with this page's count line - honest about a filter
  * narrowing the view. */
@@ -161,6 +164,7 @@ export default function AgentsPage() {
   });
   const { can } = usePermissions();
   const canEdit = can(Perm.agentsEdit);
+  const unusedModels = useUnusedModels(reviewing && can(Perm.connectionsManage)).findings;
   const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canEdit });
   const atLimit = isAtAgentLimit(ceiling);
   const tLimit = useTranslations("agentLimit");
@@ -230,6 +234,15 @@ export default function AgentsPage() {
     if (finding.reason_key === "archived_long") return [deleteAction(false)];
     if (finding.reason_key === "never_published" && agent.owner_user_id === me) {
       return [deleteAction(true)];
+    }
+    if (finding.reason_key === "expensive_model") {
+      return [
+        {
+          key: "model",
+          label: th("actions.openModelSettings"),
+          href: `${ROUTES.AGENT_DETAIL(agent.id)}?focus=model`,
+        },
+      ];
     }
     return [archiveAction];
   };
@@ -366,9 +379,11 @@ export default function AgentsPage() {
 
       <HousekeepingBanner
         list="agents"
-        resourceTypes={AGENT_TYPES}
+        resourceTypes={BANNER_TYPES}
         onReview={() => setFilter("review")}
       />
+
+      {reviewing && <UnusedModelsCard findings={unusedModels} />}
 
       {error && agents.length > 0 && (
         <Alert variant="destructive">
@@ -410,7 +425,7 @@ export default function AgentsPage() {
               icon={Bot}
               title={
                 nothingToReview
-                  ? t("nothingToReview")
+                  ? t(unusedModels.length > 0 ? "noAgentToReview" : "nothingToReview")
                   : filtersActive
                     ? t("nothingMatches")
                     : t("noAgentsYet")

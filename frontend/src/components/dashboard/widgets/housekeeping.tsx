@@ -28,7 +28,11 @@ const TYPES: readonly HousekeepingResourceType[] = [
   "api_key",
   "secret",
   "eval_suite",
+  "model_profile",
 ];
+
+/** Agent suggestions the card opens rather than archives: already archived, or about its model. */
+const UNARCHIVED_BY_WIDGET = new Set(["archived_long", "expensive_model"]);
 
 /** How many suggestions the card lists; the rest wait on their tabs. */
 const SHOWN = 3;
@@ -47,12 +51,15 @@ const TYPE_HREF: Record<HousekeepingResourceType, string> = {
   api_key: `${ROUTES.SETTINGS_API_KEYS}?show=review`,
   secret: `${ROUTES.VAULT}?show=review`,
   eval_suite: `${ROUTES.EVALS}?show=review`,
+  model_profile: `${ROUTES.AGENTS}?show=review`,
 };
 
 function resourceHref(finding: HousekeepingFinding): string {
   switch (finding.resource_type) {
     case "agent":
-      return ROUTES.AGENT_DETAIL(finding.resource_id);
+      return finding.rule === "agent_expensive_model"
+        ? `${ROUTES.AGENT_DETAIL(finding.resource_id)}?focus=model`
+        : ROUTES.AGENT_DETAIL(finding.resource_id);
     case "workflow":
       return ROUTES.WORKFLOW_DETAIL(finding.resource_id);
     case "routine":
@@ -79,6 +86,8 @@ function resourceHref(finding: HousekeepingFinding): string {
       return typeof finding.params.agent_id === "string"
         ? `${ROUTES.AGENT_DETAIL(finding.params.agent_id)}?tab=evals`
         : `${ROUTES.EVALS}?show=review`;
+    case "model_profile":
+      return `${ROUTES.AGENTS}?show=review`;
   }
 }
 
@@ -129,7 +138,7 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
   const top = topFindings(suggestions.findings, SHOWN);
 
   const actionsFor = (finding: HousekeepingFinding) =>
-    finding.resource_type === "agent" && finding.reason_key !== "archived_long"
+    finding.resource_type === "agent" && !UNARCHIVED_BY_WIDGET.has(finding.reason_key)
       ? [
           {
             key: "archive",

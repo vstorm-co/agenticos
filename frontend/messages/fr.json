@@ -3984,7 +3984,8 @@
           "channel_bot": "Bots de canal {count}",
           "api_key": "Clés API {count}",
           "secret": "Clés du vault {count}",
-          "eval_suite": "Suites d'évaluation {count}"
+          "eval_suite": "Suites d'évaluation {count}",
+          "model_profile": "Modèles {count}"
         },
         "open": "Ouvrir",
         "unnamed": "Routine sans nom"
@@ -7911,7 +7912,9 @@
       "filterToReview": "À examiner",
       "nothingToReview": "Rien à examiner",
       "nothingToReviewDescription": "Le rangement ne suggère pour l’instant d’archiver ou de supprimer aucun agent.",
-      "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire."
+      "deleteDraftDescription": "Cela supprime le brouillon, qui n’a jamais été publié, et chaque partage qui pointe vers lui. Ses runs de test sont conservés pour mémoire.",
+      "unusedModels": "Modèles que rien n'utilise",
+      "noAgentToReview": "Aucun agent à examiner"
     },
     "auth": {
       "backSign": "Retour à la connexion",
@@ -10646,7 +10649,9 @@
         "kb_sync_cadence": "Base de connaissances synchronisée plus souvent que consultée",
         "kb_noop_sync": "Base de connaissances dont les synchronisations planifiées ne changent rien",
         "key_auto_revoke_policy": "Révoquer une clé API inutilisée aussi longtemps ; son propriétaire est averti une semaine avant",
-        "eval_schedule_unchanged": "Suite d'évaluation planifiée dont les runs ne vérifient rien de changé"
+        "eval_schedule_unchanged": "Suite d'évaluation planifiée dont les runs ne vérifient rien de changé",
+        "model_profile": "Modèle jamais utilisé depuis son ajout",
+        "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux"
       }
     },
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
@@ -28861,7 +28866,9 @@
       "never_used": "Jamais utilisée en {days, plural, one {# jour} other {# jours}}",
       "unreferenced": "Rien ne l’utilise",
       "schedule_unchanged": "{runs, plural, one {# run} other {# runs}}, {changed} après un changement",
-      "no_run": "Aucun run depuis {days, plural, one {# jour} other {# jours}}"
+      "no_run": "Aucun run depuis {days, plural, one {# jour} other {# jours}}",
+      "model_never_used": "Jamais utilisé",
+      "expensive_model": "Modèle coûteux, {runs, plural, one {# run} other {# runs}} en 30 jours"
     },
     "details": {
       "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
@@ -28883,7 +28890,9 @@
       "never_used": "Créée il y a {days, plural, one {# jour} other {# jours}} et jamais utilisée.",
       "unreferenced": "Aucun agent, connexion, workflow ou run ne fait référence à cette clé, enregistrée il y a {days, plural, one {# jour} other {# jours}}.",
       "schedule_unchanged": "{unchanged} sur {runs, plural, one {# run planifié} other {# runs planifiés}} en {days} jours n'ont suivi aucun changement de l'agent ni de ce qu'il lit. Lancer seulement après un changement vérifie chaque changement une fois.",
-      "no_run": "Rien ne l'a démarré depuis {days, plural, one {# jour} other {# jours}}. Les runs de test depuis l'éditeur ne comptent pas. L'archiver met ses déclencheurs en pause."
+      "no_run": "Rien ne l'a démarré depuis {days, plural, one {# jour} other {# jours}}. Les runs de test depuis l'éditeur ne comptent pas. L'archiver met ses déclencheurs en pause.",
+      "model_never_used": "Rien n'a utilisé ce modèle depuis son ajout il y a {days, plural, one {# jour} other {# jours}} : aucun agent, workflow, base de connaissances ni run ne le nomme.",
+      "expensive_model": "{runs, plural, one {# run} other {# runs}} en {days} jours sur {profile}{perRun, select, none {} other { (environ {perRun} par run)}}. {cheaper}, sur lequel tourne un autre agent, {cheaperPerRun, select, none {coûte moins} other {coûte environ {cheaperPerRun} par run}} pour les mêmes nombres de tokens. Rien ne change tant que vous ne changez pas de modèle."
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -28905,7 +28914,8 @@
       "openToReview": "Ouvrir pour examiner",
       "archiveFork": "Archiver le fork",
       "deactivate": "Désactiver",
-      "runOnChangeOnly": "Lancer seulement après un changement"
+      "runOnChangeOnly": "Lancer seulement après un changement",
+      "openModelSettings": "Ouvrir les réglages du modèle"
     },
     "keep": {
       "title": "Conserver",
@@ -28935,7 +28945,8 @@
       "skillDescription": "Le skill est supprimé avec ses versions et ses forks. Aucun agent ne l’utilise. Ses questions de test, s’il en a, restent dans Datasets comme un dataset ordinaire. Saisissez son nom pour confirmer.",
       "serverDescription": "La connexion est supprimée avec ses identifiants et sa sélection d’outils. Aucun agent ne la lie, et aucune routine, surveillance ni aucun workflow publié ne l’utilise. Les entrées d’audit et l’historique des runs restent. Saisissez son nom pour confirmer.",
       "botDescription": "Le bot est supprimé avec ses discussions et sa liaison à l'agent. Ses conversations restent aussi longtemps que la rétention les garde, et le journal d'audit conserve ses entrées. Saisissez son nom pour confirmer.",
-      "workflowDescription": "Le workflow est supprimé avec ses versions, ses runs, ses fichiers enregistrés et ses partages. Ses entrées d'audit restent. Saisissez son nom pour confirmer."
+      "workflowDescription": "Le workflow est supprimé avec ses versions, ses runs, ses fichiers enregistrés et ses partages. Ses entrées d'audit restent. Saisissez son nom pour confirmer.",
+      "modelDescription": "Le modèle est supprimé de cette organisation. Rien ne l'a utilisé, donc aucun agent ne change. Saisissez son nom pour confirmer."
     },
     "kb": {
       "scheduleTitle": "Changer la fréquence de synchronisation de {source} ?",
@@ -29005,7 +29016,8 @@
       "keysToReview": "{count, plural, one {# clé API} other {# clés API}} à examiner depuis le {since}",
       "secretsToReview": "{count, plural, one {# clé} other {# clés}} à examiner depuis le {since}",
       "suitesToReview": "{count, plural, one {# suite d'évaluation} other {# suites d'évaluation}} à examiner depuis le {since}",
-      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} à examiner depuis le {since}"
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} à examiner depuis le {since}",
+      "agentsAndModelsToReview": "{count, plural, one {# agent ou modèle} other {# agents et modèles}} à examiner depuis le {since}"
     }
   },
   "accountActivity": {

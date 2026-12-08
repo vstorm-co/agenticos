@@ -6,6 +6,8 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 
 import { AddModel } from "@/components/agents/add-model";
+import { ModelFindingActions, useUnusedModels } from "@/components/agents/model-review";
+import { FindingBadge } from "@/components/housekeeping";
 import { CONTROL_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
 import { ModelIcon } from "@/components/icons/model-icon";
 import { ErrorState, LoadingState } from "@/components/states";
@@ -20,6 +22,7 @@ import { Badge, Button } from "@/components/ui";
 import { useModelProviders } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { hasKey, runsAgents } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
 import type { ModelProfile } from "@/types/providers";
@@ -136,6 +139,7 @@ export function ModelProfilePicker({
   const tc = useTranslations("common");
   const picker = useTranslations("chat.modelPicker");
   const { deleteProfile, refetchProfiles, isFetching } = useModelProviders();
+  const unused = useUnusedModels(allowRemove);
   // An icon beside what it refreshes rather than a labelled button alone on a row.
   const refresh = (
     <Button
@@ -209,6 +213,7 @@ export function ModelProfilePicker({
           selectable={usable(profile) || profile.id === value}
           disabled={disabled}
           onRemove={allowRemove ? () => deleteProfile.mutate(profile.id) : undefined}
+          finding={unused.findingFor("model_profile", profile.id)}
         />
       ))}
     </div>
@@ -420,6 +425,7 @@ function ProfileRow({
   selectable = true,
   disabled,
   onRemove,
+  finding,
 }: {
   selected: boolean;
   onSelect: () => void;
@@ -433,6 +439,8 @@ function ProfileRow({
   disabled?: boolean;
   /** Offered only where models are managed. */
   onRemove?: () => void;
+  /** What housekeeping suggests about the model, read only where models are managed. */
+  finding?: HousekeepingFinding;
 }) {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
@@ -463,10 +471,12 @@ function ProfileRow({
             <span className="truncate text-sm font-medium">{title}</span>
             {noKey && <Badge variant="destructive">{t("noKey2")}</Badge>}
             {notChat && <Badge variant="destructive">{t("notAChatModel")}</Badge>}
+            {finding && <FindingBadge finding={finding} />}
           </span>
         </span>
         {selected && <Check className="text-foreground h-4 w-4 shrink-0" />}
       </button>
+      {finding && <ModelFindingActions finding={finding} />}
       {onRemove && (
         <Button
           type="button"

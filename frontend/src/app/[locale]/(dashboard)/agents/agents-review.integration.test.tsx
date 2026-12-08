@@ -116,7 +116,7 @@ beforeEach(() => {
   useAuthStore.setState({ user: { id: "me" } as User });
   vi.mocked(apiClient.get).mockReset();
   vi.mocked(apiClient.delete).mockReset().mockResolvedValue(undefined);
-  vi.mocked(apiClient.get).mockImplementation((path: string) => {
+  vi.mocked(apiClient.get).mockImplementation((path, options) => {
     if (path === "/agents") {
       return Promise.resolve({ items: AGENTS, total: AGENTS.length, categories: [], tags: [] });
     }
@@ -136,7 +136,11 @@ beforeEach(() => {
       });
     }
     if (path === "/housekeeping/findings") {
-      return Promise.resolve({ items: FINDINGS, total: FINDINGS.length });
+      const params = options?.params;
+      const models = !Array.isArray(params) && params?.resource_type === "model_profile";
+      return Promise.resolve(
+        models ? { items: [], total: 0 } : { items: FINDINGS, total: FINDINGS.length },
+      );
     }
     if (path.endsWith("/archive-impact")) return Promise.resolve({ counts: {} });
     return Promise.resolve({ items: [], total: 0 });
@@ -299,5 +303,95 @@ describe("housekeeping on the agents gallery", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/agents/Old-id"));
+  });
+
+  describe("models and costly models", () => {
+    const unusedModel: HousekeepingFinding = {
+      ...finding(LIVE, "model_never_used", 40),
+      id: "f-model",
+      resource_type: "model_profile",
+      resource_id: "m1",
+      resource_name: "Old GPT",
+      rule: "model_profile_no_history",
+    };
+
+    function answer(byType: Record<string, HousekeepingFinding[]>, modelsInSummary = false) {
+      const listed = vi.mocked(apiClient.get).getMockImplementation()!;
+      vi.mocked(apiClient.get).mockImplementation((path, options) => {
+        const params = options?.params;
+        const type = Array.isArray(params) ? undefined : params?.resource_type;
+        if (path === "/housekeeping/findings" && type !== undefined) {
+          const items = byType[type] ?? [];
+          return Promise.resolve({ items, total: items.length });
+        }
+        if (path === "/housekeeping/summary" && modelsInSummary) {
+          return Promise.resolve({
+            as_of: "2026-12-01T00:00:00Z",
+            money_visible: true,
+            items: ["agent", "model_profile"].map((resource_type) => ({
+              resource_type,
+              count: 1,
+              oldest_since: "2026-11-01T00:00:00Z",
+              newest_since: "2026-11-01T00:00:00Z",
+              estimated_monthly_usd: null,
+            })),
+          });
+        }
+        return listed(path, options);
+      });
+    }
+
+    it("lists the models nothing uses, and says no agent waits when only models do", async () => {
+      search.params = new URLSearchParams("show=review");
+      answer({ model_profile: [unusedModel] });
+      render(<AgentsPage />, { wrapper });
+
+      const models = await screen.findByRole("region", { name: "Models nothing uses" });
+      expect(within(models).getByText("Old GPT")).toBeVisible();
+      expect(within(models).getByText("Never used")).toBeVisible();
+      expect(await screen.findByText("No agent to review")).toBeVisible();
+      expect(screen.queryByText("Nothing to review")).toBeNull();
+    });
+
+    it("counts agents and models together in the banner", async () => {
+      answer({ agent: [finding(IDLE, "no_real_run")], model_profile: [unusedModel] }, true);
+      render(<AgentsPage />, { wrapper });
+
+      expect(
+        await screen.findByText(/2 agents and models to review since Nov 1, 2026/),
+      ).toBeVisible();
+      expect(screen.queryByRole("region", { name: "Models nothing uses" })).toBeNull();
+    });
+
+    it("opens the model settings, not Archive, for an agent on a costly model", async () => {
+      answer({
+        agent: [
+          {
+            ...finding(LIVE, "expensive_model"),
+            rule: "agent_expensive_model",
+            params: {
+              runs: 12,
+              days: 30,
+              profile: "Opus",
+              cheaper_profile: "Haiku",
+              per_run_usd: "0.4",
+              cheaper_per_run_usd: "0.05",
+            },
+          },
+        ],
+      });
+      render(<AgentsPage />, { wrapper });
+
+      expect(
+        await within(await card("Live")).findByText("Costly model, 12 runs in 30 days"),
+      ).toBeVisible();
+      await openReview("Live");
+
+      expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();
+      expect(screen.getByRole("menuitem", { name: "Open the model settings" })).toHaveAttribute(
+        "href",
+        "/agents/Live-id?focus=model",
+      );
+    });
   });
 });
