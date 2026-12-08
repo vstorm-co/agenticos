@@ -47,7 +47,7 @@ from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
-from app.repositories import conversation_repo, skill_usage_repo
+from app.repositories import agent_run_repo, conversation_repo, skill_usage_repo
 from app.repositories.agent_run import RunFilters
 from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.dataset import DatasetCaseContent, DatasetCaseFromMessage, DatasetCreate
@@ -1370,6 +1370,12 @@ async def _decided_in_web_chat(w: World, ctx: AuthContext, parked: ToolApproval)
     if queued:
         assert queued[0].payload["decider_user_id"] == str(ctx.subject_id)
         assert queued[0].payload["impersonator_id"] is None
+    run = await agent_run_repo.get_run(w.db, parked.run_id, organization_id=w.org_a.id)
+    assert run is not None and run.paused_state is not None
+    # A key's decision on a run a person started is marked for the stranded sweep,
+    # which ends the run, since nothing else can continue it (F-981).
+    marked = run.paused_state.get("key_decided_approval_id")
+    assert marked == (str(parked.id) if ctx.api_key_id is not None else None)
     return "filtered_out" if not queued else "allowed"
 
 

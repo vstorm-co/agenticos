@@ -1,5 +1,5 @@
 ---
-source_sha: "cc4157af75ad"
+source_sha: "ed4ff9fbc227"
 ---
 
 # Governance { #governance }
@@ -1883,7 +1883,10 @@ Fünf Eigenschaften, die man kennen sollte:
   seiner letzten Entscheidung noch wartet, nachdem dieser Job beendet ist und ihn
   geparkt gelassen hat, wird beendet, und die Unterhaltung erhält
   "A decision was recorded, but the run could not continue." als Antwort des Runs.
-  Endet ein fortgesetzter Run, erfährt es die Person, die gefragt hat, in ihrem
+  Ein Run, den eine Person gestartet hat und dessen letzten Aufruf ein Schlüssel
+  entschieden hat, hat keinen Job und keinen Schlüssel, der ihn fortsetzen darf; er
+  wird daher ebenso 15 Minuten nach dieser Entscheidung beendet, es sei denn, die
+  Person setzt ihn vorher fort. Endet ein fortgesetzter Run, erfährt es die Person, die gefragt hat, in ihrem
   Posteingang und auf den Kanälen, die sie für abgeschlossene und fehlgeschlagene
   Runs eingeschaltet hat, denn der Tab, in dem sie entschieden hat, ist dann oft
   geschlossen.

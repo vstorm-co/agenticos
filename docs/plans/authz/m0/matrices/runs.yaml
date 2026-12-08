@@ -1859,11 +1859,11 @@ entries:
     expected: filtered_out
     source:
       - R-269
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-981
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-101]
-    note: "The decision is recorded, but a key's decision continues nothing: no job is queued and the browser is told it does not continue. Partner of M-RUN-100. Suspicious because nothing then continues or ends the run (F-981, with M-RUN-105)."
+    note: "The decision is recorded and a key's decision still continues nothing (partner of M-RUN-100). F-981 fixed: on a run a person started it marks the park, and the stranded sweep ends the run STRANDED_WEB_AFTER later with the chat told; the setup asserts the mark."
     filled_by: agent:runs-filler
     status: verified
     verified_by: agent:runs-matrix-verifier-2
@@ -1871,8 +1871,8 @@ entries:
     evidence:
       - ref: backend/app/services/channels/handback.py:94
         shows: "decided_by_a_person is false when the context carries an api_key_id."
-      - ref: backend/app/services/parked_runs.py:198
-        shows: "The continuation is queued only when a person decided."
+      - ref: backend/app/services/parked_runs.py:231
+        shows: "A key's last decision on a run a person started marks the park for the stranded sweep."
   - id: M-RUN-102
     principal: P-MEMBER
     resource: "a live web turn P-MEMBER started, marked with P-MEMBER's organization and user"
@@ -1938,19 +1938,17 @@ entries:
     source:
       - R-269
       - R-333
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-981
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-105]
-    note: "After the key's decision nothing is queued (M-RUN-101) and the key cannot resume the run itself, because a run a person started is continued from a session. The setup asserts the refusal names that rule. A person with a session can still resume it; the stranded sweep never ends it (approvals.py:991, _continuation_outstanding), so nothing continues or closes the run unless someone does."
+    note: "After the key's decision nothing is queued (M-RUN-101) and the key still cannot resume a run a person started, which is continued from a session; the setup asserts the refusal names that rule. F-981 fixed: the stranded sweep now ends such a run, so it no longer waits for ever."
     filled_by: agent:newfindings-filler
     status: verified
     verified_by: agent:runs-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:9170
+      - ref: backend/app/services/agent_runner.py:9178
         shows: "resume refuses an API key for a run a person started."
-      - ref: backend/app/services/parked_runs.py:198
-        shows: "A web run's continuation is queued only when a person decided."
-      - ref: backend/app/services/approvals.py:991
-        shows: "The stranded sweep leaves a web run no continuation was queued for."
+      - ref: backend/app/services/approvals.py:932
+        shows: "The stranded sweep treats a park a key decided last as having nothing outstanding."

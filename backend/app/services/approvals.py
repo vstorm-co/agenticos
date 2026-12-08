@@ -923,11 +923,16 @@ class ApprovalService:
         be waiting behind long runs in the agent pool, and a park no such job was
         queued for - decided through the API, which resumes it itself - was never
         this sweep's to end, even when a job continued an earlier park of the run.
+        The exception is a park a key decided last on a run a person started: the key
+        cannot resume that run and nothing was queued, so nothing is outstanding.
         Rechecked on the claimed row: the listing read it before the claim.
         """
         state = run.paused_state or {}
-        queued = state.get("chat_continuation_approval_id")
         calls = state.get("tool_call_ids")
+        key_decided = state.get("key_decided_approval_id")
+        if isinstance(key_decided, str) and isinstance(calls, dict) and key_decided in calls:
+            return False
+        queued = state.get("chat_continuation_approval_id")
         if not isinstance(queued, str) or not isinstance(calls, dict) or queued not in calls:
             return True
         active = await job_repo.payload_job_active(
@@ -951,8 +956,9 @@ class ApprovalService:
         enough to predate this check.
 
         Channel runs, and web chat runs, whose continuation is a queued job that may
-        have run out of attempts with the run still parked. An API or workflow run is
-        waited on by its caller, and a voice run is the call's.
+        have run out of attempts with the run still parked, or whose last call a key
+        decided on a run a person started, which the key cannot resume. An API or
+        workflow run is waited on by its caller, and a voice run is the call's.
 
         Returns:
             How many runs were ended.
@@ -969,6 +975,12 @@ class ApprovalService:
                 decided_before=now - STRANDED_WEB_AFTER,
                 surfaces=[RunSurface.WEB.value],
                 continued_by=CONTINUE_WEB_CHAT.kind,
+            ),
+            *await agent_run_repo.list_stranded_runs(
+                self.db,
+                decided_before=now - STRANDED_WEB_AFTER,
+                surfaces=[RunSurface.WEB.value],
+                decided_by_key=True,
             ),
         ]
         claimed = [

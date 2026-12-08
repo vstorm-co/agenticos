@@ -1299,6 +1299,14 @@ class PausedRunState(BaseModel):
         exclude_if=lambda value: value is None,
         description="The decision that queued this park's server-owned channel continuation",
     )
+    key_decided_approval_id: UUID | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "The key's decision that settled this park's last call on a run a person "
+            "started; nothing continues it, so the stranded sweep ends it"
+        ),
+    )
     selected_project_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     selected_project_generation: UUID | None = None
     selected_execution_target: ProjectExecutionTarget | None = None
@@ -4038,12 +4046,12 @@ def _key_may_continue(ctx: AuthContext, run: AgentRun) -> bool:
     An owner check alone lets any of the issuer's keys through - a key holds its
     issuer's identity - and answering resumes the run, spending the budget and
     running tools in their name. So a key needs `agents:run`, as starting the run did,
-    and the run must be one a key started: see :func:`_started_by_a_person`.
+    and the run must be one a key started: see :func:`started_by_a_person`.
     """
-    return ctx.api_key_id is None or (ctx.has(Perm.AGENTS_RUN) and not _started_by_a_person(run))
+    return ctx.api_key_id is None or (ctx.has(Perm.AGENTS_RUN) and not started_by_a_person(run))
 
 
-def _started_by_a_person(run: AgentRun) -> bool:
+def started_by_a_person(run: AgentRun) -> bool:
     """Whether a session started this run rather than an API key.
 
     Such a run acts as its person: their own accounts on a service, their kept
@@ -5863,7 +5871,7 @@ class AgentRunnerService:
                 and not subject_is_publisher_fallback
                 and (
                     existing_run is None
-                    or (existing_run.user_id == ctx.user_id and _started_by_a_person(existing_run))
+                    or (existing_run.user_id == ctx.user_id and started_by_a_person(existing_run))
                 )
             ):
                 earlier = await find_earlier_attachments(
@@ -9167,7 +9175,7 @@ class AgentRunnerService:
                 message="This run was parked without the state needed to continue it",
                 details={"run_id": str(run_id)},
             )
-        if ctx.api_key_id is not None and _started_by_a_person(run):
+        if ctx.api_key_id is not None and started_by_a_person(run):
             raise AuthorizationError(
                 message="A run a person started is continued from a session, not with an API key",
                 details={"run_id": str(run_id)},
@@ -9875,7 +9883,7 @@ class AgentRunnerService:
             )
         if run.user_id != ctx.user_id:
             raise AuthorizationError(message="Only the person it asked can answer this question")
-        if ctx.api_key_id is not None and _started_by_a_person(run):
+        if ctx.api_key_id is not None and started_by_a_person(run):
             raise AuthorizationError(
                 message="A run a person started is answered from a session, not with an API key",
                 details={"run_id": str(run_id)},
