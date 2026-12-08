@@ -12,6 +12,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import Auth, HousekeepingSvc, require
+from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.schemas.housekeeping import (
     HousekeepingFindingList,
@@ -50,7 +51,7 @@ async def update_housekeeping_settings(
     return await service.update_settings(ctx, data)
 
 
-@router.get("/findings", response_model=HousekeepingFindingList)
+@router.get("/findings", response_model=HousekeepingFindingList, dependencies=[ASSISTANT])
 async def list_housekeeping_findings(
     service: HousekeepingSvc,
     ctx: Auth,
@@ -81,13 +82,18 @@ async def list_housekeeping_planned_actions(
     return await service.planned_actions(ctx, resource_type=resource_type)
 
 
-@router.get("/summary", response_model=HousekeepingSummary)
+@router.get("/summary", response_model=HousekeepingSummary, dependencies=[ASSISTANT])
 async def get_housekeeping_summary(service: HousekeepingSvc, ctx: Auth) -> Any:
     """How many suggestions the caller has to review per resource type, and since when."""
     return await service.summary(ctx)
 
 
-@router.post("/keeps", response_model=HousekeepingKeepRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/keeps",
+    response_model=HousekeepingKeepRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[ASSISTANT],
+)
 async def record_housekeeping_keep(
     data: HousekeepingKeepCreate, service: HousekeepingSvc, ctx: Auth
 ) -> Any:

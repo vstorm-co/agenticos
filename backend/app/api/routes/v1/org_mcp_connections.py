@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.agents.mcp_oauth import OAuthError
 from app.api.deps import Auth, McpConnectionSvc, require
-from app.api.public_api import PUBLIC
+from app.api.public_api import ASSISTANT, PUBLIC
 from app.core.permissions import Perm
 from app.schemas.mcp_connection import (
     GithubAppInstall,
@@ -289,7 +289,7 @@ async def org_mcp_connection_archive_impact(
 @router.post(
     "/{connection_id}/archive",
     response_model=McpConnectionRead,
-    dependencies=[Depends(require(Perm.MCP_MANAGE))],
+    dependencies=[ASSISTANT, Depends(require(Perm.MCP_MANAGE))],
 )
 async def archive_org_mcp_connection(
     connection_id: UUID, service: McpConnectionSvc, ctx: Auth
