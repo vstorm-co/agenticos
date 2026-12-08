@@ -541,14 +541,28 @@ class AgentRun(Base, TimestampMixin):
     )
 
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_agent_runs_conversation_id",
+            "conversation_id",
+            postgresql_where=text("conversation_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "routine_kind IN ('trigger', 'watch') AND "
             "(routine_kind != 'watch' OR (routine_origin_id IS NOT NULL AND routine_policy IS NOT NULL))",
             name="ck_agent_runs_routine_policy",
         ),
         # Monthly spend, per organization. Read before *every* model request to
-        # check the budget, so it is the most frequently served query here.
-        Index("ix_agent_runs_org_started", "organization_id", "started_at"),
+        # check the budget, so it is the most frequently served query here. The
+        # included columns are what the budget sums and filters on, so the check
+        # reads the index alone instead of fetching every run of the month. `id`
+        # is among them because the guard leaves the asking run out by it.
+        Index(
+            "ix_agent_runs_org_started",
+            "organization_id",
+            "started_at",
+            postgresql_include=["cost_usd", "agent_id", "parent_run_id", "id"],
+        ),
         Index(
             "ix_agent_runs_routine_activation",
             "organization_id",
@@ -771,6 +785,12 @@ class ToolApproval(Base, TimestampMixin):
     )
 
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_tool_approvals_mcp_app_tool_call_id",
+            "mcp_app_tool_call_id",
+            postgresql_where=text("mcp_app_tool_call_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "status IN ('pending', 'approved', 'rejected', 'expired')",
             name="ck_tool_approval_status",

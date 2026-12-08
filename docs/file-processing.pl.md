@@ -1,5 +1,5 @@
 ---
-source_sha: "179f9522bb95"
+source_sha: "e5aae7c5c296"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -533,13 +533,13 @@ flow. Zobacz
 **Każdy flow buduje własny engine do magazynu wektorów i likwiduje go razem
 z pracą tego flow.**
 
-**Jedna pętla jest właścicielem pul procesu, a wszystko inne buduje własny
-engine.** Lifespan API zajmuje je przy starcie: obsługuje każdy request i
+**Jedna pętla jest właścicielem pul procesu, a wszystko inne łączy się bez
+puli.** Lifespan API zajmuje je przy starcie: obsługuje każdy request i
 likwiduje je przy zamknięciu, więc to jedyna pętla, której połączenia mogą
 cache'ować. Worker zajmuje je tak samo dla swojej jednej pętli, a każdy proces
 potomny ingestii dla własnej. Poza pętlą-właścicielem `get_db_context` zachowuje
-się jak `get_worker_db_context` — engine z `NullPool` na czas wywołania,
-likwidowany na końcu — bo sięga się po niego z pętli kanałów oraz z resolvera
+się jak `get_worker_db_context` — bezpulowy `worker_engine` procesu, osobne
+połączenie na każdą sesję, zamykane na końcu — bo sięga się po niego z pętli kanałów oraz z resolvera
 embeddingów agenta, każdy na własnej pętli
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
 
