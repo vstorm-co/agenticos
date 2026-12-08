@@ -2899,6 +2899,25 @@ the sources paused. Resuming it by hand starts the count again: no new warning
 comes until a full threshold has passed. Watches and personal knowledge bases
 are never paused: only their owner may change them.
 
+### Cleaning up with the Architect { #housekeeping-architect }
+
+Ask the Architect what can be cleaned up, and it lists the suggestions you may
+act on, with their reasons, the numbers behind them, an amount when amounts
+are shown to you, and a link to the list that has them. Listing changes
+nothing.
+
+On your request it archives an agent, routine, knowledge base, skill,
+workflow or MCP server, pauses a routine, watch, eval suite or sync source,
+makes something run less often, or records a Keep. Each of these asks for your
+approval on its own card, even where you allowed the Architect to make changes
+without asking. The card for an agent names what its archive also stops; the
+card for a knowledge base, skill or MCP server names the agents that will skip
+it.
+
+The Architect never deletes. It answers a suggestion to delete, or a request to
+delete while cleaning up, with the Archived filter of the resource's list.
+Connected AI clients get the same tools ([MCP](mcp.md#agenticos-as-an-mcp-server)).
+
 ### On the dashboard { #housekeeping-dashboard }
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to

@@ -1,5 +1,5 @@
 ---
-source_sha: "f20102760a53"
+source_sha: "456b4697a6e4"
 ---
 
 # Zarządzaj AgenticOS przez klienta AI { #operate-agenticos-with-an-ai-client }
@@ -61,6 +61,15 @@ sprawdź wynik, następnie opublikuj wersję i promuj środowisko. Jeżeli produ
 Obowiązują istniejące połączenia testowe, bramki i ograniczenia wyjątków. Rollback
 przestawia środowisko na istniejącą wersję, zachowując historię. Zobacz
 [Środowiska](../environments.md).
+
+## Posprzątaj { #clean-up }
+
+Zapytaj, co można posprzątać: `list_housekeeping_suggestions` wymienia nieużywane
+agenty, rutyny, bazy wiedzy i inne zasoby, z którymi możesz coś zrobić, z
+powodem każdego z nich i narzędziami, które na nim działają. Archiwizacja,
+wstrzymanie, rzadszy harmonogram i Zostaw za każdym razem wymagają twojego
+potwierdzenia w kliencie. Przez te narzędzia nic nie jest usuwane; usuwanie
+zostaje w konsoli. Zobacz [Porządki](../governance.md#housekeeping).
 
 ## Sprawdź wdrożenie lub fork { #verify-a-deployment-or-fork }
 

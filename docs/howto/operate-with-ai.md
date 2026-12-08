@@ -56,6 +56,15 @@ before publishing if it tracks latest and you need staged release. Existing test
 connections, guards and override restrictions apply. Roll back by repointing an
 environment to an existing version, preserving history. See [Environments](../environments.md).
 
+## Clean up { #clean-up }
+
+Ask what can be cleaned up: `list_housekeeping_suggestions` lists the unused
+agents, routines, knowledge bases and other resources you may act on, with the
+reason for each and the tools that act on it. Archiving, pausing, a slower
+schedule and Keep each need your confirmation in the client, every time.
+Nothing is deleted through these tools; deleting stays in the console. See
+[Housekeeping](../governance.md#housekeeping).
+
 ## Verify a deployment or fork
 
 The deployment skill uses the existing [single-host procedure](../deploy.md),

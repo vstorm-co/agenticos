@@ -1,5 +1,5 @@
 ---
-source_sha: "5086cd4d27aa"
+source_sha: "a1f4e2ea9627"
 ---
 
 # Governance { #governance }
@@ -3272,6 +3272,27 @@ ohne Nutzung, der Schwelle und den pausierten Quellen auf. Von Hand fortsetzen
 beginnt die Zählung neu: Eine neue Warnung kommt erst nach einer vollen Schwelle.
 Beobachtungen und persönliche Wissensdatenbanken werden nie pausiert: Nur wem
 sie gehören, darf sie ändern.
+
+### Aufräumen mit dem Architect { #housekeeping-architect }
+
+Fragen Sie den Architect, was sich aufräumen lässt, und er listet die
+Vorschläge, mit denen Sie etwas tun dürfen: ihre Gründe, die Zahlen dahinter,
+einen Betrag, wenn Ihnen Beträge gezeigt werden, und einen Link zur Liste, die
+sie zeigt. Das Auflisten ändert nichts.
+
+Auf Ihre Bitte archiviert er einen
+Agent, eine Routine, eine Wissensdatenbank, einen Skill, einen Workflow oder
+einen MCP-Server, pausiert eine Routine, eine Beobachtung, eine Eval-Suite oder
+eine Synchronisationsquelle, lässt etwas seltener laufen oder hält ein Behalten
+fest. Jede dieser Aktionen fragt auf einer eigenen Karte nach Ihrer Freigabe,
+auch wenn Sie dem Architect Änderungen ohne Rückfrage erlaubt haben. Die Karte
+eines Agents nennt, was sein Archivieren außerdem stoppt; die Karte einer
+Wissensdatenbank, eines Skills oder eines MCP-Servers nennt die Agents, die ihn
+überspringen werden.
+
+Der Architect löscht nie. Auf einen Vorschlag zum Löschen oder eine Bitte zu
+löschen antwortet er mit dem Filter Archiviert in der Liste der Ressource.
+Verbundene KI-Clients bekommen dieselben Tools ([MCP](mcp.md#agenticos-as-an-mcp-server)).
 
 ### Auf dem Dashboard { #housekeeping-dashboard }
 
