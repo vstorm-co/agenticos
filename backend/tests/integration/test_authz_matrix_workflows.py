@@ -22,6 +22,7 @@ propagated) is `principal_revoked`.
 
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from itertools import pairwise
 from typing import Literal
 from uuid import UUID
@@ -32,12 +33,19 @@ from sqlalchemy import select
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
-from app.db.models.workflow_run import NodeRun, WorkflowRun, WorkflowRunMode
+from app.db.models.workflow_run import (
+    NodeRun,
+    NodeRunStatus,
+    WaitingReason,
+    WorkflowRun,
+    WorkflowRunMode,
+)
 from app.repositories import workflow_approval as approval_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.workflow import WorkflowPublish, WorkflowUpdate
@@ -826,6 +834,100 @@ async def _(w: World) -> Outcome:
             ctx, statuses=[WorkflowApprovalStatus.PENDING], limit=100
         )
     )
+
+
+async def _waiting_question(
+    w: World, workflow: Workflow, asked_of: str, *, mode: WorkflowRunMode = WorkflowRunMode.REAL
+) -> UUID:
+    """A run of `workflow` whose agent step asked `asked_of` a question, as the inbox reads it."""
+    run_id = await _run_started_by(w, "P-OWNER", workflow)
+    person = w.user(asked_of).id
+    run = await w.db.get(WorkflowRun, run_id)
+    assert run is not None
+    run.execution_principal_user_id = person
+    run.mode = mode.value
+    agent = await w.agent("P-OWNER", ORG)
+    asked = AgentRun(
+        id=uuid.uuid4(),
+        organization_id=w.org_a.id,
+        agent_id=agent.id,
+        agent_version_id=agent.current_version_id,
+        user_id=person,
+        status=RunStatus.AWAITING_ANSWER.value,
+        surface=RunSurface.WORKFLOW.value,
+        ended_at=datetime.now(UTC),
+        paused_state={
+            "questions": ["ask-1"],
+            "messages": [{"parts": [{"part_kind": "tool-call", "tool_call_id": "ask-1"}]}],
+        },
+    )
+    w.db.add(asked)
+    await w.db.flush()
+    node_run = await w.db.get(NodeRun, await _entry_node_run(w, run_id))
+    assert node_run is not None
+    node_run.status = NodeRunStatus.WAITING.value
+    node_run.waiting_reason = WaitingReason.QUESTION.value
+    node_run.waiting_agent_run_id = asked.id
+    await w.db.flush()
+    return run_id
+
+
+async def _questions_listed(
+    w: World, ctx: AuthContext, hidden: UUID, control: UUID, *, control_ctx: AuthContext
+) -> Outcome:
+    """Whether the inbox shows `hidden`, against a control that `control_ctx` sees listed."""
+    seen = await WorkflowExecutionService(w.db).list_waiting_questions(
+        control_ctx, skip=0, limit=100
+    )
+    assert control in {item.workflow_run_id for item in seen.items}, (
+        "the inbox left out its control"
+    )
+
+    async def inbox() -> object:
+        page = await WorkflowExecutionService(w.db).list_waiting_questions(ctx, skip=0, limit=100)
+        return page if hidden in {item.workflow_run_id for item in page.items} else FILTERED_OUT
+
+    return await outcome(inbox)
+
+
+@case("M-WF-061")
+async def _(w: World) -> Outcome:
+    own = await _workflow(w, "P-OWNER", ORG)
+    private = await _workflow(w, "P-OWNER", PRIVATE)
+    control = await _waiting_question(w, own, "P-MEMBER")
+    hidden = await _waiting_question(w, private, "P-MEMBER")
+    ctx = await w.ctx("P-MEMBER")
+    return await _questions_listed(w, ctx, hidden, control, control_ctx=ctx)
+
+
+@case("M-WF-062")
+async def _(w: World) -> Outcome:
+    own = await _workflow(w, "P-OWNER", ORG)
+    asked = await _waiting_question(w, own, "P-MEMBER")
+    session = await w.setup_ctx("P-MEMBER")
+    seen = await WorkflowExecutionService(w.db).list_waiting_questions(session, skip=0, limit=100)
+    assert asked in {item.workflow_run_id for item in seen.items}, "the inbox left out its control"
+
+    keys = ApiKeyService(w.db)
+    scopes = [Perm.WORKFLOWS_VIEW, Perm.WORKFLOWS_RUN, Perm.WORKFLOWS_EDIT]
+    created = await keys.create(session, ApiKeyCreate(name="questions", scopes=scopes))
+    w.acted_as.add("P-KEY-FULL")
+    key = (await keys.authenticate(created.key)).context
+    return await outcome(lambda: _listed_to(w, key, asked))
+
+
+async def _listed_to(w: World, ctx: AuthContext, run_id: UUID) -> object:
+    page = await WorkflowExecutionService(w.db).list_waiting_questions(ctx, skip=0, limit=100)
+    return page if run_id in {item.workflow_run_id for item in page.items} else FILTERED_OUT
+
+
+@case("M-WF-063")
+async def _(w: World) -> Outcome:
+    own = await _workflow(w, "P-OWNER", ORG)
+    control = await _waiting_question(w, own, "P-MEMBER")
+    hidden = await _waiting_question(w, own, "P-MEMBER", mode=WorkflowRunMode.TEST)
+    ctx = await w.ctx("P-MEMBER")
+    return await _questions_listed(w, ctx, hidden, control, control_ctx=ctx)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

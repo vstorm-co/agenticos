@@ -1596,3 +1596,563 @@ entries:
         shows: The flag is refreshed from the locked row before the check.
       - ref: backend/app/services/user.py:1126
         shows: The refreshed flag refuses the deletion.
+  - id: M-PLT-091
+    principal: P-IMPERSONATED
+    resource: "own account of P-MEMBER, unconfirmed address, the deployment requires confirmed addresses (deployment_settings.email_confirmation_required); an administrator impersonating the person"
+    action: "use the console with an impersonation access token"
+    entry_point: "GET /api/v1/notifications"
+    expected: allowed
+    source:
+      - R-340
+      - R-246
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-091]
+    note: "Partner of M-PLT-085: the same unconfirmed account is refused as itself and admitted while an administrator acts as the person."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:740
+        shows: "A token carrying the act claim skips the confirmed-address check."
+      - ref: backend/app/api/deps.py:741
+        shows: "Without the claim the check runs, as M-PLT-085 shows."
+  - id: M-PLT-092
+    principal: P-KEY-FULL
+    resource: "key issued by P-MEMBER, whose address is unconfirmed; the deployment requires confirmed addresses (deployment_settings.email_confirmation_required)"
+    action: "call the API with an ordinary key"
+    entry_point: "GET /api/v1/agents"
+    expected: authorization_error
+    source:
+      - R-342
+      - R-246
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-092]
+    note: "The refusal is a 403 with the code EMAIL_CONFIRMATION_REQUIRED, read as a refusal by the setup."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/api_key.py:467
+        shows: "A key that is not internal is checked against its issuer's address."
+      - ref: backend/app/services/api_key.py:468
+        shows: "The issuer's unconfirmed address refuses the key."
+  - id: M-PLT-093
+    principal: P-KEY-INTERNAL
+    resource: "internal run key issued for P-MEMBER, whose address is unconfirmed; the deployment requires confirmed addresses (deployment_settings.email_confirmation_required)"
+    action: "call the API with an internal run key"
+    entry_point: "GET /api/v1/agents"
+    expected: allowed
+    source:
+      - R-342
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-093]
+    note: "Partner of M-PLT-092: the run key was minted while the person had a live session, and is not held back."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/api_key.py:467
+        shows: "An internal key skips the confirmed-address check."
+      - ref: backend/app/services/api_key.py:468
+        shows: "Only ordinary keys reach the check."
+  - id: M-PLT-094
+    principal: P-MEMBER
+    resource: "own refresh token, address unconfirmed; the deployment requires confirmed addresses (deployment_settings.email_confirmation_required)"
+    action: "refresh an access token"
+    entry_point: "POST /api/v1/auth/refresh"
+    expected: authorization_error
+    source:
+      - R-341
+      - R-246
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-094]
+    note: "The refusal is a 403 with the code EMAIL_CONFIRMATION_REQUIRED. A password sign-in (UserService.authenticate) is the same rule but needs a real password hash, which the world's accounts do not have."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/routes/v1/auth.py:205
+        shows: "The refresh route refuses an account whose address is not confirmed, with no impersonation exemption."
+      - ref: backend/app/services/user.py:683
+        shows: "A password sign-in is refused the same way and offers an address proof."
+  - id: M-PLT-095
+    principal: P-MEMBER
+    resource: "own refresh token, address confirmed; the deployment requires confirmed addresses (deployment_settings.email_confirmation_required)"
+    action: "refresh an access token"
+    entry_point: "POST /api/v1/auth/refresh"
+    expected: allowed
+    source:
+      - R-341
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-095]
+    note: "Partner of M-PLT-094."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/routes/v1/auth.py:205
+        shows: "The check passes for a confirmed account and the token is refreshed."
+  - id: M-PLT-096
+    principal: P-OWNER
+    resource: "organization A created by P-OWNER before the review cutoff; P-OWNER is still a member"
+    action: "list what the account set up before its address was confirmed"
+    entry_point: "PreConfirmationService.list_for"
+    expected: allowed
+    source:
+      - R-344
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-096]
+    note: "The setup asserts the organization is in the list and answers filtered-out when it is not."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/pre_confirmation.py:376
+        shows: "An organization is listed when the person still has a member context in it."
+      - ref: backend/app/services/pre_confirmation.py:142
+        shows: "The context comes from member_context, a fresh membership read."
+  - id: M-PLT-097
+    principal: P-OTHER-ORG-OWNER
+    resource: "organization B created by P-OTHER-ORG-OWNER before the review cutoff; the membership row was removed afterwards"
+    action: "list what the account set up before its address was confirmed"
+    entry_point: "PreConfirmationService.list_for"
+    expected: filtered_out
+    source:
+      - R-344
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-097]
+    note: "Partner of M-PLT-096: the call succeeds and leaves the organization out."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/pre_confirmation.py:376
+        shows: "An organization the person is no longer a member of has no context and is skipped."
+      - ref: backend/app/services/pre_confirmation.py:144
+        shows: "member_context finds no active membership."
+  - id: M-PLT-098
+    principal: P-OTHER-ORG-OWNER
+    resource: "organization B, created before the cutoff but no longer reachable"
+    action: "delete a listed item the account no longer reaches"
+    entry_point: "PreConfirmationService.act"
+    expected: not_found
+    source:
+      - R-344
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-098]
+    note: "The same reach rule as M-PLT-097 applied to a direct act: the item was never listed, so the service refuses it."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/pre_confirmation.py:110
+        shows: "An item that is not on the person's current review is not found."
+  - id: M-PLT-099
+    principal: P-OWNER
+    resource: "organization A, listed on the review, which offers no action"
+    action: "delete a listed organization"
+    entry_point: "PreConfirmationService.act"
+    expected: invalid_input
+    source:
+      - R-344
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-099]
+    note: "Partner of M-PLT-098: the item is reachable, so the refusal is about the action and not the reach."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/pre_confirmation.py:115
+        shows: "The action must be one the listed item offers."
+      - ref: backend/app/services/pre_confirmation.py:116
+        shows: "An organization offers none, so the request is refused as invalid."
+  - id: M-PLT-100
+    principal: P-MEMBER
+    resource: "own account with a password and an unconfirmed address, confirmed by a sign-in link from somebody else"
+    action: "record the first proof of the address, not from the password holder"
+    entry_point: "UserService.prove_address"
+    expected: allowed
+    source:
+      - R-343
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-100]
+    note: "The answer is true: earlier access ended. The setup asserts the review cutoff was set."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/user.py:615
+        shows: "Earlier access ends when the proof does not keep access and a password exists."
+      - ref: backend/app/services/user.py:619
+        shows: "_end_earlier_access pauses what ran on its own and opens the review."
+  - id: M-PLT-101
+    principal: P-MEMBER
+    resource: "own account with a password and an unconfirmed address, confirmed by somebody who holds the password"
+    action: "record the first proof of the address, from the password holder"
+    entry_point: "UserService.prove_address"
+    expected: filtered_out
+    source:
+      - R-343
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-101]
+    note: "Partner of M-PLT-100: the call succeeds and returns false; the setup asserts no review cutoff was set."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/user.py:615
+        shows: "The proof keeps access, so nothing ends."
+      - ref: backend/app/services/user.py:619
+        shows: "The earlier-access path is not taken."
+  - id: M-PLT-102
+    principal: P-OWNER
+    resource: "own session without a second factor; the deployment requires two-step verification"
+    action: "read own console preferences"
+    entry_point: "GET /api/v1/users/me/preferences"
+    expected: allowed
+    source:
+      - R-347
+      - R-345
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-102]
+    note: "The refusal path in M-PLT-103 is a 403 with the code MFA_REQUIRED, read as a refusal by the setup."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:751
+        shows: "The recovery list names /users/me/preferences."
+      - ref: backend/app/api/deps.py:761
+        shows: "A listed path skips the policy refusal."
+  - id: M-PLT-103
+    principal: P-OWNER
+    resource: "own session without a second factor; the deployment requires two-step verification"
+    action: "open any console route outside the recovery list"
+    entry_point: "GET /api/v1/notifications"
+    expected: authorization_error
+    source:
+      - R-347
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-103]
+    note: "Partner of M-PLT-102. The setup asserts the refusal names the deployment scope."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:746
+        shows: "The policy applies to an unverified session."
+      - ref: backend/app/api/deps.py:762
+        shows: "A path outside the list is refused, whatever the person's role."
+  - id: M-PLT-104
+    principal: P-MEMBER
+    resource: "own session without a second factor; organization A requires two-step verification"
+    action: "read own console preferences"
+    entry_point: "GET /api/v1/users/me/preferences"
+    expected: allowed
+    source:
+      - R-345
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-104]
+    note: "Partner of M-PLT-105: the same session, the same organization header, one route that resolves the organization context and one that does not."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:1761
+        shows: "personal_key_needs depends on the person only, so the organization's policy is not read for a session."
+      - ref: backend/app/api/deps.py:1763
+        shows: "Only a key is held to what it was issued for."
+  - id: M-PLT-105
+    principal: P-MEMBER
+    resource: "own session without a second factor; organization A requires two-step verification"
+    action: "set own agent context"
+    entry_point: "PATCH /api/v1/users/me/agent-context"
+    expected: authorization_error
+    source:
+      - R-346
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-105]
+    note: "The refusal is a 403 with the code MFA_REQUIRED (organization scope), read as a refusal by the setup."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:1738
+        shows: "key_needs resolves the whole organization context."
+      - ref: backend/app/api/deps.py:1741
+        shows: "The context carries the organization's two-step policy, so the unverified session is refused before the key check."
+  - id: M-PLT-106
+    principal: P-KEY-NARROW
+    resource: "organization A, key issued by P-ADMIN for org:settings only"
+    action: "turn on routines_may_trust_agent"
+    entry_point: "PATCH /api/v1/orgs/{org_id}"
+    expected: authorization_error
+    source:
+      - R-348
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-106]
+    note: "The setup asserts the refusal names the approvals:decide rule and not the org:settings route gate."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/organization.py:583
+        shows: "holds() needs the role to hold the permission and the key to have been issued for it."
+      - ref: backend/app/services/organization.py:614
+        shows: "routines_may_trust_agent needs approvals:decide, which this key was not issued for."
+  - id: M-PLT-107
+    principal: P-KEY-NARROW
+    resource: "organization A, key issued by P-ADMIN for org:settings and approvals:decide"
+    action: "turn on routines_may_trust_agent"
+    entry_point: "PATCH /api/v1/orgs/{org_id}"
+    expected: allowed
+    source:
+      - R-348
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-107]
+    note: "Partner of M-PLT-106."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/organization.py:614
+        shows: "With approvals:decide in the key's scopes the change goes through."
+  - id: M-PLT-108
+    principal: P-MEMBER
+    resource: "private agent owned by P-BUILDER"
+    action: "pin an agent the person cannot see"
+    entry_point: "PUT /api/v1/agents/{agent_id}/pin"
+    expected: not_found
+    source:
+      - R-349
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-108]
+    note: "Partner of M-PLT-109."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_presence.py:300
+        shows: "A pin needs the agent to be visible to the caller and readable through resolve_access."
+  - id: M-PLT-109
+    principal: P-MEMBER
+    resource: "private agent owned by P-MEMBER"
+    action: "pin an own agent"
+    entry_point: "PUT /api/v1/agents/{agent_id}/pin"
+    expected: allowed
+    source:
+      - R-349
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-109]
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_presence.py:300
+        shows: "The owner sees the agent and holds agents:view on it."
+  - id: M-PLT-110
+    principal: P-KEY-NARROW
+    resource: "org-visible agent owned by P-MEMBER, key issued by P-ADMIN for runs:view only"
+    action: "pin an agent with a key not issued for agents:view"
+    entry_point: AgentPresenceService.set_pin
+    expected: authorization_error
+    source:
+      - R-349
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-110]
+    note: "The pin route is internal (a key is refused at the route with 'API keys are not accepted on this endpoint'), so the key's context from ApiKeyService.authenticate is handed to the service, as the other service-level key cases in this module do."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_presence.py:293
+        shows: "A key not issued for agents:view is refused whatever the role."
+  - id: M-PLT-111
+    principal: P-KEY-NARROW
+    resource: "org-visible agent owned by P-MEMBER, key issued by P-ADMIN for agents:view"
+    action: "pin an agent with a key issued for agents:view"
+    entry_point: AgentPresenceService.set_pin
+    expected: allowed
+    source:
+      - R-349
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-111]
+    note: "Partner of M-PLT-110."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_presence.py:293
+        shows: "The key allows agents:view and the agent is visible."
+  - id: M-PLT-112
+    principal: P-MEMBER
+    resource: "agent pinned by P-MEMBER while org-visible, then made private to P-BUILDER"
+    action: "list own agents and what each is doing"
+    entry_point: "GET /api/v1/agents/presence"
+    expected: filtered_out
+    source:
+      - R-349
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-112]
+    note: "The call succeeds and leaves the agent out."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_presence.py:234
+        shows: "Candidates are narrowed to the agents the caller can see now."
+      - ref: backend/app/services/agent_presence.py:233
+        shows: "The pin itself stays, but the agent is left out of the list."
+  - id: M-PLT-113
+    principal: P-MEMBER
+    resource: "agent pinned by P-MEMBER, still org-visible"
+    action: "list own agents and what each is doing"
+    entry_point: "GET /api/v1/agents/presence"
+    expected: allowed
+    source:
+      - R-349
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-113]
+    note: "Partner of M-PLT-112."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_presence.py:234
+        shows: "A visible pinned agent is listed."
+  - id: M-PLT-114
+    principal: P-OWNER
+    resource: "organization A's member account activity"
+    action: "list member account activity"
+    entry_point: "GET /api/v1/audit/member-accounts"
+    expected: allowed
+    source:
+      - R-350
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-114]
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/routes/v1/audit.py:40
+        shows: "The list needs org:delete, which only the Owner role holds."
+  - id: M-PLT-115
+    principal: P-ADMIN
+    resource: "organization A's member account activity"
+    action: "list member account activity"
+    entry_point: "GET /api/v1/audit/member-accounts"
+    expected: authorization_error
+    source:
+      - R-350
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-115]
+    note: "Partner of M-PLT-114."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/routes/v1/audit.py:40
+        shows: "An Admin holds audit:read but not org:delete."
+  - id: M-PLT-116
+    principal: P-ADMIN
+    resource: "account activity of P-MEMBER, a current member of organization A, recorded after joining"
+    action: "list one member's account activity"
+    entry_point: "GET /api/v1/audit/member-accounts/{user_id}"
+    expected: allowed
+    source:
+      - R-350
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-116]
+    note: "The setup asserts the entry is in the answer and answers filtered-out when it is not."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/repositories/audit_log.py:389
+        shows: "The entry is shown when the subject is a member of the organization."
+      - ref: backend/app/repositories/audit_log.py:391
+        shows: "And joined before the entry was written."
+  - id: M-PLT-117
+    principal: P-ADMIN
+    resource: "account activity of P-OTHER-ORG-OWNER, who is no member of organization A"
+    action: "list one member's account activity"
+    entry_point: "GET /api/v1/audit/member-accounts/{user_id}"
+    expected: filtered_out
+    source:
+      - R-350
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-117]
+    note: "Partner of M-PLT-116: the call answers 200 with an empty history."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/repositories/audit_log.py:389
+        shows: "No membership in the organization leaves the entries out."
+      - ref: backend/app/services/audit.py:228
+        shows: "The service passes the caller's organization to the query."
+  - id: M-PLT-118
+    principal: P-APP-ADMIN-NON-MEMBER
+    resource: "email address of P-MEMBER"
+    action: "mark the address confirmed"
+    entry_point: "PUT /api/v1/admin/users/{user_id}/email-confirmation"
+    expected: allowed
+    source:
+      - R-073
+      - R-343
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-118]
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/routes/v1/admin_users.py:141
+        shows: "The route takes CurrentAppAdmin."
+      - ref: backend/app/api/deps.py:2238
+        shows: "An application administrator passes the flag check."
+  - id: M-PLT-119
+    principal: P-OWNER
+    resource: "email address of P-MEMBER"
+    action: "mark the address confirmed"
+    entry_point: "PUT /api/v1/admin/users/{user_id}/email-confirmation"
+    expected: authorization_error
+    source:
+      - R-073
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-119]
+    note: "Partner of M-PLT-118."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:2238
+        shows: "An organization Owner is not an application administrator."

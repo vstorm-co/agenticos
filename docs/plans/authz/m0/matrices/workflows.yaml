@@ -1341,3 +1341,64 @@ entries:
         shows: "Without approvals:decide the queue is open only to a personal session, and a key never is one."
       - ref: backend/app/services/workflow_execution/approvals.py:60
         shows: "Any API key is refused as a personal session."
+  - id: M-WF-061
+    principal: P-MEMBER
+    resource: question waiting on P-MEMBER in a run of a private workflow owned by P-OWNER, next to one on an org-visible workflow
+    action: list waiting workflow questions
+    entry_point: WorkflowExecutionService.list_waiting_questions
+    expected: filtered_out
+    source:
+      - R-354
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-061]
+    note: "The workflow of the run is private and ungranted, so the run scope reaches no row of it; the control question on the org-visible workflow is listed."
+    filled_by: agent:workflows-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1082
+        shows: "The inbox passes the caller's run scope and the shared ids to the repository filter."
+      - ref: backend/app/repositories/workflow_run.py:1125
+        shows: "Only workflows the caller reaches with workflows:run are joined in."
+  - id: M-WF-062
+    principal: P-KEY-FULL
+    resource: question waiting on P-MEMBER in a run of an org-visible workflow, listed to P-MEMBER's session as the control
+    action: list waiting workflow questions, with the context of a key that holds workflows:view, workflows:run and workflows:edit
+    entry_point: WorkflowExecutionService.list_waiting_questions
+    expected: filtered_out
+    source:
+      - R-353
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-062]
+    note: "Any API key gets an empty inbox, even one that holds the view, run and edit scopes (the route turns a key away before the service, so the service rule is reached only by handing it the context); the same question is listed for the key's person in a session."
+    filled_by: agent:workflows-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/workflow_execution/facade.py:1077
+        shows: "A context with no user, an API key id or key scopes gets an empty list."
+  - id: M-WF-063
+    principal: P-MEMBER
+    resource: question waiting on P-MEMBER in a test-mode run of an org-visible workflow, next to the question of a real run
+    action: list waiting workflow questions
+    entry_point: WorkflowExecutionService.list_waiting_questions
+    expected: filtered_out
+    source:
+      - R-354
+      - plan §3.3 workflow approvals and App task runs, rules inside the service
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-063]
+    note: "A test run's question needs workflows:edit on the workflow, which P-MEMBER lacks at its scope; the real run's question is listed."
+    filled_by: agent:workflows-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/repositories/workflow_run.py:1145
+        shows: "A test-mode run is listed only when the caller can edit the workflow."
+      - ref: backend/app/services/workflow_execution/facade.py:1082
+        shows: "The edit scope is passed to the repository next to view and run."

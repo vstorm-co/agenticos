@@ -14,6 +14,7 @@ written.
 """
 
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 from uuid import UUID, uuid4
@@ -38,6 +39,7 @@ from app.repositories import deployment_settings_repo
 from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.authoring import HunkDecision
+from app.services.access import TABLE, agent_context, publisher_context
 from app.services.agent_chat import ChatAgentRunner
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, build_agent
@@ -885,6 +887,88 @@ async def _(w: World) -> Outcome:
 @case("M-AGT-071")
 async def _(w: World) -> Outcome:
     return await _republishable(w, "P-ADMIN")
+
+
+async def _own_agent(w: World) -> tuple[Agent, AuthContext]:
+    """A published agent and the context of a run that is that agent itself."""
+    agent = await w.agent("P-OWNER", ORG)
+    w.acted_as.add("P-AGENT-PRINCIPAL")
+    return agent, agent_context(organization_id=w.org_a.id, agent_id=agent.id)
+
+
+@case("M-AGT-072")
+async def _(w: World) -> Outcome:
+    agent, ctx = await _own_agent(w)
+    return await outcome(lambda: AgentRegistryService(w.db).get_runnable_spec(ctx, agent.id))
+
+
+@case("M-AGT-073")
+async def _(w: World) -> Outcome:
+    agent, ctx = await _own_agent(w)
+    return await outcome(
+        lambda: AgentRegistryService(w.db).set_metadata(
+            ctx, agent.id, categories=["support"], tags=[]
+        )
+    )
+
+
+@case("M-AGT-074")
+async def _(w: World) -> Outcome:
+    _, ctx = await _own_agent(w)
+    other = await w.agent("P-OWNER", ORG)
+    return await outcome(lambda: AgentRegistryService(w.db).get_runnable_spec(ctx, other.id))
+
+
+@case("M-AGT-075")
+async def _(w: World) -> Outcome:
+    other = await w.agent("P-OWNER", ORG)
+    w.acted_as.add("P-AGENT-PRINCIPAL")
+    ctx = agent_context(
+        organization_id=w.org_a.id,
+        agent_id=uuid4(),
+        grants=[(TABLE, other.id, GrantLevel.EDIT)],
+    )
+    return await outcome(lambda: AgentRegistryService(w.db).get_runnable_spec(ctx, other.id))
+
+
+async def _delegates(w: World, principal: str, ctx: AuthContext, delegate: Agent) -> Outcome:
+    """Whether the catalog a context may delegate to offers `delegate`, against a control.
+
+    The control is the same catalog read for a signed-in builder, who is offered the
+    delegate, so an empty answer for the context under test cannot be a catalog that
+    is empty for everyone.
+    """
+    control = await AgentRegistryService(w.db).accessible_delegates(
+        await w.setup_ctx("P-BUILDER"), exclude=frozenset()
+    )
+    assert delegate.id in {ref.agent_id for ref in control}, "the control catalog lost its agent"
+    w.acted_as.add(principal)
+    offered = await AgentRegistryService(w.db).accessible_delegates(ctx, exclude=frozenset())
+    return "allowed" if delegate.id in {ref.agent_id for ref in offered} else "filtered_out"
+
+
+@case("M-AGT-076")
+async def _(w: World) -> Outcome:
+    delegate = await w.agent("P-OWNER", ORG)
+    return await _delegates(w, "P-BUILDER", await w.setup_ctx("P-BUILDER"), delegate)
+
+
+@case("M-AGT-077")
+async def _(w: World) -> Outcome:
+    delegate = await w.agent("P-OWNER", ORG)
+    stand_in = await publisher_context(
+        w.db, organization_id=w.org_a.id, publisher_user_id=w.users["P-BUILDER"].id
+    )
+    return await _delegates(w, "P-PUBLISHER", stand_in, delegate)
+
+
+@case("M-AGT-078")
+async def _(w: World) -> Outcome:
+    delegate = await w.agent("P-OWNER", ORG)
+    fired = replace(
+        await w.setup_ctx("P-BUILDER"), subject_is_publisher_fallback=True, routine_id=uuid4()
+    )
+    return await _delegates(w, "P-ROUTINE-CREATOR", fired, delegate)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

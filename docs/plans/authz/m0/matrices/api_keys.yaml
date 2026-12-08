@@ -1161,3 +1161,95 @@ entries:
         shows: The catalog is built from ctx.permissions, which for an app admin is every permission.
       - ref: backend/app/core/permissions.py:761
         shows: An app admin's session context holds every permission.
+  - id: M-KEY-060
+    principal: P-KEY-APP-ADMIN
+    resource: "GET /users/me/preferences, key issued by the app admin member for runs:view only"
+    action: "read the issuer's console preferences with a key not issued for agents:run"
+    entry_point: "GET /api/v1/users/me/preferences"
+    expected: authorization_error
+    source:
+      - R-345
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-060]
+    note: "Partner of M-KEY-061 and M-KEY-062."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:1763
+        shows: "A key not issued for agents:run is refused on a person's own settings."
+      - ref: backend/app/api/routes/v1/users.py:236
+        shows: "The route is public and gated by personal_key_needs(agents:run)."
+  - id: M-KEY-061
+    principal: P-KEY-FULL
+    resource: "GET /users/me/preferences, full-access key of P-MEMBER"
+    action: "read the issuer's console preferences with a key issued for agents:run"
+    entry_point: "GET /api/v1/users/me/preferences"
+    expected: allowed
+    source:
+      - R-345
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-061]
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:1763
+        shows: "A key issued for agents:run passes."
+  - id: M-KEY-062
+    principal: P-VIEWER
+    resource: "GET /users/me/preferences, session of a Viewer, whose role holds no agents:run"
+    action: "read own console preferences as a session"
+    entry_point: "GET /api/v1/users/me/preferences"
+    expected: allowed
+    source:
+      - R-345
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-062]
+    note: "The setup asserts the Viewer's context does not allow agents:run, so the pass is the session exemption and not the role."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:1762
+        shows: "Without a key caller nothing more is checked, so a session reaches its own settings whatever its role."
+  - id: M-KEY-063
+    principal: P-KEY-APP-ADMIN
+    resource: "PATCH /users/me/agent-context, key issued by the app admin member for runs:view only"
+    action: "set the issuer's agent context with a key not issued for agents:run"
+    entry_point: "PATCH /api/v1/users/me/agent-context"
+    expected: authorization_error
+    source:
+      - R-346
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-063]
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:1741
+        shows: "key_needs refuses a key not issued for agents:run."
+      - ref: backend/app/api/routes/v1/users.py:285
+        shows: "The route is public and gated by key_needs(agents:run)."
+  - id: M-KEY-064
+    principal: P-KEY-FULL
+    resource: "PATCH /users/me/agent-context, full-access key of P-MEMBER"
+    action: "set the issuer's agent context with a key issued for agents:run"
+    entry_point: "PATCH /api/v1/users/me/agent-context"
+    expected: allowed
+    source:
+      - R-346
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-064]
+    note: "Partner of M-KEY-063."
+    filled_by: agent:platform-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:1741
+        shows: "A key issued for agents:run passes."

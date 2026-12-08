@@ -1,0 +1,985 @@
+meta:
+  kind: matrix
+  schema_version: 1
+  commit: abd026c58d
+  scope: 'App tasks (#3712): who may read, continue, create, delete and list a task of a Project or a personal one, keys and impersonation, and the delivery of a run''s files as a member who may have left'
+  prefix: ATK
+  not_pinned: []
+# Read README.md before adding a case.
+entries:
+  - id: M-ATK-001
+    principal: P-MEMBER
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'read the task'
+    entry_point: AppTaskService.read
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-001]
+    note: "A member sees the Project, so reads its tasks (viewing is projects:view)."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-002
+    principal: P-VIEWER
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'read the task'
+    entry_point: AppTaskService.read
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-002]
+    note: "A viewer reads a Project task; continuing is a separate permission (M-ATK-011)."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-003
+    principal: P-MEMBER
+    resource: 'task of P-OWNER in a private Project with no grant'
+    action: 'read the task'
+    entry_point: AppTaskService.read
+    expected: not_found
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-003]
+    note: "Partner of M-ATK-001: the Project is not the member's to see, so the task is told as missing."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-004
+    principal: P-MEMBER
+    resource: 'task of P-OWNER in a private Project shared to P-MEMBER with a use grant'
+    action: 'read the task'
+    entry_point: AppTaskService.read
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-004]
+    note: "A grant on the Project reaches its tasks."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-005
+    principal: P-OTHER-ORG-OWNER
+    resource: 'task of P-OWNER in org A, read from org B'
+    action: 'read the task'
+    entry_point: AppTaskService.read
+    expected: not_found
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-005]
+    note: "The repository reads a task only within the caller's organization."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-006
+    principal: P-NON-MEMBER
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'read the task over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: not_found
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-006]
+    note: "No membership in org A: get_active_organization answers not found before the service runs."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/deps.py:934
+        shows: A user with no membership in the named organization gets NotFoundError before any service runs.
+  - id: M-ATK-007
+    principal: P-MEMBER
+    resource: 'personal task created by P-MEMBER'
+    action: 'read the task'
+    entry_point: AppTaskService.read
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-007]
+    note: "Partner of M-ATK-008: a personal task is its creator's."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-008
+    principal: P-OWNER
+    resource: 'personal task created by P-MEMBER'
+    action: 'read the task'
+    entry_point: AppTaskService.read
+    expected: not_found
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-008]
+    note: "An owner (projects at scope ALL) is not the creator: no role reaches a personal task."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-009
+    principal: P-APP-ADMIN-MEMBER
+    resource: 'personal task created by P-MEMBER'
+    action: 'read the task'
+    entry_point: AppTaskService.read
+    expected: not_found
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-009]
+    note: "The app admin flag does not pass the creator comparison either."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-010
+    principal: P-MEMBER
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'save answers'
+    entry_point: AppTaskService.save_state
+    expected: allowed
+    source:
+      - R-280
+      - R-281
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-010]
+    note: "Continuing needs projects:use, which a member holds on an organization-visible Project."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:174
+        shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
+      - ref: backend/app/services/project.py:156
+        shows: get raises AuthorizationError for a caller who may view but not use the Project.
+      - ref: backend/app/services/app_task.py:186
+        shows: as_themselves must hold.
+      - ref: backend/app/services/artifact_consent.py:161
+        shows: as_themselves is false for a key or an impersonated session.
+  - id: M-ATK-011
+    principal: P-VIEWER
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'save answers'
+    entry_point: AppTaskService.save_state
+    expected: authorization_error
+    source:
+      - R-280
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-011]
+    note: "A viewer sees the task but holds no projects:use: refused, not told missing."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:174
+        shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
+      - ref: backend/app/services/project.py:156
+        shows: get raises AuthorizationError for a caller who may view but not use the Project.
+  - id: M-ATK-012
+    principal: P-MEMBER
+    resource: 'personal task created by P-OWNER'
+    action: 'save answers'
+    entry_point: AppTaskService.save_state
+    expected: not_found
+    source:
+      - R-279
+      - R-280
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-012]
+    note: "Continuing someone else's personal task is told as missing."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+      - ref: backend/app/services/app_task.py:174
+        shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
+      - ref: backend/app/services/project.py:156
+        shows: get raises AuthorizationError for a caller who may view but not use the Project.
+  - id: M-ATK-013
+    principal: P-KEY-FULL
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'save answers over HTTP'
+    entry_point: PUT /app-tasks/{task_id}/state
+    expected: authorization_error
+    source:
+      - R-281
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-013]
+    note: "A key cannot continue a task whatever its scopes: only a person acting as themselves."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:186
+        shows: as_themselves must hold.
+      - ref: backend/app/services/artifact_consent.py:161
+        shows: as_themselves is false for a key or an impersonated session.
+  - id: M-ATK-014
+    principal: P-IMPERSONATED
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'save answers over HTTP'
+    entry_point: PUT /app-tasks/{task_id}/state
+    expected: authorization_error
+    source:
+      - R-281
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-014]
+    note: "An impersonated session is not acting as themselves, so it cannot continue the task."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:186
+        shows: as_themselves must hold.
+      - ref: backend/app/services/artifact_consent.py:161
+        shows: as_themselves is false for a key or an impersonated session.
+  - id: M-ATK-015
+    principal: P-KEY-FULL
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'read the task over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-015]
+    note: "A key with projects:view reads a Project task (the route is PUBLIC with no require)."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-016
+    principal: P-KEY-READONLY
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'read the task over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-016]
+    note: "The read-only preset holds projects:view."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-017
+    principal: P-KEY-MEMBER-NARROW
+    resource: 'personal task created by P-MEMBER, the key''s issuer'
+    action: 'read the task over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-017]
+    note: "A personal task is read on the creator comparison alone: a key with agents:view only, holding no Project or App scope, reads it."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-018
+    principal: P-KEY-MEMBER-NARROW
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'read the task over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: not_found
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-018]
+    note: "Partner of M-ATK-017: the Project half needs projects:view, which this key lacks."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-019
+    principal: P-IMPERSONATED
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'read the task over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-019]
+    note: "Reading as the impersonated member is allowed; only acting is refused."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-020
+    principal: P-IMPERSONATED
+    resource: 'personal task created by P-MEMBER, the impersonated person'
+    action: 'read the task over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: allowed
+    source:
+      - R-279
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-020]
+    note: "The admin reads the member's personal task through the creator comparison."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+  - id: M-ATK-021
+    principal: P-MEMBER
+    resource: 'personal task created by P-MEMBER'
+    action: 'delete the task'
+    entry_point: AppTaskService.delete
+    expected: allowed
+    source:
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-021]
+    note: "A creator may delete their own task."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-022
+    principal: P-OWNER
+    resource: 'personal task created by P-MEMBER'
+    action: 'delete the task'
+    entry_point: AppTaskService.delete
+    expected: not_found
+    source:
+      - R-279
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-022]
+    note: "An owner cannot even read it, so the delete is told as missing."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:169
+        shows: A personal task passes only when the caller is its creator.
+      - ref: backend/app/services/app_task.py:173
+        shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-023
+    principal: P-MEMBER
+    resource: 'task of P-OWNER in an organization-visible Project'
+    action: 'delete the task'
+    entry_point: AppTaskService.delete
+    expected: authorization_error
+    source:
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-023]
+    note: "May read, is not the creator and holds no projects:edit (edit scope OWN, not the Project's owner)."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-024
+    principal: P-OWNER
+    resource: 'task of P-MEMBER in an organization-visible Project'
+    action: 'delete the task'
+    entry_point: AppTaskService.delete
+    expected: allowed
+    source:
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-024]
+    note: "A Project editor deletes a task they did not create."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-025
+    principal: P-MEMBER
+    resource: 'task of P-MEMBER in an organization-visible Project'
+    action: 'delete the task'
+    entry_point: AppTaskService.delete
+    expected: allowed
+    source:
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-025]
+    note: "The creator deletes their own Project task."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-026
+    principal: P-VIEWER
+    resource: 'task created by P-VIEWER in an organization-visible Project'
+    action: 'delete the task'
+    entry_point: AppTaskService.delete
+    expected: allowed
+    source:
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-026]
+    note: "The creator may delete without holding projects:use any more."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-027
+    principal: P-MEMBER
+    resource: 'task of P-OWNER in a Project shared to P-MEMBER with an edit grant'
+    action: 'delete the task'
+    entry_point: AppTaskService.delete
+    expected: allowed
+    source:
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-027]
+    note: "An edit grant on the Project makes the member a Project editor."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-028
+    principal: P-KEY-FULL
+    resource: 'task of P-MEMBER, the key''s issuer, in an organization-visible Project'
+    action: 'delete the task over HTTP'
+    entry_point: DELETE /app-tasks/{task_id}
+    expected: authorization_error
+    source:
+      - R-281
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-028]
+    note: "Even the creator's own key cannot delete: acting as themselves is required."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:186
+        shows: as_themselves must hold.
+      - ref: backend/app/services/artifact_consent.py:161
+        shows: as_themselves is false for a key or an impersonated session.
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-029
+    principal: P-IMPERSONATED
+    resource: 'task of P-MEMBER, the impersonated person, in an organization-visible Project'
+    action: 'delete the task over HTTP'
+    entry_point: DELETE /app-tasks/{task_id}
+    expected: authorization_error
+    source:
+      - R-281
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-029]
+    note: "An admin impersonating the creator cannot delete."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:186
+        shows: as_themselves must hold.
+      - ref: backend/app/services/artifact_consent.py:161
+        shows: as_themselves is false for a key or an impersonated session.
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-030
+    principal: P-MEMBER
+    resource: 'organization-visible Project'
+    action: 'start a task in the Project'
+    entry_point: AppTaskService.create
+    expected: allowed
+    source:
+      - R-284
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-030]
+    note: "Starting a Project task needs projects:use on the Project."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:255
+        shows: The Project is fetched with projects:use.
+      - ref: backend/app/services/app_task.py:265
+        shows: created_by_user_id is the caller.
+  - id: M-ATK-031
+    principal: P-VIEWER
+    resource: 'organization-visible Project'
+    action: 'start a task in the Project'
+    entry_point: AppTaskService.create
+    expected: authorization_error
+    source:
+      - R-284
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-031]
+    note: "A viewer sees the Project but may not use it."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:255
+        shows: The Project is fetched with projects:use.
+      - ref: backend/app/services/app_task.py:265
+        shows: created_by_user_id is the caller.
+  - id: M-ATK-032
+    principal: P-MEMBER
+    resource: 'private Project with no grant'
+    action: 'start a task in the Project'
+    entry_point: AppTaskService.create
+    expected: not_found
+    source:
+      - R-284
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-032]
+    note: "The Project is not the member's to see."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:255
+        shows: The Project is fetched with projects:use.
+      - ref: backend/app/services/app_task.py:265
+        shows: created_by_user_id is the caller.
+  - id: M-ATK-033
+    principal: P-MEMBER
+    resource: 'the member''s own space'
+    action: 'start a personal task'
+    entry_point: AppTaskService.create
+    expected: allowed
+    source:
+      - R-281
+      - R-284
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-033]
+    note: "Partner of M-ATK-034: a signed-in member may start a personal task."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:186
+        shows: as_themselves must hold.
+      - ref: backend/app/services/artifact_consent.py:161
+        shows: as_themselves is false for a key or an impersonated session.
+      - ref: backend/app/services/app_task.py:255
+        shows: The Project is fetched with projects:use.
+      - ref: backend/app/services/app_task.py:265
+        shows: created_by_user_id is the caller.
+  - id: M-ATK-034
+    principal: P-KEY-FULL
+    resource: 'the key issuer''s own space'
+    action: 'start a personal task over HTTP'
+    entry_point: POST /apps/{artifact_id}/tasks
+    expected: authorization_error
+    source:
+      - R-281
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-034]
+    note: "A key cannot start a task."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:186
+        shows: as_themselves must hold.
+      - ref: backend/app/services/artifact_consent.py:161
+        shows: as_themselves is false for a key or an impersonated session.
+  - id: M-ATK-035
+    principal: P-MEMBER
+    resource: 'personal task of P-OWNER on the page (control: the member''s own personal task)'
+    action: 'list the page''s tasks'
+    entry_point: AppTaskService.list_for_app
+    expected: filtered_out
+    source:
+      - R-285
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-035]
+    note: "Another person's personal task is never listed."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/repositories/app_task.py:88
+        shows: Personal tasks match on the creator.
+      - ref: backend/app/repositories/app_task.py:89
+        shows: Project tasks match the viewable project ids.
+  - id: M-ATK-036
+    principal: P-OWNER
+    resource: 'personal task of P-MEMBER on the page (control: the owner''s own)'
+    action: 'list the page''s tasks'
+    entry_point: AppTaskService.list_for_app
+    expected: filtered_out
+    source:
+      - R-285
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-036]
+    note: "Not even an owner sees a member's personal task in the list."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/repositories/app_task.py:88
+        shows: Personal tasks match on the creator.
+      - ref: backend/app/repositories/app_task.py:89
+        shows: Project tasks match the viewable project ids.
+  - id: M-ATK-037
+    principal: P-MEMBER
+    resource: 'task in a private Project with no grant (control: a task in an organization-visible Project)'
+    action: 'list the page''s tasks'
+    entry_point: AppTaskService.list_for_app
+    expected: filtered_out
+    source:
+      - R-285
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-037]
+    note: "Only tasks of Projects the caller may view are listed."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/repositories/app_task.py:88
+        shows: Personal tasks match on the creator.
+      - ref: backend/app/repositories/app_task.py:89
+        shows: Project tasks match the viewable project ids.
+  - id: M-ATK-038
+    principal: P-MEMBER
+    resource: 'task in an organization-visible Project (control: the member''s personal task)'
+    action: 'list the page''s tasks'
+    entry_point: AppTaskService.list_for_app
+    expected: allowed
+    source:
+      - R-285
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-038]
+    note: "Partner of M-ATK-037."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/repositories/app_task.py:88
+        shows: Personal tasks match on the creator.
+      - ref: backend/app/repositories/app_task.py:89
+        shows: Project tasks match the viewable project ids.
+  - id: M-ATK-039
+    principal: P-VIEWER
+    resource: 'task of P-OWNER in an organization-visible Project (control: P-MEMBER reads can_continue true)'
+    action: 'read the task''s can_continue flag'
+    entry_point: AppTaskService.read
+    expected: filtered_out
+    source:
+      - R-282
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-039]
+    note: "The read succeeds and says the viewer may not continue."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:201
+        shows: A personal task is continued by its creator acting as themselves.
+      - ref: backend/app/services/app_task.py:202
+        shows: A Project task asks resolve_access for the permission.
+  - id: M-ATK-040
+    principal: P-KEY-FULL
+    resource: 'task of P-MEMBER in an organization-visible Project (control: the creator reads can_continue true)'
+    action: 'read the task''s can_continue flag over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: filtered_out
+    source:
+      - R-282
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-040]
+    note: "A key reads the task and is told it cannot continue it."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:201
+        shows: A personal task is continued by its creator acting as themselves.
+      - ref: backend/app/services/app_task.py:202
+        shows: A Project task asks resolve_access for the permission.
+  - id: M-ATK-041
+    principal: P-MEMBER
+    resource: 'task of P-OWNER in an organization-visible Project (control: P-OWNER reads can_delete true)'
+    action: 'read the task''s can_delete flag'
+    entry_point: AppTaskService.read
+    expected: filtered_out
+    source:
+      - R-282
+      - R-283
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-041]
+    note: "A member who is not the creator or a Project editor is told it cannot delete."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:201
+        shows: A personal task is continued by its creator acting as themselves.
+      - ref: backend/app/services/app_task.py:202
+        shows: A Project task asks resolve_access for the permission.
+      - ref: backend/app/services/app_task.py:208
+        shows: The creator comparison.
+      - ref: backend/app/services/app_task.py:209
+        shows: Or projects:edit on the Project through _may.
+  - id: M-ATK-042
+    principal: P-MEMBER
+    resource: 'succeeded run of P-MEMBER for a personal task'
+    action: 'deliver the run''s files'
+    entry_point: AppTaskService.collect
+    expected: allowed
+    source:
+      - R-286
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-042]
+    note: "An active member's run delivers its file and records the delivery."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:906
+        shows: member_context returns None for a person who is not an active member.
+      - ref: backend/app/services/app_task.py:912
+        shows: 'No context: DELIVERY_FAILED, no file.'
+  - id: M-ATK-043
+    principal: P-REMOVED-MIDRUN
+    resource: 'succeeded run of a member removed from org A (control: P-MEMBER''s run delivered)'
+    action: 'deliver the run''s files'
+    entry_point: AppTaskService.collect
+    expected: filtered_out
+    source:
+      - R-286
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-043]
+    note: "No active membership now: nothing is delivered and the history records the failure."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:906
+        shows: member_context returns None for a person who is not an active member.
+      - ref: backend/app/services/app_task.py:912
+        shows: 'No context: DELIVERY_FAILED, no file.'
+  - id: M-ATK-044
+    principal: P-DEACTIVATED
+    resource: 'succeeded run of a deactivated member (control: P-MEMBER''s run delivered)'
+    action: 'deliver the run''s files'
+    entry_point: AppTaskService.collect
+    expected: filtered_out
+    source:
+      - R-286
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-044]
+    note: "The membership row remains but get_active needs an active account: nothing is delivered."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:906
+        shows: member_context returns None for a person who is not an active member.
+      - ref: backend/app/services/app_task.py:912
+        shows: 'No context: DELIVERY_FAILED, no file.'
+  - id: M-ATK-045
+    principal: P-KEY-FULL
+    resource: 'personal task created by P-MEMBER, the key''s issuer (control: the creator reads can_continue true)'
+    action: 'read the task''s can_continue flag over HTTP'
+    entry_point: GET /app-tasks/{task_id}
+    expected: filtered_out
+    source:
+      - R-282
+    pinned_as: current
+    finding_ids: []
+    test: backend/tests/integration/test_authz_matrix_app_tasks.py::test_app_tasks_matrix[M-ATK-045]
+    note: "A key reads its issuer's personal task and is told it cannot continue it."
+    filled_by: agent:apptasks-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/app_task.py:201
+        shows: A personal task is continued by its creator acting as themselves; a key is not.

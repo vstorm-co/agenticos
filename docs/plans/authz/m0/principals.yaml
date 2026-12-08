@@ -138,3 +138,19 @@ entries:
     description: "A system context with no person"
     setup: "user_id = None, role empty; for jobs, retention, cleanup"
     fixture: null
+  - id: P-KEY-MEMBER-NARROW
+    description: P-MEMBER acting through a key narrowed to agents:view, holding no Project or App permission
+    setup: API key issued by P-MEMBER through ApiKeyService.create with scopes [agents:view] only
+    fixture: tests/integration/test_authz_matrix_app_tasks.py _narrow_key (ApiKeyService.create over World.setup_ctx('P-MEMBER'), presented with World.present)
+  - id: P-AGENT-PRINCIPAL
+    description: "A run that is the agent itself: no member, no role, only the agent's own grants"
+    setup: "Context from access.agent_context: user_id None, role anonymous, principal_agent_id set, subject_is_publisher_fallback true, agent_grants holding use on its own agent plus whatever the case names"
+    fixture: "tests/integration/test_authz_matrix_agents.py _own_agent: access.agent_context over a published agent of P-OWNER's, handed to AgentRegistryService"
+  - id: P-STRANGER-ON-PUBLIC-LINE
+    description: A chat account linked to nobody that writes a private message to a WhatsApp bot that answers strangers (answer_unlinked_direct on, no require_link, mode not jwt_linked); the run is the agent itself
+    setup: 'channel_identity_id set, user_id None; the router''s decision as_agent true; context from access.agent_context: no user, the anonymous role, one use grant on the served agent, subject_is_publisher_fallback true. Spends only under an agent budget or an organization cap'
+    fixture: 'tests/integration/test_authz_matrix_channels_widgets.py _public_line/_public_turn: a WhatsApp bot bound by P-ADMIN, _unlinked identity, ChannelAgentRouter.answer_default with as_agent=True'
+  - id: P-CHANNEL-IDENTITY-DEPARTED
+    description: A chat-channel account linked to P-MEMBER, who has since been removed from the organization
+    setup: channel_identity_id set and user_id still set on the identity row; no active membership
+    fixture: tests/integration/test_authz_matrix_channels_widgets.py _linked(w, bot, 'P-MEMBER') followed by authz_world.World.remove('P-MEMBER')

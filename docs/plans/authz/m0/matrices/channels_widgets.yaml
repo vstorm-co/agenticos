@@ -1622,3 +1622,547 @@ entries:
     evidence:
       - ref: backend/app/services/agent_exposure.py:512
         shows: "update refuses through validate_configuration before anything is stored."
+  - id: M-CHN-070
+    principal: P-STRANGER-ON-PUBLIC-LINE
+    resource: "a WhatsApp bot answering unlinked direct messages, bound by P-BUILDER to P-BUILDER's private agent; a second private agent of P-BUILDER"
+    action: "a direct message from a chat account linked to nobody, the router having decided it is a stranger (as_agent)"
+    entry_point: ChannelAgentRouter.answer_default
+    expected: allowed
+    source:
+      - R-260
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-070]
+    note: "The setup asserts the run's context is the agent itself (no user, the anonymous role, acts_as_agent) and that it cannot run the binder's other private agent (not_found). The same stranger is refused in a Slack direct message (M-CHN-030)."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:870
+        shows: "as_agent hands the turn to agent_context instead of the binding creator."
+      - ref: backend/app/services/channels/mentions.py:871
+        shows: "The context is built by agent_context: no subject, the anonymous role."
+      - ref: backend/app/services/access.py:523
+        shows: "The agent's reach is one use grant on itself plus the grants the caller names, none here."
+      - ref: backend/app/services/agent_registry.py:5324
+        shows: "get_runnable_spec decides agents:run on the context, so the second agent is not found."
+  - id: M-CHN-071
+    principal: P-CHANNEL-IDENTITY
+    resource: "an org-visible agent bound by P-BUILDER to the same kind of public WhatsApp bot; the sender is linked to P-MEMBER, an active member"
+    action: "a direct message with as_agent true"
+    entry_point: ChannelAgentRouter.answer_default
+    expected: allowed
+    source:
+      - R-261
+      - R-260
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-071]
+    note: "The setup asserts the run's context is P-MEMBER's own, not the agent. The partner of M-CHN-070: the line's decision does not override a member's standing."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/mentions.py:839
+        shows: "A linked sender is looked up with get_active first."
+      - ref: backend/app/services/channels/mentions.py:840
+        shows: "An active membership returns the sender's own context before the binding is considered."
+      - ref: backend/app/services/channels/mentions.py:870
+        shows: "as_agent is only reached for a sender with no membership context."
+  - id: M-CHN-072
+    principal: P-CHANNEL-IDENTITY-DEPARTED
+    resource: "an org-visible agent bound to a public WhatsApp bot; the sender linked to P-MEMBER, who was then removed from the organization"
+    action: "a direct message with as_agent true"
+    entry_point: ChannelAgentRouter.answer_default
+    expected: allowed
+    source:
+      - R-261
+      - R-260
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-072]
+    note: "The setup asserts the run is the agent itself with no user, not P-MEMBER's old role: a departed member is a stranger here. Contrast M-CHN-034, where the same sender on a bot that does not answer strangers is refused."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/router.py:1923
+        shows: "_sender_is_active_member reads the membership with get_active."
+      - ref: backend/app/services/channels/router.py:754
+        shows: "The router decides as_agent from it: not an active member on a public line."
+      - ref: backend/app/services/channels/mentions.py:839
+        shows: "The sender's own context is built only for an active membership."
+      - ref: backend/app/services/channels/mentions.py:871
+        shows: "Without one the turn runs as the agent."
+  - id: M-CHN-073
+    principal: P-STRANGER-ON-PUBLIC-LINE
+    resource: "a WhatsApp bot with answer_unlinked_direct in its policy"
+    action: "a private message: does the line answer the sender as a stranger"
+    entry_point: ChannelMessageRouter.admits_stranger
+    expected: allowed
+    source:
+      - R-260
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-073]
+    note: "The allowed partner of M-CHN-074 and M-CHN-075."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/router.py:1983
+        shows: "A private chat on a bot that answers unlinked direct messages is a stranger line."
+      - ref: backend/app/services/channels/public_line.py:89
+        shows: "The platform must be one that answers strangers and the policy must say so."
+  - id: M-CHN-074
+    principal: P-STRANGER-ON-PUBLIC-LINE
+    resource: "a Slack bot whose policy says answer_unlinked_direct true"
+    action: "a private message: does the line answer the sender as a stranger"
+    entry_point: ChannelMessageRouter.admits_stranger
+    expected: filtered_out
+    source:
+      - R-260
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-074]
+    note: "The call returns false, so the sender is not answered as a stranger; the setup treats false as left out. Only WhatsApp answers strangers whatever the policy says."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/public_line.py:48
+        shows: "PLATFORMS_THAT_ANSWER_STRANGERS names whatsapp alone."
+      - ref: backend/app/services/channels/public_line.py:89
+        shows: "A platform outside the set never answers, whatever its policy."
+  - id: M-CHN-075
+    principal: P-STRANGER-ON-PUBLIC-LINE
+    resource: "a WhatsApp bot whose policy has answer_unlinked_direct and require_link"
+    action: "a private message: does the line answer the sender as a stranger"
+    entry_point: ChannelMessageRouter.admits_stranger
+    expected: filtered_out
+    source:
+      - R-260
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-075]
+    note: "The call returns false: require_link wins over the switch, so a link is wanted."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/public_line.py:79
+        shows: "answers_unlinked_direct is false when require_link is set."
+  - id: M-CHN-076
+    principal: P-STRANGER-ON-PUBLIC-LINE
+    resource: "P-BUILDER's private agent with no monthly budget, in an organization with no monthly cap"
+    action: "open a run as the agent itself (a stranger's turn) on the WhatsApp surface"
+    entry_point: AgentRunnerService.prepare
+    expected: invalid_input
+    source:
+      - R-262
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-076]
+    note: "The refusal (NO_SPENDING_LIMIT, 'This line is not answering right now') is matched by text and comes before a run row or a model."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_runner.py:5017
+        shows: "A run with no member behind it with neither cap is refused."
+      - ref: backend/app/services/agent_runner.py:5021
+        shows: "The refusal is NoSpendingLimitError."
+  - id: M-CHN-077
+    principal: P-STRANGER-ON-PUBLIC-LINE
+    resource: "P-BUILDER's private agent in an organization with a monthly cap"
+    action: "open a run as the agent itself on the WhatsApp surface"
+    entry_point: AgentRunnerService.prepare
+    expected: allowed
+    source:
+      - R-262
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-077]
+    note: "The allowed partner of M-CHN-076: either cap is enough."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/agent_runner.py:5018
+        shows: "The organization cap alone lifts the refusal."
+  - id: M-CHN-078
+    principal: P-CHANNEL-UNLINKED
+    resource: "a Matrix chat account unlinked; the name 'ada' held by one active OIDC account of this deployment's issuer with no second factor"
+    action: "the platform vouches for the name"
+    entry_point: ChannelLinkService.link_vouched_username
+    expected: allowed
+    source:
+      - R-263
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-078]
+    note: "The setup asserts the chat account is now linked to the holder. The allowed partner of M-CHN-079 to M-CHN-081."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channel_link.py:388
+        shows: "The name's one holder is read."
+      - ref: backend/app/services/channel_link.py:425
+        shows: "An active OIDC account with no second factor is vouchable."
+      - ref: backend/app/services/channel_link.py:415
+        shows: "Vouching is allowed where no acr or deployment MFA is required."
+  - id: M-CHN-079
+    principal: P-CHANNEL-UNLINKED
+    resource: "a Matrix chat account unlinked; the holder of 'ada' has a second factor of its own"
+    action: "the platform vouches for the name"
+    entry_point: ChannelLinkService.link_vouched_username
+    expected: filtered_out
+    source:
+      - R-263
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-079]
+    note: "Nothing is linked: an account with a second factor is left to the manual link."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channel_link.py:425
+        shows: "An account with a totp_secret is not vouchable."
+  - id: M-CHN-080
+    principal: P-CHANNEL-UNLINKED
+    resource: "a Matrix chat account unlinked; the deployment's OIDC sign-in requires an acr value"
+    action: "the platform vouches for the name"
+    entry_point: ChannelLinkService.link_vouched_username
+    expected: filtered_out
+    source:
+      - R-263
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-080]
+    note: "Nothing is linked: where sign-in requires an authentication context the vouch proves nothing the manual link would not."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channel_link.py:415
+        shows: "Vouching is not allowed when OIDC_REQUIRED_ACR_VALUES names a context."
+  - id: M-CHN-081
+    principal: P-CHANNEL-UNLINKED
+    resource: "a Matrix chat account unlinked; the name 'ada' presented by two accounts"
+    action: "the platform vouches for the name"
+    entry_point: ChannelLinkService.link_vouched_username
+    expected: filtered_out
+    source:
+      - R-263
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-081]
+    note: "Nothing is linked: a name two accounts presented names nobody."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channel_link.py:388
+        shows: "The holder read finds no one for a contested name."
+  - id: M-CHN-082
+    principal: P-CHANNEL-UNLINKED
+    resource: "a Matrix chat account linked by a name vouch, in an organization that requires MFA"
+    action: "does the router require a manual link before commands and turns"
+    entry_point: vouch_requires_manual_link
+    expected: filtered_out
+    source:
+      - R-264
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-082]
+    note: "True means the router refuses the commands and turns until the person links by hand; the setup treats it as left out."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/identity_scope.py:52
+        shows: "A Matrix identity with a vouched name is checked against the organization's MFA requirement."
+      - ref: backend/app/services/channels/router.py:758
+        shows: "The router stops the command and the turn when it is true."
+  - id: M-CHN-083
+    principal: P-CHANNEL-UNLINKED
+    resource: "the same Matrix chat account in an organization that does not require MFA"
+    action: "does the router require a manual link"
+    entry_point: vouch_requires_manual_link
+    expected: allowed
+    source:
+      - R-264
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-083]
+    note: "The allowed partner of M-CHN-082."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/identity_scope.py:55
+        shows: "Without the organization's MFA requirement the vouch stands."
+  - id: M-CHN-084
+    principal: P-IMPERSONATED
+    resource: "a WhatsApp link request that P-MEMBER confirmed and is waiting for its code"
+    action: "read the link page"
+    entry_point: GET /me/channel-link/{token}
+    expected: allowed
+    source:
+      - R-265
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-084]
+    note: "The page answers 200 but confirm_code is null although the request holds one; the setup asserts both. The partner is M-CHN-085."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/routes/v1/me_channel_link.py:35
+        shows: "The code is revealed only when there is no impersonation."
+      - ref: backend/app/schemas/channel_bot.py:704
+        shows: "The code goes to the confirmer, and only when reveal_code is true."
+  - id: M-CHN-085
+    principal: P-MEMBER
+    resource: "the same confirmed WhatsApp link request"
+    action: "read the link page as themselves"
+    entry_point: GET /me/channel-link/{token}
+    expected: allowed
+    source:
+      - R-265
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-085]
+    note: "The page shows the confirmer their own code."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/api/routes/v1/me_channel_link.py:35
+        shows: "No impersonation, so the code is revealed."
+      - ref: backend/app/schemas/channel_bot.py:704
+        shows: "The confirmer gets the stored code."
+  - id: M-CHN-086
+    principal: P-MEMBER
+    resource: "P-MEMBER's own chat, shared (view) with P-OPERATOR; P-BUILDER a member with no share"
+    action: "ask who can open the chat and who the owner can offer it to"
+    entry_point: ConversationMentionService.access
+    expected: filtered_out
+    source:
+      - R-266
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-086]
+    note: "P-BUILDER is left out of the readers and can be offered the share; P-OPERATOR keeps reading and is not offered it. The setup asserts both."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/conversation_mentions.py:110
+        shows: "Each person is asked as themselves through readers_among."
+      - ref: backend/app/services/conversation_mentions.py:111
+        shows: "The owner of a chat outside a project can share it."
+      - ref: backend/app/services/conversation_mentions.py:126
+        shows: "Offering is only for those who cannot already open it."
+      - ref: backend/app/services/conversation.py:1251
+        shows: "A person reads only if _may_read says so for them."
+  - id: M-CHN-087
+    principal: P-OPERATOR
+    resource: "P-MEMBER's chat shared (edit) with P-OPERATOR"
+    action: "ask who can open the chat and who may be offered it"
+    entry_point: ConversationMentionService.access
+    expected: filtered_out
+    source:
+      - R-266
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-087]
+    note: "A reader who is not the owner cannot offer a share, whatever their role or the edit permission: can_share is false for P-BUILDER."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/conversation_mentions.py:111
+        shows: "Only the conversation's owner can share it."
+  - id: M-CHN-088
+    principal: P-MEMBER
+    resource: "a private project of P-BUILDER, which P-MEMBER cannot see"
+    action: "ask who can open the chats of the project the next message starts"
+    entry_point: ConversationMentionService.access
+    expected: not_found
+    source:
+      - R-266
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-088]
+    note: "The caller's own view of the project decides first."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/conversation.py:1257
+        shows: "The caller needs projects:view on the project."
+      - ref: backend/app/services/conversation.py:1262
+        shows: "Without it the project is reported as not found."
+  - id: M-CHN-089
+    principal: P-BUILDER
+    resource: "the same private project, as its owner"
+    action: "ask who can open the chats of the project the next message starts"
+    entry_point: ConversationMentionService.access
+    expected: allowed
+    source:
+      - R-266
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-089]
+    note: "The allowed partner of M-CHN-088."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/conversation.py:1257
+        shows: "The owner passes the project check."
+  - id: M-CHN-090
+    principal: P-MEMBER
+    resource: "an org-visible published agent of P-BUILDER"
+    action: "bring the agent into a console chat"
+    entry_point: ChatParticipantService.admit
+    expected: allowed
+    source:
+      - R-257
+      - CS-071
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-090]
+    note: "The allowed partner of M-CHN-091 and M-CHN-092."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/chat_participants.py:57
+        shows: "Each agent is fetched with agents:run on the person's own context."
+  - id: M-CHN-091
+    principal: P-MEMBER
+    resource: "a private published agent of P-BUILDER, no grant"
+    action: "bring the agent into a console chat"
+    entry_point: ChatParticipantService.admit
+    expected: not_found
+    source:
+      - R-257
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-091]
+    note: "A person may bring in only an agent they may run."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/chat_participants.py:57
+        shows: "registry.get with agents:run refuses an agent the person cannot run."
+      - ref: backend/app/services/agent_registry.py:1350
+        shows: "The refusal is reported as not found."
+  - id: M-CHN-092
+    principal: P-MEMBER
+    resource: "an org-visible agent; P-MEMBER removed from the organization"
+    action: "bring the agent into a console chat"
+    entry_point: ChatParticipantService.admit
+    expected: authorization_error
+    source:
+      - R-257
+      - CS-071
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-092]
+    note: "The membership is re-read at the call: a former member brings nobody in."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/chat_participants.py:36
+        shows: "No membership row refuses the person."
+      - ref: backend/app/services/chat_participants.py:37
+        shows: "The refusal is an AuthorizationError."
+  - id: M-CHN-093
+    principal: P-MEMBER
+    resource: "a chat of P-MEMBER where an org-visible agent, a private agent of P-BUILDER and the answering agent have answered"
+    action: "list who the answering agent may pass the turn to"
+    entry_point: ChatParticipantService.others
+    expected: filtered_out
+    source:
+      - R-258
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-093]
+    note: "The agent P-MEMBER may not run is left out, the runnable one is kept; the setup asserts both."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/chat_participants.py:117
+        shows: "Each other agent is fetched with agents:run on the person's context."
+      - ref: backend/app/services/chat_participants.py:118
+        shows: "An agent the person cannot run is skipped rather than refused."
+  - id: M-CHN-094
+    principal: P-MEMBER
+    resource: "a chat of P-MEMBER in an organization allowing 1 agent per chat"
+    action: "bring two new agents into it"
+    entry_point: ChatParticipantService.reserve
+    expected: invalid_input
+    source:
+      - R-259
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-094]
+    note: "The cap refuses whoever asks; the refusal names the limit."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/chat_participants.py:87
+        shows: "More joining agents than the organization's cap is refused."
+  - id: M-CHN-095
+    principal: P-MEMBER
+    resource: "the same chat in an organization allowing 2 agents per chat"
+    action: "bring two new agents into it"
+    entry_point: ChatParticipantService.reserve
+    expected: allowed
+    source:
+      - R-259
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-095]
+    note: "The allowed partner of M-CHN-094."
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/chat_participants.py:87
+        shows: "Two agents within a cap of two are reserved."

@@ -1760,3 +1760,180 @@ entries:
         shows: An impersonated run gets no routine source.
       - ref: backend/app/services/agent_runner.py:5058
         shows: prepare marks the run impersonated whenever an impersonator is bound.
+  - id: M-RUN-096
+    principal: P-OPERATOR
+    resource: "an ordinary call on P-MEMBER's web chat run, approved by P-OPERATOR as the last pending call"
+    action: "continue the run on the server (continue_in_web_chat)"
+    entry_point: web_chat_continuation.continue_in_web_chat
+    expected: allowed
+    source:
+      - R-267
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-096]
+    note: "The allowed partner of M-RUN-097. The run resumes as the decider (P-OPERATOR), not as the run's person."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/web_chat_continuation.py:110
+        shows: "The decider is rebuilt with decider_context at the time of the continuation."
+      - ref: backend/app/services/web_chat_continuation.py:112
+        shows: "An Operator holds approvals:decide, so the continuation is not refused."
+  - id: M-RUN-097
+    principal: P-OPERATOR
+    resource: "an ordinary call on P-MEMBER's web chat run, approved by P-OPERATOR, who was demoted to member before the continuation job ran"
+    action: "continue the run on the server (continue_in_web_chat)"
+    entry_point: web_chat_continuation.continue_in_web_chat
+    expected: filtered_out
+    source:
+      - R-267
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-097]
+    note: "A refusal is silent (on_refusal returns_false): the run stays parked and nothing is resumed, which the setup reads as filtered_out. The web twin of M-CHN-053."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/web_chat_continuation.py:110
+        shows: "The decider is rebuilt from the membership as it is now, so the demotion applies."
+      - ref: backend/app/services/web_chat_continuation.py:112
+        shows: "Without approvals:decide and not past their own platform call, the continuation logs a refusal and returns."
+  - id: M-RUN-098
+    principal: P-MEMBER
+    resource: "a platform call that always asks on P-MEMBER's own web chat run, approved by P-MEMBER"
+    action: "continue the run on the server (continue_in_web_chat)"
+    entry_point: web_chat_continuation.continue_in_web_chat
+    expected: allowed
+    source:
+      - R-267
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-098]
+    note: "A Member holds no approvals:decide; the run's person past their own platform call continues it. The web twin of M-CHN-055."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/web_chat_continuation.py:113
+        shows: "past_own_platform_call lets the run's person continue without approvals:decide."
+      - ref: backend/app/services/approvals.py:185
+        shows: "past_own_platform_call requires answers_for: the run's person, not impersonated."
+  - id: M-RUN-099
+    principal: P-OPERATOR
+    resource: "a run of P-MEMBER's parked on two calls: P-MEMBER's own platform call, approved by P-MEMBER, and an ordinary call, approved last by P-OPERATOR"
+    action: "continue the run on the server (continue_in_web_chat) with P-OPERATOR as the decider"
+    entry_point: web_chat_continuation.continue_in_web_chat
+    expected: allowed
+    source:
+      - R-268
+      - R-267
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-099]
+    note: "Allowed, and the setup asserts the run was resumed as P-MEMBER, not as P-OPERATOR who decided last; M-RUN-096 is the control where nobody's own call was approved and the run resumes as the decider."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/web_chat_continuation.py:105
+        shows: "A run holding its person's approved platform call is continued as that person, whoever decided the rest."
+      - ref: backend/app/services/approvals.py:201
+        shows: "holds_approved_own_call is true for an approved always-asks platform call in the current park."
+  - id: M-RUN-100
+    principal: P-OPERATOR
+    resource: "an ordinary call on P-MEMBER's web chat run, the last pending call"
+    action: "decide (approve) the call"
+    entry_point: ParkedRunService.decide
+    expected: allowed
+    source:
+      - R-269
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-100]
+    note: "A signed-in person's decision queues one continue-web-chat job in the same transaction, naming the decider and no impersonator. M-RUN-101 is the key's decision."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/parked_runs.py:197
+        shows: "decided_by_a_person is true for a session."
+      - ref: backend/app/services/parked_runs.py:212
+        shows: "The continuation is enqueued with the decider and current_impersonator()."
+  - id: M-RUN-101
+    principal: P-KEY-NARROW
+    resource: "an ordinary call on P-MEMBER's web chat run, the last pending call"
+    action: "decide (approve) the call with an API key that holds approvals:decide"
+    entry_point: ParkedRunService.decide
+    expected: filtered_out
+    source:
+      - R-269
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-101]
+    note: "The decision is recorded, but a key's decision continues nothing: no job is queued and the browser is told it does not continue. Partner of M-RUN-100."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/channels/handback.py:94
+        shows: "decided_by_a_person is false when the context carries an api_key_id."
+      - ref: backend/app/services/parked_runs.py:198
+        shows: "The continuation is queued only when a person decided."
+  - id: M-RUN-102
+    principal: P-MEMBER
+    resource: "a live web turn P-MEMBER started, marked with P-MEMBER's organization and user"
+    action: "request a stop of that exact turn"
+    entry_point: live_turn.request_stop
+    expected: allowed
+    source:
+      - R-275
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-102]
+    note: "Redis is replaced by a dictionary holding the turn's alive marker. The owner's stop is recorded."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/live_turn.py:229
+        shows: "The turn's alive marker must equal the asker's organization:user."
+      - ref: backend/app/services/live_turn.py:237
+        shows: "request_stop writes the stop marker only after may_stop agrees."
+  - id: M-RUN-103
+    principal: P-OPERATOR
+    resource: "a live web turn P-MEMBER started"
+    action: "request a stop of that exact turn"
+    entry_point: live_turn.request_stop
+    expected: filtered_out
+    source:
+      - R-275
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-103]
+    note: "Another member of the same organization, even one with runs:view, is not the owner; the answer is false and no stop marker is written. Partner of M-RUN-102."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/live_turn.py:229
+        shows: "The marker names the owner's user, so a colleague's differs."
+  - id: M-RUN-104
+    principal: P-OTHER-ORG-OWNER
+    resource: "a live web turn P-MEMBER started in org A"
+    action: "request a stop of that exact turn from org B"
+    entry_point: live_turn.request_stop
+    expected: filtered_out
+    source:
+      - R-275
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-104]
+    note: "The marker carries the organization as well as the user."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/live_turn.py:137
+        shows: "TurnOwner.marker is organization_id:user_id."

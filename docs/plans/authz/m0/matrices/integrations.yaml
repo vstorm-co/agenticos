@@ -1,0 +1,975 @@
+meta:
+  kind: matrix
+  schema_version: 1
+  commit: abd026c58d
+  scope: 'Native integration accounts and account-consent flows: binding authority, run author rebuild, reviewed accounts, watch source approval, account connect membership and impersonation checks, Dropbox authorization'
+  prefix: INT
+  not_pinned:
+    - id: R-294
+      reason: The watch read re-checks the account in its own get_db_context() session and then reads the provider (changes_since, IMAP, Odoo). A pinned case needs a committed database and a provider call; no public service method returns the check as an allow or refuse answer apart from the read.
+# Read README.md before adding a case.
+entries:
+  - id: M-INT-001
+    principal: P-ADMIN
+    resource: org-owned Google account created by P-OWNER, private
+    action: bind the account to a run
+    entry_point: authority.authorize
+    expected: allowed
+    source:
+      - R-289
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-001]
+    note: Control for M-INT-002 and M-INT-005.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:17
+        shows: authorize asks resolve_access for mcp:manage on the account row.
+      - ref: backend/app/core/permissions.py:295
+        shows: Admin holds mcp:manage at scope ALL, so the role reaches any row.
+  - id: M-INT-002
+    principal: P-BUILDER
+    resource: org-owned Google account created by P-OWNER, private, no grant
+    action: bind the account to a run
+    entry_point: authority.authorize
+    expected: authorization_error
+    source:
+      - R-289
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-002]
+    note: The builder has the permission but the row is neither theirs nor org-visible, so the scope does not reach it.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:18
+        shows: A false resolve_access raises AuthorizationError.
+      - ref: backend/app/core/permissions.py:369
+        shows: 'Builder holds mcp:manage only at SHARED: own rows and org-visible rows.'
+  - id: M-INT-003
+    principal: P-BUILDER
+    resource: org-owned Google account created by P-OWNER, org-visible
+    action: bind the account to a run
+    entry_point: authority.authorize
+    expected: allowed
+    source:
+      - R-289
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-003]
+    note: 'Partner of M-INT-002: only the row''s visibility changed.'
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:17
+        shows: authorize asks resolve_access for mcp:manage on the row.
+      - ref: backend/app/services/access.py:145
+        shows: SHARED scope reaches rows with org visibility.
+  - id: M-INT-004
+    principal: P-BUILDER
+    resource: org-owned Google account created by P-OWNER, private, use grant to P-BUILDER
+    action: bind the account to a run
+    entry_point: authority.authorize
+    expected: allowed
+    source:
+      - R-289
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-004]
+    note: 'Partner of M-INT-002: the grant is what lets the builder through.'
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:17
+        shows: authorize asks resolve_access for mcp:manage on the row.
+      - ref: backend/app/services/access.py:223
+        shows: A USE grant satisfies the minimum level for mcp:manage after the scope check fails.
+  - id: M-INT-005
+    principal: P-MEMBER
+    resource: org-owned Google account, org-visible
+    action: bind the account to a run
+    entry_point: authority.authorize
+    expected: authorization_error
+    source:
+      - R-289
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-005]
+    note: 'Partner of M-INT-003: an org-visible row does not help a role without mcp:manage.'
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:18
+        shows: A false resolve_access raises AuthorizationError.
+      - ref: backend/app/core/permissions.py:421
+        shows: The Member role holds no mcp:manage, so no scope reaches even an org-visible row.
+  - id: M-INT-006
+    principal: P-BUILDER
+    resource: agent run of a version P-BUILDER published, started by P-MEMBER
+    action: rebuild the binding author's context
+    entry_point: authority.run_author
+    expected: allowed
+    source:
+      - R-290
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-006]
+    note: The rebuilt context is the publisher's (user id and builder role), not the run user's.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:38
+        shows: A run with an agent version takes the version's publisher as the author.
+      - ref: backend/app/services/integrations/authority.py:55
+        shows: The context is rebuilt through decider_context for that author.
+  - id: M-INT-007
+    principal: P-BUILDER
+    resource: agent run of a version P-BUILDER published, who has since been removed from the organization
+    action: rebuild the binding author's context
+    entry_point: authority.run_author
+    expected: authorization_error
+    source:
+      - R-290
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-007]
+    note: Partner of M-INT-006.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:59
+        shows: No context for the author refuses.
+      - ref: backend/app/services/integrations/authority.py:55
+        shows: decider_context returns None for a non-member who is not app admin.
+  - id: M-INT-008
+    principal: P-MEMBER
+    resource: agent run without a published version, started by P-MEMBER
+    action: rebuild the binding author's context
+    entry_point: authority.run_author
+    expected: allowed
+    source:
+      - R-290
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-008]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:40
+        shows: A run without a version uses the run's own user.
+      - ref: backend/app/services/integrations/authority.py:55
+        shows: The context is rebuilt through decider_context.
+  - id: M-INT-009
+    principal: P-DEACTIVATED
+    resource: agent run without a published version, started by the deactivated P-DEACTIVATED
+    action: rebuild the binding author's context
+    entry_point: authority.run_author
+    expected: authorization_error
+    source:
+      - R-290
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-009]
+    note: 'Partner of M-INT-008: the membership row remains, only the account is inactive.'
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:59
+        shows: No context for the author refuses.
+      - ref: backend/app/services/integrations/authority.py:55
+        shows: decider_context returns None for an inactive user even with a membership row.
+  - id: M-INT-010
+    principal: P-BUILDER
+    resource: workflow run of a version P-BUILDER published, started for P-MEMBER
+    action: rebuild the binding author's context
+    entry_point: authority.run_author
+    expected: allowed
+    source:
+      - R-290
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-010]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:51
+        shows: A workflow run with a version takes the version's publisher as the author.
+      - ref: backend/app/services/integrations/authority.py:55
+        shows: The context is rebuilt through decider_context.
+  - id: M-INT-011
+    principal: P-BUILDER
+    resource: workflow run of a version P-BUILDER published, who has since been removed
+    action: rebuild the binding author's context
+    entry_point: authority.run_author
+    expected: authorization_error
+    source:
+      - R-290
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-011]
+    note: Partner of M-INT-010.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:59
+        shows: No context for the author refuses.
+  - id: M-INT-012
+    principal: P-MEMBER
+    resource: workflow run without a version, execution principal P-MEMBER
+    action: rebuild the binding author's context
+    entry_point: authority.run_author
+    expected: allowed
+    source:
+      - R-290
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-012]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:53
+        shows: A workflow run without a version uses its execution principal.
+      - ref: backend/app/services/integrations/authority.py:55
+        shows: The context is rebuilt through decider_context.
+  - id: M-INT-013
+    principal: P-MEMBER
+    resource: workflow run without a version, execution principal P-MEMBER removed since
+    action: rebuild the binding author's context
+    entry_point: authority.run_author
+    expected: authorization_error
+    source:
+      - R-290
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-013]
+    note: Partner of M-INT-012.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:59
+        shows: No context for the author refuses.
+  - id: M-INT-014
+    principal: P-MEMBER
+    resource: routine run whose saved review holds the account at its current generation
+    action: use a connected account in a routine run
+    entry_point: authority.require_reviewed_accounts
+    expected: allowed
+    source:
+      - R-291
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-014]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:86
+        shows: The review's mirage_accounts entry is compared with the account's authorization generation.
+      - ref: backend/app/services/integrations/authority.py:87
+        shows: Equal generations pass.
+  - id: M-INT-015
+    principal: P-MEMBER
+    resource: routine run whose saved review does not list the account (connected after the review)
+    action: use a connected account in a routine run
+    entry_point: authority.require_reviewed_accounts
+    expected: authorization_error
+    source:
+      - R-291
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-015]
+    note: Partner of M-INT-014.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:87
+        shows: A missing entry compares unequal.
+      - ref: backend/app/services/integrations/authority.py:90
+        shows: The refusal asks for a new review of the routine's sources.
+  - id: M-INT-016
+    principal: P-MEMBER
+    resource: routine run whose review holds the account at an older generation (reauthorized since)
+    action: use a connected account in a routine run
+    entry_point: authority.require_reviewed_accounts
+    expected: authorization_error
+    source:
+      - R-291
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-016]
+    note: Partner of M-INT-014.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:87
+        shows: A different generation compares unequal.
+      - ref: backend/app/services/integrations/authority.py:90
+        shows: The refusal asks for a new review of the routine's sources.
+  - id: M-INT-017
+    principal: P-MEMBER
+    resource: ordinary chat run (default kind, no routine provenance), account not in any review
+    action: use a connected account in a chat run
+    entry_point: authority.require_reviewed_accounts
+    expected: allowed
+    source:
+      - R-291
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-017]
+    note: 'Control: the review binds routines only.'
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/authority.py:81
+        shows: A run without routine provenance returns before the policy is read.
+  - id: M-INT-018
+    principal: P-MEMBER
+    resource: P-MEMBER's own Google account, active member
+    action: list the person's accounts for a product
+    entry_point: IntegrationService.accounts
+    expected: allowed
+    source:
+      - R-292
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-018]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:174
+        shows: The person's active membership is read before their accounts are listed.
+  - id: M-INT-019
+    principal: P-MEMBER
+    resource: P-MEMBER's own Google account, member removed from the organization
+    action: list the person's accounts for a product
+    entry_point: IntegrationService.accounts
+    expected: authorization_error
+    source:
+      - R-292
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-019]
+    note: Partner of M-INT-018.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:174
+        shows: No active membership refuses before any account is returned.
+  - id: M-INT-020
+    principal: P-MEMBER
+    resource: org-owned Google account, org-visible
+    action: select an organization account by id
+    entry_point: IntegrationService.accounts
+    expected: allowed
+    source:
+      - R-292
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-020]
+    note: 'Pins that the selection is not the authority check: a Member selects the row here and is refused later by authorize.'
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:165
+        shows: An organization account is matched on scope and organization only; the selection itself checks no mcp:manage.
+      - ref: backend/app/services/integrations/authority.py:17
+        shows: The access check is a separate step, authority.authorize (M-INT-005).
+  - id: M-INT-021
+    principal: P-OWNER
+    resource: org B's Google account, selected from org A
+    action: select an organization account by id
+    entry_point: IntegrationService.accounts
+    expected: not_found
+    source:
+      - R-292
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-021]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:165
+        shows: An account of another organization reads as not found.
+  - id: M-INT-022
+    principal: P-OWNER
+    resource: org A's Google account, disabled
+    action: select an organization account by id
+    entry_point: IntegrationService.accounts
+    expected: authorization_error
+    source:
+      - R-292
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-022]
+    note: Partner of M-INT-020 for the enabled flag.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:189
+        shows: A disabled account refuses.
+  - id: M-INT-023
+    principal: P-OWNER
+    resource: org Google account with a Drive read scope
+    action: mint a knowledge source token
+    entry_point: IntegrationService.source_token
+    expected: allowed
+    source:
+      - R-293
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-023]
+    note: The vault read of the stored token is replaced by a stub; the scope check is before it.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:357
+        shows: The account must carry the knowledge product's read scope.
+  - id: M-INT-024
+    principal: P-OWNER
+    resource: org Google account with no granted scopes
+    action: mint a knowledge source token
+    entry_point: IntegrationService.source_token
+    expected: authorization_error
+    source:
+      - R-293
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-024]
+    note: Partner of M-INT-023.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/integrations/service.py:357
+        shows: An account without the read scope refuses before any token is read.
+  - id: M-INT-025
+    principal: P-MEMBER
+    resource: agent with Gmail enabled and ungated reads; Gmail account of P-MEMBER, personal
+    action: approve the account for an unattended watch
+    entry_point: approve_sources
+    expected: allowed
+    source:
+      - R-295
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-025]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/watch_sources.py:39
+        shows: The product must be enabled and not approval-gated.
+      - ref: backend/app/services/watch_sources.py:54
+        shows: The binding must select a personal account.
+  - id: M-INT-026
+    principal: P-MEMBER
+    resource: agent whose Gmail binding requires approval for every tool; Gmail account of P-MEMBER, personal
+    action: approve the account for an unattended watch
+    entry_point: approve_sources
+    expected: authorization_error
+    source:
+      - R-295
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-026]
+    note: Partner of M-INT-025.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/watch_sources.py:39
+        shows: An approval-required binding refuses.
+  - id: M-INT-027
+    principal: P-MEMBER
+    resource: agent that disabled a Gmail read tool; Gmail account of P-MEMBER, personal
+    action: approve the account for an unattended watch
+    entry_point: approve_sources
+    expected: authorization_error
+    source:
+      - R-295
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-027]
+    note: Partner of M-INT-025.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/watch_sources.py:47
+        shows: A disabled readable tool refuses.
+  - id: M-INT-028
+    principal: P-MEMBER
+    resource: agent that gates a Gmail read tool behind approval; Gmail account of P-MEMBER, personal
+    action: approve the account for an unattended watch
+    entry_point: approve_sources
+    expected: authorization_error
+    source:
+      - R-295
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-028]
+    note: Partner of M-INT-025.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/watch_sources.py:47
+        shows: An approval-gated read refuses.
+  - id: M-INT-029
+    principal: P-MEMBER
+    resource: agent whose Gmail binding selects an organization account; Gmail account of P-MEMBER, personal
+    action: approve the account for an unattended watch
+    entry_point: approve_sources
+    expected: authorization_error
+    source:
+      - R-295
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-029]
+    note: Partner of M-INT-025.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/watch_sources.py:54
+        shows: Only a personal account selection is accepted.
+  - id: M-INT-030
+    principal: P-MEMBER
+    resource: P-MEMBER, active member, own personal account
+    action: connect a mailbox account
+    entry_point: McpConnectionService.connect_imap_account
+    expected: allowed
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-030]
+    note: Control for the refusals; the provider check is replaced.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2597
+        shows: The current membership is re-read before the provider is contacted.
+  - id: M-INT-031
+    principal: P-MEMBER
+    resource: P-MEMBER's context built before they were removed from the organization
+    action: connect a mailbox account
+    entry_point: McpConnectionService.connect_imap_account
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-031]
+    note: The context was built while P-MEMBER was a member; the membership is read again.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2597
+        shows: No active membership refuses even with a stale context.
+  - id: M-INT-032
+    principal: P-IMPERSONATED
+    resource: P-MEMBER impersonated by an app admin
+    action: connect a mailbox account
+    entry_point: McpConnectionService.connect_imap_account
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-032]
+    note: Partner of the first case.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2592
+        shows: refuse_binding_while_impersonating runs first.
+  - id: M-INT-033
+    principal: P-MEMBER
+    resource: P-MEMBER, active member, own personal account
+    action: connect an Odoo account
+    entry_point: McpConnectionService.connect_odoo_account
+    expected: allowed
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-033]
+    note: Control for the refusals; the provider check is replaced.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2716
+        shows: The current membership is re-read before the provider is contacted.
+  - id: M-INT-034
+    principal: P-MEMBER
+    resource: P-MEMBER's context built before they were removed from the organization
+    action: connect an Odoo account
+    entry_point: McpConnectionService.connect_odoo_account
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-034]
+    note: The context was built while P-MEMBER was a member; the membership is read again.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2716
+        shows: No active membership refuses even with a stale context.
+  - id: M-INT-035
+    principal: P-IMPERSONATED
+    resource: P-MEMBER impersonated by an app admin
+    action: connect an Odoo account
+    entry_point: McpConnectionService.connect_odoo_account
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-035]
+    note: Partner of the first case.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2711
+        shows: refuse_binding_while_impersonating runs first.
+  - id: M-INT-036
+    principal: P-MEMBER
+    resource: P-MEMBER, active member, own personal account
+    action: connect a Slack token account
+    entry_point: McpConnectionService.connect_slack_token
+    expected: allowed
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-036]
+    note: Control for the refusals; the provider check is replaced.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2837
+        shows: The current membership is re-read before the provider is contacted.
+  - id: M-INT-037
+    principal: P-MEMBER
+    resource: P-MEMBER's context built before they were removed from the organization
+    action: connect a Slack token account
+    entry_point: McpConnectionService.connect_slack_token
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-037]
+    note: The context was built while P-MEMBER was a member; the membership is read again.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2837
+        shows: No active membership refuses even with a stale context.
+  - id: M-INT-038
+    principal: P-IMPERSONATED
+    resource: P-MEMBER impersonated by an app admin
+    action: connect a Slack token account
+    entry_point: McpConnectionService.connect_slack_token
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-038]
+    note: Partner of the first case.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2831
+        shows: refuse_binding_while_impersonating runs first.
+  - id: M-INT-039
+    principal: P-IMPERSONATED
+    resource: P-MEMBER impersonated by an app admin
+    action: start Google account consent
+    entry_point: McpConnectionService.account_start
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-039]
+    note: Without the refusal the call would continue to the missing OAuth app secret, which reads as not found.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2183
+        shows: account_start refuses an impersonated request before anything else.
+  - id: M-INT-040
+    principal: P-IMPERSONATED
+    resource: P-MEMBER impersonated by an app admin
+    action: bind an application credential as an account
+    entry_point: McpConnectionService.connect_application_account
+    expected: authorization_error
+    source:
+      - R-297
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-040]
+    note: Without the refusal the call would continue to the credential lookup, which reads as not found.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2412
+        shows: connect_application_account refuses an impersonated request first.
+  - id: M-INT-041
+    principal: P-ADMIN
+    resource: org IMAP account created by P-OWNER, private
+    action: reconnect an organization account
+    entry_point: McpConnectionService.connect_imap_account
+    expected: allowed
+    source:
+      - R-296
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-041]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2145
+        shows: An organization reconnect needs mcp:manage on the existing row.
+      - ref: backend/app/core/permissions.py:295
+        shows: Admin reaches every row.
+  - id: M-INT-042
+    principal: P-BUILDER
+    resource: org IMAP account created by P-OWNER, private, no grant
+    action: reconnect an organization account
+    entry_point: McpConnectionService.connect_imap_account
+    expected: not_found
+    source:
+      - R-296
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-042]
+    note: Partner of M-INT-041.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:2148
+        shows: A caller without access to the row reads it as not found.
+      - ref: backend/app/core/permissions.py:369
+        shows: Builder's mcp:manage reaches only own and org-visible rows.
+  - id: M-INT-043
+    principal: P-MEMBER
+    resource: new Dropbox credential
+    action: start authorizing
+    entry_point: DropboxAuthorizationService.start_create
+    expected: allowed
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-043]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:235
+        shows: start_create refuses an impersonated request first.
+  - id: M-INT-044
+    principal: P-IMPERSONATED
+    resource: new Dropbox credential, P-MEMBER impersonated
+    action: start authorizing
+    entry_point: DropboxAuthorizationService.start_create
+    expected: authorization_error
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-044]
+    note: Partner of M-INT-043.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:235
+        shows: start_create refuses an impersonated request first.
+  - id: M-INT-045
+    principal: P-MEMBER
+    resource: grant on hold for P-MEMBER, right handle and hold id
+    action: save the held grant as a credential
+    entry_point: DropboxAuthorizationService.create_from_hold
+    expected: allowed
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-045]
+    note: The undo that would revoke the grant on rollback is closed unrun.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:435
+        shows: The hold id is compared with the stored one.
+      - ref: backend/app/services/dropbox_authorization.py:480
+        shows: The handle is compared with its stored digest.
+  - id: M-INT-046
+    principal: P-MEMBER
+    resource: grant on hold for P-MEMBER, right handle and a wrong hold id
+    action: save the held grant as a credential
+    entry_point: DropboxAuthorizationService.create_from_hold
+    expected: invalid_input
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-046]
+    note: Partner of M-INT-045. refused_by is the expired code.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:435
+        shows: A different hold id reads as expired.
+  - id: M-INT-047
+    principal: P-OWNER
+    resource: grant on hold for P-MEMBER, presented by P-OWNER with P-MEMBER's handle and hold id
+    action: save the held grant as a credential
+    entry_point: DropboxAuthorizationService.create_from_hold
+    expected: invalid_input
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-047]
+    note: Partner of M-INT-045.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:486
+        shows: The hold is stored under the caller's own organization and user, so another member finds nothing.
+  - id: M-INT-048
+    principal: P-IMPERSONATED
+    resource: grant on hold for P-MEMBER, P-MEMBER impersonated, right handle and hold id
+    action: save the held grant as a credential
+    entry_point: DropboxAuthorizationService.create_from_hold
+    expected: authorization_error
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-048]
+    note: Partner of M-INT-045.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:426
+        shows: create_from_hold refuses an impersonated request before it reads the hold.
+  - id: M-INT-049
+    principal: P-MEMBER
+    resource: grant on hold for P-MEMBER, right handle
+    action: read the held form back
+    entry_point: DropboxAuthorizationService.held
+    expected: allowed
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-049]
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:480
+        shows: The handle is compared with its stored digest.
+  - id: M-INT-050
+    principal: P-MEMBER
+    resource: grant on hold for P-MEMBER, wrong handle
+    action: read the held form back
+    entry_point: DropboxAuthorizationService.held
+    expected: not_found
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-050]
+    note: Partner of M-INT-049.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:480
+        shows: A wrong handle finds nothing.
+  - id: M-INT-051
+    principal: P-MEMBER
+    resource: grant on hold for P-MEMBER, right handle and a wrong hold id
+    action: discard the held grant
+    entry_point: DropboxAuthorizationService.discard_hold
+    expected: filtered_out
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-051]
+    note: The setup asserts the hold is still stored and no revoke reached Dropbox; M-INT-052 is the control.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:469
+        shows: A wrong hold id drops and revokes nothing; the call is silent.
+  - id: M-INT-052
+    principal: P-MEMBER
+    resource: grant on hold for P-MEMBER, right handle and hold id
+    action: discard the held grant
+    entry_point: DropboxAuthorizationService.discard_hold
+    expected: allowed
+    source:
+      - R-298
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-052]
+    note: The setup asserts the hold is gone and Dropbox received the revoke.
+    filled_by: agent:integrations-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/dropbox_authorization.py:469
+        shows: The right hold id drops the hold and revokes the grant.

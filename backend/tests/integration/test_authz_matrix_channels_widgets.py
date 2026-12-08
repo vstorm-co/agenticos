@@ -39,21 +39,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.audience import derive_audience
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.agents.memory_scope import memory_owner_key
+from app.core.config import settings
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.security import create_access_token
 from app.db.models.agent import Agent
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_exposure import AgentExposure
-from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
+from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.channel_binding_request import BindingRequestKind
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_observation import ChannelObservation
 from app.db.models.channel_prompt import APPROVAL, ChannelPrompt
+from app.db.models.conversation import Conversation, Message
 from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.db.models.notification import Notification, NotificationEventType
+from app.db.models.project import Project
 from app.db.models.resource_grant import GrantLevel, Visibility
+from app.db.models.user import User
 from app.repositories import (
     agent_embed_repo,
     agent_environment_repo,
@@ -61,6 +65,7 @@ from app.repositories import (
     channel_identity_repo,
     channel_prompt_repo,
     channel_session_repo,
+    conversation_share_repo,
     discord_role_mapping_repo,
     group_repo,
 )
@@ -68,7 +73,7 @@ from app.schemas.agent_embed import EmbedCreate, EmbedRead, EmbedUpdate
 from app.schemas.agent_exposure import ExposureCreate, ExposureUpdate
 from app.schemas.channel_binding_request import BindingDeferred
 from app.schemas.channel_observer import ChannelObservationConfig
-from app.services.access import publisher_context
+from app.services.access import agent_context, publisher_context
 from app.services.agent_embed import AgentEmbedService
 from app.services.agent_exposure import AgentExposureService
 from app.services.agent_registry import AgentRegistryService
@@ -78,11 +83,16 @@ from app.services.channel_binding_requests import ChannelBindingRequestService, 
 from app.services.channel_link import ChannelLinkService
 from app.services.channels import continuation, observation
 from app.services.channels.base import IncomingMessage, IncomingPress, press_value
+from app.services.channels.identity_scope import vouch_requires_manual_link
 from app.services.channels.mentions import ChannelAgentRouter
 from app.services.channels.prompts import NOT_YOURS, ChannelPrompts
+from app.services.channels.router import ChannelMessageRouter
+from app.services.chat_participants import ChatParticipantService
+from app.services.conversation_mentions import ConversationMentionService
 from app.services.discord_role_mapping import DiscordRoleMappingService
 from app.services.notification_center import NotificationCenterService
 from app.services.session import SessionService
+from app.services.user import UserService
 from app.services.voice.session import still_allowed
 from app.services.voice.starter import VoiceCaller
 from app.worker.jobs import AnalyzeChannel
@@ -198,11 +208,14 @@ async def _channel_turn(
     room: bool,
     text: str = "hello",
     seen: list[AuthContext] | None = None,
+    platform: str = PLATFORM,
+    as_agent: bool = False,
 ) -> Outcome:
     """One message on `bot` from `identity`, as `ChannelMessageRouter` hands it on.
 
     `room` is the router's `admit_unlinked` for a group chat under the default
-    policy (`_admits_unlinked`); a direct message passes false. A text opening
+    policy (`_admits_unlinked`); a direct message passes false. `as_agent` is the
+    router's decision that the sender is a stranger on a line that answers them. A text opening
     with `@` takes the mention path, `answer`, the rest `answer_default`.
     """
     w.acted_as.add(principal)
@@ -220,12 +233,13 @@ async def _channel_turn(
             try:
                 await answer(
                     text,
-                    platform=PLATFORM,
+                    platform=platform,
                     organization_id=bot.organization_id,
                     bot_id=bot.id,
                     user_id=identity.user_id,
                     channel_identity_id=identity.id,
                     admit_unlinked=room,
+                    as_agent=as_agent,
                 )
             except _Reached:
                 return "reached"
@@ -1290,6 +1304,459 @@ async def _(w: World) -> Outcome:
     await w.db.refresh(exposure)
     assert exposure.observation_user_id is None
     return result
+
+
+async def _public_line(
+    w: World, *, bound_visibility: Visibility = PRIVATE
+) -> tuple[ChannelBot, Agent]:
+    """A WhatsApp bot that answers strangers, bound by P-ADMIN to an agent of P-BUILDER's.
+
+    Binding a public line takes channels:manage, which P-BUILDER lacks (M-CHN-056).
+    """
+    agent = await w.agent("P-BUILDER", bound_visibility)
+    bot = await _public_bot(w)
+    await _bind(w, "P-ADMIN", agent, bot)
+    return bot, agent
+
+
+async def _public_turn(
+    w: World, principal: str, bot: ChannelBot, identity: ChannelIdentity
+) -> tuple[Outcome, AuthContext]:
+    """A direct message on the public line as the router hands it on, and the context the run got."""
+    seen: list[AuthContext] = []
+    got = await _channel_turn(
+        w,
+        principal,
+        bot,
+        identity,
+        room=True,
+        platform="whatsapp",
+        as_agent=True,
+        seen=seen,
+    )
+    [ctx] = seen
+    return got, ctx
+
+
+@case("M-CHN-070")
+async def _(w: World) -> Outcome:
+    bot, _agent = await _public_line(w)
+    other = await w.agent("P-BUILDER", PRIVATE)
+    got, ctx = await _public_turn(w, "P-STRANGER-ON-PUBLIC-LINE", bot, await _unlinked(w))
+    assert ctx.acts_as_agent and ctx.user_id is None and ctx.role == "anonymous"
+    # The binding's creator's standing is not lent: only the served agent is reachable.
+    assert await outcome(lambda: AgentRegistryService(w.db).get_runnable_spec(ctx, other.id)) == (
+        "not_found"
+    )
+    return got
+
+
+@case("M-CHN-071")
+async def _(w: World) -> Outcome:
+    bot, _agent = await _public_line(w, bound_visibility=ORG)
+    identity = await _linked(w, bot, "P-MEMBER")
+    got, ctx = await _public_turn(w, "P-CHANNEL-IDENTITY", bot, identity)
+    assert ctx.user_id == w.users["P-MEMBER"].id and not ctx.acts_as_agent
+    return got
+
+
+@case("M-CHN-072")
+async def _(w: World) -> Outcome:
+    bot, _agent = await _public_line(w, bound_visibility=ORG)
+    identity = await _linked(w, bot, "P-MEMBER")
+    await w.remove("P-MEMBER")
+    got, ctx = await _public_turn(w, "P-CHANNEL-IDENTITY-DEPARTED", bot, identity)
+    assert ctx.acts_as_agent and ctx.user_id is None
+    return got
+
+
+def _whatsapp_message(bot: ChannelBot) -> IncomingMessage:
+    return IncomingMessage(
+        platform="whatsapp",
+        bot_id=str(bot.id),
+        platform_user_id="4915100000000",
+        platform_chat_id="4915100000000",
+        chat_type="private",
+        text="hello",
+    )
+
+
+async def _admits_stranger(bot: ChannelBot, incoming: IncomingMessage) -> Outcome:
+    """Whether the router would answer this message's sender as a stranger; `False` is left out."""
+    return await outcome(lambda: _answered(ChannelMessageRouter().admits_stranger(incoming, bot)))
+
+
+async def _answered(admitted: bool) -> object:
+    return "answered" if admitted else FILTERED_OUT
+
+
+@case("M-CHN-073")
+async def _(w: World) -> Outcome:
+    w.acted_as.add("P-STRANGER-ON-PUBLIC-LINE")
+    bot = await _public_bot(w)
+    return await _admits_stranger(bot, _whatsapp_message(bot))
+
+
+@case("M-CHN-074")
+async def _(w: World) -> Outcome:
+    w.acted_as.add("P-STRANGER-ON-PUBLIC-LINE")
+    bot = await _public_bot(w)
+    bot.platform = PLATFORM
+    return await _admits_stranger(bot, _whatsapp_message(bot))
+
+
+@case("M-CHN-075")
+async def _(w: World) -> Outcome:
+    w.acted_as.add("P-STRANGER-ON-PUBLIC-LINE")
+    bot = await _public_bot(w)
+    bot.access_policy = {"answer_unlinked_direct": True, "require_link": True}
+    return await _admits_stranger(bot, _whatsapp_message(bot))
+
+
+async def _prepare_as_agent(w: World, *, cap: Decimal | None) -> Outcome:
+    """A stranger's run opened as far as `AgentRunnerService.prepare`, which asks for the ceiling."""
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    w.org_a.monthly_budget_usd = cap
+    await w.db.flush()
+    ctx = agent_context(organization_id=w.org_a.id, agent_id=agent.id)
+    w.acted_as.add("P-STRANGER-ON-PUBLIC-LINE")
+
+    async def prepared() -> object:
+        with patch("app.services.agent_runner.build_agent"):
+            return await AgentRunnerService(w.db).prepare(
+                ctx, agent.id, surface=RunSurface.WHATSAPP
+            )
+
+    return await outcome(prepared, refused_by="This line is not answering")
+
+
+@case("M-CHN-076")
+async def _(w: World) -> Outcome:
+    return await _prepare_as_agent(w, cap=None)
+
+
+@case("M-CHN-077")
+async def _(w: World) -> Outcome:
+    return await _prepare_as_agent(w, cap=Decimal("100"))
+
+
+async def _oidc_holder(w: World, name: str, *, totp: bool = False) -> User:
+    """An active account that signed in through this deployment's issuer under `name`."""
+    user = User(
+        id=uuid.uuid4(),
+        email=f"{uuid.uuid4().hex}@example.com",
+        is_active=True,
+        oauth_provider="oidc",
+        oauth_id=f"{settings.OIDC_ISSUER.rstrip('/')}#{uuid.uuid4().hex}",
+        totp_secret="sealed" if totp else None,
+    )
+    w.db.add(user)
+    await w.db.flush()
+    await UserService(w.db).record_oidc_username(user, name)
+    return user
+
+
+async def _matrix_identity(w: World, *, vouched: str | None = None) -> ChannelIdentity:
+    identity = ChannelIdentity(
+        platform="matrix",
+        platform_user_id=f"@{uuid.uuid4().hex[:8]}:example.org",
+        server_url="https://matrix.example.org",
+        vouched_username=vouched,
+    )
+    w.db.add(identity)
+    await w.db.flush()
+    return identity
+
+
+async def _vouch(
+    w: World, name: str, *, holder: User, identity: ChannelIdentity, acr: str = ""
+) -> Outcome:
+    """The platform vouches for `name`; a vouch that links nobody is `filtered_out`."""
+    w.acted_as.add("P-CHANNEL-UNLINKED")
+
+    async def vouched() -> object:
+        with (
+            patch.object(settings, "OIDC_ISSUER", "https://id.example.org/current"),
+            patch.object(settings, "OIDC_REQUIRED_ACR_VALUES", acr),
+        ):
+            linked = await ChannelLinkService(w.db).link_vouched_username(identity, name)
+        if not linked:
+            assert identity.user_id is None
+            return FILTERED_OUT
+        assert identity.user_id == holder.id
+        return linked
+
+    return await outcome(vouched)
+
+
+@case("M-CHN-078")
+async def _(w: World) -> Outcome:
+    with patch.object(settings, "OIDC_ISSUER", "https://id.example.org/current"):
+        holder = await _oidc_holder(w, "ada")
+    return await _vouch(w, "ada", holder=holder, identity=await _matrix_identity(w))
+
+
+@case("M-CHN-079")
+async def _(w: World) -> Outcome:
+    with patch.object(settings, "OIDC_ISSUER", "https://id.example.org/current"):
+        holder = await _oidc_holder(w, "ada", totp=True)
+    return await _vouch(w, "ada", holder=holder, identity=await _matrix_identity(w))
+
+
+@case("M-CHN-080")
+async def _(w: World) -> Outcome:
+    with patch.object(settings, "OIDC_ISSUER", "https://id.example.org/current"):
+        holder = await _oidc_holder(w, "ada")
+    return await _vouch(
+        w, "ada", holder=holder, identity=await _matrix_identity(w), acr="urn:example:mfa"
+    )
+
+
+@case("M-CHN-081")
+async def _(w: World) -> Outcome:
+    with patch.object(settings, "OIDC_ISSUER", "https://id.example.org/current"):
+        holder = await _oidc_holder(w, "ada")
+        await _oidc_holder(w, "ada")
+    return await _vouch(w, "ada", holder=holder, identity=await _matrix_identity(w))
+
+
+async def _needs_manual_link(w: World, *, org_requires_mfa: bool) -> Outcome:
+    """Whether a Matrix account linked by a name vouch has to link by hand here; `filtered_out` if so."""
+    w.org_a.require_mfa = org_requires_mfa
+    await w.db.flush()
+    identity = await _matrix_identity(w, vouched="ada")
+    w.acted_as.add("P-CHANNEL-UNLINKED")
+
+    async def decided() -> object:
+        relink = await vouch_requires_manual_link(w.db, w.org_a.id, identity)
+        return FILTERED_OUT if relink else relink
+
+    return await outcome(decided)
+
+
+@case("M-CHN-082")
+async def _(w: World) -> Outcome:
+    return await _needs_manual_link(w, org_requires_mfa=True)
+
+
+@case("M-CHN-083")
+async def _(w: World) -> Outcome:
+    return await _needs_manual_link(w, org_requires_mfa=False)
+
+
+async def _code_page(w: World, principal: str, *, impersonated: bool) -> httpx.Response:
+    """The page of a WhatsApp link request P-MEMBER confirmed, read by P-MEMBER or by an impersonator."""
+    bot = await _public_bot(w)
+    service = ChannelLinkService(w.db)
+    url = await service.request(_whatsapp_message(bot))
+    token = url.rsplit("/", 1)[1]
+    request = await service.confirm(token, w.users["P-MEMBER"].id)
+    assert request is not None and request.confirm_code
+    path = f"/me/channel-link/{token}"
+    if not impersonated:
+        w.acted_as.add(principal)
+        response = await w.call("P-MEMBER", "GET", path)
+    else:
+        response = await w.present(principal, await w.impersonate(), "GET", path)
+    assert response.status_code == 200 and response.json()["awaiting_code"] is True
+    code = response.json()["confirm_code"]
+    assert code == (None if impersonated else request.confirm_code)
+    return response
+
+
+@case("M-CHN-084")
+async def _(w: World) -> Outcome:
+    return await outcome(lambda: _code_page(w, "P-IMPERSONATED", impersonated=True))
+
+
+@case("M-CHN-085")
+async def _(w: World) -> Outcome:
+    return await outcome(lambda: _code_page(w, "P-MEMBER", impersonated=False))
+
+
+async def _left_out() -> object:
+    return FILTERED_OUT
+
+
+async def _chat(w: World, owner: str) -> Conversation:
+    conversation = Conversation(
+        id=uuid.uuid4(), user_id=w.users[owner].id, organization_id=w.org_a.id, title="Chat"
+    )
+    w.db.add(conversation)
+    await w.db.flush()
+    return conversation
+
+
+async def _who_can_open(
+    w: World, caller: str, conversation: Conversation, people: list[str]
+) -> list[tuple[str, bool, bool]]:
+    w.acted_as.add(caller)
+    answers = await ConversationMentionService(w.db).access(
+        user_id=w.users[caller].id,
+        organization_id=w.org_a.id,
+        conversation_id=conversation.id,
+        project_id=None,
+        people=[w.users[name].id for name in people],
+    )
+    by_id = {item.user_id: item for item in answers}
+    return [
+        (name, by_id[w.users[name].id].can_open, by_id[w.users[name].id].can_share)
+        for name in people
+    ]
+
+
+@case("M-CHN-086")
+async def _(w: World) -> Outcome:
+    chat = await _chat(w, "P-MEMBER")
+    await conversation_share_repo.create(
+        w.db,
+        conversation_id=chat.id,
+        shared_by=w.users["P-MEMBER"].id,
+        shared_with=w.users["P-OPERATOR"].id,
+        permission="view",
+    )
+    shown = await _who_can_open(w, "P-MEMBER", chat, ["P-BUILDER", "P-OPERATOR"])
+    # The reader keeps their place; the teammate it was not shared with is left out and can be offered it.
+    assert shown == [("P-BUILDER", False, True), ("P-OPERATOR", True, False)]
+    return await outcome(_left_out)
+
+
+@case("M-CHN-087")
+async def _(w: World) -> Outcome:
+    chat = await _chat(w, "P-MEMBER")
+    await conversation_share_repo.create(
+        w.db,
+        conversation_id=chat.id,
+        shared_by=w.users["P-MEMBER"].id,
+        shared_with=w.users["P-OPERATOR"].id,
+        permission="edit",
+    )
+    shown = await _who_can_open(w, "P-OPERATOR", chat, ["P-BUILDER"])
+    assert shown == [("P-BUILDER", False, False)]
+    return await outcome(_left_out)
+
+
+@case("M-CHN-088")
+async def _(w: World) -> Outcome:
+    project = Project(
+        organization_id=w.org_a.id, owner_user_id=w.users["P-BUILDER"].id, name="Hidden"
+    )
+    w.db.add(project)
+    await w.db.flush()
+    w.acted_as.add("P-MEMBER")
+    return await outcome(
+        lambda: ConversationMentionService(w.db).access(
+            user_id=w.users["P-MEMBER"].id,
+            organization_id=w.org_a.id,
+            conversation_id=None,
+            project_id=project.id,
+            people=[w.users["P-BUILDER"].id],
+        )
+    )
+
+
+@case("M-CHN-089")
+async def _(w: World) -> Outcome:
+    project = Project(organization_id=w.org_a.id, owner_user_id=w.users["P-BUILDER"].id, name="Own")
+    w.db.add(project)
+    await w.db.flush()
+    w.acted_as.add("P-BUILDER")
+    return await outcome(
+        lambda: ConversationMentionService(w.db).access(
+            user_id=w.users["P-BUILDER"].id,
+            organization_id=w.org_a.id,
+            conversation_id=None,
+            project_id=project.id,
+            people=[w.users["P-MEMBER"].id],
+        )
+    )
+
+
+async def _admit(w: World, principal: str, agent: Agent) -> Outcome:
+    w.acted_as.add(principal)
+    return await outcome(
+        lambda: ChatParticipantService(w.db).admit(
+            user_id=w.users[principal].id, organization_id=w.org_a.id, agent_ids=[agent.id]
+        )
+    )
+
+
+@case("M-CHN-090")
+async def _(w: World) -> Outcome:
+    return await _admit(w, "P-MEMBER", await w.agent("P-BUILDER", ORG))
+
+
+@case("M-CHN-091")
+async def _(w: World) -> Outcome:
+    return await _admit(w, "P-MEMBER", await w.agent("P-BUILDER", PRIVATE))
+
+
+@case("M-CHN-092")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", ORG)
+    await w.remove("P-MEMBER")
+    return await _admit(w, "P-MEMBER", agent)
+
+
+async def _answered_by(w: World, chat: Conversation, agents: list[Agent]) -> None:
+    for ordinal, agent in enumerate(agents, start=1):
+        w.db.add(
+            Message(
+                id=uuid.uuid4(),
+                conversation_id=chat.id,
+                ordinal=ordinal,
+                role="assistant",
+                agent_id=agent.id,
+                content="An answer.",
+            )
+        )
+    await w.db.flush()
+
+
+@case("M-CHN-093")
+async def _(w: World) -> Outcome:
+    kept = await w.agent("P-BUILDER", ORG)
+    private = await w.agent("P-BUILDER", PRIVATE)
+    answering = await w.agent("P-BUILDER", ORG)
+    chat = await _chat(w, "P-MEMBER")
+    await _answered_by(w, chat, [kept, private, answering])
+    w.acted_as.add("P-MEMBER")
+    others = await ChatParticipantService(w.db).others(
+        user_id=w.users["P-MEMBER"].id,
+        organization_id=w.org_a.id,
+        conversation_id=chat.id,
+        answering=answering.id,
+    )
+    # An agent the person may no longer run is left out, not refused; the other is kept.
+    assert [participant.agent_id for participant in others] == [kept.id]
+    return await outcome(_left_out)
+
+
+async def _reserve(w: World, *, limit: int) -> Outcome:
+    first = await w.agent("P-BUILDER", ORG)
+    second = await w.agent("P-BUILDER", ORG)
+    chat = await _chat(w, "P-MEMBER")
+    w.org_a.max_agents_per_chat = limit
+    await w.db.flush()
+    w.acted_as.add("P-MEMBER")
+    return await outcome(
+        lambda: ChatParticipantService(w.db).reserve(
+            conversation_id=chat.id,
+            organization_id=w.org_a.id,
+            agent_ids=[first.id, second.id],
+        ),
+        refused_by="agents at most",
+    )
+
+
+@case("M-CHN-094")
+async def _(w: World) -> Outcome:
+    return await _reserve(w, limit=1)
+
+
+@case("M-CHN-095")
+async def _(w: World) -> Outcome:
+    return await _reserve(w, limit=2)
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

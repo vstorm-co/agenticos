@@ -1434,8 +1434,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-064]
     note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065, the same re-check after a cadence edit that neither hash covers."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_authority.py:477
@@ -1454,13 +1454,13 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-065]
     note: "Control for M-RTN-064, 066 and 068: reprioritising the work (cadence) changes neither scope nor intent, so the saved review still binds."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_authority.py:477
         shows: "The interval is no field of source_scope."
-      - ref: backend/app/services/routine_authority.py:479
+      - ref: backend/app/services/routine_authority.py:481
         shows: "Nor of routine_intent: the comparison still holds."
   - id: M-RTN-066
     principal: P-ROUTINE-CREATOR
@@ -1474,11 +1474,11 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-066]
     note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065. Partner for the grandfathered skip: M-RTN-067."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/routine_authority.py:479
+      - ref: backend/app/services/routine_authority.py:481
         shows: "The review's intent_hash no longer equals routine_intent(trigger)."
       - ref: backend/app/services/routine_authority.py:484
         shows: "The mismatch raises RoutineSourcesRequired."
@@ -1494,8 +1494,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-067]
     note: "Partner for M-RTN-066: without an intent_hash the work is not compared, so a reworded prompt is admitted. Pinned as today's behaviour; the scope and consenter bindings still apply."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_authority.py:480
@@ -1512,8 +1512,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-068]
     note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-065. The check compares the review the authority captured with the routine's creator, so the case replaces the captured review (a resumed run takes it from its stored snapshot); editing the stored review instead changes nothing here (it does for M-RTN-071)."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_authority.py:478
@@ -1532,8 +1532,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-069]
     note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_sources.py:1158
@@ -1552,8 +1552,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-070]
     note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_sources.py:1159
@@ -1572,8 +1572,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-071]
     note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_sources.py:1157
@@ -1592,8 +1592,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-072]
     note: "Control for M-RTN-069 to 071 and 073: a cadence edit changes neither scope nor intent, so the review is admitted."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_sources.py:1156
@@ -1612,8 +1612,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-073]
     note: "The refusal is asserted to be RoutineSourcesRequired. Control: M-RTN-072, the same call with the stored id."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/routine_sources.py:1156
@@ -1632,8 +1632,8 @@ entries:
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-074]
     note: "filtered_out: the call succeeds and the routine's allow setting is dropped and the routine paused. In-case control: first re-selecting source A leaves the routine active with its allow. The test asserts both."
     filled_by: agent:routine-binding-filler
-    status: draft
-    verified_by: null
+    status: verified
+    verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
       - ref: backend/app/services/agent_trigger.py:1618

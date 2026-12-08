@@ -23,7 +23,7 @@ No case reaches a model or the network.
 
 import uuid
 from collections.abc import Awaitable, Callable, Coroutine
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Literal, cast
 from unittest.mock import patch
@@ -33,12 +33,14 @@ from uuid import UUID
 import httpx
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from app.clients.redis import RedisClient
+from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.core.security import create_access_token, verify_token
+from app.core.security import create_access_token, create_refresh_token, verify_token
+from app.db.models.agent import Agent
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.conversation import Conversation
@@ -46,11 +48,17 @@ from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.db.models.group import Group
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.notification import Notification, NotificationEventType
+from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.skill import Skill
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus
-from app.repositories import deployment_settings_repo, discord_role_mapping_repo, group_repo
+from app.repositories import (
+    deployment_settings_repo,
+    discord_role_mapping_repo,
+    group_repo,
+    user_repo,
+)
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeAction, ChangeEvent, ChangeResource
 from app.schemas.model_profile import ModelProfileUpdate
@@ -59,6 +67,7 @@ from app.schemas.portability_operation import BundleUploadStart
 from app.schemas.token_pricing import TokenPricing
 from app.services import change_feed
 from app.services.access import AGENT
+from app.services.agent_presence import AgentPresenceService
 from app.services.api_key import ApiKeyService
 from app.services.dropbox_authorization import DropboxAuthorizationService
 from app.services.dropbox_oauth import DropboxOAuth
@@ -71,6 +80,7 @@ from app.services.notification_center import NotificationCenterService
 from app.services.notifications import NotificationService
 from app.services.onboarding import OnboardingService
 from app.services.portability.transfers import PortableTransferService
+from app.services.pre_confirmation import PreConfirmationService
 from app.services.resource_usage import groups_sharing
 from app.services.sandbox_workspace import SandboxWorkspaceService
 from app.services.session import SessionService
@@ -1160,7 +1170,11 @@ async def _held_back_or_not(w: World, principal: str) -> Outcome:
     The refusal is a 403 with its own code, EMAIL_CONFIRMATION_REQUIRED, which the harness has no
     outcome for; it is read as a refusal here, and only with the unconfirmed-address reason.
     """
-    reply = await w.call(principal, "GET", "/notifications")
+    return await _held_back(await w.call(principal, "GET", "/notifications"))
+
+
+async def _held_back(reply: httpx.Response) -> Outcome:
+    """`reply` read for the unconfirmed-address refusal, which only a case about it may pass as one."""
     if reply.status_code == 403 and reply.json()["error"]["code"] == "EMAIL_CONFIRMATION_REQUIRED":
         assert reply.json()["error"]["details"]["reason"] == "email_unconfirmed", reply.text
         return "authorization_error"
@@ -1223,6 +1237,340 @@ async def _(w: World) -> Outcome:
     assert person.is_app_admin is False
     return await outcome(
         lambda: UserService(w.db).delete_own(person.id, verify_sign_in=_confirmed_sign_in)
+    )
+
+
+async def _refresh_token(w: World, principal: str) -> httpx.Response:
+    """Exchange a refresh token of `principal`'s own session, as the console does."""
+    user = w.users[principal]
+    token = create_refresh_token(str(user.id), credential_version=user.credential_version)
+    await SessionService(w.db).create_session(user_id=user.id, refresh_token=token, signed_in=True)
+    return await w.present(
+        principal, "unused", "POST", "/auth/refresh", json={"refresh_token": token}
+    )
+
+
+@case("M-PLT-091")
+async def _(w: World) -> Outcome:
+    token = await w.impersonate(target="P-MEMBER")
+    await _require_confirmed_addresses(w)
+    return await _held_back(await w.present(IMPERSONATED, token, "GET", "/notifications"))
+
+
+@case("M-PLT-092")
+async def _(w: World) -> Outcome:
+    await _require_confirmed_addresses(w)
+    return await _held_back(await w.call("P-KEY-FULL", "GET", "/agents"))
+
+
+@case("M-PLT-093")
+async def _(w: World) -> Outcome:
+    raw = await w.run_key("P-MEMBER")
+    await _require_confirmed_addresses(w)
+    return await _held_back(await w.present("P-KEY-INTERNAL", raw, "GET", "/agents", org=None))
+
+
+@case("M-PLT-094")
+async def _(w: World) -> Outcome:
+    await _require_confirmed_addresses(w)
+    return await _held_back(await _refresh_token(w, "P-MEMBER"))
+
+
+@case("M-PLT-095")
+async def _(w: World) -> Outcome:
+    await _require_confirmed_addresses(w)
+    w.users["P-MEMBER"].email_verified_at = datetime.now(UTC)
+    await w.db.flush()
+    return await _held_back(await _refresh_token(w, "P-MEMBER"))
+
+
+async def _open_review(w: World, principal: str, *, seat: str = "A") -> User:
+    """`principal`'s account with a review opened after everything they created so far."""
+    user = w.as_user(principal)
+    await user_repo.update(
+        w.db,
+        db_user=user,
+        update_data={"pre_confirmation_cutoff": datetime.now(UTC) + timedelta(minutes=1)},
+    )
+    return user
+
+
+async def _review_shows(w: World, user: User, organization_id: UUID) -> Outcome:
+    async def listed() -> object:
+        answer = await PreConfirmationService(w.db).list_for(user.id)
+        shown = {item.id for item in answer.items if item.kind == "organization"}
+        return answer if organization_id in shown else FILTERED_OUT
+
+    return await outcome(listed)
+
+
+async def _leave_organization_b(w: World) -> User:
+    user = await _open_review(w, "P-OTHER-ORG-OWNER")
+    await w.db.execute(
+        delete(OrganizationMember).where(
+            OrganizationMember.organization_id == w.org_b.id,
+            OrganizationMember.user_id == user.id,
+        )
+    )
+    return user
+
+
+@case("M-PLT-096")
+async def _(w: World) -> Outcome:
+    user = await _open_review(w, "P-OWNER")
+    return await _review_shows(w, user, w.org_a.id)
+
+
+@case("M-PLT-097")
+async def _(w: World) -> Outcome:
+    user = await _leave_organization_b(w)
+    return await _review_shows(w, user, w.org_b.id)
+
+
+@case("M-PLT-098")
+async def _(w: World) -> Outcome:
+    user = await _leave_organization_b(w)
+    return await outcome(
+        lambda: PreConfirmationService(w.db).act(
+            user.id, kind="organization", item_id=w.org_b.id, action="delete"
+        )
+    )
+
+
+@case("M-PLT-099")
+async def _(w: World) -> Outcome:
+    user = await _open_review(w, "P-OWNER")
+    return await outcome(
+        lambda: PreConfirmationService(w.db).act(
+            user.id, kind="organization", item_id=w.org_a.id, action="delete"
+        ),
+        refused_by="cannot be done",
+    )
+
+
+async def _first_proof(w: World, *, keeps_access: bool) -> tuple[User, bool]:
+    user = w.as_user("P-MEMBER")
+    ended = await UserService(w.db).prove_address(
+        user, email=user.email, method="sign_in_link", keeps_access=keeps_access
+    )
+    return user, ended
+
+
+@case("M-PLT-100")
+async def _(w: World) -> Outcome:
+    async def proof() -> object:
+        user, ended = await _first_proof(w, keeps_access=False)
+        assert ended and user.pre_confirmation_cutoff is not None, "earlier access did not end"
+        return ended
+
+    return await outcome(proof)
+
+
+@case("M-PLT-101")
+async def _(w: World) -> Outcome:
+    async def proof() -> object:
+        user, ended = await _first_proof(w, keeps_access=True)
+        assert user.pre_confirmation_cutoff is None, "a proof that keeps access opened a review"
+        return ended or FILTERED_OUT
+
+    return await outcome(proof)
+
+
+async def _requires_mfa_deployment(w: World) -> None:
+    await deployment_settings_repo.upsert(w.db, update_data={"require_mfa": True})
+
+
+async def _mfa_refusal(reply: httpx.Response, scope: str) -> Outcome:
+    """`reply` read for the second-factor refusal of `scope`, which has its own code."""
+    if reply.status_code == 403 and reply.json()["error"]["code"] == "MFA_REQUIRED":
+        assert reply.json()["error"]["details"]["scope"] == scope, reply.text
+        return "authorization_error"
+
+    async def answered() -> httpx.Response:
+        return reply
+
+    return await outcome(answered)
+
+
+@case("M-PLT-102")
+async def _(w: World) -> Outcome:
+    await _requires_mfa_deployment(w)
+    return await _mfa_refusal(await w.call("P-OWNER", "GET", "/users/me/preferences"), "deployment")
+
+
+@case("M-PLT-103")
+async def _(w: World) -> Outcome:
+    await _requires_mfa_deployment(w)
+    return await _mfa_refusal(await w.call("P-OWNER", "GET", "/notifications"), "deployment")
+
+
+@case("M-PLT-104")
+async def _(w: World) -> Outcome:
+    w.org_a.require_mfa = True
+    await w.db.flush()
+    return await _mfa_refusal(
+        await w.call("P-MEMBER", "GET", "/users/me/preferences"), "organization"
+    )
+
+
+@case("M-PLT-105")
+async def _(w: World) -> Outcome:
+    w.org_a.require_mfa = True
+    await w.db.flush()
+    return await _mfa_refusal(
+        await w.call("P-MEMBER", "PATCH", "/users/me/agent-context", json={"job_title": "x"}),
+        "organization",
+    )
+
+
+async def _trust_toggle(w: World, *scopes: Perm) -> Outcome:
+    raw, _ = await _narrow_key(w, *scopes)
+    reply = await w.present(
+        NARROW, raw, "PATCH", _org_path(w), json={"routines_may_trust_agent": True}, org=None
+    )
+    if reply.status_code == 403:
+        assert "approvals:decide" in reply.text, f"refused by another rule: {reply.text}"
+
+    async def answered() -> httpx.Response:
+        return reply
+
+    return await outcome(answered)
+
+
+@case("M-PLT-106")
+async def _(w: World) -> Outcome:
+    return await _trust_toggle(w, Perm.ORG_SETTINGS)
+
+
+@case("M-PLT-107")
+async def _(w: World) -> Outcome:
+    return await _trust_toggle(w, Perm.ORG_SETTINGS, Perm.APPROVALS_DECIDE)
+
+
+def _pin_path(agent_id: UUID) -> str:
+    return f"/agents/{agent_id}/pin"
+
+
+@case("M-PLT-108")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-BUILDER", PRIVATE)
+    return await outcome(
+        lambda: w.call("P-MEMBER", "PUT", _pin_path(agent.id), json={"pinned": True})
+    )
+
+
+@case("M-PLT-109")
+async def _(w: World) -> Outcome:
+    agent = await w.agent("P-MEMBER", PRIVATE)
+    return await outcome(
+        lambda: w.call("P-MEMBER", "PUT", _pin_path(agent.id), json={"pinned": True})
+    )
+
+
+async def _pin_with_key(w: World, scope: Perm) -> Outcome:
+    agent = await w.agent("P-MEMBER", ORG)
+    _, ctx = await _narrow_key(w, scope)
+    return await outcome(lambda: AgentPresenceService(w.db).set_pin(ctx, agent.id, pinned=True))
+
+
+@case("M-PLT-110")
+async def _(w: World) -> Outcome:
+    return await _pin_with_key(w, Perm.RUNS_VIEW)
+
+
+@case("M-PLT-111")
+async def _(w: World) -> Outcome:
+    return await _pin_with_key(w, Perm.AGENTS_VIEW)
+
+
+async def _presence_lists(w: World, agent_id: UUID) -> Outcome:
+    async def listing() -> object:
+        reply = await w.call("P-MEMBER", "GET", "/agents/presence")
+        assert reply.is_success, reply.text
+        shown = {item["agent_id"] for item in reply.json()["items"]}
+        return reply if str(agent_id) in shown else FILTERED_OUT
+
+    return await outcome(listing)
+
+
+async def _pinned_by_member(w: World) -> Agent:
+    agent = await w.agent("P-BUILDER", ORG)
+    pinned = await w.call("P-MEMBER", "PUT", _pin_path(agent.id), json={"pinned": True})
+    assert pinned.is_success, pinned.text
+    w.acted_as.clear()
+    return agent
+
+
+@case("M-PLT-112")
+async def _(w: World) -> Outcome:
+    agent = await _pinned_by_member(w)
+    agent.visibility = PRIVATE.value
+    await w.db.flush()
+    return await _presence_lists(w, agent.id)
+
+
+@case("M-PLT-113")
+async def _(w: World) -> Outcome:
+    agent = await _pinned_by_member(w)
+    return await _presence_lists(w, agent.id)
+
+
+@case("M-PLT-114")
+async def _(w: World) -> Outcome:
+    return await outcome(lambda: w.call("P-OWNER", "GET", "/audit/member-accounts"))
+
+
+@case("M-PLT-115")
+async def _(w: World) -> Outcome:
+    return await outcome(lambda: w.call("P-ADMIN", "GET", "/audit/member-accounts"))
+
+
+async def _account_activity_of(w: World, subject: str) -> Outcome:
+    entry = await record_audit(
+        w.db, actor_user_id=w.users[subject].id, action="user.password_changed"
+    )
+    entry.created_at = datetime.now(UTC) + timedelta(minutes=1)
+    await w.db.flush()
+
+    async def listing() -> object:
+        reply = await w.call("P-ADMIN", "GET", f"/audit/member-accounts/{w.users[subject].id}")
+        assert reply.is_success, reply.text
+        return reply if reply.json()["items"] else FILTERED_OUT
+
+    return await outcome(listing)
+
+
+@case("M-PLT-116")
+async def _(w: World) -> Outcome:
+    return await _account_activity_of(w, "P-MEMBER")
+
+
+@case("M-PLT-117")
+async def _(w: World) -> Outcome:
+    return await _account_activity_of(w, "P-OTHER-ORG-OWNER")
+
+
+def _confirmation_path(w: World) -> str:
+    return f"/admin/users/{w.users['P-MEMBER'].id}/email-confirmation"
+
+
+@case("M-PLT-118")
+async def _(w: World) -> Outcome:
+    return await outcome(
+        lambda: w.call(
+            "P-APP-ADMIN-NON-MEMBER",
+            "PUT",
+            _confirmation_path(w),
+            json={"confirmed": True},
+            org=None,
+        )
+    )
+
+
+@case("M-PLT-119")
+async def _(w: World) -> Outcome:
+    return await outcome(
+        lambda: w.call("P-OWNER", "PUT", _confirmation_path(w), json={"confirmed": True})
     )
 
 

@@ -1010,3 +1010,64 @@ entries:
     evidence:
       - ref: backend/app/services/impersonation.py:267
         shows: "The row's user_id must equal the token's subject."
+  - id: M-IMP-048
+    principal: P-IMPERSONATED
+    resource: "an ordinary call on P-MEMBER's web chat run, the last pending call, decided by P-APP-ADMIN-NON-MEMBER impersonating P-OPERATOR"
+    action: "decide (approve) the call"
+    entry_point: ParkedRunService.decide
+    expected: allowed
+    source:
+      - R-269
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-048]
+    note: "The decision queues the continue-web-chat job with the impersonator named in its payload, since a job carries no ambient impersonator. The target is P-OPERATOR (approvals:decide), not the default P-MEMBER. M-RUN-100 is the same decision without an impersonation: the payload's impersonator_id is null."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/parked_runs.py:219
+        shows: "The job's impersonator_id is current_impersonator() at the decision."
+      - ref: backend/app/services/web_chat_continuation.py:81
+        shows: "The continuation re-establishes the named impersonator for its own session."
+  - id: M-IMP-049
+    principal: P-IMPERSONATED
+    resource: "an ordinary call on P-MEMBER's web chat run, approved by P-OPERATOR through an impersonation, continued by the worker job"
+    action: "continue the run on the server (continue_in_web_chat)"
+    entry_point: web_chat_continuation.continue_in_web_chat
+    expected: allowed
+    source:
+      - R-267
+      - R-268
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-049]
+    note: "Nobody's own call was approved, so the impersonator is carried into the resumed run (asserted in the setup). Control for M-IMP-050."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/web_chat_continuation.py:81
+        shows: "set_impersonator(impersonator_id) binds the named impersonator before the run resumes."
+      - ref: backend/app/services/web_chat_continuation.py:112
+        shows: "The decider holds approvals:decide, so the impersonated continuation is not refused."
+  - id: M-IMP-050
+    principal: P-IMPERSONATED
+    resource: "a run of P-MEMBER's parked on P-MEMBER's own platform call (approved by P-MEMBER in person) and an ordinary call approved last by P-OPERATOR through an impersonation"
+    action: "continue the run on the server (continue_in_web_chat)"
+    entry_point: web_chat_continuation.continue_in_web_chat
+    expected: allowed
+    source:
+      - R-268
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-050]
+    note: "The run is continued as P-MEMBER with the impersonator dropped (asserted in the setup): a person past their own platform call must answer as themselves, which answers_for refuses while an impersonator is set. Left in place, the impersonator would refuse the continuation, so the run would stay parked."
+    filled_by: agent:runs-filler
+    status: draft
+    verified_by: null
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/web_chat_continuation.py:108
+        shows: "set_impersonator(None) drops the impersonator before the person's own call is replayed."
+      - ref: backend/app/services/approvals.py:143
+        shows: "answers_for is false while current_impersonator() is set."

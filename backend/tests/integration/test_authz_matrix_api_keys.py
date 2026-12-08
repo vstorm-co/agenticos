@@ -633,6 +633,50 @@ async def _(w: World) -> Outcome:
     return await outcome(catalog)
 
 
+@case("M-KEY-060")
+async def _(w: World) -> Outcome:
+    raw, _ = await _issue(w, "P-APP-ADMIN-MEMBER", Perm.RUNS_VIEW)
+    return await outcome(
+        lambda: w.present("P-KEY-APP-ADMIN", raw, "GET", "/users/me/preferences", org=None)
+    )
+
+
+@case("M-KEY-061")
+async def _(w: World) -> Outcome:
+    return await outcome(lambda: w.call("P-KEY-FULL", "GET", "/users/me/preferences"))
+
+
+@case("M-KEY-062")
+async def _(w: World) -> Outcome:
+    ctx = await w.setup_ctx("P-VIEWER")
+    assert not ctx.has(Perm.AGENTS_RUN), "a Viewer is expected to lack agents:run"
+    return await outcome(lambda: w.call("P-VIEWER", "GET", "/users/me/preferences"))
+
+
+@case("M-KEY-063")
+async def _(w: World) -> Outcome:
+    raw, _ = await _issue(w, "P-APP-ADMIN-MEMBER", Perm.RUNS_VIEW)
+    return await outcome(
+        lambda: w.present(
+            "P-KEY-APP-ADMIN",
+            raw,
+            "PATCH",
+            "/users/me/agent-context",
+            json={"job_title": "Analyst"},
+            org=None,
+        )
+    )
+
+
+@case("M-KEY-064")
+async def _(w: World) -> Outcome:
+    return await outcome(
+        lambda: w.call(
+            "P-KEY-FULL", "PATCH", "/users/me/agent-context", json={"job_title": "Analyst"}
+        )
+    )
+
+
 @pytest.mark.parametrize("case_id", list(MATRIX))
 async def test_api_keys_matrix(
     authz_world: World, case_id: str, record_property: Callable[[str, object], None]

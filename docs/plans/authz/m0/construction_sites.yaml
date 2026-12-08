@@ -2403,3 +2403,41 @@ entries:
     filled_by: agent:repin-inventory
     status: verified
     verified_by: agent:repin-verifier
+  - id: CS-071
+    location:
+      file: backend/app/services/chat_participants.py
+      line: 38
+      symbol: ChatParticipantService._context
+      anchor: return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+    area: agents
+    kind: construction
+    origin: request
+    subject: caller
+    fields_set:
+      - user_id
+      - organization_id
+      - role
+    role_source: fresh_member_lookup
+    membership_rechecked: 'no'
+    used_for:
+      - decision
+    equivalent_constructor: member_context
+    verdict: suspicious
+    rationale: Rebuilds the console chat caller's context from member_repo.get for admit (agents:run per named agent) and for others (the pass_turn list during a run). get does not check that the account is still active, and the context drops is_app_admin, which the signed-in caller holds; member_context exists for this and does both. A removed member is refused (AuthorizationError); a deactivated one still brings agents in and passes turns until the socket ends. Same shape as ConversationService._member_ctx (CS-031).
+    evidence:
+      - ref: backend/app/services/chat_participants.py:33
+        shows: The membership is read with member_repo.get.
+      - ref: backend/app/services/chat_participants.py:36
+        shows: No membership row raises AuthorizationError; a deactivated account's row is still returned.
+      - ref: backend/app/repositories/member.py:72
+        shows: get_active is the joined read that checks User.is_active; get alone does not.
+      - ref: backend/app/services/agent_session.py:2226
+        shows: others is called per answer during a run, with the socket's user id.
+    finding_ids:
+      - F-106
+    existing_tests:
+      - backend/tests/test_chat_participants.py::TestChatParticipantService::test_a_former_member_brings_nobody_in
+    filled_by: agent:channels-filler
+    status: draft
+    verified_by: null
+    disagreements: []
