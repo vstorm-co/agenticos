@@ -428,6 +428,19 @@ async def test_changing_inline_fields_requires_use_of_the_bound_source(db: Async
     await db.refresh(routine)
     read = TriggerRead.model_validate(routine)
     assert read.event_prompt_template and read.prompt == prompt
+    reviews = RoutineAccessService(db)
+    review = await reviews.review(owner, routine)
+    await reviews.replace(owner, routine, RoutineAccessUpdate(review_token=review.review_token))
+    await service.update(owner, seed.agent_id, routine.id, TriggerUpdate(is_active=True))
+
+    policy_id = read_policy(routine.approved_sources).id
+    unchanged = await service.update(
+        editor, seed.agent_id, routine.id, TriggerUpdate(event_prompt_template=True)
+    )
+    assert unchanged.event_prompt_template and unchanged.is_active and unchanged.prompt == prompt
+    assert read_policy(unchanged.approved_sources).id == policy_id
+    assert (await reviews.review(owner, unchanged)).current
+
     reworded = 'Review {{ ["status "] }}'
     await service.update(editor, seed.agent_id, routine.id, TriggerUpdate(prompt=reworded))
     assert routine.prompt == reworded
