@@ -1,5 +1,5 @@
 ---
-source_sha: "59c551f16a3a"
+source_sha: "b9539aac2a99"
 ---
 
 # Governance { #governance }
@@ -3020,9 +3020,25 @@ Heute entstehen diese Vorschläge:
   keine Tools auf. Solange ein Agent, der den Server bindet, selbst
   vorgeschlagen ist, wartet der Server hinter ihm. Einen Betrag gibt es nicht;
   der Vorschlag sagt, wie oft die Prüfung den Server höchstens erreicht und wie viele
-  Ausfallalarme er in 30 Tagen auslöste, was das Archivieren beendet. Eigene
-  Verbindungen von Mitgliedern und die Postfachkonten, die Routinen und
-  Beobachtungen lesen, werden nicht vorgeschlagen.
+  Ausfallalarme er in 30 Tagen auslöste, was das Archivieren beendet. Die
+  Postfachkonten, die Routinen und Beobachtungen lesen, werden nicht
+  vorgeschlagen.
+- **Archivieren** einer eigenen MCP-Verbindung eines Mitglieds, die ihr
+  Eigentümer während der Schwelle für MCP-Verbindungen nicht aufgerufen hat;
+  den Vorschlag sieht nur er. Ein Aufruf in jeder Organisation zählt, ab dem
+  Zeitpunkt, seit dem Aufrufe eigener Verbindungen von Mitgliedern erfasst
+  werden: Das Upgrade, das sie erfasst, startet die Zählung, sodass keine eigene
+  Verbindung vorgeschlagen wird, bevor danach die Schwelle verstrichen ist. Eine
+  Verbindung, die eine aktive Routine oder Beobachtung in irgendeiner
+  Organisation liest, wird nie vorgeschlagen, ebenso wenig eine, deren Dienst
+  ein Agent an das eigene Konto jedes Mitglieds bindet, wenn ihr Eigentümer
+  diesen Agent innerhalb der Schwelle ausgeführt hat. Eine Organisation stellt
+  den Vorschlag: die, in der der Eigentümer sie zuletzt aufgerufen hat, solange
+  er ihr noch angehört; sonst die Standardorganisation des Deployments, wenn er
+  ihr angehört, dann seine eigene persönliche Organisation, dann die, der er
+  zuerst beigetreten ist. Ist sie länger als die letzte Schwelle archiviert,
+  schlägt dieselbe Organisation vor, sie zu löschen, ebenfalls nur dem
+  Eigentümer. Einen Betrag gibt es nicht.
 - **Deaktivieren** eines eingeschalteten Kanal-Bots, dem während der Schwelle
   für Kanal-Bots niemand geschrieben hat. Eine Nachricht in irgendeinem seiner
   Chats zählt, und ein Bot, dem nie jemand schrieb, zählt ab seiner Anlage.
@@ -3079,8 +3095,10 @@ Seite eines Skills sagt, wann ein Run ihn zuletzt geladen hat.
 
 Auf der Seite
 **MCP-Server** zeigt **Zu prüfen** die Server der Organisation mit einem
-Vorschlag, und der Verbindungsdialog eines Servers sagt, wann ein Agent ihn
-zuletzt aufgerufen hat. Auf der Seite **Kanäle** grenzt **Zu prüfen** die
+Vorschlag denen, die sie verwalten, und die eigenen Verbindungen eines
+Mitglieds, als **Ihre** markiert, diesem Mitglied, unabhängig von seiner Rolle.
+Der Verbindungsdialog eines Servers sagt, wann jedes Konto zuletzt aufgerufen
+wurde, und markiert das eigene Konto des Lesers, das einen Vorschlag hat. Auf der Seite **Kanäle** grenzt **Zu prüfen** die
 Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
 sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
 
@@ -3190,8 +3208,12 @@ Skill oder einen seiner Forks ist es, wer den Skill bearbeiten darf:
 
 Für einen MCP-Server der
 Organisation ist es, wer `mcp:manage` hat und diesen Server verwalten darf, wie
-es die Seite MCP-Server erlaubt. Für einen Kanal-Bot ist es, wer
-`channels:manage` hat. Für ein Modellprofil ist es, wer `connections:manage`
+es die Seite MCP-Server erlaubt. Für eine eigene MCP-Verbindung eines Mitglieds
+ist es nur dieses Mitglied, selbst angemeldet: kein API-Schlüssel, kein
+Administrator, der als es handelt, und niemand sonst in irgendeiner
+Organisation, unabhängig von der Rolle.
+
+Für einen Kanal-Bot ist es, wer `channels:manage` hat. Für ein Modellprofil ist es, wer `connections:manage`
 hat. Für eine Eval-Suite ist es, wer die Suite ändern darf:
 eine selbst angemeldete Person, kein API-Schlüssel und kein Administrator, der
 in ihrem Namen handelt, mit `runs:view` sowie `agents:edit` und `agents:run`

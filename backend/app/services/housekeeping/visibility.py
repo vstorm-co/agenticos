@@ -72,9 +72,8 @@ async def actionable_ids(
     if resource_type == "eval_suite":
         return await _editable_suites(db, ctx, [row for row in rows if isinstance(row, EvalSuite)])
     if resource_type == "mcp_connection":
-        return await _manageable_servers(
-            db, ctx, [row for row in rows if isinstance(row, McpConnection)]
-        )
+        connections = [row for row in rows if isinstance(row, McpConnection)]
+        return await _manageable_servers(db, ctx, connections) | _own_connections(ctx, connections)
     return await _manageable_routines(db, ctx, [r for r in rows if isinstance(r, AgentTrigger)])
 
 
@@ -86,6 +85,21 @@ def _manages_keys(ctx: AuthContext) -> bool:
 def _decides_for_their_watches(ctx: AuthContext) -> bool:
     """The watch pages' own rule: a key issued for `agents:run`, and the person in person."""
     return ctx.key_allows(Perm.AGENTS_RUN) and ctx.acts_in_person and current_impersonator() is None
+
+
+def _own_connections(ctx: AuthContext, connections: list[McpConnection]) -> set[UUID]:
+    """The caller's own connections, to the caller alone, signed in themselves: the
+    personal pages refuse nobody else, so a key or an administrator acting as them is
+    not shown what only the person decides."""
+    if ctx.api_key_id is not None or not ctx.acts_in_person or current_impersonator() is not None:
+        return set()
+    return {
+        connection.id
+        for connection in connections
+        if connection.scope == "user"
+        and connection.organization_id is None
+        and connection.user_id == ctx.user_id
+    }
 
 
 async def _editable_forks(db: AsyncSession, ctx: AuthContext, forks: list[SkillFork]) -> set[UUID]:

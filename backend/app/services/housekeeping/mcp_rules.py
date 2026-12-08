@@ -1,14 +1,15 @@
-"""The rule about MCP connections: an organization server no agent called.
+"""The rules about MCP connections: an organization server no agent called, and a
+member's own connection its owner stopped calling.
 
-Only the organization's own MCP servers are judged. A member's personal
-connection and an account connection - a mailbox a routine or watch reads - are
-left alone. A connection belongs to the live agents that bind it, as a skill
-does: while any of them is suggested, the connection's suggestion waits.
+An account connection - a mailbox a routine or watch reads - is left alone. An
+organization server belongs to the live agents that bind it, as a skill does: while
+any of them is suggested, the server's suggestion waits.
 """
 
 from datetime import timedelta
 
-from app.repositories import housekeeping_repo
+from app.repositories import housekeeping_repo, resource_last_use_repo
+from app.services.housekeeping.personal_mcp import judged_here
 from app.services.housekeeping.rules import Candidate, RuleInput, agents_run_since
 from app.services.mcp_connection import HEALTH_CHECK_EVERY
 from app.services.resource_usage import live_agents_binding_mcp_each
@@ -87,6 +88,68 @@ class McpUnused:
                 )
             )
         return found
+
+
+class McpPersonalUnused:
+    """Its owner called no tool on their own connection for the MCP threshold → suggest
+    archiving it, to them alone.
+
+    Calls count from when they began to be recorded against a personal connection,
+    in whichever organization they were made; one organization judges each
+    connection (`personal_mcp`). A connection an active routine or watch reads is
+    never suggested, nor one whose service an agent binds to each person's own
+    account and its owner ran within the threshold, as that agent may call it next.
+    """
+
+    key = "mcp_personal_unused"
+    money_params: tuple[str, ...] = ()
+
+    async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
+        threshold = rule_input.settings.mcp_connection
+        db = rule_input.db
+        started = await resource_last_use_repo.tracking_started(db, personal_mcp=True)
+        if not threshold.enabled or started is None:
+            return []
+        cutoff = rule_input.now - timedelta(days=threshold.days)
+        idle = [
+            (judged, since)
+            for judged in await judged_here(
+                db, organization_id=rule_input.organization_id, archived=False
+            )
+            if (since := judged.last_used_at or max(judged.connection.created_at, started))
+            <= cutoff
+        ]
+        held = await housekeeping_repo.mcp_held_anywhere(
+            db, connection_ids=[judged.connection.id for judged, _ in idle]
+        )
+        ran = await housekeeping_repo.ran_personal_bindings(
+            db,
+            wanted=[
+                (judged.owner_id, key)
+                for judged, _ in idle
+                if (key := judged.connection.catalog_key) is not None
+            ],
+            since=cutoff,
+        )
+        return [
+            Candidate(
+                resource_type="mcp_connection",
+                resource_id=judged.connection.id,
+                reason_key="personal_not_called",
+                params={
+                    "since": since.isoformat(),
+                    "days": (rule_input.now - since).days,
+                    "last_called_at": None
+                    if judged.last_used_at is None
+                    else judged.last_used_at.isoformat(),
+                    "server_key": judged.connection.catalog_key,
+                },
+                owner_user_id=judged.owner_id,
+            )
+            for judged, since in idle
+            if judged.connection.id not in held
+            and (judged.owner_id, judged.connection.catalog_key) not in ran
+        ]
 
 
 def checks_per_day(*, enabled: bool) -> int:

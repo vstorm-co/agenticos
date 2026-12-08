@@ -10,6 +10,16 @@ vi.mock("@/components/housekeeping", () => ({
   UsageCard: ({ resourceId }: { resourceId: string }) => (
     <div data-testid={`usage-${resourceId}`} />
   ),
+  FindingBadge: ({ finding }: { finding: { reason_key: string } }) => (
+    <span>{`badge ${finding.reason_key}`}</span>
+  ),
+}));
+const suggested = vi.hoisted(() => ({ ids: [] as string[] }));
+vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  useHousekeepingFindings: () => ({
+    findingFor: (_type: string, id: string) =>
+      suggested.ids.includes(id) ? { reason_key: "personal_not_called" } : undefined,
+  }),
 }));
 vi.mock("./mcp-call-log", () => ({
   McpCallLog: ({ connection, onClose }: { connection: { id: string }; onClose: () => void }) => (
@@ -254,5 +264,16 @@ describe("putting an account away", () => {
     await menuOf("mine");
     await userEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
     expect(screen.getByText("archive personal p1")).toBeInTheDocument();
+  });
+});
+
+describe("one's own account nobody calls", () => {
+  it("shows its usage and the suggestion on the reader's own row alone", () => {
+    suggested.ids = ["p1", "c1"];
+    open([connection({ id: "c1" })], false);
+
+    expect(screen.getByTestId("usage-p1")).toBeInTheDocument();
+    expect(screen.getAllByText("badge personal_not_called")).toHaveLength(1);
+    suggested.ids = [];
   });
 });

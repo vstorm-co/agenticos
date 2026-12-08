@@ -3198,6 +3198,7 @@ def _connect_on_use(
     user_id: UUID | None,
     request_connection: ConnectionCallback | None,
     taken_names: Mapping[str, str],
+    origins: dict[str, UUID],
 ) -> tuple[ConnectOnUse | None, list[UnavailableBinding]]:
     """Split the gaps into those the run offers to connect on use and those it briefs.
 
@@ -3222,6 +3223,7 @@ def _connect_on_use(
             connect_personal_toolset,
             personal[gap.catalog_key],
             user_id=user_id,
+            origins=origins,
             taken_names=taken_names,
         )
         pending.append(PendingService(request=request, resolve=resolve))
@@ -5360,6 +5362,7 @@ class AgentRunnerService:
             user_id=personal_mcp_user_id,
             request_connection=request_connection,
             taken_names=taken_names,
+            origins=resolved.origins,
         )
         context = runtime_context(
             surface.value,

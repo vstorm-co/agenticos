@@ -4430,8 +4430,8 @@ class ResolvedMcpToolsets:
     sources: dict[UUID, McpSourceIdentity] = field(default_factory=dict)
     """The concrete accounts admitted by reachable bindings, without credentials."""
     origins: dict[str, UUID] = field(default_factory=dict)
-    """Each tool an organization connection serves, by the name the model calls,
-    mapped to that connection. Filled as the run lists its tools, so read it once
+    """Each tool a connection serves, by the name the model calls, mapped to that
+    connection. Filled as the run lists its tools, so read it once
     the run has run - it is what the transcript records each call against."""
 
 
@@ -4710,6 +4710,9 @@ async def build_toolsets_for_agent(
         guarded = _usable_checked(
             _guarded(toolset, spec, binding=bindings[id(spec)], taken=taken_names), spec
         )
+        if spec.connection_id is not None:
+            guarded = ToolOrigins(guarded, connection_id=spec.connection_id, seen=origins)
+        # Outermost, so a source refused on recheck lists no tools and records no use.
         if (recheck_sources or spec.recheck_source) and spec.source_connection_id is not None:
             guarded = AuthorityChecked(
                 wrapped=guarded,
@@ -4717,11 +4720,7 @@ async def build_toolsets_for_agent(
                     spec, organization_id=organization_id, user_id=sender_user_id
                 ),
             )
-        toolsets.append(
-            guarded
-            if spec.connection_id is None
-            else ToolOrigins(guarded, connection_id=spec.connection_id, seen=origins)
-        )
+        toolsets.append(guarded)
     return ResolvedMcpToolsets(
         toolsets=toolsets,
         unavailable=unavailable,
@@ -4927,6 +4926,7 @@ class _OwnAccount:
 
     spec: McpServerSpec
     label: str
+    connection_id: UUID
 
 
 async def _personal_specs(
@@ -5032,10 +5032,13 @@ async def _own_specs(
             # Named on an approval wherever it is a question: one of several accounts
             # on the service, or one its person labelled.
             account=_account_name(account) if len(owned) > 1 else account.label,
+            connection_id=account.id,
             source_connection_id=account.id,
             authorization_generation=account.authorization_generation,
         )
-        accounts.append(_OwnAccount(spec=spec, label=_account_name(account)))
+        accounts.append(
+            _OwnAccount(spec=spec, label=_account_name(account), connection_id=account.id)
+        )
     return accounts or "unauthorized"
 
 
@@ -5107,7 +5110,11 @@ def _extra_prefix(catalog_key: str, account: McpConnection) -> str:
 
 
 async def connect_personal_toolset(
-    ref: PersonalMcpServerRef, *, user_id: UUID, taken_names: Mapping[str, str] | None = None
+    ref: PersonalMcpServerRef,
+    *,
+    user_id: UUID,
+    origins: dict[str, UUID],
+    taken_names: Mapping[str, str] | None = None,
 ) -> ServiceOutcome:
     """A person's own connection to this service, read again once they say they made it.
 
@@ -5117,7 +5124,8 @@ async def connect_personal_toolset(
     committed by another request after this run's transaction began. An OAuth
     refresh spent on the way is committed with that session. `taken_names` keeps
     it off the run's other tools' names, as `build_toolsets_for_agent` keeps the
-    servers it attached (#2890).
+    servers it attached (#2890). `origins` is the run's own
+    `ResolvedMcpToolsets.origins`, so the calls are recorded against the account.
     """
     async with get_db_context() as db:
         own = await _own_specs(db, ref, user_id=user_id)
@@ -5128,10 +5136,11 @@ async def connect_personal_toolset(
     ((spec, toolset),) = await probe_toolsets([own[0].spec])
     if toolset is None:
         return "unreachable"
-    return _usable_checked(
+    checked = _usable_checked(
         _guarded(toolset, spec, binding=f"each person's own {ref.catalog_key}", taken=taken_names),
         spec,
     )
+    return ToolOrigins(checked, connection_id=own[0].connection_id, seen=origins)
 
 
 def presented_tool_names(

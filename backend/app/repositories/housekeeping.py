@@ -56,7 +56,7 @@ from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification, NotificationEventType
-from app.db.models.organization import Organization
+from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_last_use import TRACKING_STARTED, ResourceLastUse, UsageAggregation
@@ -397,6 +397,146 @@ async def mcp_holders(
     return held
 
 
+def _personal_server() -> ColumnElement[bool]:
+    return and_(
+        McpConnection.organization_id.is_(None),
+        McpConnection.scope == "user",
+        McpConnection.purpose == "mcp",
+    )
+
+
+async def personal_mcp_connections(
+    db: AsyncSession, *, organization_id: UUID, archived: bool
+) -> list[McpConnection]:
+    """The members' own MCP server connections, archived or not.
+
+    A personal connection belongs to no organization; this lists those whose owner
+    belongs to this one, which may be several organizations' members at once.
+    """
+    members = select(OrganizationMember.user_id).where(
+        OrganizationMember.organization_id == organization_id
+    )
+    rows = await db.execute(
+        select(McpConnection).where(
+            _personal_server(),
+            McpConnection.user_id.in_(members),
+            McpConnection.archived_at.is_not(None)
+            if archived
+            else McpConnection.archived_at.is_(None),
+        )
+    )
+    return list(rows.scalars().all())
+
+
+@dataclass(frozen=True)
+class RecordedUse:
+    connection_id: UUID
+    organization_id: UUID
+    at: datetime
+
+
+async def mcp_uses_anywhere(
+    db: AsyncSession, *, connection_ids: Sequence[UUID]
+) -> list[RecordedUse]:
+    """Every organization's recorded last use of these connections.
+
+    Across organizations on purpose: a person's own connection is used wherever they
+    work, and each organization keeps the uses made in it.
+    """
+    rows = await db.execute(
+        select(
+            ResourceLastUse.resource_id,
+            ResourceLastUse.organization_id,
+            ResourceLastUse.last_used_at,
+        ).where(
+            ResourceLastUse.resource_type == "mcp_connection",
+            ResourceLastUse.resource_id.in_(connection_ids),
+            ResourceLastUse.last_used_at.is_not(None),
+        )
+    )
+    return [
+        RecordedUse(connection_id, organization_id, at)
+        for connection_id, organization_id, at in rows.all()
+        if at is not None
+    ]
+
+
+@dataclass(frozen=True)
+class Membership:
+    user_id: UUID
+    organization_id: UUID
+    joined_at: datetime
+    own_personal: bool
+    """Whether this is the person's own personal organization."""
+
+
+async def memberships_anywhere(db: AsyncSession, *, user_ids: Sequence[UUID]) -> list[Membership]:
+    """Every organization each of these people belongs to, in any tenant."""
+    rows = await db.execute(
+        select(
+            OrganizationMember.user_id,
+            OrganizationMember.organization_id,
+            OrganizationMember.joined_at,
+            and_(
+                Organization.is_personal.is_(True),
+                Organization.created_by_user_id == OrganizationMember.user_id,
+            ),
+        )
+        .join(Organization, Organization.id == OrganizationMember.organization_id)
+        .where(OrganizationMember.user_id.in_(user_ids))
+    )
+    return [Membership(*row) for row in rows.all()]
+
+
+async def mcp_held_anywhere(db: AsyncSession, *, connection_ids: Sequence[UUID]) -> set[UUID]:
+    """The connections an active routine or watch reads, in any organization.
+
+    A person's own mailbox or service may be read by their routines and watches
+    wherever they work, and those reads leave no tool call behind.
+    """
+    if not connection_ids:
+        return set()
+    routines = select(AgentTrigger.connection_id).where(
+        AgentTrigger.connection_id.in_(connection_ids), AgentTrigger.is_active.is_(True)
+    )
+    watches = select(Watch.connection_id).where(
+        Watch.connection_id.in_(connection_ids), Watch.is_active.is_(True)
+    )
+    rows = await db.execute(routines.union(watches))
+    return {connection_id for (connection_id,) in rows.all() if connection_id is not None}
+
+
+async def ran_personal_bindings(
+    db: AsyncSession, *, wanted: Sequence[tuple[UUID, str]], since: datetime
+) -> set[tuple[UUID, str]]:
+    """Which (person, service) pairs had a counted run since `since`, in any organization,
+    of an agent version binding that service to each person's own account."""
+    if not wanted:
+        return set()
+    users = sorted({user_id for user_id, _ in wanted})
+    keys = sorted({catalog_key for _, catalog_key in wanted})
+    run = AgentRun.__table__.alias("r")
+    binding = func.jsonb_array_elements(
+        func.coalesce(AgentVersion.spec["mcp_servers"], literal([], JSONB))
+    ).table_valued("value")
+    rows = await db.execute(
+        select(run.c.user_id, binding.c.value.op("->>")("catalog_key"))
+        .select_from(run)
+        .join(AgentVersion, AgentVersion.id == run.c.agent_version_id)
+        .join(binding, true())
+        .where(
+            run.c.user_id.in_(users),
+            run.c.started_at >= since,
+            text(COUNTED_RUN),
+            binding.c.value.op("->>")("account") == "personal",
+            binding.c.value.op("->>")("catalog_key").in_(keys),
+        )
+        .distinct()
+    )
+    found = {(user_id, catalog_key) for user_id, catalog_key in rows.all()}
+    return found & set(wanted)
+
+
 async def outage_alerts_since(
     db: AsyncSession, *, organization_id: UUID, connection_ids: Sequence[UUID], since: datetime
 ) -> dict[UUID, int]:
@@ -428,9 +568,12 @@ async def resources(
     if not ids:
         return []
     model = RESOURCE_MODELS[resource_type]
-    result = await db.execute(
-        select(model).where(model.organization_id == organization_id, model.id.in_(ids))
-    )
+    belongs: ColumnElement[bool] = model.organization_id == organization_id
+    if model is McpConnection:
+        # A person's own connection belongs to no organization; who may act on it is
+        # decided by its owner, not by this filter.
+        belongs = or_(belongs, _personal_server())
+    result = await db.execute(select(model).where(belongs, model.id.in_(ids)))
     return list(result.scalars().all())
 
 

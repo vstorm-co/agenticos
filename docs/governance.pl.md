@@ -1,5 +1,5 @@
 ---
-source_sha: "59c551f16a3a"
+source_sha: "b9539aac2a99"
 ---
 
 # Governance { #governance }
@@ -2832,8 +2832,22 @@ Dziś pojawiają się te podpowiedzi:
   opublikowanego workflowu: te użycia nie wywołują narzędzi. Dopóki agent
   wiążący serwer sam czeka na przejrzenie, serwer czeka za nim. Kwoty nie ma;
   podpowiedź mówi, jak często, najwyżej, serwer jest sprawdzany i ile alertów o awarii
-  zgłosił w 30 dni, co archiwizacja zatrzymuje. Własne połączenia członków i
-  konta skrzynek, które czytają rutyny i obserwacje, nie są podpowiadane.
+  zgłosił w 30 dni, co archiwizacja zatrzymuje. Konta skrzynek, które czytają
+  rutyny i obserwacje, nie są podpowiadane.
+- **Zarchiwizuj** własne połączenie MCP członka, którego jego właściciel nie
+  wywołał przez próg dla połączeń MCP; podpowiedź widzi tylko on. Liczy się
+  wywołanie w dowolnej organizacji, od chwili, gdy wywołania własnych połączeń
+  członków zaczęły być zapisywane: liczenie zaczyna aktualizacja, która je
+  zapisuje, więc żadne własne połączenie nie jest podpowiadane, zanim po niej
+  nie minie próg. Nigdy nie jest podpowiadane połączenie, które czyta aktywna
+  rutyna albo obserwacja w dowolnej organizacji, ani takie, którego usługę agent
+  wiąże z własnym kontem każdego członka, gdy właściciel uruchomił tego agenta
+  w obrębie progu. Podpowiedź zgłasza jedna organizacja: ta, w której właściciel
+  ostatnio je wywołał, dopóki nadal do niej należy; w przeciwnym razie domyślna
+  organizacja wdrożenia, jeśli do niej należy, potem jego własna organizacja
+  osobista, potem ta, do której dołączył najwcześniej. Gdy połączenie jest w
+  archiwum dłużej niż ostatni próg, ta sama organizacja podpowiada jego
+  usunięcie, również tylko właścicielowi. Kwoty nie ma.
 - **Dezaktywuj** włączonego bota kanału, do którego nikt nie napisał przez próg
   dla botów kanałów. Liczy się wiadomość w dowolnym z jego czatów, a bot, do
   którego nikt nigdy nie napisał, liczy od utworzenia. Dopóki agent, jako który
@@ -2881,9 +2895,13 @@ wygląda na stronie Rutyny, opisuje
 **Do przejrzenia** pokazuje bazy z podpowiedzią, a strona każdej bazy pokazuje
 jej użycie i podpowiadane działanie. Na stronie **Skille** filtr **Do
 przejrzenia** pokazuje skille i forki z podpowiedzią, a strona skilla mówi,
-kiedy run ostatnio go wczytał. Na stronie **Serwery MCP** filtr **Do
-przejrzenia** pokazuje serwery organizacji z podpowiedzią, a okno połączeń
-serwera mówi, kiedy agent ostatnio go wywołał. Na stronie **Kanały** filtr **Do
+kiedy run ostatnio go wczytał.
+
+Na stronie **Serwery MCP** filtr **Do
+przejrzenia** pokazuje serwery organizacji z podpowiedzią temu, kto nimi
+zarządza, a własne połączenia członka, oznaczone jako **Twoje**, temu członkowi,
+niezależnie od jego roli. Okno połączeń serwera mówi, kiedy każde konto było
+ostatnio wywołane, i oznacza własne konto czytającego, które ma podpowiedź. Na stronie **Kanały** filtr **Do
 przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota mówią,
 kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni.
 
@@ -2982,8 +3000,12 @@ forków jest to ten, kto może edytować skill: `skills:edit` albo uprawnienie d
 edycji.
 
 Dla serwera MCP organizacji jest to ten, kto ma `mcp:manage` i może
-zarządzać tym serwerem, tak jak pozwala na to strona Serwery MCP. Dla bota
-kanału jest to ten, kto ma `channels:manage`. Dla profilu modelu jest to ten,
+zarządzać tym serwerem, tak jak pozwala na to strona Serwery MCP. Dla własnego
+połączenia MCP członka jest to tylko ten członek, zalogowany osobiście: nie klucz
+API, nie administrator działający w jego imieniu ani nikt inny w żadnej
+organizacji, niezależnie od roli.
+
+Dla bota kanału jest to ten, kto ma `channels:manage`. Dla profilu modelu jest to ten,
 kto ma `connections:manage`. Dla suity ewaluacji jest to ten,
 kto może zmienić suitę: osoba zalogowana osobiście, nie klucz API ani
 administrator działający w jej imieniu, z `runs:view` oraz `agents:edit` i

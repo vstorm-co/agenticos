@@ -27592,6 +27592,7 @@
       "not_loaded": "{days, plural, other {# gündür}} yüklenmedi",
       "fork_unused": "Fork {days, plural, other {# gündür}} kullanılmıyor",
       "not_called": "{days, plural, other {# gündür}} çağrılmadı",
+      "personal_not_called": "{days, plural, other {# gündür}} sizin tarafınızdan çağrılmadı",
       "no_message": "{days, plural, other {# gündür}} mesaj yok",
       "deactivated_long": "{days, plural, other {# gündür}} devre dışı",
       "unused": "{days, plural, other {# gündür}} kullanılmıyor",
@@ -27616,6 +27617,7 @@
       "not_loaded": "{days, plural, other {# gündür}} hiçbir run onu yüklemedi ve onu bağlayan hiçbir agent bu sürede çalışmadı. Builder testleri ve evals sayılmaz.",
       "fork_unused": "{days, plural, other {# gündür}} hiçbir run bu fork'u almadı ve hiçbir agent onu okumuyor.",
       "not_called": "{days, plural, other {# gündür}} hiçbir agent araçlarını çağırmadı ve onu bağlayan hiçbir agent bu sürede çalışmadı. {checks, plural, =0 {Kapalı.} other {Arşivlemek günde en fazla # kez yapılan sağlık kontrolünü durdurur; 30 günde {alerts, plural, =0 {hiç kesinti uyarısı vermedi} other {# kesinti uyarısı verdi}}.}}",
+      "personal_not_called": "{days, plural, other {# gündür}} araçlarını çağırmadınız ve bu sürede bu hizmet için kendi hesabınızı kullanan hiçbir agent sizin için çalışmadı. Arşivlendiğinde, geri yükleyene kadar sohbetlerinizden ve agent'larınızdan kaldırılır.",
       "no_message": "{days, plural, other {# gündür}} kimse ona yazmadı. Devre dışı bırakmak yanıt vermesini durdurur; ayarları ve agent'ı kalır.",
       "deactivated_long": "{days, plural, other {# gündür}} kapalı.",
       "unused": "Bu anahtarı {days, plural, other {# gündür}} kimse kullanmadı.",
@@ -27676,6 +27678,7 @@
       "confirm": "Sil",
       "skillDescription": "Skill, sürümleri ve fork'larıyla birlikte silinir. Hiçbir agent onu kullanmıyor. Test soruları varsa Datasets içinde sıradan bir dataset olarak kalır. Onaylamak için adını yazın.",
       "serverDescription": "Bağlantı, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir agent onu bağlamıyor ve hiçbir rutin, izleme veya yayımlanmış workflow kullanmıyor. Denetim kayıtları ve run geçmişi kalır. Onaylamak için adını yazın.",
+      "personalServerDescription": "Bağlantınız, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir rutininiz veya izlemeniz onu kullanmıyor. Onaylamak için adını yazın.",
       "botDescription": "Bot, sohbetleri ve agent bağlantısıyla birlikte silinir. Konuşmaları saklama süresi boyunca kalır ve denetim günlüğü kayıtlarını tutar. Onaylamak için adını yazın.",
       "workflowDescription": "Workflow; sürümleri, run'ları, saklanan dosyaları ve paylaşımlarıyla birlikte silinir. Denetim kayıtları kalır. Onaylamak için adını yazın.",
       "modelDescription": "Model bu organizasyondan silinir. Hiçbir şey onu kullanmadı, bu yüzden hiçbir agent değişmez. Onaylamak için adını yazın."

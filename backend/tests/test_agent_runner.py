@@ -7993,7 +7993,12 @@ class TestWhichGapsAreAskedForOnUse:
         gaps = [UnavailablePersonalService("notion", "not_connected")]
 
         on_use, briefed = _connect_on_use(
-            gaps, refs=[self._NOTION], user_id=uuid.uuid4(), request_connection=None, taken_names={}
+            gaps,
+            refs=[self._NOTION],
+            user_id=uuid.uuid4(),
+            request_connection=None,
+            taken_names={},
+            origins={},
         )
 
         assert on_use is None
@@ -8003,7 +8008,12 @@ class TestWhichGapsAreAskedForOnUse:
         gaps = [UnavailablePersonalService("notion", "nobody_to_speak_as")]
 
         on_use, briefed = _connect_on_use(
-            gaps, refs=[self._NOTION], user_id=None, request_connection=AsyncMock(), taken_names={}
+            gaps,
+            refs=[self._NOTION],
+            user_id=None,
+            request_connection=AsyncMock(),
+            taken_names={},
+            origins={},
         )
 
         assert on_use is None
@@ -8016,6 +8026,7 @@ class TestWhichGapsAreAskedForOnUse:
             user_id=uuid.uuid4(),
             request_connection=AsyncMock(),
             taken_names={},
+            origins={},
         )
 
         assert on_use is None
@@ -8027,6 +8038,7 @@ class TestWhichGapsAreAskedForOnUse:
         start of the run are (#2890)."""
         person = uuid.uuid4()
         taken = {"web_search": "the web_research capability"}
+        origins: dict[str, uuid.UUID] = {}
         with patch(
             "app.services.agent_runner.connect_personal_toolset",
             new=AsyncMock(return_value="unreachable"),
@@ -8037,11 +8049,14 @@ class TestWhichGapsAreAskedForOnUse:
                 user_id=person,
                 request_connection=AsyncMock(),
                 taken_names=taken,
+                origins=origins,
             )
             assert on_use is not None
             assert await on_use.services[0].resolve() == "unreachable"
 
-        reread.assert_awaited_once_with(self._NOTION, user_id=person, taken_names=taken)
+        reread.assert_awaited_once_with(
+            self._NOTION, user_id=person, origins=origins, taken_names=taken
+        )
 
 
 class TestWhatAPreparedRunSaysThePersonCannotReach:

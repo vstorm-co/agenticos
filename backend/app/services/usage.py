@@ -122,7 +122,8 @@ class UsageService:
 
         A resource of another organization is left out rather than reported unused.
         A person's own MCP connection belongs to no organization and is matched by id
-        alone, so a caller passes only the connections its viewer may see.
+        alone, so a caller passes only the connections its viewer may see; with no use
+        it counts from when its calls began to be recorded.
         """
         rows = await resource_last_use_repo.last_uses(
             self.db,
@@ -131,8 +132,13 @@ class UsageService:
             resource_ids=resource_ids,
         )
         started = await resource_last_use_repo.tracking_started(self.db)
+        personal_started = (
+            await resource_last_use_repo.tracking_started(self.db, personal_mcp=True)
+            if any(personal for _, _, personal, _ in rows)
+            else None
+        )
         uses: dict[UUID, LastUse] = {}
-        for resource_id, created_at, row in rows:
+        for resource_id, created_at, personal, row in rows:
             if row is not None and row.last_used_at is not None:
                 uses[resource_id] = LastUse(
                     last_used_at=row.last_used_at,
@@ -140,7 +146,12 @@ class UsageService:
                     unused_since=row.last_used_at,
                 )
                 continue
-            tracked = row.tracked_since if row is not None else started
+            if personal:
+                tracked = personal_started
+            elif row is not None:
+                tracked = row.tracked_since
+            else:
+                tracked = started
             baseline = created_at if tracked is None else max(created_at, tracked)
             uses[resource_id] = LastUse(
                 last_used_at=None, last_used_by_user_id=None, unused_since=baseline

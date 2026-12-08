@@ -1,5 +1,5 @@
 ---
-source_sha: "59c551f16a3a"
+source_sha: "b9539aac2a99"
 ---
 
 # Governance { #governance }
@@ -2853,10 +2853,25 @@ Hoy se generan estas sugerencias:
   activa, una vigilancia activa o el paso **MCP call** de un workflow
   publicado: esos usos no llaman herramientas. Mientras un agent que vincula el
   servidor está sugerido, el servidor espera detrás de él. No hay importe; la
-  sugerencia dice con qué frecuencia, como máximo, la comprobación de
-  estado llega al servidor y cuántas alertas de caída generó en 30 días, lo que archivarlo
-  detiene. Las conexiones propias de los miembros y las cuentas de buzón que
-  leen las rutinas y vigilancias no se sugieren.
+  sugerencia dice con qué frecuencia, como máximo, la comprobación de estado llega al
+  servidor y cuántas alertas de caída generó en 30 días, lo que archivarlo
+  detiene. Las cuentas de buzón que leen las rutinas y vigilancias no se
+  sugieren.
+- **Archivar** una conexión MCP propia de un miembro que su propietario no ha
+  llamado durante el umbral de conexiones MCP; la sugerencia solo la ve él.
+  Cuenta una llamada en cualquier organización, desde que se empezaron a
+  registrar las llamadas a las conexiones propias de los miembros: la
+  actualización que las registra inicia el recuento, así que ninguna conexión
+  propia se sugiere antes de que pase el umbral después de ella. Nunca se
+  sugiere una conexión que lee una rutina o una vigilancia activa en cualquier
+  organización, ni una cuyo servicio un agent vincula a la cuenta propia de cada
+  miembro cuando su propietario ejecutó ese agent dentro del umbral. Una sola
+  organización genera la sugerencia: aquella en la que su propietario la llamó
+  por última vez, mientras siga perteneciendo a ella; si no, la organización
+  predeterminada del despliegue cuando pertenece a ella, luego su propia
+  organización personal y luego la primera a la que se unió. Cuando lleva
+  archivada más que el último umbral, la misma organización sugiere eliminarla,
+  también solo a su propietario. No hay importe.
 - **Desactivar** un bot de canal encendido al que nadie ha escrito durante el
   umbral de los bots de canal. Cuenta un mensaje en cualquiera de sus chats, y
   un bot al que nunca se escribió cuenta desde su creación. Mientras el agent
@@ -2910,9 +2925,11 @@ muestra los skills y forks con una sugerencia, y la página de un skill dice
 cuándo lo cargó un run por última vez.
 
 En la página **MCP servers**, **To
-review** muestra los servidores de la organización con una sugerencia, y el
-diálogo de conexiones de un servidor dice cuándo lo llamó un agent por última
-vez. En la página **Channels**, **To review** reduce la lista de bots a los que
+review** muestra los servidores de la organización con una sugerencia a quien
+los gestiona, y las conexiones propias de un miembro, marcadas como **Yours**, a
+ese miembro, sea cual sea su rol. El diálogo de conexiones de un servidor dice
+cuándo se llamó cada cuenta por última vez y marca la cuenta propia del lector
+que tiene una sugerencia. En la página **Channels**, **To review** reduce la lista de bots a los que
 tienen una sugerencia, y los ajustes de un bot dicen cuándo recibió el último
 mensaje y en cuántos chats en 30 días.
 
@@ -3015,8 +3032,12 @@ Para un skill o uno de sus forks es quien puede editar el skill: `skills:edit`
 o un permiso de edición.
 
 Para un servidor MCP de la organización es quien tiene `mcp:manage` y puede
-gestionar ese servidor, como permite la página MCP servers. Para un bot de
-canal es quien tiene `channels:manage`. Para un perfil de modelo es quien tiene
+gestionar ese servidor, como permite la página MCP servers. Para una conexión
+MCP propia de un miembro es solo ese miembro, con su propia sesión: ni una clave
+de API, ni un administrador que actúa como él, ni nadie más en ninguna
+organización, sea cual sea su rol.
+
+Para un bot de canal es quien tiene `channels:manage`. Para un perfil de modelo es quien tiene
 `connections:manage`. Para una suite de evaluación es quien
 puede cambiar la suite: una persona con sesión propia, no una clave de API ni
 un administrador que actúa en su nombre, con `runs:view` y además
