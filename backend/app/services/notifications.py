@@ -2060,6 +2060,67 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def housekeeping_pause_planned(
+        self,
+        *,
+        organization_id: UUID,
+        action_id: UUID,
+        resource_kind: Literal["routine", "knowledge_base"],
+        resource_name: str,
+        answerable_user_id: UUID | None,
+        days: int,
+        due_at: datetime,
+    ) -> None:
+        """Housekeeping will pause an unread routine or an unsearched base's syncs on `due_at`.
+
+        Sent once per planned pause, to whoever answers for the resource while they
+        are still a member, and otherwise to the organization's owners and admins.
+        """
+        recipients = (
+            await member_repo.list_member_ids_for(
+                self.db, organization_id=organization_id, user_ids=[answerable_user_id]
+            )
+            if answerable_user_id is not None
+            else set()
+        )
+        if not recipients:
+            recipients = set(
+                await member_repo.list_member_ids_by_role(
+                    self.db, organization_id=organization_id, roles=_ESCALATION_ROLES
+                )
+            )
+        if not recipients:
+            return
+        due_on = due_at.date().isoformat()
+        if resource_kind == "routine":
+            summary = (
+                f"Housekeeping will pause the routine '{resource_name}' on {due_on}: "
+                f"nobody has read its output for {days} days."
+            )
+            path = "/routines?show=review"
+        else:
+            summary = (
+                f"Housekeeping will pause the scheduled syncs of '{resource_name}' on {due_on}: "
+                f"nobody has searched it for {days} days."
+            )
+            path = "/rag?show=review"
+        await self._center.write(
+            recipients=sorted(recipients),
+            event_type=NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED,
+            occurrence_id=f"housekeeping_pause:{action_id}",
+            summary=summary,
+            context_url=self._link(path, organization_id),
+            render_context={
+                "wording": "housekeeping_pause_planned",
+                "resource_kind": resource_kind,
+                "resource_name": resource_name,
+                "days": days,
+                "due_on": due_on,
+            },
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
     async def mcp_server_down(
         self, connection: McpConnection, *, organization_id: UUID, since: datetime
     ) -> None:

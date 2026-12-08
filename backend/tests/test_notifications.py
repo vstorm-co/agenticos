@@ -2583,6 +2583,26 @@ class TestMcpServerOutages:
         assert call["summary"] == "The MCP server linear is answering again."
 
 
+class TestHousekeepingPausePlanned:
+    @pytest.mark.anyio
+    async def test_with_nobody_to_answer_for_it_nothing_is_written(self, written):
+        with (
+            patch(f"{MODULE}.member_repo.list_member_ids_by_role", new=_roles()),
+            patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members()),
+        ):
+            await NotificationService(MagicMock()).housekeeping_pause_planned(
+                organization_id=uuid.uuid4(),
+                action_id=uuid.uuid4(),
+                resource_kind="knowledge_base",
+                resource_name="Handbook",
+                answerable_user_id=None,
+                days=61,
+                due_at=datetime(2026, 12, 9, tzinfo=UTC),
+            )
+
+        assert written.calls == []
+
+
 class TestRoutineFinished:
     """#2301: a routine's creator is told what it said, not only that it ran."""
 

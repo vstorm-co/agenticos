@@ -41,6 +41,8 @@ from app.schemas.housekeeping import (
     HousekeepingFindingRead,
     HousekeepingKeepCreate,
     HousekeepingKeepRead,
+    HousekeepingPlannedActionList,
+    HousekeepingPlannedActionRead,
     HousekeepingSettingsRead,
     HousekeepingSettingsUpdate,
     HousekeepingSummary,
@@ -55,6 +57,7 @@ from app.schemas.housekeeping import (
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
+from app.services.housekeeping.policy import AutoPause, source_ids
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, may_see_money
@@ -245,6 +248,7 @@ class HousekeepingService:
                 now=at,
             )
             opened += 1
+        await AutoPause(self.db, organization_id, settings=rule_input.settings, now=at).apply()
         return ComputeResult(opened=opened, refreshed=refreshed, closed=closed)
 
     async def findings(
@@ -281,6 +285,35 @@ class HousekeepingService:
             ],
             total=len(visible),
             as_of=await UsageService(self.db).as_of(),
+        )
+
+    async def planned_actions(
+        self, ctx: AuthContext, *, resource_type: str | None = None
+    ) -> HousekeepingPlannedActionList:
+        """The pauses the policy announced or made that the caller may act on, oldest first."""
+        actions = await housekeeping_repo.open_planned_actions(
+            self.db, organization_id=ctx.organization_id, resource_type=resource_type
+        )
+        allowed: set[tuple[str, UUID]] = set()
+        for kind in sorted({action.resource_type for action in actions}):
+            ids = [action.resource_id for action in actions if action.resource_type == kind]
+            allowed |= {
+                (kind, resource_id) for resource_id in await actionable_ids(self.db, ctx, kind, ids)
+            }
+        return HousekeepingPlannedActionList(
+            items=[
+                HousekeepingPlannedActionRead(
+                    id=action.id,
+                    resource_type=action.resource_type,
+                    resource_id=action.resource_id,
+                    warned_at=action.warned_at,
+                    due_at=action.due_at,
+                    done_at=action.done_at,
+                    source_ids=[UUID(str(source_id)) for source_id in source_ids(action)],
+                )
+                for action in actions
+                if (action.resource_type, action.resource_id) in allowed
+            ]
         )
 
     async def summary(self, ctx: AuthContext) -> HousekeepingSummary:

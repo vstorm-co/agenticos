@@ -1,0 +1,524 @@
+"""Housekeeping's automatic pause against a real database.
+
+What a mock cannot show: that the warning follows a stored suggestion and is sent
+once, that the pause a week later writes only `is_active` and is told apart from a
+later pause by hand through the time the database recorded, that each way a
+suggestion goes away cancels the plan with its own reason, and that nothing is ever
+archived or deleted.
+"""
+
+import uuid
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
+
+import pytest
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.agent import Agent
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.api_key import ApiKey
+from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.housekeeping import HousekeepingPlannedAction
+from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.notification import Notification
+from app.db.models.organization import OrganizationMember
+from app.db.models.sync_source import SyncSource
+from app.schemas.housekeeping import (
+    HousekeepingKeepCreate,
+    HousekeepingSettingsUpdate,
+    resolve_settings,
+)
+from app.services.housekeeping import HousekeepingService
+from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
+from tests.integration.test_housekeeping_knowledge import _base, _searched_at, _source
+from tests.integration.test_housekeeping_routines import _read
+
+pytestmark = pytest.mark.anyio
+
+WEEK = timedelta(days=7)
+
+
+@pytest.fixture
+async def tenant(db: AsyncSession) -> Tenant:
+    return await Tenant(db).setup()
+
+
+async def _switch(tenant: Tenant, *, on: bool = True, **rules: dict[str, object]) -> None:
+    await HousekeepingService(tenant.db).update_settings(
+        tenant.owner,
+        HousekeepingSettingsUpdate.model_validate({"auto_pause": {"enabled": on}, **rules}),
+    )
+
+
+async def _unread(tenant: Tenant, agent: Agent | None = None) -> AgentTrigger:
+    owner = agent or await tenant.agent(published=True)
+    return await tenant.routine(owner, is_active=True, created_at=_days_ago(200))
+
+
+async def _pass(tenant: Tenant, days: float = 0) -> None:
+    await HousekeepingService(tenant.db).compute(tenant.org.id, now=NOW + timedelta(days=days))
+
+
+async def _actions(db: AsyncSession, resource_id: uuid.UUID) -> list[HousekeepingPlannedAction]:
+    rows = await db.scalars(
+        select(HousekeepingPlannedAction)
+        .where(HousekeepingPlannedAction.resource_id == resource_id)
+        .order_by(HousekeepingPlannedAction.warned_at)
+    )
+    return list(rows.all())
+
+
+async def _warnings(db: AsyncSession, recipient: uuid.UUID | None) -> list[Notification]:
+    rows = await db.scalars(
+        select(Notification).where(
+            Notification.event_type == "housekeeping_pause_planned",
+            Notification.recipient_user_id == recipient,
+        )
+    )
+    return list(rows.all())
+
+
+async def _audits(db: AsyncSession, target: uuid.UUID) -> list[AppAdminAuditLog]:
+    rows = await db.scalars(
+        select(AppAdminAuditLog).where(
+            AppAdminAuditLog.action == "housekeeping.policy_paused",
+            AppAdminAuditLog.target_id == str(target),
+        )
+    )
+    return list(rows.all())
+
+
+async def _fresh[T: AgentTrigger | SyncSource | KnowledgeBase](db: AsyncSession, row: T) -> T:
+    await db.refresh(row)
+    return row
+
+
+class TestSwitch:
+    def test_the_policy_is_off_unless_switched_on(self) -> None:
+        assert resolve_settings({}).auto_pause.enabled is False
+        assert resolve_settings({"auto_pause": {"enabled": "yes"}}).auto_pause.enabled is False
+        assert resolve_settings({"auto_pause": {"enabled": True}}).auto_pause.enabled is True
+
+    async def test_switched_off_nothing_is_planned_or_paused(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+
+        await _pass(tenant)
+        await _pass(tenant, 30)
+
+        assert await _actions(db, routine.id) == []
+        assert (await _fresh(db, routine)).is_active is True
+        assert await _warnings(db, tenant.owner.user_id) == []
+
+
+class TestRoutine:
+    async def test_warned_once_when_the_suggestion_appears_and_paused_a_week_later(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+
+        await _pass(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 6)
+
+        [action] = await _actions(db, routine.id)
+        assert action.due_at == NOW + WEEK
+        assert action.params == {"days": 200, "threshold": 30}
+        assert action.done_at is None
+        [warning] = await _warnings(db, tenant.owner.user_id)
+        assert "Daily digest" in warning.summary
+        assert (warning.render_context or {})["due_on"] == (NOW + WEEK).date().isoformat()
+        assert (await _fresh(db, routine)).is_active is True
+
+        await _pass(tenant, 7)
+
+        paused = await _fresh(db, routine)
+        assert paused.is_active is False
+        assert paused.archived_at is None
+        await db.refresh(action)
+        assert action.done_at == paused.paused_at
+        assert action.closed_at is None
+        [audit] = await _audits(db, routine.id)
+        assert audit.actor_user_id is None
+        assert audit.details == {
+            "rule": "routine_unread",
+            "resource_type": "routine",
+            "resource_id": str(routine.id),
+            "days": 207,
+            "threshold": 30,
+            "sources": [],
+        }
+
+    async def test_a_pause_in_effect_stays_open_and_resuming_restarts_the_clock(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 7)
+        await _pass(tenant, 8)
+        [action] = await _actions(db, routine.id)
+        assert action.closed_at is None
+
+        routine.is_active = True
+        await db.flush()
+        await _pass(tenant, 9)
+        await _pass(tenant, 38)
+
+        [closed] = await _actions(db, routine.id)
+        assert closed.closed_reason == "resumed"
+        assert closed.closed_at == NOW + timedelta(days=9)
+
+        await _pass(tenant, 39)
+
+        assert len(await _actions(db, routine.id)) == 2
+
+    async def test_paused_again_by_hand_the_pause_is_no_longer_housekeepings(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 7)
+        await db.execute(
+            update(AgentTrigger)
+            .where(AgentTrigger.id == routine.id)
+            .values(paused_at=NOW + timedelta(days=8))
+        )
+
+        await _pass(tenant, 9)
+
+        [action] = await _actions(db, routine.id)
+        assert action.closed_reason == "resumed"
+
+    async def test_archived_after_the_pause_it_is_gone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        await _switch(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 7)
+        routine.archived_at = NOW + timedelta(days=8)
+        await db.flush()
+
+        await _pass(tenant, 9)
+
+        [action] = await _actions(db, routine.id)
+        assert action.closed_reason == "gone"
+
+    async def test_a_watch_is_never_paused(self, db: AsyncSession, tenant: Tenant) -> None:
+        watch = await tenant.watch(tenant.owner, is_active=True, created_at=_days_ago(200))
+        await _switch(tenant)
+
+        await _pass(tenant)
+        await _pass(tenant, 7)
+
+        assert await _actions(db, watch.id) == []
+        await db.refresh(watch)
+        assert watch.is_active is True
+
+    async def test_a_routine_waiting_behind_its_agents_suggestion_is_skipped(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        draft = await tenant.agent(created_days=90)
+        routine = await _unread(tenant, draft)
+        await _switch(tenant)
+
+        await _pass(tenant)
+        await _pass(tenant, 7)
+
+        assert await _actions(db, routine.id) == []
+        assert (await _fresh(db, routine)).is_active is True
+
+    async def test_a_creator_who_left_is_replaced_by_the_owners_and_admins(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        admin = await tenant.person("admin")
+        routine = await tenant.routine(
+            await tenant.agent(published=True),
+            creator=member,
+            is_active=True,
+            created_at=_days_ago(200),
+        )
+        await _switch(tenant)
+        await db.execute(
+            delete(OrganizationMember).where(OrganizationMember.user_id == member.user_id)
+        )
+
+        await _pass(tenant)
+
+        assert len(await _actions(db, routine.id)) == 1
+        assert await _warnings(db, member.user_id) == []
+        assert len(await _warnings(db, tenant.owner.user_id)) == 1
+        assert len(await _warnings(db, admin.user_id)) == 1
+
+    async def test_an_unnamed_routine_is_named_after_its_agent(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(published=True)
+        await tenant.routine(agent, is_active=True, created_at=_days_ago(200), name=None)
+        await _switch(tenant)
+
+        await _pass(tenant)
+
+        [warning] = await _warnings(db, tenant.owner.user_id)
+        assert (warning.render_context or {})["resource_name"] == agent.name
+
+
+async def _keep(tenant: Tenant, routine: AgentTrigger, _agent: Agent) -> None:
+    await HousekeepingService(tenant.db).record_keep(
+        tenant.owner,
+        HousekeepingKeepCreate(
+            resource_type="routine", resource_id=routine.id, reason="seasonal", duration="3m"
+        ),
+    )
+
+
+async def _read_now(tenant: Tenant, routine: AgentTrigger, _agent: Agent) -> None:
+    await _read(tenant.db, tenant, "routine", routine.id, NOW + timedelta(days=3))
+
+
+async def _pause_by_hand(tenant: Tenant, routine: AgentTrigger, _agent: Agent) -> None:
+    routine.is_active = False
+    await tenant.db.flush()
+
+
+async def _archive(tenant: Tenant, routine: AgentTrigger, _agent: Agent) -> None:
+    routine.is_active = False
+    routine.archived_at = NOW
+    await tenant.db.flush()
+
+
+async def _delete(tenant: Tenant, routine: AgentTrigger, _agent: Agent) -> None:
+    await tenant.db.delete(routine)
+    await tenant.db.flush()
+
+
+async def _policy_off(tenant: Tenant, _routine: AgentTrigger, _agent: Agent) -> None:
+    await _switch(tenant, on=False)
+
+
+async def _rule_off(tenant: Tenant, _routine: AgentTrigger, _agent: Agent) -> None:
+    await _switch(tenant, routine_unread={"enabled": False})
+
+
+async def _agent_flagged(tenant: Tenant, _routine: AgentTrigger, agent: Agent) -> None:
+    agent.current_version_id = None
+    agent.created_at = _days_ago(90)
+    await tenant.db.flush()
+
+
+class TestCancelled:
+    @pytest.mark.parametrize(
+        ("change", "reason"),
+        [
+            (_keep, "kept"),
+            (_read_now, "used"),
+            (_pause_by_hand, "paused"),
+            (_archive, "gone"),
+            (_delete, "gone"),
+            (_policy_off, "policy_off"),
+            (_rule_off, "policy_off"),
+            (_agent_flagged, "waiting"),
+        ],
+    )
+    async def test_a_suggestion_that_goes_away_cancels_the_pause_with_its_reason(
+        self,
+        db: AsyncSession,
+        tenant: Tenant,
+        change: Callable[[Tenant, AgentTrigger, Agent], Awaitable[None]],
+        reason: str,
+    ) -> None:
+        agent = await tenant.agent(published=True)
+        routine = await _unread(tenant, agent)
+        routine_id = routine.id
+        await _switch(tenant)
+        await _pass(tenant)
+
+        await change(tenant, routine, agent)
+        await _pass(tenant, 7)
+
+        [action] = await _actions(db, routine_id)
+        assert action.closed_reason == reason
+        assert action.done_at is None
+        assert await _audits(db, routine_id) == []
+
+
+class TestKnowledgeBase:
+    async def test_every_scheduled_source_is_paused_and_the_base_left_alone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        first, second = await _source(tenant, base), await _source(tenant, base)
+        by_hand = await _source(tenant, base, schedule=None)
+        await _switch(tenant)
+
+        await _pass(tenant)
+        [warning] = await _warnings(db, tenant.owner.user_id)
+        assert base.name in warning.summary
+        await _pass(tenant, 7)
+
+        for source in (first, second):
+            assert (await _fresh(db, source)).is_active is False
+        assert (await _fresh(db, by_hand)).is_active is True
+        assert (await _fresh(db, base)).archived_at is None
+        [action] = await _actions(db, base.id)
+        assert action.done_at == first.paused_at
+        assert action.params["sources"] in (
+            [str(first.id), str(second.id)],
+            [str(second.id), str(first.id)],
+        )
+        [audit] = await _audits(db, base.id)
+        assert audit.actor_user_id is None
+        assert (audit.details or {})["sources"] == action.params["sources"]
+
+    async def test_in_effect_while_any_source_it_paused_stays_paused(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        first, second = await _source(tenant, base), await _source(tenant, base)
+        await _switch(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 7)
+
+        first.is_active = True
+        await db.flush()
+        await _pass(tenant, 8)
+        [action] = await _actions(db, base.id)
+        assert action.closed_at is None
+
+        second.is_active = True
+        await db.flush()
+        await _pass(tenant, 9)
+        await db.refresh(action)
+        assert action.closed_reason == "resumed"
+
+    async def test_searched_before_the_day_it_is_not_paused(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        source = await _source(tenant, base)
+        await _switch(tenant)
+        await _pass(tenant)
+
+        await _searched_at(tenant, base, NOW + timedelta(days=2))
+        await _pass(tenant, 7)
+
+        [action] = await _actions(db, base.id)
+        assert action.closed_reason == "used"
+        assert (await _fresh(db, source)).is_active is True
+
+    async def test_a_base_whose_syncs_stopped_is_not_paused(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        source = await _source(tenant, base)
+        await _switch(tenant)
+        await _pass(tenant)
+
+        source.is_active = False
+        await db.flush()
+        await _pass(tenant, 7)
+
+        [action] = await _actions(db, base.id)
+        assert action.closed_reason == "paused"
+
+    async def test_archived_after_the_pause_it_is_gone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        await _source(tenant, base)
+        await _switch(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 7)
+        base.archived_at = NOW + timedelta(days=8)
+        await db.flush()
+
+        await _pass(tenant, 9)
+
+        [action] = await _actions(db, base.id)
+        assert action.closed_reason == "gone"
+
+
+class TestNothingElse:
+    async def test_no_policy_path_archives_deletes_or_touches_a_key(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        agent = await tenant.agent(published=True)
+        routine = await _unread(tenant, agent)
+        base = await _base(tenant)
+        await _source(tenant, base)
+        key = ApiKey(
+            organization_id=tenant.org.id,
+            user_id=tenant.owner.user_id,
+            name="ci",
+            prefix=uuid.uuid4().hex[:12],
+            key_hash=uuid.uuid4().hex,
+            scopes=["agents:run"],
+        )
+        db.add(key)
+        await db.flush()
+        await _switch(tenant)
+
+        async def counts() -> list[int]:
+            return [
+                await db.scalar(select(func.count()).select_from(model)) or 0
+                for model in (AgentTrigger, KnowledgeBase, SyncSource, Agent, ApiKey)
+            ]
+
+        before = await counts()
+        for days in (0, 7, 8, 30, 60):
+            await _pass(tenant, days)
+
+        assert await counts() == before
+        for row in (routine, base, agent):
+            await db.refresh(row)
+            assert row.archived_at is None
+        await db.refresh(key)
+        assert key.revoked_at is None
+        assert key.expires_at is None
+
+
+class TestScope:
+    async def test_another_organizations_routines_are_never_planned(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        other = await Tenant(db).setup()
+        foreign = await _unread(other)
+        await _switch(tenant)
+        await _unread(tenant)
+
+        await _pass(tenant)
+        await _pass(tenant, 7)
+        await HousekeepingService(db).compute(other.org.id, now=NOW + WEEK)
+
+        assert await _actions(db, foreign.id) == []
+        assert (await _fresh(db, foreign)).is_active is True
+
+    async def test_the_list_shows_only_what_the_caller_may_act_on(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        routine = await _unread(tenant)
+        base = await _base(tenant)
+        source = await _source(tenant, base)
+        viewer = await tenant.person("viewer")
+        await _switch(tenant)
+        await _pass(tenant)
+        await _pass(tenant, 7)
+        service = HousekeepingService(db)
+
+        everything = await service.planned_actions(tenant.owner)
+        routines = await service.planned_actions(tenant.owner, resource_type="routine")
+
+        assert {item.resource_id for item in everything.items} == {routine.id, base.id}
+        [only] = routines.items
+        assert only.resource_id == routine.id
+        assert only.source_ids == []
+        [kb] = [item for item in everything.items if item.resource_id == base.id]
+        assert kb.source_ids == [source.id]
+        assert kb.done_at is not None
+        assert (await service.planned_actions(viewer)).items == []

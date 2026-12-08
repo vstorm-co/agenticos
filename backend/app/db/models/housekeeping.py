@@ -218,3 +218,89 @@ class HousekeepingReadDay(Base):
 
     def __repr__(self) -> str:
         return f"<HousekeepingReadDay(type={self.resource_type}, id={self.resource_id}, day={self.day})>"
+
+
+PLANNED_ACTION_TYPES = ("routine", "knowledge_base")
+"""What the automatic pause acts on: a routine, or a knowledge base's scheduled syncs."""
+
+PLANNED_ACTION_CLOSED_REASONS = (
+    "kept",
+    "used",
+    "policy_off",
+    "paused",
+    "gone",
+    "waiting",
+    "resumed",
+)
+"""Why a planned pause ended without being carried out, or stopped being in effect.
+
+`waiting` is a routine whose suggestion now waits behind its agent's: archiving the
+agent pauses it anyway.
+"""
+
+
+class HousekeepingPlannedAction(Base):
+    """A pause the organization's housekeeping policy announced, and what came of it.
+
+    Opened when a matching suggestion is first seen while the policy is on, with a
+    warning sent to whoever answers for the resource; carried out on `due_at` when
+    the suggestion still holds. Once `done_at` is set it stays open while the
+    resource is still paused since then, which is what lets its row say who paused
+    it, and closes `resumed` when somebody switches it back on - the time the next
+    pause is counted from. Only `is_active` is ever written: the policy never
+    archives or deletes.
+    """
+
+    __tablename__ = "housekeeping_planned_actions"
+    __table_args__ = (
+        CheckConstraint(
+            "resource_type IN (" + ", ".join(f"'{kind}'" for kind in PLANNED_ACTION_TYPES) + ")",
+            name="ck_housekeeping_planned_action_type",
+        ),
+        CheckConstraint(
+            "closed_reason IS NULL OR closed_reason IN ("
+            + ", ".join(f"'{reason}'" for reason in PLANNED_ACTION_CLOSED_REASONS)
+            + ")",
+            name="ck_housekeeping_planned_action_closed_reason",
+        ),
+        Index(
+            "uq_housekeeping_planned_actions_open",
+            "organization_id",
+            "resource_type",
+            "resource_id",
+            unique=True,
+            postgresql_where=text("closed_at IS NULL"),
+        ),
+        Index(
+            "ix_housekeeping_planned_actions_resource",
+            "organization_id",
+            "resource_type",
+            "resource_id",
+            "closed_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    resource_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    resource_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    rule: Mapped[str] = mapped_column(String(48), nullable=False)
+    params: Mapped[dict[str, JsonValue]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    """The numbers the warning named, and for a knowledge base the sources it paused."""
+    warned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closed_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+    def __repr__(self) -> str:
+        return (
+            f"<HousekeepingPlannedAction(type={self.resource_type}, id={self.resource_id}, "
+            f"done={self.done_at is not None}, closed={self.closed_reason})>"
+        )

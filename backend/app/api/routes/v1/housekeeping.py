@@ -17,12 +17,14 @@ from app.schemas.housekeeping import (
     HousekeepingFindingList,
     HousekeepingKeepCreate,
     HousekeepingKeepRead,
+    HousekeepingPlannedActionList,
     HousekeepingResourceType,
     HousekeepingSettingsRead,
     HousekeepingSettingsUpdate,
     HousekeepingSnoozeCreate,
     HousekeepingSnoozeRead,
     HousekeepingSummary,
+    PlannedActionResourceType,
     ResourceUsageRead,
     UsageResourceType,
 )
@@ -67,6 +69,16 @@ async def list_housekeeping_findings(
         skip=skip,
         limit=limit,
     )
+
+
+@router.get("/planned-actions", response_model=HousekeepingPlannedActionList)
+async def list_housekeeping_planned_actions(
+    service: HousekeepingSvc,
+    ctx: Auth,
+    resource_type: PlannedActionResourceType | None = Query(None),
+) -> Any:
+    """Pauses the housekeeping policy announced or made that the caller may act on."""
+    return await service.planned_actions(ctx, resource_type=resource_type)
 
 
 @router.get("/summary", response_model=HousekeepingSummary)
