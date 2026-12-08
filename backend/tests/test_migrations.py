@@ -4707,16 +4707,16 @@ def test_routine_payload_fields_keep_legacy_prompts_and_guard_downgrade() -> Non
         assert upgraded.returncode == 0, upgraded.stderr
         with DatabaseSession(engine) as db:
             row = db.get(AgentTrigger, routine)
-            assert row is not None and row.prompt == prompt and row.event_payload_fields == []
-            row.event_payload_fields = ["/action"]
+            assert row is not None and row.prompt == prompt and not row.event_prompt_template
+            row.event_prompt_template = True
             db.commit()
         blocked = _alembic("downgrade", previous)
         assert blocked.returncode != 0
-        assert "Clear every routine's event payload field selection" in blocked.stderr
+        assert "Disable every routine's event prompt template" in blocked.stderr
         with DatabaseSession(engine) as db:
             row = db.get(AgentTrigger, routine)
-            assert row is not None and row.event_payload_fields == ["/action"]
-            row.event_payload_fields = []
+            assert row is not None and row.event_prompt_template
+            row.event_prompt_template = False
             db.commit()
         downgraded = _alembic("downgrade", previous)
         assert downgraded.returncode == 0, downgraded.stderr

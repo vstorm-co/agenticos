@@ -299,7 +299,7 @@ async def test_native_polling_queues_before_recording_the_consumed_position(
         organization_id=row.account_source_organization_id,
         event_context="matched event",
         event_source_id=None,
-        event_fields_key=None,
+        event_prompt_key=None,
         activation_id=None,
         source_policy_id=decision.source_policy_id,
     )

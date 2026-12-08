@@ -43,7 +43,6 @@ from typing import Any
 
 from pydantic import JsonValue
 from sqlalchemy import (
-    ARRAY,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -352,8 +351,8 @@ class AgentTrigger(Base, TimestampMixin):
     )
 
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
-    event_payload_fields: Mapped[list[str]] = mapped_column(
-        ARRAY(Text), nullable=False, default=list, server_default=text("'{}'::text[]")
+    event_prompt_template: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
     source_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
 
@@ -534,9 +533,8 @@ class AgentTrigger(Base, TimestampMixin):
             name="ck_trigger_event_source",
         ),
         CheckConstraint(
-            "cardinality(event_payload_fields) <= 20 "
-            "AND (trigger_type = 'event' OR cardinality(event_payload_fields) = 0)",
-            name="ck_trigger_event_payload_fields",
+            "NOT event_prompt_template OR trigger_type = 'event'",
+            name="ck_trigger_event_prompt_template",
         ),
         # The discriminator across both concepts, in one constraint so a row can
         # never be a half-schedule-half-event. A schedule carries a next fire, one

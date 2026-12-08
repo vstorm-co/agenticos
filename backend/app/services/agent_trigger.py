@@ -48,6 +48,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import refuse_system_agent
+from app.core import event_prompt
 from app.core.audit import current_impersonator, record_audit, set_acting_trigger
 from app.core.background import spawn_after_commit, spawn_after_rollback
 from app.core.cron import cron_has_next
@@ -110,6 +111,8 @@ from app.schemas.agent_trigger import (
     TriggerCreate,
     TriggerFilteredEventRead,
     TriggerFireResult,
+    TriggerPromptPreview,
+    TriggerPromptPreviewRequest,
     TriggerRead,
     TriggerUpdate,
     webhook_url,
@@ -163,6 +166,7 @@ from app.services.routine_sources import (
 from app.services.spend import month_start
 from app.services.trigger_dedupe import poll_receipt
 from app.worker.jobs import FIRE_TRIGGER, ROUTINE_CHAT_ANSWER, FireTrigger, RoutineChatAnswer
+from app.workflows.graph.model import MAX_PINNED_BYTES, pinned_output_fits
 
 logger = logging.getLogger(__name__)
 
@@ -247,28 +251,29 @@ class EventFireDecision:
     trigger_id: UUID
     source_policy_id: UUID
     event_context: str
+    """Standard event context, or the complete rendered prompt for inline mode."""
     organization_id: UUID
     """The trigger's own organization, which the queued job carries: a job without
     one is deployment-wide, so a fire that kept killing its worker would pause
     `fire-trigger` for every tenant rather than for this one."""
-    event_fields_key: str | None = None
+    event_prompt_key: str | None = None
 
     @classmethod
     def from_payload(
         cls, trigger: AgentTrigger, *, payload: Mapping[str, object], source_policy_id: UUID
     ) -> EventFireDecision:
         assert trigger.event_source is not None
-        fields = trigger.event_payload_fields
+        template = trigger.event_prompt_template
         return cls(
             trigger_id=trigger.id,
             source_policy_id=source_policy_id,
             event_context=(
-                trigger_events.render_selected_fields(payload, fields)
-                if fields
+                event_prompt.render(trigger.prompt, payload)
+                if template
                 else trigger_events.render_context(trigger.event_source, payload=payload)
             ),
             organization_id=trigger.organization_id,
-            event_fields_key=trigger_events.event_field_selection_key(fields) if fields else None,
+            event_prompt_key=event_prompt.fingerprint(trigger.prompt, enabled=template),
         )
 
 
@@ -378,7 +383,7 @@ def _acts_as_themselves(ctx: AuthContext, person: UUID | None) -> bool:
 
 _WHAT_IT_DOES = (
     "prompt",
-    "event_payload_fields",
+    "event_prompt_template",
     "source_id",
     "environment_id",
     "pinned_version_id",
@@ -985,6 +990,26 @@ class AgentTriggerService:
             return []
         return await adapter.list_preset_targets(access_token=token)
 
+    async def preview_event_prompt(
+        self, ctx: AuthContext, agent_id: UUID, data: TriggerPromptPreviewRequest
+    ) -> TriggerPromptPreview:
+        """Render a supplied sample without reading a source or starting an activation."""
+        await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+        try:
+            pinned_output_fits(data.sample)
+        except (ValueError, RecursionError) as exc:
+            message = f"Provide a valid event sample of at most {MAX_PINNED_BYTES} bytes"
+            raise ValidationError(
+                message=message, details=field_details("sample", message)
+            ) from exc
+        try:
+            rendered = event_prompt.render(data.prompt, data.sample)
+        except ValueError as exc:
+            raise ValidationError(
+                message=str(exc), details=field_details("prompt", str(exc))
+            ) from exc
+        return TriggerPromptPreview(rendered_prompt=rendered)
+
     async def create(
         self,
         ctx: AuthContext,
@@ -1201,7 +1226,7 @@ class AgentTriggerService:
             project_id=data.project_id,
             created_by_user_id=ctx.subject_id,
             prompt=data.prompt,
-            event_payload_fields=data.event_payload_fields,
+            event_prompt_template=data.event_prompt_template,
             source_id=data.source_id,
             name=data.name,
             trigger_type=data.trigger_type,
@@ -1524,21 +1549,26 @@ class AgentTriggerService:
         """
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
         changes = writable(data, over=AgentTrigger)
-        # Selecting the same paths on a replacement source is a new selection.
-        if (
-            changes.get("source_id", trigger.source_id) == trigger.source_id
-            and changes.get("event_payload_fields") == trigger.event_payload_fields
-        ):
-            changes.pop("event_payload_fields", None)
-        if changes.get("event_payload_fields") and trigger.trigger_type != TriggerType.EVENT.value:
+        template = changes.get("event_prompt_template", trigger.event_prompt_template)
+        if changes.get("event_prompt_template") == trigger.event_prompt_template:
+            changes.pop("event_prompt_template", None)
+        if template and trigger.trigger_type != TriggerType.EVENT.value:
             raise refused_field(
-                "event_payload_fields", "Choose payload fields for an event routine"
+                "event_prompt_template", "Use inline event fields with an event routine"
             )
-        if (
-            "event_payload_fields" in changes
-            and "source_id" not in changes
-            and trigger.source_id is not None
-        ):
+        selection_changed = "event_prompt_template" in changes
+        if template and (selection_changed or "prompt" in changes):
+            try:
+                references = event_prompt.parse_references(changes.get("prompt", trigger.prompt))
+            except ValueError as exc:
+                raise ValidationError(
+                    message=str(exc), details=field_details("prompt", str(exc))
+                ) from exc
+            selection_changed = selection_changed or (
+                {ref.path for ref in references}
+                != {ref.path for ref in event_prompt.parse_references(trigger.prompt)}
+            )
+        if selection_changed and "source_id" not in changes and trigger.source_id is not None:
             from app.services.event_sources import EventSourceService
 
             await EventSourceService(self.db).require_use(ctx, trigger.source_id, lock=True)
@@ -1588,7 +1618,6 @@ class AgentTriggerService:
             if source.id != trigger.source_id:
                 # Moving back to a former source must not revive its earlier consent.
                 changes["is_active"] = False
-                changes.setdefault("event_payload_fields", [])
                 if not trigger.setup_required:
                     # The creator's `off` and `ask` survive the move; only `allow` is consent.
                     changes["approved_sources"] = pending_review(trigger.approved_sources)
@@ -2843,7 +2872,7 @@ class AgentTriggerService:
         organization_id: UUID | None,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
-        event_fields_key: str | None = None,
+        event_prompt_key: str | None = None,
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
@@ -2897,8 +2926,8 @@ class AgentTriggerService:
                 )
             return None
         if event_context is not None and (
-            event_fields_key
-            != trigger_events.event_field_selection_key(trigger.event_payload_fields)
+            event_prompt_key
+            != event_prompt.fingerprint(trigger.prompt, enabled=trigger.event_prompt_template)
         ):
             await self._record_attempt(
                 trigger, activation_id, stage="source_review", reason="source_review_required"
@@ -2946,7 +2975,7 @@ class AgentTriggerService:
             dedupe_key = f"routine-device:{activation_id}"
             event_context = None  # The owner-bound wait, not a second job copy, holds it.
             event_source_id = None
-            event_fields_key = None
+            event_prompt_key = None
         job_id = await enqueue(
             self.db,
             FIRE_TRIGGER,
@@ -2956,7 +2985,7 @@ class AgentTriggerService:
                 activation_id=activation_id,
                 event_context=event_context,
                 event_source_id=event_source_id,
-                event_fields_key=event_fields_key,
+                event_prompt_key=event_prompt_key,
                 claimed_at=claimed_at,
             ),
             organization_id=organization_id,
@@ -2985,7 +3014,7 @@ class AgentTriggerService:
             organization_id=decision.organization_id,
             event_context=decision.event_context,
             event_source_id=event_source_id,
-            event_fields_key=decision.event_fields_key,
+            event_prompt_key=decision.event_prompt_key,
             activation_id=activation_id,
             source_policy_id=decision.source_policy_id,
         )
@@ -3179,7 +3208,7 @@ class AgentTriggerService:
             payload.trigger_id,
             event_context=payload.event_context,
             event_source_id=payload.event_source_id,
-            event_fields_key=payload.event_fields_key,
+            event_prompt_key=payload.event_prompt_key,
             claimed_at=payload.claimed_at,
             activation_id=activation_id,
             source_policy_id=payload.source_policy_id,
@@ -3202,7 +3231,7 @@ class AgentTriggerService:
         *,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
-        event_fields_key: str | None = None,
+        event_prompt_key: str | None = None,
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
@@ -3285,7 +3314,7 @@ class AgentTriggerService:
                 trigger,
                 event_context=event_context,
                 event_source_id=event_source_id,
-                event_fields_key=event_fields_key,
+                event_prompt_key=event_prompt_key,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
             )
@@ -3303,7 +3332,7 @@ class AgentTriggerService:
                 trigger,
                 event_context=event_context,
                 event_source_id=event_source_id,
-                event_fields_key=event_fields_key,
+                event_prompt_key=event_prompt_key,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
             )
@@ -3387,7 +3416,7 @@ class AgentTriggerService:
         activation_id: UUID,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
-        event_fields_key: str | None = None,
+        event_prompt_key: str | None = None,
         source_policy_id: UUID | None = None,
     ) -> None:
         """The fire itself, once the row is loaded - split out so `fire` can clear the
@@ -3401,8 +3430,8 @@ class AgentTriggerService:
             await self._disable(trigger, reason="ended")
             return
         if event_context is not None and (
-            event_fields_key
-            != trigger_events.event_field_selection_key(trigger.event_payload_fields)
+            event_prompt_key
+            != event_prompt.fingerprint(trigger.prompt, enabled=trigger.event_prompt_template)
         ):
             await self._record_attempt(
                 trigger, activation_id, stage="source_review", reason="source_review_required"
@@ -3513,7 +3542,7 @@ class AgentTriggerService:
                         organization_id=trigger.organization_id,
                         event_context=event_context,
                         event_source_id=event_source_id,
-                        event_fields_key=event_fields_key,
+                        event_prompt_key=event_prompt_key,
                     )
                     return
                 await local_device_ready(self.db, ctx, local)
@@ -3584,9 +3613,13 @@ class AgentTriggerService:
 
         from app.services.agent_runner import AgentRunnerService
 
-        message = (
-            trigger.prompt if event_context is None else _with_event(trigger.prompt, event_context)
-        )
+        message = trigger.prompt
+        if event_context is not None:
+            message = (
+                event_context
+                if trigger.event_prompt_template
+                else _with_event(trigger.prompt, event_context)
+            )
         # This trigger's tail before the fire opens a run of its own. Every fire ends
         # by stamping `last_run_id` against the run it created, so the run named here
         # is exactly the newest row in the trigger's run-log conversation. It is how

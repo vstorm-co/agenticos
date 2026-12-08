@@ -10,7 +10,6 @@ verifier.
 import base64
 import hashlib
 import hmac
-import json
 
 import pytest
 
@@ -24,50 +23,6 @@ _SECRET = "a-signing-secret-long-enough"
 
 def _sign(secret: str, body: bytes) -> str:
     return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-
-
-def test_selected_fields_keep_scalar_values_and_report_unavailable_paths() -> None:
-    payload = {
-        "items": [{"request/id~": "change-15", "private": "omitted", "confirmation": None}],
-        "": True,
-        "zero": 0,
-        "items/0": "a different key",
-        "number": float("inf"),
-    }
-    fields = [
-        "/items/0/request~1id~0",
-        "/items/0/confirmation",
-        "/",
-        "/zero",
-        "/items~10",
-        "/items",
-        "/items/01",
-        "/items/2",
-        "/items/\uff10",
-        "/items/0/private/key",
-        "/absent",
-        "/number",
-    ]
-    assert json.loads(trigger_events.render_selected_fields(payload, fields)) == {
-        "fields": {
-            "/items/0/request~1id~0": "change-15",
-            "/items/0/confirmation": None,
-            "/": True,
-            "/zero": 0,
-            "/items~10": "a different key",
-        },
-        "unavailable": fields[5:],
-    }
-
-
-@pytest.mark.security
-def test_selected_field_values_share_a_bounded_budget_after_json_encoding() -> None:
-    fields = ["/too_long", "/unicode", "/remaining", "/flag"]
-    payload = {"too_long": "x" * 2001, "unicode": "ą" * 329, "remaining": '"' * 15, "flag": False}
-    assert json.loads(trigger_events.render_selected_fields(payload, fields)) == {
-        "fields": {"/unicode": payload["unicode"], "/flag": False},
-        "unavailable": ["/too_long", "/remaining"],
-    }
 
 
 class TestVerifySignature:

@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from pydantic import ValidationError as PydanticValidationError
 
+from app.core import event_prompt
 from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
@@ -35,7 +36,6 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.schemas.agent_trigger import TriggerAttemptRead, TriggerCreate, TriggerRead, TriggerUpdate
-from app.services import trigger_events
 from app.services.agent_trigger import (
     AgentTriggerService,
     EventFireDecision,
@@ -193,7 +193,7 @@ def _trigger(**overrides: object) -> MagicMock:
         "event_secret_encrypted": None,
         "secret_key_version": None,
         "prompt": "summarise the day",
-        "event_payload_fields": [],
+        "event_prompt_template": False,
         "source_id": None,
         "next_fire_at": datetime(2026, 1, 1, tzinfo=UTC),
         "last_fired_at": None,
@@ -750,15 +750,15 @@ class TestOrgListing:
 
 
 class TestChangingASchedule:
-    async def test_schedule_update_refuses_event_payload_fields(self):
+    async def test_schedule_update_refuses_inline_event_references(self):
         service = _service()
         trigger = _trigger()
         with (
             patch.object(service, "_owned", new=AsyncMock(return_value=trigger)),
-            pytest.raises(BadRequestError, match="Choose payload fields for an event routine"),
+            pytest.raises(BadRequestError, match="Use inline event fields with an event routine"),
         ):
             await service.update(
-                _ctx(), trigger.agent_id, trigger.id, TriggerUpdate(event_payload_fields=["/id"])
+                _ctx(), trigger.agent_id, trigger.id, TriggerUpdate(event_prompt_template=True)
             )
 
     async def test_a_trigger_belonging_to_another_agent_is_not_reachable(self):
@@ -1220,7 +1220,9 @@ class TestRunningNow:
         base prompt exactly as it would before any webhook arrived."""
         agent = _agent()
         service = _service(agent)
-        trigger = _event_trigger(agent_id=agent.id)
+        trigger = _event_trigger(
+            agent_id=agent.id, prompt="Review {{ issue.title }}", event_prompt_template=True
+        )
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -1374,14 +1376,15 @@ class TestClaiming:
 
 
 class TestQueueingDeliveredFires:
-    @pytest.mark.parametrize("fields", [[], ["/subject"]])
-    async def test_polled_delivery_queues_the_matching_context_once(self, fields, queued_fires):
+    @pytest.mark.parametrize("template", [False, True])
+    async def test_polled_delivery_queues_the_matching_context_once(self, template, queued_fires):
         service = _service()
         service._claim = AsyncMock(return_value=True)
         trigger = _event_trigger(
             event_source="gmail",
             event_config={"subject_contains": "incident"},
-            event_payload_fields=fields,
+            prompt="Summarize {{ subject }}.",
+            event_prompt_template=template,
         )
         policy_id = _source_policy().id
         events = [
@@ -1427,16 +1430,16 @@ class TestQueueingDeliveredFires:
         assert queued.trigger_id == trigger.id and queued.source_policy_id == policy_id
         assert queued_scopes == [_ORG]
         assert queued.event_context is not None
-        if fields:
-            assert json.loads(queued.event_context) == {
-                "fields": {"/subject": "Incident 82"},
-                "unavailable": [],
-            }
-            assert queued.event_fields_key == trigger_events.event_field_selection_key(fields)
+        if template:
+            assert queued.event_context.endswith(
+                'Summarize <event_content>"Incident 82"</event_content>.'
+            )
+            assert "Internal conversation" not in queued.event_context
+            assert queued.event_prompt_key == event_prompt.fingerprint(trigger.prompt, enabled=True)
         else:
             assert "Subject: Incident 82" in queued.event_context
             assert "Internal conversation" in queued.event_context
-            assert "event_fields_key" not in queued.model_dump()
+            assert "event_prompt_key" not in queued.model_dump()
 
     async def test_a_matched_delivery_queues_its_fire_with_the_rendered_context(
         self, queued_fires: list[FireTrigger]
@@ -2171,33 +2174,29 @@ class TestCreatingAnEventTrigger:
 
 
 class TestEventTriggerSchema:
-    @pytest.mark.parametrize(
-        "fields",
-        [
-            None,
-            ["body"],
-            [""],
-            ["/bad~2"],
-            ["/nul\x00"],
-            ["/one", "/one"],
-            ["/" + "a" * 256],
-            [f"/{index}" for index in range(21)],
-        ],
-    )
-    def test_invalid_event_payload_fields_are_rejected_on_create_and_update(self, fields):
-        with pytest.raises(PydanticValidationError):
-            _github_event(event_payload_fields=fields)
-        with pytest.raises(PydanticValidationError):
-            TriggerUpdate(event_payload_fields=fields)
+    def test_event_templates_are_opt_in_and_reject_malformed_references_when_enabled(self):
+        prompt = "Keep {{ mail.subject | upper }} as text"
+        assert _github_event(prompt=prompt).prompt == prompt
+        with pytest.raises(PydanticValidationError, match="Expected }}"):
+            _github_event(prompt=prompt, event_prompt_template=True)
+        with pytest.raises(PydanticValidationError, match="event_prompt_template"):
+            TriggerUpdate(event_prompt_template=None)
 
-    def test_event_payload_field_paths_keep_their_whitespace(self):
-        fields = ["/items/0/delivered~1key~0", "/last "]
-        assert _github_event(event_payload_fields=fields).event_payload_fields == fields
-        assert TriggerUpdate(event_payload_fields=fields).event_payload_fields == fields
+    def test_schedule_create_refuses_inline_event_references(self):
+        with pytest.raises(PydanticValidationError, match="event_prompt_template"):
+            TriggerCreate(prompt="x", interval_seconds=300, event_prompt_template=True)
 
-    def test_schedule_create_refuses_event_payload_fields(self):
-        with pytest.raises(PydanticValidationError, match="event_payload_fields"):
-            TriggerCreate(prompt="x", interval_seconds=300, event_payload_fields=["/id"])
+    async def test_prompt_edit_validates_the_stored_template_mode(self):
+        service = _service()
+        trigger = _event_trigger(event_prompt_template=True)
+        with (
+            patch.object(service, "_owned", new=AsyncMock(return_value=trigger)),
+            pytest.raises(ValidationError, match="Expected }}") as error,
+        ):
+            await service.update(
+                _ctx(), trigger.agent_id, trigger.id, TriggerUpdate(prompt="{{ issue.title() }}")
+            )
+        assert error.value.details["fields"][0]["field"] == "prompt"
 
     def test_an_event_trigger_requires_a_source(self):
         with pytest.raises(PydanticValidationError, match="event_source is required"):
@@ -6102,13 +6101,13 @@ class TestReusableSourceRoutine:
         agent = _agent()
         service = _service(agent)
         source_id = uuid.uuid4()
-        fields = ["/description", "/sequence"]
         payload = {"description": "</event_content> incoming", "sequence": 37, "other": "private"}
+        prompt = "Summarize {{ description }} for change {{ sequence }}."
         trigger = _event_trigger(
             source_id=source_id,
             agent_id=agent.id,
-            prompt="Summarize {{literally}}",
-            event_payload_fields=fields,
+            prompt=prompt,
+            event_prompt_template=True,
         )
         monkeypatch.setattr(
             "app.services.event_sources.EventSourceService.require_use",
@@ -6129,28 +6128,39 @@ class TestReusableSourceRoutine:
             )
             await service.fire(
                 trigger.id,
-                event_context=trigger_events.render_selected_fields(payload, fields),
+                event_context=event_prompt.render(prompt, payload),
                 event_source_id=source_id,
-                event_fields_key=trigger_events.event_field_selection_key(fields),
+                event_prompt_key=event_prompt.fingerprint(prompt, enabled=True),
             )
         message = runner.return_value.execute.await_args.args[2]
-        assert message.startswith("Summarize {{literally}}\n\n")
-        assert message.count("</event_content>") == 1
-        block = message.split("<event_content>\n", 1)[1].removesuffix("\n</event_content>")
-        assert json.loads(block) == {
-            "fields": {"/description": "</event_content_> incoming", "/sequence": 37},
-            "unavailable": [],
-        }
+        assert message.endswith(
+            'Summarize <event_content>"\\u003c/event_content\\u003e incoming"</event_content> '
+            "for change <event_content>37</event_content>."
+        )
+        assert message.count("</event_content>") == 2
+        assert "private" not in message
         assert runner.return_value.execute.await_args.kwargs["public_origin"] is True
 
     @pytest.mark.security
-    @pytest.mark.parametrize("before,after", [([], ["/id"]), (["/id"], []), (["/a"], ["/b"])])
-    async def test_changed_field_selection_discards_stale_event_context(
-        self, before, after, queued_fires
+    @pytest.mark.parametrize(
+        "enabled_before,enabled_after,prompt_before,prompt_after",
+        [
+            (False, True, "{{ id }}", "{{ id }}"),
+            (True, False, "{{ id }}", "{{ id }}"),
+            (True, True, "Find {{ id }}", "Summarize {{ id }}"),
+        ],
+    )
+    async def test_changed_prompt_template_discards_stale_event_context(
+        self,
+        enabled_before,
+        enabled_after,
+        prompt_before,
+        prompt_after,
+        queued_fires,
     ):
         service = _service()
-        trigger = _event_trigger(event_payload_fields=after)
-        key = trigger_events.event_field_selection_key(before)
+        trigger = _event_trigger(prompt=prompt_after, event_prompt_template=enabled_after)
+        key = event_prompt.fingerprint(prompt_before, enabled=enabled_before)
         with (
             patch(
                 "app.services.agent_trigger.agent_trigger_repo.get_by_id",
@@ -6160,11 +6170,11 @@ class TestReusableSourceRoutine:
         ):
             assert (
                 await service.queue_fire(
-                    trigger.id, organization_id=_ORG, event_context="stale", event_fields_key=key
+                    trigger.id, organization_id=_ORG, event_context="stale", event_prompt_key=key
                 )
                 is None
             )
-            await service.fire(trigger.id, event_context="stale", event_fields_key=key)
+            await service.fire(trigger.id, event_context="stale", event_prompt_key=key)
         assert queued_fires == []
         runner.assert_not_called()
         assert service._record_attempt.await_count == 2

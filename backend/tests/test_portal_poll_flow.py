@@ -621,7 +621,7 @@ class TestMatchingAPollAgainstTriggers:
             id=uuid.uuid4(),
             event_source="gmail",
             event_config=config,
-            event_payload_fields=[],
+            event_prompt_template=False,
             approved_sources=policy.model_dump(mode="json"),
         )
 

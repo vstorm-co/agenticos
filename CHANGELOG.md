@@ -21,11 +21,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Upgrade the API and workers before using selected event payload fields in routines. Before downgrading, pause affected routines, finish or cancel their queued activations, and clear their selections.
+- Upgrade the API and workers before using inline event prompt templates. Before downgrading, pause affected routines, finish or cancel their queued activations, and disable their templates.
 
 ### Added
 
-- Event routines can send selected fields from a JSON payload to the agent. Choose fields from a live or pasted sample in the routine editor. The agent receives the selected values alongside the routine's instructions.
+- Event routine prompts can use inline references such as `{{ issue.title }}`. Choose fields from a live or pasted JSON sample, insert them at the cursor, and preview the prompt before saving.
 
 ## [1.113.0] - 2026-12-08
 
