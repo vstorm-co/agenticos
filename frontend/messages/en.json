@@ -4086,7 +4086,8 @@
           "mcp_connection": "MCP servers {count}",
           "channel_bot": "Channel bots {count}",
           "api_key": "API keys {count}",
-          "secret": "Vault keys {count}"
+          "secret": "Vault keys {count}",
+          "eval_suite": "Eval suites {count}"
         },
         "open": "Open",
         "unnamed": "Unnamed routine"
@@ -6557,6 +6558,10 @@
       "evals-all": {
         "title": "Every eval run",
         "body": "The runs of every agent you may see, newest first. Each opens on its verdict; an agent's Evals tab holds the same runs for that agent alone."
+      },
+      "evals-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the scheduled suites whose runs mostly followed no change to the agent or what it reads. Review shows them; nothing changes until you act."
       },
       "routines-watches": {
         "title": "What watches your accounts",
@@ -11211,7 +11216,8 @@
         "routine_unchanged": "Routine that keeps giving the same answer",
         "kb_sync_cadence": "Knowledge base synced more often than it is searched",
         "kb_noop_sync": "Knowledge base whose scheduled syncs change nothing",
-        "key_auto_revoke_policy": "Revoke an API key unused this long; its owner is warned a week before"
+        "key_auto_revoke_policy": "Revoke an API key unused this long; its owner is warned a week before",
+        "eval_schedule_unchanged": "Scheduled eval suite whose runs check nothing that changed"
       }
     },
     "routineTrust": "Routines may trust their agent",
@@ -18735,6 +18741,7 @@
       "saved": "Suite saved",
       "resumedToast": "Suite resumed",
       "pausedToast": "Suite paused",
+      "onChangeOnlyToast": "Runs only when something it checks changes",
       "runningToast": "Suite started",
       "pinMoved": "The guard now checks the dataset as it is",
       "pin": {
@@ -18916,7 +18923,13 @@
         "title": "No eval runs yet",
         "body": "Start one from an agent's Evals tab or from a dataset.",
         "cta": "Open datasets"
-      }
+      },
+      "showLabel": "Show",
+      "showRunsOption": "Runs",
+      "showReview": "To review",
+      "nothingToReview": "Nothing to review",
+      "nothingToReviewDescription": "Housekeeping suggests scheduled suites whose runs mostly check nothing new. None wait for review now.",
+      "showRuns": "Show runs"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 case changed} other {# cases changed}} since the baseline answered, so {count, plural, =1 {it is} other {they are}} not compared.",
     "baselineNotRerun": "The baseline was not asked these cases again, so the changes are not confirmed.",
@@ -30732,7 +30745,8 @@
       "deactivated_long": "Deactivated {days, plural, one {# day} other {# days}}",
       "unused": "Unused for {days, plural, one {# day} other {# days}}",
       "never_used": "Never used in {days, plural, one {# day} other {# days}}",
-      "unreferenced": "Nothing uses it"
+      "unreferenced": "Nothing uses it",
+      "schedule_unchanged": "{runs, plural, one {Ran # time} other {Ran # times}}, {changed} after a change"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -30752,7 +30766,8 @@
       "deactivated_long": "Switched off for {days, plural, one {# day} other {# days}}.",
       "unused": "Nobody has used this key for {days, plural, one {# day} other {# days}}.",
       "never_used": "Created {days, plural, one {# day} other {# days}} ago and never used.",
-      "unreferenced": "No agent, connection, workflow or run refers to this key, and it was stored {days, plural, one {# day} other {# days}} ago."
+      "unreferenced": "No agent, connection, workflow or run refers to this key, and it was stored {days, plural, one {# day} other {# days}} ago.",
+      "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -30773,7 +30788,8 @@
       "changeSchedule": "Change schedule",
       "openToReview": "Open to review",
       "archiveFork": "Archive fork",
-      "deactivate": "Deactivate"
+      "deactivate": "Deactivate",
+      "runOnChangeOnly": "Run on change only"
     },
     "keep": {
       "title": "Keep it",
@@ -30846,7 +30862,12 @@
       "heldBy": "Also used by {routines, plural, =0 {no routine} one {# routine} other {# routines}}, {watches, plural, =0 {no watch} one {# watch} other {# watches}} and {workflows, plural, =0 {no published workflow} one {# published workflow} other {# published workflows}}",
       "neverMessaged": "Nobody has messaged it since {since}",
       "lastMessaged": "Last message {when}",
-      "chats": "{count, plural, =0 {No chat} one {# chat} other {# chats}} in 30 days"
+      "chats": "{count, plural, =0 {No chat} one {# chat} other {# chats}} in 30 days",
+      "neverChecked": "Not run since {since}",
+      "lastChecked": "Last ran {when}",
+      "suiteRuns": "{count, plural, =0 {No run} one {# run} other {# runs}} in 30 days",
+      "scheduledAfterChange": "{changed} of {scheduled, plural, one {# scheduled run} other {# scheduled runs}} after a change",
+      "checksAgent": "{named, plural, =0 {Checks an agent you cannot see} other {Checks {name}}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
@@ -30861,7 +30882,8 @@
       "serversToReview": "{count, plural, one {# MCP server} other {# MCP servers}} to review since {since}",
       "botsToReview": "{count, plural, one {# channel bot} other {# channel bots}} to review since {since}",
       "keysToReview": "{count, plural, one {# API key} other {# API keys}} to review since {since}",
-      "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}"
+      "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}",
+      "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}"
     }
   },
   "accountActivity": {

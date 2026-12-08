@@ -27,6 +27,7 @@ const TYPES: readonly HousekeepingResourceType[] = [
   "channel_bot",
   "api_key",
   "secret",
+  "eval_suite",
 ];
 
 /** How many suggestions the card lists; the rest wait on their tabs. */
@@ -45,6 +46,7 @@ const TYPE_HREF: Record<HousekeepingResourceType, string | null> = {
   channel_bot: `${ROUTES.CHANNELS}?show=review`,
   api_key: `${ROUTES.SETTINGS_API_KEYS}?show=review`,
   secret: `${ROUTES.VAULT}?show=review`,
+  eval_suite: `${ROUTES.EVALS}?show=review`,
 };
 
 function resourceHref(finding: HousekeepingFinding): string {
@@ -73,6 +75,10 @@ function resourceHref(finding: HousekeepingFinding): string {
       return `${ROUTES.SETTINGS_API_KEYS}?show=review`;
     case "secret":
       return `${ROUTES.VAULT}?show=review`;
+    case "eval_suite":
+      return typeof finding.params.agent_id === "string"
+        ? `${ROUTES.AGENT_DETAIL(finding.params.agent_id)}?tab=evals`
+        : `${ROUTES.EVALS}?show=review`;
   }
 }
 

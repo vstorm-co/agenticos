@@ -4086,7 +4086,8 @@
           "mcp_connection": "Servidores MCP {count}",
           "channel_bot": "Bots de canal {count}",
           "api_key": "Chaves de API {count}",
-          "secret": "Chaves do cofre {count}"
+          "secret": "Chaves do cofre {count}",
+          "eval_suite": "Suítes de avaliação {count}"
         },
         "open": "Abrir",
         "unnamed": "Rotina sem nome"
@@ -6429,6 +6430,10 @@
       "evals-all": {
         "title": "Todas as execuções de avaliação",
         "body": "As execuções de todos os agentes que você pode ver, da mais recente para a mais antiga. Cada uma abre no seu veredito; a aba Avaliações de um agente mostra as mesmas execuções apenas para ele."
+      },
+      "evals-review-banner": {
+        "title": "Vale uma olhada",
+        "body": "A limpeza conta as suítes agendadas cujas execuções quase sempre não seguiram nenhuma mudança no agente nem no que ele lê. Revisar mostra-as; nada muda até você agir."
       },
       "routines-watches": {
         "title": "O que monitora suas contas",
@@ -11095,7 +11100,8 @@
         "routine_unchanged": "Rotina que sempre dá a mesma resposta",
         "kb_sync_cadence": "Base de conhecimento sincronizada mais do que pesquisada",
         "kb_noop_sync": "Base de conhecimento cujas sincronizações agendadas não mudam nada",
-        "key_auto_revoke_policy": "Revogar uma chave de API sem uso durante este tempo; o dono é avisado uma semana antes"
+        "key_auto_revoke_policy": "Revogar uma chave de API sem uso durante este tempo; o dono é avisado uma semana antes",
+        "eval_schedule_unchanged": "Suíte de avaliação agendada cujas execuções não verificam nada que mudou"
       }
     },
     "routineTrust": "Rotinas podem confiar no agente delas",
@@ -18619,6 +18625,7 @@
       "saved": "Suíte salva",
       "resumedToast": "Suíte retomada",
       "pausedToast": "Suíte pausada",
+      "onChangeOnlyToast": "Executa só quando algo que verifica muda",
       "runningToast": "Suíte iniciada",
       "pinMoved": "A proteção agora verifica o dataset como ele está",
       "pin": {
@@ -18800,7 +18807,13 @@
         "title": "Nenhuma execução de avaliação ainda",
         "body": "Inicie uma na aba Avaliações de um agente ou a partir de um conjunto de dados.",
         "cta": "Abrir bases de conhecimento"
-      }
+      },
+      "showLabel": "Mostrar",
+      "showRunsOption": "Execuções",
+      "showReview": "Para revisar",
+      "nothingToReview": "Nada para revisar",
+      "nothingToReviewDescription": "A limpeza sugere suítes agendadas cujas execuções quase nunca verificam algo novo. Nenhuma espera agora.",
+      "showRuns": "Mostrar execuções"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 caso mudou} other {# casos mudaram}} desde que a linha de base respondeu, por isso {count, plural, =1 {ele não é comparado} other {eles não são comparados}}.",
     "baselineNotRerun": "A linha de base não foi perguntada novamente sobre estes casos, então as mudanças não são confirmadas.",
@@ -30616,7 +30629,8 @@
       "deactivated_long": "Desativado há {days, plural, one {# dia} other {# dias}}",
       "unused": "Sem uso há {days, plural, one {# dia} other {# dias}}",
       "never_used": "Nunca usada em {days, plural, one {# dia} other {# dias}}",
-      "unreferenced": "Nada a usa"
+      "unreferenced": "Nada a usa",
+      "schedule_unchanged": "{runs, plural, one {# execução} other {# execuções}}, {changed} após uma mudança"
     },
     "details": {
       "output_unread": "Ninguém abriu os resultados há {days, plural, one {# dia} other {# dias}}.",
@@ -30636,7 +30650,8 @@
       "deactivated_long": "Desligado há {days, plural, one {# dia} other {# dias}}.",
       "unused": "Ninguém usa esta chave há {days, plural, one {# dia} other {# dias}}.",
       "never_used": "Criada há {days, plural, one {# dia} other {# dias}} e nunca usada.",
-      "unreferenced": "Nenhum agente, ligação, workflow ou run faz referência a esta chave, guardada há {days, plural, one {# dia} other {# dias}}."
+      "unreferenced": "Nenhum agente, ligação, workflow ou run faz referência a esta chave, guardada há {days, plural, one {# dia} other {# dias}}.",
+      "schedule_unchanged": "{unchanged} de {runs, plural, one {# execução agendada} other {# execuções agendadas}} em {days} dias não seguiram nenhuma mudança no agente nem no que ele lê. Executar só após mudanças verifica cada mudança uma vez."
     },
     "saving": "Economiza cerca de {amount} por mês",
     "spends": "Custa cerca de {amount} por mês",
@@ -30657,7 +30672,8 @@
       "changeSchedule": "Mudar o agendamento",
       "openToReview": "Abrir para revisar",
       "archiveFork": "Arquivar fork",
-      "deactivate": "Desativar"
+      "deactivate": "Desativar",
+      "runOnChangeOnly": "Executar só após mudanças"
     },
     "keep": {
       "title": "Manter",
@@ -30730,7 +30746,12 @@
       "heldBy": "Também usado por {routines, plural, =0 {nenhuma rotina} one {# rotina} other {# rotinas}}, {watches, plural, =0 {nenhum monitoramento} one {# monitoramento} other {# monitoramentos}} e {workflows, plural, =0 {nenhum workflow publicado} one {# workflow publicado} other {# workflows publicados}}",
       "neverMessaged": "Ninguém lhe escreveu desde {since}",
       "lastMessaged": "Última mensagem {when}",
-      "chats": "{count, plural, =0 {Nenhum chat} one {# chat} other {# chats}} em 30 dias"
+      "chats": "{count, plural, =0 {Nenhum chat} one {# chat} other {# chats}} em 30 dias",
+      "neverChecked": "Não executada desde {since}",
+      "lastChecked": "Última execução {when}",
+      "suiteRuns": "{count, plural, =0 {Nenhuma execução} one {# execução} other {# execuções}} em 30 dias",
+      "scheduledAfterChange": "{changed} de {scheduled, plural, one {# execução agendada} other {# execuções agendadas}} após uma mudança",
+      "checksAgent": "{named, plural, =0 {Verifica um agente que você não vê} other {Verifica {name}}}"
     },
     "banner": {
       "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",
@@ -30745,7 +30766,8 @@
       "serversToReview": "{count, plural, one {# servidor MCP} other {# servidores MCP}} para revisar desde {since}",
       "botsToReview": "{count, plural, one {# bot de canal} other {# bots de canal}} para revisar desde {since}",
       "keysToReview": "{count, plural, one {# chave de API} other {# chaves de API}} para revisar desde {since}",
-      "secretsToReview": "{count, plural, one {# chave} other {# chaves}} para revisar desde {since}"
+      "secretsToReview": "{count, plural, one {# chave} other {# chaves}} para revisar desde {since}",
+      "suitesToReview": "{count, plural, one {# suíte de avaliação} other {# suítes de avaliação}} para revisar desde {since}"
     }
   },
   "accountActivity": {

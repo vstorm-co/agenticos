@@ -165,3 +165,39 @@ export function useVisibleEvalSuites({ enabled = true }: { enabled?: boolean } =
     refetch: query.refetch,
   };
 }
+
+/**
+ * What a housekeeping suggestion about a suite offers: stop its schedule and run
+ * it when the agent or what it reads changes, or pause it. Each sends only the
+ * fields it changes, and the suggestion closes as soon as the suite no longer runs
+ * on a schedule.
+ */
+export function useSuiteReview() {
+  const queryClient = useQueryClient();
+  const t = useTranslations("evals.suites");
+  const tErrors = useTranslations("errors");
+  const settle = async (message: string) => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.evalSuites.all() }),
+      queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
+    ]);
+    toast.success(message);
+  };
+  const failed = (error: unknown) => toast.error(getErrorMessage(error, tErrors));
+  const path = ({ agentId, suiteId }: { agentId: string; suiteId: string }) =>
+    `/agents/${agentId}/eval-suites/${suiteId}`;
+
+  const runOnChange = useMutation({
+    mutationFn: (target: { agentId: string; suiteId: string }) =>
+      apiClient.patch<EvalSuite>(path(target), { schedule: null, on_dependency_change: true }),
+    onSuccess: () => settle(t("onChangeOnlyToast")),
+    onError: failed,
+  });
+  const pause = useMutation({
+    mutationFn: (target: { agentId: string; suiteId: string }) =>
+      apiClient.patch<EvalSuite>(path(target), { is_active: false }),
+    onSuccess: () => settle(t("pausedToast")),
+    onError: failed,
+  });
+  return { runOnChange, pause };
+}

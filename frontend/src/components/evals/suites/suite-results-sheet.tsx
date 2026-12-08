@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
+import { UsageCard } from "@/components/housekeeping";
 import { ErrorState } from "@/components/states";
 import {
   Badge,
@@ -43,10 +44,13 @@ export function SuiteResultsSheet({
   suite,
   open,
   onOpenChange,
+  showUsage = false,
 }: {
   suite: EvalSuite;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Whether to show the suite's Usage card, for a reader who may change the suite. */
+  showUsage?: boolean;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -56,6 +60,11 @@ export function SuiteResultsSheet({
           <SheetClose onClick={() => onOpenChange(false)} />
         </SheetHeader>
         {open && <SuitePin suite={suite} />}
+        {open && showUsage && (
+          <div className="px-5">
+            <UsageCard resourceType="eval_suite" resourceId={suite.id} />
+          </div>
+        )}
         {open && <SuiteResults suite={suite} />}
       </SheetContent>
     </Sheet>

@@ -37,6 +37,7 @@ export const HOUSEKEEPING_SWITCHES = [
   "routine_unchanged",
   "kb_sync_cadence",
   "kb_noop_sync",
+  "eval_schedule_unchanged",
 ] as const;
 
 export type HousekeepingSwitchKey = (typeof HOUSEKEEPING_SWITCHES)[number];
@@ -45,6 +46,7 @@ export type HousekeepingSwitchKey = (typeof HOUSEKEEPING_SWITCHES)[number];
 export const SWITCHES_AFTER: Partial<Record<HousekeepingRuleKey, HousekeepingSwitchKey[]>> = {
   routine_paused: ["routine_cadence", "routine_unchanged"],
   knowledge_base: ["kb_sync_cadence", "kb_noop_sync"],
+  channel_bot: ["eval_schedule_unchanged"],
 };
 
 export interface HousekeepingRule {
@@ -95,7 +97,8 @@ export type HousekeepingResourceType =
   | "mcp_connection"
   | "channel_bot"
   | "api_key"
-  | "secret";
+  | "secret"
+  | "eval_suite";
 export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";
@@ -181,6 +184,13 @@ export interface ResourceUsage {
   } | null;
   /** Chats a channel bot had a message in during 30 days; null for other resources. */
   chats_30d?: number | null;
+  /** How much of an eval suite's running checked something new; null for other resources. */
+  eval_suite?: {
+    runs_30d: number;
+    scheduled_30d: number;
+    /** Scheduled runs that followed a change to the agent or what it reads. */
+    after_change_30d: number;
+  } | null;
   dependants: { resource_type: string; resource_id: string; name: string }[];
   /** Dependants the caller may not see, counted but not named. */
   hidden_dependants: number;

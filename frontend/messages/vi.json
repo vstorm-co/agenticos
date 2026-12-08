@@ -4047,7 +4047,8 @@
           "mcp_connection": "Server MCP {count}",
           "channel_bot": "Bot kênh {count}",
           "api_key": "Khóa API {count}",
-          "secret": "Khóa trong vault {count}"
+          "secret": "Khóa trong vault {count}",
+          "eval_suite": "Bộ kiểm thử {count}"
         },
         "open": "Mở",
         "unnamed": "Tác vụ định kỳ chưa đặt tên"
@@ -6494,6 +6495,10 @@
       "evals-all": {
         "title": "Mọi run đánh giá",
         "body": "Các run của mọi agent bạn có thể thấy, mới nhất trước. Mỗi run mở ra ở kết luận của nó; tab Đánh giá của một agent chứa chính các run đó nhưng chỉ cho agent ấy."
+      },
+      "evals-review-banner": {
+        "title": "Đáng xem qua",
+        "body": "Dọn dẹp đếm các bộ kiểm thử theo lịch có run hầu như không đi sau thay đổi nào của agent hay những gì nó đọc. Xem lại sẽ hiện chúng; không có gì thay đổi cho đến khi bạn hành động."
       },
       "routines-watches": {
         "title": "Những gì theo dõi tài khoản của bạn",
@@ -11172,7 +11177,8 @@
         "routine_unchanged": "Tác vụ định kỳ luôn cho cùng một câu trả lời",
         "kb_sync_cadence": "Kho tri thức đồng bộ nhiều hơn được tìm kiếm",
         "kb_noop_sync": "Kho tri thức có các lần đồng bộ theo lịch không thay đổi gì",
-        "key_auto_revoke_policy": "Thu hồi khóa API không dùng lâu như vậy; chủ sở hữu được cảnh báo trước một tuần"
+        "key_auto_revoke_policy": "Thu hồi khóa API không dùng lâu như vậy; chủ sở hữu được cảnh báo trước một tuần",
+        "eval_schedule_unchanged": "Bộ kiểm thử theo lịch có các run không kiểm tra gì đã thay đổi"
       }
     },
     "routineTrust": "Routine có thể tin cậy agent của mình",
@@ -18686,6 +18692,7 @@
       "saved": "Đã lưu bộ kiểm tra",
       "resumedToast": "Đã tiếp tục bộ kiểm tra",
       "pausedToast": "Đã tạm dừng bộ kiểm tra",
+      "onChangeOnlyToast": "Chỉ chạy khi thứ nó kiểm tra thay đổi",
       "runningToast": "Đã bắt đầu bộ kiểm tra",
       "pinMoved": "Trình bảo vệ giờ kiểm tra dataset như hiện tại",
       "pin": {
@@ -18867,7 +18874,13 @@
         "title": "Chưa có run đánh giá nào",
         "body": "Bắt đầu từ thẻ Đánh giá của một agent hoặc từ một tập dữ liệu.",
         "cta": "Mở các dataset"
-      }
+      },
+      "showLabel": "Hiển thị",
+      "showRunsOption": "Run",
+      "showReview": "Cần xem lại",
+      "nothingToReview": "Không có gì cần xem lại",
+      "nothingToReviewDescription": "Dọn dẹp gợi ý các bộ kiểm thử theo lịch có run hầu như không kiểm tra gì mới. Hiện không có bộ nào chờ.",
+      "showRuns": "Hiển thị run"
     },
     "changedSinceBaseline": "{count, plural, =1 {1 trường hợp đã thay đổi} other {# trường hợp đã thay đổi}} kể từ khi đường cơ sở trả lời, nên {count, plural, =1 {nó không được so sánh} other {chúng không được so sánh}}.",
     "baselineNotRerun": "Đường cơ sở không được hỏi lại các trường hợp này, nên các thay đổi chưa được xác nhận.",
@@ -30732,7 +30745,8 @@
       "deactivated_long": "Đã vô hiệu hoá {days, plural, other {# ngày}}",
       "unused": "Không dùng trong {days, plural, other {# ngày}}",
       "never_used": "Chưa từng dùng trong {days, plural, other {# ngày}}",
-      "unreferenced": "Không có gì dùng nó"
+      "unreferenced": "Không có gì dùng nó",
+      "schedule_unchanged": "{runs, plural, other {# run}}, {changed} sau một thay đổi"
     },
     "details": {
       "output_unread": "Không ai mở kết quả trong {days, plural, other {# ngày}}.",
@@ -30752,7 +30766,8 @@
       "deactivated_long": "Đã tắt {days, plural, other {# ngày}}.",
       "unused": "Không ai dùng khóa này trong {days, plural, other {# ngày}}.",
       "never_used": "Được tạo {days, plural, other {# ngày}} trước và chưa từng dùng.",
-      "unreferenced": "Không agent, kết nối, workflow hay run nào tham chiếu khóa này, và nó được lưu {days, plural, other {# ngày}} trước."
+      "unreferenced": "Không agent, kết nối, workflow hay run nào tham chiếu khóa này, và nó được lưu {days, plural, other {# ngày}} trước.",
+      "schedule_unchanged": "{unchanged} trong {runs, plural, other {# run theo lịch}} trong {days} ngày không đi sau thay đổi nào của agent hay những gì nó đọc. Chỉ chạy khi có thay đổi sẽ kiểm tra mỗi thay đổi một lần."
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -30773,7 +30788,8 @@
       "changeSchedule": "Đổi lịch",
       "openToReview": "Mở để xem lại",
       "archiveFork": "Lưu trữ fork",
-      "deactivate": "Vô hiệu hoá"
+      "deactivate": "Vô hiệu hoá",
+      "runOnChangeOnly": "Chỉ chạy khi có thay đổi"
     },
     "keep": {
       "title": "Giữ lại",
@@ -30846,7 +30862,12 @@
       "heldBy": "Cũng được dùng bởi {routines, plural, =0 {không tác vụ định kỳ nào} other {# tác vụ định kỳ}}, {watches, plural, =0 {không theo dõi nào} other {# theo dõi}} và {workflows, plural, =0 {không workflow đã xuất bản nào} other {# workflow đã xuất bản}}",
       "neverMessaged": "Không ai nhắn cho bot từ {since}",
       "lastMessaged": "Tin nhắn cuối {when}",
-      "chats": "{count, plural, =0 {Không có cuộc chat nào} other {# cuộc chat}} trong 30 ngày"
+      "chats": "{count, plural, =0 {Không có cuộc chat nào} other {# cuộc chat}} trong 30 ngày",
+      "neverChecked": "Chưa chạy từ {since}",
+      "lastChecked": "Lần chạy cuối {when}",
+      "suiteRuns": "{count, plural, =0 {Không có run nào} other {# run}} trong 30 ngày",
+      "scheduledAfterChange": "{changed} trong {scheduled, plural, other {# run theo lịch}} sau một thay đổi",
+      "checksAgent": "{named, plural, =0 {Kiểm tra một agent bạn không thấy} other {Kiểm tra {name}}}"
     },
     "banner": {
       "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",
@@ -30861,7 +30882,8 @@
       "serversToReview": "{count, plural, other {# server MCP}} cần xem lại từ {since}",
       "botsToReview": "{count, plural, other {# bot kênh}} cần xem lại từ {since}",
       "keysToReview": "{count, plural, other {# khóa API}} cần xem lại từ {since}",
-      "secretsToReview": "{count, plural, other {# khóa}} cần xem lại từ {since}"
+      "secretsToReview": "{count, plural, other {# khóa}} cần xem lại từ {since}",
+      "suitesToReview": "{count, plural, other {# bộ kiểm thử}} cần xem lại từ {since}"
     }
   },
   "accountActivity": {

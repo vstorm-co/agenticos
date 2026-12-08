@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
+import { stillApplies, type HousekeepingFinding } from "@/lib/housekeeping-api";
 import { evalSuite, suiteResult, suiteSummary } from "@/test-utils/eval-suites";
 import type { EvalSuite, EvalSuiteResult } from "@/types/eval-suites";
 import { Perm, type Permission } from "@/types/permissions";
@@ -40,6 +41,9 @@ const hooks = vi.hoisted(() => ({
   remove: undefined as unknown,
   movePin: undefined as unknown,
   estimate: undefined as unknown,
+  runOnChange: undefined as unknown,
+  reviewPause: undefined as unknown,
+  findings: [] as HousekeepingFinding[],
   results: [] as unknown[],
   resultsLoading: false,
   resultsError: null as unknown,
@@ -59,12 +63,29 @@ vi.mock("@/hooks/use-eval-suites", () => ({
     movePin: hooks.movePin,
     estimate: hooks.estimate,
   }),
+  useSuiteReview: () => ({ runOnChange: hooks.runOnChange, pause: hooks.reviewPause }),
   useEvalSuiteResults: () => ({
     results: hooks.results,
     total: hooks.total,
     isLoading: hooks.resultsLoading,
     error: hooks.resultsError,
   }),
+}));
+vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  useRowFindings:
+    (types: readonly string[]) => (type: string, row: { id: string; is_active: boolean }) => {
+      const finding = hooks.findings.find(
+        (item) =>
+          types.includes(type) && item.resource_type === type && item.resource_id === row.id,
+      );
+      return finding && stillApplies(finding, { active: row.is_active, archived: false })
+        ? finding
+        : undefined;
+    },
+  useHousekeepingDecisions: () => ({ keep: {}, revoke: {}, snooze: {} }),
+}));
+vi.mock("@/components/housekeeping/usage-card", () => ({
+  UsageCard: ({ resourceId }: { resourceId: string }) => <p>Usage of {resourceId}</p>,
 }));
 vi.mock("@/hooks/use-eval-runs", () => ({
   useEveryDataset: () => ({
@@ -113,6 +134,9 @@ beforeEach(() => {
   hooks.remove = mutation();
   hooks.movePin = mutation();
   hooks.estimate = mutation();
+  hooks.runOnChange = mutation();
+  hooks.reviewPause = mutation();
+  hooks.findings = [];
   hooks.results = [];
   hooks.resultsLoading = false;
   hooks.resultsError = null;
@@ -248,6 +272,73 @@ describe("EvalSuitesCard", () => {
     const confirm = screen.getByRole("dialog", { name: "Delete this suite?" });
     await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
     expect((hooks.remove as Mutation).mutate).toHaveBeenCalledWith("suite-1");
+  });
+});
+
+describe("a suite housekeeping suggests running on change only", () => {
+  const scheduled = { cron: "0 6 * * *", timezone: "UTC" };
+  const suggestion: HousekeepingFinding = {
+    id: "finding-1",
+    resource_type: "eval_suite",
+    resource_id: "suite-1",
+    resource_name: "Nightly",
+    rule: "eval_schedule_unchanged",
+    reason_key: "schedule_unchanged",
+    params: { runs: 30, changed: 2, unchanged: 28, days: 30, agent_id: "agent-1" },
+    estimated_monthly_usd: null,
+    personal: false,
+    evidence_as_of: "2026-12-01T00:00:00Z",
+    first_seen_at: "2026-11-10T00:00:00Z",
+    snoozed_until: null,
+  };
+
+  it("says why on its row and runs it on change only, or pauses it", async () => {
+    hooks.findings = [suggestion];
+    card([evalSuite({ schedule: scheduled })]);
+
+    expect(screen.getByText("Ran 30 times, 2 after a change")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Run on change only" }));
+    expect((hooks.runOnChange as Mutation).mutate).toHaveBeenCalledWith({
+      agentId: "agent-1",
+      suiteId: "suite-1",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Pause" }));
+    expect((hooks.reviewPause as Mutation).mutate).toHaveBeenCalledWith({
+      agentId: "agent-1",
+      suiteId: "suite-1",
+    });
+  });
+
+  it("drops the suggestion once the suite is off its schedule or paused", () => {
+    hooks.findings = [suggestion, { ...suggestion, id: "finding-2", resource_id: "suite-2" }];
+    card([
+      evalSuite({ schedule: null }),
+      evalSuite({ id: "suite-2", name: "Paused", is_active: false, schedule: scheduled }),
+    ]);
+
+    expect(screen.queryByText("Ran 30 times, 2 after a change")).toBeNull();
+  });
+
+  it("shows no suggestion to whoever may not change the suite", () => {
+    hooks.findings = [suggestion];
+    card([evalSuite({ schedule: scheduled })], false);
+
+    expect(screen.queryByText("Ran 30 times, 2 after a change")).toBeNull();
+  });
+
+  it("shows the suite's usage in its results to whoever may change it", async () => {
+    card([evalSuite()]);
+    await userEvent.click(screen.getByRole("button", { name: "Results of Nightly" }));
+    expect(screen.getByText("Usage of suite-1")).toBeInTheDocument();
+  });
+
+  it("shows no usage in its results to whoever may not change it", async () => {
+    card([evalSuite()], false);
+    await userEvent.click(screen.getByRole("button", { name: "Results of Nightly" }));
+    expect(screen.queryByText("Usage of suite-1")).toBeNull();
   });
 });
 

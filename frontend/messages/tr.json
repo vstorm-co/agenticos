@@ -9501,7 +9501,8 @@
           "mcp_connection": "MCP sunucuları {count}",
           "channel_bot": "Kanal botları {count}",
           "api_key": "API anahtarları {count}",
-          "secret": "Vault anahtarları {count}"
+          "secret": "Vault anahtarları {count}",
+          "eval_suite": "Test paketleri {count}"
         },
         "open": "Aç",
         "unnamed": "Adsız rutin"
@@ -10659,6 +10660,10 @@
       "secrets-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, hiçbir şeyin başvurmadığı anahtarları sayar: hiçbir agent, bağlantı, workflow veya run. İncele bunları gösterir; siz onaylamadan hiçbir şey silinmez."
+      },
+      "evals-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, run'ları çoğunlukla agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmeyen zamanlanmış test paketlerini sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
       }
     }
   },
@@ -13517,7 +13522,8 @@
         "routine_unchanged": "Hep aynı yanıtı veren rutin",
         "kb_sync_cadence": "Arandığından sık eşitlenen bilgi tabanı",
         "kb_noop_sync": "Zamanlanmış eşitlemeleri hiçbir şey değiştirmeyen bilgi tabanı",
-        "key_auto_revoke_policy": "Bu kadar süredir kullanılmayan API anahtarını iptal et; sahibi bir hafta önce uyarılır"
+        "key_auto_revoke_policy": "Bu kadar süredir kullanılmayan API anahtarını iptal et; sahibi bir hafta önce uyarılır",
+        "eval_schedule_unchanged": "Run'ları değişen hiçbir şeyi kontrol etmeyen zamanlanmış test paketi"
       }
     },
     "routineTrust": "Rutinler agent'larına güvenebilir",
@@ -26730,6 +26736,7 @@
       "saved": "Test paketi kaydedildi",
       "resumedToast": "Test paketi sürdürüldü",
       "pausedToast": "Test paketi duraklatıldı",
+      "onChangeOnlyToast": "Yalnızca kontrol ettiği bir şey değişince çalışır",
       "runningToast": "Test paketi başlatıldı",
       "pinMoved": "Koruma artık dataset'i mevcut haliyle kontrol ediyor",
       "pin": {
@@ -26911,7 +26918,13 @@
         "title": "Henüz eval run'ı yok",
         "body": "Bir agent’ın Değerlendirmeler sekmesinden veya bir veri kümesinden başlatın.",
         "cta": "Dataset'leri aç"
-      }
+      },
+      "showLabel": "Göster",
+      "showRunsOption": "Run'lar",
+      "showReview": "İncelenecek",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDescription": "Temizlik, run'ları çoğunlukla yeni bir şey kontrol etmeyen zamanlanmış test paketlerini önerir. Şu an bekleyen yok.",
+      "showRuns": "Run'ları göster"
     },
     "changedSinceBaseline": "Temel ölçüm yanıtlandıktan sonra {count, plural, =1 {1 vaka değişti} other {# vaka değişti}}, bu yüzden {count, plural, =1 {karşılaştırılmadı} other {karşılaştırılmadılar}}.",
     "baselineNotRerun": "Temel ölçüme bu vakalar yeniden sorulmadı, bu yüzden değişiklikler doğrulanmadı.",
@@ -27571,7 +27584,8 @@
       "deactivated_long": "{days, plural, other {# gündür}} devre dışı",
       "unused": "{days, plural, other {# gündür}} kullanılmıyor",
       "never_used": "{days, plural, other {# gündür}} hiç kullanılmadı",
-      "unreferenced": "Hiçbir şey kullanmıyor"
+      "unreferenced": "Hiçbir şey kullanmıyor",
+      "schedule_unchanged": "{runs, plural, other {# run}}, {changed} tanesi bir değişiklikten sonra"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -27591,7 +27605,8 @@
       "deactivated_long": "{days, plural, other {# gündür}} kapalı.",
       "unused": "Bu anahtarı {days, plural, other {# gündür}} kimse kullanmadı.",
       "never_used": "{days, plural, other {# gün}} önce oluşturuldu ve hiç kullanılmadı.",
-      "unreferenced": "Hiçbir agent, bağlantı, workflow veya run bu anahtara başvurmuyor; anahtar {days, plural, other {# gün}} önce kaydedildi."
+      "unreferenced": "Hiçbir agent, bağlantı, workflow veya run bu anahtara başvurmuyor; anahtar {days, plural, other {# gün}} önce kaydedildi.",
+      "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -27612,7 +27627,8 @@
       "changeSchedule": "Zamanlamayı değiştir",
       "openToReview": "İncelemek için aç",
       "archiveFork": "Fork'u arşivle",
-      "deactivate": "Devre dışı bırak"
+      "deactivate": "Devre dışı bırak",
+      "runOnChangeOnly": "Yalnızca değişiklikte çalıştır"
     },
     "keep": {
       "title": "Sakla",
@@ -27685,7 +27701,12 @@
       "heldBy": "Ayrıca kullananlar: {routines, plural, =0 {rutin yok} other {# rutin}}, {watches, plural, =0 {izleme yok} other {# izleme}} ve {workflows, plural, =0 {yayımlanmış workflow yok} other {# yayımlanmış workflow}}",
       "neverMessaged": "{since} tarihinden beri kimse ona yazmadı",
       "lastMessaged": "Son mesaj {when}",
-      "chats": "30 günde {count, plural, =0 {sohbet yok} other {# sohbet}}"
+      "chats": "30 günde {count, plural, =0 {sohbet yok} other {# sohbet}}",
+      "neverChecked": "{since} tarihinden beri çalışmadı",
+      "lastChecked": "Son çalışma {when}",
+      "suiteRuns": "30 günde {count, plural, =0 {hiç run yok} other {# run}}",
+      "scheduledAfterChange": "{scheduled, plural, other {# zamanlanmış run}} içinden {changed} tanesi bir değişiklikten sonra",
+      "checksAgent": "{named, plural, =0 {Göremediğiniz bir agent'ı kontrol eder} other {{name} agent'ını kontrol eder}}"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
@@ -27700,7 +27721,8 @@
       "serversToReview": "{since} tarihinden beri incelenecek {count, plural, other {# MCP sunucusu}}",
       "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}",
       "keysToReview": "{since} tarihinden beri incelenecek {count, plural, other {# API anahtarı}}",
-      "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}"
+      "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}",
+      "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}"
     }
   },
   "accountActivity": {

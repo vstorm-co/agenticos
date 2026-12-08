@@ -54,7 +54,15 @@ function useStored(key: string): string | null {
 interface HousekeepingBannerProps {
   /** Which list this banner sits on: its dismissal is kept apart from other lists'. */
   list:
-    "routines" | "knowledge" | "agents" | "skills" | "mcp" | "channels" | "api-keys" | "secrets";
+    | "routines"
+    | "knowledge"
+    | "agents"
+    | "skills"
+    | "mcp"
+    | "channels"
+    | "api-keys"
+    | "secrets"
+    | "evals";
   resourceTypes: readonly HousekeepingResourceType[];
   onReview: () => void;
 }
@@ -117,7 +125,9 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
                         ? "keysToReview"
                         : list === "secrets"
                           ? "secretsToReview"
-                          : "toReview",
+                          : list === "evals"
+                            ? "suitesToReview"
+                            : "toReview",
             {
               count,
               since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(

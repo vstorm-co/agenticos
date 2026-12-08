@@ -23,6 +23,7 @@ const USE_COPY: Partial<
   skill: { never: "neverLoaded", last: "lastLoaded", lastBy: "lastLoadedBy" },
   mcp_connection: { never: "neverCalled", last: "lastCalled", lastBy: "lastCalledBy" },
   channel_bot: { never: "neverMessaged", last: "lastMessaged", lastBy: "lastMessaged" },
+  eval_suite: { never: "neverChecked", last: "lastChecked", lastBy: "lastChecked" },
 };
 
 interface UsageCardProps {
@@ -32,8 +33,8 @@ interface UsageCardProps {
 
 /**
  * When a routine's output was last read, a knowledge base last searched, an
- * agent last run, a skill last loaded, an MCP server last called or a channel bot
- * last messaged, and by whom;
+ * agent last run, a skill last loaded, an MCP server last called, a channel bot
+ * last messaged or an eval suite last run, and by whom;
  * what it ran or synced and cost in 30 days; and the keep that holds back its
  * suggestions. Nothing renders until the usage has loaded, and nothing on a
  * failed read: what it sits in stands without it.
@@ -92,6 +93,23 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
       </p>
       {usage.chats_30d != null && (
         <p className="text-muted-foreground">{t("chats", { count: usage.chats_30d })}</p>
+      )}
+      {usage.eval_suite && (
+        <p className="text-muted-foreground">
+          {t("checksAgent", {
+            named: usage.dependants.length,
+            name: usage.dependants[0]?.name ?? "",
+          })}
+        </p>
+      )}
+      {usage.eval_suite && (
+        <p className="text-muted-foreground">
+          {t("suiteRuns", { count: usage.eval_suite.runs_30d })} ·{" "}
+          {t("scheduledAfterChange", {
+            scheduled: usage.eval_suite.scheduled_30d,
+            changed: usage.eval_suite.after_change_30d,
+          })}
+        </p>
       )}
       {usage.syncs_30d !== null && (
         <p className="text-muted-foreground">

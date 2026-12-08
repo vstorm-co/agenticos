@@ -52,6 +52,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     routine_unchanged: { enabled: true },
     kb_sync_cadence: { enabled: true },
     kb_noop_sync: { enabled: true },
+    eval_schedule_unchanged: { enabled: true },
     ...overrides,
   };
 }
@@ -78,7 +79,7 @@ describe("the housekeeping thresholds card", () => {
     expect(await screen.findByRole("spinbutton", { name: "Agent with no runs days" })).toHaveValue(
       60,
     );
-    expect(screen.getAllByRole("switch")).toHaveLength(16);
+    expect(screen.getAllByRole("switch")).toHaveLength(17);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -138,6 +139,25 @@ describe("the housekeeping thresholds card", () => {
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
         kb_noop_sync: { enabled: false },
+      }),
+    );
+  });
+
+  it("switches off the eval suite pattern, listed after the channel bot threshold", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const names = screen.getAllByRole("listitem").map((item) => item.textContent ?? "");
+    const bots = names.findIndex((name) => name.startsWith("Channel bot with no messages"));
+
+    expect(names[bots + 1]).toMatch(/^Scheduled eval suite whose runs check nothing that changed/);
+    await userEvent.click(
+      within(row("Scheduled eval suite whose runs check nothing that changed")).getByRole("switch"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        eval_schedule_unchanged: { enabled: false },
       }),
     );
   });
@@ -281,7 +301,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(16);
+    expect(await screen.findAllByRole("switch")).toHaveLength(17);
   });
 
   it("is not drawn on another organization's page", () => {

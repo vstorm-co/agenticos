@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { useEvalSuites } from "@/hooks/use-eval-suites";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { formatDateTime } from "@/lib/utils";
 import type { EvalSuite } from "@/types/eval-suites";
 import { percent } from "../format";
@@ -14,6 +15,7 @@ import { SuiteFormDialog } from "./suite-form-dialog";
 import { RESULT_TONE, thresholdText, whenLabels } from "./suite-format";
 import { SuitePinBadge } from "./suite-pin";
 import { SuiteResultsSheet } from "./suite-results-sheet";
+import { SuiteReview } from "./suite-review";
 
 /**
  * One suite: what it holds the agent to, when it runs, and how it last came out -
@@ -22,7 +24,16 @@ import { SuiteResultsSheet } from "./suite-results-sheet";
  * The actions are the routine row's, for the same reason: running, editing,
  * pausing and removing are what a person does to a standing arrangement.
  */
-export function SuiteRow({ suite, canManage }: { suite: EvalSuite; canManage: boolean }) {
+export function SuiteRow({
+  suite,
+  canManage,
+  finding,
+}: {
+  suite: EvalSuite;
+  canManage: boolean;
+  /** The housekeeping suggestion about this suite that still fits it, if any. */
+  finding?: HousekeepingFinding;
+}) {
   const t = useTranslations("evals.suites");
   const tDays = useTranslations("triggers");
   const locale = useLocale();
@@ -86,6 +97,7 @@ export function SuiteRow({ suite, canManage }: { suite: EvalSuite; canManage: bo
         )}
       </div>
       {last?.summary?.review && <ReviewReevaluationNote review={last.summary.review} />}
+      {canManage && finding && <SuiteReview agentId={suite.agent_id} finding={finding} />}
       {canManage && (
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:ml-0">
           <Button
@@ -141,7 +153,12 @@ export function SuiteRow({ suite, canManage }: { suite: EvalSuite; canManage: bo
         destructive
         onConfirm={() => remove.mutate(suite.id)}
       />
-      <SuiteResultsSheet suite={suite} open={viewing} onOpenChange={setViewing} />
+      <SuiteResultsSheet
+        suite={suite}
+        open={viewing}
+        onOpenChange={setViewing}
+        showUsage={canManage}
+      />
     </div>
   );
 }
