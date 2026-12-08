@@ -229,14 +229,15 @@ function ConversationItem({
   const finishedAt = useWorkingStore((state) => state.finishedAt[conversation.id]);
   const finishedRuns = useWorkingStore((state) => state.finishedRuns[conversation.id]);
   const serverSince = conversation.running_since;
-  const listedSince =
-    serverSince &&
-    (conversation.running_run_ids !== undefined
+  const listedWorking =
+    !!serverSince &&
+    (conversation.running_run_ids
       ? conversation.running_run_ids.some((id) => !finishedRuns?.[id])
-      : !finishedAt || Date.parse(serverSince) > Date.parse(finishedAt))
-      ? serverSince
-      : null;
-  const runningSince = workingHere ?? listedSince;
+      : !finishedAt || Date.parse(serverSince) > Date.parse(finishedAt));
+  const hasFinishedRun = conversation.running_run_ids?.some((id) => finishedRuns?.[id]);
+  // The listed start may belong to a finished run in a mixed, stale response.
+  const runningSince = workingHere ?? (hasFinishedRun ? undefined : (serverSince ?? undefined));
+  const running = !!workingHere || listedWorking;
   // A thread this tab left mid-answer keeps its own mark until the listing has
   // the run - then the listing speaks for it, and polls it to its end - or until
   // long enough that a turn the listing never saw has surely finished.
@@ -404,7 +405,7 @@ function ConversationItem({
         <p
           className={cn(
             "text-muted-foreground mt-0.5 truncate text-xs leading-4",
-            layout === "compact" && !waiting && !runningSince && "hidden",
+            layout === "compact" && !waiting && !running && "hidden",
           )}
         >
           {/* At work, the line says so and for how long, in place of who and
@@ -412,7 +413,7 @@ function ConversationItem({
                 still says who. */}
           {waiting ? (
             tTools("toolState", { status: waiting })
-          ) : runningSince ? (
+          ) : running ? (
             <RunningFor key={runningSince} since={runningSince} />
           ) : (
             <>
@@ -581,9 +582,9 @@ interface ConversationListProps {
  * A thread at work, in place of when it last moved: a spinner and how long the
  * run has been going, counted here between the listing's reads.
  */
-export function RunningFor({ since }: { since: string }) {
+export function RunningFor({ since }: { since: string | undefined }) {
   const t = useTranslations("chat.steps");
-  const started = useMemo(() => new Date(since), [since]);
+  const started = useMemo(() => (since === undefined ? undefined : new Date(since)), [since]);
   const elapsed = useTurnElapsed(started, true);
   return (
     <span className="text-foreground/80 inline-flex items-center gap-1">

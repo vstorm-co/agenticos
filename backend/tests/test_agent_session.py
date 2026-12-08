@@ -942,13 +942,15 @@ class TestATurnThatFinished:
             budget_usd=Decimal("20.00"),
         )
 
-        with _chat(AsyncMock(return_value=_finished_turn(usage=report))):
+        turn = _finished_turn(usage=report)
+        with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
 
         assert _sent_events(session)[-1] == (
             "complete",
             {
                 "conversation_id": _CONVERSATION,
+                "run_id": str(turn.run_id),
                 "usage": {
                     "input_tokens": 1200,
                     "output_tokens": 340,
@@ -975,12 +977,13 @@ class TestATurnThatFinished:
         draw, and the strip leaves the previous turn's number alone for `None`."""
         session = _session()
 
-        with _chat(AsyncMock(return_value=_finished_turn(usage=None))):
+        turn = _finished_turn(usage=None)
+        with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
 
         assert _sent_events(session)[-1] == (
             "complete",
-            {"conversation_id": _CONVERSATION, "usage": None},
+            {"conversation_id": _CONVERSATION, "run_id": str(turn.run_id), "usage": None},
         )
 
     async def test_a_turn_whose_conversation_was_never_persisted_still_ends(self):
@@ -994,11 +997,15 @@ class TestATurnThatFinished:
         up here as a `message_saved` pointing at `null`."""
         session = _session()
 
-        with _chat(AsyncMock(return_value=_finished_turn()), conversation=None):
+        turn = _finished_turn()
+        with _chat(AsyncMock(return_value=turn), conversation=None):
             await session.process_message(_message())
 
         assert _frame_types(session) == ["user_prompt", "complete"]
-        assert _sent_events(session)[-1] == ("complete", {"conversation_id": None, "usage": None})
+        assert _sent_events(session)[-1] == (
+            "complete",
+            {"conversation_id": None, "run_id": str(turn.run_id), "usage": None},
+        )
 
     @pytest.mark.parametrize("parked", [False, True])
     async def test_an_unsaved_answer_warns_the_reader_before_the_turn_completes(
@@ -1183,6 +1190,7 @@ class TestATurnThatFinished:
             "tool_approval_required",
             "complete",
         ]
+        assert _sent_events(session)[-1][1]["run_id"] is None
         assert _sent_events(session)[2] == (
             "tool_approval_required",
             {
@@ -1485,7 +1493,8 @@ class TestATurnThatDidNotFinish:
         session = _session()
         order: list[str] = []
 
-        async def ended(_turn: Any) -> None:
+        async def ended(_turn: Any, *, run_id: str | None) -> None:
+            assert run_id is None
             order.append("end")
 
         async def kept(*_args: Any, **_kwargs: Any) -> None:
@@ -3551,6 +3560,7 @@ class _Turn:
         self.finished.append(
             (kwargs["status"], ledger.total_usd, ledger.input_tokens, ledger.output_tokens)
         )
+        prepared.run.status = kwargs["status"].value
         return MagicMock()
 
     def _prepared(self, agent: PydanticAgent[Any, Any]) -> PreparedRun:
@@ -3576,6 +3586,11 @@ class _Turn:
         """Everything between the frame and the agent that needs a database."""
         with (
             patch("app.services.agent_session.persist_user_turn", new=AsyncMock()) as persist,
+            patch("app.services.agent_session.persist_assistant_turn", new=AsyncMock()),
+            patch(
+                "app.services.agent_session.agent_run_repo.get_run",
+                new=AsyncMock(return_value=self.prepared.run),
+            ),
             patch("app.services.agent_session.get_db_context") as db_context,
             patch("app.services.agent_chat.member_repo") as members,
             patch("app.services.agent_chat.AgentRunnerService") as runner_cls,
@@ -3601,6 +3616,7 @@ class _Turn:
             )
             runner_cls.return_value.prepare = AsyncMock(return_value=self.prepared)
             runner_cls.return_value.finish = self._finish
+            runner_cls.return_value.keep_plan = AsyncMock()
             conversations.return_value.model_history = AsyncMock(return_value=[])
             conversations.return_value.keep_summary = AsyncMock()
             conversations.return_value.keep_overhead = AsyncMock()
@@ -3663,7 +3679,14 @@ class TestStoppingATurnMidDelegation:
         assert session._turn_task is None
 
         assert _sent_events(session)[-2:] == [
-            ("complete", {"conversation_id": _CONVERSATION, "stopped": True}),
+            (
+                "complete",
+                {
+                    "conversation_id": _CONVERSATION,
+                    "run_id": str(turn.prepared.run.id),
+                    "stopped": True,
+                },
+            ),
             ("session_ready", {"conversation_id": _CONVERSATION}),
         ]
         assert [
@@ -3696,7 +3719,14 @@ class TestStoppingATurnMidDelegation:
 
         # The client is told the turn is over, or its composer never comes back.
         assert _sent_events(session)[-2:] == [
-            ("complete", {"conversation_id": _CONVERSATION, "stopped": True}),
+            (
+                "complete",
+                {
+                    "conversation_id": _CONVERSATION,
+                    "run_id": str(turn.prepared.run.id),
+                    "stopped": True,
+                },
+            ),
             ("session_ready", {"conversation_id": _CONVERSATION}),
         ]
 

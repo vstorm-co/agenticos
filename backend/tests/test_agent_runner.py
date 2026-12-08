@@ -13005,6 +13005,59 @@ class TestLiveQuestionContinuation:
 
         end.assert_awaited_once_with(turn)
 
+    @pytest.mark.parametrize("via_socket", [True, False], ids=["socket", "http"])
+    @pytest.mark.parametrize(
+        "saved_status,interrupted,expected",
+        [
+            (RunStatus.CANCELLED, True, {"stopped": True}),
+            (RunStatus.COMPLETED, True, {}),
+            (RunStatus.COMPLETED, False, {}),
+            (RunStatus.AWAITING_APPROVAL, False, {"parked": True}),
+            (None, True, {}),
+            ("unavailable", True, {}),
+        ],
+    )
+    async def test_resume_trace_end_reports_saved_cancellation_or_park(
+        self, saved_status, interrupted, expected, via_socket
+    ):
+        from app.services import live_turn
+
+        prepared = _prepared(conversation_id=uuid.uuid4())
+        run = prepared.run
+        run.surface = RunSurface.WEB.value
+        run.organization_id = uuid.uuid4()
+        run.user_id = uuid.uuid4()
+        run.status = RunStatus.RUNNING.value
+        owner = live_turn.TurnOwner(run.organization_id, run.user_id)
+        turn = object()
+        saved = AsyncMock(
+            return_value=None if saved_status is None else MagicMock(status=saved_status),
+            side_effect=RuntimeError("database unavailable")
+            if saved_status == "unavailable"
+            else None,
+        )
+
+        with (
+            patch.object(live_turn, "begin", AsyncMock(return_value=turn)) as begin,
+            patch.object(live_turn, "publish", AsyncMock()),
+            patch.object(live_turn, "end", AsyncMock()) as end,
+            patch("app.services.chat_room.turn_begun", AsyncMock()),
+            patch("app.services.agent_runner.get_db_context"),
+            patch("app.services.agent_runner.agent_run_repo.get_run", saved),
+            pytest.raises(asyncio.CancelledError) if interrupted else nullcontext(),
+        ):
+            async with AgentRunnerService(_db())._resume_stream(
+                prepared, live_surface=self._surface() if via_socket else None
+            ):
+                if interrupted:
+                    raise asyncio.CancelledError
+                run.status = saved_status
+
+        begin.assert_awaited_once_with(str(run.conversation_id), owner=owner)
+        if saved_status in (RunStatus.COMPLETED, RunStatus.CANCELLED):
+            expected = {**expected, "run_id": str(run.id)}
+        end.assert_awaited_once_with(turn, **expected)
+
 
 @pytest.mark.security
 def test_the_parked_payload_carries_the_history_revision():
