@@ -1,5 +1,5 @@
 ---
-source_sha: "196a5ceea5f9"
+source_sha: "77718165767e"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -52,7 +52,7 @@ zachowuje własną nazwę produktu, `AgenticOS`, dopóki nie ustawi się innej:
 
 | Gdzie | Kiedy dociera tam zmiana nazwy |
 |---|---|
-| Agent startowy, którego dostaje każda nowa organizacja, i jego wpis w katalogu szablonów | Organizacje utworzone później. Już zainstalowany agent zachowuje swoją nazwę; zmień ją w Builderze |
+| Agent startowy, którego dostaje każda nowa organizacja, i jego wpis w katalogu szablonów. Jego uchwyt pozostaje `@agenticos` | Organizacje utworzone później. Już zainstalowany agent zachowuje swoją nazwę; zmień ją w Builderze |
 | Prośba o zatwierdzenie narzędzia platformy w kanale („create routine in …”) | Następna prośba |
 | Pytanie, które własne narzędzia platformy zadają przez środowisko kodowania | Następne pytanie |
 | Serwer MCP platformy, tak jak wyświetla go Claude albo Cursor | Następny restart API i workera |

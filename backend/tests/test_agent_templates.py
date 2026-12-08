@@ -749,3 +749,17 @@ def test_the_shipped_agents_call_the_platform_by_the_deployments_name():
     for key in (agent_templates.STARTER_TEMPLATE, agent_templates.ARCHITECT_KEY):
         instructions = agent_templates.get(key).instructions
         assert "Call this platform {{platform_name}}" in instructions
+
+
+def test_the_starters_fixed_handle_is_the_one_it_installs_under():
+    """Proactive work and the nightly sweep look the starter up by this handle.
+
+    The starter is installed under the deployment's own name but keeps the
+    template's slug, so the constants they hold must stay that slug.
+    """
+    from app.services.agent_registry import slugify
+    from app.services.proactive import _thinker, facade
+
+    starter = agent_templates.get(agent_templates.STARTER_TEMPLATE)
+    assert starter is not None
+    assert slugify(starter.name) == _thinker.STARTER_SLUG == facade._STARTER_SLUG

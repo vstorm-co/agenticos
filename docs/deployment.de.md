@@ -1,5 +1,5 @@
 ---
-source_sha: "196a5ceea5f9"
+source_sha: "77718165767e"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -56,7 +56,7 @@ Stellen behält den Produktnamen `AgenticOS`, bis einer gesetzt ist:
 
 | Wo | Wann eine Umbenennung dort ankommt |
 |---|---|
-| Der Start-Agent, den jede neue Organisation bekommt, und sein Eintrag im Vorlagenkatalog | Danach angelegte Organisationen. Ein bereits installierter Agent behält seinen Namen; benennen Sie ihn im Builder um |
+| Der Start-Agent, den jede neue Organisation bekommt, und sein Eintrag im Vorlagenkatalog. Sein Handle bleibt `@agenticos` | Danach angelegte Organisationen. Ein bereits installierter Agent behält seinen Namen; benennen Sie ihn im Builder um |
 | Die Freigabeanfrage eines Kanals für ein Plattform-Tool („create routine in …“) | Die nächste Anfrage |
 | Eine Frage, die die eigenen Tools der Plattform über eine Coding-Laufzeit stellen | Die nächste Frage |
 | Der MCP-Server der Plattform, wie Claude oder Cursor ihn auflistet | Der nächste Neustart von API und Worker |

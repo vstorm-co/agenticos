@@ -1,5 +1,5 @@
 ---
-source_sha: "196a5ceea5f9"
+source_sha: "77718165767e"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -52,7 +52,7 @@ conserva el nombre del producto, `AgenticOS`, hasta que se fija otro:
 
 | Dónde | Cuándo llega allí un cambio de nombre |
 |---|---|
-| El agente inicial que recibe cada organización nueva, y su entrada en el catálogo de plantillas | Las organizaciones creadas después. Un agente ya instalado conserva su nombre; cámbialo en el Builder |
+| El agente inicial que recibe cada organización nueva, y su entrada en el catálogo de plantillas. Su identificador sigue siendo `@agenticos` | Las organizaciones creadas después. Un agente ya instalado conserva su nombre; cámbialo en el Builder |
 | La solicitud de aprobación de un canal para una herramienta de la plataforma («create routine in …») | La siguiente solicitud |
 | Una pregunta que las herramientas propias de la plataforma hacen a través de un entorno de programación | La siguiente pregunta |
 | El servidor MCP de la plataforma, tal como lo muestran Claude o Cursor | El siguiente reinicio de la API y del worker |

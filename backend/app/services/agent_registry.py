@@ -611,7 +611,7 @@ def _variable_problems(spec: AgentSpec) -> _SpecProblems:
         refuse("instructions", f"The instructions use {{{{{name}}}}}, which is not a variable")
     seen: set[str] = set()
     for index, variable in enumerate(spec.variables):
-        if variable.name in prompt_variables.SYSTEM_NAMES:
+        if variable.name in prompt_variables.RESERVED_NAMES:
             refuse(
                 f"variables.{index}.name",
                 f"'{variable.name}' is a system variable and cannot be redefined",
@@ -2011,7 +2011,7 @@ class AgentRegistryService:
         `installed` is a slug match, because the slug is what an install would
         collide on - two agents cannot share one, since a slug is how an agent is
         mentioned in a channel. The starter is listed under the name it installs
-        with, so a renamed deployment's own assistant still reads as installed.
+        with, and keeps the template's own slug whatever that name is.
         """
         taken = await agent_repo.list_slugs(self.db, organization_id=ctx.organization_id)
         names = {
@@ -2027,7 +2027,7 @@ class AgentRegistryService:
                         AgentTemplateRead(
                             key=template.key,
                             name=names[template.key],
-                            slug=slugify(names[template.key]),
+                            slug=slugify(template.name),
                             avatar_url=(
                                 "data:image/png;base64,"
                                 + b64encode(template.avatar.read_bytes()).decode("ascii")
@@ -2040,7 +2040,7 @@ class AgentRegistryService:
                             mcp=list(template.mcp),
                             attach=list(template.attach),
                             budget_usd=template.budget_usd,
-                            installed=slugify(names[template.key]) in taken,
+                            installed=slugify(template.name) in taken,
                         )
                         for template in industry.templates
                     ],
@@ -2201,7 +2201,7 @@ class AgentRegistryService:
             ),
             starters=list(template.starters),
         )
-        agent = await self.create(ctx, spec, visibility=visibility)
+        agent = await self.create(ctx, spec, visibility=visibility, slug=slugify(template.name))
         if key in ("general/agenticos", "general/platform-assistant"):
             from app.services.agent_defaults import baseline
 
@@ -2247,6 +2247,7 @@ class AgentRegistryService:
         choose_model: bool = True,
         pipeline_kind: AgentKind | None = None,
         preserve_monetary_terms: bool = False,
+        slug: str | None = None,
     ) -> Agent:
         """Create an agent in draft.
 
@@ -2263,6 +2264,10 @@ class AgentRegistryService:
         `choose_model=False` leaves it empty for a caller that picks the model
         itself: the organization assistant, which reads a model in its draft as
         one somebody chose for it.
+
+        `slug` is the handle when it should not follow the name: a template
+        installed under the deployment's own name keeps the handle it ships
+        with, which is what fixed lookups of the starter find it by.
 
         Raises:
             AlreadyExistsError: If the derived slug is taken. Slugs are how agents are
@@ -2288,7 +2293,7 @@ class AgentRegistryService:
         if choose_model and spec.model_profile_id is None:
             spec = spec.model_copy(update={"model_profile_id": await self._only_model(ctx)})
 
-        slug = slugify(spec.name)
+        slug = slug or slugify(spec.name)
         if await agent_repo.get_by_slug(self.db, slug, organization_id=ctx.organization_id):
             raise AlreadyExistsError(
                 message=(

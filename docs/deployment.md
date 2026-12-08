@@ -48,7 +48,7 @@ product's own name, `AgenticOS`, until one is set:
 
 | Where | When a rename reaches it |
 |---|---|
-| The starter agent each new organization gets, and its entry in the template catalog | Organizations created afterwards. An agent already installed keeps its name; rename it in the Builder |
+| The starter agent each new organization gets, and its entry in the template catalog. Its handle stays `@agenticos` | Organizations created afterwards. An agent already installed keeps its name; rename it in the Builder |
 | A channel's approval prompt for a platform tool ("create routine in …") | The next prompt |
 | A question the platform's own tools ask through a coding runtime | The next question |
 | The platform's MCP server, as Claude or Cursor lists it | The next restart of the API and the worker |
