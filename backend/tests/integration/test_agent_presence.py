@@ -160,6 +160,40 @@ async def test_only_the_persons_own_runs_worth_showing_come_back(db: AsyncSessio
     assert (titled.project_id, titled.project_name) == (None, None)
 
 
+async def test_a_waiting_run_outlasts_newer_runs_that_have_ended(db: AsyncSession) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    agent = await _agent(db, org)
+    chat = await _chat(db, org, person)
+    parked = await _run(
+        db, org, agent, person, status=RunStatus.AWAITING_APPROVAL, age=timedelta(days=2)
+    )
+    for minutes in (1, 2, 3):
+        await _run(
+            db,
+            org,
+            agent,
+            person,
+            status=RunStatus.COMPLETED,
+            ended_ago=timedelta(minutes=minutes),
+            chat=chat,
+            age=timedelta(minutes=minutes + 1),
+        )
+
+    rows = await agent_presence_repo.presence_runs(
+        db,
+        organization_id=org.id,
+        user_id=person.id,
+        active=ACTIVE,
+        ended=ENDED,
+        ended_since=datetime.now(UTC) - timedelta(days=7),
+        limit=2,
+    )
+
+    assert rows[0].run.id == parked.id
+    assert len(rows) == 2
+
+
 async def test_a_run_in_a_project_chat_names_the_project(db: AsyncSession) -> None:
     person = await _person(db)
     org = await _org(db, person)

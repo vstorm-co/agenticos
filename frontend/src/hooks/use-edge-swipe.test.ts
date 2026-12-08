@@ -239,6 +239,31 @@ describe("useEdgeSwipe", () => {
     expect(state()).toBe("settle");
   });
 
+  it("settles the drawer when a second finger lands in the middle of a drag", () => {
+    drawer();
+    const close = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open: vi.fn(), close }));
+    touch("touchstart", 4, 300);
+    touch("touchmove", 20, 300, 16);
+    touch("touchmove", 100, 300, 1000);
+    fingers(
+      "touchstart",
+      [
+        { clientX: 100, clientY: 300 },
+        { clientX: 220, clientY: 500 },
+      ],
+      1100,
+    );
+    expect(state()).toBe("settle");
+    expect(offset()).toBe("-300px");
+    lift(1200);
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(close).toHaveBeenCalledOnce();
+    vi.runAllTimers();
+    expect(state()).toBeNull();
+    expect(offset()).toBe("");
+  });
+
   it("settles at once under reduced motion, and lets go of the root on unmount", () => {
     drawer();
     root.setAttribute("data-motion", "reduce");

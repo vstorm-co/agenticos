@@ -344,7 +344,7 @@ export function AppSidebar() {
   const collapsed = mounted && navigationCollapsed({ automatic, preferRail, stored, chatExpanded });
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
   const toggleChatNavigation = useSidebarStore((state) => state.toggleChatNavigation);
-  useMenuSidebarToggle(automatic);
+  useMenuSidebarToggle(automatic, preferRail);
   const collapseControl = (
     <button
       type="button"

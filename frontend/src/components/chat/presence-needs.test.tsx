@@ -146,6 +146,31 @@ describe("PresenceNeeds", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Sent. Legal carries on.");
   });
 
+  it("starts over when the same run asks its next question", async () => {
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const next = run({
+      waiting_for: "answer",
+      questions: [{ tool_call_id: "q2", questions: [{ question: "Which year?" }] }],
+    });
+    const { rerender } = render(
+      <PresenceNeeds
+        run={asking({ question: "Which region?" })}
+        agentName="Legal"
+        onOpen={vi.fn()}
+      />,
+      { wrapper },
+    );
+    await userEvent.type(screen.getByRole("textbox"), "EU");
+
+    rerender(<PresenceNeeds run={next} agentName="Legal" onOpen={vi.fn()} />);
+
+    expect(screen.getByText("Which year?")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+
   it("sends several questions, or several picks, to the chat", async () => {
     const onOpen = show(asking({ question: "Which regions?", multi_select: true }));
 

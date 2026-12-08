@@ -1550,11 +1550,11 @@ class AgentSession:
                 # The load path keeps the caller's still-unlinked uploads in that
                 # case (a None message matches unlinked rows), so a lost prompt row
                 # does not silently drop the files the user submitted and paid for
-                # (#1654 review).
+                # (#1654 review). An agent handed the turn gets them too: it
+                # reads the thread as text, which only names a picture, and the
+                # person asked every agent they named about the same file.
                 attachments = (
-                    await self._attached_files(db, prompt.message_id, file_ids)
-                    if file_ids and handover is None
-                    else []
+                    await self._attached_files(db, prompt.message_id, file_ids) if file_ids else []
                 )
                 passing = await self._passing(db, agent_id, data, handovers_left)
 

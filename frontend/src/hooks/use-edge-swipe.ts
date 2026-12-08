@@ -83,7 +83,47 @@ export function useEdgeSwipe({
       root.style.removeProperty("--edge-drawer-progress");
     };
 
+    const onEnd = () => {
+      const was = engaged;
+      start = null;
+      engaged = false;
+      if (!was) return;
+      const drawer = width();
+      const shut = velocity < -FLING || (velocity <= FLING && offset < -drawer / 2);
+      const still = root.getAttribute("data-motion") === "reduce";
+      root.setAttribute("data-edge-drawer", "settle");
+      paint(shut ? -drawer : 0, drawer);
+      settling = setTimeout(
+        () => {
+          settling = null;
+          if (shut) {
+            // Shut while the drawer still sits off-screen with no animation,
+            // so the sheet leaves at once rather than sliding out again; the
+            // root is let go once it has.
+            latest.current.close();
+            if (view) view.requestAnimationFrame(release);
+            else release();
+            return;
+          }
+          // Settled open: the sheet's own entrance has been played by the
+          // finger, and must not run again once the root lets go of it.
+          for (const part of target.querySelectorAll(
+            "[data-edge-drawer-panel], [data-edge-drawer-overlay]",
+          ))
+            part.setAttribute("data-edge-settled", "");
+          release();
+        },
+        still ? 0 : SETTLE_MS,
+      );
+    };
+
     const onStart = (event: TouchEvent) => {
+      // A second finger ends the drag where it is: left engaged, no later
+      // touchend would settle the drawer, and it would hang half out.
+      if (engaged) {
+        onEnd();
+        return;
+      }
       const touch = event.touches[0];
       start = null;
       engaged = false;
@@ -124,40 +164,6 @@ export function useEdgeSwipe({
       // as far as the finger has.
       paint(opening ? touch.clientX - drawer : dx, drawer);
     };
-    const onEnd = () => {
-      const was = engaged;
-      start = null;
-      engaged = false;
-      if (!was) return;
-      const drawer = width();
-      const shut = velocity < -FLING || (velocity <= FLING && offset < -drawer / 2);
-      const still = root.getAttribute("data-motion") === "reduce";
-      root.setAttribute("data-edge-drawer", "settle");
-      paint(shut ? -drawer : 0, drawer);
-      settling = setTimeout(
-        () => {
-          settling = null;
-          if (shut) {
-            // Shut while the drawer still sits off-screen with no animation,
-            // so the sheet leaves at once rather than sliding out again; the
-            // root is let go once it has.
-            latest.current.close();
-            if (view) view.requestAnimationFrame(release);
-            else release();
-            return;
-          }
-          // Settled open: the sheet's own entrance has been played by the
-          // finger, and must not run again once the root lets go of it.
-          for (const part of target.querySelectorAll(
-            "[data-edge-drawer-panel], [data-edge-drawer-overlay]",
-          ))
-            part.setAttribute("data-edge-settled", "");
-          release();
-        },
-        still ? 0 : SETTLE_MS,
-      );
-    };
-
     const options = { capture: true, passive: true };
     target.addEventListener("touchstart", onStart, options);
     target.addEventListener("touchmove", onMove, options);

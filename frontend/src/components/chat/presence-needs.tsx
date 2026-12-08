@@ -37,7 +37,15 @@ export function PresenceNeeds({
   const question = asked?.questions[0];
   if (run.waiting_for === "answer" && asked && question) {
     return simple(run.questions) ? (
-      <QuestionNeed runId={run.run_id} asked={asked} question={question} agentName={agentName} />
+      // Keyed by the question: the same run can ask again before the next
+      // refresh, and the sent answer's state must not cover the new question.
+      <QuestionNeed
+        key={asked.tool_call_id}
+        runId={run.run_id}
+        asked={asked}
+        question={question}
+        agentName={agentName}
+      />
     ) : (
       <div className="space-y-1.5 px-2 pb-2">
         <p className="text-sm">{question.question}</p>

@@ -84,8 +84,10 @@ async def presence_runs(
 ) -> list[PresenceRunRow]:
     """This person's runs in an `active` status, and those in an `ended` one since a moment.
 
-    Newest first, bounded by `limit`. An ended run counts only when it has a
-    conversation, because opening that conversation is what settles it.
+    Active runs first, then newest first, bounded by `limit`: a run still waiting
+    for an answer must not fall off the end behind newer runs that have ended. An
+    ended run counts only when it has a conversation, because opening that
+    conversation is what settles it.
     """
     parent = aliased(AgentRun)
     result = await db.execute(
@@ -112,7 +114,7 @@ async def presence_runs(
                 ),
             ),
         )
-        .order_by(AgentRun.created_at.desc())
+        .order_by(AgentRun.status.in_(list(active)).desc(), AgentRun.created_at.desc())
         .limit(limit)
     )
     return [

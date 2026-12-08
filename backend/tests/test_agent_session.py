@@ -4461,6 +4461,33 @@ class TestSeveralAgentsInOneChat:
         ]
         assert _frame_types(session).count("complete") == 2
 
+    async def test_every_agent_named_is_given_the_files_of_the_message(self):
+        session = _session()
+        finance, legal = uuid4(), uuid4()
+        rows = [MagicMock()]
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "what is wrong in this screenshot?",
+            mentions=[
+                {"kind": "participant", "id": str(finance)},
+                {"kind": "participant", "id": str(legal)},
+            ],
+            file_ids=["f1"],
+        )
+
+        with (
+            _chat(run, prompt_message_id=uuid4()),
+            patch(
+                "app.services.agent_session.load_turn_attachments",
+                new=AsyncMock(return_value=rows),
+            ),
+        ):
+            await session.process_message(frame)
+
+        first, second = run.await_args_list
+        assert second.kwargs["agent_id"] == legal
+        assert [first.kwargs["attachments"], second.kwargs["attachments"]] == [rows, rows]
+
     async def test_an_agent_that_passes_the_turn_is_followed_by_the_one_it_named(
         self, one_agent_per_chat: MagicMock
     ):
