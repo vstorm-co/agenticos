@@ -1291,18 +1291,18 @@ class EvalSuiteService:
                         baseline_version=serving.version if serving else None,
                     )
         moved = {env.id for env in environments if env.version_id == version.id}
+        default = next((env.id for env in environments if env.is_default), None)
         await self._mark_changed(
             [
                 suite
                 for suite in await eval_suite_repo.list_for_agents(
                     self.db, [agent.id], organization_id=org
                 )
-                if suite.environment_id is None or suite.environment_id in moved
+                if (suite.environment_id or default) in moved
             ],
             organization_id=org,
             at=now,
         )
-        default = next((env.id for env in environments if env.is_default), None)
         for suite in await eval_suite_repo.list_watching(
             self.db, organization_id=org, flag="on_promotion", agent_id=agent.id
         ):
@@ -1329,18 +1329,22 @@ class EvalSuiteService:
             self.db, replaced_version_id, organization_id=agent.organization_id
         )
         now = datetime.now(UTC)
+        default = environment.id if environment.is_default else None
         await self._mark_changed(
-            await eval_suite_repo.list_on_environment(
-                self.db, environment.id, organization_id=agent.organization_id
-            ),
+            [
+                suite
+                for suite in await eval_suite_repo.list_for_agents(
+                    self.db, [agent.id], organization_id=agent.organization_id
+                )
+                if (suite.environment_id or default) == environment.id
+            ],
             organization_id=agent.organization_id,
             at=now,
         )
         for suite in await eval_suite_repo.list_watching(
             self.db, organization_id=agent.organization_id, flag="on_promotion", agent_id=agent.id
         ):
-            watched = suite.environment_id or (environment.id if environment.is_default else None)
-            if watched != environment.id:
+            if (suite.environment_id or default) != environment.id:
                 continue
             await self._enqueue(
                 suite,

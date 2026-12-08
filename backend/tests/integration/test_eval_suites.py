@@ -2045,9 +2045,25 @@ async def _changed_at(db: AsyncSession, suite_id) -> datetime | None:
     return suite.changed_at
 
 
+async def _default(db: AsyncSession, agent_id) -> AgentEnvironment:
+    return (
+        await db.execute(
+            select(AgentEnvironment).where(
+                AgentEnvironment.agent_id == agent_id, AgentEnvironment.is_default.is_(True)
+            )
+        )
+    ).scalar_one()
+
+
+async def _default_follows_publishes(db: AsyncSession, agent_id) -> None:
+    (await _default(db, agent_id)).tracks_latest = True
+    await db.flush()
+
+
 async def test_a_publish_records_a_change_for_the_suites_whose_version_it_moves(db) -> None:
     ctx = await _owner(db)
     agent, version = await _agent(db, ctx)
+    await _default_follows_publishes(db, agent.id)
     environments = AgentEnvironmentService(db)
     dev = await environments.create(
         ctx, agent.id, EnvironmentCreate(name="dev", version_id=version.id, tracks_latest=True)
@@ -2068,6 +2084,54 @@ async def test_a_publish_records_a_change_for_the_suites_whose_version_it_moves(
         changed = await _changed_at(db, moved.id)
         assert changed is not None and changed >= before
     assert await _changed_at(db, pinned.id) is None
+
+
+async def test_a_publish_that_leaves_the_default_pinned_records_no_change_for_the_current_version(
+    db,
+) -> None:
+    ctx = await _owner(db)
+    agent, version = await _agent(db, ctx)
+    assert not (await _default(db, agent.id)).tracks_latest
+    dev = await AgentEnvironmentService(db).create(
+        ctx, agent.id, EnvironmentCreate(name="dev", version_id=version.id, tracks_latest=True)
+    )
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    current = await service.create(ctx, agent.id, _suite_data(dataset))
+    following = await service.create(ctx, agent.id, _suite_data(dataset, environment_id=dev.id))
+
+    await AgentRegistryService(db).publish(ctx, agent.id)
+
+    assert await _changed_at(db, current.id) is None
+    assert await _changed_at(db, following.id) is not None
+
+
+async def test_promoting_the_default_records_a_change_for_a_suite_on_the_current_version(
+    db,
+) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    newer = AgentVersion(
+        id=uuid.uuid4(),
+        agent_id=agent.id,
+        organization_id=ctx.organization_id,
+        version=2,
+        spec={"name": "Clerk"},
+    )
+    db.add(newer)
+    await db.flush()
+    environments = AgentEnvironmentService(db)
+    qa = await environments.create(ctx, agent.id, EnvironmentCreate(name="qa", version_id=newer.id))
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    current = await service.create(ctx, agent.id, _suite_data(dataset))
+    on_qa = await service.create(ctx, agent.id, _suite_data(dataset, environment_id=qa.id))
+    production = await _default(db, agent.id)
+
+    await environments.update(ctx, agent.id, production.id, EnvironmentUpdate(version_id=newer.id))
+
+    assert await _changed_at(db, current.id) is not None
+    assert await _changed_at(db, on_qa.id) is None
 
 
 async def test_a_promotion_records_a_change_for_the_suites_on_that_environment_only(db) -> None:
@@ -2095,11 +2159,13 @@ async def test_a_promotion_records_a_change_for_the_suites_on_that_environment_o
         ctx, agent.id, _suite_data(dataset, environment_id=staging.id)
     )
     on_qa = await service.create(ctx, agent.id, _suite_data(dataset, environment_id=qa.id))
+    current = await service.create(ctx, agent.id, _suite_data(dataset))
 
     await environments.update(ctx, agent.id, staging.id, EnvironmentUpdate(version_id=newer.id))
 
     assert await _changed_at(db, on_staging.id) is not None
     assert await _changed_at(db, on_qa.id) is None
+    assert await _changed_at(db, current.id) is None
 
 
 async def test_a_dependency_change_is_recorded_for_a_scheduled_suite_without_running_it(
@@ -2139,6 +2205,7 @@ async def test_a_dependency_change_is_recorded_for_a_scheduled_suite_without_run
 async def test_a_scheduled_run_records_whether_it_followed_a_change(db) -> None:
     ctx = await _owner(db)
     agent, _ = await _agent(db, ctx)
+    await _default_follows_publishes(db, agent.id)
     dataset = await _dataset(db, ctx)
     service = EvalSuiteService(db)
     created = await service.create(
