@@ -1,5 +1,6 @@
 """Task bindings. Record contents and revisions remain owned by Virtual Tables."""
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -63,6 +64,15 @@ async def for_outcome(db: AsyncSession, outcome_id: UUID) -> TaskLink | None:
 
 async def for_trigger(db: AsyncSession, trigger_id: UUID) -> TaskLink | None:
     return await db.scalar(select(TaskLink).where(TaskLink.trigger_id == trigger_id))
+
+
+async def for_triggers(db: AsyncSession, trigger_ids: Sequence[UUID]) -> list[TaskLink]:
+    """The task links of whichever of `trigger_ids` schedule a task's agent work."""
+    if not trigger_ids:
+        return []
+    return list(
+        (await db.scalars(select(TaskLink).where(TaskLink.trigger_id.in_(trigger_ids)))).all()
+    )
 
 
 async def record(

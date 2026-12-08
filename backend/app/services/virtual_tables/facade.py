@@ -1,8 +1,8 @@
 """The public face of Virtual Tables: one class, whatever surface calls it."""
 
+from app.services.virtual_tables.calendar import CalendarOperations
 from app.services.virtual_tables.media import MediaOperations
 from app.services.virtual_tables.records import RecordOperations
-from app.services.virtual_tables.table_views import TableViewOperations
 from app.services.virtual_tables.tables import TableOperations
 
 
@@ -37,8 +37,9 @@ class VirtualTableService(TableOperations, RecordOperations, MediaOperations):
     """
 
 
-class TableViewService(TableViewOperations):
-    """Saved table/kanban/list views over one table's records.
+class TableViewService(CalendarOperations):
+    """Saved table, kanban, list and calendar views over one table's records, and the
+    range read a calendar view draws from (`read_calendar`).
 
     A sibling of `VirtualTableService` rather than a mixin folded into it: a view is
     not a table operation, it is a saved query layered over the record query the table

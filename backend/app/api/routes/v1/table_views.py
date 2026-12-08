@@ -16,6 +16,7 @@ does (`limit_table_write`, #1823): a saved view is a row the table's members can
 create without bound otherwise.
 """
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -24,6 +25,7 @@ from fastapi import APIRouter, Depends, Query, status
 from app.api.deps import Auth, TableViewSvc, limit_table_write
 from app.api.public_api import PUBLIC
 from app.schemas.table_view import (
+    CalendarRead,
     TableViewCreate,
     TableViewList,
     TableViewRead,
@@ -136,3 +138,33 @@ async def update_view(
 async def delete_view(table_id: UUID, view_id: UUID, service: TableViewSvc, ctx: Auth) -> None:
     """Delete a view. Refused (404) to anyone but its owner or a caller with `tables:edit` `ALL`."""
     await service.delete_view(ctx, table_id, view_id)
+
+
+@router.get(
+    "/{table_id}/views/{view_id}/calendar",
+    response_model=CalendarRead,
+    responses=_REFUSALS,
+    dependencies=[PUBLIC],
+)
+async def read_calendar(
+    table_id: UUID,
+    view_id: UUID,
+    service: TableViewSvc,
+    ctx: Auth,
+    start: datetime = Query(
+        alias="from", description="Where the visible range starts, with a time zone offset"
+    ),
+    end: datetime = Query(
+        alias="to", description="Where it ends, exclusive; at most 62 days after `from`"
+    ),
+) -> Any:
+    """A calendar view's records in one visible range, and its layers.
+
+    Records come back when their start, or their span from start to end, falls in
+    the range, up to 500 (`capped` says there were more). A `date` column compares
+    by the dates of `from` and `to` in their own offset, a `datetime` column by the
+    instants. `undated` counts what the view matches with no start. Each layer is
+    read with the caller's own access; one the caller may not read comes back with
+    `available: false` and no items.
+    """
+    return await service.read_calendar(ctx, table_id, view_id, start=start, end=end)

@@ -1295,6 +1295,40 @@ async def spend_by_trigger_since(
     }
 
 
+async def recent_trigger_durations(
+    db: AsyncSession, *, trigger_ids: Sequence[UUID], per_trigger: int
+) -> dict[UUID, list[float]]:
+    """How long, in seconds, the last `per_trigger` finished runs of each trigger took.
+
+    One windowed query for every trigger, newest first; a trigger that has not
+    finished a run is absent.
+    """
+    if not trigger_ids:
+        return {}
+    ranked = (
+        select(
+            AgentRun.trigger_id.label("trigger_id"),
+            func.extract("epoch", AgentRun.ended_at - AgentRun.started_at).label("seconds"),
+            func.row_number()
+            .over(partition_by=AgentRun.trigger_id, order_by=AgentRun.started_at.desc())
+            .label("rank"),
+        )
+        .where(
+            AgentRun.trigger_id.in_(list(trigger_ids)),
+            AgentRun.started_at.is_not(None),
+            AgentRun.ended_at.is_not(None),
+        )
+        .subquery()
+    )
+    result = await db.execute(
+        select(ranked.c.trigger_id, ranked.c.seconds).where(ranked.c.rank <= per_trigger)
+    )
+    durations: dict[UUID, list[float]] = {}
+    for trigger_id, seconds in result.all():
+        durations.setdefault(trigger_id, []).append(float(seconds))
+    return durations
+
+
 async def recent_role_runs(
     db: AsyncSession, *, organization_id: UUID, role: str, limit: int
 ) -> list[AgentRun]:

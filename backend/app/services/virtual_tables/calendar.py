@@ -1,0 +1,500 @@
+"""A calendar view's records in one visible range, and the layers drawn under them.
+
+A calendar never loads a whole table: it reads the records whose start, or whose
+span, falls in the range the person is looking at, up to `MAX_CALENDAR_RECORDS`,
+and says when there were more. A span is two conjunctive queries, since a query's
+filters all have to hold: the records that start inside the range, and those that
+start before it and end inside or after its start.
+
+Every layer is read as the viewer, with the access they have, never as the view's
+owner: a shared calendar shows each person only what they may read. A layer they
+may not read comes back `available: false` with no items and no name, so the chip
+can say something is hidden without saying what.
+"""
+
+import statistics
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+from uuid import UUID
+
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, Perm
+from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.task_board import TaskBoard, TaskLink
+from app.repositories import agent_run_repo, agent_trigger_repo, virtual_table_repo
+from app.repositories import task as task_repo
+from app.repositories.virtual_table import FilterClause, SortClause
+from app.schemas.table_view import (
+    CalendarAgentRun,
+    CalendarConfig,
+    CalendarLayer,
+    CalendarLayerItem,
+    CalendarLayerRead,
+    CalendarRead,
+    CalendarRecord,
+    CalendarRunsLayer,
+    CalendarTasksLayer,
+    TableViewConfig,
+)
+from app.schemas.virtual_table import MAX_COUNT, ColumnDef, RecordRead
+from app.services.access import AGENT, resolve_access, visible_resource_ids
+from app.services.virtual_tables.computed import read_through
+from app.services.virtual_tables.exceptions import InvalidQueryError, TableArchivedError
+from app.services.virtual_tables.records import _filters, _search
+from app.services.virtual_tables.table_views import TableViewOperations, _live_config
+from app.services.virtual_tables.types import COLUMN_TYPES, SqlKind
+
+MAX_CALENDAR_RECORDS = 500
+"""The most records one calendar read returns; more sets `capped`."""
+MAX_LAYER_ITEMS = 300
+"""The most entries one layer returns."""
+MAX_CALENDAR_SPAN = timedelta(days=62)
+"""The widest range one read covers: a month grid with its leading and trailing weeks."""
+MAX_TASK_BOARDS = 20
+"""The task boards a *My tasks* layer reads, the person's own first."""
+MAX_ROUTINES = 200
+"""The routines an *Agent runs* layer expands into fires."""
+MAX_FIRES_PER_ROUTINE = 62
+"""A routine firing every minute would otherwise fill the layer on its own."""
+_PAGE = 100
+_RECENT_RUNS = 5
+
+
+@dataclass(frozen=True)
+class _Range:
+    """The visible range as each column type compares it: dates inclusive, instants half-open."""
+
+    start: datetime
+    end: datetime
+
+    def bounds(self, kind: SqlKind) -> tuple[str, str, Literal["lt", "lte"]]:
+        """The low bound, the high bound and the operator that closes the high end."""
+        if kind is SqlKind.DATE:
+            last = self.end - timedelta(microseconds=1)
+            return self.start.date().isoformat(), last.date().isoformat(), "lte"
+        return _instant(self.start), _instant(self.end), "lt"
+
+
+def _instant(value: datetime) -> str:
+    return value.astimezone(UTC).isoformat(timespec="microseconds")
+
+
+def _check_range(start: datetime, end: datetime) -> _Range:
+    if start.tzinfo is None or end.tzinfo is None:
+        raise InvalidQueryError("start", "Send the range with a time zone offset")
+    if end <= start:
+        raise InvalidQueryError("end", "The end must come after the start")
+    if end - start > MAX_CALENDAR_SPAN:
+        raise InvalidQueryError("end", "A calendar reads at most 62 days at a time")
+    return _Range(start=start, end=end)
+
+
+def _title(record: RecordRead, columns: Sequence[ColumnDef], title_field: UUID | None) -> str:
+    """What a record is called on the calendar: its title column, else its first text."""
+    by_id = {column.id: column for column in columns}
+    candidates = (
+        [by_id[title_field]]
+        if title_field is not None and title_field in by_id
+        else [column for column in columns if not column.archived and column.type == "text"]
+    )
+    for column in candidates:
+        key = str(column.id)
+        if column.type == "link":
+            labels = [linked.label for linked in record.links.get(key, [])]
+            if labels:
+                return ", ".join(labels)
+            continue
+        value = record.values.get(key)
+        if value is None or value == "":
+            continue
+        options = {str(option.id): option.label for option in column.options}
+        if isinstance(value, list):
+            return ", ".join(options.get(str(item), str(item)) for item in value)
+        return options.get(str(value), str(value))
+    return ""
+
+
+def _colour(record: RecordRead, columns: Sequence[ColumnDef], color_by: UUID | None) -> str | None:
+    if color_by is None:
+        return None
+    column = next((item for item in columns if item.id == color_by), None)
+    value = record.values.get(str(color_by))
+    if column is None or value is None:
+        return None
+    option = next((item for item in column.options if str(item.id) == str(value)), None)
+    return option.color if option is not None else None
+
+
+class CalendarOperations(TableViewOperations):
+    """Reading a calendar view over a range, with its layers."""
+
+    async def read_calendar(
+        self, ctx: AuthContext, table_id: UUID, view_id: UUID, *, start: datetime, end: datetime
+    ) -> CalendarRead:
+        """The view's records whose start or span falls in `[start, end)`, and its layers.
+
+        The view's own filters and search narrow the records, as they do in every other
+        kind. `undated` counts the records those filters match that have no start, so
+        the view can say how many it does not show.
+
+        Raises:
+            NotFoundError: The table or view is not one `ctx` may see.
+            InvalidQueryError: The range is malformed or wider than 62 days, the view is
+                not a calendar, or its start column is no longer a live date column.
+        """
+        window = _check_range(start, end)
+        table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
+        view = await self._visible_view(ctx, table_id, view_id)
+        if view.kind != "calendar":
+            raise InvalidQueryError("view_id", "This view is not a calendar")
+        columns = await self._columns(table)
+        config = _live_config(view, columns)
+        calendar = config.calendar
+        if calendar is None:
+            raise InvalidQueryError("config.calendar", "Choose the date column the calendar uses")
+        records, capped = await self._in_range(
+            ctx, table_id, columns, config, calendar, window, cap=MAX_CALENDAR_RECORDS
+        )
+        undated = await virtual_table_repo.count_records(
+            self.db,
+            table_id=table_id,
+            organization_id=ctx.organization_id,
+            filters=[
+                *_filters(columns, config.filters),
+                FilterClause(
+                    column_id=calendar.date_field,
+                    kind=COLUMN_TYPES[self._column(columns, calendar.date_field).type].kind,
+                    op="is_null",
+                    value=True,
+                ),
+            ],
+            search=_search(columns, config.search),
+            cap=MAX_COUNT,
+        )
+        layers = [
+            await self._layer(ctx, layer, window, own_view=view_id) for layer in calendar.layers
+        ]
+        return CalendarRead(
+            view_id=view_id,
+            records=records,
+            capped=capped,
+            undated=min(undated, MAX_COUNT),
+            layers=layers,
+        )
+
+    @staticmethod
+    def _column(columns: Sequence[ColumnDef], column_id: UUID) -> ColumnDef:
+        return next(column for column in columns if column.id == column_id)
+
+    async def _in_range(
+        self,
+        ctx: AuthContext,
+        table_id: UUID,
+        columns: list[ColumnDef],
+        config: TableViewConfig,
+        calendar: CalendarConfig,
+        window: _Range,
+        *,
+        cap: int,
+    ) -> tuple[list[CalendarRecord], bool]:
+        """The records of one calendar in `window`, at most `cap`, and whether there were more."""
+        start_column = self._column(columns, calendar.date_field)
+        kind = COLUMN_TYPES[start_column.type].kind
+        low, high, closing = window.bounds(kind)
+        base = _filters(columns, config.filters)
+        starting = [
+            *base,
+            FilterClause(column_id=start_column.id, kind=kind, op="gte", value=low),
+            FilterClause(column_id=start_column.id, kind=kind, op=closing, value=high),
+        ]
+        queries = [starting]
+        if calendar.end_field is not None:
+            queries.append(
+                [
+                    *base,
+                    FilterClause(column_id=start_column.id, kind=kind, op="lt", value=low),
+                    FilterClause(column_id=calendar.end_field, kind=kind, op="gte", value=low),
+                ]
+            )
+        search = _search(columns, config.search)
+        sort = SortClause(direction="asc", column_id=start_column.id, kind=kind)
+        found: dict[UUID, RecordRead] = {}
+        capped = False
+        for filters in queries:
+            skip = 0
+            while True:
+                rows = await virtual_table_repo.list_records(
+                    self.db,
+                    table_id=table_id,
+                    organization_id=ctx.organization_id,
+                    filters=filters,
+                    search=search,
+                    sort=sort,
+                    skip=skip,
+                    limit=_PAGE + 1,
+                )
+                page = [RecordRead.model_validate(row) for row in rows[:_PAGE]]
+                room = cap - len(found)
+                for record in page[:room]:
+                    found.setdefault(record.id, record)
+                if len(page) > room or (len(rows) > _PAGE and len(found) >= cap):
+                    capped = True
+                    break
+                if len(rows) <= _PAGE:
+                    break
+                skip += _PAGE
+            if capped:
+                break
+        read = await read_through(self.db, ctx, columns, list(found.values()))
+        start_key = str(calendar.date_field)
+        end_key = str(calendar.end_field) if calendar.end_field is not None else None
+        return [
+            CalendarRecord(
+                id=record.id,
+                revision=record.revision,
+                title=_title(record, columns, calendar.title_field),
+                start=str(record.values[start_key]),
+                end=(
+                    str(record.values[end_key])
+                    if end_key is not None and record.values.get(end_key) is not None
+                    else None
+                ),
+                color=_colour(record, columns, calendar.color_by),
+            )
+            for record in read
+            if record.values.get(start_key) is not None
+        ], capped
+
+    async def _layer(
+        self, ctx: AuthContext, layer: CalendarLayer, window: _Range, *, own_view: UUID
+    ) -> CalendarLayerRead:
+        if isinstance(layer, CalendarTasksLayer):
+            return await self._tasks_layer(ctx, window)
+        if isinstance(layer, CalendarRunsLayer):
+            return await self._runs_layer(ctx, window)
+        key = f"view:{layer.view_id}"
+        hidden = CalendarLayerRead(key=key, kind="view", label="", available=False)
+        if layer.view_id == own_view:
+            return hidden
+        try:
+            bound = await self.find_view(ctx, layer.view_id)
+        except NotFoundError, TableArchivedError:
+            return hidden
+        calendar = bound.config.calendar
+        if bound.view.kind != "calendar" or calendar is None:
+            return hidden
+        table = await virtual_table_repo.get_table(
+            self.db, bound.table_id, organization_id=ctx.organization_id
+        )
+        records, capped = await self._in_range(
+            ctx,
+            bound.table_id,
+            bound.columns,
+            bound.config,
+            calendar,
+            window,
+            cap=MAX_LAYER_ITEMS,
+        )
+        return CalendarLayerRead(
+            key=key,
+            kind="view",
+            label=table.name if table is not None else bound.view.name,
+            available=True,
+            capped=capped,
+            items=[
+                CalendarLayerItem(
+                    id=str(record.id),
+                    title=record.title,
+                    start=record.start,
+                    end=record.end,
+                    color=record.color,
+                    table_id=bound.table_id,
+                    record_id=record.id,
+                )
+                for record in records
+            ],
+        )
+
+    async def _tasks_layer(self, ctx: AuthContext, window: _Range) -> CalendarLayerRead:
+        """The viewer's open tasks due in the range: on their own board, or assigned to them."""
+        from app.services.task_access import board_allows
+
+        boards = sorted(
+            await task_repo.boards(self.db, ctx.organization_id),
+            key=lambda board: not _owns(ctx, board),
+        )
+        items: list[CalendarLayerItem] = []
+        capped = False
+        read = 0
+        low, high, _closing = window.bounds(SqlKind.DATETIME)
+        for board in boards:
+            if read >= MAX_TASK_BOARDS or len(items) >= MAX_LAYER_ITEMS:
+                capped = capped or len(items) >= MAX_LAYER_ITEMS
+                break
+            if board.scope_kind == "private" and not _owns(ctx, board):
+                continue
+            table = await virtual_table_repo.get_table(
+                self.db, board.table_id, organization_id=ctx.organization_id
+            )
+            if table is None or table.archived_at is not None:
+                continue
+            if not await board_allows(self.db, ctx, board, Perm.TABLES_VIEW):
+                continue
+            read += 1
+            due = UUID(board.column_ids["due_at"])
+            rows = await virtual_table_repo.list_records(
+                self.db,
+                table_id=table.id,
+                organization_id=ctx.organization_id,
+                filters=[
+                    FilterClause(column_id=due, kind=SqlKind.DATETIME, op="gte", value=low),
+                    FilterClause(column_id=due, kind=SqlKind.DATETIME, op="lt", value=high),
+                ],
+                search=None,
+                sort=SortClause(direction="asc", column_id=due, kind=SqlKind.DATETIME),
+                skip=0,
+                limit=MAX_LAYER_ITEMS - len(items) + 1,
+            )
+            mine = _owns(ctx, board)
+            person = board.column_ids["assignee_user_id"]
+            title = board.column_ids["title"]
+            status = board.column_ids["status"]
+            closed = {board.status_ids["done"], board.status_ids["cancelled"]}
+            for row in rows[: MAX_LAYER_ITEMS - len(items)]:
+                values = row.values
+                if values.get(status) in closed:
+                    continue
+                if not mine and values.get(person) != str(ctx.subject_id):
+                    continue
+                items.append(
+                    CalendarLayerItem(
+                        id=str(row.id),
+                        title=str(values.get(title) or ""),
+                        start=str(values[str(due)]),
+                        table_id=table.id,
+                        record_id=row.id,
+                    )
+                )
+            capped = capped or len(rows) > MAX_LAYER_ITEMS - len(items)
+        return CalendarLayerRead(
+            key="my_tasks", kind="my_tasks", label="", available=True, capped=capped, items=items
+        )
+
+    async def _runs_layer(self, ctx: AuthContext, window: _Range) -> CalendarLayerRead:
+        """The routine fires and scheduled task work in the range, for agents the viewer sees."""
+        visible = await visible_resource_ids(
+            self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
+        )
+        rows = await agent_trigger_repo.scheduled_before(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            see_all=visible is None,
+            shared_ids=visible or [],
+            before=window.end,
+            limit=MAX_ROUTINES,
+        )
+        links = {
+            link.trigger_id: link
+            for link in await task_repo.for_triggers(self.db, [trigger.id for trigger, _ in rows])
+        }
+        durations = await agent_run_repo.recent_trigger_durations(
+            self.db, trigger_ids=[trigger.id for trigger, _ in rows], per_trigger=_RECENT_RUNS
+        )
+        may_run: dict[UUID, bool] = {}
+        may_edit: dict[UUID, bool] = {}
+        items: list[CalendarLayerItem] = []
+        capped = len(rows) >= MAX_ROUTINES
+        for trigger, agent in rows:
+            link = links.get(trigger.id)
+            task = await self._task_of(ctx, link) if link is not None else None
+            if link is not None and task is None:
+                # Work for a task the viewer may not see stays as hidden as the task.
+                continue
+            if agent.id not in may_run:
+                may_run[agent.id] = await resolve_access(
+                    self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
+                )
+                may_edit[agent.id] = await resolve_access(
+                    self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+                )
+            manages = may_run[agent.id] and (
+                may_edit[agent.id] or trigger.created_by_user_id == ctx.subject_id
+            )
+            seconds = durations.get(trigger.id)
+            run = CalendarAgentRun(
+                trigger_id=trigger.id,
+                agent_id=agent.id,
+                agent_name=agent.name,
+                agent_slug=agent.slug,
+                agent_has_avatar=agent.has_avatar,
+                agent_avatar_color=agent.avatar_color,
+                one_shot=trigger.one_shot,
+                expected_seconds=round(statistics.median(seconds)) if seconds else None,
+                task_id=link.record_id if link is not None else None,
+                task_table_id=task[0] if task is not None else None,
+                can_run=manages,
+                can_move=task[1] if task is not None else manages and trigger.one_shot,
+            )
+            for fire in _fires(trigger, window):
+                if len(items) >= MAX_LAYER_ITEMS:
+                    capped = True
+                    break
+                items.append(
+                    CalendarLayerItem(
+                        id=f"{trigger.id}:{_instant(fire)}",
+                        title=trigger.name or agent.name,
+                        start=_instant(fire),
+                        table_id=run.task_table_id,
+                        record_id=run.task_id,
+                        run=run,
+                    )
+                )
+        return CalendarLayerRead(
+            key="agent_runs",
+            kind="agent_runs",
+            label="",
+            available=True,
+            capped=capped,
+            items=items,
+        )
+
+    async def _task_of(self, ctx: AuthContext, link: TaskLink) -> tuple[UUID, bool] | None:
+        """The table of the task `link` schedules and whether `ctx` may edit it; None if hidden."""
+        from app.services.task_access import board_allows
+
+        board = await self.db.get(TaskBoard, link.board_id)
+        if board is None or board.organization_id != ctx.organization_id:
+            return None
+        if not await board_allows(self.db, ctx, board, Perm.TABLES_VIEW):
+            return None
+        return board.table_id, await board_allows(self.db, ctx, board, Perm.TABLES_EDIT)
+
+
+def _owns(ctx: AuthContext, board: TaskBoard) -> bool:
+    return board.scope_kind == "private" and board.scope_id == ctx.subject_id
+
+
+def _fires(trigger: AgentTrigger, window: _Range) -> list[datetime]:
+    """When `trigger` fires inside `window`, from its next fire on, at most `MAX_FIRES_PER_ROUTINE`."""
+    from app.core.cron import schedule_next
+
+    fire = trigger.next_fire_at
+    fires: list[datetime] = []
+    while fire is not None and fire < window.end and len(fires) < MAX_FIRES_PER_ROUTINE:
+        if fire >= window.start:
+            fires.append(fire)
+        if trigger.one_shot:
+            break
+        if trigger.ends_at is not None and fire >= trigger.ends_at:
+            break
+        fire = schedule_next(
+            schedule_kind=trigger.schedule_kind,
+            interval_seconds=trigger.interval_seconds,
+            cron_expression=trigger.cron_expression,
+            now=fire,
+            time_zone=trigger.time_zone,
+        )
+    return fires

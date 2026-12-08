@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from app.schemas.virtual_table import MAX_FILTERS, RecordFilter, RecordSort, SearchTerm
 from app.workflows.graph.model import jsonb_value_fits
 
-ViewKind = Literal["table", "kanban", "list"]
+ViewKind = Literal["table", "kanban", "list", "calendar"]
 ViewVisibility = Literal["private", "shared"]
 
 ViewName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
@@ -57,6 +57,66 @@ class TableDisplay(_Request):
         return self
 
 
+CalendarMode = Literal["month", "week", "day"]
+MAX_CALENDAR_LAYERS = 8
+
+
+class CalendarViewLayer(_Request):
+    """Another table's calendar view drawn under this one, read-only."""
+
+    kind: Literal["view"] = "view"
+    view_id: UUID
+
+
+class CalendarTasksLayer(_Request):
+    """The due dates of the viewer's own tasks, from the task boards they can see."""
+
+    kind: Literal["my_tasks"] = "my_tasks"
+
+
+class CalendarRunsLayer(_Request):
+    """The next fires of the routines and the scheduled task work the viewer can see."""
+
+    kind: Literal["agent_runs"] = "agent_runs"
+
+
+CalendarLayer = Annotated[
+    CalendarViewLayer | CalendarTasksLayer | CalendarRunsLayer, Field(discriminator="kind")
+]
+
+
+class CalendarConfig(_Request):
+    """Which columns a calendar view places its records by. Never changes the data model."""
+
+    date_field: UUID = Field(
+        description="A live `date` or `datetime` column: where a record starts."
+    )
+    end_field: UUID | None = Field(
+        default=None,
+        description="A live column of the same type as `date_field`: where a multi-day record ends.",
+    )
+    title_field: UUID | None = Field(
+        default=None, description="The column a record is titled by; null uses its first text."
+    )
+    color_by: UUID | None = Field(
+        default=None, description="A live `single_select` column whose option colours the record."
+    )
+    mode: CalendarMode = "month"
+    layers: list[CalendarLayer] = Field(default_factory=list, max_length=MAX_CALENDAR_LAYERS)
+
+    @model_validator(mode="after")
+    def _distinct(self) -> Self:
+        if self.end_field is not None and self.end_field == self.date_field:
+            raise ValueError("The end column must differ from the start column")
+        keys = [
+            layer.view_id if isinstance(layer, CalendarViewLayer) else layer.kind
+            for layer in self.layers
+        ]
+        if len(keys) != len(set(keys)):
+            raise ValueError("A layer must not be added twice")
+        return self
+
+
 class TableViewConfig(_Request):
     """What a saved view remembers: the same shape a `RecordQuery` filters with,
     plus the two fields only the console's own rendering needs."""
@@ -70,6 +130,10 @@ class TableViewConfig(_Request):
     )
     group_by: UUID | None = Field(
         default=None, description="A live `single_select` column. Required for a kanban view."
+    )
+    calendar: CalendarConfig | None = Field(
+        default=None,
+        description="Where a calendar view places its records. Required to save a calendar view.",
     )
 
 
@@ -114,3 +178,71 @@ class TableViewRead(_Schema):
 class TableViewList(_Schema):
     items: list[TableViewRead]
     total: int
+
+
+class CalendarRecord(_Schema):
+    """One record placed on the calendar: its id, revision, title and where it falls."""
+
+    id: UUID
+    revision: int
+    title: str
+    start: str = Field(description="The start cell as stored: `YYYY-MM-DD` or an ISO timestamp.")
+    end: str | None = Field(default=None, description="The end cell, when the view has one.")
+    color: str | None = Field(default=None, description="The colour of its `color_by` option.")
+
+
+class CalendarAgentRun(_Schema):
+    """What the card of an agent-run chip says, and what the viewer may do about it."""
+
+    trigger_id: UUID
+    agent_id: UUID
+    agent_name: str
+    agent_slug: str | None = None
+    agent_has_avatar: bool = False
+    agent_avatar_color: int | None = None
+    one_shot: bool
+    expected_seconds: int | None = Field(
+        default=None, description="The median length of its last runs; null before it has run."
+    )
+    task_id: UUID | None = Field(default=None, description="The task whose work this run is.")
+    task_table_id: UUID | None = None
+    can_run: bool = Field(description="Whether the viewer may start it now.")
+    can_move: bool = Field(
+        description="Whether the viewer may move this fire: a task's work or a one-off run."
+    )
+
+
+class CalendarLayerItem(_Schema):
+    """One read-only entry of a layer: a record of another table, a task or an agent run."""
+
+    id: str
+    title: str
+    start: str
+    end: str | None = None
+    color: str | None = None
+    table_id: UUID | None = Field(default=None, description="The table to open it in.")
+    record_id: UUID | None = None
+    run: CalendarAgentRun | None = None
+
+
+class CalendarLayerRead(_Schema):
+    """One layer as this viewer sees it. A layer they may not read has no items."""
+
+    key: str
+    kind: Literal["view", "my_tasks", "agent_runs"]
+    label: str
+    available: bool = Field(
+        description="False when the viewer may not read what the layer shows; it is left out."
+    )
+    capped: bool = False
+    items: list[CalendarLayerItem] = Field(default_factory=list)
+
+
+class CalendarRead(_Schema):
+    """A calendar view's records in one visible range, and its layers."""
+
+    view_id: UUID
+    records: list[CalendarRecord]
+    capped: bool = Field(description="More records fall in the range than one read returns.")
+    undated: int = Field(description="Records the view matches that have no start date.")
+    layers: list[CalendarLayerRead]

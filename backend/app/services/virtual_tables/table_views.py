@@ -39,6 +39,8 @@ from app.db.models.virtual_table import VirtualTable
 from app.db.updates import writable
 from app.repositories import table_view_repo, virtual_table_repo
 from app.schemas.table_view import (
+    CalendarConfig,
+    CalendarViewLayer,
     TableViewConfig,
     TableViewCreate,
     TableViewList,
@@ -67,6 +69,11 @@ def _referenced_column_ids(config: dict[str, object]) -> set[UUID]:
     group_by = config.get("group_by")
     if group_by:
         ids.add(UUID(str(group_by)))
+    calendar = config.get("calendar")
+    if isinstance(calendar, dict):
+        for key in ("date_field", "end_field", "title_field", "color_by"):
+            if calendar.get(key):
+                ids.add(UUID(str(calendar[key])))
     filters = config.get("filters")
     for item in filters if isinstance(filters, list) else []:
         column_id = item.get("column_id") if isinstance(item, dict) else None
@@ -160,6 +167,7 @@ def _live_config(view: TableView, columns: list[ColumnDef]) -> TableViewConfig:
     except InvalidQueryError:
         sort = RecordSort()
     grouping = live.get(config.group_by) if config.group_by is not None else None
+    calendar = _live_calendar(config.calendar, live)
     return TableViewConfig(
         display=config.display.model_copy(
             update={
@@ -175,7 +183,80 @@ def _live_config(view: TableView, columns: list[ColumnDef]) -> TableViewConfig:
         sort=sort,
         visible_columns=visible,
         group_by=grouping.id if grouping is not None and grouping.type == "single_select" else None,
+        calendar=calendar,
     )
+
+
+_DATE_TYPES = frozenset({"date", "datetime"})
+
+
+def _live_calendar(
+    calendar: CalendarConfig | None, live: dict[UUID, ColumnDef]
+) -> CalendarConfig | None:
+    """`calendar` with what no longer fits the live columns dropped; None without a start column.
+
+    A start column archived or retyped leaves nothing to place records by, so the
+    view asks for one again, the same way a board without its grouping column does.
+    """
+    if calendar is None:
+        return None
+    start = live.get(calendar.date_field)
+    if start is None or start.type not in _DATE_TYPES:
+        return None
+    end = live.get(calendar.end_field) if calendar.end_field is not None else None
+    colour = live.get(calendar.color_by) if calendar.color_by is not None else None
+    return calendar.model_copy(
+        update={
+            "end_field": end.id if end is not None and end.type == start.type else None,
+            "title_field": calendar.title_field if calendar.title_field in live else None,
+            "color_by": colour.id
+            if colour is not None and colour.type == "single_select"
+            else None,
+        }
+    )
+
+
+def check_calendar(
+    config: TableViewConfig, columns: list[ColumnDef], *, view_id: UUID | None
+) -> None:
+    """Refuse a calendar view whose columns do not fit the table, naming the field that does not.
+
+    The calendar block's columns must be live and of the type the calendar reads them
+    as. A view layered under itself is refused; whether the viewer may read another
+    view's layer is decided per viewer when the calendar is read. Filters and sort keep
+    their existing treatment: unavailable clauses are dropped when the view is read.
+
+    Raises:
+        InvalidQueryError: No start column, or a calendar column that does not fit.
+    """
+    live = {column.id: column for column in columns if not column.archived}
+    calendar = config.calendar
+    if calendar is None:
+        raise InvalidQueryError("config.calendar", "Choose the date column the calendar uses")
+    start = live.get(calendar.date_field)
+    if start is None or start.type not in _DATE_TYPES:
+        raise InvalidQueryError(
+            "config.calendar.date_field", "Choose a live date or date and time column"
+        )
+    if calendar.end_field is not None:
+        end = live.get(calendar.end_field)
+        if end is None or end.type != start.type:
+            raise InvalidQueryError(
+                "config.calendar.end_field", f"Choose a live {start.type} column, as the start is"
+            )
+    if calendar.title_field is not None and calendar.title_field not in live:
+        raise InvalidQueryError("config.calendar.title_field", "Choose a live column")
+    if calendar.color_by is not None:
+        colour = live.get(calendar.color_by)
+        if colour is None or colour.type != "single_select":
+            raise InvalidQueryError(
+                "config.calendar.color_by", "Choose a live single select column"
+            )
+    if view_id is not None and any(
+        isinstance(layer, CalendarViewLayer) and layer.view_id == view_id
+        for layer in calendar.layers
+    ):
+        raise InvalidQueryError("config.calendar.layers", "A calendar cannot be its own layer")
 
 
 @dataclass(frozen=True)
@@ -266,6 +347,8 @@ class TableViewOperations(Operations):
     ) -> TableViewRead:
         """Save a view. Creating one is a table-edit action, not a per-view one."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, lock=True)
+        if data.kind == "calendar":
+            check_calendar(data.config, await self._columns(table), view_id=None)
         if await table_view_repo.get_by_name(
             self.db,
             organization_id=ctx.organization_id,
@@ -375,6 +458,8 @@ class TableViewOperations(Operations):
                 details={"name": new_name},
             )
         if data.config is not None:
+            if view.kind == "calendar":
+                check_calendar(data.config, await self._columns(table), view_id=view.id)
             changes["config"] = data.config.model_dump(mode="json")
         if changes:
             try:

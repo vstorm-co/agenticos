@@ -341,6 +341,39 @@ async def list_for_organization(
     return [(trigger, agent) for trigger, agent in result.all()], total
 
 
+async def scheduled_before(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID | None,
+    see_all: bool,
+    shared_ids: list[UUID],
+    before: datetime,
+    limit: int,
+) -> list[tuple[AgentTrigger, Agent]]:
+    """Active clock-fired triggers the caller may see that next fire before `before`, soonest first.
+
+    One-shot triggers are included, unlike `list_for_organization`: a task's scheduled
+    agent work is one, and a calendar shows it. Visibility is the agent listing's own
+    (`_visible_agent`), so a calendar never shows a routine the Routines page hides.
+    """
+    result = await db.execute(
+        select(AgentTrigger, Agent)
+        .join(Agent, Agent.id == AgentTrigger.agent_id)
+        .where(
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.is_active.is_(True),
+            AgentTrigger.trigger_type == TriggerType.SCHEDULE.value,
+            AgentTrigger.next_fire_at.is_not(None),
+            AgentTrigger.next_fire_at < before,
+            *_visible_agent(user_id=user_id, see_all=see_all, shared_ids=shared_ids),
+        )
+        .order_by(AgentTrigger.next_fire_at, AgentTrigger.id)
+        .limit(limit)
+    )
+    return [(trigger, agent) for trigger, agent in result.all()]
+
+
 async def list_visible_by_ids(
     db: AsyncSession,
     *,
