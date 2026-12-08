@@ -344,3 +344,14 @@ class TestUsage:
             ("agent", suite.agent_id)
         ]
         assert usage.hidden_dependants == 0
+
+    async def test_a_suite_that_never_ran_costs_nothing(
+        self, db: AsyncSession, tenant: Tenant, suites: Suites
+    ) -> None:
+        suite = await suites.suite()
+
+        usage = await HousekeepingService(db).usage(tenant.owner, "eval_suite", suite.id)
+
+        assert usage.eval_suite is not None
+        assert usage.eval_suite.runs_30d == 0
+        assert usage.cost_30d_usd == Decimal(0)

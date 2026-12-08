@@ -542,10 +542,10 @@ class HousekeepingService:
                 scheduled_30d=activity.scheduled,
                 after_change_30d=activity.after_change,
             )
-            if may_see_money(ctx):
-                cost = await housekeeping_repo.eval_runs_cost(
-                    self.db, organization_id=ctx.organization_id, eval_run_ids=activity.run_ids
-                )
+            # Only a holder of `runs:view` reaches a suite here, and that sees money.
+            cost = await housekeeping_repo.eval_runs_cost(
+                self.db, organization_id=ctx.organization_id, eval_run_ids=activity.run_ids
+            )
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
         return ResourceUsageRead(
             resource_type=resource_type,
