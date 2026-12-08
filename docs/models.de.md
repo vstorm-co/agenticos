@@ -1,5 +1,5 @@
 ---
-source_sha: "59f31cc713d1"
+source_sha: "d3e62126fc57"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -260,6 +260,14 @@ also löschen Sie ihn, oder stellen Sie ihn wieder her und verschieben Sie ihn.
 Alte Versionen, die nichts ausliefert, zählen nicht. Verschieben Sie die übrigen
 Agents zuerst auf ein anderes Modell. Um nur
 den Schlüssel zu ändern, bearbeiten Sie stattdessen das Profil.
+
+Ein Profil, das in den 30 Tagen nach seiner Erstellung nichts genutzt hat, wird
+allen mit `connections:manage` zum Löschen vorgeschlagen. Der Vorschlag steht in
+der Liste gespeicherter Modelle im Model-Panel eines Agents und in der Ansicht
+**Zu prüfen** der Seite **Agents**; Löschen darüber fragt nach dem Namen des
+Profils. Das Aufräumen schlägt außerdem ein günstigeres Modell für einen Agent
+vor, der selten auf einem teuren läuft, und wechselt es nie. Siehe
+[Aufräumen](governance.md#housekeeping).
 
 ### Fallbacks { #fallbacks }
 

@@ -2585,6 +2585,7 @@ them read-only. Each type has its own number of days and can be switched off.
 | Skill no agent loads | 60 days | 7–730 |
 | MCP connection with no calls | 60 days | 7–730 |
 | Channel bot with no messages | 60 days | 7–730 |
+| Model nothing has used | 30 days | 7–730 |
 | API key not used | 90 days | 7–730 |
 | API key never used since it was created | 30 days | 7–730 |
 | Revoke an API key unused this long (off by default) | 90 days | 30–365 |
@@ -2599,6 +2600,7 @@ The pattern types have fixed parameters and are only switched on or off:
 | Knowledge base synced on a schedule more often than it is searched | On |
 | Knowledge base whose scheduled syncs change nothing | On |
 | Scheduled eval suite whose runs check nothing that changed | On |
+| Rarely used agent on one of the costliest models | On |
 
 These suggestions are raised today:
 
@@ -2706,6 +2708,20 @@ These suggestions are raised today:
   what the runs that followed no change cost. A scheduled run counts only when
   the suite ran before it. While the suite's agent is itself suggested, the suite waits behind it. See
   [When a suite runs](evals.md#when-a-suite-runs).
+- **Delete** a model profile nothing has used, once it is older than the model
+  threshold. Nothing may name it: no agent draft or version, old versions of
+  archived agents included, no workflow, routine, knowledge base, dataset, eval
+  suite or run, Improve run, system agent or organization setting. No run may carry its
+  label since it was created, and it must never have been renamed, because old
+  runs carry the old label. There is no amount: a model nothing used cost
+  nothing.
+- **Look at the model** of a published agent first published at least 30 days
+  ago that had 1 to 20 real runs on its own model in the last 30 days, when
+  that model's output price is in the most expensive quarter of the
+  organization's priced chat models with a key. The suggestion names the
+  cheapest such model another published agent runs on, and what one run cost
+  on each at the agent's own token counts. It is made only when that model is
+  cheaper. The amount is the 30-day difference. It never switches the model.
 
 The other thresholds are kept for the suggestions that read them. See
 [Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
@@ -2720,6 +2736,12 @@ suggestion, and a server's connections dialog says when an agent last called
 it. On the **Channels** page, **To review** narrows the bot list to the bots
 with a suggestion, and a bot's settings say when it last had a message and in
 how many chats in 30 days.
+
+On the **Agents** page, **To review** also lists the models nothing has used,
+in a card of their own, with **Delete** behind the model's name. The same
+suggestion marks the model in an agent's Model panel. An agent on a costly
+model is marked there too, with **Open the model settings** in place of
+**Archive**; its Model panel shows both models and what a run costs on each.
 
 On the **Workflows** page, **To review** lists the workflows with a suggestion,
 and deleting one from its **Review** menu asks for its name. A workflow's
@@ -2803,7 +2825,8 @@ skill: `skills:edit` or an edit grant.
 
 For an organization MCP server it is
 whoever holds `mcp:manage` and may manage that server, as the MCP servers page
-allows. For a channel bot it is whoever holds `channels:manage`. For an eval
+allows. For a channel bot it is whoever holds `channels:manage`. For a model profile it
+is whoever holds `connections:manage`. For an eval
 suite it is whoever may change the suite: a person signed in, not an API key
 nor an administrator acting as them, with `runs:view` and both `agents:edit`
 and `agents:run` on its agent. Acting on the suggestion saves the suite, which
@@ -2835,14 +2858,14 @@ the types that changed. The routes are under `/api/v1/housekeeping`.
 
 The **Housekeeping** card, in the dashboard's Needs attention band and open to
 every member, counts the agent, workflow, routine, watch, knowledge base, skill,
-fork, MCP server, channel bot and eval suite suggestions you may see, by type, with the monthly amount they would
+fork, MCP server, channel bot, eval suite and model suggestions you may see, by type, with the monthly amount they would
 save when amounts are shown to you. It lists the three worth acting on first:
 one per resource, the largest saving first and the oldest where amounts are
 hidden or equal.
 
 Each row offers **Keep it** and **Remind me later**, **Archive** on an agent
 nobody uses - the same confirmation as the Agents page - and **Open** on the
-rest. With nothing to review the card takes no space on the page; **Customize**
+rest. **Open** on an agent on a costly model goes to its Model panel. With nothing to review the card takes no space on the page; **Customize**
 and the catalog still show it.
 
 The first suggestion that reaches you comes with a one-line explanation. **Got

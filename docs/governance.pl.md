@@ -1,5 +1,5 @@
 ---
-source_sha: "eb8ad8931da0"
+source_sha: "3f47048e0aea"
 ---
 
 # Governance { #governance }
@@ -2728,6 +2728,7 @@ tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
 | Skill, którego nie wczytuje żaden agent | 60 dni | 7–730 |
 | Połączenie MCP bez wywołań | 60 dni | 7–730 |
 | Bot kanału bez wiadomości | 60 dni | 7–730 |
+| Model, którego nic nie użyło | 30 dni | 7–730 |
 | Nieużywany klucz API | 90 dni | 7–730 |
 | Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
 | Unieważnij klucz API nieużywany tak długo (domyślnie wyłączone) | 90 dni | 30–365 |
@@ -2742,6 +2743,7 @@ Typy wzorców mają stałe parametry i można je tylko włączyć albo wyłączy
 | Baza wiedzy synchronizowana według harmonogramu częściej, niż ktoś ją przeszukuje | Włączony |
 | Baza wiedzy, której zaplanowane synchronizacje nic nie zmieniają | Włączony |
 | Zaplanowana suita ewaluacji, której runy nie sprawdzają niczego, co się zmieniło | Włączony |
+| Rzadko używany agent na jednym z najdroższych modeli | Włączony |
 
 Dziś pojawiają się te podpowiedzi:
 
@@ -2855,6 +2857,21 @@ Dziś pojawiają się te podpowiedzi:
   się tylko wtedy, gdy suita działała już wcześniej. Dopóki sam agent suity
   czeka na przejrzenie, suita czeka za nim. Zobacz
   [Kiedy suita się uruchamia](evals.md#when-a-suite-runs).
+- **Usuń** profil modelu, którego nic nie użyło, gdy jest starszy niż próg dla
+  modeli. Nic nie może go wskazywać: żaden szkic ani wersja agenta, łącznie ze
+  starymi wersjami zarchiwizowanych agentów, żaden workflow, rutyna, baza
+  wiedzy, dataset, suita lub run ewaluacji, run Improve, agent systemowy ani
+  ustawienie organizacji. Żaden run nie może nosić jego etykiety od chwili
+  utworzenia, a sam profil nie może mieć zmienionej nazwy, bo stare runy noszą
+  starą etykietę. Kwoty nie ma: model, którego nic nie użyło, nic nie kosztował.
+- **Sprawdź model** opublikowanego agenta, opublikowanego po raz pierwszy co
+  najmniej 30 dni temu, który miał od 1 do 20 prawdziwych runów na własnym
+  modelu w ostatnich 30 dniach, gdy cena wyjściowa tego modelu należy do
+  najdroższej ćwiartki wycenionych modeli czatu organizacji z kluczem.
+  Podpowiedź wskazuje najtańszy taki model, na którym działa inny opublikowany
+  agent, oraz koszt jednego runu na każdym z nich przy liczbie tokenów tego
+  agenta. Powstaje tylko wtedy, gdy ten model jest tańszy. Kwota to różnica w
+  30 dniach. Podpowiedź nigdy nie przełącza modelu.
 
 Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowiedź
 wygląda na stronie Rutyny, opisuje
@@ -2867,6 +2884,12 @@ przejrzenia** pokazuje serwery organizacji z podpowiedzią, a okno połączeń
 serwera mówi, kiedy agent ostatnio go wywołał. Na stronie **Kanały** filtr **Do
 przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota mówią,
 kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni.
+
+Na stronie **Agenci** filtr **Do przejrzenia** pokazuje też modele, których nic
+nie użyło, we własnej karcie, z **Usuń…** po wpisaniu nazwy modelu. Ta sama
+podpowiedź oznacza model w panelu Model agenta. Agent na drogim modelu jest tam
+oznaczony również, z **Otwórz ustawienia modelu** zamiast **Archiwizuj**; jego
+panel Model pokazuje oba modele i koszt runu na każdym z nich.
 
 Na stronie **Workflow** filtr **Do przejrzenia** pokazuje workflowy z
 podpowiedzią, a usunięcie jednego z nich z menu **Przejrzyj** wymaga wpisania
@@ -2958,7 +2981,8 @@ edycji.
 
 Dla serwera MCP organizacji jest to ten, kto ma `mcp:manage` i może
 zarządzać tym serwerem, tak jak pozwala na to strona Serwery MCP. Dla bota
-kanału jest to ten, kto ma `channels:manage`. Dla suity ewaluacji jest to ten,
+kanału jest to ten, kto ma `channels:manage`. Dla profilu modelu jest to ten,
+kto ma `connections:manage`. Dla suity ewaluacji jest to ten,
 kto może zmienić suitę: osoba zalogowana osobiście, nie klucz API ani
 administrator działający w jej imieniu, z `runs:view` oraz `agents:edit` i
 `agents:run` dla jej agenta. Działanie na podpowiedzi zapisuje suitę, a to
@@ -2990,14 +3014,15 @@ rodzajów. Trasy są pod `/api/v1/housekeeping`.
 
 Karta **Porządki**, w pasie Needs attention dashboardu i dostępna dla każdego
 członka, liczy według rodzaju podpowiedzi dotyczące agentów, workflowów,
-routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów i suit ewaluacji, które możesz zobaczyć, z miesięczną kwotą,
+routine'ów, obserwacji, baz wiedzy, skilli, forków, serwerów MCP, botów kanałów, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną kwotą,
 jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Wymienia trzy, którymi
 warto zająć się najpierw: jedną na zasób, największą oszczędność najpierw, a
 najstarszą, gdy kwoty są ukryte lub równe.
 
 Każdy wiersz oferuje **Zachowaj…** i **Przypomnij
 później**, **Archiwizuj** przy agencie, którego nikt nie używa - z tym samym
-potwierdzeniem co na stronie Agenci - i **Otwórz** przy pozostałych. Gdy nie ma
+potwierdzeniem co na stronie Agenci - i **Otwórz** przy pozostałych. **Otwórz**
+przy agencie na drogim modelu prowadzi do jego panelu Model. Gdy nie ma
 nic do przejrzenia, karta nie zajmuje miejsca na stronie; **Customize** i
 katalog nadal ją pokazują.
 

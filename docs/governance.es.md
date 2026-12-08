@@ -1,5 +1,5 @@
 ---
-source_sha: "eb8ad8931da0"
+source_sha: "3f47048e0aea"
 ---
 
 # Governance { #governance }
@@ -2749,6 +2749,7 @@ desactivar.
 | Skill que ningún agent carga | 60 días | 7–730 |
 | Conexión MCP sin llamadas | 60 días | 7–730 |
 | Bot de canal sin mensajes | 60 días | 7–730 |
+| Modelo que nada ha usado | 30 días | 7–730 |
 | Clave de API sin uso | 90 días | 7–730 |
 | Clave de API nunca usada desde su creación | 30 días | 7–730 |
 | Revocar una clave de API sin uso durante este tiempo (desactivado por defecto) | 90 días | 30–365 |
@@ -2763,6 +2764,7 @@ Los tipos de patrón tienen parámetros fijos y solo se activan o desactivan:
 | Base de conocimiento sincronizada según un horario más a menudo de lo que se consulta | Activado |
 | Base de conocimiento cuyas sincronizaciones programadas no cambian nada | Activado |
 | Suite de evaluación programada cuyos runs no comprueban nada que haya cambiado | Activado |
+| Agent poco usado en uno de los modelos más caros | Activado |
 
 Hoy se generan estas sugerencias:
 
@@ -2879,6 +2881,22 @@ Hoy se generan estas sugerencias:
   antes. Mientras el agent de la suite tenga su propia sugerencia, la suite
   espera detrás de él. Vea
   [Cuándo se ejecuta una suite](evals.md#when-a-suite-runs).
+- **Delete** un perfil de modelo que nada ha usado, una vez que es más antiguo
+  que el umbral de modelos. Nada puede nombrarlo: ningún borrador ni versión de
+  un agent, incluidas las versiones antiguas de agents archivados, ningún
+  workflow, rutina, base de conocimiento, dataset, suite o run de evaluación,
+  run de Improve, agent del sistema ni ajuste de la organización. Ningún run
+  puede llevar su etiqueta desde que se creó, y nunca debe haberse renombrado,
+  porque los runs antiguos llevan la etiqueta antigua. No hay importe: un modelo
+  que nada usó no costó nada.
+- **Revisar el modelo** de un agent publicado por primera vez hace al menos 30
+  días que tuvo de 1 a 20 runs reales en su propio modelo en los últimos 30
+  días, cuando el precio de salida de ese modelo está en el cuarto más caro de
+  los modelos de chat con precio y clave de la organización. La sugerencia
+  nombra el modelo más barato de ese tipo en el que funciona otro agent
+  publicado, y lo que costó un run en cada uno con los recuentos de tokens del
+  agent. Solo se hace cuando ese modelo es más barato. El importe es la
+  diferencia en 30 días. Nunca cambia el modelo.
 
 Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
 una sugerencia en la página Rutinas se describe en
@@ -2894,6 +2912,13 @@ diálogo de conexiones de un servidor dice cuándo lo llamó un agent por últim
 vez. En la página **Channels**, **To review** reduce la lista de bots a los que
 tienen una sugerencia, y los ajustes de un bot dicen cuándo recibió el último
 mensaje y en cuántos chats en 30 días.
+
+En la página **Agents**, **To review** muestra también los modelos que nada ha
+usado, en una tarjeta propia, con **Delete** tras escribir el nombre del
+modelo. La misma sugerencia marca el modelo en el panel Model de un agent. Un
+agent en un modelo caro también se marca ahí, con **Open the model settings**
+en lugar de **Archive**; su panel Model muestra ambos modelos y lo que cuesta un
+run en cada uno.
 
 En la página **Workflows**, **To review** muestra los workflows con una
 sugerencia, y eliminar uno desde su menú **Review** pide su nombre. La
@@ -2988,7 +3013,8 @@ o un permiso de edición.
 
 Para un servidor MCP de la organización es quien tiene `mcp:manage` y puede
 gestionar ese servidor, como permite la página MCP servers. Para un bot de
-canal es quien tiene `channels:manage`. Para una suite de evaluación es quien
+canal es quien tiene `channels:manage`. Para un perfil de modelo es quien tiene
+`connections:manage`. Para una suite de evaluación es quien
 puede cambiar la suite: una persona con sesión propia, no una clave de API ni
 un administrador que actúa en su nombre, con `runs:view` y además
 `agents:edit` y `agents:run` sobre su agent. Actuar sobre la sugerencia guarda
@@ -3021,14 +3047,15 @@ tipos que cambiaron. Las rutas están bajo `/api/v1/housekeeping`.
 La tarjeta **Housekeeping**, en la banda Needs attention del dashboard y
 disponible para todo miembro, cuenta por tipo las sugerencias sobre agents,
 workflows, rutinas, vigilancias, bases de conocimiento, skills, forks,
-servidores MCP, bots de canal y suites de evaluación que puede ver, con el
+servidores MCP, bots de canal, suites de evaluación y modelos que puede ver, con el
 importe mensual que ahorrarían cuando se le muestran importes. Lista las tres
 que conviene atender primero: una por recurso, el mayor ahorro primero y la más
 antigua donde los importes están ocultos o empatan.
 
 Cada fila ofrece **Keep it** y **Remind me
 later**, **Archive** en un agent que nadie usa - con la misma confirmación que
-la página Agents - y **Open** en el resto. Sin nada que revisar, la tarjeta no
+la página Agents - y **Open** en el resto. **Open** en un agent en un modelo
+caro lleva a su panel Model. Sin nada que revisar, la tarjeta no
 ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
 
 La primera sugerencia que le llega trae una explicación de una línea. **Got
