@@ -25,6 +25,7 @@ vi.mock("@/hooks/use-members", () => ({ useMembers: () => ({ members: [] }) }));
 
 const FINDINGS = "/housekeeping/findings?knowledge_base";
 const USAGE = "/housekeeping/resources/knowledge_base/kb1/usage";
+const PLANNED = "/housekeeping/planned-actions?knowledge_base";
 
 const KB = {
   id: "kb1",
@@ -79,6 +80,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   for (const key of Object.keys(routes)) delete routes[key];
   routes[USAGE] = null;
+  routes[PLANNED] = { items: [] };
   vi.mocked(apiClient.get).mockImplementation(async (path: string, options?: unknown) => {
     const type = (options as { params?: { resource_type?: string } } | undefined)?.params
       ?.resource_type;
@@ -119,6 +121,30 @@ async function openMenu() {
 }
 
 describe("the knowledge base review", () => {
+  it("says when housekeeping will pause the base, and pauses it now on request", async () => {
+    routes[PLANNED] = {
+      items: [
+        {
+          id: "p1",
+          resource_type: "knowledge_base",
+          resource_id: "kb1",
+          warned_at: "2026-12-01T00:00:00Z",
+          due_at: "2026-12-08T12:00:00Z",
+          done_at: null,
+          source_ids: [],
+        },
+      ],
+    };
+    const { onUpdateSource } = review({
+      found: [finding({ reason_key: "not_searched", params: { days: 75 } })],
+    });
+
+    expect(await screen.findByText("Housekeeping will pause this on Dec 8, 2026.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Pause now" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pause syncs" }));
+    await waitFor(() => expect(onUpdateSource).toHaveBeenCalledWith("s1", { is_active: false }));
+  });
+
   it("shows no suggestion when there is none about this base", async () => {
     review({ found: [finding({ resource_id: "other" })] });
 

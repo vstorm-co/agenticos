@@ -9235,6 +9235,8 @@
       "prefMcpServerDownTrigger": "Um servidor MCP da organização parou de responder à sua verificação ou a uma execução. Enviado uma vez por interrupção para administradores e para os proprietários de agentes vinculados a ele.",
       "prefMcpServerRecovered": "Servidor MCP voltou a responder",
       "prefMcpServerRecoveredTrigger": "Um servidor que parou de responder voltou, e os agentes vinculados a ele têm novamente suas ferramentas.",
+      "prefHousekeepingPausePlanned": "Pausas planeadas pela arrumação",
+      "prefHousekeepingPausePlannedTrigger": "Uma rotina ou base de conhecimento pela qual responde será pausada dentro de uma semana porque ninguém a usa.",
       "prefArtifactShareRequested": "Solicitações de páginas",
       "prefArtifactShareRequestedTrigger": "Alguém pede para abrir ou compartilhar uma página que você possui, ou altera os dados que ela exibe.",
       "agentContext": {
@@ -11113,8 +11115,10 @@
         "key_auto_revoke_policy": "Revogar uma chave de API sem uso durante este tempo; o dono é avisado uma semana antes",
         "eval_schedule_unchanged": "Suíte de avaliação agendada cujas execuções não verificam nada que mudou",
         "model_profile": "Modelo nunca usado desde que foi adicionado",
-        "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros"
-      }
+        "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros",
+        "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas"
+      },
+      "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a."
     },
     "routineTrust": "Rotinas podem confiar no agente delas",
     "routineTrustDescription": "Se uma rotina pode usar futuras ferramentas e fontes do agente dela sem que o criador as revise novamente.",
@@ -12716,6 +12720,7 @@
       "mentioned": "{by} mencionou-o em {titled, select, yes {“{title}”} other {uma conversa}}.",
       "mcpServerDown": "O servidor MCP {server} parou de responder. Os agentes vinculados a ele são executados sem as ferramentas dele até que volte.",
       "mcpServerRecovered": "O servidor MCP {server} voltou a responder.",
+      "housekeepingPausePlanned": "{kind, select, routine {A arrumação vai pausar a rotina “{name}” em {day}: ninguém lê os resultados há {days, plural, one {# dia} other {# dias}}.} other {A arrumação vai pausar as sincronizações agendadas de “{name}” em {day}: ninguém a pesquisa há {days, plural, one {# dia} other {# dias}}.}}",
       "verdict": {
         "passed": "aprovado",
         "failed": "reprovado",
@@ -30798,6 +30803,11 @@
       "suitesToReview": "{count, plural, one {# suíte de avaliação} other {# suítes de avaliação}} para revisar desde {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}",
       "agentsAndModelsToReview": "{count, plural, one {# agent ou modelo} other {# agents e modelos}} para revisar desde {since}"
+    },
+    "autoPause": {
+      "planned": "A arrumação vai pausar isto em {date}.",
+      "pauseNow": "Pausar agora",
+      "pausedBy": "Pausado pela arrumação em {date}"
     }
   },
   "accountActivity": {

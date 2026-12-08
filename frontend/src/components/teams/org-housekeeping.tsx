@@ -197,6 +197,17 @@ function HousekeepingForm({
           </Fragment>
         ))}
       </ul>
+      <div className="border-border border-t pt-2">
+        <ul>
+          <SwitchRow
+            rule="auto_pause"
+            enabled={draft.auto_pause.enabled}
+            disabled={!editable || isSaving}
+            onChange={(enabled) => change("auto_pause", { enabled })}
+          />
+        </ul>
+        <p className="text-muted-foreground text-xs">{t("autoPauseHint")}</p>
+      </div>
       {dirty && (
         <Button onClick={() => void handleSave()} disabled={isSaving}>
           {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : tc("save")}

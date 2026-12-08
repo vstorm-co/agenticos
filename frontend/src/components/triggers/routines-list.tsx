@@ -26,6 +26,7 @@ import { WatchDialog } from "@/components/watches/watch-dialog";
 import { useMcpConnections } from "@/hooks";
 import {
   useHousekeepingFindings,
+  usePlannedPauses,
   useRowFindings,
   type ReviewableRow,
 } from "@/hooks/use-housekeeping-findings";
@@ -93,6 +94,7 @@ function RoutineResults({
   const shown: Shown = SHOWN.find((value) => value === shownParam) ?? "all";
   const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
   const openFinding = useRowFindings(ROUTINE_TYPES);
+  const plannedPauseOf = usePlannedPauses("routine");
   const suggestions = useHousekeepingFindings(ROUTINE_TYPES);
   const reviewing = shown === "review" && routineId === null;
   const inView = (resourceType: "routine" | "watch", row: ReviewableRow) =>
@@ -291,6 +293,7 @@ function RoutineResults({
                         showAgent={agentId === null}
                         blockers={readiness(item.row)}
                         finding={openFinding("routine", item.row)}
+                        plannedPause={plannedPauseOf(item.row.id)}
                       />
                     </li>
                   ) : (

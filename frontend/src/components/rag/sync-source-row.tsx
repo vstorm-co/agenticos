@@ -3,6 +3,7 @@
 import { ExternalLink, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { PausedByHousekeeping } from "@/components/housekeeping";
 import { Button } from "@/components/ui";
 import { ConnectorIcon } from "@/components/rag/connector-icon";
 import { SyncSourceLogs } from "@/components/rag/sync-source-logs";
@@ -17,9 +18,12 @@ export function SyncSourceRow({
   onEdit,
   onTrigger,
   onDelete,
+  pausedByHousekeepingAt,
 }: {
   source: SyncSourceRead;
   kbId: string;
+  /** When housekeeping paused this source, while that pause is still in effect. */
+  pausedByHousekeepingAt?: string;
   /** Absent when the caller may not write - the buttons are then not drawn. */
   onEdit?: () => void;
   onTrigger?: () => void;
@@ -42,6 +46,7 @@ export function SyncSourceRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="text-foreground truncate text-sm font-medium">{source.name}</p>
+            {pausedByHousekeepingAt && <PausedByHousekeeping at={pausedByHousekeepingAt} />}
           </div>
           <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
             <span>{t("lastSyncAt", { when: lastSync })}</span>

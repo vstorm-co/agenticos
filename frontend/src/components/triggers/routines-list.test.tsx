@@ -89,6 +89,7 @@ vi.mock("@/hooks/use-watches", () => ({
 vi.mock("@/hooks", () => ({ useMcpConnections: () => ({ connections: [] }) }));
 vi.mock("@/hooks/use-housekeeping-findings", () => ({
   useRowFindings: () => (_type: string, row: { id: string }) => state.findings[row.id],
+  usePlannedPauses: () => (id: string) => (id === "task" ? { id: "pause-1" } : undefined),
   useHousekeepingFindings: () => ({
     isLoading: state.findingsLoading,
     error: state.findingsError,
@@ -128,7 +129,13 @@ vi.mock("@/hooks/use-routine-readiness", () => ({
   },
 }));
 vi.mock("./trigger-row", () => ({
-  TriggerRow: ({ trigger }: { trigger: { name: string } }) => <span>{trigger.name}</span>,
+  TriggerRow: ({
+    trigger,
+    plannedPause,
+  }: {
+    trigger: { name: string };
+    plannedPause?: { id: string };
+  }) => <span data-pause={plannedPause?.id}>{trigger.name}</span>,
 }));
 vi.mock("@/components/watches/watches-card", () => ({
   WatchRow: ({
@@ -228,6 +235,7 @@ it("archives and restores a watch from its row", async () => {
 it("lists scheduled tasks and monitoring in the same searchable list", async () => {
   render(<RoutinesList />);
   expect(screen.getByText("Weekly report")).toBeVisible();
+  expect(screen.getByText("Weekly report")).toHaveAttribute("data-pause", "pause-1");
   expect(screen.getByText("Client mail")).toBeVisible();
   expect(screen.getByText("2 routines")).toBeVisible();
   // Readiness is asked for the scheduled tasks on screen, never for a monitor.

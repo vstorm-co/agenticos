@@ -7,12 +7,13 @@ import { toast } from "sonner";
 import {
   FindingActions,
   FindingBadge,
+  PlannedPauseNotice,
   UsageCard,
   type FindingAction,
 } from "@/components/housekeeping";
 import { scheduleName } from "@/components/housekeeping/finding-badge";
 import { ConfirmDialog } from "@/components/ui";
-import { useRowFindings } from "@/hooks/use-housekeeping-findings";
+import { usePlannedPauses, useRowFindings } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import type { SyncSourceRead, SyncSourceUpdate } from "@/lib/rag-api";
 import type { KnowledgeBase } from "@/types";
@@ -36,6 +37,7 @@ export function KBReview({ kb, sources, onArchive, onDelete, onUpdateSource }: K
   const t = useTranslations("housekeeping");
   const tErrors = useTranslations("errors");
   const findingFor = useRowFindings(KB_TYPES);
+  const plannedPause = usePlannedPauses("knowledge_base")(kb.id);
   const [confirming, setConfirming] = useState<"schedule" | "pause" | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -96,6 +98,9 @@ export function KBReview({ kb, sources, onArchive, onDelete, onUpdateSource }: K
           <FindingBadge finding={finding} />
           <FindingActions finding={finding} actions={actions} />
         </div>
+      )}
+      {plannedPause?.done_at === null && scheduled.length > 0 && (
+        <PlannedPauseNotice pause={plannedPause} onPauseNow={() => setConfirming("pause")} />
       )}
       <UsageCard resourceType="knowledge_base" resourceId={kb.id} />
       {source && typeof proposed === "number" && (

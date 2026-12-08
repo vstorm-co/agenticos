@@ -8545,6 +8545,8 @@
       "prefMcpServerDownTrigger": "Ein MCP-Server der Organisation hat auf eine Prüfung oder in einem Run nicht mehr geantwortet. Einmal pro Ausfall an Administratoren und an die Eigentümer der daran gebundenen Agents.",
       "prefMcpServerRecovered": "MCP-Server antwortet wieder",
       "prefMcpServerRecoveredTrigger": "Ein Server, der nicht mehr antwortete, ist zurück, und die daran gebundenen Agents haben seine Tools wieder.",
+      "prefHousekeepingPausePlanned": "Geplante Pausen durch das Aufräumen",
+      "prefHousekeepingPausePlannedTrigger": "Eine Routine oder Wissensdatenbank, für die Sie verantwortlich sind, wird in einer Woche pausiert, weil niemand sie nutzt.",
       "prefArtifactShareRequested": "Anfragen zu Seiten",
       "prefArtifactShareRequestedTrigger": "Jemand bittet darum, eine Ihrer Seiten zu öffnen oder zu teilen, oder ändert die Daten, die sie zeigt.",
       "agentContext": {
@@ -11029,8 +11031,10 @@
         "key_auto_revoke_policy": "API-Schlüssel widerrufen, die so lange ungenutzt sind; der Eigentümer wird eine Woche vorher gewarnt",
         "eval_schedule_unchanged": "Geplante Eval-Suite, deren Runs nichts Geändertes prüfen",
         "model_profile": "Modell seit dem Hinzufügen nie genutzt",
-        "agent_expensive_model": "Selten genutzter Agent auf einem der teuersten Modelle"
-      }
+        "agent_expensive_model": "Selten genutzter Agent auf einem der teuersten Modelle",
+        "auto_pause": "Ungelesene Routinen und nicht durchsuchte Synchronisierungen automatisch pausieren"
+      },
+      "autoPauseHint": "Aus, bis es eingeschaltet wird. Hat niemand die Ergebnisse einer Routine gelesen oder eine Wissensdatenbank durchsucht, bis ihr Schwellenwert erreicht ist, wird die verantwortliche Person gewarnt und eine Woche später pausiert, sofern niemand sie vorher behält oder nutzt. Das Aufräumen archiviert oder löscht nie etwas, und der normale Schalter setzt sie fort."
     },
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
     "routineTrustDescription": "Ob eine Routine künftige Tools und Quellen ihres Agenten nutzen darf, ohne dass ihr Ersteller sie erneut prüft.",
@@ -12444,6 +12448,7 @@
       "mentioned": "{by} hat Sie in {titled, select, yes {„{title}“} other {einer Unterhaltung}} erwähnt.",
       "mcpServerDown": "Der MCP-Server {server} antwortet nicht mehr. Daran gebundene Agents laufen ohne seine Tools, bis er wieder da ist.",
       "mcpServerRecovered": "Der MCP-Server {server} antwortet wieder.",
+      "housekeepingPausePlanned": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ am {day}: Niemand hat ihre Ergebnisse seit {days, plural, one {# Tag} other {# Tagen}} gelesen.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ am {day}: Niemand hat sie seit {days, plural, one {# Tag} other {# Tagen}} durchsucht.}}",
       "verdict": {
         "passed": "bestanden",
         "failed": "nicht bestanden",
@@ -30300,6 +30305,11 @@
       "suitesToReview": "{count, plural, one {# Eval-Suite} other {# Eval-Suites}} zu prüfen seit {since}",
       "workflowsToReview": "{count, plural, one {# Workflow} other {# Workflows}} zu prüfen seit {since}",
       "agentsAndModelsToReview": "{count, plural, one {# Agent oder Modell} other {# Agents und Modelle}} zu prüfen seit {since}"
+    },
+    "autoPause": {
+      "planned": "Das Aufräumen pausiert dies am {date}.",
+      "pauseNow": "Jetzt pausieren",
+      "pausedBy": "Vom Aufräumen pausiert am {date}"
     }
   },
   "accountActivity": {

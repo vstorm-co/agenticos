@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { EmptyState, ErrorState } from "@/components/states";
 import { SyncSourceRow } from "@/components/rag/sync-source-row";
+import { usePlannedPauses } from "@/hooks/use-housekeeping-findings";
 import type { ConnectorInfo, SyncSourceRead } from "@/lib/rag-api";
 
 // Sync sources have no server-side pagination (the backend returns every source
@@ -53,6 +54,7 @@ export function SyncSourcesSection({
   const t = useTranslations("pages.kb");
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? syncSources : syncSources.slice(0, SYNC_SOURCES_VISIBLE);
+  const pause = usePlannedPauses("knowledge_base")(kbId);
 
   return (
     <section
@@ -100,6 +102,11 @@ export function SyncSourcesSection({
                 onEdit={mayEdit ? () => onEdit(source) : undefined}
                 onTrigger={mayEdit ? () => onTrigger(source.id) : undefined}
                 onDelete={mayEdit ? () => onDisconnect(source) : undefined}
+                pausedByHousekeepingAt={
+                  pause?.done_at && !source.is_active && pause.source_ids.includes(source.id)
+                    ? pause.done_at
+                    : undefined
+                }
               />
             ))}
           </ul>

@@ -40,6 +40,7 @@ export const HOUSEKEEPING_SWITCHES = [
   "kb_noop_sync",
   "eval_schedule_unchanged",
   "agent_expensive_model",
+  "auto_pause",
 ] as const;
 
 export type HousekeepingSwitchKey = (typeof HOUSEKEEPING_SWITCHES)[number];
@@ -219,6 +220,28 @@ export async function listHousekeepingFindings(
     items.push(...page.items);
     if (page.items.length < PAGE || items.length >= page.total) return items;
   }
+}
+
+/** A pause the housekeeping policy announced, or made and still in effect. */
+export interface PlannedPause {
+  id: string;
+  resource_type: "routine" | "knowledge_base";
+  resource_id: string;
+  warned_at: string;
+  due_at: string;
+  /** When it paused the resource; null while it is only announced. */
+  done_at: string | null;
+  /** The scheduled sources a knowledge base's pause switched off. */
+  source_ids: string[];
+}
+
+export async function listPlannedPauses(
+  resourceType: PlannedPause["resource_type"],
+): Promise<PlannedPause[]> {
+  const page = await apiClient.get<{ items: PlannedPause[] }>("/housekeeping/planned-actions", {
+    params: { resource_type: resourceType },
+  });
+  return page.items;
 }
 
 export async function getHousekeepingSummary(): Promise<HousekeepingSummary> {

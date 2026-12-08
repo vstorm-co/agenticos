@@ -108,12 +108,14 @@ function mockApi({
   documents = [],
   syncSources = [],
   connectors = [],
+  plannedPauses = [],
 }: {
   canEdit?: boolean;
   failing?: "sync-sources" | "connectors" | "documents";
   documents?: KBDocument[];
   syncSources?: ({ id: string; name: string } & Record<string, unknown>)[];
   connectors?: Record<string, unknown>[];
+  plannedPauses?: Record<string, unknown>[];
 } = {}) {
   vi.mocked(apiClient.get).mockImplementation((endpoint: string) => {
     if (endpoint === `/kb/${KB_ID}`) return Promise.resolve({ ...KB, can_edit: canEdit });
@@ -134,6 +136,9 @@ function mockApi({
       return failing === "sync-sources"
         ? Promise.reject(new Error("Bad gateway"))
         : Promise.resolve({ items: syncSources, total: syncSources.length });
+    }
+    if (endpoint === "/housekeeping/planned-actions") {
+      return Promise.resolve({ items: plannedPauses });
     }
     // The usage card is not under test here; it draws nothing on a failed read.
     if (endpoint.startsWith("/housekeeping/resources/")) {
@@ -364,6 +369,32 @@ describe("editing a sync source", () => {
     if (isActive) {
       expect(apiClient.post).toHaveBeenCalledWith(`/kb/${KB_ID}/sync-sources/src-1/trigger`);
     }
+  });
+
+  it("says which sources housekeeping paused, and on which day", async () => {
+    mockApi({
+      syncSources: [
+        { id: "src-1", name: "Drive folder", is_active: false },
+        { id: "src-2", name: "Bucket", is_active: false },
+      ],
+      plannedPauses: [
+        {
+          id: "pause-1",
+          resource_type: "knowledge_base",
+          resource_id: KB_ID,
+          warned_at: "2026-12-01T03:00:00Z",
+          due_at: "2026-12-08T03:00:00Z",
+          done_at: "2026-12-08T03:00:00Z",
+          source_ids: ["src-1"],
+        },
+      ],
+    });
+
+    await renderPage();
+    await openTab("pages.kb.syncSources");
+
+    expect(await screen.findByText("Drive folder")).toBeVisible();
+    expect(screen.getAllByText("housekeeping.autoPause.pausedBy")).toHaveLength(1);
   });
 
   it("is not offered to a reader who cannot change the collection", async () => {

@@ -262,6 +262,13 @@ export function wordedSummary(
       return t("kind.mcpServerDown", { server: v("server_name") });
     case "mcp_server_recovered":
       return t("kind.mcpServerRecovered", { server: v("server_name") });
+    case "housekeeping_pause_planned":
+      return t("kind.housekeepingPausePlanned", {
+        kind: v("resource_kind"),
+        name: v("resource_name"),
+        days: Number(v("days")),
+        day: v("due_on"),
+      });
     case "eval_suite_reevaluated": {
       const verdict = (value: string) =>
         VERDICTS.includes(value) ? t(`kind.verdict.${value}`) : value;

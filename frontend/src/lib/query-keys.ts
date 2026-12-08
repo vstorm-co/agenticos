@@ -194,6 +194,8 @@ export const qk = {
     findings: (orgId: string | null, resourceType: string) =>
       ["housekeeping", orgId, "findings", resourceType] as const,
     summary: (orgId: string | null) => ["housekeeping", orgId, "summary"] as const,
+    planned: (orgId: string | null, resourceType: string) =>
+      ["housekeeping", orgId, "planned", resourceType] as const,
     usage: (orgId: string | null, resourceType: string, resourceId: string) =>
       ["housekeeping", orgId, "usage", resourceType, resourceId] as const,
   },
