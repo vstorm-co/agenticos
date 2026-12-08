@@ -28,6 +28,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, array, insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.agent_exposure import AgentExposure
@@ -1517,8 +1518,9 @@ def _profile_references(organization_id: UUID) -> ColumnElement[bool]:
     """Whether anything stored names `ModelProfile`, as a value at any depth or by foreign key.
 
     A foreign key to a profile is found wherever the schema declares one; a JSON
-    value is found in the settings tables above. Neither proves a profile was
-    used, only that removing it could change what something runs on.
+    value is found in the settings tables above and in another profile's fallbacks.
+    None of these proves a profile was used, only that removing it could change what
+    something runs on.
     """
     variables = func.jsonb_build_object("id", cast(ModelProfile.id, String))
     path = cast(literal("$.** ? (@ == $id)"), JSONPATH)
@@ -1543,6 +1545,14 @@ def _profile_references(organization_id: UUID) -> ColumnElement[bool]:
         exists().where(
             ConversationTask.organization_id == organization_id,
             ConversationTask.source_model_profile_id == ModelProfile.id,
+        )
+    )
+    falls_back = aliased(ModelProfile)
+    named.append(
+        exists().where(
+            falls_back.organization_id == organization_id,
+            falls_back.id != ModelProfile.id,
+            falls_back.fallback_profile_ids.has_key(cast(ModelProfile.id, String)),
         )
     )
     return or_(*named)

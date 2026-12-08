@@ -180,6 +180,20 @@ class TestNeverUsed:
         assert await _finding(db, grading.id, UNUSED) is None
         assert await _finding(db, unused.id, UNUSED) is not None
 
+    async def test_a_profile_another_falls_back_to_counts_as_history(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        fallback, lone = await _profile(tenant), await _profile(tenant)
+        primary = await _profile(tenant)
+        primary.fallback_profile_ids = [str(fallback.id)]
+        lone.fallback_profile_ids = [str(lone.id)]
+        await db.flush()
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert await _finding(db, fallback.id, UNUSED) is None
+        assert await _finding(db, lone.id, UNUSED) is not None
+
     async def test_a_run_under_its_label_since_it_was_created_counts_as_use(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
