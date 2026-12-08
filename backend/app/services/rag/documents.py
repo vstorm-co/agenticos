@@ -439,15 +439,13 @@ def _displayed(
 
 def _scan_record(page: DocumentPage) -> PictureRecord:
     """A scan the index will read: the whole page, as it is displayed."""
-    size = (
-        None
-        if page.page_size is None
-        else _displayed((0.0, 0.0, *page.page_size), page.page_size, page.rotation)[1]
-    )
+    size = page.page_size
+    if size is not None and page.rotation % 180 == 90:
+        size = size[1], size[0]
     return PictureRecord(
         page_num=page.page_num,
         fate=PictureFate.PENDING,
-        bbox=None if size is None else (0.0, 0.0, *size),
+        bbox=None if size is None else (0.0, 0.0, size[0], size[1]),
         page_size=size,
         scan=True,
     )

@@ -500,3 +500,37 @@ async def test_object_store_copies_on_this_host_are_bounded(
         held.set()
 
     assert most == 2
+
+
+@pytest.mark.security
+async def test_page_renders_in_one_process_are_bounded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A burst of page requests waits for a render rather than holding a pixmap each."""
+    monkeypatch.setattr(rag_document_module, "_PAGE_RENDERS", 2)
+    monkeypatch.setattr(
+        rag_document_module, "_render_gates", rag_document_module.weakref.WeakKeyDictionary()
+    )
+    service = _service(monkeypatch, _doc(), _Storage(path=_pdf(tmp_path / "r.pdf")))
+    held = anyio.Event()
+    inside = 0
+    most = 0
+
+    async def render(*_: object) -> bytes:
+        nonlocal inside, most
+        inside += 1
+        most = max(most, inside)
+        await held.wait()
+        inside -= 1
+        return b"jpeg"
+
+    monkeypatch.setattr(rag_document_module, "run_blocking", render)
+
+    async with anyio.create_task_group() as tasks:
+        for _ in range(4):
+            tasks.start_soon(service.render_original_page, str(uuid.uuid4()), 1, 400)
+        await anyio.wait_all_tasks_blocked()
+        assert inside == 2
+        held.set()
+
+    assert most == 2

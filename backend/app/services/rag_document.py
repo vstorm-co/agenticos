@@ -108,12 +108,26 @@ _copy_gates: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaph
     weakref.WeakKeyDictionary()
 )
 
+_PAGE_RENDERS = 2
+"""Page previews this process draws at once.
 
-def _copy_gate() -> asyncio.Semaphore:
+A render holds up to `page_render.MAX_PIXELS` of RGB, about 36 MB, and the file
+pool would otherwise run as many as it has threads; two bound what a burst of
+page requests can add to an API process. A third waits for one to finish.
+"""
+_render_gates: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _loop_gate(
+    gates: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore], size: int
+) -> asyncio.Semaphore:
+    """The running loop's own semaphore from `gates`, made at `size` on first use."""
     loop = asyncio.get_running_loop()
-    gate = _copy_gates.get(loop)
+    gate = gates.get(loop)
     if gate is None:
-        gate = _copy_gates[loop] = asyncio.Semaphore(_ORIGINAL_COPIES)
+        gate = gates[loop] = asyncio.Semaphore(size)
     return gate
 
 
@@ -1615,11 +1629,11 @@ class RAGDocumentService:
             NotFoundError: If the original is not a stored PDF, or has no such page.
         """
         async with self._pdf_original(doc_id) as source:
-            image = (
-                None
-                if source is None
-                else await run_blocking(page_render.render_page, source, page_num, width)
-            )
+            if source is None:
+                image = None
+            else:
+                async with _loop_gate(_render_gates, _PAGE_RENDERS):
+                    image = await run_blocking(page_render.render_page, source, page_num, width)
         if image is None:
             raise NotFoundError(
                 message="No such page in this document's original",
@@ -1651,7 +1665,7 @@ class RAGDocumentService:
         if local is not None:
             yield local
             return
-        async with _copy_gate():
+        async with _loop_gate(_copy_gates, _ORIGINAL_COPIES):
             handle, name = tempfile.mkstemp(prefix="agenticos-original-", suffix=".pdf")
             os.close(handle)
             copy = anyio.Path(name)
