@@ -10418,6 +10418,10 @@
         "title": "Proje takibini yapılandırın",
         "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından bu projenin görev tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
       },
+      "routine-event-payload-fields": {
+        "title": "Olay verisi alanları",
+        "body": "Agent’ın prompt ile birlikte alacağı olay alanlarını seçin."
+      },
       "routine-access": {
         "title": "Rutin erişimi",
         "body": "Hangi araçların serbestçe çalışacağını, önce soracağını veya kapalı kalacağını seçmek ve eriştiği kaynakları incelemek için rutininizdeki kalkanı kullanın."
@@ -12779,6 +12783,13 @@
     "editDescriptionSchedule": "Mesajı, sıklığı veya ortamı değiştirin.",
     "editDescriptionEvent": "Mesajı, filtreyi veya ortamı değiştirin. Başka bir kaynağa yönlendirmek için bunu silip yenisini oluşturun.",
     "prompt": "Mesaj",
+    "eventPayload": {
+      "title": "Olay verisi alanları",
+      "help": "Bir örnekten en fazla {count} alan seçin. Bu alanlar prompt ile birlikte olay verisi olarak gönderilir. Olağan olay bağlamını kullanmak için seçimi temizleyin.",
+      "search": "Olay alanlarını ara",
+      "noFields": "Eşleşen seçilebilir alan yok.",
+      "more": "Daha fazla alan göster"
+    },
     "promptHelp": "Her çalıştığında agent’a gönderilecek mesaj.",
     "promptPlaceholder": "Dünden beri nelerin değiştiğini özetle.",
     "nameLabel": "Ad",

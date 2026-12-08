@@ -6684,6 +6684,10 @@
         "title": "Two ways agents remember",
         "body": "Memories holds facts, preferences and decisions. Notes holds longer files and checklists. Search the whole store, then open an entry to see its source and manage its use."
       },
+      "routine-event-payload-fields": {
+        "title": "Event payload fields",
+        "body": "Choose which event fields the agent receives with the prompt."
+      },
       "routine-advanced": {
         "title": "Keep the defaults or fine-tune",
         "body": "Routine and watch forms start with standard execution and notification settings. Expand Advanced options to choose a version, environment, budget or delivery policy."
@@ -11353,6 +11357,13 @@
     "editDescriptionSchedule": "Change the message, cadence or environment.",
     "editDescriptionEvent": "Change the message, filter or environment. To point at a different source, delete this and create a new one.",
     "prompt": "Message",
+    "eventPayload": {
+      "title": "Event payload fields",
+      "help": "Choose up to {count} fields from a sample. These fields are sent as event data with your prompt. Clear the selection to use the usual event context.",
+      "search": "Search event fields",
+      "noFields": "No selectable fields match.",
+      "more": "Show more fields"
+    },
     "promptHelp": "What the agent is told each time it fires.",
     "promptPlaceholder": "Summarise what changed since yesterday.",
     "nameLabel": "Name",

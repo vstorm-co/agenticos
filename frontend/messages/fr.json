@@ -6362,6 +6362,10 @@
         "title": "Deux façons dont les agents se souviennent",
         "body": "Mémoires contient les faits, préférences et décisions. Notes contient les fichiers plus longs et les listes de contrôle. Recherchez dans tout le stock, puis ouvrez une entrée pour voir sa source et gérer son usage."
       },
+      "routine-event-payload-fields": {
+        "title": "Champs des données de l’événement",
+        "body": "Choisissez les champs d’événement que l’agent reçoit avec le prompt."
+      },
       "routine-advanced": {
         "title": "Garder les valeurs par défaut ou affiner",
         "body": "Les formulaires de routine et de veille démarrent avec des paramètres standard d’exécution et de notification. Développez Options avancées pour choisir une version, un environnement, un budget ou une politique de livraison."
@@ -10752,6 +10756,13 @@
     "editDescriptionSchedule": "Modifiez le message, la cadence ou l’environnement.",
     "editDescriptionEvent": "Modifiez le message, le filtre ou l’environnement. Pour viser une autre source, supprimez celui-ci et créez-en un nouveau.",
     "prompt": "Message",
+    "eventPayload": {
+      "title": "Champs des données de l’événement",
+      "help": "Choisissez jusqu’à {count} champs dans un exemple. Ces champs sont envoyés comme données d’événement avec votre prompt. Effacez la sélection pour utiliser le contexte habituel de l’événement.",
+      "search": "Rechercher des champs",
+      "noFields": "Aucun champ sélectionnable ne correspond.",
+      "more": "Afficher plus de champs"
+    },
     "promptHelp": "Ce qui est dit à l’agent à chaque déclenchement.",
     "promptPlaceholder": "Résume ce qui a changé depuis hier.",
     "nameLabel": "Nom",

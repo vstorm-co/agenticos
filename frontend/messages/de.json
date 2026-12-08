@@ -6498,6 +6498,10 @@
         "title": "Zwei Arten von Gedächtnis",
         "body": "Erinnerungen enthält Fakten, Präferenzen und Entscheidungen. Notizen enthält längere Dateien und Checklisten. Durchsuchen Sie den gesamten Bestand und öffnen Sie einen Eintrag für Quelle und Verwendung."
       },
+      "routine-event-payload-fields": {
+        "title": "Felder der Ereignisdaten",
+        "body": "Wählen Sie, welche Ereignisfelder der Agent mit dem Prompt erhält."
+      },
       "routine-advanced": {
         "title": "Standards behalten oder anpassen",
         "body": "Routinen und Beobachtungen beginnen mit üblichen Ausführungs- und Benachrichtigungseinstellungen. Erweiterte Optionen öffnen die Wahl von Version, Umgebung, Budget und Zustellung."
@@ -11151,6 +11155,13 @@
     "editDescriptionSchedule": "Nachricht, Takt oder Umgebung ändern.",
     "editDescriptionEvent": "Nachricht, Filter oder Umgebung ändern. Um auf eine andere Quelle zu zeigen, löschen Sie diesen und legen einen neuen an.",
     "prompt": "Nachricht",
+    "eventPayload": {
+      "title": "Felder der Ereignisdaten",
+      "help": "Wählen Sie bis zu {count} Felder aus einem Beispiel. Diese Felder werden als Ereignisdaten mit Ihrem Prompt gesendet. Leeren Sie die Auswahl, um den üblichen Ereigniskontext zu verwenden.",
+      "search": "Ereignisfelder suchen",
+      "noFields": "Keine auswählbaren Felder gefunden.",
+      "more": "Weitere Felder anzeigen"
+    },
     "promptHelp": "Was dem Agent bei jedem Auslösen gesagt wird.",
     "promptPlaceholder": "Fasse zusammen, was sich seit gestern geändert hat.",
     "nameLabel": "Name",

@@ -8525,6 +8525,10 @@
         "title": "Dwa rodzaje pamięci",
         "body": "Wspomnienia to fakty, preferencje i decyzje. Notatki to dłuższe pliki i checklisty. Przeszukaj cały zbiór i otwórz wpis, aby sprawdzić źródło lub zmienić jego używanie."
       },
+      "routine-event-payload-fields": {
+        "title": "Pola danych zdarzenia",
+        "body": "Wybierz pola zdarzenia, które agent otrzyma wraz z promptem."
+      },
       "routine-advanced": {
         "title": "Zostaw domyślne lub dostosuj",
         "body": "Formularze rutyn i obserwacji zaczynają od standardowych ustawień wykonania i powiadomień. Rozwiń opcje zaawansowane, aby wybrać wersję, środowisko, budżet lub sposób dostarczania."
@@ -9955,6 +9959,13 @@
     "editDescriptionSchedule": "Zmień wiadomość, kadencję lub środowisko.",
     "editDescriptionEvent": "Zmień wiadomość, filtr lub środowisko. Aby wskazać inne źródło, usuń ten i utwórz nowy.",
     "prompt": "Wiadomość",
+    "eventPayload": {
+      "title": "Pola danych zdarzenia",
+      "help": "Wybierz do {count} pól z próbki. Te pola zostaną wysłane jako dane zdarzenia wraz z promptem. Wyczyść wybór, aby użyć standardowego kontekstu zdarzenia.",
+      "search": "Szukaj pól zdarzenia",
+      "noFields": "Brak pasujących pól do wyboru.",
+      "more": "Pokaż więcej pól"
+    },
     "promptHelp": "Co agent dostaje przy każdym uruchomieniu.",
     "promptPlaceholder": "Podsumuj, co zmieniło się od wczoraj.",
     "nameLabel": "Nazwa",

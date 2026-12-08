@@ -714,6 +714,7 @@ describe("the Routines page", () => {
       "routine-access",
       "routines-create",
       "routine-advanced",
+      "routine-event-payload-fields",
     ]);
   });
 });

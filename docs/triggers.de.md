@@ -1,5 +1,5 @@
 ---
-source_sha: "fca52e1ce154"
+source_sha: "7e8d49429027"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -301,6 +301,28 @@ Prompt, danach das Ereignis in einem `<event_content>`-Block, der dem Modell sag
 es als Daten zu lesen. Ein Issue, eine E-Mail oder ein Dateiname stammt von dem,
 der sie geschickt hat, und ein Satz darin, der wie ein Befehl klingt, ist trotzdem
 Teil des Ereignisses.
+
+Öffnen Sie beim Erstellen oder Bearbeiten einer Ereignisroutine unter dem
+Prompt **Felder der Ereignisdaten**. Wählen Sie **Oder JSON-Beispiel einfügen**
+oder bei einer wiederverwendbaren Webhook-Quelle **Auf Ereignis warten**.
+Verwenden Sie bei abgefragten Ereignissen ein Beispiel für die Ereignisdaten,
+die der Connector an die Routine liefert. Wählen Sie bis zu 20 Felder mit
+Text, Zahlen, booleschen Werten oder Nullwerten. Das Beispiel zeigt die
+verfügbaren Felder. Die Routine speichert ihre Pfade. Um die Auswahl für
+einen wiederverwendbaren Webhook zu ändern, brauchen Sie die Berechtigung
+zur Nutzung der Quelle.
+
+Der Prompt wird mit den ausgewählten Feldern als Ereignisdaten gesendet.
+Die Ereignisdaten kennzeichnen ein Feld als nicht verfügbar, wenn es fehlt,
+ein Objekt oder Array enthält oder den verbleibenden Platz für die
+ausgewählten Werte überschreitet.
+Leeren Sie die Auswahl, um den üblichen Ereigniskontext zu verwenden.
+**Jetzt ausführen** verwendet den Basis-Prompt. Senden Sie zur Prüfung der
+Feldauswahl ein echtes Ereignis.
+
+Die Trigger-API speichert die ausgewählten Pfade in `event_payload_fields`
+als JSON Pointer relativ zum Ereignisinhalt, etwa `/issue/title` oder
+`/items/0/name`.
 
 ## Das Secret rotieren und den Filter bearbeiten { #rotating-the-secret-and-editing-the-filter }
 

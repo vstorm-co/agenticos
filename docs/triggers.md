@@ -276,6 +276,24 @@ then the event inside an `<event_content>` block that tells the model to read it
 as data. An issue, an email or a file name is written by whoever sent it, and a
 sentence in it that sounds like an order is still part of the event.
 
+Open **Event payload fields** below the prompt when creating or editing an
+event routine. Use **Or paste example JSON**, or choose **Listen for event**
+when the routine uses a reusable webhook source. For a polled event, use a
+sample of the event data that the routine receives from its connector. Choose
+up to 20 text, number, boolean or null fields. The sample shows the available
+fields for selection, and the routine saves just their paths. Changing the
+selection on a reusable webhook requires permission to use that source.
+
+The prompt is sent with those selected fields as event data. The event data
+marks a field as unavailable if it is missing, holds an object or array, or
+exceeds the remaining size limit for selected values. Clear all
+selections to use the usual event context. **Run now** uses the base prompt.
+To exercise the field selection, send a real delivery.
+
+The trigger API stores the selected paths in `event_payload_fields` as JSON
+Pointers relative to the event body, for example `/issue/title` or
+`/items/0/name`.
+
 ## Rotating the secret, and editing the filter
 
 The URL is the trigger's **identity** and never changes. The secret is a

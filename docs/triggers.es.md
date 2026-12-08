@@ -1,5 +1,5 @@
 ---
-source_sha: "fca52e1ce154"
+source_sha: "7e8d49429027"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -294,6 +294,25 @@ y después el evento dentro de un bloque `<event_content>` que le dice al modelo
 que lo lea como datos. Una issue, un correo o un nombre de archivo lo escribe
 quien lo envió, y una frase dentro que suene a orden sigue siendo parte del
 evento.
+
+Al crear o editar una rutina por eventos, abre **Event payload fields**
+debajo del prompt. Usa **Or paste example JSON** o, si la rutina usa un origen
+de webhook reutilizable, elige **Listen for event**. Para un evento consultado,
+usa una muestra de los datos que el conector entrega a la rutina. Elige hasta
+20 campos de texto, números, valores booleanos o nulos. La muestra presenta
+los campos disponibles. La rutina guarda sus rutas. Para cambiar la selección
+en un webhook reutilizable, necesitas permiso de uso del origen.
+
+El prompt se envía con los campos elegidos como datos del evento. Los datos
+marcan un campo como no disponible si falta, contiene un objeto o una lista,
+o supera el espacio restante para los valores seleccionados. Borra la
+selección para utilizar el contexto habitual del evento.
+**Run now** usa el prompt base. Envía una entrega real para comprobar la
+selección de campos.
+
+La API de triggers guarda las rutas elegidas en `event_payload_fields` como
+punteros JSON relativos al cuerpo del evento, por ejemplo `/issue/title` o
+`/items/0/name`.
 
 ## Rotar el secreto y editar el filtro { #rotating-the-secret-and-editing-the-filter }
 

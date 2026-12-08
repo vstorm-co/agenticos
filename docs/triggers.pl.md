@@ -1,5 +1,5 @@
 ---
-source_sha: "fca52e1ce154"
+source_sha: "7e8d49429027"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -289,6 +289,25 @@ sekret albo przekaźnik w pętli przed wydaniem budżetu w jedno popołudnie.
 potem zdarzenie w bloku `<event_content>`, który mówi modelowi, by czytał je jako
 dane. Issue, mail czy nazwę pliku pisze ten, kto je wysłał, a zdanie w nich, które
 brzmi jak rozkaz, nadal jest częścią zdarzenia.
+
+Podczas tworzenia lub edycji rutyny zdarzeniowej otwórz **Pola danych
+zdarzenia** pod promptem. Wybierz **Lub wklej przykładowy JSON** albo
+**Nasłuchuj zdarzenia**, jeśli rutyna korzysta ze współdzielonego źródła
+webhook. Dla zdarzeń pobieranych przez konektor użyj próbki danych, które
+konektor przekazuje rutynie. Wybierz do 20 pól z tekstem, liczbą, wartością
+logiczną lub null. Próbka pokazuje dostępne pola. Rutyna zapisuje ich ścieżki.
+Zmiana wyboru dla współdzielonego webhooka wymaga uprawnienia do używania źródła.
+
+Prompt zostaje wysłany z wybranymi polami jako danymi zdarzenia. Dane oznaczają
+pole jako niedostępne, jeśli go brakuje, zawiera obiekt lub tablicę albo
+przekracza pozostały limit rozmiaru wybranych wartości. Wyczyść wybór, aby użyć
+standardowego kontekstu zdarzenia.
+**Uruchom teraz** używa promptu bazowego. Wyślij prawdziwe zdarzenie, aby
+sprawdzić wybór pól.
+
+API triggerów zapisuje wybrane ścieżki w `event_payload_fields` jako
+wskaźniki JSON względem treści zdarzenia, na przykład `/issue/title` lub
+`/items/0/name`.
 
 ## Rotowanie sekretu i edytowanie filtra { #rotating-the-secret-and-editing-the-filter }
 

@@ -6569,6 +6569,10 @@
         "title": "Những gì được ghi về bạn",
         "body": "Bên cạnh ghi chú, các agent ghi lại sự kiện, sở thích và quyết định cùng nguồn gốc của từng mục. Sửa một mục bằng lời của bạn, kể từ một ngày, và bản cũ vẫn nằm trong lịch sử; hoặc ngừng sử dụng nó."
       },
+      "routine-event-payload-fields": {
+        "title": "Trường dữ liệu sự kiện",
+        "body": "Chọn các trường sự kiện mà agent nhận cùng với prompt."
+      },
       "routine-access": {
         "title": "Xem xét quyền truy cập của tác vụ định kỳ",
         "body": "Dùng biểu tượng khiên trên tác vụ định kỳ để xem xét các tài khoản và tài nguyên nguồn của nó, rồi chọn riêng các ngoại lệ thao tác thường trực."
@@ -11314,6 +11318,13 @@
     "editDescriptionSchedule": "Đổi tin nhắn, tần suất hoặc môi trường.",
     "editDescriptionEvent": "Đổi tin nhắn, bộ lọc hoặc môi trường. Để trỏ đến nguồn khác, hãy xoá mục này và tạo mục mới.",
     "prompt": "Tin nhắn",
+    "eventPayload": {
+      "title": "Trường dữ liệu sự kiện",
+      "help": "Chọn tối đa {count} trường từ một mẫu. Các trường này được gửi cùng prompt dưới dạng dữ liệu sự kiện. Bỏ chọn tất cả để dùng ngữ cảnh sự kiện thông thường.",
+      "search": "Tìm trường sự kiện",
+      "noFields": "Không có trường phù hợp để chọn.",
+      "more": "Hiện thêm trường"
+    },
     "promptHelp": "Nội dung agent được nhận mỗi lần kích hoạt.",
     "promptPlaceholder": "Tóm tắt những gì đã thay đổi từ hôm qua.",
     "nameLabel": "Tên",

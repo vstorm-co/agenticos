@@ -26,6 +26,7 @@ import {
   WizardNav,
 } from "@/components/ui";
 import { EventOptions, eventOptionsValid } from "./event-options";
+import { EventPayloadFields } from "./event-payload-fields";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useAgentEnvironments, useAgents } from "@/hooks";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -147,6 +148,7 @@ export function PortalTriggerDialog({
   const [step, setStep] = useState<"preset" | "configure" | "message">("preset");
   const [presetKey, setPresetKey] = useState<string>("");
   const [prompt, setPrompt] = useState("");
+  const [eventPayloadFields, setEventPayloadFields] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [environmentId, setEnvironmentId] = useState(DEFAULT_ENV);
   const [target, setTarget] = useState("");
@@ -173,6 +175,7 @@ export function PortalTriggerDialog({
   );
 
   function choosePreset(key: string) {
+    if (key !== presetKey) setEventPayloadFields([]);
     setPresetKey(key);
     setExtraConfig(portal.presets.find((entry) => entry.key === key)?.event_config ?? {});
     setStep("configure");
@@ -187,6 +190,7 @@ export function PortalTriggerDialog({
       trigger_type: "event",
       portal_key: portal.key,
       preset_key: preset.key,
+      ...(eventPayloadFields.length > 0 ? { event_payload_fields: eventPayloadFields } : {}),
       environment_id: environmentId === DEFAULT_ENV ? null : environmentId,
       ...(impersonating ? { runs_as_creator: false } : {}),
       ...(connectionId ? { connection_id: connectionId } : {}),
@@ -495,6 +499,11 @@ export function PortalTriggerDialog({
                 {tt("promptHelp")}
               </p>
             </div>
+            <EventPayloadFields
+              paths={eventPayloadFields}
+              onChange={setEventPayloadFields}
+              disabled={create.isPending}
+            />
           </div>
         )}
       </RoutineDialogFrame>

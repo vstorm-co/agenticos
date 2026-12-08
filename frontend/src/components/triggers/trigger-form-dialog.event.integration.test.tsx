@@ -137,11 +137,17 @@ describe("TriggerFormDialog custom-webhook event form", () => {
     expect(await screen.findAllByLabelText("Mention phrase")).toHaveLength(1);
   });
 
-  function serveSharedSource(provider: SourceProvider) {
+  function serveSharedSource(provider: SourceProvider, canUse = true) {
     const get = vi.mocked(apiClient.get).getMockImplementation()!;
     vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
       if (path === "/me/permissions") {
         return { permissions: [{ permission: "event_sources:view", scope: "shared" }] };
+      }
+      if (path === "/event-sources/shared-source/listen/token") {
+        return {
+          state: "caught",
+          delivery: { delivery_id: "example-delivery", body: { issue: { title: "New request" } } },
+        };
       }
       if (path === "/agents") {
         return {
@@ -174,7 +180,7 @@ describe("TriggerFormDialog custom-webhook event form", () => {
           auth: { method: provider === "webhook" ? "hmac" : "provider" },
           is_active: true,
           visibility: "private",
-          can_use: true,
+          can_use: canUse,
           can_edit: false,
           webhook_url: "https://example.test/api/v1/webhooks/shared-source",
         };
@@ -245,10 +251,31 @@ describe("TriggerFormDialog custom-webhook event form", () => {
       if (agentId === "run-only") expect(picker).toBeDisabled();
       else expect(picker).toBeEnabled();
       vi.mocked(apiClient.post).mockResolvedValue({ listener_id: "token", expires_at: "later" });
+      await userEvent.click(screen.getByText("Event payload fields"));
       await userEvent.click(await screen.findByRole("button", { name: "Listen for event" }));
       expect(apiClient.post).toHaveBeenCalledWith("/event-sources/shared-source/listen", {});
+      const field = await screen.findByRole("checkbox", { name: /\/issue\/title.*New request/ });
+      await userEvent.click(field);
+      expect(field).toBeChecked();
     },
   );
+
+  it("shows saved paths without making them editable if source use is revoked", async () => {
+    serveSharedSource("webhook", false);
+    render(
+      <TriggerFormDialog
+        agentId={AGENT_ID}
+        open
+        trigger={trigger({ source_id: "shared-source", event_payload_fields: ["/issue/title"] })}
+        onOpenChange={vi.fn()}
+      />,
+      { wrapper },
+    );
+    const field = await screen.findByRole("checkbox", { name: "/issue/title" });
+    expect(field).toBeChecked();
+    expect(field).toBeDisabled();
+    expect(screen.queryByText("Or paste example JSON")).not.toBeInTheDocument();
+  });
 
   it.each([
     {
@@ -486,6 +513,67 @@ describe("TriggerFormDialog custom-webhook event form", () => {
       event_secret: "a-strong-shared-secret",
       event_config: undefined,
     });
+  });
+
+  it("creates an event routine with selected sample paths and the original message", async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiClient.post).mockResolvedValue(trigger());
+    const dialog = await openEvent();
+
+    await user.type(dialog.getByLabelText("Signing secret"), "example-signing-secret");
+    await user.click(dialog.getByRole("button", { name: "Continue" }));
+    await user.click(dialog.getByRole("button", { name: "Continue" }));
+    await user.type(dialog.getByLabelText("Message"), "Summarize the request");
+    await user.click(dialog.getByText("Event payload fields"));
+    await user.click(dialog.getByText("Or paste example JSON"));
+    fireEvent.change(dialog.getByLabelText("Example JSON object"), {
+      target: {
+        value: JSON.stringify({
+          "team/name": { "~active": true },
+          rows: [{ region: "West" }],
+          untouched: "sample only",
+        }),
+      },
+    });
+    await user.click(dialog.getByRole("button", { name: "Use example" }));
+    expect(dialog.getByText('"West"')).toBeVisible();
+    await user.click(dialog.getByRole("checkbox", { name: /\/team~1name\/~0active/ }));
+    await user.click(dialog.getByRole("checkbox", { name: /\/rows\/0\/region/ }));
+    await user.click(dialog.getByRole("button", { name: "Create" }));
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      `/agents/${AGENT_ID}/triggers`,
+      expect.objectContaining({
+        prompt: "Summarize the request",
+        event_payload_fields: ["/team~1name/~0active", "/rows/0/region"],
+      }),
+    );
+    expect(JSON.stringify(vi.mocked(apiClient.post).mock.calls[0]?.[1])).not.toContain(
+      "sample only",
+    );
+  });
+
+  it("shows saved paths without a sample and clears the selection explicitly", async () => {
+    const user = userEvent.setup();
+    render(
+      <TriggerFormDialog
+        agentId={AGENT_ID}
+        open
+        trigger={trigger({ event_payload_fields: ["/issue/title"] })}
+        onOpenChange={vi.fn()}
+      />,
+      { wrapper },
+    );
+    const picked = await screen.findByRole("checkbox", { name: "/issue/title" });
+    expect(picked).toBeChecked();
+    await user.click(picked);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      `/agents/${AGENT_ID}/triggers/t1`,
+      expect.objectContaining({ event_payload_fields: [] }),
+    );
+    expect(vi.mocked(apiClient.patch).mock.calls[0]?.[1]).not.toHaveProperty("prompt");
   });
 
   it("reveals the webhook url to paste after creating an event trigger", async () => {

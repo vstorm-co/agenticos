@@ -16,6 +16,7 @@ import { RoutineAccessDialog } from "./routine-access-dialog";
 import type { RoutineResultMode } from "@/types/triggers";
 import { RoutineOptions } from "./routine-options";
 import { EventOptions, eventOptionsValid } from "./event-options";
+import { EventPayloadFields } from "./event-payload-fields";
 import { WebhookSignatureFields, webhookSignatureValid } from "./webhook-signature-fields";
 import { FILTER_COPY } from "./portal-trigger-dialog";
 import { useEffect, useRef, useState } from "react";
@@ -265,6 +266,7 @@ export function TriggerFormDialog({
   // Schedules fit one panel; the event flow still has source-specific steps.
   const [step, setStep] = useState<WizardStepId>(type === "event" ? "event" : "configure");
   const [prompt, setPrompt] = useState(trigger?.prompt ?? "");
+  const [eventPayloadFields, setEventPayloadFields] = useState(trigger?.event_payload_fields ?? []);
   const [name, setName] = useState(trigger?.name ?? "");
   const [environmentId, setEnvironmentId] = useState(trigger?.environment_id ?? DEFAULT_ENV);
   const [pinnedVersion, setPinnedVersion] = useState(trigger?.pinned_version_id ?? null);
@@ -538,6 +540,7 @@ export function TriggerFormDialog({
   }
 
   function selectSource(source: ReusableSource | null) {
+    if ((source?.id ?? null) !== sourceId) setEventPayloadFields([]);
     if (!editing && agentId === null) {
       // Going back to change the source can disqualify the previously chosen agent.
       // Its environment and pinned version must not follow the replacement target.
@@ -585,6 +588,7 @@ export function TriggerFormDialog({
     return monetary.payload({
       ...base,
       event_source: eventSource,
+      ...(eventPayloadFields.length > 0 ? { event_payload_fields: eventPayloadFields } : {}),
       ...(sourceId ? { source_id: sourceId } : { event_secret: secret }),
       event_config: sourceId
         ? { ...extraConfig, ...eventFilterConfig(eventSource, [filterA, filterB]) }
@@ -666,6 +670,12 @@ export function TriggerFormDialog({
         if (maxFailures !== (trigger.max_failures === undefined ? 3 : trigger.max_failures))
           patch.max_failures = maxFailures;
         if (prompt !== trigger.prompt) patch.prompt = prompt;
+        if (
+          type === "event" &&
+          JSON.stringify(eventPayloadFields) !== JSON.stringify(trigger.event_payload_fields ?? [])
+        ) {
+          patch.event_payload_fields = eventPayloadFields;
+        }
         if (sourceId !== (trigger.source_id ?? null)) {
           patch.source_id = sourceId;
           patch.event_config = {
@@ -988,8 +998,16 @@ export function TriggerFormDialog({
                   disabled={pending}
                 />
               )}
-              {sourceId && <LiveSample key={sourceId} sourceId={sourceId} />}
               <PromptField value={prompt} onChange={setPrompt} disabled={pending} />
+              {type === "event" && (
+                <EventPayloadFields
+                  key={sourceId ?? eventSource}
+                  sourceId={sourceId}
+                  paths={eventPayloadFields}
+                  onChange={setEventPayloadFields}
+                  disabled={pending}
+                />
+              )}
 
               {scheduleFields}
 
@@ -1190,7 +1208,10 @@ export function TriggerFormDialog({
             {!sourceId && !reusableSourceOnly && (
               <EventFields
                 eventSource={eventSource}
-                onEventSource={setEventSource}
+                onEventSource={(next) => {
+                  if (next !== eventSource) setEventPayloadFields([]);
+                  setEventSource(next);
+                }}
                 secret={secret}
                 onSecret={setSecret}
                 config={extraConfig}
@@ -1370,6 +1391,14 @@ export function TriggerFormDialog({
             {/* The step is the message's own, so the editor gets the room a
                   long prompt needs. */}
             <PromptField value={prompt} onChange={setPrompt} rows={8} disabled={pending} />
+            {type === "event" && (
+              <EventPayloadFields
+                sourceId={sourceId}
+                paths={eventPayloadFields}
+                onChange={setEventPayloadFields}
+                disabled={pending}
+              />
+            )}
           </div>
         )}
 
