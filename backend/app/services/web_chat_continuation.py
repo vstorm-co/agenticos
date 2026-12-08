@@ -28,10 +28,13 @@ from app.core.permissions import Perm
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.db.session import get_db_context
 from app.repositories import agent_repo, agent_run_repo
+from app.services import chat_room
 from app.services.access import decider_context
-from app.services.agent_runner import AgentRunnerService
+from app.services.agent_runner import AgentRunnerService, RunSegment
 from app.services.approvals import holds_approved_own_call, past_own_platform_call
+from app.services.background_jobs import enqueue
 from app.services.notifications import NotificationService
+from app.worker.jobs import NOTIFY_WEB_CHAT_COMPLETION, NotifyWebChatCompletion
 
 logger = logging.getLogger(__name__)
 
@@ -120,20 +123,30 @@ async def _attempt(
     )
     if any(approval.status == ApprovalStatus.PENDING.value for approval in pending):
         return
+
+    async def queue_notification(segment: RunSegment) -> None:
+        finished = segment.run
+        if finished.conversation_id is None or finished.status in _STILL_WAITING:
+            return
+        if finished.user_id in await chat_room.present(str(finished.conversation_id)):
+            return
+        # The job commits with the terminal run. Retrying delivery never resumes
+        # the model or tools a second time.
+        await enqueue(
+            db,
+            NOTIFY_WEB_CHAT_COMPLETION,
+            NotifyWebChatCompletion(organization_id=organization_id, run_id=run_id),
+            organization_id=organization_id,
+            idempotency_key=f"web-chat-completion:{run_id}",
+        )
+
     # A failed run is recorded terminal and committed already; the chat reads it there.
     with contextlib.suppress(RunExecutionError):
-        await AgentRunnerService(db).resume(decider, run_id)
-    await _tell_the_person(db, organization_id=organization_id, run_id=run_id)
+        await AgentRunnerService(db).resume(decider, run_id, on_segment=queue_notification)
 
 
-async def _tell_the_person(db: AsyncSession, *, organization_id: UUID, run_id: UUID) -> None:
-    """Tell whoever asked that the run ended, in the inbox and on their channels.
-
-    A continuation runs long after the decision, often with the tab closed: the
-    person approved a push and walked away. `_notify` leaves web runs out because
-    someone watching the chat sees the end on screen; this one nobody is watching
-    for. A run that parked again is told by its approval request instead.
-    """
+async def tell_chat_starter(db: AsyncSession, *, organization_id: UUID, run_id: UUID) -> None:
+    """Deliver a queued terminal notification, with worker retries on write failure."""
     run = await agent_run_repo.get_run(db, run_id, organization_id=organization_id)
     if run is None or run.conversation_id is None or run.status in _STILL_WAITING:
         return
@@ -144,6 +157,7 @@ async def _tell_the_person(db: AsyncSession, *, organization_id: UUID, run_id: U
         run,
         agent=agent,
         conversation_id=run.conversation_id,
+        use_savepoint=False,
         error=None
         if run.status == RunStatus.COMPLETED.value
         else run.error or f"The run ended {run.status}",

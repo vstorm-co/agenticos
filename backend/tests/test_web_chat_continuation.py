@@ -19,7 +19,7 @@ from app.core.audit import current_impersonator, set_impersonator
 from app.core.exceptions import BadRequestError, RunExecutionError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import ApprovalStatus, RunStatus
-from app.services.web_chat_continuation import continue_in_web_chat
+from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
 
 pytestmark = pytest.mark.anyio
 
@@ -61,8 +61,8 @@ class _Patched:
         self.own_call = False
         self.past_own_call = False
         self.resume = AsyncMock()
-        self.after: Any | None = None
-        """The run as `get_run` reads it once `resume` returned or raised."""
+        self.enqueue = AsyncMock()
+        self.present = AsyncMock(return_value=[])
         self.told = AsyncMock()
         self.agent: Any | None = MagicMock(name="agent")
         self.decider_for = AsyncMock(side_effect=lambda db, **kw: self.decider)
@@ -81,17 +81,15 @@ class _Patched:
             patch(f"{_MODULE}.get_db_context", new=db_context),
             patch(
                 f"{_MODULE}.agent_run_repo.get_run",
-                new=AsyncMock(
-                    side_effect=lambda *a, **k: (
-                        self.after if self.resume.await_count and self.after else self.run
-                    )
-                ),
+                new=AsyncMock(side_effect=lambda *a, **k: self.run),
             ),
             patch(
                 f"{_MODULE}.agent_repo.get",
                 new=AsyncMock(side_effect=lambda *a, **k: self.agent),
             ),
             patch(f"{_MODULE}.NotificationService", new=notifications),
+            patch(f"{_MODULE}.enqueue", new=self.enqueue),
+            patch(f"{_MODULE}.chat_room.present", new=self.present),
             patch(
                 f"{_MODULE}.agent_run_repo.claim_parked_run",
                 new=AsyncMock(side_effect=lambda *a, **k: self.claimed),
@@ -147,7 +145,7 @@ async def test_the_impersonator_who_decided_is_named_again_in_the_task() -> None
     impersonator = uuid.uuid4()
     seen: list[uuid.UUID | None] = []
     with _Patched() as p:
-        p.resume.side_effect = lambda *a: seen.append(current_impersonator())
+        p.resume.side_effect = lambda *a, **k: seen.append(current_impersonator())
         await _continue(impersonator=impersonator)
     set_impersonator(None)
     assert seen == [impersonator]
@@ -247,46 +245,84 @@ def _ended(status: str, *, error: str | None = None) -> Any:
     return run
 
 
-async def test_a_continued_run_that_answered_tells_the_person_who_left() -> None:
-    """The decision was made hours ago and the tab is closed: the inbox is told."""
+async def test_a_terminal_run_queues_notification_on_the_runs_session() -> None:
     with _Patched() as p:
-        p.after = _ended(RunStatus.COMPLETED.value)
         await _continue()
+        run = _ended(RunStatus.COMPLETED.value)
+        await p.resume.await_args.kwargs["on_segment"](MagicMock(run=run))
+
+    p.enqueue.assert_awaited_once()
+    _, task, payload = p.enqueue.await_args.args
+    assert task.kind == "notify-web-chat-completion"
+    assert (payload.organization_id, payload.run_id) == (ORG, RUN)
+    assert p.enqueue.await_args.kwargs["idempotency_key"] == f"web-chat-completion:{RUN}"
+    p.told.assert_not_awaited()
+
+
+async def test_a_chat_starter_watching_the_result_is_not_notified() -> None:
+    with _Patched() as p:
+        run = _ended(RunStatus.COMPLETED.value)
+        run.user_id = uuid.uuid4()
+        p.present.return_value = [run.user_id]
+        await _continue()
+        await p.resume.await_args.kwargs["on_segment"](MagicMock(run=run))
+    p.enqueue.assert_not_awaited()
+
+
+async def test_a_run_that_parked_again_does_not_queue_completion() -> None:
+    with _Patched() as p:
+        await _continue()
+        run = _ended(RunStatus.AWAITING_APPROVAL.value)
+        await p.resume.await_args.kwargs["on_segment"](MagicMock(run=run))
+    p.enqueue.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "expected"),
+    [
+        (RunStatus.COMPLETED.value, None, None),
+        (RunStatus.FAILED.value, "Provider timed out", "Provider timed out"),
+        (RunStatus.CANCELLED.value, None, "The run ended cancelled"),
+    ],
+)
+async def test_delivery_reads_the_terminal_run_without_resuming_it(
+    status: str, error: str | None, expected: str | None
+) -> None:
+    run = _ended(status, error=error)
+    with _Patched(run=run) as p:
+        await tell_chat_starter(AsyncMock(), organization_id=ORG, run_id=RUN)
     p.told.assert_awaited_once()
-    assert p.told.await_args.kwargs["error"] is None
-    assert p.told.await_args.kwargs["conversation_id"] == p.after.conversation_id
+    assert p.told.await_args.kwargs["error"] == expected
+    assert p.told.await_args.kwargs["conversation_id"] == run.conversation_id
+    assert p.told.await_args.kwargs["use_savepoint"] is False
+    p.resume.assert_not_awaited()
 
 
-async def test_a_continued_run_that_failed_tells_the_person_why() -> None:
-    with _Patched() as p:
-        p.resume.side_effect = RunExecutionError(message="The model failed")
-        p.after = _ended(RunStatus.FAILED.value, error="Provider timed out")
-        await _continue()
-    assert p.told.await_args.kwargs["error"] == "Provider timed out"
+async def test_delivery_can_retry_a_write_failure_without_resuming_the_run() -> None:
+    with _Patched(run=_ended(RunStatus.COMPLETED.value)) as p:
+        p.told.side_effect = [RuntimeError("write failed"), None]
+        with pytest.raises(RuntimeError, match="write failed"):
+            await tell_chat_starter(AsyncMock(), organization_id=ORG, run_id=RUN)
+        await tell_chat_starter(AsyncMock(), organization_id=ORG, run_id=RUN)
+    assert p.told.await_count == 2
+    p.resume.assert_not_awaited()
 
 
-async def test_a_run_ended_without_an_error_names_its_ending() -> None:
-    with _Patched() as p:
-        p.after = _ended(RunStatus.CANCELLED.value)
-        await _continue()
-    assert p.told.await_args.kwargs["error"] == "The run ended cancelled"
-
-
-async def test_a_run_that_parked_again_is_told_by_its_approval_request_instead() -> None:
-    with _Patched() as p:
-        p.after = _ended(RunStatus.AWAITING_APPROVAL.value)
-        await _continue()
+async def test_delivery_ignores_a_deleted_run_or_a_run_that_parked_again() -> None:
+    with _Patched(run=_ended(RunStatus.AWAITING_APPROVAL.value)) as p:
+        await tell_chat_starter(AsyncMock(), organization_id=ORG, run_id=RUN)
+        p.run = None
+        await tell_chat_starter(AsyncMock(), organization_id=ORG, run_id=RUN)
     p.told.assert_not_awaited()
 
 
 async def test_a_run_outside_a_conversation_or_without_its_agent_tells_nobody() -> None:
-    with _Patched() as p:
-        p.after = _ended(RunStatus.COMPLETED.value)
-        p.after.conversation_id = None
-        await _continue()
+    run = _ended(RunStatus.COMPLETED.value)
+    run.conversation_id = None
+    with _Patched(run=run) as p:
+        await tell_chat_starter(AsyncMock(), organization_id=ORG, run_id=RUN)
     p.told.assert_not_awaited()
-    with _Patched() as p:
-        p.after = _ended(RunStatus.COMPLETED.value)
+    with _Patched(run=_ended(RunStatus.COMPLETED.value)) as p:
         p.agent = None
-        await _continue()
+        await tell_chat_starter(AsyncMock(), organization_id=ORG, run_id=RUN)
     p.told.assert_not_awaited()

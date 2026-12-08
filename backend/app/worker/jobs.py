@@ -314,6 +314,11 @@ class DeliverRoutineAnswer(Payload):
     run_id: UUID
 
 
+class NotifyWebChatCompletion(Payload):
+    organization_id: UUID
+    run_id: UUID
+
+
 class ConversationTaskJob(Payload):
     task_id: UUID
     organization_id: UUID
@@ -809,6 +814,16 @@ CONTINUE_WEB_CHAT = Task(
     timeout=timedelta(hours=3),
     priority=Priority.INTERACTIVE,
 )
+
+NOTIFY_WEB_CHAT_COMPLETION = Task(
+    kind="notify-web-chat-completion",
+    payload_type=NotifyWebChatCompletion,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
+
 
 RUN_AGENT = Task(
     kind="run-agent",
@@ -1343,6 +1358,7 @@ TASKS: dict[str, TaskKind] = {
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
         CONTINUE_WEB_CHAT,
+        NOTIFY_WEB_CHAT_COMPLETION,
         RUN_AGENT,
         RUN_EVAL,
         RUN_AUTHORING,

@@ -14,8 +14,8 @@ from app.schemas.agent import AgentRunResult
 from app.services import change_feed
 from app.services.api_runs import ApiRunService
 from app.services.run_reaper import RunReaperService
-from app.services.web_chat_continuation import continue_in_web_chat
-from app.worker.jobs import ContinueWebChat, RunAgent
+from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
+from app.worker.jobs import ContinueWebChat, NotifyWebChatCompletion, RunAgent
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +62,11 @@ async def continue_web_chat(job: ContinueWebChat) -> None:
         impersonator_id=job.impersonator_id,
         approval_id=job.approval_id,
     )
+
+
+async def notify_web_chat_completion(job: NotifyWebChatCompletion) -> None:
+    async with get_worker_db_context() as db:
+        await tell_chat_starter(db, organization_id=job.organization_id, run_id=job.run_id)
 
 
 async def run_agent(job: RunAgent) -> AgentRunResult:

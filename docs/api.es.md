@@ -1,5 +1,5 @@
 ---
-source_sha: "870a74acb5af"
+source_sha: "894dbb130940"
 ---
 
 # La API HTTP { #the-http-api }
@@ -387,9 +387,9 @@ aproximadamente una hora desde la última decisión, o se termina.
 
 Un run planteado en el chat web de la consola también lo continúa el servidor cuando
 una persona decide su última aprobación pendiente, y su progreso llega al chat como un
-turno en directo. El resto del run nunca espera dentro de una sola petición HTTP, así
-que un proxy que corta las peticiones lentas no puede separar el chat de un run que ya
-nadie podría detener. Una llamada que pidió una app MCP sigue quedando para la app.
+turno en directo. Una vez guardada la decisión, el worker sigue aunque se
+agote el tiempo de espera del proxy. Detener en el chat cierra la vista en
+directo durante esta continuación. El worker sigue con el run. Una llamada que pidió una app MCP sigue quedando para la app.
 
 `continues_in_chat` lo indica: está en `ApprovalRead`, en `AgentRunRead` (lectura individual) y en el
 resultado de una reanudación y de una respuesta. En `POST /agents/{id}/run` es
