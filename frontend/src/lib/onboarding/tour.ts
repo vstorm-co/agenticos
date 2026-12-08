@@ -1135,6 +1135,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "workflows-list",
     permission: Perm.workflowsView,
   },
+  // Only while housekeeping has workflows to review and the banner was not dismissed.
+  {
+    id: "workflows-review-banner",
+    page: ROUTES.WORKFLOWS,
+    target: "workflows-review-banner",
+    permission: Perm.workflowsEdit,
+    optional: true,
+  },
   {
     id: "workflow-step-view",
     page: WORKFLOW_DETAIL,

@@ -4468,7 +4468,8 @@
         "all": "Tüm durumlar",
         "draft": "Taslaklar",
         "published": "Yayında",
-        "archived": "Arşivlendi"
+        "archived": "Arşivlendi",
+        "review": "İncelenecek"
       },
       "status": {
         "draft": "Taslak",
@@ -5049,7 +5050,9 @@
       "startRunSchema": "Beklenen giriş şeması",
       "nameRequired": "Bu iş akışı için bir ad girin.",
       "startRunFileField": "Dosyalar bir App görevinden gelir: bu workflow'u çalıştıran App'i açın ve dosyaları orada ekleyin.",
-      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar."
+      "startRunFileUpload": "Belgeler, tablolar, metin ve görseller. Çalıştırma kendi kopyasını saklar.",
+      "nothingToReview": "İncelenecek bir şey yok",
+      "nothingToReviewDescription": "Temizlik şu anda arşivlenecek ya da silinecek bir workflow önermiyor."
     },
     "runs": {
       "aParkedRunIsStill": "Beklemeye alınmış run hâlâ beklemede. Hiçbir karar verilmedi ve hiçbir şeyin süresi dolmadı.",
@@ -10664,6 +10667,10 @@
       "evals-review-banner": {
         "title": "Göz atmaya değer",
         "body": "Temizlik, run'ları çoğunlukla agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmeyen zamanlanmış test paketlerini sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
+      },
+      "workflows-review-banner": {
+        "title": "Göz atmaya değer",
+        "body": "Temizlik, bir süredir hiçbir şeyin başlatmadığı yayımlanmış workflow'ları ve kimsenin yayımlamadığı taslakları sayar. İncele onları gösterir; siz bir şey yapana kadar hiçbir şey değişmez."
       }
     }
   },
@@ -27585,7 +27592,8 @@
       "unused": "{days, plural, other {# gündür}} kullanılmıyor",
       "never_used": "{days, plural, other {# gündür}} hiç kullanılmadı",
       "unreferenced": "Hiçbir şey kullanmıyor",
-      "schedule_unchanged": "{runs, plural, other {# run}}, {changed} tanesi bir değişiklikten sonra"
+      "schedule_unchanged": "{runs, plural, other {# run}}, {changed} tanesi bir değişiklikten sonra",
+      "no_run": "{days, plural, other {# gündür}} run yok"
     },
     "details": {
       "output_unread": "{days, plural, other {# gündür}} kimse sonuçlarını açmadı.",
@@ -27606,7 +27614,8 @@
       "unused": "Bu anahtarı {days, plural, other {# gündür}} kimse kullanmadı.",
       "never_used": "{days, plural, other {# gün}} önce oluşturuldu ve hiç kullanılmadı.",
       "unreferenced": "Hiçbir agent, bağlantı, workflow veya run bu anahtara başvurmuyor; anahtar {days, plural, other {# gün}} önce kaydedildi.",
-      "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder."
+      "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder.",
+      "no_run": "{days, plural, other {# gündür}} onu hiçbir şey başlatmadı. Düzenleyicideki test run'ları sayılmaz. Arşivlemek tetikleyicilerini duraklatır."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -27657,7 +27666,8 @@
       "confirm": "Sil",
       "skillDescription": "Skill, sürümleri ve fork'larıyla birlikte silinir. Hiçbir agent onu kullanmıyor. Test soruları varsa Datasets içinde sıradan bir dataset olarak kalır. Onaylamak için adını yazın.",
       "serverDescription": "Bağlantı, kimlik bilgisi ve araç seçimiyle birlikte silinir. Hiçbir agent onu bağlamıyor ve hiçbir rutin, izleme veya yayımlanmış workflow kullanmıyor. Denetim kayıtları ve run geçmişi kalır. Onaylamak için adını yazın.",
-      "botDescription": "Bot, sohbetleri ve agent bağlantısıyla birlikte silinir. Konuşmaları saklama süresi boyunca kalır ve denetim günlüğü kayıtlarını tutar. Onaylamak için adını yazın."
+      "botDescription": "Bot, sohbetleri ve agent bağlantısıyla birlikte silinir. Konuşmaları saklama süresi boyunca kalır ve denetim günlüğü kayıtlarını tutar. Onaylamak için adını yazın.",
+      "workflowDescription": "Workflow; sürümleri, run'ları, saklanan dosyaları ve paylaşımlarıyla birlikte silinir. Denetim kayıtları kalır. Onaylamak için adını yazın."
     },
     "kb": {
       "scheduleTitle": "{source} kaynağının eşitleme sıklığı değiştirilsin mi?",
@@ -27706,7 +27716,11 @@
       "lastChecked": "Son çalışma {when}",
       "suiteRuns": "30 günde {count, plural, =0 {hiç run yok} other {# run}}",
       "scheduledAfterChange": "{scheduled, plural, other {# zamanlanmış run}} içinden {changed} tanesi bir değişiklikten sonra",
-      "checksAgent": "{named, plural, =0 {Göremediğiniz bir agent'ı kontrol eder} other {{name} agent'ını kontrol eder}}"
+      "checksAgent": "{named, plural, =0 {Göremediğiniz bir agent'ı kontrol eder} other {{name} agent'ını kontrol eder}}",
+      "workflowRuns": "30 günde {count, plural, =0 {hiç run yok} other {# run}}",
+      "lastStartedBy": "son başlatan: {trigger}",
+      "uses": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent veya tabloyu kullanıyor}}} other {{names}{hidden, plural, =0 {} other { ve göremediğiniz # tane daha}} kullanıyor}}",
+      "usesNothing": "Hiçbir agent veya tablo kullanmıyor"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
@@ -27722,7 +27736,8 @@
       "botsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# kanal botu}}",
       "keysToReview": "{since} tarihinden beri incelenecek {count, plural, other {# API anahtarı}}",
       "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}",
-      "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}"
+      "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}",
+      "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}"
     }
   },
   "accountActivity": {

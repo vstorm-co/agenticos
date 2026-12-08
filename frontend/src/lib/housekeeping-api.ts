@@ -191,6 +191,11 @@ export interface ResourceUsage {
     /** Scheduled runs that followed a change to the agent or what it reads. */
     after_change_30d: number;
   } | null;
+  /** How often a workflow ran, test runs left out, and what started it last; null for others. */
+  workflow?: {
+    runs_30d: number;
+    last_trigger: string | null;
+  } | null;
   dependants: { resource_type: string; resource_id: string; name: string }[];
   /** Dependants the caller may not see, counted but not named. */
   hidden_dependants: number;
