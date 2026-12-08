@@ -17,9 +17,11 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
 
     def get_instructions(self) -> str:
         return (
-            "meet_join sends a visible guest named "
-            f"{self.config.guest_name!r} into a Google Meet call to keep its live captions. "
-            "It never speaks, shares or chats, and it is a guest: the host usually has to let it in, "
+            "meet_join sends a visible notetaker into a Google Meet call to keep its live captions. "
+            "Sent from a private chat by a member who kept a Google sign-in in the agent's web "
+            "browser, it joins as their Google account; otherwise it is a guest named "
+            f"{self.config.guest_name!r}, and Google refuses most automated guests. "
+            "It never speaks, shares or chats, and the host usually has to let it in, "
             "so report that it was sent, not that it joined, until meet_status says in_call. "
             "Join only a meeting the member gave you the link to. The transcript is Meet's captions, "
             "so names and words can be wrong; say so when it matters. Read it with meet_transcript "

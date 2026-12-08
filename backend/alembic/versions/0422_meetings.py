@@ -35,6 +35,7 @@ def upgrade() -> None:
         sa.Column("platform", sa.String(length=16), nullable=False),
         sa.Column("url", sa.String(length=2048), nullable=False),
         sa.Column("guest_name", sa.String(length=100), nullable=False),
+        sa.Column("signed_in", sa.Boolean(), nullable=False),
         sa.Column("caption_language", sa.String(length=64), nullable=True),
         sa.Column("caption_language_applied", sa.Boolean(), nullable=False),
         sa.Column("max_seconds", sa.Integer(), nullable=False),

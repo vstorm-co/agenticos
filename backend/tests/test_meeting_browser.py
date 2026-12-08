@@ -270,6 +270,34 @@ class TestSession:
             assert opened.page.session_id == "tab-session"
             assert opened.lifetime_seconds == 60
 
+    async def test_a_signed_in_bots_cookies_are_set_in_its_browser_before_the_tab_opens(
+        self, sandbox
+    ):
+        cookie = {"name": "SID", "value": "v", "domain": ".google.com", "path": "/", "size": 4}
+
+        async with meet_page(
+            TARGET,
+            organization_id=ORG,
+            meeting_id=MEETING,
+            lifetime_seconds=60,
+            cookies=[cookie],
+        ):
+            pass
+
+        methods = [method for method, _, _ in sandbox.transport.calls]
+        assert methods.index("Storage.setCookies") < methods.index("Target.attachToTarget")
+        [params] = [p for m, p, _ in sandbox.transport.calls if m == "Storage.setCookies"]
+        assert params == {
+            "cookies": [{"name": "SID", "value": "v", "domain": ".google.com", "path": "/"}],
+            "browserContextId": "ctx",
+        }
+
+    async def test_a_guest_bots_browser_starts_with_no_cookies(self, sandbox):
+        async with meet_page(TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60):
+            pass
+
+        assert "Storage.setCookies" not in [m for m, _, _ in sandbox.transport.calls]
+
     async def test_a_tab_that_will_not_attach_fails_and_still_destroys_the_session(self, sandbox):
         sandbox.transport.replies["Target.attachToTarget"] = {}
 

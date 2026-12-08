@@ -58,8 +58,9 @@ class GoogleMeetTools:
     ) -> str:
         """Send a listen-only notetaker into a Google Meet call to keep its live captions.
 
-        The bot joins as a visible guest with no camera or microphone and never
-        speaks. The host usually has to let it in, so it starts as `joining` or
+        The bot joins with no camera or microphone and never speaks: as the
+        member's Google account when they kept a Google sign-in in the agent's web
+        browser and this is their private chat, otherwise as a visible guest. The host usually has to let it in, so it starts as `joining` or
         `waiting`; check meet_status before saying it is in the call. Sending it
         again to the same call returns the meeting it is already in.
 
@@ -95,6 +96,7 @@ class GoogleMeetTools:
                     agent_id=deps.agent_id,
                     conversation_id=deps.conversation_id,
                     run_id=deps.run_id,
+                    signed_in=deps.audience is not None and deps.audience.browses_signed_in,
                     duration_minutes=duration_minutes,
                 )
                 await db.commit()

@@ -124,6 +124,9 @@ class Meeting(Base, TimestampMixin):
     platform: Mapped[str] = mapped_column(String(16), nullable=False)
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
     guest_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Sent from a run that is the member, privately, so the bot may start with their
+    # saved Google sign-in rather than as a guest.
+    signed_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     caption_language: Mapped[str | None] = mapped_column(String(64), nullable=True)
     caption_language_applied: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     max_seconds: Mapped[int] = mapped_column(Integer, nullable=False)

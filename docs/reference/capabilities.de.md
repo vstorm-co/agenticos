@@ -1,5 +1,5 @@
 ---
-source_sha: "67fab94a6fde"
+source_sha: "4a7988a3c8c9"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2200,6 +2200,21 @@ noch Mikrofon, spricht nie und schreibt nie in den Chat des Anrufs. Er tritt nur
 über einen Link bei, den das Mitglied gegeben hat, und meist muss der Host ihn
 einlassen.
 
+**Als Google-Konto des Mitglieds oder als Gast.** Google weist die meisten
+automatisierten Gäste ab. Hat das Mitglied eine Google-Anmeldung behalten und
+schickt es den Bot aus einem Lauf, der privat für es handelt - sein eigener Chat,
+seine Direktnachricht oder sein Zeitplan -, startet der Browser des Bots mit den
+Google-Cookies dieser Anmeldung und tritt als sein Konto bei, unter dem Namen des
+Kontos. Behalten wird sie über **Einstellungen → Anmeldungen → Bei einer Website
+anmelden** mit `accounts.google.com` oder indem du nach der Anmeldung bei Google im
+[Webbrowser](#browser-automation) _Anmeldung bei … behalten_ anhakst. Aus einem
+geteilten Raum, über einen API-Schlüssel oder einen Ereignis-Trigger, oder ohne
+behaltene Google-Anmeldung, tritt er als Gast namens `guest_name` bei. Die Cookies
+kommen nur in den eigenen Sandbox-Browser des Meetings, der zerstört wird, wenn der
+Bot geht, und der Agent sieht sie nie. Ist das Mitglied mit diesem Konto im Anruf,
+tritt der Bot als weiteres Gerät von ihm bei (*Join here too*) und verlegt den Anruf
+nie vom Gerät des Mitglieds (*Switch here*).
+
 | Tool | Wirkung |
 |---|---|
 | `meet_join` | Schickt den Gast über seinen Link in den Anruf. Derselbe Tool-Aufruf liefert dasselbe Meeting, und ein Gast des Mitglieds, der schon in diesem Anruf ist, wird statt eines zweiten zurückgegeben |
@@ -2209,7 +2224,7 @@ einlassen.
 
 | Konfiguration | Standard | Werte |
 |---|---|---|
-| `guest_name` | `AgenticOS notetaker` | 1-100 Zeichen. Alle im Anruf sehen ihn |
+| `guest_name` | `AgenticOS notetaker` | 1-100 Zeichen. Alle im Anruf sehen ihn. Ein Bot, der im Konto des Mitglieds angemeldet ist, zeigt stattdessen den Namen des Kontos |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) ist das Limit der Installation |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
 | `caption_language` | nicht gesetzt | Die Sprache, wie Meets Untertiteleinstellungen sie nennen, etwa `Polish`. Leer behält Englisch |

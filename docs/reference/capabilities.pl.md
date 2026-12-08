@@ -1,5 +1,5 @@
 ---
-source_sha: "67fab94a6fde"
+source_sha: "4a7988a3c8c9"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2072,6 +2072,21 @@ napisy na żywo jako transkrypcję. Nie ma kamery ani mikrofonu, nigdy nie mówi
 i nigdy nie pisze na czacie spotkania. Dołącza tylko przez link podany przez
 członka, a gospodarz zwykle musi go wpuścić.
 
+**Jako konto Google członka albo jako gość.** Google odrzuca większość
+automatycznych gości. Gdy członek zapamiętał logowanie do Google i wysyła bota z
+uruchomienia, które działa prywatnie w jego imieniu - jego własny czat, wiadomość
+prywatna albo harmonogram - przeglądarka bota startuje z ciasteczkami Google z tego
+logowania i dołącza jako jego konto, pod nazwą konta. Aby je zapamiętać, użyj
+**Ustawienia → Logowania → Zaloguj się do strony** z `accounts.google.com` albo
+zaznacz _Zapamiętaj moje logowanie do_ po zalogowaniu do Google w
+[przeglądarce](#browser-automation). Ze wspólnego kanału, klucza API albo
+wyzwalacza zdarzeń, albo bez zapamiętanego logowania do Google, dołącza jako gość o
+nazwie `guest_name`. Ciasteczka trafiają tylko do własnej przeglądarki piaskownicy
+spotkania, która jest niszczona, gdy bot wychodzi, a agent nigdy ich nie widzi. Gdy
+członek jest na spotkaniu na tym koncie, bot dołącza jako jego kolejne urządzenie
+(*Join here too*) i nigdy nie przenosi spotkania z urządzenia członka
+(*Switch here*).
+
 | Narzędzie | Działanie |
 |---|---|
 | `meet_join` | Wysyła gościa na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a gość członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego |
@@ -2081,7 +2096,7 @@ członka, a gospodarz zwykle musi go wpuścić.
 
 | Konfiguracja | Domyślnie | Wartości |
 |---|---|---|
-| `guest_name` | `AgenticOS notetaker` | 1-100 znaków. Widzą ją wszyscy uczestnicy |
+| `guest_name` | `AgenticOS notetaker` | 1-100 znaków. Widzą ją wszyscy uczestnicy. Bot zalogowany na konto członka pokazuje zamiast niej nazwę konta |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) to limit wdrożenia |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
 | `caption_language` | nieustawione | Język tak, jak nazywają go ustawienia napisów w Meet, np. `Polish`. Puste zostawia angielski |

@@ -18,6 +18,7 @@ import pytest
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.agents.browser_sign_ins import SignIn
 from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
@@ -33,6 +34,7 @@ from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.user import User
 from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig
+from app.services import browser_sign_in
 from app.services.meetings import MeetingService, reap, run_meeting, runner
 from app.services.meetings._browser import OpenedPage
 from app.services.meetings.google_meet import BotOutcome, CaptionLine
@@ -104,6 +106,7 @@ async def join(
         agent_id=None,
         conversation_id=None,
         run_id=None,
+        signed_in=kwargs.pop("signed_in", False),
         **kwargs,
     )
 
@@ -474,6 +477,92 @@ class TestAttending:
 
         assert bot.settings.max_seconds == 3600
         assert (await reread(db, meeting)).error is None
+
+    async def test_a_meeting_sent_signed_in_starts_with_the_members_google_cookies(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world, signed_in=True)
+        assert meeting.signed_in
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+        cookie = {"name": "SID", "value": "account-session", "domain": ".google.com"}
+        asked: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+        async def sign_in(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
+            asked.append((organization_id, user_id))
+            return [cookie]
+
+        opened: list[dict[str, object]] = []
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+            sign_in=sign_in,
+        )
+
+        assert asked == [(world.ctx.organization_id, world.ctx.user_id)]
+        assert opened[0]["cookies"] == [cookie]
+        assert bot.settings.signed_in
+
+    async def test_a_signed_in_send_with_no_kept_google_sign_in_joins_as_a_guest(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world, signed_in=True)
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+
+        async def nothing_kept(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
+            return []
+
+        opened: list[dict[str, object]] = []
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+            sign_in=nothing_kept,
+        )
+
+        assert opened[0]["cookies"] == []
+        assert not bot.settings.signed_in
+
+    @pytest.mark.security
+    async def test_a_meeting_not_sent_signed_in_never_reads_the_members_sign_ins(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world)
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+
+        async def must_not_load(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
+            raise AssertionError("a guest bot read the member's sign-ins")
+
+        opened: list[dict[str, object]] = []
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+            sign_in=must_not_load,
+        )
+
+        assert opened[0]["cookies"] == []
+        assert not bot.settings.signed_in
+
+    async def test_the_google_sign_in_is_every_google_cookie_the_member_kept(self, db, world):
+        await db.commit()
+        google = SignIn(
+            site="accounts.google.com",
+            origin="https://accounts.google.com",
+            cookies=[
+                {"name": "SID", "value": "account-session", "domain": ".google.com"},
+                {"name": "LSID", "value": "accounts-session", "domain": "accounts.google.com"},
+                {"name": "YSC", "value": "video-session", "domain": ".youtube.com"},
+            ],
+        )
+        await browser_sign_in.remember(world.ctx.organization_id, world.ctx.user_id, google)
+
+        cookies = await runner.google_sign_in(world.ctx.organization_id, world.ctx.user_id)
+
+        assert cookies == google.cookies[:2]
 
     async def test_a_job_cancelled_in_the_call_still_closes_its_row(self, db, world, monkeypatch):
         meeting = await committed(db, world)

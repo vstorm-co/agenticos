@@ -142,6 +142,16 @@ class BotSettings:
     max_seconds: int
     lobby_timeout_seconds: int
     caption_language: str | None
+    signed_in: bool = False
+    """The browser holds the member's Google sign-in, so Meet shows their account, not a guest."""
+
+
+GUEST_REFUSED = (
+    "Meet refused the join: the host denied it, or Google turned the guest away. Google refuses "
+    "most automated guests; sign in to Google in the agent's web browser in a private chat, keep "
+    "the sign-in, and send the bot from that chat to join as that account."
+)
+SIGNED_IN_REFUSED = "Meet refused the join: the host denied it, or Google refused the account."
 
 
 @dataclass(frozen=True)
@@ -306,8 +316,16 @@ _OTHER_WAYS = _button("Other ways to join")
 _NO_DEVICES = _button("Continue without (?:microphone|camera)")
 _CAMERA_ON = _button("Turn off camera")
 _MICROPHONE_ON = _button("Turn off microphone")
-_TURN_CAPTIONS_ON = _button("Turn on captions")
-_TURN_CAPTIONS_OFF = _button("Turn off captions")
+_CLOSE_NOTICE = _button("^Close$")
+"""The close button of a notice Meet lays over the page, such as "Microphone not found"."""
+_TURN_CAPTIONS_ON = _button("Turn on (?:live )?captions")
+_CAPTIONS_PANEL = _button("^Captions and translation")
+"""The toolbar button that opens the panel Meet keeps the captions toggle in."""
+_CAPTIONS_SHOWING = (
+    _Target(css='button[aria-pressed="true"]', pattern="^Captions"),
+    _button("Turn off (?:live )?captions"),
+)
+"""Captions are on: the panel's toolbar button reads pressed, or a toggle offers to turn them off."""
 _LOBBY = _text(
     "Asking to join|when someone lets you in|until a meeting host brings you into the call"
 )
@@ -330,6 +348,7 @@ _PROBE_SECONDS = 3.0
 _CAPTIONS_SECONDS = 5.0
 _BEAT_SECONDS = 5.0
 _JOIN_SECONDS = 30.0
+_PRESSED_SECONDS = 1.0
 _LANGUAGE_ATTEMPTS = 4
 
 
@@ -529,9 +548,15 @@ class GoogleMeetBot:
         await self._press(_NO_DEVICES)
 
     async def _mute(self) -> None:
-        """Turn the camera and microphone off where Meet offers to; never turns one on."""
+        """Turn the camera and microphone off where Meet offers to; never turns one on.
+
+        With no such device in the sandbox, the press opens a "not found" notice
+        whose next outside click only closes it, so the notice is closed here and
+        the click after this one reaches its button.
+        """
         for device in (_CAMERA_ON, _MICROPHONE_ON):
-            await self._press(device)
+            if await self._press(device):
+                await self._press(_CLOSE_NOTICE)
 
     async def _join(self, deadline: float) -> bool:
         """Name the guest and press Join, Ask to join or Join here too. True when it must wait.
@@ -553,7 +578,7 @@ class GoogleMeetBot:
             for target, waits in ((_JOIN_NOW, False), (_ASK_TO_JOIN, True)):
                 if await self._shown(target):
                     await self._mute()
-                    if await self._press(target):
+                    if await self._pressed(target):
                         return waits
             if await self._join_here_too():
                 return False
@@ -573,8 +598,20 @@ class GoogleMeetBot:
         for target in _JOIN_HERE_TOO:
             if await self._shown(target):
                 await self._mute()
-                return await self._press(target)
+                return await self._pressed(target)
         return False
+
+    async def _pressed(self, target: _Target) -> bool:
+        """Press a join button and say whether it went.
+
+        A click while Meet still animates the button in - the menu that holds
+        `Join here too` - can miss it, and the bot would then wait for a call it
+        never asked to join. A button still there after the press was missed.
+        """
+        if not await self._press(target):
+            return False
+        await self.sleep(_PRESSED_SECONDS)
+        return not await self._shown(target)
 
     async def _attend(self, started: float) -> BotOutcome:
         """Wait for admission, keep captions on, read them, and decide when to leave."""
@@ -616,7 +653,7 @@ class GoogleMeetBot:
                 elif await self.page.evaluate(_DENIED_JS) is True:
                     return BotOutcome(
                         MeetingLeaveReason.DENIED,
-                        "Meet refused the join: the host denied it, or Google turned the guest away.",
+                        SIGNED_IN_REFUSED if settings.signed_in else GUEST_REFUSED,
                     )
             if in_call and now - last_captions >= _CAPTIONS_SECONDS:
                 last_captions = now
@@ -624,9 +661,9 @@ class GoogleMeetBot:
                     captions_on, language, language_attempts = await self._captions(
                         language, language_attempts
                     )
-                elif await self._shown(_TURN_CAPTIONS_ON):
+                elif not await self._captioning():
                     # Turned off in the call; nothing is transcribed until they are back.
-                    await self._press(_TURN_CAPTIONS_ON)
+                    await self._turn_captions_on()
             await self._read_captions(now)
             if now - last_beat >= _BEAT_SECONDS:
                 last_beat = now
@@ -637,12 +674,12 @@ class GoogleMeetBot:
     async def _captions(self, language: str, attempts: int) -> tuple[bool, str, int]:
         """Turn captions on, then pick the caption language. Returns `(on, language left, attempts)`.
 
-        The toggle is pressed only while it offers to turn captions on; its label
-        reads "Turn off captions" once they are. A language Meet would not take
-        after a few tries is given up, and Meet's current one is kept.
+        The toggle is pressed only while captions are off, so a check never turns
+        them off again. A language Meet would not take after a few tries is given
+        up, and Meet's current one is kept.
         """
-        if not await self._shown(_TURN_CAPTIONS_OFF):
-            await self._press(_TURN_CAPTIONS_ON)
+        if not await self._captioning():
+            await self._turn_captions_on()
             return False, language, attempts
         if not language:
             await self.sink.captions(on=True, language_applied=False)
@@ -654,6 +691,25 @@ class GoogleMeetBot:
             await self.sink.captions(on=True, language_applied=applied)
             return True, "", attempts
         return True, language, attempts
+
+    async def _captioning(self) -> bool:
+        for target in _CAPTIONS_SHOWING:
+            if await self._shown(target):
+                return True
+        return False
+
+    async def _turn_captions_on(self) -> None:
+        """Press the captions toggle, opening Meet's captions panel first when it is closed.
+
+        Meet keeps the toggle in its "Captions and translation" panel, where an
+        older toolbar had it on the bar. A toggle that has not appeared yet is
+        left to the next check, which finds the panel open and presses it then:
+        pressing the panel's button again would close it.
+        """
+        if await self._press(_TURN_CAPTIONS_ON):
+            return
+        if await self._press(_CAPTIONS_PANEL) and await self._wait_for(_TURN_CAPTIONS_ON):
+            await self._press(_TURN_CAPTIONS_ON)
 
     async def _pick_language(self, language: str) -> bool:
         option = _Target(css='[role="option"]', pattern=f"^\\s*{re.escape(language)}\\s*$")

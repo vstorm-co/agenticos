@@ -14,12 +14,13 @@ from uuid import UUID
 
 import anyio
 import httpx
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 from pydantic_ai.workspaces import Workspace, WorkspaceRef
 from pydantic_ai_backends.browser import BrowserError, CDPTransport, SandboxdBrowser
 from pydantic_ai_backends.remote import wire
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
+from app.agents.browser_sign_ins import cookie_params
 from app.services.meetings.google_meet import MeetPage, PageGone
 
 logger = logging.getLogger(__name__)
@@ -160,13 +161,19 @@ async def _deny_devices(transport: CDPTransport, context_id: str) -> None:
 
 @asynccontextmanager
 async def meet_page(
-    target: SandboxTarget, *, organization_id: UUID, meeting_id: UUID, lifetime_seconds: int
+    target: SandboxTarget,
+    *,
+    organization_id: UUID,
+    meeting_id: UUID,
+    lifetime_seconds: int,
+    cookies: list[dict[str, JsonValue]] | None = None,
 ) -> AsyncGenerator[OpenedPage]:
     """Open the meeting's own browser, yield a blank tab in it, and end it all on exit.
 
     sandboxd caps a browser's lifetime at its own limit, which it publishes in its
     policy, so what it will grant is yielded with the tab for the bot to leave
-    before then.
+    before then. `cookies` - a member's saved Google sign-in - are set in the
+    browser before the tab opens, so Meet sees a signed-in account and not a guest.
     """
     name = session_name(meeting_id)
     granted = min(lifetime_seconds, MAX_LIFETIME_SECONDS, await max_lifetime(target))
@@ -186,6 +193,14 @@ async def meet_page(
             async with await browser.connect() as connection:
                 session = connection.browser
                 await _deny_devices(connection.transport, session.context_id)
+                if cookies:
+                    await connection.transport.call(
+                        "Storage.setCookies",
+                        {
+                            "cookies": cookie_params(cookies),
+                            "browserContextId": session.context_id,
+                        },
+                    )
                 tab = await session.new_tab()
                 attached = await connection.transport.call(
                     "Target.attachToTarget", {"targetId": tab.id, "flatten": True}

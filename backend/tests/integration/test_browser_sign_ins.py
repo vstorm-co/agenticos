@@ -95,6 +95,37 @@ class TestKeepingAndUsing:
         row = (await db.execute(select(BrowserSignIn))).scalar_one()
         assert row.last_used_at is not None
 
+    async def test_asked_for_one_site_only_its_cookies_come_back_and_only_that_sign_in_is_used(
+        self, db: AsyncSession
+    ) -> None:
+        """A meeting bot on Google gets the Google cookies of a kept Google sign-in, nothing else."""
+        ada = await _person(db)
+        acme = await _organization(db, ada)
+        await db.commit()
+        google = SignIn(
+            site="accounts.google.com",
+            origin="https://accounts.google.com",
+            cookies=[
+                {"name": "SID", "value": "account-session", "domain": ".google.com"},
+                {"name": "LSID", "value": "accounts-session", "domain": "accounts.google.com"},
+                {"name": "YSC", "value": "video-session", "domain": ".youtube.com"},
+            ],
+            local_storage={"accounts": "kept"},
+        )
+        await browser_sign_in.remember(acme.id, ada.id, google)
+        await browser_sign_in.remember(acme.id, ada.id, LINKEDIN)
+
+        loaded = await browser_sign_in.load_for(acme.id, ada.id, site="google.com")
+
+        assert loaded == [
+            google.model_copy(update={"cookies": google.cookies[:2], "local_storage": {}})
+        ]
+        rows = (await db.execute(select(BrowserSignIn).order_by(BrowserSignIn.site))).scalars()
+        assert {row.site: row.last_used_at is not None for row in rows} == {
+            "accounts.google.com": True,
+            "linkedin.com": False,
+        }
+
     @pytest.mark.security
     async def test_it_is_sealed_under_the_person_and_nothing_readable_is_stored(
         self, db: AsyncSession

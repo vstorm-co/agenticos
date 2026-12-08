@@ -50,6 +50,7 @@ class MeetingService:
         agent_id: UUID | None,
         conversation_id: UUID | None,
         run_id: UUID | None,
+        signed_in: bool,
         duration_minutes: int | None = None,
     ) -> Meeting:
         """Record the meeting and queue its bot, in the caller's transaction.
@@ -59,7 +60,8 @@ class MeetingService:
         The same request key returns the meeting it made, and the member's bot
         already in this call is returned rather than a second one sent. The stay
         is the shortest of what was asked, the agent's configuration and the
-        deployment's limit.
+        deployment's limit. `signed_in` lets the bot start with the member's saved
+        Google sign-in, and is for a run that is the member, privately.
 
         Raises:
             BadRequestError: The link is not a Google Meet meeting, or there is
@@ -128,6 +130,7 @@ class MeetingService:
             platform=GOOGLE_MEET,
             url=link,
             guest_name=config.guest_name,
+            signed_in=signed_in,
             caption_language=config.caption_language,
             max_seconds=minutes * 60,
             lobby_timeout_seconds=config.lobby_timeout_seconds,

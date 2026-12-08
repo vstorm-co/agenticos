@@ -139,6 +139,26 @@ async def test_a_join_is_keyed_to_its_tool_call_and_committed_before_answering(a
     admission.db.commit.assert_awaited_once()
 
 
+@pytest.mark.parametrize(
+    ("audience", "signed_in"),
+    [
+        (None, False),
+        (RunAudience(user_id=uuid4(), browses_signed_in=True), True),
+        (RunAudience(user_id=uuid4(), room_key="room:slack:C1"), False),
+    ],
+)
+async def test_only_a_run_that_is_the_member_privately_sends_the_bot_signed_in(
+    audience, signed_in, admission
+):
+    ctx = context()
+    ctx.deps.audience = audience
+    admission.service.join.return_value = meeting(status="joining", joined_at=None)
+
+    await call("meet_join", ctx)
+
+    assert admission.service.join.await_args.kwargs["signed_in"] is signed_in
+
+
 async def test_a_refused_join_says_why_and_commits_nothing(admission):
     admission.service.join.side_effect = BadRequestError(
         message="That is not a Google Meet meeting link"
@@ -246,11 +266,12 @@ class TestCapability:
 
         assert set(toolset.tools) == set(TOOLS)
 
-    def test_the_instructions_name_the_guest_and_say_it_is_only_sent(self):
+    def test_the_instructions_name_the_guest_the_sign_in_and_say_it_is_only_sent(self):
         instructions = GoogleMeet(GoogleMeetConfig(guest_name="Ann's notes")).get_instructions()
 
         assert '"Ann\'s notes"' in instructions
         assert "not that it joined" in instructions
+        assert "kept a Google sign-in" in instructions
 
     @pytest.mark.parametrize(
         "config", [None, GoogleMeetConfig(guest_name="Ann's notes", max_duration_minutes=30)]

@@ -2002,6 +2002,20 @@ keeps the call's live captions as a transcript. It has no camera and no
 microphone, never speaks and never writes in the call's chat. It joins only a
 link the member gave, and the host usually has to let it in.
 
+**As the member's Google account, or as a guest.** Google turns most automated
+guests away. When the member kept a Google sign-in and sends the bot from a run
+that acts for them privately - their own chat, direct message or schedule - the
+bot's browser starts with that sign-in's Google cookies and joins as their
+account, under the account's name. To keep one, use **Settings → Sign-ins → Sign
+in to a site** with `accounts.google.com`, or tick _Keep me signed in to_ after
+signing in to Google in the [web browser](#browser-automation). From a shared
+room, an API key or an event trigger, or with no kept Google sign-in, it joins as
+a guest named `guest_name`. The cookies go only into the meeting's own sandbox
+browser, which is destroyed when the bot leaves, and the agent never sees them.
+When the member is in the call on that account, the bot joins as another device
+of theirs (*Join here too*) and never moves the call off the member's own
+(*Switch here*).
+
 | Tool | Does |
 |---|---|
 | `meet_join` | Sends the guest into the call by its link. The same tool call returns the same meeting, and the member's guest already in that call is returned instead of a second one |
@@ -2011,7 +2025,7 @@ link the member gave, and the host usually has to let it in.
 
 | Config | Default | Values |
 |---|---|---|
-| `guest_name` | `AgenticOS notetaker` | 1-100 characters. Everyone in the call sees it |
+| `guest_name` | `AgenticOS notetaker` | 1-100 characters. Everyone in the call sees it. A bot signed in to the member's account shows the account's name instead |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) is the deployment's limit |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
 | `caption_language` | unset | The language as Meet's caption settings name it, such as `Polish`. Unset keeps English |

@@ -27,6 +27,10 @@ from app.services.meetings.google_meet import (
 pytestmark = pytest.mark.anyio
 
 START = 1_000.0
+CAPTIONING = gm._CAPTIONS_SHOWING[0]
+"""Meet's captions button reading pressed: captions are on."""
+JOINS = {p.pattern for p in (gm._JOIN_NOW, gm._ASK_TO_JOIN, *gm._JOIN_HERE_TOO)}
+"""Join buttons, which leave the page once a press reaches them."""
 
 _SCRIPTS = {
     gm._OBSERVER_JS: "observer",
@@ -64,6 +68,8 @@ class FakePage:
     flicker: dict[str, int] = field(default_factory=dict)
     """A target found this many more times, then gone: the button that moved under the click."""
     on_click: dict[str, Callable[[], None]] = field(default_factory=dict)
+    missed: dict[str, int] = field(default_factory=dict)
+    """A join button whose next this-many presses miss it, so it stays on the page."""
     admitted: bool = False
     toolbar: bool = False
     denied: bool = False
@@ -115,6 +121,10 @@ class FakePage:
     async def click(self, x: float, y: float) -> None:
         assert (x, y) == (10.0, 20.0)
         self.clicks.append(self._aimed)
+        if self.missed.get(self._aimed, 0) > 0:
+            self.missed[self._aimed] -= 1
+        elif self._aimed in JOINS:
+            self.shown.discard(self._aimed)
         action = self.on_click.get(self._aimed)
         if action is not None:
             action()
@@ -375,7 +385,7 @@ class TestJoining:
     async def test_join_now_mutes_the_microphone_and_reads_captions_until_the_stay_ends(self):
         clock = Clock()
         page = FakePage(
-            shown={p(gm._JOIN_NOW), p(gm._MICROPHONE_ON), p(gm._TURN_CAPTIONS_OFF)},
+            shown={p(gm._JOIN_NOW), p(gm._MICROPHONE_ON), p(CAPTIONING)},
             admitted=True,
             queue=[
                 {"row": "r1", "speaker": "Ann", "text": "Hello there"},
@@ -394,7 +404,11 @@ class TestJoining:
         assert page.clicks == [p(gm._MICROPHONE_ON), p(gm._JOIN_NOW)]
         assert sink.events == ["admitted"]
         assert sink.captions_reported == [(True, False)]
-        assert sink.lines == [CaptionLine("Ann", "Hello there", datetime.fromtimestamp(START, UTC))]
+        assert sink.lines == [
+            CaptionLine(
+                "Ann", "Hello there", datetime.fromtimestamp(START + gm._PRESSED_SECONDS, UTC)
+            )
+        ]
         assert page.ran.count("observer") == 1
         assert page.ran[-1] == "leave"
 
@@ -409,7 +423,7 @@ class TestJoining:
         )
         page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
             page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
-            page.shown.add(p(gm._TURN_CAPTIONS_OFF)),
+            page.shown.add(p(CAPTIONING)),
         )
 
         def admit() -> None:
@@ -497,6 +511,29 @@ class TestJoining:
         assert outcome.error == "Nobody let the bot in within 40 seconds."
         assert page.clicks == []
         assert page.typed == []
+
+    @pytest.mark.parametrize("button", [gm._JOIN_NOW, gm._JOIN_HERE_TOO[0]])
+    async def test_a_join_press_that_missed_the_button_is_pressed_again(self, button):
+        clock = Clock()
+        page = FakePage(shown={p(button)}, missed={p(button): 1}, admitted=True)
+
+        outcome = await bot(page, FakeSink(), clock, max_seconds=5).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+        assert page.clicks[:2] == [p(button), p(button)]
+        assert p(button) not in page.shown
+
+    async def test_a_device_notice_is_closed_so_the_next_press_reaches_its_button(self):
+        clock = Clock()
+        page = FakePage(
+            shown={p(gm._JOIN_NOW), p(gm._CAMERA_ON), p(gm._CLOSE_NOTICE)}, admitted=True
+        )
+        page.on_click[p(gm._CAMERA_ON)] = hide(page, gm._CAMERA_ON)
+        page.on_click[p(gm._CLOSE_NOTICE)] = hide(page, gm._CLOSE_NOTICE)
+
+        await bot(page, FakeSink(), clock, max_seconds=5).run()
+
+        assert page.clicks[:3] == [p(gm._CAMERA_ON), p(gm._CLOSE_NOTICE), p(gm._JOIN_NOW)]
 
     async def test_a_guest_continues_as_a_guest_before_it_is_asked_its_name(self):
         clock = Clock()
@@ -612,15 +649,15 @@ class TestLeaving:
 
     async def test_captions_turned_off_in_the_call_are_turned_back_on(self):
         clock = Clock()
-        page = FakePage(shown={p(gm._JOIN_NOW), p(gm._TURN_CAPTIONS_OFF)}, admitted=True)
+        page = FakePage(shown={p(gm._JOIN_NOW), p(CAPTIONING)}, admitted=True)
         page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
             page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
-            page.shown.add(p(gm._TURN_CAPTIONS_OFF)),
+            page.shown.add(p(CAPTIONING)),
         )
         clock.at(
             12,
             lambda: (
-                page.shown.discard(p(gm._TURN_CAPTIONS_OFF)),
+                page.shown.discard(p(CAPTIONING)),
                 page.shown.add(p(gm._TURN_CAPTIONS_ON)),
             ),
         )
@@ -629,7 +666,42 @@ class TestLeaving:
         await bot(page, sink, clock, max_seconds=30).run()
 
         assert page.clicks.count(p(gm._TURN_CAPTIONS_ON)) == 1
-        assert p(gm._TURN_CAPTIONS_OFF) in page.shown
+        assert p(CAPTIONING) in page.shown
+        assert sink.captions_reported == [(True, False)]
+
+    async def test_captions_are_turned_on_inside_meets_captions_panel(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW), p(gm._CAPTIONS_PANEL)}, admitted=True)
+        page.on_click[p(gm._CAPTIONS_PANEL)] = lambda: clock.at(
+            clock.now - START + 0.5, reveal(page, gm._TURN_CAPTIONS_ON)
+        )
+        page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
+            page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
+            page.shown.add(p(CAPTIONING)),
+        )
+        sink = FakeSink()
+
+        await bot(page, sink, clock, max_seconds=30).run()
+
+        assert page.clicks[-2:] == [p(gm._CAPTIONS_PANEL), p(gm._TURN_CAPTIONS_ON)]
+        assert sink.captions_reported == [(True, False)]
+
+    async def test_a_panel_whose_toggle_comes_late_is_not_closed_again(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW), p(gm._CAPTIONS_PANEL)}, admitted=True)
+        page.on_click[p(gm._CAPTIONS_PANEL)] = lambda: clock.at(
+            clock.now - START + 3, reveal(page, gm._TURN_CAPTIONS_ON)
+        )
+        page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
+            page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
+            page.shown.add(p(CAPTIONING)),
+        )
+        sink = FakeSink()
+
+        await bot(page, sink, clock, max_seconds=30).run()
+
+        assert page.clicks.count(p(gm._CAPTIONS_PANEL)) == 1
+        assert page.clicks[-1] == p(gm._TURN_CAPTIONS_ON)
         assert sink.captions_reported == [(True, False)]
 
     async def test_a_queue_that_is_not_a_list_is_ignored(self):
@@ -646,7 +718,7 @@ class TestCaptionLanguage:
         page = FakePage(shown={p(gm._JOIN_NOW), p(gm._TURN_CAPTIONS_ON)}, admitted=True)
         page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
             page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
-            page.shown.add(p(gm._TURN_CAPTIONS_OFF)),
+            page.shown.add(p(CAPTIONING)),
         )
         return page
 

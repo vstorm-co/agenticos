@@ -1,5 +1,5 @@
 ---
-source_sha: "67fab94a6fde"
+source_sha: "4a7988a3c8c9"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2121,6 +2121,21 @@ cámara ni micrófono, nunca habla y nunca escribe en el chat de la llamada. Sol
 se une con un enlace que dio el miembro, y normalmente el anfitrión tiene que
 admitirlo.
 
+**Como la cuenta de Google del miembro o como invitado.** Google rechaza a la
+mayoría de los invitados automatizados. Cuando el miembro guardó un inicio de sesión
+de Google y envía el bot desde una ejecución que actúa por él en privado - su propio
+chat, mensaje directo o programación -, el navegador del bot empieza con las cookies
+de Google de ese inicio de sesión y se une como su cuenta, con el nombre de la
+cuenta. Para guardarlo, usa **Ajustes → Inicios de sesión → Iniciar sesión en un
+sitio** con `accounts.google.com`, o marca _Mantener mi sesión en_ después de
+iniciar sesión en Google en el [navegador web](#browser-automation). Desde una sala
+compartida, una clave de API o un disparador de eventos, o sin un inicio de sesión
+de Google guardado, se une como invitado llamado `guest_name`. Las cookies van solo
+al propio navegador de sandbox de la reunión, que se destruye cuando el bot sale, y
+el agente nunca las ve. Cuando el miembro está en la llamada con esa cuenta, el bot
+se une como otro dispositivo suyo (*Join here too*) y nunca saca la llamada del
+dispositivo del miembro (*Switch here*).
+
 | Herramienta | Hace |
 |---|---|
 | `meet_join` | Envía al invitado a la llamada por su enlace. La misma llamada a la herramienta devuelve la misma reunión, y el invitado del miembro que ya está en esa llamada se devuelve en lugar de enviar otro |
@@ -2130,7 +2145,7 @@ admitirlo.
 
 | Configuración | Predeterminado | Valores |
 |---|---|---|
-| `guest_name` | `AgenticOS notetaker` | 1-100 caracteres. Todos en la llamada lo ven |
+| `guest_name` | `AgenticOS notetaker` | 1-100 caracteres. Todos en la llamada lo ven. Un bot con la sesión de la cuenta del miembro muestra en su lugar el nombre de la cuenta |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (240) es el límite del despliegue |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
 | `caption_language` | sin definir | El idioma como lo nombran los ajustes de subtítulos de Meet, por ejemplo `Polish`. Sin definir mantiene el inglés |

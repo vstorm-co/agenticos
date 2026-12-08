@@ -12,7 +12,7 @@ __all__ = ["GoogleMeet"]
     id="google_meet",
     name="Google Meet notetaker",
     category="channels",
-    description="Send a visible, listen-only guest into a Google Meet call to keep its live captions as a transcript.",
+    description="Send a visible, listen-only notetaker into a Google Meet call to keep its live captions as a transcript.",
     config_schema=GoogleMeetConfig,
     tools=(
         CapabilityToolInfo(

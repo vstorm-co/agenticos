@@ -30,15 +30,26 @@ The domain is `app/services/meetings/`:
    transaction.
 2. The job runs on the agent pool. It checks again that the member is active, then
    opens a sandboxd `browser` session named `meeting-<id>`. Meet is told that there
-   is no camera and no microphone. The stay is cut to a minute less than the
+   is no camera and no microphone. A meeting sent from a run that acts for the
+   member privately (`RunAudience.browses_signed_in`) is marked `signed_in`; its
+   browser starts with the Google cookies of the member's kept sign-ins
+   (`browser_sign_in.load_for(..., site="google.com")`). Meet's session is issued
+   from accounts.google.com, so every `*.google.com` cookie is taken, never the
+   sign-in's `localStorage`. The stay is cut to a minute less than the
    browser lifetime sandboxd publishes in its policy. sandboxd renews a browser's
    idle on input only, so a tab that has only read for a minute moves the mouse.
 3. The bot opens the link with `hl=en`, because every probe reads Meet's English UI.
    It presses *Continue as guest* when Meet offers it, types the guest name and
-   presses *Join now*, *Ask to join* or *Join here too*.
-   It never presses *Switch here*.
+   presses *Join now*, *Ask to join* or *Join here too*; a signed-in bot gets no
+   name field. A join button still on the page a second after the press was
+   missed, and is pressed again. *Join here too* may sit behind *Other ways to
+   join* when the member is in the call on the same account. It never presses
+   *Switch here*, which would move the call off the member's own device.
 4. While the guest waits to be let in, the row is `waiting`. When the bot is
-   admitted, it turns captions on and optionally sets the caption language. A
+   admitted, it turns captions on and optionally sets the caption language. Meet
+   keeps the captions toggle in its *Captions and translation* panel, so the bot
+   opens the panel and presses *Turn on captions*; captions are on once that
+   toolbar button reads pressed. A
    `MutationObserver` then reports caption rows. `CaptionBuffer` merges Meet's
    growing and corrected partial captions into settled lines.
 5. Every few seconds the bot writes the settled lines and its heartbeat, and reads
@@ -73,6 +84,9 @@ fenced as data.
   meeting needs that raised on the sandbox host.
 - Meet's selectors and English labels are what the probes read. A Meet redesign
   shows up first as `lobby_timeout` or as an empty transcript.
+- Google refuses most automated guests, so the bot is reliable only signed in to
+  the member's account. A guest that Google turns away ends `denied`, and its
+  error says how to send it signed in.
 - Each bot holds one slot of the agent worker pool while it is in the call, so
   keep `MEETINGS_MAX_ACTIVE` well below the agent pool's size.
 
