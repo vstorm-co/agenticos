@@ -725,45 +725,41 @@ function TaskStep({ data }: { data: Onboarding }) {
     if (ownOnly && own) saved.update({ modelProfileId: own.id });
     router.push(firstChat());
   }
+  if (!loaded) return null;
+  // The way on sits under the last message, as wide as it, so nobody has to
+  // look for what comes next.
   return (
-    <>
-      {loaded && (
-        <AgentTurn continues>
-          {noModel ? (
-            <p className={styles.hint}>{t("noModel")}</p>
-          ) : ownOnly && own ? (
-            <p className={styles.hint}>{t("ownModel", { model: own.label })}</p>
-          ) : (
-            <p className={styles.hint}>{t("hint")}</p>
-          )}
-          {failure && <p>{t("failed", { reason: failure })}</p>}
-        </AgentTurn>
+    <AgentTurn continues>
+      {noModel ? (
+        <p className={styles.hint}>{t("noModel")}</p>
+      ) : ownOnly && own ? (
+        <p className={styles.hint}>{t("ownModel", { model: own.label })}</p>
+      ) : (
+        <p className={styles.hint}>{t("hint")}</p>
       )}
-      <Dock>
-        {/* Finish setup lists what is left only outside a personal
-            organization, and its deployment items only to an application
-            administrator. */}
-        {!activeOrg?.is_personal && (
-          <p className={styles.dockNote}>
-            <ShieldCheck className="size-4 shrink-0" aria-hidden />
-            <span>
-              {t(appAdmin ? "later" : "laterTeam")}
-              {closedSignup && ` ${t("invitationOnly")}`}
-            </span>
-          </p>
-        )}
-        <Replies>
-          <Button
-            type="button"
-            loading={preparing || opening}
-            disabled={!loaded || preparing || opening}
-            onClick={open}
-          >
-            {preparing ? t("preparing") : t("openChat")}
-            {!preparing && <ArrowRight className="size-4" aria-hidden />}
-          </Button>
-        </Replies>
-      </Dock>
-    </>
+      {failure && <p>{t("failed", { reason: failure })}</p>}
+      <Button
+        type="button"
+        className={styles.goChat}
+        loading={preparing || opening}
+        disabled={preparing || opening}
+        onClick={open}
+      >
+        {preparing ? t("preparing") : t("openChat")}
+        {!preparing && <ArrowRight className="size-4" aria-hidden />}
+      </Button>
+      {/* Finish setup lists what is left only outside a personal
+          organization, and its deployment items only to an application
+          administrator. */}
+      {!activeOrg?.is_personal && (
+        <p className={styles.goNote}>
+          <ShieldCheck className="size-4 shrink-0" aria-hidden />
+          <span>
+            {t(appAdmin ? "later" : "laterTeam")}
+            {closedSignup && ` ${t("invitationOnly")}`}
+          </span>
+        </p>
+      )}
+    </AgentTurn>
   );
 }

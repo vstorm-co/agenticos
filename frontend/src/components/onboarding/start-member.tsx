@@ -317,21 +317,20 @@ function TaskStep({ data }: { data: Onboarding }) {
       setOpening(false);
     }
   }
+  // The way on sits under the last message, as wide as it, as the owner's does.
   return (
-    <>
-      {failure && (
-        <AgentTurn continues>
-          <p>{t("failed", { reason: failure })}</p>
-        </AgentTurn>
-      )}
-      <Dock>
-        <Replies>
-          <Button type="button" loading={opening} disabled={opening} onClick={() => void finish()}>
-            {t("chat")}
-            <ArrowRight className="size-4" aria-hidden />
-          </Button>
-        </Replies>
-      </Dock>
-    </>
+    <AgentTurn continues>
+      {failure && <p>{t("failed", { reason: failure })}</p>}
+      <Button
+        type="button"
+        className={styles.goChat}
+        loading={opening}
+        disabled={opening}
+        onClick={() => void finish()}
+      >
+        {t("chat")}
+        <ArrowRight className="size-4" aria-hidden />
+      </Button>
+    </AgentTurn>
   );
 }

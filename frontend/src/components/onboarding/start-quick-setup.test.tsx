@@ -475,7 +475,8 @@ it("ends on one way on, the chat with AgenticOS, even with no model connected", 
   expect(await screen.findByText(/no AI model is connected yet/)).toBeVisible();
   expect(screen.queryByRole("list", { name: "First task examples" })).toBeNull();
   expect(screen.queryByRole("button", { name: /Connect AI|dashboard/ })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Go to the chat" }));
+  // Under the last message, not off in the dock: nobody looks for the way on.
+  await user.click(within(thread()).getByRole("button", { name: "Go to the chat" }));
   const [[href]] = env.push.mock.calls as [[string]];
   expect(new URL(href, "http://console").searchParams.get("answerer")).toBe("agenticos");
   expect(env.saveStart).toHaveBeenCalledWith({ completed: true });

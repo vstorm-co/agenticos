@@ -412,9 +412,12 @@ export function Choices<T extends string>({
   chosen = null,
   busy = null,
   waiting = false,
+  header,
   onChoose,
 }: {
   label: string;
+  /** A setting the answer is given with, as the card's first row. */
+  header?: ReactNode;
   options: readonly ChoiceOption<T>[];
   /** The answer already given, marked as it is. */
   chosen?: T | null;
@@ -428,6 +431,7 @@ export function Choices<T extends string>({
   useNumberKeys(busy !== null || waiting ? NO_OPTIONS : options, (option) => onChoose(option.id));
   return (
     <div className={`panel composer-box ${styles.choices}`}>
+      {header}
       <ul aria-label={label}>
         {options.map(({ id, title, hint, icon: Icon }, index) => (
           <li key={id}>

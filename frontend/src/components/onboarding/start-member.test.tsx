@@ -270,7 +270,7 @@ it("tells a member who cannot connect a model who can, and still sends them to t
 
   await user.click(screen.getByRole("button", { name: "Continue" }));
   expect(await question(/Once an agent can answer you/)).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Go to the chat" }));
+  await user.click(within(thread()).getByRole("button", { name: "Go to the chat" }));
   expect(env.save).toHaveBeenCalledWith({ completed: true });
   expect(env.push).toHaveBeenCalledWith(
     expect.stringMatching(/^\/chat\?new=[^&]+&answerer=agenticos$/),

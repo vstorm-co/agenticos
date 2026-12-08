@@ -658,6 +658,25 @@
 .dockNote > svg {
   margin-block-start: 0.0625rem;
 }
+/* The last turn's way on: under its message, as wide as the text. */
+.body > .goChat {
+  inline-size: 100%;
+  block-size: 3rem;
+  margin-block-start: 0.5rem;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+}
+.body > .goNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.goNote > svg {
+  margin-block-start: 0.125rem;
+}
 .repliesNote {
   display: inline-flex;
   flex: 1;
@@ -761,7 +780,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
-  padding-inline: 0.25rem;
+  padding: 0.625rem 0.75rem 0.625rem 1.25rem;
+  border-block-end: 1px solid var(--color-border);
 }
 .zoneLabel {
   color: var(--color-muted-foreground);
@@ -769,11 +789,15 @@
 }
 .zonePicker {
   flex: 1 1 14rem;
-  max-inline-size: 20rem;
+  max-inline-size: 18rem;
+  margin-inline-start: auto;
 }
 .hoursPanel {
+  overflow: hidden;
+  border-radius: 20px;
+}
+.hoursBody {
   display: grid;
   gap: 1rem;
   padding: 1rem;
-  border-radius: 20px;
 }

@@ -202,6 +202,24 @@ export function HoursStep({ onDone }: { onDone: () => void }) {
     hint: t(`${id}Hint`),
     icon: WEEK_ICONS[id],
   }));
+  // The zone heads whichever card the week is answered in, so the two read
+  // as one answer rather than a field floating above the choices.
+  const zoneRow = (
+    <div className={styles.zoneRow}>
+      <Globe className="text-muted-foreground size-4 shrink-0" aria-hidden />
+      <label htmlFor="start-time-zone" className={styles.zoneLabel}>
+        {t("zone")}
+      </label>
+      <div className={styles.zonePicker}>
+        <TimeZonePicker
+          id="start-time-zone"
+          value={zone}
+          onChange={setZone}
+          disabled={busy !== null}
+        />
+      </div>
+    </div>
+  );
   return (
     <>
       {failure && (
@@ -210,23 +228,10 @@ export function HoursStep({ onDone }: { onDone: () => void }) {
         </AgentTurn>
       )}
       <Dock>
-        <div className={styles.zoneRow}>
-          <Globe className="text-muted-foreground size-4 shrink-0" aria-hidden />
-          <label htmlFor="start-time-zone" className={styles.zoneLabel}>
-            {t("zone")}
-          </label>
-          <div className={styles.zonePicker}>
-            <TimeZonePicker
-              id="start-time-zone"
-              value={zone}
-              onChange={setZone}
-              disabled={busy !== null}
-            />
-          </div>
-        </div>
         {week === "choose" ? (
           <Choices
             label={t("label")}
+            header={zoneRow}
             options={options}
             busy={busy}
             onChoose={(choice) => {
@@ -238,27 +243,30 @@ export function HoursStep({ onDone }: { onDone: () => void }) {
           />
         ) : (
           <div className={`panel composer-box ${styles.hoursPanel}`}>
-            <WorkingHoursField value={own} onChange={setOwn} disabled={busy !== null} />
-            <Replies>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={busy !== null}
-                onClick={() => setWeek("choose")}
-              >
-                {t("back")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                loading={busy === "own"}
-                disabled={busy !== null || own === null}
-                onClick={() => void keep("own", own)}
-              >
-                {t("save")}
-              </Button>
-            </Replies>
+            {zoneRow}
+            <div className={styles.hoursBody}>
+              <WorkingHoursField value={own} onChange={setOwn} disabled={busy !== null} />
+              <Replies>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy !== null}
+                  onClick={() => setWeek("choose")}
+                >
+                  {t("back")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  loading={busy === "own"}
+                  disabled={busy !== null || own === null}
+                  onClick={() => void keep("own", own)}
+                >
+                  {t("save")}
+                </Button>
+              </Replies>
+            </div>
           </div>
         )}
       </Dock>
