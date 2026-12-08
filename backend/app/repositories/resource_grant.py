@@ -189,6 +189,21 @@ async def revoke(
     return bool(removed)
 
 
+async def revoke_for_member(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> int:
+    """Remove every grant made to this person in this organization, of any resource type.
+
+    Grants to a group they belong to are not touched: those go with the group
+    membership. Returns how many were removed.
+    """
+    return await _delete_rows(
+        db,
+        delete(ResourceGrant).where(
+            ResourceGrant.organization_id == organization_id,
+            ResourceGrant.subject_user_id == user_id,
+        ),
+    )
+
+
 async def upsert_for_group(
     db: AsyncSession,
     *,

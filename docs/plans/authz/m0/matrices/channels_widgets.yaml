@@ -387,35 +387,24 @@ entries:
     resource: widget published by P-BUILDER on P-OWNER's private agent through a direct edit grant to P-BUILDER; P-BUILDER since removed
     action: a visitor's turn (run decision)
     entry_point: AgentRegistryService.get_runnable_spec
-    expected: allowed
+    expected: not_found
     source:
       - plan §M0 characterization tests (widgets/channels)
       - plan §3.3 publisher_context (#640)
       - CS-005
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-921
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-016]
+    note: "F-921 fixed: ending the membership deletes the grants made to the person in the organization, so the departed publisher lends only the Viewer role, which does not reach P-OWNER's private agent - as the group grant in M-CHN-017."
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/embed_session.py:741
-        shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/access.py:438
-        shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/agent_registry.py:5324
-        shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/services/member.py:38
-        shows: end_membership deletes the leaver's group memberships in the organization.
-      - ref: backend/app/services/member.py:67
-        shows: The only grant change on leaving lowers edit_data on the leaver's pages; direct grants are not revoked.
-      - ref: backend/app/repositories/resource_grant.py:44
-        shows: A grant reaches the subject through subject_user_id directly, with no membership join.
-      - ref: backend/app/services/access.py:212
-        shows: Without role scope, resolve_access falls back to the subject's grant level on the row.
-      - ref: backend/app/services/access.py:92
-        shows: agents:run needs a use_only grant, which the surviving edit grant exceeds.
+      - ref: backend/app/services/member.py:42
+        shows: "end_membership deletes every grant made to the leaver in the organization."
+      - ref: backend/app/services/access.py:486
+        shows: "publisher_context falls back to the viewer role for a departed publisher."
   - id: M-CHN-017
     principal: P-PUBLISHER-DEPARTED
     resource: widget published by P-BUILDER on P-OWNER's private agent through a group edit grant; P-BUILDER since removed
