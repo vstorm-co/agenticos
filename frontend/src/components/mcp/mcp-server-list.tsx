@@ -241,8 +241,10 @@ export function McpServerList({
   );
   const setState = (next: ListState) => {
     setShownState(next);
-    // Suggestions carry no category or auth kind, so the review takes neither filter.
+    // Suggestions carry no integration type, category or auth kind, so the review
+    // takes none of those filters.
     if (next === "review") {
+      setKind("all");
       setCategory("all");
       setAuth("all");
     }
