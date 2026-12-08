@@ -10,7 +10,13 @@
 import { apiClient } from "./api-client";
 import { saveBlob, type FileAccess } from "./file-access";
 import { qk } from "./query-keys";
-import type { IngestionOverride, KBDocument, KBDocumentList, KBParsedContent } from "@/types";
+import type {
+  IngestionOverride,
+  KBDocument,
+  KBDocumentList,
+  KBDocumentPage,
+  KBParsedContent,
+} from "@/types";
 import type { JsonSchema } from "@/types/agents";
 
 /** Narrowing-only business filters (FA-039). None of these can widen access:
@@ -119,6 +125,32 @@ export async function parseKBDocument(docId: string): Promise<void> {
 /** Index a stored original with the settings it was uploaded with. */
 export async function indexKBDocument(docId: string): Promise<void> {
   await apiClient.post(`/rag/documents/${docId}/retry`);
+}
+
+/** The pages of a document's PDF original, in points; none for any other file. */
+export async function getKBDocumentPages(kbId: string, docId: string): Promise<KBDocumentPage[]> {
+  const { pages } = await apiClient.get<{ pages: KBDocumentPage[] }>(
+    `/kb/${kbId}/documents/${docId}/pages`,
+  );
+  return pages;
+}
+
+/**
+ * One page of a document's PDF original, drawn `width` pixels wide.
+ *
+ * Read as bytes rather than pointed at by an `<img>`: an image request cannot
+ * carry the active organization's header.
+ */
+export async function readKBDocumentPage(
+  kbId: string,
+  docId: string,
+  pageNum: number,
+  width: number,
+): Promise<Blob> {
+  const response = await apiClient.raw(
+    `/kb/${kbId}/documents/${docId}/pages/${pageNum}?width=${width}`,
+  );
+  return response.blob();
 }
 
 export async function getParsedKBDocument(kbId: string, docId: string): Promise<KBParsedContent> {

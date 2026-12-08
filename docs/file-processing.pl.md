@@ -1,5 +1,5 @@
 ---
-source_sha: "401241effa29"
+source_sha: "d69139c158ed"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -561,13 +561,32 @@ tworzenia embeddingów, a podgląd pokazuje każdy plik obok tego, czym się sta
 chunk po ponumerowanym chunku. **Indeksuj** wysyła paczkę dalej; zamknięcie
 podglądu zostawia pliki zapisane, do zaindeksowania później z listy dokumentów.
 
+Oryginał PDF-a jest pokazany jako jego strony, rysowane przez API, a nie w
+przeglądarkowym podglądzie PDF, więc obie strony przewijają się razem:
+przewinięcie jednej pokazuje w drugiej to samo miejsce tej samej strony. Każdy
+obraz znaleziony przez parser jest obramowany na swojej stronie: ciągłą ramką z
+iskierką, gdy opisał go model, i przerywaną, gdy nie został odczytany (za mały
+albo model nie zdołał go opisać).
+
+W sparsowanym tekście opis obrazu jest odróżniony od otaczającego tekstu: obok
+stoi obraz wycięty ze strony i model, który go napisał; obrazy, o których nie
+wspomina żaden chunk, są wypisane nad swoją stroną razem z powodem. Gdy kolekcja
+nie opisuje obrazów, podgląd to mówi i każdemu, kto może edytować kolekcję,
+oferuje **Otwórz ustawienia**.
+
 Przez API `POST /kb/{kb_id}/documents?index=false` zapisuje plik ze statusem
 `stored` i niczego nie kolejkuje. `POST /rag/documents/{doc_id}/parse`
 odpowiada 202 i kolejkuje zadanie `parse-document`, które zapisuje migawkę
 sparsowanego tekstu serwowaną przez `GET /kb/{kb_id}/documents/{doc_id}/parsed`.
 Pole `parse_state` dokumentu ma wartość `parsing`, `parsed` albo `failed`;
 `GET /kb/{kb_id}/documents/{doc_id}` zwraca ten jeden wiersz do odpytywania.
-`POST /rag/documents/{doc_id}/retry` go indeksuje.
+`POST /rag/documents/{doc_id}/retry` go indeksuje. Migawka sparsowanego tekstu
+zawiera też `describes_pictures`, `image_model` i `pictures`: każdy obraz
+znaleziony przy parsowaniu, z jego stroną, prostokątem na stronie, `fate`
+(`described`, `failed` albo `too_small`) i opisem. Strony PDF-a wraz z ich
+rozmiarami wypisuje `GET /kb/{kb_id}/documents/{doc_id}/pages`, a
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` zwraca jedną stronę
+jako JPEG o szerokości od 200 do 2000 pikseli.
 
 Indeksowanie parsuje plik ponownie. LlamaParse i Docling naliczają opłatę za
 oba parsowania; opisy obrazów z podglądu są używane ponownie, niezależnie od
@@ -2105,14 +2124,27 @@ wysłano formularz do oznaczenia.
 
 ### Opis obrazów { #image-description }
 
-Przy przetwarzaniu dokumentów zawierających obrazy system może opcjonalnie opisać
-obrazy, korzystając ze zdolności wizyjnych LLM-a. Opis obrazów jest ustawieniem
-per kolekcja: włącz go w konfiguracji ingestii bazy wiedzy i wybierz tam profil
-modelu ze zdolnością wizyjną. Picker jest ten sam, którego używa builder agentów,
-więc provider, model i jego klucz da się zdefiniować bez wychodzenia z dialogu —
-wdrożenie bez żadnego profilu modelu nie jest ślepą uliczką. Czego nie oferuje,
-to usunięcie profilu: to należy tam, gdzie zarządza się modelami organizacji, a
-profilu, którego używają agenci, w ogóle nie da się usunąć.
+Przy przetwarzaniu dokumentów zawierających obrazy system może opcjonalnie
+opisać obrazy, korzystając ze zdolności wizyjnych LLM-a. Opis obrazów jest
+ustawieniem per kolekcja: włącz go w sekcji **Czytane przez model** dialogu
+Create albo Edit bazy wiedzy i wybierz tam profil modelu ze zdolnością wizyjną.
+Ta sekcja nie jest zwinięta razem z pozostałymi szczegółami parsowania, bo każdy
+odczytany przez nią obraz to wywołanie modelu rozliczane na jego klucz; prompt,
+temperatura, reasoning, minimalny rozmiar obrazu i zapamiętywane opisy czekają w
+jej **Ustawieniach modelu**.
+
+Picker jest ten sam, którego używa builder agentów, więc provider, model i jego
+klucz da się zdefiniować bez wychodzenia z dialogu — wdrożenie bez żadnego
+profilu modelu nie jest ślepą uliczką. Czego nie oferuje, to usunięcie profilu:
+to należy tam, gdzie zarządza się modelami organizacji, a profilu, którego
+używają agenci, w ogóle nie da się usunąć.
+
+PyMuPDF nie ma własnego OCR: przy włączonym **Czytaj zeskanowane strony (OCR)**
+strona prawie bez tekstu trafia do tego samego modelu co obraz, więc ten
+przełącznik stoi w tej samej sekcji i też wymaga modelu. Opisywanie obrazów
+pozostaje osobnym wyborem: kolekcja PyMuPDF może czytać swoje skany bez
+opisywania obrazów. LiteParse, Docling i LlamaParse czytają skany same, bez
+modelu.
 
 Parser wyciąga obrazy tylko wtedy, gdy opis obrazów jest włączony. PyMuPDF bierze
 obrazy, które strona faktycznie rysuje, razem z obrazami wbudowanymi w treść, a nie

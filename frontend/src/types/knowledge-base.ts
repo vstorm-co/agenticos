@@ -399,6 +399,21 @@ export interface KBParsedPage {
   has_text: boolean;
 }
 
+/**
+ * A picture a preview parse found, and what became of it.
+ *
+ * `bbox` is where it is drawn, in points from the top left of a page of
+ * `page_size`; both are null when the parser does not report placements.
+ */
+export interface KBParsedPicture {
+  page_num: number;
+  fate: "described" | "failed" | "too_small";
+  bbox: [number, number, number, number] | null;
+  page_size: [number, number] | null;
+  /** What the model said, for a described picture only. */
+  description: string;
+}
+
 /** How a document parsed: the stored chunks, reconstructed in page order. */
 export interface KBParsedContent {
   id: string;
@@ -407,4 +422,17 @@ export interface KBParsedContent {
   chunk_count: number;
   has_text: boolean;
   pages: KBParsedPage[];
+  /** Whether the settings it was parsed with send pictures to a model. */
+  describes_pictures?: boolean;
+  /** The `provider:model` that read its pictures or scans, if one did. */
+  image_model?: string | null;
+  /** The pictures a preview parse found; empty for an indexed document. */
+  pictures?: KBParsedPicture[];
+}
+
+/** One page of a PDF original, in points. */
+export interface KBDocumentPage {
+  page_num: number;
+  width: number;
+  height: number;
 }

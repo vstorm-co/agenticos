@@ -9,6 +9,7 @@ import {
   ingestionProblems,
   overrideSize,
   PDF_PARSERS,
+  readsWithModel,
   sameIngestion,
   settleHiddenFields,
   toNumber,
@@ -261,8 +262,34 @@ describe("settleHiddenFields", () => {
     expect(settled.image_description.prompt).toBe(DEFAULT_IMAGE_PROMPT);
   });
 
+  it("keeps a refused image prompt in view while PyMuPDF's OCR still reads with it", () => {
+    const settled = settleHiddenFields(
+      config({
+        pdf_parser: "pymupdf",
+        ocr: true,
+        describe_images: false,
+        image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, prompt: "" },
+      }),
+      t,
+    );
+
+    expect(settled.image_description.prompt).toBe("");
+  });
+
   it("returns the same object when nothing hidden is refused", () => {
     expect(settleHiddenFields(DEFAULT_INGESTION_CONFIG, t)).toBe(DEFAULT_INGESTION_CONFIG);
+  });
+});
+
+describe("readsWithModel", () => {
+  it.each([
+    [{ describe_images: true }, true],
+    [{ pdf_parser: "pymupdf", ocr: true }, true],
+    [{ pdf_parser: "liteparse", ocr: true }, false],
+    [{ pdf_parser: "docling", ocr: true }, false],
+    [{ pdf_parser: "pymupdf", ocr: false }, false],
+  ] as const)("%o reads with a model: %s", (changes, expected) => {
+    expect(readsWithModel(config(changes))).toBe(expected);
   });
 });
 

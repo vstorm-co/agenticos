@@ -537,13 +537,32 @@ anything, and the preview shows each file beside what it became, chunk by
 numbered chunk. **Index** sends the batch on; closing the preview keeps the
 files stored, to index later from the document list.
 
+A PDF's original is shown as its pages, drawn by the API, rather than in the
+browser's PDF viewer, so the two sides scroll together: scrolling either one
+brings the same place of the same page into view on the other. Each picture the
+parser found is framed on its page, solid with a sparkle when a model described
+it and dashed when it was not read (too small, or the model could not describe
+it).
+
+In the parsed text, a picture's description is drawn apart from the text around
+it, with the picture cut out of its page and the model that wrote it; pictures
+no chunk mentions are listed above their page with the reason. While the
+collection does not describe pictures, the preview says so and offers **Open
+settings** to anyone who may edit the collection.
+
 Over the API, `POST /kb/{kb_id}/documents?index=false` stores the file as
 `stored` and queues nothing. `POST /rag/documents/{doc_id}/parse` answers 202
 and queues a `parse-document` job, which writes the parsed-text snapshot that
 `GET /kb/{kb_id}/documents/{doc_id}/parsed` serves. The document's
 `parse_state` reads `parsing`, `parsed` or `failed`;
 `GET /kb/{kb_id}/documents/{doc_id}` returns that one row to poll.
-`POST /rag/documents/{doc_id}/retry` indexes it.
+`POST /rag/documents/{doc_id}/retry` indexes it. The parsed snapshot also
+carries `describes_pictures`, `image_model` and `pictures`: each picture the
+parse found, with its page, its box on the page, its `fate` (`described`,
+`failed` or `too_small`) and its description. A PDF's pages are listed, with
+their sizes, by `GET /kb/{kb_id}/documents/{doc_id}/pages`, and
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` returns one page as
+a JPEG between 200 and 2000 pixels wide.
 
 Indexing parses the file again. LlamaParse and Docling are billed for both
 parses; picture descriptions from the preview are reused, whatever the
@@ -1986,13 +2005,24 @@ reason: it answers three sinks and only one of them was sent a form to mark.
 
 When processing documents that contain images, the system can optionally
 describe images using LLM vision capabilities. Image description is a
-per-collection setting: turn it on in the knowledge base's ingestion
-configuration and pick a vision-capable model profile there. The picker is the
-one the agent builder uses, so a provider, a model and its key can be defined
-without leaving the dialog — a deployment with no model profiles yet is not a
-dead end. What it does not offer is deleting a profile: that belongs where an
-organization's models are managed, and a profile that agents use cannot be
-deleted at all.
+per-collection setting: turn it on under **Read by a model** in the knowledge
+base's Create or Edit dialog and pick a vision-capable model profile there. That
+section is not folded away with the other parsing details, because every picture
+it reads is a model call billed to the model's key; the prompt, temperature,
+reasoning, minimum picture size and remembered descriptions wait under its
+**Model settings**.
+
+The picker is the one the agent builder uses, so a provider, a model and its key
+can be defined without leaving the dialog — a deployment with no model profiles
+yet is not a dead end. What it does not offer is deleting a profile: that
+belongs where an organization's models are managed, and a profile that agents
+use cannot be deleted at all.
+
+PyMuPDF has no OCR of its own: with **Read scanned pages (OCR)** on, a page with
+almost no text goes to the same model as a picture, so that switch sits in the
+same section and asks for the model too. Describing pictures stays a separate
+choice: a PyMuPDF collection can read its scans without describing its pictures.
+LiteParse, Docling and LlamaParse read scans themselves, with no model.
 
 A parser extracts pictures only while image description is on. PyMuPDF takes the
 pictures a page actually draws, inline images included, not every picture its

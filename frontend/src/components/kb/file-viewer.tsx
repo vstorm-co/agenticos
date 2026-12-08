@@ -351,9 +351,18 @@ export function NothingReadable({ parsed }: { parsed: KBParsedContent }) {
 export function ParsedPages({
   parsed,
   numbered = false,
+  lead,
+  pageLead,
+  renderChunk,
 }: {
   parsed: KBParsedContent;
   numbered?: boolean;
+  /** Said once, above the pages. */
+  lead?: ReactNode;
+  /** Shown at the top of a page, before its chunks. */
+  pageLead?: (pageNum: number) => ReactNode;
+  /** A numbered chunk's body, in place of its markdown. */
+  renderChunk?: (chunk: string, pageNum: number) => ReactNode;
 }) {
   const t = useTranslations("kb");
   const multiPage = parsed.pages.length > 1 || (parsed.pages[0]?.page_num ?? 1) !== 1;
@@ -385,14 +394,16 @@ export function ParsedPages({
       {parsed.chunk_count > 1 && (
         <p className="text-muted-foreground/80 pt-2 text-xs">{t("overlapRepeats")}</p>
       )}
+      {lead}
       <div className="space-y-6 py-4">
         {parsed.pages.map((page, pageIndex) => (
-          <section key={page.page_num}>
+          <section key={page.page_num} data-page={page.page_num}>
             {multiPage && (
               <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
                 {t("pageNumber", { number: page.page_num })}
               </p>
             )}
+            {pageLead?.(page.page_num)}
             {!page.has_text && (
               <p className="text-muted-foreground border-border mb-2 rounded-lg border border-dashed px-3 py-2 text-xs">
                 {t("pageParsedNothingReadable")}
@@ -408,9 +419,13 @@ export function ParsedPages({
                       </span>
                       <span>{t("characterCount", { count: chunk.length })}</span>
                     </p>
-                    <div className="prose prose-sm dark:prose-invert max-w-none px-3 py-2">
-                      <MarkdownContent content={chunk} />
-                    </div>
+                    {renderChunk === undefined ? (
+                      <div className="prose prose-sm dark:prose-invert max-w-none px-3 py-2">
+                        <MarkdownContent content={chunk} />
+                      </div>
+                    ) : (
+                      renderChunk(chunk, page.page_num)
+                    )}
                   </li>
                 ))}
               </ol>

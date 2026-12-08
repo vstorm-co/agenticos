@@ -507,6 +507,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             if (item.documentId !== undefined) void deleteDocument(item.documentId);
           }}
           onClose={staged.clear}
+          onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
           onIndexed={() => {
             void refresh();
             void refreshIngestion();

@@ -1,13 +1,36 @@
 "use client";
 
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, CircleDashed, FileText, Loader2, TriangleAlert, X } from "lucide-react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from "react";
+import {
+  CheckCircle2,
+  CircleDashed,
+  FileText,
+  ImageOff,
+  Loader2,
+  Sparkles,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { FileContent } from "@/components/files/file-content";
+import { FileIcon } from "@/components/files/file-icon";
 import { NothingReadable, ParsedPages } from "@/components/kb/file-viewer";
+import {
+  OriginalPages,
+  PreviewChunk,
+  UnreadPictures,
+  useSyncedScroll,
+} from "@/components/kb/preview-pages";
 import {
   Button,
   Dialog,
@@ -23,13 +46,14 @@ import { resolveFileKind } from "@/lib/file-kinds";
 import { qk } from "@/lib/query-keys";
 import {
   getKBDocument,
+  getKBDocumentPages,
   getParsedKBDocument,
   indexKBDocument,
   kbDocumentAccess,
   parseKBDocument,
 } from "@/lib/rag-api";
 import { cn } from "@/lib/utils";
-import type { KBDocument } from "@/types";
+import type { KBDocument, KBParsedContent } from "@/types";
 
 /** One file added to the preview: in flight, stored, or refused by the upload. */
 export interface StagedFile {
@@ -118,6 +142,8 @@ interface ParsePreviewDialogProps {
   onClose: () => void;
   /** After the batch was queued for indexing, so the page can show it indexing. */
   onIndexed: () => void;
+  /** Open the knowledge base's settings; absent for somebody who may not edit them. */
+  onOpenSettings?: () => void;
 }
 
 /**
@@ -136,6 +162,7 @@ export function ParsePreviewDialog({
   onRemove,
   onClose,
   onIndexed,
+  onOpenSettings,
 }: ParsePreviewDialogProps) {
   const t = useTranslations("kb");
   const tErrors = useTranslations("errors");
@@ -231,7 +258,12 @@ export function ParsePreviewDialog({
                     item.key === selected?.key && "bg-muted",
                   )}
                 >
-                  <StateIcon state={state} />
+                  <span className="bg-muted relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
+                    <FileIcon name={item.filename} className="text-muted-foreground h-4 w-4" />
+                    <span className="bg-card absolute -right-1 -bottom-1 rounded-full">
+                      <StateIcon state={state} />
+                    </span>
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="text-foreground block truncate text-sm">{item.filename}</span>
                     <StateLabel state={state} row={rowOf(item)} />
@@ -264,6 +296,7 @@ export function ParsePreviewDialog({
               onParse={() => {
                 if (isStored(selected)) void parse([selected]);
               }}
+              onOpenSettings={onOpenSettings}
             />
           )}
         </div>
@@ -310,14 +343,19 @@ function StateLabel({ state, row }: { state: FileState; row: KBDocument | undefi
 
 function StateIcon({ state }: { state: FileState }) {
   if (state === "uploading" || state === "parsing")
-    return <Loader2 className="text-muted-foreground h-4 w-4 shrink-0 animate-spin" />;
+    return <Loader2 className="text-muted-foreground h-3.5 w-3.5 shrink-0 animate-spin" />;
   if (state === "uploadFailed" || state === "parseFailed")
-    return <TriangleAlert className="text-destructive h-4 w-4 shrink-0" />;
-  if (state === "parsed") return <CheckCircle2 className="text-success h-4 w-4 shrink-0" />;
-  return <CircleDashed className="text-muted-foreground h-4 w-4 shrink-0" />;
+    return <TriangleAlert className="text-destructive h-3.5 w-3.5 shrink-0" />;
+  if (state === "parsed") return <CheckCircle2 className="text-success h-3.5 w-3.5 shrink-0" />;
+  return <CircleDashed className="text-muted-foreground h-3.5 w-3.5 shrink-0" />;
 }
 
-/** The selected file: the original on one side, what the parser made of it on the other. */
+/**
+ * The selected file: the original on one side, what the parser made of it on the other.
+ *
+ * A PDF's original is drawn page by page and the two sides scroll together; any
+ * other file shows as the file viewer shows it.
+ */
 function SelectedFile({
   kbId,
   item,
@@ -325,6 +363,7 @@ function SelectedFile({
   state,
   busy,
   onParse,
+  onOpenSettings,
 }: {
   kbId: string;
   item: StagedFile;
@@ -332,8 +371,28 @@ function SelectedFile({
   state: FileState;
   busy: boolean;
   onParse: () => void;
+  onOpenSettings?: () => void;
 }) {
   const t = useTranslations("kb");
+  const tErrors = useTranslations("errors");
+  const documentId = item.documentId;
+  const kind = resolveFileKind(item.filename, row?.filetype);
+  const stored = documentId !== undefined && state !== "uploading" && state !== "uploadFailed";
+  const { data: pages } = useQuery({
+    queryKey: qk.kb.documentPages(kbId, documentId ?? ""),
+    queryFn: () => getKBDocumentPages(kbId, documentId!),
+    enabled: stored && kind === "pdf",
+    staleTime: Infinity,
+    retry: false,
+  });
+  const { data: parsed, error } = useQuery({
+    queryKey: qk.kb.documentParsed(kbId, documentId ?? ""),
+    queryFn: () => getParsedKBDocument(kbId, documentId!),
+    enabled: stored && state === "parsed",
+    staleTime: Infinity,
+    retry: false,
+  });
+  const sync = useSyncedScroll();
 
   if (state === "uploading")
     return (
@@ -342,7 +401,7 @@ function SelectedFile({
         title={t("previewUploading")}
       />
     );
-  if (state === "uploadFailed" || item.documentId === undefined)
+  if (state === "uploadFailed" || documentId === undefined)
     return (
       <Placeholder
         icon={<TriangleAlert className="text-destructive h-5 w-5" />}
@@ -351,18 +410,35 @@ function SelectedFile({
       />
     );
 
+  const drawn = pages !== undefined && pages.length > 0;
+
   return (
     <div className="grid min-h-0 gap-3 lg:grid-cols-2">
-      <Pane title={t("previewOriginal")}>
-        <FileContent
-          access={kbDocumentAccess(kbId, { id: item.documentId, filename: item.filename })}
-          kind={resolveFileKind(item.filename, row?.filetype)}
-          name={item.filename}
-          bare
-        />
+      <Pane
+        title={t("previewOriginal")}
+        scrollRef={drawn ? sync.original : undefined}
+        scrollProps={sync.lead("original")}
+      >
+        {drawn ? (
+          <OriginalPages
+            kbId={kbId}
+            docId={documentId}
+            pages={pages}
+            pictures={parsed?.pictures ?? []}
+          />
+        ) : (
+          <FileContent
+            access={kbDocumentAccess(kbId, { id: documentId, filename: item.filename })}
+            kind={kind}
+            name={item.filename}
+            bare
+          />
+        )}
       </Pane>
       <Pane
         title={t("previewParsedTitle")}
+        scrollRef={drawn ? sync.parsed : undefined}
+        scrollProps={sync.lead("parsed")}
         action={
           state === "stored" || state === "parsed" || state === "parseFailed" ? (
             <Button
@@ -397,48 +473,139 @@ function SelectedFile({
             detail={row?.error_message ?? undefined}
           />
         )}
-        {state === "parsed" && <ParsedPreview kbId={kbId} documentId={item.documentId} />}
+        {state === "parsed" &&
+          (error !== null ? (
+            <Placeholder
+              icon={<TriangleAlert className="text-destructive h-5 w-5" />}
+              title={t("failedLoadParsedContent")}
+              detail={getErrorMessage(error, tErrors)}
+            />
+          ) : parsed === undefined ? (
+            <Placeholder
+              icon={<Loader2 className="h-5 w-5 animate-spin" />}
+              title={t("previewParsing")}
+            />
+          ) : (
+            <ParsedPreview
+              kbId={kbId}
+              documentId={documentId}
+              parsed={parsed}
+              readsPictures={kind === "pdf"}
+              onOpenSettings={onOpenSettings}
+            />
+          ))}
       </Pane>
     </div>
   );
 }
 
-function ParsedPreview({ kbId, documentId }: { kbId: string; documentId: string }) {
-  const t = useTranslations("kb");
-  const tErrors = useTranslations("errors");
-  const { data: parsed, error } = useQuery({
-    queryKey: qk.kb.documentParsed(kbId, documentId),
-    queryFn: () => getParsedKBDocument(kbId, documentId),
-    staleTime: Infinity,
-    retry: false,
-  });
+/** What the parse became, each picture description shown as the model's. */
+function ParsedPreview({
+  kbId,
+  documentId,
+  parsed,
+  readsPictures,
+  onOpenSettings,
+}: {
+  kbId: string;
+  documentId: string;
+  parsed: KBParsedContent;
+  /** Whether the file is one whose pictures a parser could read. */
+  readsPictures: boolean;
+  onOpenSettings?: () => void;
+}) {
+  const pictures = parsed.pictures ?? [];
+  const model = parsed.image_model ?? null;
+  const onPage = (pageNum: number) => pictures.filter((picture) => picture.page_num === pageNum);
+  const lead = readsPictures ? (
+    <PicturesNote parsed={parsed} onOpenSettings={onOpenSettings} />
+  ) : undefined;
 
-  if (error !== null)
+  if (!parsed.has_text)
     return (
-      <Placeholder
-        icon={<TriangleAlert className="text-destructive h-5 w-5" />}
-        title={t("failedLoadParsedContent")}
-        detail={getErrorMessage(error, tErrors)}
-      />
+      <>
+        {lead}
+        <NothingReadable parsed={parsed} />
+      </>
     );
-  if (parsed === undefined)
+  return (
+    <ParsedPages
+      parsed={parsed}
+      numbered
+      lead={lead}
+      pageLead={(pageNum) => (
+        <UnreadPictures kbId={kbId} docId={documentId} pictures={onPage(pageNum)} />
+      )}
+      renderChunk={(chunk, pageNum) => (
+        <PreviewChunk
+          kbId={kbId}
+          docId={documentId}
+          chunk={chunk}
+          pictures={onPage(pageNum)}
+          model={model}
+        />
+      )}
+    />
+  );
+}
+
+/**
+ * Whether a model read this file's pictures, and which.
+ *
+ * Off is said rather than left out: a diagram that reaches no chunk looks the
+ * same as one that was never in the file.
+ */
+function PicturesNote({
+  parsed,
+  onOpenSettings,
+}: {
+  parsed: KBParsedContent;
+  onOpenSettings?: () => void;
+}) {
+  const t = useTranslations("kb");
+  const pictures = parsed.pictures ?? [];
+  const described = pictures.filter((picture) => picture.fate === "described").length;
+
+  if (!parsed.describes_pictures)
     return (
-      <Placeholder
-        icon={<Loader2 className="h-5 w-5 animate-spin" />}
-        title={t("previewParsing")}
-      />
+      <div className="border-border bg-muted/40 mt-3 flex items-center gap-3 rounded-lg border px-3 py-2">
+        <ImageOff className="text-muted-foreground h-4 w-4 shrink-0" />
+        <p className="text-muted-foreground min-w-0 flex-1 text-xs">{t("previewPicturesOff")}</p>
+        {onOpenSettings !== undefined && (
+          <Button size="sm" variant="outline" onClick={onOpenSettings}>
+            {t("previewOpenSettings")}
+          </Button>
+        )}
+      </div>
     );
-  if (!parsed.has_text) return <NothingReadable parsed={parsed} />;
-  return <ParsedPages parsed={parsed} numbered />;
+  if (pictures.length === 0)
+    return <p className="text-muted-foreground mt-3 text-xs">{t("previewNoPictures")}</p>;
+  return (
+    <p className="text-brand mt-3 flex items-center gap-1.5 text-xs">
+      <Sparkles className="h-3.5 w-3.5 shrink-0" />
+      {parsed.image_model
+        ? t("previewPicturesDescribedBy", {
+            described,
+            total: pictures.length,
+            model: parsed.image_model,
+          })
+        : t("previewPicturesDescribed", { described, total: pictures.length })}
+    </p>
+  );
 }
 
 function Pane({
   title,
   action,
+  scrollRef,
+  scrollProps,
   children,
 }: {
   title: string;
   action?: ReactNode;
+  /** The scrolling body, for a pane that follows another. */
+  scrollRef?: Ref<HTMLDivElement>;
+  scrollProps?: HTMLAttributes<HTMLDivElement>;
   children: ReactNode;
 }) {
   return (
@@ -447,7 +614,13 @@ function Pane({
         <h3 className="text-foreground text-sm font-medium">{title}</h3>
         {action}
       </header>
-      <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3">{children}</div>
+      <div
+        ref={scrollRef}
+        {...scrollProps}
+        className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3"
+      >
+        {children}
+      </div>
     </section>
   );
 }

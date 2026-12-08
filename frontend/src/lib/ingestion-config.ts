@@ -395,7 +395,7 @@ function hiddenFields(config: IngestionConfig): HideableField[] {
   if (config.pdf_parser !== "liteparse" || !config.ocr) {
     hidden.push("liteparse_dpi", "ocr_language");
   }
-  if (!config.describe_images) {
+  if (!readsWithModel(config)) {
     hidden.push("prompt");
   }
   if (!config.describe_images || config.pdf_parser === "llamaparse") {
@@ -413,6 +413,17 @@ function resetToDefault<K extends keyof IngestionConfig>(config: IngestionConfig
  * scanned pages itself and is never handed the setting, so under it the switch
  * is shown off and locked rather than offered as a choice that changes nothing.
  */
+/**
+ * Whether a model reads part of each document: its pictures, or its scans.
+ *
+ * PyMuPDF reads a scanned page by sending it to the image model, so its OCR
+ * needs that model as much as describing pictures does; the other parsers OCR
+ * on their own. The server's `IngestionConfig.reads_with_model`.
+ */
+export function readsWithModel(config: IngestionConfig): boolean {
+  return config.describe_images || (config.ocr && config.pdf_parser === "pymupdf");
+}
+
 export const OCR_APPLIES = {
   pymupdf: true,
   liteparse: true,

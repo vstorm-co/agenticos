@@ -871,6 +871,12 @@ export const qk = {
     // stored parse does not change, so the second tab must not fetch it again.
     documentParsed: (id: string, documentId: string) =>
       ["kb", id, "documents", documentId, "parsed"] as const,
+    // A PDF original's pages and each page drawn, for the upload preview. A
+    // stored original does not change, so neither do these.
+    documentPages: (id: string, documentId: string) =>
+      ["kb", id, "documents", documentId, "pages"] as const,
+    documentPage: (id: string, documentId: string, pageNum: number) =>
+      ["kb", id, "documents", documentId, "pages", pageNum] as const,
     // One document's row, polled by the upload preview while its parse runs:
     // the listing pages, and the file just added may not be on the loaded one.
     documentRow: (id: string, documentId: string) =>

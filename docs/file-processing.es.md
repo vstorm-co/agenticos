@@ -1,5 +1,5 @@
 ---
-source_sha: "401241effa29"
+source_sha: "d69139c158ed"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -577,13 +577,32 @@ previa muestra cada archivo junto a lo que resultó de él, fragmento a fragment
 numerado. **Indexar** envía el lote; cerrar la vista previa deja los archivos
 guardados, para indexarlos más tarde desde la lista de documentos.
 
+El original de un PDF se muestra como sus páginas, dibujadas por la API, en
+lugar de en el visor de PDF del navegador, para que ambos lados se desplacen
+juntos: desplazar uno lleva al otro al mismo punto de la misma página. Cada
+imagen que encontró el analizador aparece enmarcada en su página: con borde
+continuo y un destello cuando un modelo la describió, y discontinuo cuando no se
+leyó (demasiado pequeña, o el modelo no pudo describirla).
+
+En el texto analizado, la descripción de una imagen se distingue del texto que
+la rodea, con la imagen recortada de su página y el modelo que la escribió; las
+imágenes que ningún fragmento menciona se listan sobre su página con el motivo.
+Mientras la colección no describe imágenes, la vista previa lo dice y ofrece
+**Abrir ajustes** a quien puede editar la colección.
+
 Por la API, `POST /kb/{kb_id}/documents?index=false` guarda el archivo como
 `stored` y no encola nada. `POST /rag/documents/{doc_id}/parse` responde 202 y
 encola un trabajo `parse-document`, que escribe la instantánea del texto
 analizado que sirve `GET /kb/{kb_id}/documents/{doc_id}/parsed`. El
 `parse_state` del documento vale `parsing`, `parsed` o `failed`;
 `GET /kb/{kb_id}/documents/{doc_id}` devuelve esa única fila para consultarla.
-`POST /rag/documents/{doc_id}/retry` lo indexa.
+`POST /rag/documents/{doc_id}/retry` lo indexa. La instantánea también incluye
+`describes_pictures`, `image_model` y `pictures`: cada imagen que encontró el
+análisis, con su página, su rectángulo en la página, su `fate` (`described`,
+`failed` o `too_small`) y su descripción. Las páginas de un PDF, con sus medidas,
+las lista `GET /kb/{kb_id}/documents/{doc_id}/pages`, y
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` devuelve una página
+como JPEG de 200 a 2000 píxeles de ancho.
 
 Indexar vuelve a analizar el archivo. LlamaParse y Docling cobran ambos
 análisis; las descripciones de imágenes de la vista previa se reutilizan, diga
@@ -2152,13 +2171,26 @@ envió un formulario que marcar.
 ### Descripción de imágenes { #image-description }
 
 Al procesar documentos con imágenes, el sistema puede describirlas opcionalmente
-con la visión de un LLM. Es un ajuste por colección: actívalo en la configuración
-de ingesta de la base de conocimiento y elige un perfil de modelo con visión. El
-selector es el del builder de agents: un provider, un modelo y su clave se
+con la visión de un LLM. Es un ajuste por colección: actívalo en la sección
+**Leído por un modelo** del diálogo Create o Edit de la base de conocimiento y
+elige allí un perfil de modelo con visión. Esa sección no queda plegada con el
+resto de los detalles de análisis, porque cada imagen que lee es una llamada al
+modelo cobrada a su clave; el prompt, la temperatura, el reasoning, el tamaño
+mínimo de imagen y las descripciones recordadas esperan en sus **Ajustes del
+modelo**.
+
+El selector es el del builder de agents: un provider, un modelo y su clave se
 definen sin salir del diálogo — un deployment sin perfiles de modelo no es un
 callejón sin salida. Lo que no ofrece es borrar un perfil: eso va donde se
 gestionan los modelos de una organización, y un perfil que usan agents no se
 puede borrar.
+
+PyMuPDF no tiene OCR propio: con **Leer páginas escaneadas (OCR)** activado, una
+página casi sin texto va al mismo modelo que una imagen, así que ese interruptor
+está en la misma sección y también pide el modelo. Describir imágenes sigue
+siendo una elección aparte: una colección PyMuPDF puede leer sus escaneos sin
+describir sus imágenes. LiteParse, Docling y LlamaParse leen los escaneos por su
+cuenta, sin modelo.
 
 Un parser extrae imágenes solo mientras la descripción de imágenes está activada.
 PyMuPDF toma las imágenes que una página realmente dibuja, incluidas las imágenes

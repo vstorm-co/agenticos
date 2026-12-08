@@ -76,7 +76,12 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function show(items: StagedFile[]) {
-  const handlers = { onRemove: vi.fn(), onClose: vi.fn(), onIndexed: vi.fn() };
+  const handlers = {
+    onRemove: vi.fn(),
+    onClose: vi.fn(),
+    onIndexed: vi.fn(),
+    onOpenSettings: vi.fn(),
+  };
   render(<ParsePreviewDialog kbId="kb-1" kbName="Manuals" items={items} {...handlers} />, {
     wrapper,
   });
@@ -84,12 +89,17 @@ function show(items: StagedFile[]) {
 }
 
 let current: KBDocument;
+let parsed: Record<string, unknown>;
+let pages: { page_num: number; width: number; height: number }[];
 
 beforeEach(() => {
   vi.clearAllMocks();
   current = row(null);
+  parsed = PARSED;
+  pages = [];
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
-    if (path.endsWith("/parsed")) return PARSED;
+    if (path.endsWith("/parsed")) return parsed;
+    if (path.endsWith("/pages")) return { pages };
     return current;
   });
   vi.mocked(apiClient.post).mockResolvedValue({});
@@ -190,5 +200,46 @@ describe("staging uploads", () => {
     expect(result.current.items.map(({ key }) => key)).toEqual(["1", "2"]);
     act(() => result.current.clear());
     expect(result.current.items).toEqual([]);
+  });
+});
+
+describe("what a model read", () => {
+  it("says pictures go unread while describing is off, and opens the settings", async () => {
+    current = row("parsed");
+    parsed = { ...PARSED, describes_pictures: false, image_model: null, pictures: [] };
+    const { onOpenSettings } = show([STORED]);
+
+    expect(await screen.findByText(/describing pictures is off/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Open settings" }));
+    expect(onOpenSettings).toHaveBeenCalled();
+  });
+
+  it("counts the pictures the model described, and names the model", async () => {
+    current = row("parsed");
+    parsed = {
+      ...PARSED,
+      describes_pictures: true,
+      image_model: "openai:gpt-4o",
+      pictures: [
+        { page_num: 1, fate: "described", bbox: null, page_size: null, description: "A chart" },
+        { page_num: 1, fate: "too_small", bbox: null, page_size: null, description: "" },
+      ],
+    };
+    show([STORED]);
+
+    expect(await screen.findByText("Pictures described: 1 of 2, by openai:gpt-4o")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Open settings" })).toBeNull();
+  });
+
+  it("draws a PDF's pages in place of the browser's viewer, so both panes can scroll together", async () => {
+    current = row("parsed");
+    pages = [
+      { page_num: 1, width: 600, height: 800 },
+      { page_num: 2, width: 600, height: 800 },
+    ];
+    show([STORED]);
+
+    expect(await screen.findByText("Page 2")).toBeInTheDocument();
+    expect(screen.queryByText("original of manual.pdf")).toBeNull();
   });
 });

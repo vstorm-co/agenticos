@@ -19,6 +19,7 @@ import {
   SelectValue,
   Switch,
   MarkdownEditor,
+  MoreOptions,
 } from "@/components/ui";
 import { InlineSecret } from "@/components/vault/inline-secret";
 import { ProviderRow } from "@/components/vault/provider-row";
@@ -35,6 +36,7 @@ import {
   LLAMAPARSE_TIERS,
   OCR_APPLIES,
   PDF_PARSERS,
+  readsWithModel,
   settleHiddenFields,
   THINKING_EFFORTS,
   toNumber,
@@ -78,6 +80,11 @@ export interface IngestionSettingsProps {
    * and folds the rest of these settings away.
    */
   withoutParser?: boolean;
+  /**
+   * Leave out what a model reads, for a form that shows `ModelReadingSettings`
+   * on its own above the fold.
+   */
+  withoutModelReading?: boolean;
   /** App-scoped collections cannot use organization keys or connections. */
   deploymentOnly?: boolean;
   /**
@@ -129,6 +136,7 @@ export function IngestionSettings({
   errors = {},
   disabled,
   withoutParser = false,
+  withoutModelReading = false,
   deploymentOnly = false,
   docling = true,
   connectionLocked = false,
@@ -167,16 +175,6 @@ export function IngestionSettings({
   // cannot leave a refused value behind a field that is no longer on screen.
   const set = <K extends keyof IngestionConfig>(key: K, next: IngestionConfig[K]) =>
     onChange(settleHiddenFields({ ...value, [key]: next }, t));
-  const setImage = <K extends keyof ImageDescriptionConfig>(
-    key: K,
-    next: ImageDescriptionConfig[K],
-  ) =>
-    onChange(
-      settleHiddenFields(
-        { ...value, image_description: { ...value.image_description, [key]: next } },
-        t,
-      ),
-    );
 
   const parser = PDF_PARSERS.find((choice) => choice.value === value.pdf_parser);
   const parsers = PDF_PARSERS.filter(
@@ -417,14 +415,17 @@ export function IngestionSettings({
           )}
         </div>
 
-        <Toggle
-          htmlFor={id("ocr")}
-          label={t("readScannedPages")}
-          description={t(SCANNED_PAGES_HINT[value.pdf_parser])}
-          checked={value.ocr && OCR_APPLIES[value.pdf_parser]}
-          disabled={disabled || !OCR_APPLIES[value.pdf_parser]}
-          onChange={(next) => set("ocr", next)}
-        />
+        {/* PyMuPDF reads a scan with the model, so its switch sits with the model. */}
+        {value.pdf_parser !== "pymupdf" && (
+          <Toggle
+            htmlFor={id("ocr")}
+            label={t("readScannedPages")}
+            description={t(SCANNED_PAGES_HINT[value.pdf_parser])}
+            checked={value.ocr && OCR_APPLIES[value.pdf_parser]}
+            disabled={disabled || !OCR_APPLIES[value.pdf_parser]}
+            onChange={(next) => set("ocr", next)}
+          />
+        )}
 
         {(value.pdf_parser === "liteparse" || value.pdf_parser === "docling") && value.ocr && (
           <Toggle
@@ -777,158 +778,15 @@ export function IngestionSettings({
         </div>
       </Group>
 
-      <Group label={t("images")}>
-        <Toggle
-          htmlFor={id("describe-images")}
-          label={t("describeImages")}
-          description={t("sendPicturesInsideDocument")}
-          checked={value.describe_images}
+      {!withoutModelReading && (
+        <ModelReadingSettings
+          value={value}
+          onChange={onChange}
+          idPrefix={idPrefix}
+          errors={errors}
           disabled={disabled}
-          onChange={(next) => set("describe_images", next)}
         />
-
-        {value.describe_images && (
-          // Indented under the switch it depends on, not boxed: the dialog is
-          // already the frame.
-          <div className="border-border ml-1 space-y-6 border-l pl-4">
-            <ImageModelField
-              value={value.image_description.model_profile_id}
-              disabled={disabled}
-              onChange={(next) => setImage("model_profile_id", next)}
-            />
-
-            <OptionalSetting
-              htmlFor={id("prompt")}
-              label={t("prompt")}
-              description={t("whatModelAskedSay")}
-              error={errors.prompt}
-              onReset={
-                value.image_description.prompt === DEFAULT_IMAGE_PROMPT
-                  ? undefined
-                  : () => setImage("prompt", DEFAULT_IMAGE_PROMPT)
-              }
-              resetLabel={t("useStandardPrompt")}
-              disabled={disabled}
-            >
-              {/* A model prompt, several sentences long, so the control the
-                  Builder uses for an agent's instructions rather than a bare
-                  textarea: source/preview, and the same one an exposure prompt
-                  and a capability's generated form already get (#940). */}
-              <MarkdownEditor
-                id={id("prompt")}
-                label={t("prompt")}
-                rows={3}
-                value={value.image_description.prompt}
-                disabled={disabled}
-                maxLength={INGESTION_LIMITS.prompt.maxLength}
-                invalid={errors.prompt !== undefined}
-                describedBy={errors.prompt === undefined ? undefined : `${id("prompt")}-error`}
-                onChange={(next) => setImage("prompt", next)}
-              />
-            </OptionalSetting>
-
-            {value.pdf_parser !== "llamaparse" && (
-              <OptionalSetting
-                htmlFor={id("min-image-size")}
-                label={t("minimumPictureSize")}
-                description={t("minimumPictureSizeHint")}
-                error={errors.min_image_area_percent}
-                disabled={disabled}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id={id("min-image-size")}
-                      type="number"
-                      className="w-28"
-                      step="any"
-                      min={INGESTION_LIMITS.minImageAreaPercent.min}
-                      max={INGESTION_LIMITS.minImageAreaPercent.max}
-                      value={
-                        Number.isNaN(value.image_description.min_image_area_percent)
-                          ? ""
-                          : value.image_description.min_image_area_percent
-                      }
-                      disabled={disabled}
-                      aria-invalid={errors.min_image_area_percent !== undefined}
-                      aria-describedby={
-                        errors.min_image_area_percent === undefined
-                          ? undefined
-                          : `${id("min-image-size")}-error`
-                      }
-                      onChange={(event) =>
-                        setImage("min_image_area_percent", toNumber(event.target.value))
-                      }
-                    />
-                    <span className="text-muted-foreground text-sm">
-                      {t("minimumPictureSizeUnit")}
-                    </span>
-                  </div>
-                  {errors.min_image_area_percent === undefined && (
-                    <ImageSizePreview percent={value.image_description.min_image_area_percent} />
-                  )}
-                </div>
-              </OptionalSetting>
-            )}
-
-            {value.pdf_parser !== "llamaparse" && (
-              <Toggle
-                htmlFor={id("cache-descriptions")}
-                label={t("rememberPictureDescriptions")}
-                description={t("rememberPictureDescriptionsHint")}
-                checked={value.image_description.cache_descriptions}
-                disabled={disabled}
-                onChange={(next) => setImage("cache_descriptions", next)}
-              />
-            )}
-
-            <div className="grid gap-6 sm:grid-cols-2">
-              <OptionalSlider
-                id={id("temperature")}
-                label={t("temperature")}
-                description={t("howVariedEachDescription")}
-                max={INGESTION_LIMITS.temperature.max}
-                value={value.image_description.temperature ?? undefined}
-                resting={1}
-                disabled={disabled}
-                onChange={(next) => setImage("temperature", next ?? null)}
-              />
-
-              <OptionalSetting
-                htmlFor={id("thinking")}
-                label={t("reasoning")}
-                description={t("howHardModelThinks")}
-                disabled={disabled}
-              >
-                {/*
-                  Not a switch, and not a slider: the resting state is "no
-                  reasoning was asked for", which is a third answer rather than
-                  the bottom of the ladder - `minimal` still requests it.
-                */}
-                <Select
-                  value={value.image_description.thinking ?? NOT_REQUESTED}
-                  disabled={disabled}
-                  onValueChange={(next) =>
-                    setImage("thinking", next === NOT_REQUESTED ? null : (next as ThinkingEffort))
-                  }
-                >
-                  <SelectTrigger id={id("thinking")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NOT_REQUESTED}>{t("notRequested")}</SelectItem>
-                    {THINKING_EFFORTS.map((effort) => (
-                      <SelectItem key={effort} value={effort}>
-                        {effort}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </OptionalSetting>
-            </div>
-          </div>
-        )}
-      </Group>
+      )}
     </div>
   );
 }
@@ -942,61 +800,212 @@ export function IngestionSettings({
 const NOT_REQUESTED = "not-requested";
 
 /**
- * Which model reads the images: provider, model id and the key that pays for it.
+ * What a model reads in each document: its pictures and, under PyMuPDF, its scans.
  *
- * Its own component so the vault is only read where something on screen can use
- * it - the same reason the Builder's secret picker reads it itself. `/providers/
- * model-profiles` is not a request every collection form should be making, and
- * this one is rendered only once image description is switched on.
- *
- * The full picker, not the list. Choosing a model here is the same act it is in
- * the Builder, and a list of profiles somebody else created answers it only on a
- * deployment that already has one - on a fresh one it was a dashed box saying
- * the organization has no models, in a dialog offering no way to make one.
+ * Its own section rather than a fold: every picture and scanned page it reads is
+ * a model call billed to that model's key, which should be seen where the
+ * collection is set up. One model serves both, chosen and tuned the way the
+ * Builder chooses an agent's.
  */
-function ImageModelField({
+export function ModelReadingSettings({
   value,
   onChange,
+  idPrefix,
+  errors = {},
   disabled,
-}: {
-  value: string | null;
-  onChange: (profileId: string | null) => void;
-  disabled?: boolean;
-}) {
+}: Pick<IngestionSettingsProps, "value" | "onChange" | "idPrefix" | "errors" | "disabled">) {
   const t = useTranslations("kb");
   const { profiles, profilesStatus } = useModelProviders();
   const { can } = usePermissions();
+  const id = (suffix: string) => `${idPrefix}-${suffix}`;
+  const set = <K extends keyof IngestionConfig>(key: K, next: IngestionConfig[K]) =>
+    onChange(settleHiddenFields({ ...value, [key]: next }, t));
+  const setImage = <K extends keyof ImageDescriptionConfig>(
+    key: K,
+    next: ImageDescriptionConfig[K],
+  ) =>
+    onChange(
+      settleHiddenFields(
+        { ...value, image_description: { ...value.image_description, [key]: next } },
+        t,
+      ),
+    );
+  const scansByModel = value.pdf_parser === "pymupdf";
+  const measured = value.describe_images && value.pdf_parser !== "llamaparse";
+  const refused = ["prompt", "min_image_area_percent"].some((field) => field in errors);
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor="image-description-model">{t("model2")}</Label>
-      {/* Several controls rather than one labelled field, so the label above
-          names the group and this id exists for it to point at. */}
-      <div id="image-description-model">
-        {/* The same control the Builder uses, minus the bin. A collection being
-            created is a fine place to define the model that will read its
-            images and to store the key that pays for it. It is not a place to
-            delete a model every agent in the organization may be pointed at,
-            which is why `allowRemove` is not passed with it.
-
-            And only for somebody who may create one: a model profile is
-            `connections:manage`, which a collection editor need not hold. The
-            form would otherwise be a 403 dressed as a control - the list of
-            what already exists is what is left, and it is the honest answer. */}
-        <ModelProfilePicker
-          allowAdd={can(Perm.connectionsManage)}
-          profiles={profiles}
-          profilesStatus={profilesStatus}
-          value={value}
-          onChange={onChange}
+    <Group label={t("readByModel")}>
+      <p className="text-muted-foreground -mt-2 text-xs">{t("readByModelHint")}</p>
+      <Toggle
+        htmlFor={id("describe-images")}
+        label={t("describeImages")}
+        description={t("sendPicturesInsideDocument")}
+        checked={value.describe_images}
+        disabled={disabled}
+        onChange={(next) => set("describe_images", next)}
+      />
+      {scansByModel && (
+        <Toggle
+          htmlFor={id("ocr")}
+          label={t("readScannedPages")}
+          description={t("scannedPagesPymupdf")}
+          checked={value.ocr}
           disabled={disabled}
+          onChange={(next) => set("ocr", next)}
         />
-      </div>
-    </div>
+      )}
+
+      {readsWithModel(value) && (
+        <div className="space-y-4" role="group" aria-label={t("model2")}>
+          {/* The Builder's control, minus the bin: a collection is a fine place
+              to define the model that reads it and the key that pays for it,
+              not to delete a model every agent may point at. And only for
+              somebody who may create one - a model profile is
+              `connections:manage`, which a collection editor need not hold. */}
+          <ModelProfilePicker
+            allowAdd={can(Perm.connectionsManage)}
+            profiles={profiles}
+            profilesStatus={profilesStatus}
+            value={value.image_description.model_profile_id}
+            onChange={(next) => setImage("model_profile_id", next)}
+            disabled={disabled}
+          />
+          <MoreOptions label={t("modelSettings")} open={refused ? true : undefined}>
+            <div className="space-y-6">
+              <OptionalSetting
+                htmlFor={id("prompt")}
+                label={t("prompt")}
+                description={t("whatModelAskedSay")}
+                error={errors.prompt}
+                onReset={
+                  value.image_description.prompt === DEFAULT_IMAGE_PROMPT
+                    ? undefined
+                    : () => setImage("prompt", DEFAULT_IMAGE_PROMPT)
+                }
+                resetLabel={t("useStandardPrompt")}
+                disabled={disabled}
+              >
+                {/* A model prompt, several sentences long, so the control the
+                    Builder uses for an agent's instructions (#940). */}
+                <MarkdownEditor
+                  id={id("prompt")}
+                  label={t("prompt")}
+                  rows={3}
+                  value={value.image_description.prompt}
+                  disabled={disabled}
+                  maxLength={INGESTION_LIMITS.prompt.maxLength}
+                  invalid={errors.prompt !== undefined}
+                  describedBy={errors.prompt === undefined ? undefined : `${id("prompt")}-error`}
+                  onChange={(next) => setImage("prompt", next)}
+                />
+              </OptionalSetting>
+
+              <div className="grid gap-6 sm:grid-cols-2">
+                <OptionalSlider
+                  id={id("temperature")}
+                  label={t("temperature")}
+                  description={t("howVariedEachDescription")}
+                  max={INGESTION_LIMITS.temperature.max}
+                  value={value.image_description.temperature ?? undefined}
+                  resting={1}
+                  disabled={disabled}
+                  onChange={(next) => setImage("temperature", next ?? null)}
+                />
+
+                <OptionalSetting
+                  htmlFor={id("thinking")}
+                  label={t("reasoning")}
+                  description={t("howHardModelThinks")}
+                  disabled={disabled}
+                >
+                  {/* Not a switch, and not a slider: the resting state is "no
+                      reasoning was asked for", which is a third answer rather
+                      than the bottom of the ladder - `minimal` still requests it. */}
+                  <Select
+                    value={value.image_description.thinking ?? NOT_REQUESTED}
+                    disabled={disabled}
+                    onValueChange={(next) =>
+                      setImage("thinking", next === NOT_REQUESTED ? null : (next as ThinkingEffort))
+                    }
+                  >
+                    <SelectTrigger id={id("thinking")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NOT_REQUESTED}>{t("notRequested")}</SelectItem>
+                      {THINKING_EFFORTS.map((effort) => (
+                        <SelectItem key={effort} value={effort}>
+                          {effort}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </OptionalSetting>
+              </div>
+
+              {measured && (
+                <OptionalSetting
+                  htmlFor={id("min-image-size")}
+                  label={t("minimumPictureSize")}
+                  description={t("minimumPictureSizeHint")}
+                  error={errors.min_image_area_percent}
+                  disabled={disabled}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id={id("min-image-size")}
+                        type="number"
+                        className="w-28"
+                        step="any"
+                        min={INGESTION_LIMITS.minImageAreaPercent.min}
+                        max={INGESTION_LIMITS.minImageAreaPercent.max}
+                        value={
+                          Number.isNaN(value.image_description.min_image_area_percent)
+                            ? ""
+                            : value.image_description.min_image_area_percent
+                        }
+                        disabled={disabled}
+                        aria-invalid={errors.min_image_area_percent !== undefined}
+                        aria-describedby={
+                          errors.min_image_area_percent === undefined
+                            ? undefined
+                            : `${id("min-image-size")}-error`
+                        }
+                        onChange={(event) =>
+                          setImage("min_image_area_percent", toNumber(event.target.value))
+                        }
+                      />
+                      <span className="text-muted-foreground text-sm">
+                        {t("minimumPictureSizeUnit")}
+                      </span>
+                    </div>
+                    {errors.min_image_area_percent === undefined && (
+                      <ImageSizePreview percent={value.image_description.min_image_area_percent} />
+                    )}
+                  </div>
+                </OptionalSetting>
+              )}
+
+              {measured && (
+                <Toggle
+                  htmlFor={id("cache-descriptions")}
+                  label={t("rememberPictureDescriptions")}
+                  description={t("rememberPictureDescriptionsHint")}
+                  checked={value.image_description.cache_descriptions}
+                  disabled={disabled}
+                  onChange={(next) => setImage("cache_descriptions", next)}
+                />
+              )}
+            </div>
+          </MoreOptions>
+        </div>
+      )}
+    </Group>
   );
 }
 
-/** A named run of related settings. */
 /**
  * The parser, as the three choices it is - for a form where it is the one
  * parsing decision most people make, and the rest of these settings wait folded.

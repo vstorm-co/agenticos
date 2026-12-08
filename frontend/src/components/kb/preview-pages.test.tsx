@@ -1,0 +1,248 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { OriginalPages, PreviewChunk, UnreadPictures, useSyncedScroll } from "./preview-pages";
+import { readKBDocumentPage } from "@/lib/rag-api";
+import type { KBParsedPicture } from "@/types";
+
+vi.mock("@/lib/rag-api", () => ({ readKBDocumentPage: vi.fn() }));
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+const CHART: KBParsedPicture = {
+  page_num: 1,
+  fate: "described",
+  bbox: [100, 200, 300, 400],
+  page_size: [600, 800],
+  description: "A bar chart of sales [2025] by quarter, rising each quarter.",
+};
+const LOGO: KBParsedPicture = {
+  page_num: 1,
+  fate: "too_small",
+  bbox: [10, 10, 20, 20],
+  page_size: [600, 800],
+  description: "",
+};
+const BROKEN: KBParsedPicture = {
+  page_num: 1,
+  fate: "failed",
+  bbox: null,
+  page_size: null,
+  description: "",
+};
+
+const RealObserver = global.IntersectionObserver;
+
+beforeEach(() => {
+  vi.mocked(readKBDocumentPage).mockResolvedValue(new Blob(["jpeg"], { type: "image/jpeg" }));
+  Object.assign(URL, { createObjectURL: () => "blob:page", revokeObjectURL: vi.fn() });
+});
+
+afterEach(() => {
+  global.IntersectionObserver = RealObserver;
+  vi.clearAllMocks();
+});
+
+describe("PreviewChunk", () => {
+  it("draws a description line apart: its picture, its model and its words", async () => {
+    const { container } = render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk={
+          "Quarterly results.\n\n[Image: A bar chart of sales \\[2025\\] by quarter…]\n\nThe end."
+        }
+        pictures={[CHART, LOGO]}
+        model="openai:gpt-4o"
+      />,
+      { wrapper },
+    );
+
+    const figure = screen.getByText("Described by openai:gpt-4o").closest("figure")!;
+    // Unescaped and without the cut's ellipsis: what the model said, not the index's markup.
+    expect(within(figure).getByText("A bar chart of sales [2025] by quarter")).toBeVisible();
+    expect(screen.getByText("Quarterly results.")).toBeVisible();
+    expect(screen.getByText("The end.")).toBeVisible();
+
+    // The crop is the picture's box cut out of its page: the page drawn three
+    // times the box's width, shifted left by the box's offset.
+    await waitFor(() => expect(figure.querySelector("img")).not.toBeNull());
+    const crop = figure.querySelector("img")!;
+    expect(crop.style.width).toBe("300%");
+    expect(crop.style.left).toBe("-50%");
+    expect(readKBDocumentPage).toHaveBeenCalledWith("kb", "doc", 1, 1000);
+    expect(container.querySelectorAll("figure")).toHaveLength(1);
+  });
+
+  it("does not say which model when the preview does not know", () => {
+    render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk="[Image: a photograph of the office]"
+        pictures={[]}
+        model={null}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByText("Described by a model")).toBeVisible();
+    expect(screen.getByText("a photograph of the office")).toBeVisible();
+    // No picture recorded for that line, so nothing to cut out and nothing fetched.
+    expect(readKBDocumentPage).not.toHaveBeenCalled();
+  });
+});
+
+describe("UnreadPictures", () => {
+  it("lists every picture no chunk holds a word about, with the reason", () => {
+    render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART, LOGO, BROKEN]} />, {
+      wrapper,
+    });
+
+    const list = screen.getByRole("list", { name: "Pictures not read" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getByText("Too small to describe")).toBeVisible();
+    expect(within(list).getByText("The model could not describe it")).toBeVisible();
+  });
+
+  it("says nothing when every picture was read", () => {
+    render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART]} />, { wrapper });
+
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+});
+
+describe("OriginalPages", () => {
+  it("draws a page once it is near, and frames the pictures the parser found", async () => {
+    global.IntersectionObserver = class {
+      constructor(private readonly callback: IntersectionObserverCallback) {}
+      observe = (target: Element) =>
+        this.callback(
+          [{ isIntersecting: true, target } as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver,
+        );
+      disconnect = vi.fn();
+    } as unknown as typeof IntersectionObserver;
+
+    const { container } = render(
+      <OriginalPages
+        kbId="kb"
+        docId="doc"
+        pages={[{ page_num: 1, width: 600, height: 800 }]}
+        pictures={[CHART, LOGO, BROKEN]}
+      />,
+      { wrapper },
+    );
+
+    expect(await screen.findByAltText("Page 1 of the original")).toHaveAttribute(
+      "src",
+      "blob:page",
+    );
+    const read = screen.getByTitle("Described by the model");
+    expect(read.style.left).toBe(`${(100 / 600) * 100}%`);
+    expect(read.style.top).toBe("25%");
+    expect(screen.getByTitle("Too small to describe")).toBeInTheDocument();
+    // A picture with no box has nowhere to be framed.
+    expect(screen.queryByTitle("The model could not describe it")).toBeNull();
+    expect(container.querySelector("[data-page='1']")).not.toBeNull();
+  });
+
+  it("does not fetch a page that has not come near", () => {
+    render(
+      <OriginalPages
+        kbId="kb"
+        docId="doc"
+        pages={[{ page_num: 4, width: 600, height: 800 }]}
+        pictures={[]}
+      />,
+      { wrapper },
+    );
+
+    expect(readKBDocumentPage).not.toHaveBeenCalled();
+    expect(screen.getByText("Page 4")).toBeVisible();
+  });
+});
+
+describe("useSyncedScroll", () => {
+  /** Lays the pages of a pane out `height` pixels apart, moving with its scrollTop. */
+  function layOut(pane: HTMLElement, height: number) {
+    pane.getBoundingClientRect = () => ({ top: 0, height: 400 }) as DOMRect;
+    pane.querySelectorAll<HTMLElement>("[data-page]").forEach((page, index) => {
+      page.getBoundingClientRect = () =>
+        ({ top: index * height - pane.scrollTop, height }) as DOMRect;
+    });
+  }
+
+  function Panes({ parsedPages }: { parsedPages: number[] }) {
+    const sync = useSyncedScroll();
+    return (
+      <>
+        <div data-testid="original" ref={sync.original} {...sync.lead("original")}>
+          {[1, 2, 3].map((page) => (
+            <section key={page} data-page={page} />
+          ))}
+        </div>
+        <div data-testid="parsed" ref={sync.parsed} {...sync.lead("parsed")}>
+          {parsedPages.map((page) => (
+            <section key={page} data-page={page} />
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  beforeEach(() => {
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((step) => {
+      step(0);
+      return 0;
+    });
+  });
+
+  it("brings the same place of the same page into the other pane", () => {
+    render(<Panes parsedPages={[1, 2, 3]} />);
+    const original = screen.getByTestId("original");
+    const parsed = screen.getByTestId("parsed");
+    layOut(original, 100);
+    layOut(parsed, 50);
+
+    fireEvent.pointerEnter(original);
+    original.scrollTop = 150;
+    fireEvent.scroll(original);
+
+    // Halfway into page 2 there is halfway into page 2 here.
+    expect(parsed.scrollTop).toBe(75);
+  });
+
+  it("lands on the end of the page before one that parsed to nothing", () => {
+    render(<Panes parsedPages={[1, 3]} />);
+    const original = screen.getByTestId("original");
+    const parsed = screen.getByTestId("parsed");
+    layOut(original, 100);
+    layOut(parsed, 50);
+
+    fireEvent.wheel(original);
+    original.scrollTop = 120;
+    fireEvent.scroll(original);
+
+    expect(parsed.scrollTop).toBe(50);
+  });
+
+  it("ignores the follower's own scroll, so the panes never chase each other", () => {
+    render(<Panes parsedPages={[1, 2, 3]} />);
+    const original = screen.getByTestId("original");
+    const parsed = screen.getByTestId("parsed");
+    layOut(original, 100);
+    layOut(parsed, 50);
+
+    fireEvent.pointerEnter(original);
+    parsed.scrollTop = 100;
+    fireEvent.scroll(parsed);
+
+    expect(original.scrollTop).toBe(0);
+  });
+});

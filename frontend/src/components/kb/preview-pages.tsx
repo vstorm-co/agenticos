@@ -1,0 +1,420 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { ImageIcon, Loader2, Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { MarkdownContent } from "@/components/chat/markdown-content";
+import { useBlobUrl } from "@/hooks/use-file-content";
+import { qk } from "@/lib/query-keys";
+import { readKBDocumentPage } from "@/lib/rag-api";
+import { cn } from "@/lib/utils";
+import type { KBDocumentPage, KBParsedPicture } from "@/types";
+
+/** Every page is drawn at one width, so a picture's crop reuses its page's image. */
+const PAGE_WIDTH = 1000;
+
+/** Pages drawn ahead of the one in view, so a scroll does not land on a blank. */
+const DRAW_AHEAD = "1200px 0px";
+
+/** One page of the original as an image URL, fetched once `enabled`. */
+function usePageImage(kbId: string, docId: string, pageNum: number, enabled: boolean) {
+  const { data } = useQuery({
+    queryKey: qk.kb.documentPage(kbId, docId, pageNum),
+    queryFn: () => readKBDocumentPage(kbId, docId, pageNum, PAGE_WIDTH),
+    enabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+  return useBlobUrl(data ?? null);
+}
+
+/** Whether the element has come within `DRAW_AHEAD` of its scroll container; stays true. */
+function useNear(ref: RefObject<HTMLElement | null>): boolean {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (element === null || near) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+      },
+      { rootMargin: DRAW_AHEAD },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, near]);
+  return near;
+}
+
+/** Where a picture sits on its page, as percentages of the page. */
+function placement(picture: KBParsedPicture): CSSProperties | null {
+  if (picture.bbox === null || picture.page_size === null) return null;
+  const [x0, y0, x1, y1] = picture.bbox;
+  const [width, height] = picture.page_size;
+  if (width <= 0 || height <= 0) return null;
+  return {
+    left: `${(x0 / width) * 100}%`,
+    top: `${(y0 / height) * 100}%`,
+    width: `${((x1 - x0) / width) * 100}%`,
+    height: `${((y1 - y0) / height) * 100}%`,
+  };
+}
+
+/**
+ * The original as a column of drawn pages, each picture the parser found framed.
+ *
+ * Drawn rather than embedded: a browser's PDF viewer cannot be followed as it
+ * scrolls, and this column scrolls with the chunks beside it. A framed picture
+ * marked with the sparkles is one a model read.
+ */
+export function OriginalPages({
+  kbId,
+  docId,
+  pages,
+  pictures,
+}: {
+  kbId: string;
+  docId: string;
+  pages: KBDocumentPage[];
+  pictures: KBParsedPicture[];
+}) {
+  return (
+    <div className="space-y-4 py-3">
+      {pages.map((page) => (
+        <OriginalPage
+          key={page.page_num}
+          kbId={kbId}
+          docId={docId}
+          page={page}
+          pictures={pictures.filter((picture) => picture.page_num === page.page_num)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function OriginalPage({
+  kbId,
+  docId,
+  page,
+  pictures,
+}: {
+  kbId: string;
+  docId: string;
+  page: KBDocumentPage;
+  pictures: KBParsedPicture[];
+}) {
+  const t = useTranslations("kb");
+  const ref = useRef<HTMLElement>(null);
+  const url = usePageImage(kbId, docId, page.page_num, useNear(ref));
+
+  return (
+    <figure ref={ref} data-page={page.page_num} className="space-y-1.5">
+      <div
+        className="border-border relative w-full overflow-hidden rounded-md border bg-white"
+        style={{ aspectRatio: `${page.width} / ${page.height}` }}
+      >
+        {url === null ? (
+          <Loader2 className="text-muted-foreground absolute top-1/2 left-1/2 h-5 w-5 -translate-1/2 animate-spin" />
+        ) : (
+          // A blob URL of a page drawn by the API: next/image has nothing to optimise.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={url}
+            alt={t("previewPageImage", { number: page.page_num })}
+            className="absolute inset-0 h-full w-full"
+          />
+        )}
+        {pictures.map((picture, index) => {
+          const style = placement(picture);
+          if (style === null) return null;
+          const read = picture.fate === "described";
+          return (
+            <span
+              key={index}
+              title={t(`previewPicture_${picture.fate}`)}
+              style={style}
+              className={cn(
+                "absolute rounded-sm border-2",
+                read ? "border-brand bg-brand/10" : "border-muted-foreground/60 border-dashed",
+              )}
+            >
+              {read && (
+                <Sparkles className="bg-brand text-brand-foreground absolute -top-2.5 -right-2.5 h-5 w-5 rounded-full p-1" />
+              )}
+            </span>
+          );
+        })}
+      </div>
+      <figcaption className="text-muted-foreground text-center text-xs">
+        {t("pageNumber", { number: page.page_num })}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** A picture cut out of its drawn page; an icon where the parser said not where it sits. */
+function PictureCrop({
+  kbId,
+  docId,
+  picture,
+  className,
+}: {
+  kbId: string;
+  docId: string;
+  picture: KBParsedPicture;
+  className?: string;
+}) {
+  const style = placement(picture);
+  const url = usePageImage(kbId, docId, picture.page_num, style !== null);
+  const [x0, y0, x1, y1] = picture.bbox ?? [0, 0, 1, 1];
+  const [width, height] = picture.page_size ?? [1, 1];
+  const boxWidth = x1 - x0;
+  const boxHeight = y1 - y0;
+
+  if (style === null || boxWidth <= 0 || boxHeight <= 0)
+    return (
+      <span
+        className={cn(
+          "bg-muted text-muted-foreground flex aspect-square items-center justify-center rounded-md",
+          className,
+        )}
+      >
+        <ImageIcon className="h-5 w-5" />
+      </span>
+    );
+
+  return (
+    <span
+      className={cn(
+        "border-border relative block overflow-hidden rounded-md border bg-white",
+        className,
+      )}
+      style={{ aspectRatio: `${boxWidth} / ${boxHeight}` }}
+    >
+      {url !== null && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt=""
+          className="absolute max-w-none"
+          style={{
+            width: `${(width / boxWidth) * 100}%`,
+            height: `${(height / boxHeight) * 100}%`,
+            left: `${-(x0 / boxWidth) * 100}%`,
+            top: `${-(y0 / boxHeight) * 100}%`,
+          }}
+        />
+      )}
+    </span>
+  );
+}
+
+const PICTURE_LINE = /^\[Image: ([\s\S]*)\]$/;
+
+/** A description line as the model said it: unescaped, without the cut's ellipsis. */
+function lineText(body: string): string {
+  return body.replace(/\\([\\[\]|])/g, "$1").replace(/…$/, "");
+}
+
+function collapsed(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/** The described picture a description line on this page was written for, if one is. */
+function pictureOfLine(line: string, pictures: KBParsedPicture[]): KBParsedPicture | undefined {
+  const said = collapsed(lineText(line));
+  return pictures.find(
+    (picture) => picture.fate === "described" && collapsed(picture.description).startsWith(said),
+  );
+}
+
+/**
+ * A chunk as it was indexed, its picture descriptions shown as what they are.
+ *
+ * A line the model wrote about a picture reads like any other text once indexed,
+ * so it is drawn apart: the picture it describes, the model that described it,
+ * and its words. The rest of the chunk renders as markdown, as before.
+ */
+export function PreviewChunk({
+  kbId,
+  docId,
+  chunk,
+  pictures,
+  model,
+}: {
+  kbId: string;
+  docId: string;
+  chunk: string;
+  /** The page's pictures, for the crop a description line belongs to. */
+  pictures: KBParsedPicture[];
+  model: string | null;
+}) {
+  const t = useTranslations("kb");
+  const segments: ReactNode[] = [];
+  let prose: string[] = [];
+  const flush = () => {
+    if (prose.length === 0) return;
+    segments.push(
+      <div key={segments.length} className="prose prose-sm dark:prose-invert max-w-none">
+        <MarkdownContent content={prose.join("\n\n")} />
+      </div>,
+    );
+    prose = [];
+  };
+  for (const paragraph of chunk.split(/\n{2,}/)) {
+    const line = PICTURE_LINE.exec(paragraph.trim());
+    if (line === null) {
+      prose.push(paragraph);
+      continue;
+    }
+    flush();
+    const picture = pictureOfLine(line[1]!, pictures);
+    segments.push(
+      <figure
+        key={segments.length}
+        className="border-brand/30 bg-brand-subtle my-2 flex gap-3 rounded-lg border p-2"
+      >
+        {picture !== undefined && (
+          <PictureCrop kbId={kbId} docId={docId} picture={picture} className="w-28 shrink-0" />
+        )}
+        <figcaption className="min-w-0 space-y-1 text-sm">
+          <span className="text-brand flex items-center gap-1 text-xs font-medium">
+            <Sparkles className="h-3.5 w-3.5" />
+            {model === null ? t("previewDescribedByModel") : t("previewDescribedBy", { model })}
+          </span>
+          <span className="text-foreground block">{lineText(line[1]!)}</span>
+        </figcaption>
+      </figure>,
+    );
+  }
+  flush();
+  return <div className="px-3 py-2">{segments}</div>;
+}
+
+/** Pictures on a page that no chunk holds a word about, and why. */
+export function UnreadPictures({
+  kbId,
+  docId,
+  pictures,
+}: {
+  kbId: string;
+  docId: string;
+  pictures: KBParsedPicture[];
+}) {
+  const t = useTranslations("kb");
+  const unread = pictures.filter((picture) => picture.fate !== "described");
+  if (unread.length === 0) return null;
+  return (
+    <ul className="mb-3 flex flex-wrap gap-2" aria-label={t("previewUnreadPictures")}>
+      {unread.map((picture, index) => (
+        <li key={index} className="w-24 space-y-1">
+          <PictureCrop kbId={kbId} docId={docId} picture={picture} className="opacity-70" />
+          <p className="text-muted-foreground text-[11px] leading-tight">
+            {t(`previewPicture_${picture.fate}`)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface Anchor {
+  page: number;
+  fraction: number;
+}
+
+function pageElements(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>("[data-page]")];
+}
+
+/** The page at the top of a scroll container, and how far into it the top is. */
+function anchorOf(container: HTMLElement): Anchor | null {
+  const top = container.getBoundingClientRect().top;
+  let anchor: Anchor | null = null;
+  for (const element of pageElements(container)) {
+    const box = element.getBoundingClientRect();
+    if (anchor !== null && box.top - top > 1) break;
+    anchor = {
+      page: Number(element.dataset.page),
+      fraction: box.height > 0 ? Math.min(Math.max((top - box.top) / box.height, 0), 1) : 0,
+    };
+  }
+  return anchor;
+}
+
+/**
+ * Bring the same place of the same page to the top of `container`.
+ *
+ * A page the container does not have - one that parsed to no chunk - lands on
+ * the end of the page before it.
+ */
+function scrollToAnchor(container: HTMLElement, anchor: Anchor): void {
+  const elements = pageElements(container);
+  const before = elements.filter((element) => Number(element.dataset.page) <= anchor.page);
+  const target = before.at(-1) ?? elements[0];
+  if (target === undefined) return;
+  const box = target.getBoundingClientRect();
+  const offset = box.top - container.getBoundingClientRect().top + container.scrollTop;
+  const exact = Number(target.dataset.page) === anchor.page;
+  container.scrollTop = offset + (exact ? anchor.fraction : 1) * box.height;
+}
+
+type Side = "original" | "parsed";
+
+/**
+ * Two scroll containers that follow each other page by page.
+ *
+ * Each marks its pages with `data-page`. Whichever one the person last pointed
+ * at, touched or focused leads; the other's scroll events are its own echo and
+ * are ignored, so the two never chase each other.
+ */
+export function useSyncedScroll() {
+  const original = useRef<HTMLDivElement>(null);
+  const parsed = useRef<HTMLDivElement>(null);
+  const leader = useRef<Side | null>(null);
+
+  useEffect(() => {
+    const panes = { original: original.current, parsed: parsed.current };
+    if (panes.original === null || panes.parsed === null) return;
+    let frame = 0;
+    const follow = (side: Side) => () => {
+      if (leader.current !== side) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const from = panes[side];
+        const to = panes[side === "original" ? "parsed" : "original"];
+        const anchor = from === null ? null : anchorOf(from);
+        if (anchor !== null && to !== null) scrollToAnchor(to, anchor);
+      });
+    };
+    const fromOriginal = follow("original");
+    const fromParsed = follow("parsed");
+    panes.original.addEventListener("scroll", fromOriginal, { passive: true });
+    panes.parsed.addEventListener("scroll", fromParsed, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      panes.original?.removeEventListener("scroll", fromOriginal);
+      panes.parsed?.removeEventListener("scroll", fromParsed);
+    };
+  });
+
+  const lead = useCallback((side: Side) => {
+    const take = () => {
+      leader.current = side;
+    };
+    return { onPointerEnter: take, onWheel: take, onTouchStart: take, onFocus: take };
+  }, []);
+
+  return { original, parsed, lead };
+}

@@ -64,7 +64,7 @@ async function openCollection(page: Page, name: string): Promise<void> {
 async function openSettings(page: Page) {
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Edit knowledge base" });
-  await dialog.getByRole("button", { name: "Chunking, OCR and images" }).click();
+  await dialog.getByRole("button", { name: "Chunking and parsing details" }).click();
   return dialog;
 }
 
@@ -112,7 +112,7 @@ test.describe("Ingestion settings", () => {
       .getByRole("radio", { name: new RegExp(`^${PARSER}`) })
       .click();
     if (!(await dialog.getByLabel("Chunk size").isVisible())) {
-      await dialog.getByText("Chunking, OCR and images").click();
+      await dialog.getByText("Chunking and parsing details").click();
     }
 
     // The tier belongs to this parser alone, so its appearance is the form

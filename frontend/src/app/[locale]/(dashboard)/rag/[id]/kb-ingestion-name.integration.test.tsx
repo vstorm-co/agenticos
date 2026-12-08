@@ -88,7 +88,9 @@ it("names ingestion settings for the person while retaining the technical collec
   expect(within(dialog).getByText(KB.name)).not.toHaveClass("font-mono");
   expect(dialog).not.toHaveTextContent(COLLECTION_ID);
 
-  await userEvent.click(within(dialog).getByRole("button", { name: /Chunking, OCR and images/ }));
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: /Chunking and parsing details/ }),
+  );
   const size = within(dialog).getByRole("spinbutton", { name: "Chunk size" });
   await userEvent.clear(size);
   await userEvent.type(size, "3000");

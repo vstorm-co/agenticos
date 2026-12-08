@@ -1,5 +1,5 @@
 ---
-source_sha: "401241effa29"
+source_sha: "d69139c158ed"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -602,13 +602,33 @@ Chunk. **Indexieren** schickt den Stapel weiter; wer die Vorschau schließt,
 behält die Dateien gespeichert und kann sie später aus der Dokumentliste
 indexieren.
 
+Das Original eines PDF wird als seine Seiten gezeigt, von der API gezeichnet,
+statt im PDF-Viewer des Browsers, damit beide Seiten gemeinsam scrollen: Wer
+eine scrollt, sieht in der anderen dieselbe Stelle derselben Seite. Jedes Bild,
+das der Parser gefunden hat, ist auf seiner Seite umrahmt: durchgezogen mit
+einem Funkeln, wenn ein Modell es beschrieben hat, gestrichelt, wenn es nicht
+gelesen wurde (zu klein, oder das Modell konnte es nicht beschreiben).
+
+Im geparsten Text steht die Beschreibung eines Bildes abgesetzt vom Text darum
+herum, mit dem aus der Seite ausgeschnittenen Bild und dem Modell, das sie
+geschrieben hat; Bilder, die kein Chunk erwähnt, stehen mit dem Grund über ihrer
+Seite. Solange die Sammlung keine Bilder beschreibt, sagt die Vorschau das und
+bietet jedem, der die Sammlung bearbeiten darf, **Einstellungen öffnen** an.
+
 Über die API speichert `POST /kb/{kb_id}/documents?index=false` die Datei als
 `stored` und reiht nichts ein. `POST /rag/documents/{doc_id}/parse` antwortet
 mit 202 und reiht einen `parse-document`-Job ein, der den Schnappschuss des
 geparsten Texts schreibt, den `GET /kb/{kb_id}/documents/{doc_id}/parsed`
 ausliefert. `parse_state` des Dokuments lautet `parsing`, `parsed` oder
 `failed`; `GET /kb/{kb_id}/documents/{doc_id}` liefert genau diese Zeile zum
-Abfragen. `POST /rag/documents/{doc_id}/retry` indexiert es.
+Abfragen. `POST /rag/documents/{doc_id}/retry` indexiert es. Der Schnappschuss
+enthält außerdem `describes_pictures`, `image_model` und `pictures`: jedes beim
+Parsen gefundene Bild mit seiner Seite, seinem Rechteck auf der Seite, seinem
+`fate` (`described`, `failed` oder `too_small`) und seiner Beschreibung. Die
+Seiten eines PDF mit ihren Maßen listet
+`GET /kb/{kb_id}/documents/{doc_id}/pages`, und
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` liefert eine Seite
+als JPEG mit 200 bis 2000 Pixeln Breite.
 
 Das Indexieren parst die Datei erneut. LlamaParse und Docling berechnen beide
 Durchläufe; Bildbeschreibungen aus der Vorschau werden wiederverwendet,
@@ -2247,16 +2267,29 @@ zum Markieren gesendet.
 
 ### Bildbeschreibung { #image-description }
 
-Bei der Verarbeitung von Dokumenten, die Bilder enthalten, kann das System Bilder
-optional mithilfe der Bildfähigkeiten eines LLM beschreiben. Die Bildbeschreibung
-ist eine Einstellung pro Collection: schalten Sie sie in der
-Ingestion-Konfiguration der Wissensdatenbank ein und wählen Sie dort ein
-bildfähiges Modellprofil. Die Auswahl ist dieselbe, die der Agent-Builder nutzt,
-ein Provider, ein Modell und sein Schlüssel lassen sich also festlegen, ohne den
-Dialog zu verlassen — ein Deployment ohne Modellprofile ist keine Sackgasse. Was
-sie nicht anbietet, ist das Löschen eines Profils: das gehört dorthin, wo die
-Modelle einer Organisation verwaltet werden, und ein Profil, das Agents nutzen,
-lässt sich gar nicht löschen.
+Bei der Verarbeitung von Dokumenten, die Bilder enthalten, kann das System
+Bilder optional mithilfe der Bildfähigkeiten eines LLM beschreiben. Die
+Bildbeschreibung ist eine Einstellung pro Collection: schalten Sie sie im
+Abschnitt **Von einem Modell gelesen** des Create- oder Edit-Dialogs der
+Wissensdatenbank ein und wählen Sie dort ein bildfähiges Modellprofil. Dieser
+Abschnitt ist nicht mit den übrigen Parsing-Details eingeklappt, denn jedes
+Bild, das er liest, ist ein Modellaufruf auf Rechnung des Modellschlüssels;
+Prompt, Temperatur, Reasoning, Mindestgröße der Bilder und gemerkte
+Beschreibungen warten unter seinen **Modelleinstellungen**.
+
+Die Auswahl ist dieselbe, die der Agent-Builder nutzt, ein Provider, ein Modell
+und sein Schlüssel lassen sich also festlegen, ohne den Dialog zu verlassen —
+ein Deployment ohne Modellprofile ist keine Sackgasse. Was sie nicht anbietet,
+ist das Löschen eines Profils: das gehört dorthin, wo die Modelle einer
+Organisation verwaltet werden, und ein Profil, das Agents nutzen, lässt sich gar
+nicht löschen.
+
+PyMuPDF hat kein eigenes OCR: Mit **Gescannte Seiten lesen (OCR)** geht eine
+Seite mit kaum Text an dasselbe Modell wie ein Bild, deshalb steht dieser
+Schalter im selben Abschnitt und verlangt ebenfalls das Modell. Bilder zu
+beschreiben bleibt eine eigene Wahl: Eine PyMuPDF-Sammlung kann ihre Scans lesen,
+ohne ihre Bilder zu beschreiben. LiteParse, Docling und LlamaParse lesen Scans
+selbst, ohne Modell.
 
 Ein Parser extrahiert Bilder nur, solange die Bildbeschreibung eingeschaltet ist.
 PyMuPDF nimmt die Bilder, die eine Seite tatsächlich zeichnet, Inline-Bilder

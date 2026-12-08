@@ -55,7 +55,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   await page.getByRole("button", { name: "More page actions", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const ingestion = page.getByRole("dialog");
-  await ingestion.getByRole("button", { name: "Chunking, OCR and images" }).click();
+  await ingestion.getByRole("button", { name: "Chunking and parsing details" }).click();
   await ingestion.getByLabel("Chunk size", { exact: true }).fill("1200");
   let release!: () => void;
   let started!: () => void;
@@ -90,7 +90,10 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   await page.reload();
   await page.getByRole("button", { name: "More page actions", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Chunking, OCR and images" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Chunking and parsing details" })
+    .click();
   await expect(page.getByRole("dialog").getByLabel("Chunk size", { exact: true })).toHaveValue(
     "1200",
   );

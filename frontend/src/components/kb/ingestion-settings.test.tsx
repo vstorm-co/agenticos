@@ -56,6 +56,13 @@ function show(value: Partial<IngestionConfig> = {}) {
   return onChange;
 }
 
+/** As `show`, with the model's own settings unfolded, the way the Builder folds them. */
+function showModelSettings(value: Partial<IngestionConfig> = {}) {
+  const onChange = show(value);
+  fireEvent.click(screen.getByRole("button", { name: "Model settings" }));
+  return onChange;
+}
+
 describe("IngestionSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -135,7 +142,7 @@ describe("IngestionSettings", () => {
     ["docling", true],
     ["llamaparse", false],
   ] as const)("shows the minimum picture size under %s: %s", (pdf_parser, shown) => {
-    show({ pdf_parser, describe_images: true });
+    showModelSettings({ pdf_parser, describe_images: true });
     if (shown) {
       expect(screen.getByLabelText("Minimum picture size")).toBeInTheDocument();
       expect(screen.getByRole("img", { name: /A4/ })).toBeInTheDocument();
@@ -155,19 +162,19 @@ describe("IngestionSettings", () => {
     ["docling", true],
     ["llamaparse", false],
   ] as const)("offers remembering descriptions under %s: %s", (pdf_parser, shown) => {
-    show({ pdf_parser, describe_images: true });
+    showModelSettings({ pdf_parser, describe_images: true });
     const toggle = screen.queryByRole("switch", { name: "Remember picture descriptions" });
     expect(toggle !== null).toBe(shown);
   });
 
   it("sends the remember switch through onChange", async () => {
-    const onChange = show({ pdf_parser: "pymupdf", describe_images: true });
+    const onChange = showModelSettings({ pdf_parser: "pymupdf", describe_images: true });
     await userEvent.click(screen.getByRole("switch", { name: "Remember picture descriptions" }));
     expect(onChange.mock.lastCall?.[0].image_description.cache_descriptions).toBe(true);
   });
 
   it("sends a typed minimum picture size through onChange", () => {
-    const onChange = show({ pdf_parser: "pymupdf", describe_images: true });
+    const onChange = showModelSettings({ pdf_parser: "pymupdf", describe_images: true });
     const input = screen.getByLabelText("Minimum picture size");
     fireEvent.change(input, { target: { value: "2" } });
     expect(onChange.mock.lastCall?.[0].image_description.min_image_area_percent).toBe(2);
@@ -362,8 +369,39 @@ describe("IngestionSettings", () => {
     expect(screen.queryByLabelText("Reasoning")).not.toBeInTheDocument();
   });
 
+  it("asks for the model when PyMuPDF reads scans, pictures or not", () => {
+    // PyMuPDF has no OCR of its own: a scanned page goes to the image model, so
+    // switching OCR on is choosing a model as much as describing pictures is.
+    show({ pdf_parser: "pymupdf", ocr: true, describe_images: false });
+
+    expect(screen.getByRole("group", { name: "Model" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Describe images" })).not.toBeChecked();
+  });
+
+  it("asks for no model when OCR is the parser's own", () => {
+    show({ pdf_parser: "liteparse", ocr: true, describe_images: false });
+
+    expect(screen.queryByRole("group", { name: "Model" })).toBeNull();
+  });
+
+  it("leaves the model to the dialog that shows it apart", () => {
+    const onChange = vi.fn<(next: IngestionConfig) => void>();
+    render(
+      <IngestionSettings
+        idPrefix="test"
+        value={{ ...DEFAULT_INGESTION_CONFIG, describe_images: true }}
+        onChange={onChange}
+        withoutModelReading
+      />,
+      { wrapper },
+    );
+
+    expect(screen.queryByRole("group", { name: "Read by a model" })).toBeNull();
+    expect(screen.queryByLabelText("Describe images")).toBeNull();
+  });
+
   it("shows the image settings once they are switched on", () => {
-    show({ describe_images: true });
+    showModelSettings({ describe_images: true });
 
     expect(screen.getByLabelText("Prompt")).toBeInTheDocument();
     expect(screen.getByLabelText("Temperature")).toBeInTheDocument();
@@ -374,14 +412,14 @@ describe("IngestionSettings", () => {
     // The reason this form exists in this shape: a slider resting at 1.00 and a
     // slider somebody moved to 1.00 mean different things on the wire, and only
     // the readout can tell them apart.
-    show({ describe_images: true });
+    showModelSettings({ describe_images: true });
 
     expect(screen.getByText("Provider default")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Use provider default" })).not.toBeInTheDocument();
   });
 
   it("offers the way back to unset once, and only once, a temperature is set", () => {
-    show({
+    showModelSettings({
       describe_images: true,
       image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, temperature: 0.4 },
     });
@@ -393,7 +431,7 @@ describe("IngestionSettings", () => {
   it("puts a temperature back to null rather than to zero", async () => {
     // `undefined` would drop the key from an object the API requires whole, and
     // `0` is a value reasoning models reject. Neither is what the button means.
-    const onChange = show({
+    const onChange = showModelSettings({
       describe_images: true,
       image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, temperature: 0.4 },
     });
@@ -410,7 +448,7 @@ describe("IngestionSettings", () => {
   it("puts an edited prompt back to the standard one", async () => {
     // The reset doubles as the marker that the prompt was edited at all: the
     // alternative to a button is retyping four sentences nobody has kept.
-    const onChange = show({
+    const onChange = showModelSettings({
       describe_images: true,
       image_description: { ...DEFAULT_INGESTION_CONFIG.image_description, prompt: "Read tables." },
     });

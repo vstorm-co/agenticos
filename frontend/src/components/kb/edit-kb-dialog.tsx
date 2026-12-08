@@ -10,7 +10,11 @@ import {
   EmbeddingMoveFields,
   useEmbeddingMove,
 } from "@/components/kb/edit-kb-embeddings";
-import { IngestionSettings, ParserCards } from "@/components/kb/ingestion-settings";
+import {
+  IngestionSettings,
+  ModelReadingSettings,
+  ParserCards,
+} from "@/components/kb/ingestion-settings";
 import { WhyDisabled } from "@/components/kb/probe-test-button";
 import { UnverifiedSaveDialog } from "@/components/kb/unverified-save-dialog";
 import {
@@ -227,6 +231,13 @@ export function EditKBDialog({
                 error={errors.pdf_parser}
                 deploymentOnly={kb.scope === "app"}
               />
+              <ModelReadingSettings
+                idPrefix="kb-edit"
+                value={ingestion}
+                onChange={setIngestion}
+                errors={{ ...problems, ...errors }}
+                disabled={saving}
+              />
               <MoreOptions
                 label={t("parsingDetails")}
                 open={detailsOpen}
@@ -239,6 +250,7 @@ export function EditKBDialog({
                   errors={{ ...problems, ...errors }}
                   disabled={saving}
                   withoutParser
+                  withoutModelReading
                   deploymentOnly={kb.scope === "app"}
                   onDraftInvalid={setDraftInvalid}
                 />
