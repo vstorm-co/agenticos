@@ -25,6 +25,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The chat sidebar clears a completed run as soon as the chat hears it ended, including after reconnecting. Other active runs in the same chat still show as working (#3845).
 
+- macOS notifications from the desktop app were all refused by macOS, because the app mixed the modern and legacy notification APIs: it asked for permission through UserNotifications and delivered through the legacy `NSUserNotificationCenter`. They now go through the modern one, with the same click, Approve and Reject behaviour.
+
 ## [1.113.0] - 2026-12-08
 
 ### Changed
