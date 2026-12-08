@@ -333,14 +333,16 @@ class CalendarOperations(TableViewOperations):
             if read >= MAX_TASK_BOARDS or len(items) >= MAX_LAYER_ITEMS:
                 capped = capped or len(items) >= MAX_LAYER_ITEMS
                 break
-            if board.scope_kind == "private" and not _owns(ctx, board):
-                continue
+            # A private board answers only to its own person, so `board_allows` refuses
+            # everyone else's and the viewer's own comes first.
             table = await virtual_table_repo.get_table(
                 self.db, board.table_id, organization_id=ctx.organization_id
             )
-            if table is None or table.archived_at is not None:
-                continue
-            if not await board_allows(self.db, ctx, board, Perm.TABLES_VIEW):
+            if (
+                table is None
+                or table.archived_at is not None
+                or not await board_allows(self.db, ctx, board, Perm.TABLES_VIEW)
+            ):
                 continue
             read += 1
             due = UUID(board.column_ids["due_at"])
@@ -466,9 +468,7 @@ class CalendarOperations(TableViewOperations):
         from app.services.task_access import board_allows
 
         board = await self.db.get(TaskBoard, link.board_id)
-        if board is None or board.organization_id != ctx.organization_id:
-            return None
-        if not await board_allows(self.db, ctx, board, Perm.TABLES_VIEW):
+        if board is None or not await board_allows(self.db, ctx, board, Perm.TABLES_VIEW):
             return None
         return board.table_id, await board_allows(self.db, ctx, board, Perm.TABLES_EDIT)
 

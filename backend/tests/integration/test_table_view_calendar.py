@@ -54,6 +54,7 @@ async def _events(tables: VirtualTableService, ctx: AuthContext, name: str = "Ev
         ctx,
         TableCreate(
             name=name,
+            visibility="org",
             columns=[
                 column("Name", "text"),
                 column("Day", "date"),
@@ -188,6 +189,7 @@ async def test_a_stored_config_from_before_calendars_still_loads(db):
         owner_user_id=owner.id,
         name="Old",
         kind="table",
+        visibility="private",
         config={"filters": [], "sort": {"by": "created_at", "direction": "asc"}},
     )
 
@@ -785,3 +787,92 @@ async def test_scheduled_before_hides_routines_of_another_organization(db):
     read = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
 
     assert read.layers[0].items == []
+
+
+async def test_a_link_or_multi_select_title_reads_as_labels_and_an_empty_colour_is_none(db):
+    tables, views, ctx, _owner, _org, _table = await _setup(db)
+    people = await tables.create_table(
+        ctx, TableCreate(name="People", columns=[column("Name", "text")])
+    )
+    ada = await _add(tables, ctx, people, Name="Ada")
+    meetings = await tables.create_table(
+        ctx,
+        TableCreate(
+            name="Meetings",
+            columns=[
+                column("Day", "date"),
+                column("With", "link", link_table_id=people.id),
+                column("Tags", "multi_select", options=[OptionInput(label="Board")]),
+                column("Kind", "single_select", options=[OptionInput(label="Call")]),
+            ],
+        ),
+    )
+    board = next(item for item in meetings.columns if item.label == "Tags").options[0]
+    linked = await _add(tables, ctx, meetings, Day="2026-12-03", With=[str(ada)])
+    tagged = await _add(tables, ctx, meetings, Day="2026-12-04", Tags=[str(board.id)])
+    unlinked = await _add(tables, ctx, meetings, Day="2026-12-05")
+
+    async def titles(field: str) -> dict[uuid.UUID, tuple[str, str | None]]:
+        view = await views.create_view(
+            ctx,
+            meetings.id,
+            TableViewCreate(
+                name=field,
+                kind="calendar",
+                config=TableViewConfig(
+                    calendar=CalendarConfig(
+                        date_field=_id(meetings, "Day"),
+                        title_field=_id(meetings, field),
+                        color_by=_id(meetings, "Kind"),
+                    )
+                ),
+            ),
+        )
+        read = await views.read_calendar(ctx, meetings.id, view.id, start=_MONTH, end=_NEXT)
+        return {record.id: (record.title, record.color) for record in read.records}
+
+    by_link = await titles("With")
+    assert by_link[linked] == ("Ada", None)
+    assert by_link[unlinked] == ("", None)
+    assert (await titles("Tags"))[tagged] == ("Board", None)
+
+
+async def test_a_view_whose_start_column_is_gone_asks_for_one_again(db):
+    _tables, views, ctx, owner, org, table = await _setup(db)
+    stored = await table_view_repo.create(
+        db,
+        organization_id=org.id,
+        table_id=table.id,
+        owner_user_id=owner.id,
+        name="Stale",
+        kind="calendar",
+        visibility="private",
+        config={"calendar": {"date_field": str(uuid.uuid4())}},
+    )
+
+    assert (await views.get_view(ctx, table.id, stored.id)).config.calendar is None
+    with pytest.raises(InvalidQueryError) as refused:
+        await views.read_calendar(ctx, table.id, stored.id, start=_MONTH, end=_NEXT)
+    assert "config.calendar" in str(refused.value.details)
+
+
+async def test_a_routine_due_before_the_range_shows_only_its_fires_inside_it(db):
+    _tables, views, ctx, owner, org, table = await _setup(db)
+    agent = await _agent(db, org.id, owner.id)
+    await _routine(db, agent, owner.id, next_fire_at=datetime(2026, 11, 28, 9, tzinfo=UTC))
+    view = await views.create_view(
+        ctx,
+        table.id,
+        TableViewCreate(
+            name="Plan", kind="calendar", config=_config(table, layers=[CalendarRunsLayer()])
+        ),
+    )
+
+    read = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
+
+    assert [item.start[:10] for item in read.layers[0].items] == [
+        "2026-12-05",
+        "2026-12-12",
+        "2026-12-19",
+        "2026-12-26",
+    ]
