@@ -2720,13 +2720,18 @@ one never used for the *never used* threshold since it was created. Only keys
 people issued are suggested: the platform's own keys, an app's OAuth access
 tokens and keys already revoked or expired never are. A key is personal, so its
 suggestion goes only to the person who issued it, and **API keys → To review**
-lists theirs. Revoking it there is the same revocation as anywhere else.
+lists theirs. Revoking it there is the same revocation as anywhere else. As on
+the API keys page, only a signed-in session acts on it: an API key never sees
+or keeps another key. A key that queued or running work acts with is not
+suggested until that work ends.
 
 **Delete** a vault key that nothing refers to, once it was stored 30 days ago.
 Nothing records when a key is used, so this is about references only: a key an
 agent spec, a published version, a workflow, a connection, a model profile, a
 knowledge base or the organization's settings names is never suggested, and
-neither is one a run, a voice call or an ML service call ever used.
+neither is one a run, a voice call or an ML service call ever used. A
+suggestion is dropped as soon as something refers to its key, without waiting
+for the next nightly pass.
 
 Kinds found by kind, URL or name (OAuth app credentials, MCP OAuth clients, the local
 sandbox token) are never suggested. While the organization has an event source,
@@ -2741,8 +2746,14 @@ week before a key reaches that age its issuer gets an **Unused API keys**
 notification, and the key is revoked only once that warning is a week old,
 even when it was already past the limit when the policy was switched on.
 
-A use after the warning, a **Keep** on the key, or switching the policy off withdraws
-the warning, and a later one starts the week again. The revocation is recorded
+From the warning on, the key is in **API keys → To review** whatever the suggestion
+thresholds, so its issuer can keep it or revoke it at once. The notification
+says how long the key has gone unused and the date it will be revoked.
+
+A use after the warning, a **Keep** on the key, switching the policy off, or a
+longer limit that puts the revocation more than a week away withdraws the
+warning, and a later one starts the week again. A key that queued or running
+work acts with is left alone until that work ends. The revocation is recorded
 as `api_key.revoked` with no actor and the policy's name and days in its
 details; a change to the policy records its values in
 `housekeeping.settings_updated`.

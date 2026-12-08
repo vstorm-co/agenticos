@@ -1,5 +1,5 @@
 ---
-source_sha: "3648c3b7c841"
+source_sha: "20942875b8b5"
 ---
 
 # Governance { #governance }
@@ -2869,13 +2869,17 @@ klucze platformy, tokeny dostępu OAuth aplikacji oraz klucze już unieważnione
 lub wygasłe nigdy się nie pojawiają. Klucz jest osobisty, więc podpowiedź
 trafia tylko do osoby, która go wydała, a **Klucze API → Do przejrzenia**
 pokazuje jej klucze. Unieważnienie tam to to samo unieważnienie co gdzie indziej.
+Tak jak na stronie kluczy API, działa na niej tylko zalogowana sesja: klucz API
+nigdy nie widzi ani nie zachowuje innego klucza. Klucz, którym działa praca
+w kolejce albo w toku, nie jest proponowany, dopóki ta praca się nie skończy.
 
 **Usuń** klucz w vaulcie, do którego nic się nie odwołuje, gdy zapisano go
 ponad 30 dni temu. Użycie klucza nie jest nigdzie zapisywane, więc liczą się
 tylko odwołania: klucz wskazany przez spec agenta, opublikowaną wersję,
 workflow, połączenie, profil modelu, bazę wiedzy albo ustawienia organizacji
 nie jest proponowany, podobnie jak klucz, którego kiedykolwiek użył run,
-rozmowa głosowa albo wywołanie usługi ML.
+rozmowa głosowa albo wywołanie usługi ML. Podpowiedź znika, gdy tylko coś
+zacznie odwoływać się do klucza, bez czekania na kolejny nocny przebieg.
 
 Rodzaje wyszukiwane po rodzaju,
 adresie URL albo nazwie (dane aplikacji OAuth, klienci MCP OAuth, token
@@ -2893,9 +2897,16 @@ wydała, dostaje powiadomienie **Nieużywane klucze API**, a klucz jest
 unieważniany dopiero, gdy to ostrzeżenie ma tydzień, także wtedy, gdy w chwili
 włączenia zasady był już po terminie.
 
+Od ostrzeżenia klucz jest w **Klucze API →
+Do przejrzenia** niezależnie od progów podpowiedzi, więc osoba, która go
+wydała, może go zachować albo od razu unieważnić. Powiadomienie podaje, jak
+długo klucz nie był używany, i datę unieważnienia.
+
 Użycie po ostrzeżeniu, **Zachowaj** na
-kluczu albo wyłączenie zasady wycofuje ostrzeżenie, a kolejne zaczyna tydzień
-od nowa. Unieważnienie zapisuje `api_key.revoked` bez wykonawcy, z nazwą
+kluczu, wyłączenie zasady albo dłuższy limit, który odsuwa unieważnienie o
+więcej niż tydzień, wycofuje ostrzeżenie, a kolejne zaczyna tydzień od nowa.
+Klucz, którym działa praca w kolejce albo w toku, zostaje nietknięty, dopóki
+ta praca się nie skończy. Unieważnienie zapisuje `api_key.revoked` bez wykonawcy, z nazwą
 zasady i liczbą dni w szczegółach; zmiana zasady zapisuje jej wartości w
 `housekeeping.settings_updated`.
 

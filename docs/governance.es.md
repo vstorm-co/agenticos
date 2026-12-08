@@ -1,5 +1,5 @@
 ---
-source_sha: "3648c3b7c841"
+source_sha: "20942875b8b5"
 ---
 
 # Governance { #governance }
@@ -2896,7 +2896,10 @@ usada*. Solo se sugieren claves que emitieron personas: las claves propias de
 la plataforma, los tokens de acceso OAuth de una aplicación y las claves ya
 revocadas o caducadas nunca. Una clave es personal, así que su sugerencia va
 solo a quien la emitió, y **Claves de API → Por revisar** muestra las suyas.
-Revocarla allí es la misma revocación que en cualquier otro sitio.
+Revocarla allí es la misma revocación que en cualquier otro sitio. Como en la
+página de claves de API, solo una sesión iniciada actúa sobre ella: una clave
+de API nunca ve ni conserva otra clave. Una clave con la que actúa trabajo en
+cola o en curso no se sugiere hasta que ese trabajo termina.
 
 **Eliminar** una clave del vault a la que nada hace referencia, una vez
 guardada hace 30 días. No se registra cuándo se usa una clave, así que solo
@@ -2904,7 +2907,8 @@ cuentan las referencias: nunca se sugiere una clave que nombra un spec de
 agente, una versión publicada, un workflow, una conexión, un perfil de modelo,
 una base de conocimiento o la configuración de la organización, ni una que
 haya usado alguna vez un run, una llamada de voz o una llamada a un servicio de
-ML.
+ML. Una sugerencia desaparece en cuanto algo hace referencia a su clave, sin
+esperar a la siguiente pasada nocturna.
 
 Los tipos que se encuentran por tipo, URL o nombre (credenciales de
 aplicaciones OAuth, clientes MCP OAuth, el token del sandbox local) nunca se
@@ -2921,9 +2925,17 @@ alcance esa edad, quien la emitió recibe la notificación **Claves de API sin
 uso**, y la clave solo se revoca cuando ese aviso tiene una semana, aunque ya
 hubiera superado el límite al activar la política.
 
+Desde el aviso, la clave
+está en **Claves de API → Por revisar** sean cuales sean los umbrales de las
+sugerencias, así que quien la emitió puede conservarla o revocarla en el acto.
+La notificación dice cuánto tiempo lleva la clave sin usarse y la fecha de la
+revocación.
+
 Un uso después del aviso,
-**Conservar** en la clave o desactivar la política retira el aviso, y uno
-posterior empieza la semana de nuevo. La revocación se registra como
+**Conservar** en la clave, desactivar la política o un límite más largo que
+aleja la revocación más de una semana retira el aviso, y uno posterior empieza
+la semana de nuevo. Una clave con la que actúa trabajo en cola o en curso queda
+intacta hasta que ese trabajo termina. La revocación se registra como
 `api_key.revoked` sin actor, con el nombre de la política y los días en sus
 detalles; un cambio en la política registra sus valores en
 `housekeeping.settings_updated`.
