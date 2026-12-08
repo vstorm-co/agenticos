@@ -14,13 +14,14 @@ from datetime import timedelta
 
 import pytest
 from sqlalchemy import Column, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_purposes import LOCAL_SANDBOX_TOKEN_NAME
 from app.db.base import Base
+from app.db.locks import LockScope, try_hold_subject
 from app.db.models.agent import AgentStatus, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.api_key import ApiKey
@@ -400,6 +401,23 @@ class TestRevocationPolicy:
             if notice["wording"] == "api_key_revocation_warning"
         ]
         assert warnings[-1]["revoke_on"] == (NOW + timedelta(days=280)).date().isoformat()
+
+    async def test_a_keep_recorded_during_a_revoking_pass_waits_for_it(
+        self, engine: AsyncEngine, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """The pass takes the lock a Keep takes, before it reads the keeps or audits."""
+        await _policy(tenant, days=30)
+        await _key(tenant, used_days=300, auto_revoke_warned_at=_days_ago(8))
+
+        result = await ApiKeyRevocationPolicy(db).apply(tenant.org.id, now=NOW)
+
+        assert result.revoked == 1
+        async with async_sessionmaker(engine)() as other:
+            free = await try_hold_subject(
+                other, LockScope.HOUSEKEEPING_PER_ORGANIZATION, tenant.org.id
+            )
+            await other.rollback()
+        assert not free
 
     async def test_a_use_after_the_warning_starts_the_clock_again(
         self, db: AsyncSession, tenant: Tenant

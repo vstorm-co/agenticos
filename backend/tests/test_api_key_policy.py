@@ -41,6 +41,7 @@ async def test_a_key_revoked_before_its_row_is_locked_is_left_alone(
     monkeypatch.setattr(
         api_key_policy.api_key_repo, "get_unrevoked_for_update", AsyncMock(return_value=None)
     )
+    monkeypatch.setattr(api_key_policy, "hold_subject", AsyncMock())
     monkeypatch.setattr(api_key_policy.user_repo, "hold_key_share", AsyncMock())
     update = AsyncMock()
     monkeypatch.setattr(api_key_policy.api_key_repo, "update", update)
@@ -84,9 +85,8 @@ async def test_every_row_is_locked_and_written_before_the_first_audit_entry(
     monkeypatch.setattr(
         api_key_policy.organization_repo, "get_by_id", AsyncMock(return_value=organization)
     )
-    monkeypatch.setattr(
-        api_key_policy.housekeeping_repo, "active_keeps", AsyncMock(return_value=[])
-    )
+    monkeypatch.setattr(api_key_policy.housekeeping_repo, "active_keeps", step("read keeps", []))
+    monkeypatch.setattr(api_key_policy, "hold_subject", step("hold housekeeping"))
     monkeypatch.setattr(api_key_policy.api_key_repo, "live_issued", AsyncMock(return_value=keys))
     by_id = {key.id: key for key in keys}
 
@@ -104,8 +104,8 @@ async def test_every_row_is_locked_and_written_before_the_first_audit_entry(
 
     assert result.revoked == 2
     names = [name for name, _ in order]
-    assert names[0] == "hold users"
+    assert names[:3] == ["hold housekeeping", "read keeps", "hold users"]
     first_audit = names.index("audit")
-    assert {"lock", "write"} >= set(names[1:first_audit])
-    assert names[1:first_audit].count("write") == 2
+    assert {"lock", "write"} >= set(names[3:first_audit])
+    assert names[3:first_audit].count("write") == 2
     assert set(names[first_audit:]) == {"audit", "notify"}

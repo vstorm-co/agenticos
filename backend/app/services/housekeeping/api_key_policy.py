@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.locks import LockScope, hold_subject
 from app.db.models.api_key import ApiKey
 from app.repositories import api_key_repo, housekeeping_repo, organization_repo, user_repo
 from app.schemas.housekeeping import resolve_settings
@@ -43,14 +44,16 @@ class ApiKeyRevocationPolicy:
     async def apply(self, organization_id: UUID, *, now: datetime) -> RevocationResult:
         """Warn and revoke as the policy says, once per key however often it runs.
 
-        The owners' user rows are held first and every key row is locked and written
-        before the first revocation is audited: `record_audit` holds the
-        organization's audit chain lock to the end of the transaction, so nothing may
-        be locked after it.
+        The organization's housekeeping lock comes first, as for a Keep, so a Keep
+        recorded during the pass is either read here or waits for it. The owners'
+        user rows follow, and every key row is locked and written before the first
+        revocation is audited: `record_audit` holds the organization's audit chain
+        lock to the end of the transaction, so nothing may be locked after it.
         """
         organization = await organization_repo.get_by_id(self.db, organization_id)
         if organization is None:
             return RevocationResult(warned=0, revoked=0)
+        await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
         policy = resolve_settings(organization.housekeeping_settings).key_auto_revoke_policy
         kept = {
             keep.resource_id
