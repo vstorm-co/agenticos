@@ -6878,11 +6878,13 @@ class AgentRunnerService:
                     ancestors=ancestors,
                 )
             )
-        # A routine's run offers its author's agents too: each is checked
-        # against the author's current access at delegation
-        # (`_catalog_delegate_access`) and the routine's own authority at every
-        # tool, as a person's chat is.
-        if config.allow_any_agent and delegation.ctx.runs_for_member:
+        # Catalog discovery is interactive. Routines may delegate only within
+        # their reviewed snapshot, which covers explicit and inline delegates.
+        if (
+            config.allow_any_agent
+            and delegation.ctx.runs_for_member
+            and delegation.routine_check is None
+        ):
             catalog_key = "/".join(str(identifier) for identifier in sorted(ancestors))
             if catalog_key not in delegation.stash.discovered:
                 delegation.stash.discovered[catalog_key] = await self.registry.accessible_delegates(

@@ -1153,7 +1153,7 @@ Any console chat can have more than one agent in it. Type `@` and pick an agent 
 
 Each agent answers as itself, with its own instructions, model, tools, knowledge and memory. It reads the whole thread: your messages and the other agents' answers, each marked with the agent that gave it. It does not see their tool calls or use their tools.
 
-An agent that sees that a request, or part of it, belongs to another agent in the chat can pass the turn to it. The pass is a tool call, `pass_turn`, shown in the transcript as a hand-over with the note the agent left, and the next agent's answer appears as its own message. At most three more turns follow one of your messages, counting the other agents you named and every hand-over. An answer that stops for an approval or a question ends the chain.
+An agent that sees that a request, or part of it, belongs to another agent in the chat can pass the turn to it. The pass is a tool call, `pass_turn`, shown in the transcript as a hand-over with the note the agent left, and the next agent's answer appears as its own message. Agents may use the hand-over tool up to three times per message, in addition to the replies from the agents you named. An answer that stops for an approval or a question ends the chain.
 
 Bringing an agent in needs permission to run it. System agents cannot be brought in, and a test run in the Builder has only the draft you are testing. Each answer is a run of its own agent, metered and budgeted to that agent. Slack, Telegram and the other channels keep one agent per conversation.
 

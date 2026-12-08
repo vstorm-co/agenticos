@@ -2495,8 +2495,8 @@ class TestADelegateIsBriefedOnWhatItCannotReach:
 
 @pytest.mark.parametrize("asker", ["person", "routine", "publisher"])
 @pytest.mark.parametrize("collision", [False, True])
-async def test_accessible_catalog_offers_a_members_agents_never_a_publishers(asker, collision):
-    """A routine's run offers its author's agents; a publisher standing in offers none."""
+async def test_accessible_catalog_is_limited_to_interactive_member_runs(asker, collision):
+    """An unattended routine keeps its reviewed delegates without discovering others."""
     from app.agents.subagent_runtime import ResolvedSubagent
 
     ctx = _ctx()
@@ -2536,7 +2536,7 @@ async def test_accessible_catalog_offers_a_members_agents_never_a_publishers(ask
         ancestors=frozenset({parent_id}),
     )
     assert result[0].name == ("agent-researcher" if collision else "architect")
-    if asker == "publisher":
+    if asker != "person":
         service.registry.accessible_delegates.assert_not_awaited()
         assert len(result) == 1
     else:

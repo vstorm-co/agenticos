@@ -1,5 +1,5 @@
 ---
-source_sha: "67760130c37f"
+source_sha: "3ce7832c459b"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2327,7 +2327,7 @@ eksport do YAML i model uprawnień.
 | `delegate_without_asking` | false | Zlecaj rutynową pracę bez pytania |
 | `share_with_delegates` | brak | id capability, które ten agent sam wiąże, z wyjątkiem `subagents` |
 
-`allow_any_agent` opcjonalnie rozwiązuje innych opublikowanych agentów tej organizacji, których osoba może uruchomić, na początku każdego uruchomienia, pod nazwami `agent-<slug>`. Zachowuje jawne przypięcia, wyklucza przodków, respektuje granty use i zakres klucza API. Uruchomienie rutyny lub obserwacji udostępnia agentów, których jej autor może teraz uruchomić; dostęp autora jest sprawdzany ponownie przy każdym zleceniu, a każde zlecone uruchomienie jest zapisywane pod uruchomieniem rutyny. Uruchomienia anonimowe i w imieniu wydawcy nie dostają katalogu. Domyślnie jest wyłączony; duży katalog zwiększa przygotowanie i kontekst.
+`allow_any_agent` opcjonalnie rozwiązuje innych opublikowanych agentów tej organizacji, których osoba może uruchomić, na początku każdego uruchomienia, pod nazwami `agent-<slug>`. Zachowuje jawne przypięcia, wyklucza przodków, respektuje granty use i zakres klucza API. Rutyny i obserwacje korzystają z delegatów objętych przeglądem dostępu. Uruchomienia anonimowe i w imieniu wydawcy nie dostają katalogu. Domyślnie jest wyłączony; duży katalog zwiększa przygotowanie i kontekst.
 
 `delegate_without_asking` pozwala agentowi przekazać rutynową pracę pasującemu delegatowi bez pytania osoby; w odpowiedzi mówi, kto co zrobił. Decyzje należące do osoby nadal do niej wracają, a działanie wymagające zgody nadal na nią czeka. Wbudowany agent AgenticOS ma to ustawienie włączone, dzięki czemu działa jak szef sztabu; wyłącz je na jego karcie Delegowanie, żeby pytał przed każdym zleceniem.
 

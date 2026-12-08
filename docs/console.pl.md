@@ -1,5 +1,5 @@
 ---
-source_sha: "094c257ba72e"
+source_sha: "7b35498deb13"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1177,7 +1177,7 @@ Każdy czat w konsoli może mieć więcej niż jednego agenta. Wpisz `@` i wybie
 
 Każdy agent odpowiada jako on sam, ze swoimi instrukcjami, modelem, narzędziami, wiedzą i pamięcią. Czyta cały wątek: twoje wiadomości i odpowiedzi innych agentów, każdą oznaczoną agentem, który jej udzielił. Nie widzi ich wywołań narzędzi i nie używa ich narzędzi.
 
-Agent, który widzi, że prośba lub jej część należy do innego agenta w czacie, może przekazać mu turę. Przekazanie to wywołanie narzędzia `pass_turn`, pokazane w transkrypcie jako przekazanie z notatką, którą zostawił agent, a odpowiedź następnego agenta pojawia się jako osobna wiadomość. Po jednej twojej wiadomości następują najwyżej trzy kolejne tury, licząc innych wskazanych agentów i każde przekazanie. Odpowiedź, która zatrzymuje się na akceptacji lub pytaniu, kończy łańcuch.
+Agent, który widzi, że prośba lub jej część należy do innego agenta w czacie, może przekazać mu turę. Przekazanie to wywołanie narzędzia `pass_turn`, pokazane w transkrypcie jako przekazanie z notatką, którą zostawił agent, a odpowiedź następnego agenta pojawia się jako osobna wiadomość. Agenci mogą przekazać turę najwyżej trzy razy na wiadomość. Wskazani przez ciebie agenci odpowiadają niezależnie od tego limitu. Odpowiedź, która zatrzymuje się na akceptacji lub pytaniu, kończy łańcuch.
 
 Dodanie agenta wymaga uprawnienia do jego uruchamiania. Agentów systemowych nie można dodać, a przebieg testowy w Builderze ma tylko testowany szkic. Każda odpowiedź to osobny run jej agenta, liczony i budżetowany temu agentowi. Slack, Telegram i inne kanały mają jednego agenta na rozmowę.
 

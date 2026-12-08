@@ -4414,6 +4414,43 @@ class TestSeveralAgentsInOneChat:
         # Bringing an agent in is not something the agent is told to use.
         assert run.await_args.kwargs["user_input"] == "what does Q4 look like?"
 
+    async def test_participant_mentions_stay_with_tool_mentions(self) -> None:
+        session = _session()
+        finance = uuid4()
+        drive = Mentionable(kind="mcp", id="gdrive", name="Google Drive", detail="gdrive_*")
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "find the brief",
+            mentions=[
+                {"kind": "participant", "id": str(finance)},
+                {"kind": "mcp", "id": "gdrive"},
+            ],
+        )
+
+        with _chat(run) as chat:
+            chat.runner.mentions = AsyncMock(
+                return_value=ResolvedMentions(mentions=[drive], note="Use Google Drive.")
+            )
+            await session.process_message(frame)
+
+        participant, tool = chat.prompt.await_args.kwargs["mentions"]
+        assert (participant.kind, participant.id) == ("participant", str(finance))
+        assert tool == drive
+        assert run.await_args.kwargs["agent_id"] == finance
+
+    async def test_explicit_recipients_do_not_use_the_agent_handover_budget(self) -> None:
+        session = _session()
+        recipients = [uuid4() for _ in range(MAX_HANDOVERS + 2)]
+        run = AsyncMock(return_value=_finished_turn())
+        with _chat(run):
+            await session.process_message(
+                _message(
+                    mentions=[{"kind": "participant", "id": str(agent)} for agent in recipients],
+                )
+            )
+
+        assert [call.kwargs["agent_id"] for call in run.await_args_list] == recipients
+
     async def test_every_agent_named_answers_in_turn(self):
         session = _session()
         finance, legal = uuid4(), uuid4()

@@ -1271,7 +1271,8 @@ class AgentSession:
                         # what that run reaches rather than the published version.
                         draft=requested_testing(data).draft,
                     )
-                mentioned, mention_note = resolved.mentions, resolved.note
+                mentioned.extend(resolved.mentions)
+                mention_note = resolved.note
             if people_refs:
                 async with get_db_context() as db:
                     mentioned = [
@@ -1382,18 +1383,18 @@ class AgentSession:
         # The other agents the message names answer after the first, in order,
         # and any of them may pass the turn on - a few times per message at most.
         named = [Handover(to=participant) for participant in also_named]
-        handovers = 0
-        while answered.finished and handovers < MAX_HANDOVERS:
+        handovers_left = MAX_HANDOVERS
+        while answered.finished:
             handover = answered.passed
             if handover is not None:
                 # A named agent the turn was passed to has had its say: it is
                 # not run a second time for the same message.
                 named = [n for n in named if n.to.agent_id != handover.to.agent_id]
+                handovers_left -= 1
             elif named:
                 handover = named.pop(0)
             else:
                 break
-            handovers += 1
             # Each agent clears secrets from the answers it is given by its own
             # guardrail, not by the one that answered first.
             self._turn_redacts = await self._answering_redacts(handover.to.agent_id, data)
@@ -1406,7 +1407,7 @@ class AgentSession:
                 file_ids=file_ids,
                 model_profile_id=model_profile_id,
                 handover=handover,
-                handovers_left=MAX_HANDOVERS - handovers,
+                handovers_left=handovers_left,
             )
 
     async def _answer(

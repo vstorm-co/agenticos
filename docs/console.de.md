@@ -1,5 +1,5 @@
 ---
-source_sha: "094c257ba72e"
+source_sha: "7b35498deb13"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1254,7 +1254,7 @@ Jeder Chat in der Konsole kann mehr als einen Agent haben. Tippen Sie `@` und w�
 
 Jeder Agent antwortet als er selbst, mit seinen eigenen Anweisungen, seinem Modell, seinen Werkzeugen, seinem Wissen und seinem Gedächtnis. Er liest den ganzen Verlauf: Ihre Nachrichten und die Antworten der anderen Agents, jede mit dem Agent gekennzeichnet, der sie gegeben hat. Ihre Werkzeugaufrufe sieht er nicht, und ihre Werkzeuge nutzt er nicht.
 
-Ein Agent, der erkennt, dass eine Anfrage oder ein Teil davon zu einem anderen Agent im Chat gehört, kann ihm den Zug übergeben. Die Übergabe ist ein Werkzeugaufruf, `pass_turn`, im Transkript als Übergabe mit der Notiz des Agents gezeigt, und die Antwort des nächsten Agents erscheint als eigene Nachricht. Auf eine Ihrer Nachrichten folgen höchstens drei weitere Züge, gezählt werden die anderen genannten Agents und jede Übergabe. Eine Antwort, die für eine Freigabe oder eine Frage anhält, beendet die Kette.
+Ein Agent, der erkennt, dass eine Anfrage oder ein Teil davon zu einem anderen Agent im Chat gehört, kann ihm den Zug übergeben. Die Übergabe ist ein Werkzeugaufruf, `pass_turn`, im Transkript als Übergabe mit der Notiz des Agents gezeigt, und die Antwort des nächsten Agents erscheint als eigene Nachricht. Agents können den Zug pro Nachricht bis zu dreimal übergeben. Die Antworten der ausdrücklich genannten Agents zählen separat. Eine Antwort, die für eine Freigabe oder eine Frage anhält, beendet die Kette.
 
 Einen Agent in den Chat zu holen erfordert die Berechtigung, ihn auszuführen. System-Agents können nicht hinzugeholt werden, und ein Testlauf im Builder hat nur den getesteten Entwurf. Jede Antwort ist ein eigener Run ihres Agents und wird diesem Agent gemessen und budgetiert. Slack, Telegram und die anderen Kanäle behalten einen Agent pro Unterhaltung.
 

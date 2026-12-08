@@ -2250,7 +2250,7 @@ the YAML export and the permission model can all see it.
 | `delegate_without_asking` | false | Delegate routine work without asking |
 | `share_with_delegates` | none | capability ids this agent is itself bound to, except `subagents` |
 
-`allow_any_agent` optionally resolves other runnable published agents in this organization at the start of each run, using `agent-<slug>` handles. It preserves explicit pins, excludes ancestors, and honors use grants and API-key ceilings. A routine's or watch's run offers the agents its author may run now, rechecked against the author's access at each delegation, and each delegated run is recorded under the routine's run; anonymous and publisher-fallback runs get no catalog. It is off by default; large catalogs increase setup work and context.
+`allow_any_agent` optionally resolves other runnable published agents in this organization at the start of each run, using `agent-<slug>` handles. It preserves explicit pins, excludes ancestors, and honors use grants and API-key ceilings. Routines and watches use their reviewed delegates. Anonymous and publisher-fallback runs get no catalog. It is off by default; large catalogs increase setup work and context.
 
 `delegate_without_asking` lets the agent hand routine work to a fitting delegate without asking the person first; its reply says who did what. Decisions that are the person's still come back to them, and an action that needs approval still waits for it. The built-in AgenticOS agent ships with it on, which is what makes it a chief of staff; turn it off on its Delegation card to have it ask before every hand-off.
 

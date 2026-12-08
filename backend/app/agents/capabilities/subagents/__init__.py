@@ -100,9 +100,8 @@ class SubagentsConfig(BaseModel):
         description=(
             "Offer the current published versions of other agents this person may run in this "
             "organization, under agent-prefixed slug handles. Explicit pins keep their selected versions. "
-            "The catalog is resolved at the start of each run; a routine's run offers the agents "
-            "its author may run, checked again at each delegation. Large catalogs increase setup "
-            "time and context."
+            "The catalog is resolved for interactive member runs. Routines use their reviewed "
+            "delegates. Large catalogs increase setup time and context."
         ),
     )
     # Off by default: an agent that brings in another agent without asking spends
