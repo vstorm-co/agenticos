@@ -133,7 +133,7 @@ entries:
         shows: get_for_write answers not found when the caller cannot read the base.
       - ref: backend/app/services/collection_access.py:80
         shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
   - id: M-KB-007
     principal: P-MEMBER
@@ -661,7 +661,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/rag.py:383
         shows: DELETE /rag/collections/{name}/documents/{id} is gated by require(collections:edit) before its handler runs.
-      - ref: backend/app/api/deps.py:1609
+      - ref: backend/app/api/deps.py:1618
         shows: require raises AuthorizationError when the role does not hold the permission at any scope; it cannot see a grant on the row.
       - ref: backend/app/core/permissions.py:461
         shows: Viewer holds collections:view at SHARED and no collections:edit.
@@ -684,9 +684,9 @@ entries:
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:97
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the user's is_app_admin flag.
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
       - ref: backend/app/services/access.py:135
         shows: Scope ALL reaches every row of the organization.
@@ -711,7 +711,7 @@ entries:
         shows: update resolves the base through get_for_write before reading the body.
       - ref: backend/app/services/api_key.py:71
         shows: The read-only preset holds collections:view, not collections:edit.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/services/collection_access.py:97
         shows: writable_kb decides an org base with resolve_access for collections:edit.
@@ -742,7 +742,7 @@ entries:
         shows: update resolves the base through get_for_write before reading the body.
       - ref: backend/app/services/collection_access.py:81
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/core/permissions.py:763
+      - ref: backend/app/core/permissions.py:777
         shows: key_allows is false for a permission outside the key's scopes.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
@@ -918,7 +918,7 @@ entries:
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:94
         shows: writable_kb admits only an app admin to an app-scoped base.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the user's is_app_admin flag.
   - id: M-KB-040
     principal: P-OWNER

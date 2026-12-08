@@ -262,7 +262,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin's context holds every permission at ALL, whatever their role (viewer here).
       - ref: backend/app/services/agent_embed.py:213
         shows: The widget records the app admin as owner_user_id.
@@ -290,7 +290,7 @@ entries:
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
       - ref: backend/app/services/access.py:444
         shows: An active publisher lends their own role (builder).
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:341
         shows: Builder holds agents:run at ALL.
@@ -320,7 +320,7 @@ entries:
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
       - ref: backend/app/services/access.py:444
         shows: An active publisher lends their own role (builder).
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:341
         shows: Builder holds agents:run at ALL.
@@ -347,7 +347,7 @@ entries:
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
       - ref: backend/app/services/access.py:440
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:458
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -376,7 +376,7 @@ entries:
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
       - ref: backend/app/services/access.py:440
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:458
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -404,7 +404,7 @@ entries:
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
       - ref: backend/app/services/access.py:438
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/services/member.py:38
         shows: end_membership deletes the leaver's group memberships in the organization.
@@ -437,7 +437,7 @@ entries:
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
       - ref: backend/app/services/access.py:438
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/services/member.py:38
         shows: end_membership deletes the leaver's group memberships in the organization.
@@ -472,7 +472,7 @@ entries:
         shows: The publisher lends their membership role, viewer.
       - ref: backend/app/services/access.py:445
         shows: publisher_context builds the context without is_app_admin.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:458
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -605,7 +605,7 @@ entries:
         shows: The route requires channels:manage.
       - ref: backend/app/core/permissions.py:336
         shows: The builder block holds no channels:manage (a global permission only owner and admin hold).
-      - ref: backend/app/api/deps.py:1609
+      - ref: backend/app/api/deps.py:1618
         shows: require refuses a missing permission with AuthorizationError.
   - id: M-CHN-025
     principal: P-ADMIN
@@ -671,7 +671,7 @@ entries:
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
       - ref: backend/app/services/channels/mentions.py:635
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:425
         shows: Member holds agents:run at SHARED, which reaches org-visible agents.
@@ -699,7 +699,7 @@ entries:
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
       - ref: backend/app/services/channels/mentions.py:635
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:425
         shows: Member holds agents:run at SHARED, which does not reach another's private agent.
@@ -735,7 +735,7 @@ entries:
         shows: The run's context is the sender's own, else the binding's.
       - ref: backend/app/services/access.py:444
         shows: The active binder lends their role (builder).
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:341
         shows: Builder holds agents:run at ALL.
@@ -805,7 +805,7 @@ entries:
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
       - ref: backend/app/services/access.py:440
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:458
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -838,7 +838,7 @@ entries:
         shows: The run's context is the sender's own, else the binding's.
       - ref: backend/app/services/access.py:444
         shows: The active binder lends their role (builder).
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:341
         shows: Builder holds agents:run at ALL.
@@ -884,13 +884,13 @@ entries:
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
       - ref: backend/app/services/channels/mentions.py:813
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:458
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1350
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: The same person signed in to web chat holds every permission as an app admin.
   - id: M-CHN-036
     principal: P-MEMBER
@@ -1089,7 +1089,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/observation.py:84
         shows: "validate_configuration asks ctx.has(CHANNELS_MANAGE) on the request context."
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: "An app admin's context holds every permission, whatever the role (viewer here)."
       - ref: backend/app/services/agent_exposure.py:414
         shows: "AgentExposureService.update calls validate_configuration, then stores the result."
@@ -1197,11 +1197,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:746
+      - ref: backend/app/services/channels/prompts.py:760
         shows: "Without approvals:decide the press goes on to the run's-person rule."
-      - ref: backend/app/services/approvals.py:103
+      - ref: backend/app/services/approvals.py:109
         shows: "The presser is not the run's person."
-      - ref: backend/app/services/channels/prompts.py:733
+      - ref: backend/app/services/channels/prompts.py:747
         shows: "The press is answered with NOT_YOURS before ApprovalService.decide is called."
   - id: M-CHN-050
     principal: P-CHANNEL-IDENTITY
@@ -1218,11 +1218,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:746
+      - ref: backend/app/services/channels/prompts.py:760
         shows: "A Member holds no approvals:decide."
-      - ref: backend/app/services/approvals.py:117
+      - ref: backend/app/services/approvals.py:123
         shows: "runs_as_its_person is false for a call that is not a platform call that always asks."
-      - ref: backend/app/services/channels/prompts.py:733
+      - ref: backend/app/services/channels/prompts.py:747
         shows: "The run's own person is refused for an ordinary call."
   - id: M-CHN-051
     principal: P-CHANNEL-IDENTITY
@@ -1240,11 +1240,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:746
+      - ref: backend/app/services/channels/prompts.py:760
         shows: "A Member holds no approvals:decide, so the run's-person rule decides."
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: "may_decide admits the run's own person on a platform call that always asks."
-      - ref: backend/app/services/approvals.py:128
+      - ref: backend/app/services/approvals.py:134
         shows: "answers_for: the same person, not a publisher fallback, not impersonated."
   - id: M-CHN-052
     principal: P-CHANNEL-IDENTITY-OWNER
@@ -1262,9 +1262,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:746
+      - ref: backend/app/services/channels/prompts.py:760
         shows: "An Owner holds approvals:decide, which passes at once."
-      - ref: backend/app/services/channels/prompts.py:732
+      - ref: backend/app/services/channels/prompts.py:746
         shows: "_may_decide is true, so the decision is written and the run resumed."
   - id: M-CHN-053
     principal: P-OPERATOR
@@ -1324,7 +1324,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/continuation.py:179
         shows: "A Member holds no approvals:decide; past_own_platform_call lets the run's person continue."
-      - ref: backend/app/services/approvals.py:179
+      - ref: backend/app/services/approvals.py:185
         shows: "past_own_platform_call: the run's person, and the park holds their platform call that always asks."
   - id: M-CHN-056
     principal: P-BUILDER

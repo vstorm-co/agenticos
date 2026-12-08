@@ -162,7 +162,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4715
+      - ref: backend/app/services/agent_registry.py:4713
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
       - ref: backend/app/services/agent_registry.py:1346
         shows: agents:configuration is decided by may_view_configuration, which calls resolve_access with that permission.
@@ -189,7 +189,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4715
+      - ref: backend/app/services/agent_registry.py:4713
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
       - ref: backend/app/services/agent_registry.py:1346
         shows: agents:configuration is decided by may_view_configuration, which calls resolve_access with that permission.
@@ -212,7 +212,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4715
+      - ref: backend/app/services/agent_registry.py:4713
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
       - ref: backend/app/services/agent_registry.py:1346
         shows: agents:configuration is decided by may_view_configuration, which calls resolve_access with that permission.
@@ -237,7 +237,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4715
+      - ref: backend/app/services/agent_registry.py:4713
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
       - ref: backend/app/services/agent_registry.py:1346
         shows: agents:configuration is decided by may_view_configuration, which calls resolve_access with that permission.
@@ -260,7 +260,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4715
+      - ref: backend/app/services/agent_registry.py:4713
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
       - ref: backend/app/services/agent_registry.py:1346
         shows: agents:configuration is decided by may_view_configuration, which calls resolve_access with that permission.
@@ -283,7 +283,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/agent_registry.py:1348
         shows: get decides every other permission with resolve_access on the row.
@@ -306,7 +306,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/core/permissions.py:339
         shows: Builder holds agents:edit at SHARED.
@@ -329,7 +329,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/core/permissions.py:424
         shows: Member holds agents:edit at OWN.
@@ -352,7 +352,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
@@ -375,7 +375,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/access.py:93
         shows: agents:edit needs an edit grant.
@@ -398,7 +398,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/repositories/resource_grant.py:45
         shows: A grant to a group the member is in reaches them as their own does.
@@ -421,7 +421,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/core/permissions.py:307
         shows: Admin holds agents:edit at ALL.
@@ -456,7 +456,7 @@ entries:
           cites agents:edit at OWN, permissions.py:424.
         resolved: true
     evidence:
-      - ref: backend/app/services/agent_registry.py:4072
+      - ref: backend/app/services/agent_registry.py:4070
         shows: publish fetches the agent through get with agents:publish before validating the draft.
       - ref: backend/app/core/permissions.py:421
         shows: Member's role grants no agents:publish.
@@ -479,7 +479,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4072
+      - ref: backend/app/services/agent_registry.py:4070
         shows: publish fetches the agent through get with agents:publish before validating the draft.
       - ref: backend/app/services/access.py:94
         shows: agents:publish needs an edit grant.
@@ -500,7 +500,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4072
+      - ref: backend/app/services/agent_registry.py:4070
         shows: publish fetches the agent through get with agents:publish before validating the draft.
       - ref: backend/app/core/permissions.py:340
         shows: Builder holds agents:publish at SHARED.
@@ -521,7 +521,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4072
+      - ref: backend/app/services/agent_registry.py:4070
         shows: publish fetches the agent through get with agents:publish before validating the draft.
       - ref: backend/app/core/permissions.py:274
         shows: Owner holds agents:publish at ALL.
@@ -542,7 +542,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
@@ -565,7 +565,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/services/access.py:224
         shows: For agents:run a read grant never counts, so read alone refuses.
@@ -586,7 +586,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/services/access.py:220
         shows: The agents:run grant lookup excludes read rows, so another grant (a group's use) still counts.
@@ -609,7 +609,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:425
         shows: Member holds agents:run at SHARED.
@@ -630,7 +630,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
@@ -704,11 +704,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the user's is_app_admin flag.
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
       - ref: backend/app/services/access.py:135
         shows: Scope ALL reaches every row of the organization.
@@ -761,11 +761,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/api_key.py:168
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:424
         shows: Member holds agents:edit at OWN.
@@ -786,13 +786,13 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/api_key.py:67
         shows: The read-only preset holds agents:view and agents:configuration, not agents:edit.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:763
+      - ref: backend/app/core/permissions.py:777
         shows: key_allows is false for a permission outside the key's scopes, so a grant cannot widen a key.
       - ref: backend/app/services/agent_registry.py:1350
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -811,9 +811,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/core/permissions.py:763
+      - ref: backend/app/core/permissions.py:777
         shows: key_allows is false for a permission outside the key's scopes, so a grant cannot widen a key.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum grant level and the credential allows the permission.
@@ -838,7 +838,7 @@ entries:
         shows: card fetches the agent through get with agents:view.
       - ref: backend/app/services/api_key.py:67
         shows: The read-only preset holds agents:view and agents:configuration, not agents:edit.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:422
         shows: Member holds agents:view at SHARED.
@@ -887,7 +887,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/agent_registry.py:1359
         shows: get, for anything but view, configuration or run, without org:settings, refuses the assistant and system agents.
@@ -909,7 +909,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4072
+      - ref: backend/app/services/agent_registry.py:4070
         shows: publish fetches the agent through get with agents:publish before validating the draft.
       - ref: backend/app/services/agent_registry.py:1359
         shows: get, for anything but view, configuration or run, without org:settings, refuses the assistant and system agents.
@@ -929,7 +929,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/agent_registry.py:1359
         shows: get, for anything but view, configuration or run, without org:settings, refuses the assistant and system agents.
@@ -951,11 +951,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5326
+      - ref: backend/app/services/agent_registry.py:5324
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the user's is_app_admin flag.
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
   - id: M-AGT-043
     principal: P-APP-ADMIN-MEMBER
@@ -973,9 +973,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_chat.py:983
+      - ref: backend/app/services/agent_chat.py:988
         shows: The web chat runner's context is built from the membership role with no is_app_admin.
-      - ref: backend/app/services/agent_chat.py:471
+      - ref: backend/app/services/agent_chat.py:472
         shows: refuse_system_agent fetches the agent through get with agents:run under that context.
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
@@ -995,9 +995,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:2262
+      - ref: backend/app/services/agent_registry.py:2260
         shows: clone reads the source through get, which the edit grant satisfies for view.
-      - ref: backend/app/services/agent_registry.py:2263
+      - ref: backend/app/services/agent_registry.py:2261
         shows: clone then needs agents:edit held by the role; the grant does not count and a Viewer role holds none.
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's role holds no agents:edit at any scope.
@@ -1015,9 +1015,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:2262
+      - ref: backend/app/services/agent_registry.py:2260
         shows: "The source is read through get with the configuration permission, which its owner holds. (An org-visible agent owned by someone else is not_found for a Member here: configuration is Scope.OWN.)"
-      - ref: backend/app/services/agent_registry.py:2263
+      - ref: backend/app/services/agent_registry.py:2261
         shows: Member holds agents:edit at OWN, which is enough to create a copy.
       - ref: backend/app/core/permissions.py:421
         shows: Member's role holds agents:edit.
@@ -1035,9 +1035,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4940
+      - ref: backend/app/services/agent_registry.py:4938
         shows: sees_every_agent is agents:view at Scope.ALL, which Builder holds.
-      - ref: backend/app/services/agent_registry.py:4942
+      - ref: backend/app/services/agent_registry.py:4940
         shows: held is returned to a caller who sees every agent.
       - ref: backend/app/core/permissions.py:336
         shows: Builder holds agents:view at ALL.
@@ -1055,9 +1055,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4940
+      - ref: backend/app/services/agent_registry.py:4938
         shows: Member's agents:view is Scope.SHARED, so sees_every_agent is false.
-      - ref: backend/app/services/agent_registry.py:4942
+      - ref: backend/app/services/agent_registry.py:4940
         shows: held is None for such a caller; limit and at_limit are still returned (the setup asserts them).
       - ref: backend/app/core/permissions.py:421
         shows: Member holds agents:view at SHARED.
@@ -1075,11 +1075,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4164
+      - ref: backend/app/services/agent_registry.py:4162
         shows: _freeze calls withdraw_creator_consent for the environments the new version reaches.
-      - ref: backend/app/services/agent_registry.py:4235
+      - ref: backend/app/services/agent_registry.py:4233
         shows: A signed-in session acts in person and nobody impersonates.
-      - ref: backend/app/services/agent_registry.py:4239
+      - ref: backend/app/services/agent_registry.py:4237
         shows: kept_for is the publisher's own user id, so their routine keeps run-as-me.
   - id: M-AGT-049
     principal: P-OWNER
@@ -1095,11 +1095,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4235
+      - ref: backend/app/services/agent_registry.py:4233
         shows: P-OWNER acts in person, so kept_for is P-OWNER's id.
-      - ref: backend/app/services/agent_registry.py:4239
+      - ref: backend/app/services/agent_registry.py:4237
         shows: P-MEMBER's routine is not the publisher's and loses run-as-me; the setup asserts P-OWNER's own keeps it.
-      - ref: backend/app/repositories/agent_trigger.py:640
+      - ref: backend/app/repositories/agent_trigger.py:642
         shows: The update skips only triggers created by kept_for.
   - id: M-AGT-050
     principal: P-KEY-BUILDER
@@ -1115,11 +1115,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4235
+      - ref: backend/app/services/agent_registry.py:4233
         shows: This key has no personal:consent, so acts_in_person is false and in_person is false.
-      - ref: backend/app/core/permissions.py:676
+      - ref: backend/app/core/permissions.py:690
         shows: acts_in_person needs personal:consent on an external key.
-      - ref: backend/app/services/agent_registry.py:4239
+      - ref: backend/app/services/agent_registry.py:4237
         shows: kept_for is None, so even the publisher's own routine loses run-as-me.
   - id: M-AGT-051
     principal: P-IMPERSONATED
@@ -1135,9 +1135,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4235
+      - ref: backend/app/services/agent_registry.py:4233
         shows: current_impersonator() is set, so in_person is false whatever the context says.
-      - ref: backend/app/services/agent_registry.py:4239
+      - ref: backend/app/services/agent_registry.py:4237
         shows: kept_for is None, so the target's own routine loses run-as-me.
       - ref: backend/app/core/permissions.py:652
         shows: The session context itself acts in person; only the impersonator check refuses.
@@ -1156,9 +1156,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4235
+      - ref: backend/app/services/agent_registry.py:4233
         shows: A signed-in session acts in person and nobody impersonates.
-      - ref: backend/app/services/agent_registry.py:4239
+      - ref: backend/app/services/agent_registry.py:4237
         shows: kept_for is the publisher's own user id, so their routine keeps run-as-me; the edit grant is what lets a Member publish (M-AGT-020).
   - id: M-AGT-052
     principal: P-MEMBER
@@ -1174,11 +1174,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:6001
+      - ref: backend/app/services/agent_runner.py:6008
         shows: The audience is P-MEMBER's own private one.
-      - ref: backend/app/services/agent_runner.py:6007
+      - ref: backend/app/services/agent_runner.py:6014
         shows: No impersonation is active.
-      - ref: backend/app/services/agent_runner.py:6064
+      - ref: backend/app/services/agent_runner.py:6071
         shows: The conversation browser and desktop are put in the run's resources.
   - id: M-AGT-053
     principal: P-IMPERSONATED
@@ -1194,11 +1194,11 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:6007
+      - ref: backend/app/services/agent_runner.py:6014
         shows: A live impersonation excludes the conversation environment; every other condition holds.
-      - ref: backend/app/services/agent_runner.py:6001
+      - ref: backend/app/services/agent_runner.py:6008
         shows: The audience is the caller's own, so impersonation is what refuses.
-      - ref: backend/app/services/agent_runner.py:5802
+      - ref: backend/app/services/agent_runner.py:5809
         shows: "`impersonated` already carries current_impersonator(), and the gate at line 6006 refuses on it, so line 6007 is redundant: deleting only one of the two leaves the case passing, deleting both fails it."
   - id: M-AGT-054
     principal: P-VIEWER
@@ -1453,9 +1453,9 @@ entries:
     status: verified
     verified_by: agent:agents-round2-verifier-b
     evidence:
-      - ref: backend/app/services/agent_runner.py:4980
+      - ref: backend/app/services/agent_runner.py:4987
         shows: A run carrying a delegated personal MCP key is refused while an impersonation is bound.
-      - ref: backend/app/services/agent_runner.py:8895
+      - ref: backend/app/services/agent_runner.py:8903
         shows: A resume passes the parked run's stored key id back into assembly.
   - id: M-AGT-069
     principal: P-MEMBER
@@ -1472,7 +1472,7 @@ entries:
     status: verified
     verified_by: agent:agents-round2-verifier-b
     evidence:
-      - ref: backend/app/services/agent_runner.py:4980
+      - ref: backend/app/services/agent_runner.py:4987
         shows: With no impersonation, an API run by a person who is not a publisher stand-in passes this check.
   - id: M-AGT-070
     principal: P-BUILDER
@@ -1492,9 +1492,9 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_registry.py:4375
+      - ref: backend/app/services/agent_registry.py:4373
         shows: "The assistant is discarded from the publishable callers without org:settings."
-      - ref: backend/app/services/agent_registry.py:4372
+      - ref: backend/app/services/agent_registry.py:4370
         shows: "The ordinary caller is kept: agents:publish holds for the Builder on an org-visible row."
   - id: M-AGT-071
     principal: P-ADMIN
@@ -1514,5 +1514,5 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_registry.py:4375
+      - ref: backend/app/services/agent_registry.py:4373
         shows: "org:settings keeps the assistant among the publishable callers."

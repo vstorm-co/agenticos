@@ -23,13 +23,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:565
+      - ref: backend/app/services/approvals.py:572
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-002
     principal: P-MEMBER
@@ -47,11 +47,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-003
     principal: P-KEY-FULL
@@ -72,15 +72,15 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:723
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
-      - ref: backend/app/services/parked_runs.py:91
+      - ref: backend/app/services/parked_runs.py:101
         shows: ParkedRunService.decide goes straight to ApprovalService.decide for a run that is not a channel run.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-004
     principal: P-KEY-FULL
@@ -101,13 +101,13 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:723
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-005
     principal: P-OWNER
@@ -128,9 +128,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:268
         shows: Owner holds every global permission, approvals:decide among them.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:565
+      - ref: backend/app/services/approvals.py:572
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
   - id: M-APPR-006
     principal: P-OWNER
@@ -150,9 +150,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:268
         shows: Owner holds every global permission, approvals:decide among them.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-007
     principal: P-IMPERSONATED
@@ -175,13 +175,13 @@ entries:
         shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
       - ref: backend/app/services/impersonation.py:282
         shows: verify sets the impersonator for the request, which current_impersonator() reads.
-      - ref: backend/app/services/approvals.py:137
+      - ref: backend/app/services/approvals.py:143
         shows: answers_for is false while an impersonator is set on the request.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-008
     principal: P-IMPERSONATED
@@ -202,13 +202,13 @@ entries:
     evidence:
       - ref: backend/app/api/deps.py:697
         shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
-      - ref: backend/app/services/approvals.py:137
+      - ref: backend/app/services/approvals.py:143
         shows: answers_for is false while an impersonator is set on the request.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-009
     principal: P-OPERATOR
@@ -228,9 +228,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:408
         shows: Operator holds approvals:decide at ALL.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:565
+      - ref: backend/app/services/approvals.py:572
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
   - id: M-APPR-010
     principal: P-OPERATOR
@@ -250,9 +250,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:408
         shows: Operator holds approvals:decide at ALL.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-011
     principal: P-APP-ADMIN-MEMBER
@@ -271,11 +271,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL, approvals:decide among them.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:565
+      - ref: backend/app/services/approvals.py:572
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
   - id: M-APPR-012
     principal: P-APP-ADMIN-MEMBER
@@ -293,13 +293,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL, approvals:decide among them.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-013
     principal: P-VIEWER
@@ -319,9 +319,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-014
     principal: P-KEY-INTERNAL
@@ -344,9 +344,9 @@ entries:
         shows: issue_for_run mints the run key with every grantable permission of the run person's context.
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-015
     principal: P-OWNER
@@ -364,11 +364,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
-      - ref: backend/app/services/approvals.py:565
+      - ref: backend/app/services/approvals.py:572
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-016
     principal: P-MEMBER
@@ -389,9 +389,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:421
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-017
     principal: P-OPERATOR
@@ -411,9 +411,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:408
         shows: Operator holds approvals:decide at ALL.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-018
     principal: P-ADMIN
@@ -433,9 +433,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:301
         shows: Admin holds every global permission but org:delete, approvals:decide among them.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-019
     principal: P-BUILDER
@@ -455,7 +455,7 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:336
         shows: Builder's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-020
     principal: P-APP-ADMIN-MEMBER
@@ -473,13 +473,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL, approvals:decide among them.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-021
     principal: P-OTHER-ORG-OWNER
@@ -497,9 +497,9 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:506
+      - ref: backend/app/services/approvals.py:513
         shows: decide reads the approval scoped to the caller's organization.
-      - ref: backend/app/services/approvals.py:510
+      - ref: backend/app/services/approvals.py:517
         shows: An approval outside the caller's organization is NotFoundError.
   - id: M-APPR-022
     principal: P-OTHER-ORG-OWNER
@@ -587,9 +587,9 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:723
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/services/approvals.py:544
+      - ref: backend/app/services/approvals.py:551
         shows: decide refuses with AuthorizationError when may_decide is false.
   - id: M-APPR-027
     principal: P-APP-ADMIN-MEMBER
@@ -607,13 +607,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:556
+      - ref: backend/app/services/approvals.py:563
         shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
-      - ref: backend/app/api/deps.py:1545
+      - ref: backend/app/api/deps.py:1554
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
-      - ref: backend/app/services/approvals.py:565
+      - ref: backend/app/services/approvals.py:572
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-028
     principal: P-OWNER
@@ -634,7 +634,7 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:268
         shows: Owner holds every global permission, approvals:decide among them.
-      - ref: backend/app/services/approvals.py:556
+      - ref: backend/app/services/approvals.py:563
         shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
   - id: M-APPR-029
     principal: P-OWNER
@@ -655,9 +655,9 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:268
         shows: Owner holds every global permission, approvals:decide among them.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:602
+      - ref: backend/app/services/approvals.py:609
         shows: An admitted decision is written with the caller as decider.
   - id: M-APPR-030
     principal: P-APP-ADMIN-MEMBER
@@ -676,9 +676,9 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:556
+      - ref: backend/app/services/approvals.py:563
         shows: Approving agenticos_change_deployment is refused unless ctx.is_app_admin, before the person check.
-      - ref: backend/app/services/approvals.py:565
+      - ref: backend/app/services/approvals.py:572
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
   - id: M-APPR-031
     principal: P-MEMBER
@@ -696,11 +696,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:356
+      - ref: backend/app/services/approvals.py:363
         shows: list_approvals narrows the queue for a caller without approvals:decide.
-      - ref: backend/app/services/approvals.py:362
+      - ref: backend/app/services/approvals.py:369
         shows: Otherwise the queue is narrowed to calls answerable by the caller.
-      - ref: backend/app/repositories/agent_run.py:2916
+      - ref: backend/app/repositories/agent_run.py:2928
         shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
   - id: M-APPR-032
     principal: P-MEMBER
@@ -718,11 +718,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:356
+      - ref: backend/app/services/approvals.py:363
         shows: list_approvals narrows the queue for a caller without approvals:decide.
-      - ref: backend/app/services/approvals.py:362
+      - ref: backend/app/services/approvals.py:369
         shows: Otherwise the queue is narrowed to calls answerable by the caller.
-      - ref: backend/app/repositories/agent_run.py:2916
+      - ref: backend/app/repositories/agent_run.py:2928
         shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
   - id: M-APPR-033
     principal: P-OPERATOR
@@ -743,11 +743,11 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:408
         shows: Operator holds approvals:decide at ALL.
-      - ref: backend/app/services/approvals.py:356
+      - ref: backend/app/services/approvals.py:363
         shows: list_approvals narrows the queue for a caller without approvals:decide.
-      - ref: backend/app/services/approvals.py:377
+      - ref: backend/app/services/approvals.py:384
         shows: Each listed row carries may_approve for the reader.
-      - ref: backend/app/services/approvals.py:170
+      - ref: backend/app/services/approvals.py:176
         shows: may_approve for a person-only platform call is answers_for the run's person.
   - id: M-APPR-034
     principal: P-VIEWER
@@ -767,11 +767,11 @@ entries:
     evidence:
       - ref: backend/app/core/permissions.py:458
         shows: Viewer's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:356
+      - ref: backend/app/services/approvals.py:363
         shows: list_approvals narrows the queue for a caller without approvals:decide.
-      - ref: backend/app/services/approvals.py:362
+      - ref: backend/app/services/approvals.py:369
         shows: Otherwise the queue is narrowed to calls answerable by the caller.
-      - ref: backend/app/repositories/agent_run.py:2916
+      - ref: backend/app/repositories/agent_run.py:2928
         shows: answerable_by keeps only the caller's own runs' platform calls that always ask.
   - id: M-APPR-035
     principal: P-KEY-FULL
@@ -792,13 +792,13 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/runs.py:652
         shows: GET /approvals hands the listing to ApprovalService.list_approvals.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/services/approvals.py:356
+      - ref: backend/app/services/approvals.py:363
         shows: list_approvals narrows the queue for a caller without approvals:decide.
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
-      - ref: backend/app/services/approvals.py:358
+      - ref: backend/app/services/approvals.py:365
         shows: Without approvals:decide, a caller answers_for rejects (key, impersonation) gets an empty queue.
   - id: M-APPR-036
     principal: P-IMPERSONATED
@@ -821,11 +821,11 @@ entries:
         shows: GET /approvals hands the listing to ApprovalService.list_approvals.
       - ref: backend/app/api/deps.py:697
         shows: An impersonation token is verified and the impersonator set on the request before the subject is loaded.
-      - ref: backend/app/services/approvals.py:137
+      - ref: backend/app/services/approvals.py:143
         shows: answers_for is false while an impersonator is set on the request.
-      - ref: backend/app/services/approvals.py:356
+      - ref: backend/app/services/approvals.py:363
         shows: list_approvals narrows the queue for a caller without approvals:decide.
-      - ref: backend/app/services/approvals.py:358
+      - ref: backend/app/services/approvals.py:365
         shows: Without approvals:decide, a caller answers_for rejects (key, impersonation) gets an empty queue.
   - id: M-APPR-037
     principal: P-MEMBER
@@ -935,11 +935,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:594
+      - ref: backend/app/services/approvals.py:601
         shows: A remembered approval needs can_remember_in_run and _may_remember, else AuthorizationError.
-      - ref: backend/app/services/approvals.py:651
+      - ref: backend/app/services/approvals.py:658
         shows: _may_remember re-reads the member and requires approvals:decide on that fresh context.
-      - ref: backend/app/services/approvals.py:653
+      - ref: backend/app/services/approvals.py:660
         shows: And the organization must allow chat to waive approvals.
   - id: M-APPR-042
     principal: P-OPERATOR
@@ -956,11 +956,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:594
+      - ref: backend/app/services/approvals.py:601
         shows: A remembered approval needs can_remember_in_run and _may_remember, else AuthorizationError.
-      - ref: backend/app/services/approvals.py:651
+      - ref: backend/app/services/approvals.py:658
         shows: _may_remember re-reads the member and requires approvals:decide on that fresh context.
-      - ref: backend/app/services/approvals.py:653
+      - ref: backend/app/services/approvals.py:660
         shows: And the organization must allow chat to waive approvals.
   - id: M-APPR-043
     principal: P-OPERATOR
@@ -977,11 +977,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:594
+      - ref: backend/app/services/approvals.py:601
         shows: A remembered approval needs can_remember_in_run and _may_remember, else AuthorizationError.
-      - ref: backend/app/services/approvals.py:651
+      - ref: backend/app/services/approvals.py:658
         shows: _may_remember re-reads the member and requires approvals:decide on that fresh context.
-      - ref: backend/app/services/approvals.py:653
+      - ref: backend/app/services/approvals.py:660
         shows: And the organization must allow chat to waive approvals.
       - ref: backend/app/services/access.py:343
         shows: member_context returns None once the membership is gone.
@@ -1000,11 +1000,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:594
+      - ref: backend/app/services/approvals.py:601
         shows: A remembered approval needs can_remember_in_run and _may_remember, else AuthorizationError.
-      - ref: backend/app/services/approvals.py:651
+      - ref: backend/app/services/approvals.py:658
         shows: _may_remember re-reads the member and requires approvals:decide on that fresh context.
-      - ref: backend/app/services/approvals.py:653
+      - ref: backend/app/services/approvals.py:660
         shows: And the organization must allow chat to waive approvals.
   - id: M-APPR-045
     principal: P-OPERATOR
@@ -1047,9 +1047,9 @@ entries:
         shows: The pending count is computed only when the caller holds approvals:decide.
       - ref: backend/app/services/outcome.py:297
         shows: Otherwise pending_approvals stays None.
-      - ref: backend/app/services/approvals.py:356
+      - ref: backend/app/services/approvals.py:363
         shows: The queue without approvals:decide still shows the caller's own platform calls.
-      - ref: backend/app/services/approvals.py:352
+      - ref: backend/app/services/approvals.py:359
         shows: The docstring says nobody else may approve those calls.
   - id: M-APPR-047
     principal: P-OPERATOR
@@ -1066,13 +1066,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:464
+      - ref: backend/app/services/approvals.py:471
         shows: Below runs:view ALL every agent counts as hidden.
-      - ref: backend/app/services/approvals.py:473
+      - ref: backend/app/services/approvals.py:480
         shows: At ALL, an agent is still hidden when resolve_access refuses agents:view.
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is the run's person with no API key.
-      - ref: backend/app/services/approvals.py:411
+      - ref: backend/app/services/approvals.py:418
         shows: as_read_by withholds the private keys only for agents _agents_whose_runs_are_hidden returns.
   - id: M-APPR-049
     principal: P-OPERATOR
@@ -1089,13 +1089,13 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:464
+      - ref: backend/app/services/approvals.py:471
         shows: Below runs:view ALL every agent counts as hidden.
-      - ref: backend/app/services/approvals.py:473
+      - ref: backend/app/services/approvals.py:480
         shows: At ALL, an agent is still hidden when resolve_access refuses agents:view.
-      - ref: backend/app/services/approvals.py:104
+      - ref: backend/app/services/approvals.py:110
         shows: _own_run is the run's person with no API key.
-      - ref: backend/app/services/approvals.py:574
+      - ref: backend/app/services/approvals.py:581
         shows: An approval of an always-asking call is refused when hidden_fields is not empty.
   - id: M-APPR-050
     principal: P-KEY-NARROW
@@ -1112,11 +1112,11 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:464
+      - ref: backend/app/services/approvals.py:471
         shows: A context whose runs:view scope is not ALL (the key carries no runs:view) makes every agent count as hidden.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are only those of its role that are also among its scopes.
-      - ref: backend/app/services/approvals.py:411
+      - ref: backend/app/services/approvals.py:418
         shows: as_read_by withholds the private keys for agents _agents_whose_runs_are_hidden returns.
   - id: M-APPR-051
     principal: P-KEY-NARROW
@@ -1133,9 +1133,9 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:574
+      - ref: backend/app/services/approvals.py:581
         shows: An approval of an always-asking call is refused when hidden_fields is not empty.
-      - ref: backend/app/services/approvals.py:464
+      - ref: backend/app/services/approvals.py:471
         shows: Below runs:view ALL every agent counts as hidden.
-      - ref: backend/app/services/approvals.py:149
+      - ref: backend/app/services/approvals.py:155
         shows: may_decide admits the key through approvals:decide, so the refusal does not come from here.

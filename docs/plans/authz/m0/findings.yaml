@@ -82,7 +82,7 @@ entries:
           without key_scopes is access.py:347-352. Every summary claim holds.
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5449"
+      - ref: "backend/app/services/agent_runner.py:5456"
         shows: "A key-started run is admitted with via_api_key, which leaves the audience person empty."
       - ref: "backend/app/agents/memory_scope.py:119"
         shows: "With no audience person and no room, no claim scope is readable."
@@ -131,7 +131,7 @@ entries:
         shows: "The listing uses see_all=connections:manage, which includes every conversation workspace in the organization."
       - ref: "backend/app/services/sandbox_workspace.py:2790"
         shows: "A conversation-scoped workspace is decided by ConversationService.get_conversation and returns before the see-all check at line 2805."
-      - ref: "backend/app/services/conversation.py:1077"
+      - ref: "backend/app/services/conversation.py:1169"
         shows: "Conversation read access has no branch for connections:manage (owner, share, channel participant or trigger log only)."
       - ref: "backend/app/services/sandbox_workspace.py:2752"
         shows: "The docstring says that _may_read applies the same three predicates as the listing."
@@ -331,15 +331,15 @@ entries:
     evidence:
       - ref: "backend/app/services/channel_link.py:517"
         shows: "The /me chat-link listing builds the caller's context without is_app_admin."
-      - ref: "backend/app/services/agent_chat.py:994"
+      - ref: "backend/app/services/agent_chat.py:999"
         shows: "The web chat run context carries no is_app_admin."
-      - ref: "backend/app/services/agent_session.py:728"
+      - ref: "backend/app/services/agent_session.py:857"
         shows: "The session refresh before paid work carries no is_app_admin."
       - ref: "backend/app/services/chat_cost_visibility.py:126"
         shows: "The chat cost check on the same socket carries is_app_admin."
       - ref: "backend/app/services/voice/session.py:217"
         shows: "The voice socket carries it on purpose, to match get_auth_context."
-      - ref: "backend/app/core/permissions.py:776"
+      - ref: "backend/app/core/permissions.py:790"
         shows: "The flag replaces the role with every permission."
     disagreements:
       - by: agent:authz-verifier
@@ -349,12 +349,12 @@ entries:
           is reached with no reader from the conversation_search tool during any run
           (backend/app/services/conversation_search.py:92, via
           ConversationService.visible_project_ids at
-          backend/app/services/conversation.py:1141), which includes trigger-fired
+          backend/app/services/conversation.py:1233), which includes trigger-fired
           and other runs with no person acting; CS-031's own entry records origin
           other for this reason. The stopgap "carry the flag" at CS-031 would put
           the app admin bypass on that tool path, against the second maintainer
           rule. The summary should scope CS-031 to the socket caller
-          (_project_allows with ctx None, backend/app/services/conversation.py:1177)
+          (_project_allows with ctx None, backend/app/services/conversation.py:1269)
           or say the tool path must not get the flag. The other facts check out:
           CS-025/026/028 drop the flag with the User row in hand (agent.py:201,
           agent_chat.py:983, agent_session.py:679), CS-031 has only user_id
@@ -404,7 +404,7 @@ entries:
         shows: "Every workflow step is dispatched with the starter's is_app_admin."
       - ref: "backend/app/services/api_key.py:540"
         shows: "job_context, for the same kind of queued work, carries no is_app_admin."
-      - ref: "backend/app/core/permissions.py:776"
+      - ref: "backend/app/core/permissions.py:790"
         shows: "The flag replaces the role with every permission."
     disagreements:
       - by: agent:authz-verifier
@@ -413,7 +413,7 @@ entries:
           Missing CS-004 (decider_context, backend/app/services/access.py:421, flag
           at :377). It rebuilds the context a resumed run continues under: the
           approval request queues continue_in_chat with spawn_after_commit
-          (backend/app/services/parked_runs.py:138), and the channel continuation
+          (backend/app/services/parked_runs.py:142), and the channel continuation
           resumes the parked run as decider_context(...) (backend/app/services/channels/continuation.py:136).
           Resumed runs are named in the second maintainer rule, and F-646 already
           counts CS-027 (resuming a run as its owner, without the flag) as such
@@ -432,8 +432,8 @@ entries:
           The summary lists "member_context itself" as a site that carries the flag
           into work with no person acting, without saying that it is also called on
           live request paths, e.g. ApprovalService._may_remember for a person
-          deciding an approval (backend/app/services/approvals.py:645) and artifact
-          readers (backend/app/services/artifact.py:1443). "Stop carrying the flag
+          deciding an approval (backend/app/services/approvals.py:652) and artifact
+          readers (backend/app/services/artifact.py:1446). "Stop carrying the flag
           on these paths" at CS-003 itself would also drop it from those live
           callers, against the first maintainer rule; the summary should say the
           fix is per deferred caller (as it does for CS-021 "on its worker path"
@@ -551,7 +551,7 @@ entries:
         shows: "allow_blocked checks ctx.has(Perm.APPROVALS_DECIDE) on the request context, which includes is_app_admin; the review reads allow_blocked for can_allow."
       - ref: "backend/app/services/routine_access.py:382"
         shows: "Only the creator in person may review and save the routine's access (RoutineAccessService._human)."
-      - ref: "backend/app/core/permissions.py:776"
+      - ref: "backend/app/core/permissions.py:790"
         shows: "An app admin context holds every permission at scope ALL."
       - ref: "backend/app/services/routine_access.py:365"
         shows: "allow_holds rebuilds the creator's context from member.role only, with no is_app_admin, before asking allow_blocked."
@@ -607,7 +607,7 @@ entries:
         shows: "One owner check for the whole review: ctx.acts_in_person, creator only, no impersonation."
       - ref: "backend/app/services/routine_sources.py:428"
         shows: "The source snapshot keeps the same condition (acts_in_person), so both agree."
-      - ref: "backend/app/core/permissions.py:696"
+      - ref: "backend/app/core/permissions.py:710"
         shows: "acts_in_person is true for an external key holding personal:consent."
       - ref: "backend/app/services/routine_access.py:329"
         shows: "in_console refuses any api_key_id for letting a tool run without asking, a stated and reported rule."
@@ -657,7 +657,7 @@ entries:
         shows: "A non-member is refused before validate_configuration runs, app admin or not."
       - ref: "backend/app/services/channels/observation.py:84"
         shows: "Configuration checks ctx.has(CHANNELS_MANAGE) on the request context, which includes is_app_admin."
-      - ref: "backend/app/core/permissions.py:776"
+      - ref: "backend/app/core/permissions.py:790"
         shows: "An app admin context holds every permission at scope ALL."
       - ref: "backend/app/services/access.py:492"
         shows: "publisher_context takes the role from the active membership and sets no is_app_admin."
@@ -708,7 +708,7 @@ entries:
         shows: "_ESCALATION_ROLES is the literal owner and admin role names."
       - ref: "backend/app/services/notification_center.py:1514"
         shows: "The RUNS_VIEW gate uses ctx.has, which applies key scopes."
-      - ref: "backend/app/core/permissions.py:780"
+      - ref: "backend/app/core/permissions.py:794"
         shows: "Key scopes narrow ctx.has, not ctx.role."
       - ref: "backend/app/api/deps.py:667"
         shows: "A route that is neither public nor an assistant route refuses any API key; the notification routes carry neither mark (M-PLT-078)."
@@ -756,7 +756,7 @@ entries:
         shows: "_membership raises NotFoundError when the caller has no membership row, whatever the app admin flag."
       - ref: "backend/app/services/group.py:283"
         shows: "delete checks members:manage on membership.role, not on ctx."
-      - ref: "backend/app/api/deps.py:1644"
+      - ref: "backend/app/api/deps.py:1653"
         shows: "The path context admits a non-member app admin with is_app_admin=True."
       - ref: "backend/app/services/access.py:419"
         shows: "decider_context accepts a non-member app admin, as a console request does."
@@ -827,9 +827,9 @@ entries:
         note: "Verified fixed. Old agent_runner.py:3469 (ec18eab3cf): refused when current.is_app_admin != ctx.is_app_admin, so a key run (flag false) of an app admin (user row true) was refused. New :3663 refuses only ctx.is_app_admin and not current.is_app_admin, and :3667 replaces the flag with the run's own. Tests: test_subagent_resolution.py::test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_flag."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_runner.py:3663"
+      - ref: "backend/app/services/agent_runner.py:3664"
         shows: "Only a loss of the app admin flag refuses; a differing role still refuses."
-      - ref: "backend/app/services/agent_runner.py:3667"
+      - ref: "backend/app/services/agent_runner.py:3668"
         shows: "The context handed to the delegate lookup takes is_app_admin from the run, not the user row."
       - ref: "backend/app/services/access.py:399"
         shows: "member_context still reads the user's flag, which the run's own value now replaces."
@@ -867,7 +867,7 @@ entries:
         shows: "get refuses changing the assistant without org:settings."
       - ref: "backend/app/services/agent_registry.py:1601"
         shows: "may_edit does not look at the assistant row."
-      - ref: "backend/app/services/agent_registry.py:1850"
+      - ref: "backend/app/services/agent_registry.py:1861"
         shows: "The listing's changeable set filters only by kind."
   - id: F-239
     summary: >-
@@ -903,13 +903,13 @@ entries:
           affected.
         resolved: true
     evidence:
-      - ref: "backend/app/core/permissions.py:780"
+      - ref: "backend/app/core/permissions.py:794"
         shows: "Key scopes narrow the held permissions, so a key can hold tables:view without workflows:view."
       - ref: "backend/app/services/artifact_consent.py:236"
         shows: "served requires reads_every_workflow for a log-reading page."
       - ref: "backend/app/services/artifact_consent.py:261"
         shows: "served_many gives the latest version on reads_every_table alone."
-      - ref: "backend/app/services/artifact.py:2658"
+      - ref: "backend/app/services/artifact.py:2661"
         shows: "The console listing uses served_many for each page's current version."
   - id: F-240
     summary: >-
@@ -949,15 +949,15 @@ entries:
           data through open_for_run (:1406). Both added.
         resolved: true
     evidence:
-      - ref: "backend/app/services/artifact.py:2037"
+      - ref: "backend/app/services/artifact.py:2040"
         shows: "owner_user_id == user_id returns True before any membership read."
-      - ref: "backend/app/services/artifact.py:2033"
+      - ref: "backend/app/services/artifact.py:2036"
         shows: "The docstring promises a departed or deactivated member's run keeps no reach."
-      - ref: "backend/app/services/artifact.py:1468"
+      - ref: "backend/app/services/artifact.py:1471"
         shows: "Followers are filtered by _may, so a departed owner still passes."
-      - ref: "backend/app/services/artifact.py:1440"
+      - ref: "backend/app/services/artifact.py:1443"
         shows: "_served_to serves the page's owner the latest version with data=True before any membership read."
-      - ref: "backend/app/services/artifact.py:1938"
+      - ref: "backend/app/services/artifact.py:1941"
         shows: "A comment calls the owner shortcut in _may deliberate: member or not."
       - ref: "backend/tests/test_artifact_pages.py:370"
         shows: "The departed-member test uses a stranger, not the owner."
@@ -979,7 +979,7 @@ entries:
     status: verified
     verified_by: agent:findings-verifier-a
     evidence:
-      - ref: "backend/app/services/conversation.py:1119"
+      - ref: "backend/app/services/conversation.py:1211"
         shows: "_member_ctx reads the membership with member_repo.get."
       - ref: "backend/app/services/conversation_search.py:92"
         shows: "Conversation search calls visible_project_ids with no reader, so _member_ctx builds the context."
@@ -1050,13 +1050,13 @@ entries:
     evidence:
       - ref: "backend/app/services/api_key.py:540"
         shows: "job_context's session branch builds the context without is_app_admin."
-      - ref: "backend/app/services/agent_runner.py:4221"
+      - ref: "backend/app/services/agent_runner.py:4228"
         shows: "Resuming a run as its owner builds the context without is_app_admin."
       - ref: "backend/app/services/eval_suite.py:2077"
         shows: "A scheduled eval check builds the suite owner's context without is_app_admin."
       - ref: "backend/app/services/channels/mentions.py:843"
         shows: "A linked chat sender's context is built without is_app_admin."
-      - ref: "backend/app/services/channels/prompts.py:167"
+      - ref: "backend/app/services/channels/prompts.py:169"
         shows: "The person pressing a chat approval button gets a context without is_app_admin."
       - ref: "backend/app/services/proactive/_nightly.py:468"
         shows: "The nightly look builds the person's context without is_app_admin."
@@ -1086,13 +1086,13 @@ entries:
           (list_approvals docstring) or :377 (per-row may_approve).
         resolved: true
     evidence:
-      - ref: "backend/app/services/approvals.py:352"
+      - ref: "backend/app/services/approvals.py:359"
         shows: "The list_approvals docstring says nobody else may approve a caller's own pending platform calls."
       - ref: "backend/app/services/outcome.py:286"
         shows: "The count is computed only when the caller holds approvals:decide."
       - ref: "backend/app/services/outcome.py:257"
         shows: "The docstring says it counts the approvals the caller may see."
-      - ref: "backend/app/services/approvals.py:362"
+      - ref: "backend/app/services/approvals.py:369"
         shows: "Without approvals:decide, list_approvals narrows to the calls the caller may answer, rather than returning nothing."
   - id: F-941
     summary: >-
@@ -1151,7 +1151,7 @@ entries:
         shows: "DELETE /rag/collections/{name} is gated by require(collections:edit)."
       - ref: "backend/app/api/routes/v1/rag.py:410"
         shows: "POST /rag/collections/{name}/ingest is gated by require(collections:edit)."
-      - ref: "backend/app/api/deps.py:1665"
+      - ref: "backend/app/api/deps.py:1674"
         shows: "require raises AuthorizationError when the role holds the permission at no scope; it does not read grants."
       - ref: "backend/app/services/collection_access.py:97"
         shows: "writable_kb decides an org base with resolve_access, which an edit grant satisfies."
@@ -1179,7 +1179,7 @@ entries:
     evidence:
       - ref: "backend/app/services/api_key.py:145"
         shows: "Grantable scopes come from ctx.permissions, which include every permission for an app admin."
-      - ref: "backend/app/core/permissions.py:776"
+      - ref: "backend/app/core/permissions.py:790"
         shows: "An app admin's session context holds every permission at Scope.ALL."
       - ref: "backend/app/services/api_key.py:181"
         shows: "create refuses only scopes outside those grantable permissions."
@@ -1304,7 +1304,7 @@ entries:
     evidence:
       - ref: "backend/app/services/agent_embed.py:197"
         shows: "create decides agents:publish on the caller's request context."
-      - ref: "backend/app/core/permissions.py:777"
+      - ref: "backend/app/core/permissions.py:791"
         shows: "An app admin's context holds every permission at ALL."
       - ref: "backend/app/services/access.py:493"
         shows: "publisher_context builds the turn's context from the membership role, without is_app_admin."
@@ -1356,15 +1356,15 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:3362"
+      - ref: "backend/app/services/agent_trigger.py:3454"
         shows: "The fire re-reads the source review as the creator before its run check."
       - ref: "backend/app/services/routine_sources.py:444"
         shows: "_review fetches the runnable spec as the creator, which checks agents:run and raises NotFoundError when it is lost."
-      - ref: "backend/app/services/agent_trigger.py:3363"
+      - ref: "backend/app/services/agent_trigger.py:3455"
         shows: "The fire catches that NotFoundError as a source-review refusal."
-      - ref: "backend/app/services/agent_trigger.py:3373"
+      - ref: "backend/app/services/agent_trigger.py:3465"
         shows: "It records a blocked attempt with reason source_review_required and returns without disabling the routine."
-      - ref: "backend/app/services/agent_trigger.py:3393"
+      - ref: "backend/app/services/agent_trigger.py:3485"
         shows: "The grants-aware run check, and the creator_cannot_run_agent disable after it, come later and are not reached."
   - id: F-952
     summary: >-
@@ -1385,11 +1385,11 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:1000"
+      - ref: "backend/app/services/agent_trigger.py:1045"
         shows: "create checks agents:run on the agent with the request context."
-      - ref: "backend/app/core/permissions.py:777"
+      - ref: "backend/app/core/permissions.py:791"
         shows: "An app admin context holds every permission at ALL."
-      - ref: "backend/app/services/agent_trigger.py:3964"
+      - ref: "backend/app/services/agent_trigger.py:4061"
         shows: "_creator_context builds the fire's context from the membership role, without is_app_admin."
       - ref: "backend/app/core/permissions.py:458"
         shows: "The Viewer role holds no agents:run."

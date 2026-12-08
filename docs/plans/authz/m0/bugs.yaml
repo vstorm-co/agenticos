@@ -53,7 +53,7 @@ entries:
     evidence:
       - ref: "backend/app/core/permissions.py:566"
         shows: "AuthContext.subject_is_publisher_fallback exists so a person store refuses a stranger's note instead of writing it to the owner (#788)."
-      - ref: "backend/app/services/agent_runner.py:1172"
+      - ref: "backend/app/services/agent_runner.py:1173"
         shows: "audience_user_id is stored because a resume that re-derived it from the approver wrote one person's notes under another (#788)."
   - id: B-003
     ref: "#551"
@@ -70,7 +70,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/schemas/organization.py:382"
+      - ref: "backend/app/schemas/organization.py:401"
         shows: "The shared invitable-role type now covers the invite link, which used to be a mintable owner credential (#551)."
   - id: B-004
     ref: "#672"
@@ -178,7 +178,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:1627"
+      - ref: "backend/app/api/deps.py:1636"
         shows: "The organization in the URL is now the tenant the membership is read for (#1032); the defect was the console's choice of organization."
   - id: B-010
     ref: "#1015"
@@ -212,7 +212,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/conversation.py:1276"
+      - ref: "backend/app/services/conversation.py:1368"
         shows: "The unowned room thread is now writable only by its participants; it used to be writable by the whole organization (#701)."
   - id: B-012
     ref: "#706"
@@ -229,7 +229,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent.py:240"
+      - ref: "backend/app/services/agent.py:251"
         shows: "Linking now scopes files to the caller, so another user's id answers like one that does not exist (#706)."
   - id: B-013
     ref: "#930"
@@ -407,7 +407,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/approvals.py:155"
+      - ref: "backend/app/services/approvals.py:161"
         shows: "may_approve now reserves approving an always-asking platform call to the run's own person."
   - id: B-023
     ref: "#3402"
@@ -425,7 +425,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/approvals.py:128"
+      - ref: "backend/app/services/approvals.py:134"
         shows: "answers_for lets the run's own person answer in the service, which the route-level require refused before #3402."
   - id: B-024
     ref: "#3330"
@@ -443,7 +443,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:4196"
+      - ref: "backend/app/services/agent_runner.py:4203"
         shows: "An existing run with no person now resumes with no person's context instead of the resumer's."
   - id: B-025
     ref: "#2899"
@@ -461,7 +461,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/approvals.py:141"
+      - ref: "backend/app/services/approvals.py:147"
         shows: "may_decide is the approvals rule the queue-reader refusal now goes through."
   - id: B-026
     ref: "#1427"
@@ -513,7 +513,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5200"
+      - ref: "backend/app/services/agent_runner.py:5207"
         shows: "The runner now records that the run is on behalf of an anonymous guest, so the publisher's MCP is not lent (#1469)."
   - id: B-029
     ref: "#2235"
@@ -566,7 +566,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:6080"
+      - ref: "backend/app/services/agent_runner.py:6087"
         shows: "The runner now marks a project or edit-shared chat as a shared transcript, which has no personal store."
   - id: B-032
     ref: "#2421"
@@ -723,7 +723,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3435"
+      - ref: "backend/app/services/agent_registry.py:3433"
         shows: "Publish now resolves each bound skill with the publisher's SKILLS_VIEW access."
   - id: B-040
     ref: "#186"
@@ -1050,7 +1050,7 @@ entries:
         note: "backend/tests/test_publish_sign_ins.py::TestTheAgentsOwnModel::test_a_sign_in_the_publisher_cannot_see_is_refused_on_the_field. The module docstring at backend/tests/test_publish_sign_ins.py:1 reads 'Publishing on a ChatGPT sign-in the publisher cannot use is refused (#2546)'; backend/tests/integration/test_publish_sign_in_access.py:1 is the real-rows counterpart."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3082"
+      - ref: "backend/app/services/agent_registry.py:3080"
         shows: "Publish now applies the same secrets:view predicate that the runtime guard uses."
   - id: B-056
     ref: "#3290"
@@ -1069,10 +1069,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4616-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
+        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4614-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:4618"
+      - ref: "backend/app/services/agent_registry.py:4616"
         shows: "Creator consent is now withdrawn only where the environment moved."
   - id: B-057
     ref: "#367"
@@ -1402,7 +1402,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3370"
+      - ref: "backend/app/services/agent_registry.py:3368"
         shows: "Publish resolves each bound collection with resolve_access and reports a refused one as not found."
   - id: B-075
     ref: "#1"
@@ -1420,7 +1420,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/conversation.py:938"
+      - ref: "backend/app/services/conversation.py:1030"
         shows: "Conversation reads now refuse a conversation of another organization as not found."
   - id: B-076
     ref: "commit:13ee51670d"
@@ -1438,7 +1438,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/conversation.py:938"
+      - ref: "backend/app/services/conversation.py:1030"
         shows: "The same resolve path now serves the conversation and its messages."
   - id: B-077
     ref: "commit:4bbaf216f0"

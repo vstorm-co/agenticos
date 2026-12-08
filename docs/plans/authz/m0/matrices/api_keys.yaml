@@ -45,7 +45,7 @@ entries:
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
       - ref: backend/app/core/permissions.py:458
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
-      - ref: backend/app/api/deps.py:1609
+      - ref: backend/app/api/deps.py:1618
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
   - id: M-KEY-003
     principal: P-KEY-FULL
@@ -158,7 +158,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
-      - ref: backend/app/core/permissions.py:747
+      - ref: backend/app/core/permissions.py:761
         shows: An app admin's session context holds every permission at Scope.ALL.
       - ref: backend/app/services/api_key.py:143
         shows: Grantable permissions are the caller's context permissions minus api_keys:create and api_keys:manage.
@@ -186,13 +186,13 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:481
         shows: A key context carries is_app_admin only when the issuer is an app admin and the key is an OAuth grant carrying deployment:admin.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:458
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
       - ref: backend/app/api/routes/v1/runs.py:64
         shows: GET /runs requires runs:view.
-      - ref: backend/app/api/deps.py:1609
+      - ref: backend/app/api/deps.py:1618
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
   - id: M-KEY-010
     principal: P-MEMBER
@@ -386,7 +386,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:747
+      - ref: backend/app/core/permissions.py:761
         shows: An app admin's session context holds every permission at Scope.ALL.
       - ref: backend/app/services/api_key.py:359
         shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
@@ -409,7 +409,7 @@ entries:
         shows: The read-only preset includes members:view.
       - ref: backend/app/core/permissions.py:453
         shows: Member holds members:view.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/api/routes/v1/members.py:31
         shows: GET /orgs/{org_id}/members requires members:view in the path organization.
@@ -427,7 +427,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1582
+      - ref: backend/app/api/deps.py:1591
         shows: A key whose organization is not the path's organization is answered as not found.
   - id: M-KEY-023
     principal: P-KEY-FULL
@@ -447,11 +447,11 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:457
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:458
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/access.py:205
         shows: resolve_access allows when the role scope alone reaches the row.
@@ -476,11 +476,11 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:168
         shows: The full-access preset holds the issuer's grantable permissions at issue time, minus personal consent and personal MCP use.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/api/routes/v1/runs.py:64
         shows: GET /runs requires runs:view.
-      - ref: backend/app/api/deps.py:1609
+      - ref: backend/app/api/deps.py:1618
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
       - ref: backend/app/core/permissions.py:421
         shows: The Member role, the issuer's at issue time, holds no runs:view, so the full-access preset leaves it out.
@@ -625,7 +625,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:317
         shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the key allows the permission; otherwise refused.
@@ -649,11 +649,11 @@ entries:
         shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
       - ref: backend/app/services/api_key.py:457
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
-      - ref: backend/app/core/permissions.py:752
+      - ref: backend/app/core/permissions.py:766
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:458
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
-      - ref: backend/app/services/agent_registry.py:4550
+      - ref: backend/app/services/agent_registry.py:4548
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/agent_registry.py:1350
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -729,9 +729,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3469
+      - ref: backend/app/services/agent_runner.py:3470
         shows: Role and app-admin flag equal the run's, so the check goes on.
-      - ref: backend/app/services/agent_runner.py:3477
+      - ref: backend/app/services/agent_runner.py:3478
         shows: agents:run on the delegate resolves for its owner and it is published.
   - id: M-KEY-037
     principal: P-MEMBER
@@ -748,9 +748,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3469
-        shows: A role different from the run's refuses, in either direction; Admin would pass the later agents:run check.
       - ref: backend/app/services/agent_runner.py:3470
+        shows: A role different from the run's refuses, in either direction; Admin would pass the later agents:run check.
+      - ref: backend/app/services/agent_runner.py:3471
         shows: The refusal is 'Delegation authority changed'.
   - id: M-KEY-038
     principal: P-MEMBER
@@ -766,9 +766,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3467
-        shows: member_context is None for a departed member and the delegate is refused.
       - ref: backend/app/services/agent_runner.py:3468
+        shows: member_context is None for a departed member and the delegate is refused.
+      - ref: backend/app/services/agent_runner.py:3469
         shows: The refusal is 'no longer active'.
   - id: M-KEY-039
     principal: P-MEMBER
@@ -784,9 +784,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3478
-        shows: A delegate that is not published is refused after access resolves.
       - ref: backend/app/services/agent_runner.py:3479
+        shows: A delegate that is not published is refused after access resolves.
+      - ref: backend/app/services/agent_runner.py:3480
         shows: The refusal is 'no longer published'.
   - id: M-KEY-040
     principal: P-KEY-FULL
@@ -803,9 +803,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3469
+      - ref: backend/app/services/agent_runner.py:3470
         shows: A non-app-admin key run has the same role and is_app_admin false as member_context.
-      - ref: backend/app/services/agent_runner.py:3473
+      - ref: backend/app/services/agent_runner.py:3474
         shows: The key's scopes and id are carried onto the re-read context.
       - ref: backend/app/services/api_key.py:481
         shows: The key context's is_app_admin is false without an OAuth deployment:admin grant, equal to the member's flag.
@@ -825,11 +825,11 @@ entries:
     status: verified
     verified_by: agent:main-merge-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3663
+      - ref: backend/app/services/agent_runner.py:3664
         shows: Only a loss refuses; the run's is_app_admin false does not differ in a way that loses authority.
-      - ref: backend/app/services/agent_runner.py:3667
+      - ref: backend/app/services/agent_runner.py:3668
         shows: The member context is given the run's own is_app_admin, so the delegate lookup runs without the user row's flag.
-      - ref: backend/app/services/agent_runner.py:3672
+      - ref: backend/app/services/agent_runner.py:3673
         shows: The agent lookup refuses a private agent of another member the key's authority does not reach, as not found.
       - ref: backend/app/services/api_key.py:486
         shows: The key context is app admin only with an OAuth deployment:admin grant.
@@ -847,9 +847,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:3474
+      - ref: backend/app/services/agent_runner.py:3475
         shows: The re-read context takes the run's key_scopes.
-      - ref: backend/app/services/agent_runner.py:3477
+      - ref: backend/app/services/agent_runner.py:3478
         shows: agents:run is resolved on the delegate, narrowed to those scopes, so a read-only key cannot reach it.
   - id: M-KEY-043
     principal: P-MEMBER
@@ -1159,5 +1159,5 @@ entries:
         shows: require(api_keys:create) lets the app admin through although the Viewer role lacks it.
       - ref: backend/app/services/api_key.py:143
         shows: The catalog is built from ctx.permissions, which for an app admin is every permission.
-      - ref: backend/app/core/permissions.py:747
+      - ref: backend/app/core/permissions.py:761
         shows: An app admin's session context holds every permission.

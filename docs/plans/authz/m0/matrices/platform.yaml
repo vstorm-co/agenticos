@@ -67,7 +67,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/members.py:46
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
-      - ref: backend/app/core/permissions.py:748
+      - ref: backend/app/core/permissions.py:762
         shows: An app admin holds every permission, org:settings included.
   - id: M-PLT-004
     principal: P-KEY-NARROW
@@ -207,7 +207,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1588
+      - ref: backend/app/api/deps.py:1597
         shows: get_path_org_context admits a non-member app admin with the app admin flag set.
       - ref: backend/app/api/routes/v1/groups.py:45
         shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
@@ -270,7 +270,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1588
+      - ref: backend/app/api/deps.py:1597
         shows: get_path_org_context admits a non-member app admin with the app admin flag set.
       - ref: backend/app/services/group.py:74
         shows: _membership raises NotFound for a caller with no membership row, app admin or not.
@@ -288,9 +288,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization.py:535
+      - ref: backend/app/services/organization.py:536
         shows: The owner holds org:settings.
-      - ref: backend/app/services/organization.py:542
+      - ref: backend/app/services/organization.py:543
         shows: Changing public_live_data is refused while an impersonator is set.
   - id: M-PLT-016
     principal: P-IMPERSONATED
@@ -306,7 +306,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization.py:542
+      - ref: backend/app/services/organization.py:543
         shows: Changing public_live_data is refused while an impersonator is set.
   - id: M-PLT-017
     principal: P-IMPERSONATED
@@ -323,7 +323,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization.py:541
+      - ref: backend/app/services/organization.py:542
         shows: Only a value different from the stored one is a change.
   - id: M-PLT-018
     principal: P-OWNER
@@ -344,7 +344,7 @@ entries:
         shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
       - ref: backend/app/api/deps.py:705
         shows: A session token's mfa_verified comes from its session row's mfa_method.
-      - ref: backend/app/services/organization.py:553
+      - ref: backend/app/services/organization.py:554
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-019
     principal: P-OWNER
@@ -386,7 +386,7 @@ entries:
         shows: The route passes the key_scopes of a key's context.
       - ref: backend/app/api/routes/v1/organizations.py:101
         shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
-      - ref: backend/app/services/organization.py:553
+      - ref: backend/app/services/organization.py:554
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-021
     principal: P-IMPERSONATED
@@ -407,7 +407,7 @@ entries:
         shows: An impersonation token returns no session method, so it is never mfa-verified.
       - ref: backend/app/api/routes/v1/organizations.py:101
         shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
-      - ref: backend/app/services/organization.py:553
+      - ref: backend/app/services/organization.py:554
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-022
     principal: P-KEY-NARROW
@@ -1170,7 +1170,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:1968
+      - ref: backend/app/services/notifications.py:1969
         shows: 'Private and owned by someone else: the notice does not name it.'
   - id: M-PLT-068
     principal: P-MEMBER
@@ -1186,7 +1186,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:1966
+      - ref: backend/app/services/notifications.py:1967
         shows: An organization-visible resource is named.
   - id: M-PLT-069
     principal: P-MEMBER
@@ -1202,7 +1202,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:1968
+      - ref: backend/app/services/notifications.py:1969
         shows: A resource owned by the agent owner is named.
   - id: M-PLT-070
     principal: P-BUILDER
