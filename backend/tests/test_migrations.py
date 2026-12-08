@@ -5353,3 +5353,61 @@ def test_oidc_vouch_marks_only_identities_unlinked_before_it_as_declined() -> No
         engine.dispose()
     result = _alembic("upgrade", "head")
     assert result.returncode == 0, result.stderr
+
+
+def test_api_key_revocation_migration_drops_its_rows_before_narrowing_the_checks() -> None:
+    engine = create_engine(_url(MIGRATION_DATABASE))
+
+    def columns() -> set[str]:
+        with engine.connect() as db:
+            return set(
+                db.execute(
+                    text(
+                        "SELECT column_name FROM information_schema.columns "
+                        "WHERE table_name = 'api_keys'"
+                    )
+                ).scalars()
+            )
+
+    def preferences(user_id: object) -> list[str]:
+        with engine.connect() as db:
+            return list(
+                db.execute(
+                    text("SELECT event_type FROM notification_preferences WHERE user_id = :user"),
+                    {"user": user_id},
+                ).scalars()
+            )
+
+    user_id = uuid4()
+    try:
+        assert _alembic("upgrade", "head").returncode == 0
+        assert "auto_revoke_warned_at" in columns()
+        with engine.begin() as db:
+            db.execute(_HISTORICAL_USER_INSERT, {"id": user_id, "email": f"{user_id}@example.com"})
+            for event_type in ("api_key_revocation", "mentioned"):
+                db.execute(
+                    text(
+                        "INSERT INTO notification_preferences "
+                        "(id, user_id, event_type, channel, enabled) "
+                        "VALUES (gen_random_uuid(), :user, :event, 'email', false)"
+                    ),
+                    {"user": user_id, "event": event_type},
+                )
+
+        result = _alembic("downgrade", "0429_channel_bot_deactivated_at")
+        assert result.returncode == 0, result.stderr
+        assert "auto_revoke_warned_at" not in columns()
+        assert preferences(user_id) == ["mentioned"]
+
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        assert "auto_revoke_warned_at" in columns()
+    finally:
+        with engine.begin() as db:
+            db.execute(
+                text("DELETE FROM notification_preferences WHERE user_id = :user"),
+                {"user": user_id},
+            )
+            db.execute(text("DELETE FROM users WHERE id = :user"), {"user": user_id})
+        engine.dispose()
+        _alembic("upgrade", "head")

@@ -4084,7 +4084,9 @@
           "skill": "Skills {count}",
           "skill_fork": "Skill-forks {count}",
           "mcp_connection": "MCP-servers {count}",
-          "channel_bot": "Kanaalbots {count}"
+          "channel_bot": "Kanaalbots {count}",
+          "api_key": "API-sleutels {count}",
+          "secret": "Vault-sleutels {count}"
         },
         "open": "Openen",
         "unnamed": "Naamloze routine"
@@ -6991,6 +6993,14 @@
       "channels-review-banner": {
         "title": "Het bekijken waard",
         "body": "Opruimen telt de bots die al een tijd niemand een bericht stuurt, en bots die lang uitgeschakeld zijn. Bekijken toont ze; er verandert niets tot je iets doet."
+      },
+      "api-keys-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt jouw sleutels die lang niemand heeft gebruikt. Bekijken toont ze; er verandert niets tot jij iets doet, tenzij je organisatie ongebruikte sleutels intrekt – dan krijg je een week eerder een waarschuwing."
+      },
+      "secrets-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt de sleutels waar niets naar verwijst: geen agent, verbinding, workflow of run. Bekijken toont ze; er wordt niets verwijderd tot je bevestigt."
       }
     },
     "chooseLanguage": "Taal",
@@ -9305,7 +9315,9 @@
       "prefChannelBindingRequested": "Koppelverzoeken",
       "prefChannelBindingDecided": "Besluiten over koppelverzoeken",
       "prefChannelBindingDecidedTrigger": "Een beheerder heeft je verzoek over een openbare lijn goedgekeurd of afgewezen.",
-      "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders."
+      "prefChannelBindingRequestedTrigger": "Iemand vraagt om een agent aan een openbare WhatsApp-lijn te koppelen, de omgeving te wijzigen of een pauze op te heffen. De melding gaat naar kanaalbeheerders.",
+      "prefApiKeyRevocation": "Ongebruikte API-sleutels",
+      "prefApiKeyRevocationTrigger": "Een API-sleutel van je wordt binnenkort ingetrokken, of is ingetrokken, omdat niemand hem gebruikte."
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -9480,7 +9492,13 @@
       },
       "emptyTitle": "Nog geen inloggegevens",
       "emptyDetail": "Voeg een sleutel toe of koppel een account om het met je agents te gebruiken.",
-      "connectAccount": "Account koppelen"
+      "connectAccount": "Account koppelen",
+      "filterLabel": "Tonen",
+      "filterAll": "Alle sleutels",
+      "filterToReview": "Te bekijken",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDetail": "Elke sleutel die je mag bewerken wordt gebruikt of is minder dan 30 dagen geleden opgeslagen.",
+      "deleteUnreferenced": "Niets verwijst naar deze sleutel. Verwijderen haalt hem definitief uit de vault."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Workspaces laden mislukt",
@@ -11076,7 +11094,8 @@
         "routine_cadence": "Routine die vaker draait dan ze gelezen wordt",
         "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",
         "kb_sync_cadence": "Kennisbank die vaker synchroniseert dan hij doorzocht wordt",
-        "kb_noop_sync": "Kennisbank waarvan de geplande synchronisaties niets veranderen"
+        "kb_noop_sync": "Kennisbank waarvan de geplande synchronisaties niets veranderen",
+        "key_auto_revoke_policy": "Trek een API-sleutel in die zo lang ongebruikt is; de eigenaar krijgt een week eerder een waarschuwing"
       }
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",
@@ -12729,7 +12748,9 @@
         "backgroundTaskPaused": "Er zijn in één minuut meer soorten achtergrondtaken gepauzeerd dan deze inbox afzonderlijk toont. Ze staan allemaal op de pagina Achtergrondtaken."
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} heeft de agent {agent} hersteld; {routine} is terug, gepauzeerd.} other {{actor} heeft de agent {agent} gearchiveerd; {routine} is mee gearchiveerd.}}",
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Je routine}} vertrouwt haar agent en bereikt nu ook: {sources}",
+      "apiKeyRevocationWarning": "Je API-sleutel ‘{key}’ is {days, plural, one {# dag} other {# dagen}} niet gebruikt en wordt op {date} ingetrokken. Houd hem als je hem nog nodig hebt.",
+      "apiKeyRevoked": "Je API-sleutel ‘{key}’ is ingetrokken na {days, plural, one {# dag} other {# dagen}} zonder gebruik."
     },
     "needsAttention": "Vraagt aandacht",
     "repeated": "{count} keer herhaald"
@@ -14754,7 +14775,14 @@
     "permissionPlaceholder": "Rechten zoeken…",
     "noPermissions": "Geen rechten gevonden.",
     "permissionDetails": "{count, plural, =1 {1 recht bekijken} other {# rechten bekijken}}",
-    "couldNotLoadScopes": "Kon de beschikbare rechten niet laden"
+    "couldNotLoadScopes": "Kon de beschikbare rechten niet laden",
+    "usageLastUsed": "Laatst gebruikt {used} · gemaakt {created} door {issuer}",
+    "usageNeverUsed": "Nooit gebruikt · gemaakt {created} door {issuer}",
+    "filterLabel": "Tonen",
+    "filterAll": "Alle sleutels",
+    "filterToReview": "Te bekijken",
+    "nothingToReview": "Niets te bekijken",
+    "nothingToReviewDescription": "Geen van je sleutels is lang genoeg ongebruikt om intrekken voor te stellen."
   },
   "mcpOauth": {
     "title": "{client} wil namens jou handelen",
@@ -30585,7 +30613,10 @@
       "fork_unused": "Fork ongebruikt in {days, plural, one {# dag} other {# dagen}}",
       "not_called": "Niet aangeroepen in {days, plural, one {# dag} other {# dagen}}",
       "no_message": "Geen bericht in {days, plural, one {# dag} other {# dagen}}",
-      "deactivated_long": "Gedeactiveerd sinds {days, plural, one {# dag} other {# dagen}}"
+      "deactivated_long": "Gedeactiveerd sinds {days, plural, one {# dag} other {# dagen}}",
+      "unused": "{days, plural, one {# dag} other {# dagen}} ongebruikt",
+      "never_used": "In {days, plural, one {# dag} other {# dagen}} nooit gebruikt",
+      "unreferenced": "Niets gebruikt hem"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -30602,7 +30633,10 @@
       "fork_unused": "Geen run kreeg deze fork in {days, plural, one {# dag} other {# dagen}}, en geen agent leest hem.",
       "not_called": "Geen agent heeft zijn tools aangeroepen in {days, plural, one {# dag} other {# dagen}}, en geen agent die hem bindt draaide in die tijd. {checks, plural, =0 {Hij staat uit.} other {Archiveren stopt zijn controle, tot # keer per dag; hij gaf {alerts, plural, =0 {geen storingsmelding} one {# storingsmelding} other {# storingsmeldingen}} in 30 dagen.}}",
       "no_message": "Niemand heeft hem in {days, plural, one {# dag} other {# dagen}} een bericht gestuurd. Deactiveren stopt zijn antwoorden; instellingen en agent blijven.",
-      "deactivated_long": "Al {days, plural, one {# dag} other {# dagen}} uitgeschakeld."
+      "deactivated_long": "Al {days, plural, one {# dag} other {# dagen}} uitgeschakeld.",
+      "unused": "Niemand heeft deze sleutel in {days, plural, one {# dag} other {# dagen}} gebruikt.",
+      "never_used": "{days, plural, one {# dag} other {# dagen}} geleden gemaakt en nooit gebruikt.",
+      "unreferenced": "Geen agent, verbinding, workflow of run verwijst naar deze sleutel, en hij is {days, plural, one {# dag} other {# dagen}} geleden opgeslagen."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -30709,7 +30743,9 @@
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} te bekijken sinds {since}",
       "skillsToReview": "{count, plural, one {# skill of fork} other {# skills en forks}} te bekijken sinds {since}",
       "serversToReview": "{count, plural, one {# MCP-server} other {# MCP-servers}} te bekijken sinds {since}",
-      "botsToReview": "{count, plural, one {# kanaalbot} other {# kanaalbots}} te bekijken sinds {since}"
+      "botsToReview": "{count, plural, one {# kanaalbot} other {# kanaalbots}} te bekijken sinds {since}",
+      "keysToReview": "{count, plural, one {# API-sleutel} other {# API-sleutels}} te bekijken sinds {since}",
+      "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}"
     }
   },
   "accountActivity": {

@@ -3,7 +3,9 @@
 import { KeyRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
 import { Badge, Button } from "@/components/ui";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { formatDate } from "@/lib/utils";
 import type { ApiKey, ApiKeyStatus } from "@/types/api-keys";
 
@@ -13,14 +15,51 @@ export const STATUS_VARIANT: Record<ApiKeyStatus, "success" | "warning" | "destr
   revoked: "destructive",
 };
 
+/** How long a key has gone unused and who created it, under its review badge. */
+function KeyUsage({ apiKey: key }: { apiKey: ApiKey }) {
+  const t = useTranslations("apiKeys");
+  const locale = useLocale();
+  const created = formatDate(key.created_at, locale);
+  return (
+    <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
+      {key.last_used_at
+        ? t("usageLastUsed", {
+            used: formatDate(key.last_used_at, locale),
+            created,
+            issuer: key.issuer_email,
+          })
+        : t("usageNeverUsed", { created, issuer: key.issuer_email })}
+    </p>
+  );
+}
+
+/** A key's review badge and usage, shown while housekeeping suggests revoking it. */
+export function KeyReviewNote({
+  apiKey: key,
+  finding,
+}: {
+  apiKey: ApiKey;
+  finding: HousekeepingFinding;
+}) {
+  return (
+    <div className="mt-1.5 space-y-1">
+      <FindingBadge finding={finding} />
+      <KeyUsage apiKey={key} />
+    </div>
+  );
+}
+
 export function ApiKeyCard({
   apiKey: key,
   manages,
   onRevoke,
+  review,
 }: {
   apiKey: ApiKey;
   manages: boolean;
   onRevoke: (key: ApiKey) => void;
+  /** The open housekeeping suggestion about the key, and what its review menu offers. */
+  review?: { finding: HousekeepingFinding; actions: FindingAction[] };
 }) {
   const t = useTranslations("apiKeys");
   const locale = useLocale();
@@ -33,6 +72,7 @@ export function ApiKeyCard({
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">{key.name}</h3>
           <p className="text-muted-foreground mt-1 font-mono text-xs">{key.prefix}…</p>
+          {review && <KeyReviewNote apiKey={key} finding={review.finding} />}
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -57,10 +97,16 @@ export function ApiKeyCard({
           <dd>{key.last_used_at ? formatDate(key.last_used_at, locale) : t("never")}</dd>
         </div>
       </dl>
-      {key.status === "active" && (
-        <Button className="mt-4 w-full" size="sm" variant="outline" onClick={() => onRevoke(key)}>
-          {t("revoke")}
-        </Button>
+      {review ? (
+        <div className="mt-4 flex justify-end">
+          <FindingActions finding={review.finding} actions={review.actions} />
+        </div>
+      ) : (
+        key.status === "active" && (
+          <Button className="mt-4 w-full" size="sm" variant="outline" onClick={() => onRevoke(key)}>
+            {t("revoke")}
+          </Button>
+        )
       )}
     </li>
   );

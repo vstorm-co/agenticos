@@ -4084,7 +4084,9 @@
           "skill": "Skills {count}",
           "skill_fork": "Skill forks {count}",
           "mcp_connection": "MCP servers {count}",
-          "channel_bot": "Channel bots {count}"
+          "channel_bot": "Channel bots {count}",
+          "api_key": "API keys {count}",
+          "secret": "Vault keys {count}"
         },
         "open": "Open",
         "unnamed": "Unnamed routine"
@@ -7107,6 +7109,14 @@
       "channels-review-banner": {
         "title": "Worth a look",
         "body": "Housekeeping counts the bots nobody has messaged for a while, and bots switched off long ago. Review shows them; nothing changes until you act."
+      },
+      "api-keys-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the keys of yours nobody has used for a while. Review shows them; nothing changes until you act, unless your organization revokes unused keys, and then you are warned a week before."
+      },
+      "secrets-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the keys nothing refers to: no agent, connection, workflow or run. Review shows them; nothing is deleted until you confirm."
       }
     },
     "chooseLanguage": "Language",
@@ -9421,7 +9431,9 @@
       "prefChannelBindingRequested": "Binding requests",
       "prefChannelBindingRequestedTrigger": "Someone asks to bind an agent to a public WhatsApp line, change its environment or lift its pause. Sent to people who manage channels.",
       "prefChannelBindingDecided": "Binding decisions",
-      "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line."
+      "prefChannelBindingDecidedTrigger": "An administrator approved or declined your request about a public line.",
+      "prefApiKeyRevocation": "Unused API keys",
+      "prefApiKeyRevocationTrigger": "An API key of yours is about to be revoked, or was revoked, because nobody used it."
     },
     "skills": {
       "allCategories": "All categories",
@@ -9596,7 +9608,13 @@
       },
       "emptyTitle": "No credentials yet",
       "emptyDetail": "Add a key or connect an account to use it with your agents.",
-      "connectAccount": "Connect account"
+      "connectAccount": "Connect account",
+      "filterLabel": "Show",
+      "filterAll": "All keys",
+      "filterToReview": "To review",
+      "nothingToReview": "Nothing to review",
+      "nothingToReviewDetail": "Every key you can edit is in use or was stored less than 30 days ago.",
+      "deleteUnreferenced": "Nothing refers to this key. Deleting it removes it from the vault for good."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Failed to load workspaces",
@@ -11192,7 +11210,8 @@
         "routine_cadence": "Routine that runs more often than it is read",
         "routine_unchanged": "Routine that keeps giving the same answer",
         "kb_sync_cadence": "Knowledge base synced more often than it is searched",
-        "kb_noop_sync": "Knowledge base whose scheduled syncs change nothing"
+        "kb_noop_sync": "Knowledge base whose scheduled syncs change nothing",
+        "key_auto_revoke_policy": "Revoke an API key unused this long; its owner is warned a week before"
       }
     },
     "routineTrust": "Routines may trust their agent",
@@ -12845,7 +12864,9 @@
         "backgroundTaskPaused": "More kinds of background job were paused in one minute than this inbox lists individually. Every one is on the Background jobs page."
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} restored the agent {agent}; {routine} is back, paused.} other {{actor} archived the agent {agent}; {routine} was archived with it.}}",
-      "routineAccessExpanded": "{named, select, yes {{routine}} other {Your routine}} trusts its agent and now also reaches: {sources}"
+      "routineAccessExpanded": "{named, select, yes {{routine}} other {Your routine}} trusts its agent and now also reaches: {sources}",
+      "apiKeyRevocationWarning": "Your API key “{key}” has not been used for {days, plural, one {# day} other {# days}} and will be revoked on {date}. Keep it if it is still needed.",
+      "apiKeyRevoked": "Your API key “{key}” was revoked after {days, plural, one {# day} other {# days}} unused."
     },
     "needsAttention": "Needs attention",
     "repeated": "Repeated {count} times"
@@ -14870,7 +14891,14 @@
     "permissionPlaceholder": "Search permissions…",
     "noPermissions": "No permissions match this search.",
     "permissionDetails": "{count, plural, =1 {View 1 permission} other {View # permissions}}",
-    "couldNotLoadScopes": "Could not load available permissions"
+    "couldNotLoadScopes": "Could not load available permissions",
+    "usageLastUsed": "Last used {used} · created {created} by {issuer}",
+    "usageNeverUsed": "Never used · created {created} by {issuer}",
+    "filterLabel": "Show",
+    "filterAll": "All keys",
+    "filterToReview": "To review",
+    "nothingToReview": "Nothing to review",
+    "nothingToReviewDescription": "None of your keys has gone unused long enough to suggest revoking it."
   },
   "mcpOauth": {
     "title": "{client} wants to act as you",
@@ -30701,7 +30729,10 @@
       "fork_unused": "Fork unused for {days, plural, one {# day} other {# days}}",
       "not_called": "Not called in {days, plural, one {# day} other {# days}}",
       "no_message": "No message in {days, plural, one {# day} other {# days}}",
-      "deactivated_long": "Deactivated {days, plural, one {# day} other {# days}}"
+      "deactivated_long": "Deactivated {days, plural, one {# day} other {# days}}",
+      "unused": "Unused for {days, plural, one {# day} other {# days}}",
+      "never_used": "Never used in {days, plural, one {# day} other {# days}}",
+      "unreferenced": "Nothing uses it"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -30718,7 +30749,10 @@
       "fork_unused": "No run was served this fork for {days, plural, one {# day} other {# days}}, and no agent reads it.",
       "not_called": "No agent has called its tools for {days, plural, one {# day} other {# days}}, and no agent that binds it ran in that time. {checks, plural, =0 {It is switched off.} other {Archiving stops its health check, which runs up to # times a day; it raised {alerts, plural, =0 {no outage alert} one {# outage alert} other {# outage alerts}} in 30 days.}}",
       "no_message": "Nobody has messaged it for {days, plural, one {# day} other {# days}}. Deactivating stops it answering; its settings and agent stay.",
-      "deactivated_long": "Switched off for {days, plural, one {# day} other {# days}}."
+      "deactivated_long": "Switched off for {days, plural, one {# day} other {# days}}.",
+      "unused": "Nobody has used this key for {days, plural, one {# day} other {# days}}.",
+      "never_used": "Created {days, plural, one {# day} other {# days}} ago and never used.",
+      "unreferenced": "No agent, connection, workflow or run refers to this key, and it was stored {days, plural, one {# day} other {# days}} ago."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -30825,7 +30859,9 @@
       "agentsToReview": "{count, plural, one {# agent} other {# agents}} to review since {since}",
       "skillsToReview": "{count, plural, one {# skill or fork} other {# skills and forks}} to review since {since}",
       "serversToReview": "{count, plural, one {# MCP server} other {# MCP servers}} to review since {since}",
-      "botsToReview": "{count, plural, one {# channel bot} other {# channel bots}} to review since {since}"
+      "botsToReview": "{count, plural, one {# channel bot} other {# channel bots}} to review since {since}",
+      "keysToReview": "{count, plural, one {# API key} other {# API keys}} to review since {since}",
+      "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}"
     }
   },
   "accountActivity": {

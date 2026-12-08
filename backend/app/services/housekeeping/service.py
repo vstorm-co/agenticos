@@ -22,11 +22,12 @@ from app.db.models.housekeeping import (
 )
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow import Workflow
-from app.repositories import housekeeping_repo, organization_repo
+from app.repositories import housekeeping_repo, organization_repo, secret_references_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.housekeeping import McpHolders
 from app.schemas.housekeeping import (
+    AUTO_REVOKE_KEY,
     HousekeepingDependant,
     HousekeepingFindingList,
     HousekeepingFindingRead,
@@ -135,10 +136,14 @@ class HousekeepingService:
             entry.update(values)
             stored[key] = entry
             changed.append(key)
+        resolved = resolve_settings(stored)
         if changed:
             await organization_repo.set_housekeeping_settings(
                 self.db, organization, settings=stored
             )
+            details: dict[str, JsonValue] = {"fields": list(changed)}
+            if AUTO_REVOKE_KEY in changed:
+                details[AUTO_REVOKE_KEY] = resolved.key_auto_revoke_policy.model_dump()
             await record_audit(
                 self.db,
                 actor_user_id=ctx.subject_id,
@@ -146,9 +151,9 @@ class HousekeepingService:
                 action="housekeeping.settings_updated",
                 target_type="organization",
                 target_id=str(ctx.organization_id),
-                details={"fields": changed},
+                details=details,
             )
-        return resolve_settings(stored)
+        return resolved
 
     async def compute(self, organization_id: UUID, *, now: datetime | None = None) -> ComputeResult:
         """Bring the organization's open findings in line with its rules, idempotently.
@@ -685,22 +690,28 @@ class HousekeepingService:
 
         Only the delete suggestion is about an archived resource, so it stops
         applying once the resource is restored; any other stops applying once its
-        resource is archived. The next pass closes both.
+        resource is archived, for a key once it is revoked, and for a vault secret
+        once something refers to it. The next pass closes them.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
             by_type[finding.resource_type].append(finding.resource_id)
-        archived: set[tuple[str, UUID]] = set()
+        ended: set[tuple[str, UUID]] = {
+            ("secret", secret_id)
+            for secret_id in await secret_references_repo.referenced(
+                self.db, organization_id=ctx.organization_id, ids=by_type.pop("secret", [])
+            )
+        }
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
                 self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
             ):
                 if housekeeping_repo.put_away(row):
-                    archived.add((resource_type, row.id))
+                    ended.add((resource_type, row.id))
         return [
             finding
             for finding in findings
-            if ((finding.resource_type, finding.resource_id) in archived)
+            if ((finding.resource_type, finding.resource_id) in ended)
             == (finding.rule == ArchivedLong.key)
         ]
 
@@ -708,7 +719,9 @@ class HousekeepingService:
         finding = await housekeeping_repo.get_open_finding(
             self.db, finding_id, organization_id=ctx.organization_id
         )
-        if finding is None or not await self._visible(ctx, [finding]):
+        if finding is None or not await self._still_applying(
+            ctx, await self._visible(ctx, [finding])
+        ):
             raise NotFoundError(message="Finding not found", details={"finding_id": finding_id})
         return finding
 

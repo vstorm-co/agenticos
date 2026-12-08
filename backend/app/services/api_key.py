@@ -12,6 +12,7 @@ logged, audited or returned again; refusals name the key by its prefix at most.
 
 import hashlib
 import secrets
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -364,17 +365,46 @@ class ApiKeyService:
         now = datetime.now(UTC)
         if key.revoked_at is None:
             key = await api_key_repo.update(self.db, key=key, update_data={"revoked_at": now})
-            await record_audit(
-                self.db,
-                actor_user_id=ctx.subject_id,
-                organization_id=ctx.organization_id,
-                action="api_key.revoked",
-                target_type="api_key",
-                target_id=str(key.id),
-                details={"name": key.name, "prefix": key.prefix},
-            )
+            await self._audit_revoked(key, actor_user_id=ctx.subject_id)
         issuer = await user_repo.get_by_id(self.db, key.user_id)
         return _read(key, issuer.email if issuer is not None else "", now)
+
+    async def revoke_unused(self, keys: Sequence[ApiKey], *, days: int) -> list[ApiKey]:
+        """Revoke keys for their organization's unused-key policy, all in one organization.
+
+        Every key is written before the first audit entry: the entry's chain lock is
+        held to the end of the transaction, so a batch audits last. The entries name
+        the policy and no person: nobody asked for these.
+        """
+        now = datetime.now(UTC)
+        revoked = [
+            await api_key_repo.update(self.db, key=key, update_data={"revoked_at": now})
+            for key in keys
+        ]
+        for key in revoked:
+            await self._audit_revoked(
+                key,
+                actor_user_id=None,
+                policy={"policy": "housekeeping.key_auto_revoke_policy", "unused_days": days},
+            )
+        return revoked
+
+    async def _audit_revoked(
+        self,
+        key: ApiKey,
+        *,
+        actor_user_id: UUID | None,
+        policy: dict[str, str | int] | None = None,
+    ) -> None:
+        await record_audit(
+            self.db,
+            actor_user_id=actor_user_id,
+            organization_id=key.organization_id,
+            action="api_key.revoked",
+            target_type="api_key",
+            target_id=str(key.id),
+            details={"name": key.name, "prefix": key.prefix, **(policy or {})},
+        )
 
     async def run_agent_id(self, ctx: AuthContext) -> UUID | None:
         """The agent a platform-minted run credential was issued for, if it is in the organization.

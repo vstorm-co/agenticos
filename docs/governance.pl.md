@@ -1,5 +1,5 @@
 ---
-source_sha: "235e356f26ec"
+source_sha: "20942875b8b5"
 ---
 
 # Governance { #governance }
@@ -2730,6 +2730,7 @@ tylko do odczytu. Każdy rodzaj ma własną liczbę dni i można go wyłączyć.
 | Bot kanału bez wiadomości | 60 dni | 7–730 |
 | Nieużywany klucz API | 90 dni | 7–730 |
 | Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
+| Unieważnij klucz API nieużywany tak długo (domyślnie wyłączone) | 90 dni | 30–365 |
 | W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
 
 Dwa typy wzorców mają stałe parametry i można je tylko włączyć albo wyłączyć:
@@ -2858,6 +2859,56 @@ wiedzy pochodzi z wydatków na embeddingi powiązanych z jej synchronizacjami w
 ostatnich 30 dniach: ile wydała baza, której nikt nie przeszukuje, albo jaką
 część tej kwoty oszczędzi rzadszy harmonogram. Baza, której synchronizacje nie
 mają powiązanych wydatków, nie pokazuje kwoty.
+
+### Klucze API i klucze w vaulcie { #housekeeping-keys }
+
+**Unieważnij** klucz API, którego nikt nie użył przez próg *Nieużywany klucz
+API*, albo taki, którego nie użyto od utworzenia przez próg *nieużyty od
+utworzenia*. Podpowiedź dotyczy tylko kluczy wydanych przez ludzi: własne
+klucze platformy, tokeny dostępu OAuth aplikacji oraz klucze już unieważnione
+lub wygasłe nigdy się nie pojawiają. Klucz jest osobisty, więc podpowiedź
+trafia tylko do osoby, która go wydała, a **Klucze API → Do przejrzenia**
+pokazuje jej klucze. Unieważnienie tam to to samo unieważnienie co gdzie indziej.
+Tak jak na stronie kluczy API, działa na niej tylko zalogowana sesja: klucz API
+nigdy nie widzi ani nie zachowuje innego klucza. Klucz, którym działa praca
+w kolejce albo w toku, nie jest proponowany, dopóki ta praca się nie skończy.
+
+**Usuń** klucz w vaulcie, do którego nic się nie odwołuje, gdy zapisano go
+ponad 30 dni temu. Użycie klucza nie jest nigdzie zapisywane, więc liczą się
+tylko odwołania: klucz wskazany przez spec agenta, opublikowaną wersję,
+workflow, połączenie, profil modelu, bazę wiedzy albo ustawienia organizacji
+nie jest proponowany, podobnie jak klucz, którego kiedykolwiek użył run,
+rozmowa głosowa albo wywołanie usługi ML. Podpowiedź znika, gdy tylko coś
+zacznie odwoływać się do klucza, bez czekania na kolejny nocny przebieg.
+
+Rodzaje wyszukiwane po rodzaju,
+adresie URL albo nazwie (dane aplikacji OAuth, klienci MCP OAuth, token
+lokalnego sandboxa) nigdy nie są proponowane. Dopóki organizacja ma źródło
+zdarzeń, nie są proponowane także rodzaje `api_key` i dane webhooków, bo
+zapieczętowana konfiguracja źródła może wskazywać taki klucz. **Vault → Do
+przejrzenia** pokazuje je każdemu, kto może je edytować, a podpowiedź o
+kluczu prywatnym trafia tylko do jego właściciela. **Usuń** prosi o wpisanie
+nazwy klucza.
+
+Organizacja może też zlecić unieważnianie nieużywanych kluczy. Zasada jest
+domyślnie wyłączona; włącza się ją w tej samej karcie ustawień i wybiera od 30
+do 365 dni. Tydzień przed tym, jak klucz osiągnie ten wiek, osoba, która go
+wydała, dostaje powiadomienie **Nieużywane klucze API**, a klucz jest
+unieważniany dopiero, gdy to ostrzeżenie ma tydzień, także wtedy, gdy w chwili
+włączenia zasady był już po terminie.
+
+Od ostrzeżenia klucz jest w **Klucze API →
+Do przejrzenia** niezależnie od progów podpowiedzi, więc osoba, która go
+wydała, może go zachować albo od razu unieważnić. Powiadomienie podaje, jak
+długo klucz nie był używany, i datę unieważnienia.
+
+Użycie po ostrzeżeniu, **Zachowaj** na
+kluczu, wyłączenie zasady albo dłuższy limit, który odsuwa unieważnienie o
+więcej niż tydzień, wycofuje ostrzeżenie, a kolejne zaczyna tydzień od nowa.
+Klucz, którym działa praca w kolejce albo w toku, zostaje nietknięty, dopóki
+ta praca się nie skończy. Unieważnienie zapisuje `api_key.revoked` bez wykonawcy, z nazwą
+zasady i liczbą dni w szczegółach; zmiana zasady zapisuje jej wartości w
+`housekeeping.settings_updated`.
 
 ### Kto widzi podpowiedź { #housekeeping-visibility }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "9268092e2d4f"
+source_sha: "f94dca291777"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -461,6 +461,10 @@ w organizacji, Member edytuje tylko własne. Sekret można też udostępnić
 konkretnemu członkowi albo agentowi przez resource grant, który poszerza dostęp
 do tego jednego wiersza, nie awansując nikogo. Zobacz
 [Uprawnienia](permissions.md).
+
+Klucz, do którego nic się nie odwołuje, jest proponowany do usunięcia, gdy
+zapisano go ponad 30 dni temu. Zobacz
+[Klucze API i klucze w vaulcie](governance.md#housekeeping-keys).
 
 Rotowanie poświadczenia z sejfu używanego przez profil modelu z własnymi cenami
 wymaga także uprawnienia `budgets:manage`.

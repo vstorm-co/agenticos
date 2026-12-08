@@ -170,6 +170,8 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "usage_report": (("org_name",), ()),
     "agent_usage_report": (("agent_name",), ()),
     "workflow_log_alert": (("rule_name", "count", "workflow_name", "window_minutes"), ()),
+    "api_key_revocation_warning": (("key_name", "days", "revoke_on"), ()),
+    "api_key_revoked": (("key_name", "days"), ()),
     "coalesced": (("coalesced",), ()),
 }
 

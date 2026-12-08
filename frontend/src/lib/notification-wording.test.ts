@@ -163,6 +163,19 @@ describe("wordedSummary", () => {
     );
   });
 
+  it("words the unused-key policy's warning and its revocation", () => {
+    const key = { key_name: "CI deploy", days: "90" };
+    expect(say({ wording: "api_key_revocation_warning", ...key, revoke_on: "2026-12-14" })).toBe(
+      "Your API key “CI deploy” has not been used for 90 days and will be revoked on 2026-12-14. Keep it if it is still needed.",
+    );
+    expect(say({ wording: "api_key_revoked", ...key })).toBe(
+      "Your API key “CI deploy” was revoked after 90 days unused.",
+    );
+    expect(say({ wording: "api_key_revoked", ...key }, polish)).not.toBe(
+      say({ wording: "api_key_revoked", ...key }),
+    );
+  });
+
   it("words ingestion and syncs", () => {
     expect(say({ wording: "ingestion_failed", filename: "a.pdf", error_message: "Empty" })).toBe(
       "“a.pdf” failed to ingest: Empty",

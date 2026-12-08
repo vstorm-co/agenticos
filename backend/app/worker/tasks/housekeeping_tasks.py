@@ -10,7 +10,7 @@ import logging
 from app.db.session import get_worker_db_context
 from app.repositories import organization_repo
 from app.services.background_jobs import enqueue
-from app.services.housekeeping import HousekeepingService
+from app.services.housekeeping import ApiKeyRevocationPolicy, HousekeepingService
 from app.worker.jobs import COMPUTE_HOUSEKEEPING, ComputeHousekeeping, Tick
 
 logger = logging.getLogger(__name__)
@@ -44,7 +44,11 @@ async def plan_housekeeping(tick: Tick) -> int:
 
 
 async def compute_housekeeping(payload: ComputeHousekeeping) -> int:
-    """Bring one organization's findings in line with its rules, as of the aggregation it follows.
+    """Apply one organization's unused API key policy, then bring its findings in line with its
+    rules, as of the aggregation it follows.
+
+    The policy goes first, so a key it warns about has a finding its owner can act
+    on from the same pass, and a key it revokes has none.
 
     Thresholds are measured at `as_of` rather than when the job runs, so a queue
     delay cannot raise a finding the stated usage snapshot does not support.
@@ -53,6 +57,9 @@ async def compute_housekeeping(payload: ComputeHousekeeping) -> int:
         How many findings were opened.
     """
     async with get_worker_db_context() as db:
+        revocation = await ApiKeyRevocationPolicy(db).apply(
+            payload.organization_id, now=payload.as_of
+        )
         result = await HousekeepingService(db).compute(payload.organization_id, now=payload.as_of)
     logger.info(
         "housekeeping_computed",
@@ -61,6 +68,8 @@ async def compute_housekeeping(payload: ComputeHousekeeping) -> int:
             "opened": result.opened,
             "refreshed": result.refreshed,
             "closed": result.closed,
+            "keys_warned": revocation.warned,
+            "keys_revoked": revocation.revoked,
         },
     )
     return result.opened

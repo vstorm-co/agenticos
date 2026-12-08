@@ -3,7 +3,14 @@
 Routes and workers import from here only.
 """
 
+from app.services.housekeeping.api_key_policy import ApiKeyRevocationPolicy, RevocationResult
 from app.services.housekeeping.fingerprint import answer_fingerprint
 from app.services.housekeeping.service import ComputeResult, HousekeepingService
 
-__all__ = ["ComputeResult", "HousekeepingService", "answer_fingerprint"]
+__all__ = [
+    "ApiKeyRevocationPolicy",
+    "ComputeResult",
+    "HousekeepingService",
+    "RevocationResult",
+    "answer_fingerprint",
+]

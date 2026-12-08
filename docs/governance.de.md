@@ -1,5 +1,5 @@
 ---
-source_sha: "235e356f26ec"
+source_sha: "20942875b8b5"
 ---
 
 # Governance { #governance }
@@ -2903,6 +2903,7 @@ abschalten.
 | Kanal-Bot ohne Nachrichten | 60 Tage | 7–730 |
 | Ungenutzter API-Schlüssel | 90 Tage | 7–730 |
 | API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
+| API-Schlüssel widerrufen, die so lange ungenutzt sind (standardmäßig aus) | 90 Tage | 30–365 |
 | Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
 
 Zwei Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten:
@@ -3050,6 +3051,62 @@ eine Wissensdatenbank stammt aus den Embedding-Kosten, die in den letzten 30
 Tagen mit ihren Syncs verknüpft sind: was eine nicht durchsuchte Datenbank
 ausgegeben hat, oder der Anteil davon, den ein seltenerer Zeitplan spart. Eine
 Datenbank, deren Syncs keine verknüpften Kosten haben, zeigt keinen Betrag.
+
+### API-Schlüssel und Vault-Schlüssel { #housekeeping-keys }
+
+**Widerrufen** eines API-Schlüssels, den niemand während der Schwelle
+*Ungenutzter API-Schlüssel* verwendet hat, oder eines Schlüssels, der seit der
+Erstellung während der Schwelle *nie genutzt* unbenutzt blieb. Vorgeschlagen
+werden nur Schlüssel, die Personen ausgestellt haben: die eigenen Schlüssel der
+Plattform, OAuth-Zugriffstoken einer App und bereits widerrufene oder
+abgelaufene Schlüssel nie. Ein Schlüssel ist persönlich, daher geht der
+Vorschlag nur an die Person, die ihn ausgestellt hat, und **API-Schlüssel → Zu
+prüfen** listet ihre Schlüssel. Dort zu widerrufen ist derselbe Widerruf wie
+überall sonst. Wie auf der Seite der API-Schlüssel handelt nur eine angemeldete
+Sitzung darauf: Ein API-Schlüssel sieht oder behält nie einen anderen
+Schlüssel. Ein Schlüssel, mit dem wartende oder laufende Arbeit handelt, wird
+nicht vorgeschlagen, bis diese Arbeit endet.
+
+**Löschen** eines Vault-Schlüssels, auf den nichts verweist, sobald er vor 30
+Tagen gespeichert wurde. Die Verwendung eines Schlüssels wird nirgends
+aufgezeichnet, daher zählen nur Verweise: Ein Schlüssel, den eine Agent-Spec,
+eine veröffentlichte Version, ein Workflow, eine Verbindung, ein Modellprofil,
+eine Wissensdatenbank oder die Einstellungen der Organisation nennen, wird nie
+vorgeschlagen, ebenso wenig einer, den ein Run, ein Sprachanruf oder ein
+ML-Dienstaufruf je verwendet hat. Ein Vorschlag entfällt, sobald etwas auf
+seinen Schlüssel verweist, ohne auf den nächsten nächtlichen Lauf zu warten.
+
+Arten, die nach Art, URL oder Name gefunden
+werden (Zugangsdaten von OAuth-Apps, MCP-OAuth-Clients, das Token der lokalen
+Sandbox), werden nie vorgeschlagen. Solange die Organisation eine
+Ereignisquelle hat, auch die Arten `api_key` und Webhook-Zugangsdaten nicht,
+weil die versiegelte Konfiguration einer Quelle einen solchen Schlüssel nennen
+kann. **Vault → Zu prüfen** listet sie für alle, die sie bearbeiten dürfen;
+der Vorschlag zu einem privaten Schlüssel geht nur an dessen Eigentümer.
+**Löschen** fragt nach dem Namen des Schlüssels.
+
+Eine Organisation kann ungenutzte Schlüssel auch widerrufen lassen. Die Regel
+ist standardmäßig aus; schalte sie in derselben Einstellungskarte ein und wähle
+30 bis 365 Tage. Eine Woche bevor ein Schlüssel dieses Alter erreicht, erhält
+die ausstellende Person die Benachrichtigung **Ungenutzte API-Schlüssel**, und
+der Schlüssel wird erst widerrufen, wenn diese Warnung eine Woche alt ist, auch
+wenn er beim Einschalten der Regel schon über der Grenze lag.
+
+Ab der Warnung
+steht der Schlüssel unabhängig von den Schwellen der Vorschläge in
+**API-Schlüssel → Zu prüfen**, sodass die ausstellende Person ihn behalten oder
+sofort widerrufen kann. Die Benachrichtigung nennt, wie lange der Schlüssel
+ungenutzt ist, und das Datum des Widerrufs.
+
+Eine Nutzung nach
+der Warnung, **Behalten** für den Schlüssel, das Abschalten der Regel oder eine
+längere Grenze, die den Widerruf mehr als eine Woche hinausschiebt, zieht die
+Warnung zurück, und eine spätere beginnt die Woche von vorn. Ein Schlüssel, mit
+dem wartende oder laufende Arbeit handelt, bleibt unberührt, bis diese Arbeit
+endet. Der
+Widerruf wird als `api_key.revoked` ohne Akteur aufgezeichnet, mit dem Namen
+der Regel und den Tagen in den Details; eine Änderung der Regel zeichnet ihre
+Werte in `housekeeping.settings_updated` auf.
 
 ### Wer einen Vorschlag sieht { #housekeeping-visibility }
 

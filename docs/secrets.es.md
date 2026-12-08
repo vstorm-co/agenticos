@@ -1,5 +1,5 @@
 ---
-source_sha: "9268092e2d4f"
+source_sha: "f94dca291777"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -467,6 +467,10 @@ organización, un Member solo los suyos. Un secreto también se puede compartir 
 un miembro o un agent concretos mediante una concesión sobre el recurso, que
 amplía el acceso a esa única fila sin ascender a nadie. Mira
 [Permisos](permissions.md).
+
+Una clave a la que nada hace referencia se sugiere para eliminar una vez
+guardada hace 30 días. Consulta
+[Claves de API y claves del vault](governance.md#housekeeping-keys).
 
 Rotar una credencial de la bóveda que usa un perfil de modelo con precios
 personalizados requiere también `budgets:manage`.

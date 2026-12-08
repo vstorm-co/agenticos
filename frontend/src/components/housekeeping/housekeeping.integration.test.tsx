@@ -120,6 +120,9 @@ describe("the finding badge", () => {
     [{ reason_key: "syncs_change_nothing" }, "Syncs change nothing"],
     [{ reason_key: "no_real_run", params: { days: 61 } }, "No real run in 61 days"],
     [{ reason_key: "not_called", params: { days: 60 } }, "Not called in 60 days"],
+    [{ reason_key: "unused", params: { days: 120 } }, "Unused for 120 days"],
+    [{ reason_key: "never_used", params: { days: 31 } }, "Never used in 31 days"],
+    [{ reason_key: "unreferenced", params: { days: 45 } }, "Nothing uses it"],
     [{ reason_key: "something_new" }, "To review"],
   ])("names %o in a few words", (overrides, text) => {
     render(<FindingBadge finding={finding(overrides as Partial<HousekeepingFinding>)} />);
@@ -645,6 +648,31 @@ describe("the review banner", () => {
 
     const text = await screen.findByText(/2 skills and forks to review since Nov 12, 2026/);
     expect(text.closest("[data-tour]")).toHaveAttribute("data-tour", "skills-review-banner");
+  });
+
+  it.each([
+    ["api-keys", "api_key", /2 API keys to review since Oct 1, 2026/],
+    ["secrets", "secret", /2 keys to review since Oct 1, 2026/],
+  ] as const)("counts the %s list under its own tour anchor", async (list, type, text) => {
+    routes[SUMMARY] = {
+      as_of: "2026-12-01T00:00:00Z",
+      money_visible: true,
+      items: [
+        {
+          resource_type: type,
+          count: 2,
+          oldest_since: "2026-10-01T00:00:00Z",
+          newest_since: "2026-11-01T00:00:00Z",
+          estimated_monthly_usd: null,
+        },
+      ],
+    };
+    render(<HousekeepingBanner list={list} resourceTypes={[type]} onReview={vi.fn()} />, {
+      wrapper,
+    });
+
+    const shown = await screen.findByText(text);
+    expect(shown.closest("[data-tour]")).toHaveAttribute("data-tour", `${list}-review-banner`);
   });
 
   it("leaves the amount out for somebody who may not see spending", async () => {

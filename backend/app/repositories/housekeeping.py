@@ -15,6 +15,7 @@ from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerType
+from app.db.models.api_key import ApiKey
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_session import ChannelSession
 from app.db.models.housekeeping import (
@@ -30,6 +31,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.organization_assistant import OrganizationAssistant
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_last_use import TRACKING_STARTED, ResourceLastUse, UsageAggregation
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillFork
@@ -49,6 +51,8 @@ type HousekeepingResource = (
     | SkillFork
     | McpConnection
     | ChannelBot
+    | ApiKey
+    | OrganizationSecret
 )
 
 RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
@@ -61,6 +65,8 @@ RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "skill_fork": SkillFork,
     "mcp_connection": McpConnection,
     "channel_bot": ChannelBot,
+    "api_key": ApiKey,
+    "secret": OrganizationSecret,
 }
 
 
@@ -394,10 +400,15 @@ async def resources(
 
 
 def put_away(row: HousekeepingResource) -> bool:
-    """Whether the resource is archived, or for a channel bot, switched off."""
+    """Whether the resource is archived, a channel bot switched off, or an API key revoked.
+
+    A vault key has no such state: it is only ever deleted.
+    """
     if isinstance(row, ChannelBot):
         return not row.is_active
-    return row.archived_at is not None
+    if isinstance(row, ApiKey):
+        return row.revoked_at is not None
+    return not isinstance(row, OrganizationSecret) and row.archived_at is not None
 
 
 async def live_bots(db: AsyncSession, *, organization_id: UUID) -> list[ChannelBot]:

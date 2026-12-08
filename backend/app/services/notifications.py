@@ -70,6 +70,7 @@ from app.core.redaction import scrubbed
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.api_key import ApiKey
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.case_generation import CaseGeneration, GenerationStatus
@@ -3061,6 +3062,52 @@ class NotificationService:
                 "page_url": absolute_context_url(path),
             },
             organization_id=workflow.organization_id,
+        )
+
+    async def api_key_revocation(
+        self, key: ApiKey, *, unused_days: int, revoke_on: datetime | None = None
+    ) -> None:
+        """Tell a key's owner the unused-key policy will revoke it on `revoke_on`, or has.
+
+        `unused_days` is how long the key has gone unused so far, which a warning
+        sent a week early gives as less than the policy's limit. Once per warning -
+        a use clears it, and a later warning is a new one - and once per revocation.
+        The link opens the keys to review, where the warning offers Keep and Revoke now.
+        """
+        path = self._link("/settings/api-keys?show=review", key.organization_id)
+        if revoke_on is not None:
+            warned_at = key.auto_revoke_warned_at or revoke_on
+            occurrence_id = f"{key.id}:warning:{warned_at.isoformat()}"
+            summary = (
+                f"Your API key {key.name} has not been used for {unused_days} days and will be "
+                f"revoked on {revoke_on.date().isoformat()}. Keep it on the API keys page "
+                "if it is still needed."
+            )
+            render_context: dict[str, str] = {
+                "wording": "api_key_revocation_warning",
+                "revoke_on": revoke_on.date().isoformat(),
+            }
+        else:
+            occurrence_id = f"{key.id}:revoked"
+            summary = (
+                f"Your API key {key.name} was revoked: it had not been used for {unused_days} days. "
+                "Create a new key if you still need one."
+            )
+            render_context = {"wording": "api_key_revoked"}
+        await self._center.write(
+            recipients=[key.user_id],
+            event_type=NotificationEventType.API_KEY_REVOCATION,
+            occurrence_id=occurrence_id,
+            summary=summary,
+            context_url=path,
+            render_context={
+                **render_context,
+                "key_name": key.name,
+                "days": unused_days,
+                "app_name": settings.PROJECT_NAME,
+                "url": absolute_context_url(path),
+            },
+            organization_id=key.organization_id,
         )
 
     def _link(self, path: str, organization_id: UUID) -> str:

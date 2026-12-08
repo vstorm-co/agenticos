@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, Plug, Plus } from "lucide-react";
+import { Broom, Lock, Plug, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ConnectedAccountPicker } from "@/components/vault/connected-account-picker";
 import { IntegrationProviders } from "@/components/vault/integration-providers";
+import { HousekeepingBanner } from "@/components/housekeeping";
 import { VaultTable } from "@/components/vault/vault-table";
 import {
   Button,
@@ -17,6 +18,11 @@ import {
   DialogHeader,
   DialogTitle,
   ListCardEmpty,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui";
 import { ErrorState } from "@/components/states";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
@@ -33,12 +39,16 @@ import {
   ConnectedAccountSetup,
   type AccountSetupTarget,
 } from "@/components/vault/connected-account-setup";
+import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
+import { useUrlState } from "@/hooks/use-url-state";
 import { getErrorMessage } from "@/lib/api-error";
 import { Perm } from "@/types/permissions";
 import type { Secret } from "@/types/secrets";
 import type { ConnectedAccount } from "@/types/mirage";
 import { cn } from "@/lib/utils";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
+
+const SECRET_TYPES = ["secret"] as const;
 
 export default function VaultPage() {
   const t = useTranslations("pages.vault");
@@ -79,6 +89,28 @@ export default function VaultPage() {
   const [rotating, setRotating] = useState<Secret | null>(null);
   const [sharing, setSharing] = useState<Secret | null>(null);
   const [disconnecting, setDisconnecting] = useState<ConnectedAccount | null>(null);
+  const [deleting, setDeleting] = useState<Secret | null>(null);
+  const th = useTranslations("housekeeping");
+  const [shown, setShown] = useUrlState("show");
+  const reviewing = shown === "review";
+  const suggestions = useHousekeepingFindings(SECRET_TYPES);
+  const reviewOf = (secret: Secret) => {
+    const finding = suggestions.findingFor("secret", secret.id);
+    return finding && secret.can_edit === true
+      ? {
+          finding,
+          actions: [
+            {
+              key: "delete",
+              label: th("actions.delete"),
+              destructive: true,
+              onSelect: () => setDeleting(secret),
+            },
+          ],
+        }
+      : undefined;
+  };
+  const listed = reviewing ? secrets.filter((secret) => reviewOf(secret) !== undefined) : secrets;
   const canManageAccount = (account: ConnectedAccount) =>
     account.owner === "personal" || canManageOrganization;
   const connect = (account: ConnectedAccount) =>
@@ -154,6 +186,25 @@ export default function VaultPage() {
           ) : undefined
         }
       />
+      <HousekeepingBanner
+        list="secrets"
+        resourceTypes={SECRET_TYPES}
+        onReview={() => setShown("review")}
+      />
+      {(secrets.length > 0 || reviewing) && (
+        <Select
+          value={reviewing ? "review" : "all"}
+          onValueChange={(value) => setShown(value === "review" ? "review" : null)}
+        >
+          <SelectTrigger size="sm" className="w-40" aria-label={t("filterLabel")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("filterAll")}</SelectItem>
+            <SelectItem value="review">{t("filterToReview")}</SelectItem>
+          </SelectContent>
+        </Select>
+      )}
       <div
         data-tour="vault-keys"
         className="bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border"
@@ -173,19 +224,34 @@ export default function VaultPage() {
             className="m-5"
           />
         ))}
+        {reviewing && suggestions.error && (
+          <ErrorState
+            description={getErrorMessage(suggestions.error, tErrors)}
+            cta={{ label: common("retry"), onClick: suggestions.refetch }}
+            className="m-5"
+          />
+        )}
         {(errors.length === 0 || loading || secrets.length > 0 || accounts.length > 0) && (
           <VaultTable
             empty={
-              errors.length === 0 ? (
-                <ListCardEmpty icon={Lock} title={t("emptyTitle")} description={t("emptyDetail")} />
-              ) : (
+              errors.length > 0 ? (
                 <></>
+              ) : reviewing ? (
+                <ListCardEmpty
+                  icon={Broom}
+                  title={t("nothingToReview")}
+                  description={t("nothingToReviewDetail")}
+                  onClearFilters={() => setShown(null)}
+                />
+              ) : (
+                <ListCardEmpty icon={Lock} title={t("emptyTitle")} description={t("emptyDetail")} />
               )
             }
-            secrets={secrets}
+            secrets={listed}
             purposes={purposes}
-            accounts={accounts}
-            loading={loading}
+            accounts={reviewing ? [] : accounts}
+            loading={loading || (reviewing && suggestions.isLoading)}
+            review={reviewOf}
             canManageAccount={canManageAccount}
             onShare={setSharing}
             onRotate={setRotating}
@@ -212,6 +278,21 @@ export default function VaultPage() {
         />
       )}
       {setup && <ConnectedAccountSetup target={setup} onClose={() => setSetup(null)} />}
+      {deleting && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeleting(null);
+          }}
+          title={common("deleteNamedConfirm", { name: deleting.name })}
+          description={t("deleteUnreferenced")}
+          confirmLabel={common("delete")}
+          confirmText={deleting.name}
+          destructive
+          loading={removeSecret.isPending}
+          onConfirm={() => removeSecret.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
+        />
+      )}
       {disconnecting && (
         <ConfirmDialog
           open

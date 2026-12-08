@@ -49,6 +49,7 @@ export function useApiKeys({ canCreate }: { canCreate: boolean }) {
     mutationFn: (id: string) => apiClient.delete<void>(`/api-keys/${id}`),
     onSuccess: () => {
       void refresh();
+      void queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       toast.success(t("revoked"));
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error, tErrors)),

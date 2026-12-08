@@ -4237,7 +4237,9 @@
       "prefChannelBindingRequested": "Prośby o powiązanie",
       "prefChannelBindingRequestedTrigger": "Ktoś prosi o powiązanie agenta z publiczną linią WhatsApp, zmianę jego środowiska albo zdjęcie wstrzymania. Trafia do osób zarządzających kanałami.",
       "prefChannelBindingDecided": "Decyzje o powiązaniach",
-      "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej."
+      "prefChannelBindingDecidedTrigger": "Administrator zatwierdził lub odrzucił Twoją prośbę dotyczącą linii publicznej.",
+      "prefApiKeyRevocation": "Nieużywane klucze API",
+      "prefApiKeyRevocationTrigger": "Twój klucz API zaraz zostanie unieważniony albo został unieważniony, bo nikt go nie używał."
     },
     "tables": {
       "title": "Tabele",
@@ -5278,7 +5280,13 @@
       },
       "emptyTitle": "Brak poświadczeń",
       "emptyDetail": "Dodaj klucz lub połącz konto, aby używać go ze swoimi agentami.",
-      "connectAccount": "Połącz konto"
+      "connectAccount": "Połącz konto",
+      "filterLabel": "Pokaż",
+      "filterAll": "Wszystkie klucze",
+      "filterToReview": "Do przejrzenia",
+      "nothingToReview": "Nic do przejrzenia",
+      "nothingToReviewDetail": "Każdy klucz, który możesz edytować, jest w użyciu albo zapisano go mniej niż 30 dni temu.",
+      "deleteUnreferenced": "Nic nie odwołuje się do tego klucza. Usunięcie trwale usuwa go z vaulta."
     },
     "workspaces": {
       "failedLoadWorkspaces": "Nie udało się wczytać workspace",
@@ -6443,7 +6451,9 @@
           "skill": "Skille {count}",
           "skill_fork": "Forki skilli {count}",
           "mcp_connection": "Serwery MCP {count}",
-          "channel_bot": "Boty kanałów {count}"
+          "channel_bot": "Boty kanałów {count}",
+          "api_key": "Klucze API {count}",
+          "secret": "Klucze w vaulcie {count}"
         },
         "open": "Otwórz",
         "unnamed": "Rutyna bez nazwy"
@@ -7100,7 +7110,8 @@
         "routine_cadence": "Rutyna uruchamiana częściej, niż ktoś czyta wyniki",
         "routine_unchanged": "Rutyna, która ciągle daje tę samą odpowiedź",
         "kb_sync_cadence": "Baza wiedzy synchronizowana częściej, niż ktoś ją przeszukuje",
-        "kb_noop_sync": "Baza wiedzy, której zaplanowane synchronizacje nic nie zmieniają"
+        "kb_noop_sync": "Baza wiedzy, której zaplanowane synchronizacje nic nie zmieniają",
+        "key_auto_revoke_policy": "Unieważnij klucz API nieużywany tak długo; jego właściciel dostaje ostrzeżenie tydzień wcześniej"
       }
     },
     "routineTrust": "Rutyny mogą ufać swojemu agentowi",
@@ -8926,6 +8937,14 @@
       "channels-review-banner": {
         "title": "Warto zerknąć",
         "body": "Porządki liczą boty, do których od dawna nikt nie pisał, i boty wyłączone dawno temu. Przegląd je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
+      },
+      "api-keys-review-banner": {
+        "title": "Warto zerknąć",
+        "body": "Porządki liczą Twoje klucze, których nikt dawno nie użył. Przejrzyj je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz, chyba że organizacja unieważnia nieużywane klucze — wtedy dostajesz ostrzeżenie tydzień wcześniej."
+      },
+      "secrets-review-banner": {
+        "title": "Warto zerknąć",
+        "body": "Porządki liczą klucze, do których nic się nie odwołuje: żaden agent, połączenie, workflow ani run. Przejrzyj je pokazuje; nic nie zostanie usunięte bez Twojego potwierdzenia."
       }
     },
     "chooseLanguage": "Język",
@@ -13626,7 +13645,9 @@
         "backgroundTaskPaused": "W ciągu minuty wstrzymano więcej rodzajów zadań w tle, niż ta skrzynka pokazuje osobno. Każdy jest na stronie Zadania w tle."
       },
       "routineMovedWithAgent": "{moved, select, restored {{actor} przywrócił(a) agenta {agent}; {routine} wraca wstrzymana.} other {{actor} zarchiwizował(a) agenta {agent}; {routine} została zarchiwizowana razem z nim.}}",
-      "routineAccessExpanded": "{named, select, yes {Rutyna {routine}} other {Twoja rutyna}} ufa swojemu agentowi i teraz sięga także do: {sources}"
+      "routineAccessExpanded": "{named, select, yes {Rutyna {routine}} other {Twoja rutyna}} ufa swojemu agentowi i teraz sięga także do: {sources}",
+      "apiKeyRevocationWarning": "Twój klucz API „{key}” nie był używany od {days, plural, one {# dnia} other {# dni}} i zostanie unieważniony {date}. Zachowaj go, jeśli nadal jest potrzebny.",
+      "apiKeyRevoked": "Twój klucz API „{key}” został unieważniony po {days, plural, one {# dniu} other {# dniach}} bez użycia."
     },
     "needsAttention": "Wymaga uwagi",
     "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"
@@ -15651,7 +15672,14 @@
     "permissionPlaceholder": "Szukaj uprawnień…",
     "noPermissions": "Żadne uprawnienia nie pasują do wyszukiwania.",
     "permissionDetails": "{count, plural, one {Zobacz # uprawnienie} few {Zobacz # uprawnienia} many {Zobacz # uprawnień} other {Zobacz # uprawnienia}}",
-    "couldNotLoadScopes": "Nie udało się wczytać dostępnych uprawnień"
+    "couldNotLoadScopes": "Nie udało się wczytać dostępnych uprawnień",
+    "usageLastUsed": "Ostatnio użyty {used} · utworzony {created} przez {issuer}",
+    "usageNeverUsed": "Nigdy nieużyty · utworzony {created} przez {issuer}",
+    "filterLabel": "Pokaż",
+    "filterAll": "Wszystkie klucze",
+    "filterToReview": "Do przejrzenia",
+    "nothingToReview": "Nic do przejrzenia",
+    "nothingToReviewDescription": "Żaden z Twoich kluczy nie leży nieużywany na tyle długo, by proponować jego unieważnienie."
   },
   "mcpOauth": {
     "title": "{client} chce działać w twoim imieniu",
@@ -30468,7 +30496,10 @@
       "fork_unused": "Fork nieużywany od {days, plural, one {# dnia} other {# dni}}",
       "not_called": "Bez wywołania od {days, plural, one {# dnia} other {# dni}}",
       "no_message": "Bez wiadomości od {days, plural, one {# dnia} other {# dni}}",
-      "deactivated_long": "Dezaktywowany od {days, plural, one {# dnia} other {# dni}}"
+      "deactivated_long": "Dezaktywowany od {days, plural, one {# dnia} other {# dni}}",
+      "unused": "Nieużywany od {days, plural, one {# dnia} other {# dni}}",
+      "never_used": "Nigdy nieużyty od {days, plural, one {# dnia} other {# dni}}",
+      "unreferenced": "Nic go nie używa"
     },
     "details": {
       "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
@@ -30485,7 +30516,10 @@
       "fork_unused": "Żaden run nie dostał tego forka od {days, plural, one {# dnia} other {# dni}} i żaden agent go nie czyta.",
       "not_called": "Żaden agent nie wywołał jego narzędzi od {days, plural, one {# dnia} other {# dni}}, a żaden agent, który go wiąże, nie działał w tym czasie. {checks, plural, =0 {Jest wyłączony.} other {Archiwizacja zatrzyma sprawdzanie stanu, do # razy dziennie; w 30 dni zgłosił {alerts, plural, =0 {zero alertów o awarii} one {# alert o awarii} few {# alerty o awarii} many {# alertów o awarii} other {# alertu o awarii}}.}}",
       "no_message": "Nikt nie napisał do niego od {days, plural, one {# dnia} other {# dni}}. Dezaktywacja sprawi, że przestanie odpowiadać; jego ustawienia i agent zostaną.",
-      "deactivated_long": "Wyłączony od {days, plural, one {# dnia} other {# dni}}."
+      "deactivated_long": "Wyłączony od {days, plural, one {# dnia} other {# dni}}.",
+      "unused": "Nikt nie użył tego klucza od {days, plural, one {# dnia} other {# dni}}.",
+      "never_used": "Utworzony {days, plural, one {# dzień} other {# dni}} temu i nigdy nieużyty.",
+      "unreferenced": "Żaden agent, połączenie, workflow ani run nie odwołuje się do tego klucza, a zapisano go {days, plural, one {# dzień} other {# dni}} temu."
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -30592,7 +30626,9 @@
       "agentsToReview": "{count, plural, one {# agent} few {# agenty} many {# agentów} other {# agenta}} do przejrzenia od {since}",
       "skillsToReview": "{count, plural, one {# skill lub fork} few {# skille i forki} many {# skilli i forków} other {# skilla lub forka}} do przejrzenia od {since}",
       "serversToReview": "{count, plural, one {# serwer MCP} few {# serwery MCP} many {# serwerów MCP} other {# serwera MCP}} do przejrzenia od {since}",
-      "botsToReview": "{count, plural, one {# bot} few {# boty} many {# botów} other {# bota}} do przejrzenia od {since}"
+      "botsToReview": "{count, plural, one {# bot} few {# boty} many {# botów} other {# bota}} do przejrzenia od {since}",
+      "keysToReview": "{count, plural, one {# klucz API} few {# klucze API} many {# kluczy API} other {# klucza API}} do przejrzenia od {since}",
+      "secretsToReview": "{count, plural, one {# klucz} few {# klucze} many {# kluczy} other {# klucza}} do przejrzenia od {since}"
     }
   },
   "accountActivity": {

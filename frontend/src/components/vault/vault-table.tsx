@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { LogIn, RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProviderIcon } from "./provider-icon";
+import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
 import {
   ActionTooltip,
   Badge,
@@ -14,6 +15,7 @@ import {
   EntityAvatar,
   type Column,
 } from "@/components/ui";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { Secret, SecretPurpose } from "@/types/secrets";
 import type { ConnectedAccount } from "@/types/mirage";
 
@@ -40,6 +42,8 @@ interface VaultTableProps {
   onAuthorizeAgain?: (secret: Secret) => void;
   onReconnectAccount?: (account: ConnectedAccount) => void;
   onDisconnectAccount?: (account: ConnectedAccount) => void;
+  /** The open housekeeping suggestion about a key, and what its review menu offers. */
+  review?: (secret: Secret) => Reviewing;
 }
 
 /** An icon-only row action: named on hover, and by its `aria-label` for everyone else. */
@@ -77,6 +81,7 @@ export function VaultTable({
   onAuthorizeAgain,
   onReconnectAccount,
   onDisconnectAccount,
+  review,
 }: VaultTableProps) {
   const t = useTranslations("vault");
   const tc = useTranslations("common");
@@ -134,6 +139,7 @@ export function VaultTable({
             {row.kind === "key" ? (
               <>
                 <p className="text-muted-foreground font-mono text-xs">····{row.secret.hint}</p>
+                <ReviewBadge reviewing={review?.(row.secret)} />
                 {!!row.secret.endpoints?.length && (
                   <p
                     title={row.secret.endpoints.join("\n")}
@@ -258,7 +264,8 @@ export function VaultTable({
       cell: (row) =>
         row.kind === "key"
           ? row.secret.can_edit === true && (
-              <div className="flex justify-end gap-1">
+              <div className="flex items-center justify-end gap-1">
+                <ReviewMenu reviewing={review?.(row.secret)} />
                 <RowAction
                   label={t("manageAccessTo", { name: row.name })}
                   onClick={() => onShare(row.secret)}
@@ -333,4 +340,16 @@ export function VaultTable({
       className="rounded-none border-0 bg-transparent"
     />
   );
+}
+
+type Reviewing = { finding: HousekeepingFinding; actions: FindingAction[] } | undefined;
+
+function ReviewBadge({ reviewing }: { reviewing: Reviewing }) {
+  return reviewing ? <FindingBadge finding={reviewing.finding} /> : null;
+}
+
+function ReviewMenu({ reviewing }: { reviewing: Reviewing }) {
+  return reviewing ? (
+    <FindingActions finding={reviewing.finding} actions={reviewing.actions} />
+  ) : null;
 }
