@@ -227,7 +227,7 @@ export function AgentStep({
   );
 
   return (
-    <div className="group/step relative py-0.5">
+    <div className="group/step relative py-0.5" data-step-open={expanded ? "" : undefined}>
       {/* The icon sits on the rail rather than beside it, which is what makes a run
           of steps read as one thread instead of an indented list. */}
       <div className="flex items-center gap-2">
@@ -258,9 +258,10 @@ export function AgentStep({
 
       {children !== undefined && (
         <DisclosureContent open={expanded} id={detailsId} triggerId={`${detailsId}-toggle`}>
-          <div className="border-border/60 bg-muted/15 mt-1 mb-2 ml-9 min-w-0 overflow-hidden rounded-lg border p-3">
-            {children}
-          </div>
+          {/* No frame of its own: every detail inside brings its own box, and a
+              box around those was a card in a card. Flush on a phone, where the
+              indent under the label cost a sixth of the width. */}
+          <div className="mt-1 mb-2 ml-9 min-w-0 max-sm:ml-0">{children}</div>
         </DisclosureContent>
       )}
     </div>

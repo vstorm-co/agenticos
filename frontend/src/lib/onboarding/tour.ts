@@ -698,6 +698,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
     agentKind: "ordinary",
   },
+  {
+    id: "agent-background",
+    page: AGENT_BUILDER,
+    target: "agent-background",
+    activate: "agent-tab-background",
+    permission: Perm.agentsView,
+    inTour: true,
+    agentKind: "ordinary",
+  },
   // The Evals tab reads the agent's eval runs, which `runs:view` gates.
   {
     id: "agent-evals",

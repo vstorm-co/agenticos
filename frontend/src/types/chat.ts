@@ -343,6 +343,8 @@ export type WSEventType =
   | "turn_stop_failed"
   | "background_task_turn"
   | "turn_prompt"
+  // Another agent answers the same message next (`agent_session._answer`).
+  | "turn_passed"
   | "presence"
   | "typing"
   | "turn_followed_to_end"

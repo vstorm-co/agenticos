@@ -2493,19 +2493,26 @@ class TestADelegateIsBriefedOnWhatItCannotReach:
         assert built["extra_toolsets"] == []
 
 
-@pytest.mark.parametrize("unattended", [False, True])
+@pytest.mark.parametrize("asker", ["person", "routine", "publisher"])
 @pytest.mark.parametrize("collision", [False, True])
-async def test_accessible_catalog_is_opt_in_and_does_not_widen_routines(unattended, collision):
+async def test_accessible_catalog_is_limited_to_interactive_member_runs(asker, collision):
+    """An unattended routine keeps its reviewed delegates without discovering others."""
     from app.agents.subagent_runtime import ResolvedSubagent
 
     ctx = _ctx()
+    if asker != "person":
+        ctx = replace(
+            ctx,
+            subject_is_publisher_fallback=True,
+            routine_id=uuid.uuid4() if asker == "routine" else None,
+        )
     service = AgentRunnerService(_db())
     parent_id = uuid.uuid4()
     explicit = SubagentRef(agent_id=uuid.uuid4(), agent_version_id=uuid.uuid4())
     discovered = SubagentRef(agent_id=uuid.uuid4(), agent_version_id=uuid.uuid4())
     spec = AgentSpec(name="Parent", subagents=[explicit])
     config = SubagentsConfig(allow_any_agent=True)
-    delegation = MagicMock(ctx=ctx, routine_check=object() if unattended else None)
+    delegation = MagicMock(ctx=ctx, routine_check=object() if asker == "routine" else None)
     delegation.stash.discovered = {}
     service.registry.get = AsyncMock()
     service.registry.accessible_delegates = AsyncMock(return_value=[discovered])
@@ -2529,7 +2536,7 @@ async def test_accessible_catalog_is_opt_in_and_does_not_widen_routines(unattend
         ancestors=frozenset({parent_id}),
     )
     assert result[0].name == ("agent-researcher" if collision else "architect")
-    if unattended:
+    if asker != "person":
         service.registry.accessible_delegates.assert_not_awaited()
         assert len(result) == 1
     else:
@@ -2591,7 +2598,17 @@ async def test_discovered_versions_remain_pinned_and_authorized_when_a_run_resum
 
 
 @pytest.mark.parametrize(
-    "state", ["active", "removed", "archived", "anonymous", "role-changed", "app-admin-changed"]
+    "state",
+    [
+        "active",
+        "routine",
+        "removed",
+        "archived",
+        "anonymous",
+        "publisher",
+        "role-changed",
+        "app-admin-changed",
+    ],
 )
 async def test_discovered_delegate_authorization_reloads_membership_and_retains_key_ceiling(
     monkeypatch: pytest.MonkeyPatch, state: str
@@ -2603,6 +2620,10 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
     ctx = replace(_ctx(), key_scopes=frozenset({Perm.AGENTS_RUN}), api_key_id=uuid.uuid4())
     if state == "anonymous":
         ctx = replace(ctx, user_id=None)
+    if state == "publisher":
+        ctx = replace(ctx, subject_is_publisher_fallback=True)
+    if state == "routine":
+        ctx = replace(ctx, subject_is_publisher_fallback=True, routine_id=uuid.uuid4())
     if state == "app-admin-changed":
         ctx = replace(ctx, is_app_admin=True)
     current = replace(
@@ -2628,7 +2649,7 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
     )
     monkeypatch.setattr(AgentRegistryService, "get", get)
     check = _catalog_delegate_access(ctx, agent_id)
-    if state != "active":
+    if state not in ("active", "routine"):
         with pytest.raises(AuthorizationError):
             await check()
     else:

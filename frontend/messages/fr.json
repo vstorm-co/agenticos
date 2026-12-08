@@ -1983,6 +1983,7 @@
       "workedFor": "A travaillé pendant {duration} · {count, plural, =1 {1 étape} other {# étapes}}",
       "elapsedSeconds": "{seconds} s",
       "elapsedMinutes": "{minutes} min{seconds, plural, =0 {} other { # s}}",
+      "elapsedHours": "{hours} h{minutes, plural, =0 {} other { # min}}",
       "stopped": "Arrêté{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
       "stoppedAfter": "Arrêté après {duration}{count, plural, =0 {} =1 { · 1 étape} other { · # étapes}}",
       "activityCount": "{count, plural, one {# action} other {# actions}}",
@@ -2083,7 +2084,6 @@
       "messageDelegate": "Écrire au délégué",
       "moreEntries": "et {count, plural, =1 {1 autre} other {# autres}} - ouvrez la vue brute pour tout voir",
       "noArguments": "Aucun argument",
-      "technicalDetails": "Détails techniques",
       "noContext": "Aucun fichier de contexte n’est associé à cet agent.",
       "noSkills": "Aucun skill n’est associé à cet agent.",
       "noRelevantDocuments": "Aucun document pertinent trouvé",
@@ -2104,6 +2104,15 @@
       "removeStep": "Retirer l’étape",
       "removingStep": "Retrait d’une étape",
       "result": "Résultat",
+      "showRaw": "Afficher le brut",
+      "showFormatted": "Afficher la mise en forme",
+      "input": "Entrée",
+      "showMore": "Afficher plus",
+      "showLess": "Afficher moins",
+      "showMoreCount": "Afficher {count} de plus",
+      "itemCount": "{count, plural, one {# élément} other {# éléments}}",
+      "fieldCount": "{count, plural, one {# champ} other {# champs}}",
+      "rowDetails": "Détails de la ligne",
       "errorResult": "Erreur",
       "runPython": "Run Python",
       "running": "Exécution…",
@@ -2333,6 +2342,8 @@
       "transferredProjectFile": "Fichier du projet transféré",
       "previewingVisual": "Prévisualisation d’un visuel",
       "previewVisual": "Prévisualiser un visuel",
+      "passingTheTurn": "Passe la parole",
+      "passedTheTurn": "A passé la parole",
       "presentingFile": "Affichage du fichier…",
       "presentedFile": "Fichier affiché"
     },
@@ -2459,11 +2470,12 @@
       "kind": {
         "mcp": "Serveurs MCP",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Spécialistes auxquels il délègue",
         "collection": "Bases de connaissances",
         "skill": "Skills",
         "context": "Fichiers de contexte",
         "member": "Personnes",
+        "participant": "Inviter dans cette conversation",
         "project": "Projets",
         "conversation": "Chats"
       },
@@ -3014,7 +3026,54 @@
       "shared": "Partagée avec vous"
     },
     "runFailedNoAnswer": "L'agent n'a pas répondu.",
-    "viewRun": "Voir le run"
+    "viewRun": "Voir le run",
+    "presence": {
+      "heading": "Agents",
+      "thinking": "Réfléchit",
+      "waitingApproval": "Attend votre approbation",
+      "waitingAnswer": "A une question pour vous",
+      "stopped": "Arrêté",
+      "done": "Réponse prête",
+      "forAgent": "Pour {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, one {# autre agent} other {# autres agents}}",
+      "showFewer": "Afficher moins",
+      "pin": "Épingler {name}",
+      "unpin": "Désépingler {name}",
+      "runsOf": "Exécutions de {name}",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Canal",
+        "delegation": "Délégué",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Inactif",
+        "thinking": "Réfléchit",
+        "working": "Travaille",
+        "waiting": "Vous attend",
+        "stopped": "Arrêté",
+        "done": "Réponse prête"
+      },
+      "newChatWith": "Nouveau chat avec {name}",
+      "approveAction": "À approuver : {action}",
+      "approveVia": "{action} · demandé par {name}",
+      "moreApprovals": "{count, plural, one {# autre appel attend ensuite} other {# autres appels attendent ensuite}}",
+      "approve": "Approuver",
+      "reject": "Refuser",
+      "answerInChat": "Répondre dans le chat",
+      "answerPlaceholder": "Votre réponse",
+      "answerLabel": "Répondre à {name}",
+      "send": "Envoyer",
+      "answerSent": "Envoyé. {name} continue.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Son navigateur ou son écran est ouvert",
+      "watchScreen": "Voir l’écran de {name}",
+      "watch": "Voir l’écran"
+    }
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",
@@ -5286,6 +5345,10 @@
       "agent-availability": {
         "title": "Mettez-le au travail",
         "body": "La disponibilité est l’endroit où un agent publié passe en ligne (un chat web, un embed sur votre site, Slack ou Telegram) et où vous décidez avec qui le partager."
+      },
+      "agent-background": {
+        "title": "Le travail qu'il fait seul",
+        "body": "Arrière-plan liste les routines et les veilles de l'agent, ce qu'elles ont fait en dernier et ce qui s'est arrêté ou échoue encore - le travail qu'il fait quand personne n'est au clavier."
       },
       "agent-history": {
         "title": "Chaque version, conservée",
@@ -7739,7 +7802,8 @@
       "draftDiscarded": "Brouillon réinitialisé à la dernière version publiée.",
       "discardVersionChanged": "Une version plus récente a été publiée. Examinez-la avant d’abandonner le brouillon.",
       "speechUseOrganizationDefaults": "Utiliser les valeurs par défaut de l’organisation",
-      "speechOrganizationDefaultsHint": "Hérite ensemble du provider, du modèle, de la voix et de la clé de l’organisation. Désactivez pour configurer la voix propre à cet agent."
+      "speechOrganizationDefaultsHint": "Hérite ensemble du provider, du modèle, de la voix et de la clé de l’organisation. Désactivez pour configurer la voix propre à cet agent.",
+      "background": "Arrière-plan"
     },
     "auth": {
       "backSign": "Retour à la connexion",
@@ -10399,6 +10463,12 @@
       },
       "starterAgentMissing": "Ce rôle ne fait rien pour l’instant : l’agent de démarrage AgenticOS sous lequel il est enregistré est manquant, non publié ou renommé. Publiez-le à nouveau sous le handle agenticos."
     },
+    "agentsPerChat": "Agents dans une conversation",
+    "agentsPerChatDescription": "Combien d’agents on peut inviter dans une conversation avec @, en comptant celui du début. Chacun répond en son nom et lit ce que les autres ont dit.",
+    "agentsPerChatOne": "1 · seulement l’agent du début",
+    "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
+    "agentsPerChatSaved": "Une conversation peut maintenant compter jusqu’à {count} agents",
+    "agentsPerChatFailed": "Impossible de modifier le nombre d’agents par conversation",
     "routineTrust": "Les routines peuvent faire confiance à leur agent",
     "routineTrustDescription": "Indique si une routine peut utiliser les futurs outils et sources de son agent sans que son créateur les vérifie à nouveau.",
     "routineTrustHint": "Lorsque ceci est activé, une personne autorisée à décider des approbations peut laisser une routine planifiée suivre son agent : les comptes de l’organisation, outils et sources que l’agent obtient plus tard sont utilisés sans nouvelle vérification. Les comptes personnels doivent toujours être vérifiés, et le créateur est averti quand l’accès s’étend. Désactivé par défaut.",
@@ -14809,6 +14879,10 @@
         "title": "Laisser les délégués poser des questions",
         "description": "Permet à un délégué de poser une question à la personne qui attend au lieu de deviner. Fonctionne uniquement pour une délégation sync, et uniquement pour les spécialistes donnés à cet agent. Une question n’est pas une approbation et ne peut pas en accorder une."
       },
+      "delegate_without_asking": {
+        "title": "Déléguer le travail courant sans demander",
+        "description": "Permet à cet agent de confier le travail courant à un délégué adapté sans demander d'abord, en indiquant dans sa réponse qui a fait quoi. Il demande toujours les décisions qui reviennent à la personne, et les actions soumises à approbation l'attendent toujours."
+      },
       "allow_dynamic": {
         "title": "Laisser l’agent créer des spécialistes",
         "description": "Permet à cet agent d’écrire ses propres spécialistes pendant son run. Chacun est composé d’instructions et de l’un de vos modèles, sans outils ni connaissances, dépense sur le budget de ce run et disparaît après la réponse. Soumettez `create_agent` à approbation pour voir chacun d’eux d’abord."
@@ -14831,7 +14905,7 @@
       },
       "allow_any_agent": {
         "title": "Utiliser d’autres agents accessibles",
-        "description": "Proposer les versions publiées actuelles des autres agents que cette personne peut exécuter dans cette organisation, sous des identifiants slug préfixés par agent. Les épinglages explicites conservent leurs versions sélectionnées. Le catalogue est résolu au début de chaque run interactif ; le travail sans surveillance reste limité aux épinglages revus. Les grands catalogues augmentent le temps de préparation et le contexte."
+        "description": "Proposer les versions publiées actuelles des autres agents que cette personne peut exécuter dans cette organisation, sous des identifiants slug préfixés par agent. Les épinglages explicites conservent leurs versions sélectionnées. Le catalogue est résolu au début de chaque run ; le run d'une routine propose les agents que son auteur peut exécuter, revérifiés à chaque délégation. Les grands catalogues augmentent le temps de préparation et le contexte."
       }
     },
     "system_reminders": {
@@ -28640,5 +28714,23 @@
     "reviewSources": "Examinez les sources de cette routine avant qu’elle puisse s’exécuter de nouveau. <link>Ouvrir la routine</link>",
     "resumed": "Réactivé",
     "deleted": "Supprimé"
+  },
+  "agentBackground": {
+    "issuesTitle": "À traiter",
+    "unnamedRoutine": "Routine sans nom",
+    "recentTitle": "Exécutions récentes en arrière-plan",
+    "recentEmpty": "Rien ne s'est encore exécuté seul",
+    "recentEmptyHint": "Les exécutions des routines et des veilles de cet agent apparaissent ici.",
+    "routineRun": "Exécution de routine",
+    "watchRun": "Vérification de veille",
+    "issue": {
+      "routineStopped": "{name} s'est arrêtée après des échecs répétés",
+      "routineSetup": "{name} doit être configurée avant de pouvoir s'exécuter",
+      "routineBudget": "{name} a épuisé son budget mensuel",
+      "routineFailing": "{name} a échoué à sa dernière exécution",
+      "watchStopped": "La veille {name} est arrêtée",
+      "watchFailing": "La veille {name} a échoué à sa dernière vérification",
+      "runsFailed": "{count, plural, one {# exécution de routine s'est terminée} other {# exécutions de routine se sont terminées}} sur un problème cette semaine"
+    }
   }
 }

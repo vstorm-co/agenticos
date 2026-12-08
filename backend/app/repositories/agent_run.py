@@ -3231,16 +3231,29 @@ async def list_stranded_runs(
     return [(run, decided_at) for run, decided_at in result.all() if decided_at is not None]
 
 
-async def beat_run(db: AsyncSession, *, run_id: UUID, at: datetime) -> None:
-    """Say a run is still being executed, while it is `running`.
+async def beat_run(
+    db: AsyncSession,
+    *,
+    run_id: UUID,
+    at: datetime,
+    step: str | None = None,
+    step_at: datetime | None = None,
+) -> None:
+    """Say a run is still being executed, and which tool it is in, while it is `running`.
 
-    `updated_at` is set to itself so the column's `onupdate` does not fire: it
-    is the run's last *transition*, which a sign of life is not.
+    `step` is `None` while the model itself is working. `updated_at` is set to
+    itself so the column's `onupdate` does not fire: it is the run's last
+    *transition*, which a sign of life is not.
     """
     await db.execute(
         sql_update(AgentRun)
         .where(AgentRun.id == run_id, AgentRun.status == RunStatus.RUNNING.value)
-        .values(heartbeat_at=at, updated_at=AgentRun.updated_at)
+        .values(
+            heartbeat_at=at,
+            current_step=step,
+            current_step_at=step_at,
+            updated_at=AgentRun.updated_at,
+        )
     )
 
 

@@ -22,6 +22,14 @@ interface SidebarState {
   isCollapsed: boolean;
   toggleCollapsed: () => void;
   /**
+   * Whether somebody widened the navigation on the chat in a window where the
+   * chat starts it as icons. Kept apart from `isCollapsed`: the chat's default
+   * is about room for a transcript, and widening it there says nothing about
+   * the other pages.
+   */
+  chatNavigationExpanded: boolean;
+  toggleChatNavigation: () => void;
+  /**
    * The folding groups somebody opened, by label key. Persisted for the same
    * reason the collapse is: somebody who keeps Connections open wants it open
    * tomorrow too.
@@ -41,6 +49,9 @@ export const useSidebarStore = create<SidebarState>()(
       toggle: () => set((state) => ({ isOpen: !state.isOpen })),
       isCollapsed: false,
       toggleCollapsed: () => set((state) => ({ isCollapsed: !state.isCollapsed })),
+      chatNavigationExpanded: false,
+      toggleChatNavigation: () =>
+        set((state) => ({ chatNavigationExpanded: !state.chatNavigationExpanded })),
       openGroups: [],
       closedGroups: [],
       toggleGroup: (key) =>
@@ -64,6 +75,7 @@ export const useSidebarStore = create<SidebarState>()(
       // open a drawer over the page somebody just loaded.
       partialize: (state) => ({
         isCollapsed: state.isCollapsed,
+        chatNavigationExpanded: state.chatNavigationExpanded,
         openGroups: state.openGroups,
         closedGroups: state.closedGroups,
       }),

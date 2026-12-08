@@ -1,5 +1,5 @@
 ---
-source_sha: "d36c51feeabf"
+source_sha: "1ca44ed70f14"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2343,9 +2343,12 @@ eksport do YAML i model uprawnień.
 | `max_fanout` | 3 | 1–10 |
 | `max_result_chars` | 2000 | 200–20000 |
 | `allow_any_agent` | false | Korzystaj z innych dostępnych agentów |
+| `delegate_without_asking` | false | Zlecaj rutynową pracę bez pytania |
 | `share_with_delegates` | brak | id capability, które ten agent sam wiąże, z wyjątkiem `subagents` |
 
-`allow_any_agent` opcjonalnie rozwiązuje innych opublikowanych agentów tej organizacji, których osoba może uruchomić, na początku interaktywnego uruchomienia, pod nazwami `agent-<slug>`. Zachowuje jawne przypięcia, wyklucza przodków, respektuje granty use i zakres klucza API. Nie poszerza dostępu anonimowego ani pracy bez nadzoru. Domyślnie jest wyłączony; duży katalog zwiększa przygotowanie i kontekst.
+`allow_any_agent` opcjonalnie rozwiązuje innych opublikowanych agentów tej organizacji, których osoba może uruchomić, na początku każdego uruchomienia, pod nazwami `agent-<slug>`. Zachowuje jawne przypięcia, wyklucza przodków, respektuje granty use i zakres klucza API. Rutyny i obserwacje korzystają z delegatów objętych przeglądem dostępu. Uruchomienia anonimowe i w imieniu wydawcy nie dostają katalogu. Domyślnie jest wyłączony; duży katalog zwiększa przygotowanie i kontekst.
+
+`delegate_without_asking` pozwala agentowi przekazać rutynową pracę pasującemu delegatowi bez pytania osoby; w odpowiedzi mówi, kto co zrobił. Decyzje należące do osoby nadal do niej wracają, a działanie wymagające zgody nadal na nią czeka. Wbudowany agent AgenticOS ma to ustawienie włączone, dzięki czemu działa jak szef sztabu; wyłącz je na jego karcie Delegowanie, żeby pytał przed każdym zleceniem.
 
 **Tryb jest decyzją autora, nie modelu.**
 

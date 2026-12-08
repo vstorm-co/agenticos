@@ -520,6 +520,14 @@ class AgentRun(Base, TimestampMixin):
     # from a slow one in minutes rather than hours. A raw UPDATE, not the ORM,
     # so it leaves `updated_at` - the run's last transition - alone.
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The tool the run is executing right now, and since when, written by the
+    # same beat as `heartbeat_at` (`app.core.run_progress`). Null while the
+    # model itself is working; meaningless once the run leaves `running`, which
+    # is the only status the beat writes in. A view for whoever is watching the
+    # agent from elsewhere, never a record: the transcript is that.
+    current_step: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    current_step_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     # Why a run's answer has not reached its chat, when the platform refused it
     # for a reason the run page can explain (WhatsApp's 24-hour window:
     # `window_no_template`, `window_template_failed`). Set only while nothing of

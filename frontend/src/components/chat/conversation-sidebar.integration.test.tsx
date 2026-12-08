@@ -358,9 +358,13 @@ describe("what the sidebar says about the list", () => {
     mount();
     await screen.findAllByText("Busy one");
 
-    const busy = within(list()).getByText("Busy one").closest("[class*='group']") as HTMLElement;
+    const busy = within(list())
+      .getByText("Busy one")
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(busy).getByText(/Working/)).toBeInTheDocument();
-    const quiet = within(list()).getByText("Quiet one").closest("[class*='group']") as HTMLElement;
+    const quiet = within(list())
+      .getByText("Quiet one")
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(quiet).queryByText(/Working/)).toBeNull();
   });
 
@@ -372,9 +376,13 @@ describe("what the sidebar says about the list", () => {
     mount();
     await screen.findAllByText("Just asked");
 
-    const asked = within(list()).getByText("Just asked").closest("[class*='group']") as HTMLElement;
+    const asked = within(list())
+      .getByText("Just asked")
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(asked).getByText(/Working/)).toBeInTheDocument();
-    const other = within(list()).getByText("Other one").closest("[class*='group']") as HTMLElement;
+    const other = within(list())
+      .getByText("Other one")
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(other).queryByText(/Working/)).toBeNull();
 
     act(() => useWorkingStore.getState().setWaiting("c-2", "awaiting_answer"));
@@ -402,7 +410,7 @@ describe("what the sidebar says about the list", () => {
     expect(useWorkingStore.getState().since).toEqual({});
     const row = within(list())
       .getByText("Left mid-answer")
-      .closest("[class*='group']") as HTMLElement;
+      .closest("[data-conversation-layout]") as HTMLElement;
     expect(within(row).getByText(/Working/)).toBeInTheDocument();
   });
 
@@ -418,7 +426,9 @@ describe("what the sidebar says about the list", () => {
     ]);
     const { client } = mount();
     await screen.findAllByText("Queued turns");
-    const row = within(list()).getByText("Queued turns").closest("[class*='group']") as HTMLElement;
+    const row = within(list())
+      .getByText("Queued turns")
+      .closest("[data-conversation-layout]") as HTMLElement;
     act(() => vi.advanceTimersByTime(1000));
     expect(within(row).getByText(/Working for 4s/)).toBeInTheDocument();
     act(() => {
@@ -451,7 +461,7 @@ describe("what the sidebar says about the list", () => {
     await screen.findAllByText("Overlapping work");
     const row = within(list())
       .getByText("Overlapping work")
-      .closest("[class*='group']") as HTMLElement;
+      .closest("[data-conversation-layout]") as HTMLElement;
     act(() => useWorkingStore.getState().finish("c-2", "done"));
     expect(within(row).getByText(/Working/)).toBeInTheDocument();
     serve([
@@ -475,7 +485,9 @@ describe("what the sidebar says about the list", () => {
       serve([conversation("c-2", "Quick one")]);
       mount();
       await screen.findAllByText("Quick one");
-      const row = within(list()).getByText("Quick one").closest("[class*='group']") as HTMLElement;
+      const row = within(list())
+        .getByText("Quick one")
+        .closest("[data-conversation-layout]") as HTMLElement;
       expect(within(row).getByText(/Working/)).toBeInTheDocument();
 
       await act(async () => {
@@ -499,7 +511,7 @@ describe("what the sidebar says about the list", () => {
     await screen.findAllByText("New answer here");
 
     const row = (title: string) =>
-      within(list()).getByText(title).closest("[class*='group']") as HTMLElement;
+      within(list()).getByText(title).closest("[data-conversation-layout]") as HTMLElement;
     expect(within(row("New answer here")).getByRole("status", { name: "New answer" })).toBeTruthy();
     expect(within(row("Open one")).queryByRole("status", { name: "New answer" })).toBeNull();
     expect(within(row("Seen one")).queryByRole("status", { name: "New answer" })).toBeNull();
@@ -519,6 +531,38 @@ describe("what the sidebar says about the list", () => {
     expect(within(list()).getByText("Today")).toBeInTheDocument();
     expect(within(list()).getByText("Older")).toBeInTheDocument();
     expect(within(list()).queryByText("214 conversations")).toBeNull();
+  });
+
+  it("leads with the agents only while chats are grouped by project", async () => {
+    const serveList = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path === "/agents/presence"
+        ? {
+            items: [
+              {
+                agent_id: "a-1",
+                name: "Analyst",
+                slug: "analyst",
+                has_avatar: false,
+                avatar_color: null,
+                pinned: true,
+                state: "idle",
+                runs: [],
+              },
+            ],
+            total: 1,
+          }
+        : serveList(path, options),
+    );
+    const grouped = mount();
+    expect(await within(list()).findByRole("heading", { name: "Agents" })).toBeVisible();
+    grouped.unmount();
+
+    useAuthStore.setState({ user: { id: "reader" } as User });
+    useChatListPreferencesStore.setState({ groupedByUser: { reader: false } });
+    mount();
+    await screen.findAllByText("Quarterly numbers");
+    expect(within(list()).queryByRole("heading", { name: "Agents" })).toBeNull();
   });
 
   it("files the threads started in a project under it, above the days", async () => {
@@ -784,6 +828,24 @@ describe("the collapsed rail", () => {
       .parentElement as HTMLElement;
   }
 
+  it("slides between the rail and the column only when somebody folds or opens it", async () => {
+    mount();
+    await screen.findAllByRole("button", { name: "Collapse conversations sidebar" });
+    expect(document.querySelector(".chat-list-open, .chat-list-fold")).toBeNull();
+
+    await userEvent.click(
+      within(list()).getByRole("button", { name: "Collapse conversations sidebar" }),
+    );
+    expect(document.querySelector('[data-conversation-sidebar="collapsed"]')).toHaveClass(
+      "chat-list-fold",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Expand conversations sidebar" }));
+    expect(document.querySelector('[data-conversation-sidebar="workspace"]')).toHaveClass(
+      "chat-list-open",
+    );
+  });
+
   it("keeps earlier chats visible and reserves status marks for chats that need them", async () => {
     serve([
       { ...conversation("c-1", "Refund policy"), unread: true } as never,
@@ -861,7 +923,7 @@ describe("the collapsed rail", () => {
     expect(await within(rail).findByRole("button", { name: "New conversation" })).toBeVisible();
   });
 
-  it("keeps search and the board, and leaves filters and new chat to the list", async () => {
+  it("keeps search and the board, and leaves filters to the list", async () => {
     const rail = await collapse();
 
     expect(within(rail).getByRole("link", { name: "Board" })).toBeVisible();
@@ -872,8 +934,8 @@ describe("the collapsed rail", () => {
   });
 });
 
-describe("the three icons over the list", () => {
-  it("starts a chat from the first, with no menu under it", async () => {
+describe("the icons over the list", () => {
+  it("starts a chat from the pen, with no menu under it", async () => {
     mount();
     await screen.findAllByText("Quarterly numbers");
 
@@ -1010,7 +1072,7 @@ describe("the favourites band", () => {
     await within(list()).findByText("Rota cover");
 
     await userEvent.click(within(list()).getByRole("button", { name: /Favourites/ }));
-    expect(within(list()).queryByText("Rota cover")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "Rota cover" })).toBeNull();
     expect(within(list()).getByRole("button", { name: /Favourites/ })).toHaveTextContent("2");
 
     await userEvent.click(within(list()).getByRole("button", { name: /Favourites/ }));
@@ -1057,7 +1119,7 @@ describe("the favourites band", () => {
 
     // The newest band - Previous 30 days here - stays open; Older folds.
     expect(await within(list()).findByText("Thread m0")).toBeVisible();
-    expect(within(list()).queryByText("Thread m10")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "Thread m10" })).toBeNull();
     expect(within(list()).getByRole("button", { name: /Older/ })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -1074,7 +1136,7 @@ describe("the favourites band", () => {
     const today = await within(list()).findByRole("button", { name: /Today/ });
     expect(today).toHaveAttribute("aria-expanded", "false");
     expect(useChatBandsStore.getState().folded).toEqual(["today"]);
-    expect(within(list()).queryByText("Just started")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "Just started" })).toBeNull();
     await userEvent.click(today);
     expect(within(list()).getByText("Just started")).toBeVisible();
   });
@@ -1621,7 +1683,7 @@ describe("a chat's work status", () => {
     const band = within(list()).getByRole("button", { name: /Done/ });
     expect(band).toHaveAttribute("aria-expanded", "false");
     expect(band).toHaveTextContent("1");
-    expect(within(list()).queryByText("Old invoice")).toBeNull();
+    expect(within(list()).queryByRole("button", { name: "Old invoice" })).toBeNull();
 
     await userEvent.click(band);
     expect(within(list()).getByText("Old invoice")).toBeInTheDocument();

@@ -3649,7 +3649,7 @@ def _catalog_delegate_access(ctx: AuthContext, agent_id: UUID) -> Callable[[], A
     async def check() -> None:
         from app.services.access import member_context
 
-        if ctx.user_id is None or ctx.subject_is_publisher_fallback:
+        if ctx.user_id is None or not ctx.runs_for_member:
             raise AuthorizationError(message="Discovered delegates need an identified member")
         async with get_db_context() as db:
             current = await member_context(
@@ -6885,11 +6885,12 @@ class AgentRunnerService:
                     ancestors=ancestors,
                 )
             )
+        # Catalog discovery is interactive. Routines may delegate only within
+        # their reviewed snapshot, which covers explicit and inline delegates.
         if (
             config.allow_any_agent
+            and delegation.ctx.runs_for_member
             and delegation.routine_check is None
-            and delegation.ctx.user_id is not None
-            and not delegation.ctx.subject_is_publisher_fallback
         ):
             catalog_key = "/".join(str(identifier) for identifier in sorted(ancestors))
             if catalog_key not in delegation.stash.discovered:

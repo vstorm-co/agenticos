@@ -989,6 +989,32 @@ export function useChat(options: UseChatOptions = {}) {
           break;
         }
 
+        // Another agent answers the same message next: one the person named too, or
+        // one the agent before passed the turn to. Its answer is a bubble of its
+        // own, under that agent's face, in the turn this tab writes or follows.
+        case "turn_passed": {
+          const data = wsEvent.data as { conversation_id: string | null; agent_id: string };
+          const writing =
+            followingRef.current === null &&
+            (data.conversation_id === null ||
+              data.conversation_id ===
+                (conversationApi.getState().currentConversationId ?? activeConversationId));
+          if (!writing && followingRef.current !== data.conversation_id) break;
+          turnAgentIdRef.current = data.agent_id;
+          resumedRunIdRef.current = undefined;
+          if (currentMessageIdRef.current !== null) {
+            updateMessage(currentMessageIdRef.current, (message) => ({
+              ...message,
+              isStreaming: false,
+            }));
+            abandonOpenCalls(currentMessageIdRef.current);
+          }
+          setCurrentMessageId(null);
+          processingRef.current = true;
+          setIsProcessing(true);
+          break;
+        }
+
         // Who has this conversation open now: its room says so whenever somebody
         // comes or goes.
         case "presence": {
