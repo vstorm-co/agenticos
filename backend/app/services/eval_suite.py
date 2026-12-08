@@ -757,6 +757,9 @@ class EvalSuiteService:
         if "schedule" in fields or resuming:
             schedule = data.schedule if "schedule" in fields else _schedule(suite)
             values.update(self._schedule_columns(schedule, now=now))
+        if resuming:
+            # A paused suite hears no dependency change, so what it reads may have moved.
+            values["changed_at"] = now
         guards = await self._guarding_change(ctx, suite, data=data, values=values)
         if guards and "dataset_id" in values and dataset.latest_version == 0:
             raise refused_field(
@@ -1391,7 +1394,7 @@ class EvalSuiteService:
             [suite for suite, _ in reading], organization_id=organization_id, at=now
         )
         for suite, version in reading:
-            if not (suite.is_active and suite.on_dependency_change):
+            if not suite.on_dependency_change:
                 continue
             await self._enqueue(
                 suite,
@@ -1410,19 +1413,14 @@ class EvalSuiteService:
         fork_id: UUID | None,
     ) -> list[tuple[EvalSuite, AgentVersion]]:
         """The suites a change to this resource concerns whose checked version reads it."""
-        found: list[tuple[EvalSuite, AgentVersion]] = []
         specs: dict[UUID, AgentSpec] = {}
-        for suite in await eval_suite_repo.list_reading_dependencies(
+        found: list[tuple[EvalSuite, AgentVersion]] = []
+        for suite, version in await eval_suite_repo.list_reading_dependencies(
             self.db, organization_id=organization_id
         ):
-            agent = await agent_repo.get(self.db, suite.agent_id, organization_id=organization_id)
-            assert agent is not None, "a suite goes with its agent"
-            version = await self._served(
-                agent, suite.environment_id, organization_id=organization_id
-            )
-            if version is None:
-                continue
-            spec = specs.setdefault(version.id, AgentSpec.model_validate(version.spec))
+            spec = specs.get(version.id)
+            if spec is None:
+                spec = specs[version.id] = AgentSpec.model_validate(version.spec)
             if reaches(spec, kind, resource_id, fork_id):
                 found.append((suite, version))
         return found

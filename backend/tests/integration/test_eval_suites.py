@@ -29,7 +29,7 @@ from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, event, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -2196,10 +2196,50 @@ async def test_a_dependency_change_is_recorded_for_a_scheduled_suite_without_run
     await skills.update(ctx, bound.id, SkillUpdate(content="45 days"))
 
     assert await _changed_at(db, scheduled.id) is not None
-    assert await _changed_at(db, paused.id) is not None
+    assert await _changed_at(db, paused.id) is None
     assert await _changed_at(db, unscheduled.id) is None
     assert await _changed_at(db, nothing_to_check.id) is None
     assert await _results(db, scheduled.id) == []
+
+    await service.update(ctx, agent.id, paused.id, EvalSuiteUpdate(is_active=True))
+    assert await _changed_at(db, paused.id) is not None
+
+
+async def test_a_dependency_change_reads_the_suites_in_as_many_queries_however_many_there_are(
+    db, engine
+) -> None:
+    ctx = await _owner(db)
+    bound = await SkillService(db).create(
+        ctx, name="refunds", description="Refund policy", content="30 days"
+    )
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    daily = EvalSuiteSchedule(cron="0 6 * * *")
+
+    async def statements() -> int:
+        seen: list[str] = []
+
+        def record(conn, cursor, statement, parameters, context, executemany) -> None:
+            seen.append(statement)
+
+        event.listen(engine.sync_engine, "before_cursor_execute", record)
+        try:
+            await service.dependency_changed(
+                organization_id=ctx.organization_id, kind="skill", resource_id=bound.id
+            )
+        finally:
+            event.remove(engine.sync_engine, "before_cursor_execute", record)
+        return len(seen)
+
+    agent, _ = await _agent(db, ctx, spec={"skill_ids": [str(bound.id)]})
+    await service.create(ctx, agent.id, _suite_data(dataset, schedule=daily))
+    await service.create(ctx, agent.id, _suite_data(dataset, schedule=daily))
+    few = await statements()
+    for _ in range(3):
+        agent, _ = await _agent(db, ctx, spec={"skill_ids": [str(bound.id)]})
+        await service.create(ctx, agent.id, _suite_data(dataset, schedule=daily))
+
+    assert await statements() == few
 
 
 async def test_a_scheduled_run_records_whether_it_followed_a_change(db) -> None:

@@ -5,12 +5,14 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import delete, func, literal_column, or_, select
+from sqlalchemy import case, delete, func, literal_column, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.db.models.agent import Agent, AgentVersion
+from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.dataset import DatasetVersion
 from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.eval_suite import EvalSuite, EvalSuiteResult, EvalSuiteResultStatus
@@ -119,21 +121,41 @@ async def list_watching(
     return list(result.scalars().all())
 
 
-async def list_reading_dependencies(db: AsyncSession, *, organization_id: UUID) -> list[EvalSuite]:
-    """The suites a dependency change concerns: those that run on one, and every scheduled
-    suite, paused or not, since a change tells its next scheduled run apart from a repeat."""
+async def list_reading_dependencies(
+    db: AsyncSession, *, organization_id: UUID
+) -> list[tuple[EvalSuite, AgentVersion]]:
+    """The running suites a dependency change concerns, each with the version it checks.
+
+    Those that run on one, and the scheduled ones, since a change tells their next
+    scheduled run apart from a repeat. One query however many suites there are; a
+    suite whose agent has nothing published checks nothing and is left out.
+    """
+    environment = aliased(AgentEnvironment)
+    checked = case(
+        (EvalSuite.environment_id.is_(None), Agent.current_version_id),
+        else_=environment.version_id,
+    )
     result = await db.execute(
-        select(EvalSuite)
+        select(EvalSuite, AgentVersion)
+        .join(Agent, Agent.id == EvalSuite.agent_id)
+        .outerjoin(
+            environment,
+            (environment.id == EvalSuite.environment_id)
+            & (environment.agent_id == EvalSuite.agent_id),
+        )
+        .join(
+            AgentVersion,
+            (AgentVersion.id == checked) & (AgentVersion.organization_id == organization_id),
+        )
         .where(
             EvalSuite.organization_id == organization_id,
-            or_(
-                EvalSuite.schedule_cron.is_not(None),
-                EvalSuite.is_active.is_(True) & EvalSuite.on_dependency_change.is_(True),
-            ),
+            Agent.organization_id == organization_id,
+            EvalSuite.is_active.is_(True),
+            or_(EvalSuite.schedule_cron.is_not(None), EvalSuite.on_dependency_change.is_(True)),
         )
         .order_by(EvalSuite.created_at)
     )
-    return list(result.scalars().all())
+    return [(suite, version) for suite, version in result.tuples().all()]
 
 
 async def mark_changed(
