@@ -33,7 +33,13 @@ from app.services.rag.image_describer import (
     PydanticAIImageDescriber,
 )
 from app.services.rag.ingestion import IngestionService
-from app.services.rag.models import Document, DocumentImage, DocumentMetadata, DocumentPage
+from app.services.rag.models import (
+    Document,
+    DocumentImage,
+    DocumentMetadata,
+    DocumentPage,
+    PictureFate,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -310,3 +316,34 @@ async def test_a_fallback_group_reports_the_status_of_the_failure_that_decided_i
 
     assert raised.value.details is not None
     assert (raised.value.details["kind"], raised.value.details["status"]) == ("temporary", 503)
+
+
+async def test_every_picture_found_is_recorded_with_what_became_of_it() -> None:
+    document = _document(b"small", b"a", b"b", b"c")
+    page = document.pages[0]
+    page.page_size = (100.0, 100.0)
+    boxes = [(0.0, 0.0, 1.0, 1.0), (0.0, 0.0, 50.0, 50.0), None, (10.0, 10.0, 60.0, 60.0)]
+    for image, box in zip(page.images, boxes, strict=True):
+        image.bbox = box
+    describer = _Scripted("A chart.", ImageDescriptionFailed(), "")
+
+    await DocumentProcessor(RAGSettings(min_image_area_percent=1), describer)._place_pictures(
+        document
+    )
+
+    assert [(p.fate, p.bbox, p.description) for p in document.pictures] == [
+        (PictureFate.TOO_SMALL, (0.0, 0.0, 1.0, 1.0), ""),
+        (PictureFate.DESCRIBED, (0.0, 0.0, 50.0, 50.0), "A chart."),
+        (PictureFate.FAILED, None, ""),
+        (PictureFate.FAILED, (10.0, 10.0, 60.0, 60.0), ""),
+    ]
+    assert {(p.page_num, p.page_size) for p in document.pictures} == {(1, (100.0, 100.0))}
+
+
+async def test_a_recorded_description_is_kept_to_its_limit() -> None:
+    document = _document(b"a")
+
+    await DocumentProcessor(RAGSettings(), _Scripted("x" * 5000))._place_pictures(document)
+
+    [picture] = document.pictures
+    assert picture.description == "x" * 4000

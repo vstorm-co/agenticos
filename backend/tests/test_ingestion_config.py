@@ -37,6 +37,7 @@ from app.services.ingestion_config import (
 )
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.docling import DoclingTarget
+from app.services.rag.documents import PyMuPDFParser
 from app.services.rag.image_describer import PydanticAIImageDescriber
 
 pytestmark = pytest.mark.anyio
@@ -559,6 +560,54 @@ class TestResolvingTheModelThatReadsImages:
             await IngestionConfigService(_db()).resolved_image_model(
                 ORG, IngestionConfig(describe_images=True)
             )
+
+
+class TestAModelThatReadsScans:
+    """PyMuPDF reads a scanned page through the image model; the others OCR alone."""
+
+    @pytest.mark.parametrize(
+        ("config", "reads"),
+        [
+            (IngestionConfig(), False),
+            (IngestionConfig(ocr=True), True),
+            (IngestionConfig(describe_images=True), True),
+            (IngestionConfig(ocr=True, pdf_parser=PdfParserName.LITEPARSE), False),
+        ],
+        ids=["neither", "pymupdf-ocr", "pictures", "liteparse-ocr"],
+    )
+    def test_which_configurations_need_the_model(self, config: IngestionConfig, reads: bool):
+        assert config.reads_with_model is reads
+
+    async def test_ocr_alone_builds_the_model_but_extracts_no_pictures(self) -> None:
+        profile, credential = _profile_and_credential()
+        config = IngestionConfig(
+            ocr=True, image_description=ImageDescription(model_profile_id=profile.id)
+        )
+        patches = _resolving_to(profile, credential)
+        with patches[0], patches[1]:
+            service = IngestionConfigService(_db())
+            processor = await service.build_processor(ORG, config)
+            resolved = await service.resolved_image_model(ORG, config)
+
+        assert resolved == "openai:gpt-4.1"
+        assert isinstance(processor.image_describer, PydanticAIImageDescriber)
+        parser = processor.pdf_parser
+        assert isinstance(parser, PyMuPDFParser)
+        assert parser._image_describer is processor.image_describer
+        assert parser._pictures is False
+
+    async def test_describing_pictures_extracts_them(self) -> None:
+        profile, credential = _profile_and_credential()
+        config = IngestionConfig(
+            describe_images=True, image_description=ImageDescription(model_profile_id=profile.id)
+        )
+        patches = _resolving_to(profile, credential)
+        with patches[0], patches[1]:
+            processor = await IngestionConfigService(_db()).build_processor(ORG, config)
+
+        parser = processor.pdf_parser
+        assert isinstance(parser, PyMuPDFParser)
+        assert parser._pictures is True
 
 
 class TestTheEmbeddingModelACollectionWasBuiltWith:

@@ -11,6 +11,7 @@ from uuid import UUID
 import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.blocking import run_blocking
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
@@ -21,7 +22,13 @@ from app.services.rag.config import get_supported_formats
 from app.services.rag.documents import has_indexable_text
 from app.services.rag.ingestion import IngestionService
 from app.services.rag.image_describer import DescriptionKey
-from app.services.rag.models import CollectionInfo, DocumentChunk, IngestionWarnings
+from app.services.rag.models import (
+    CollectionInfo,
+    DocumentChunk,
+    IngestionWarnings,
+    PictureRecord,
+)
+from app.services.rag import page_render
 from app.services.rag.parsed_snapshot import stored_snapshot_chunks
 from app.services.rag.vectorstore import BaseVectorStore
 from app.repositories import (
@@ -37,8 +44,11 @@ from app.schemas.rag import (
     RAGCollectionInfo,
     RAGIngestionStatus,
     RAGIngestResponse,
+    RAGDocumentPage,
+    RAGDocumentPages,
     RAGParsedContent,
     RAGParsedPage,
+    RAGParsedPicture,
     RAGTrackedDocumentItem,
     RAGTrackedDocumentList,
 )
@@ -987,10 +997,16 @@ class RAGDocumentService:
         )
         return started
 
-    async def complete_parse(self, doc_id: str, *, parsed_content_path: str) -> bool:
-        """Record a preview's snapshot; False when the row stopped waiting for it."""
+    async def complete_parse(
+        self, doc_id: str, *, parsed_content_path: str, pictures: list[PictureRecord]
+    ) -> bool:
+        """Record a preview's snapshot and pictures; False when the row stopped waiting for it."""
         return await rag_document_repo.settle_parse(
-            self.db, UUID(doc_id), state=ParseState.PARSED, parsed_content_path=parsed_content_path
+            self.db,
+            UUID(doc_id),
+            state=ParseState.PARSED,
+            parsed_content_path=parsed_content_path,
+            pictures=[picture.model_dump(mode="json") for picture in pictures],
         )
 
     async def fail_parse(self, doc_id: str, *, error_message: str) -> bool:
@@ -1300,7 +1316,56 @@ class RAGDocumentService:
             chunk_count=len(chunks),
             has_text=any(page.has_text for page in pages),
             pages=pages,
+            describes_pictures=doc.ingestion_config.get("describe_images") is True,
+            image_model=doc.image_description_model,
+            pictures=[
+                RAGParsedPicture.model_validate(picture) for picture in doc.parse_pictures or []
+            ]
+            if doc.status == DocumentStatus.STORED
+            else [],
         )
+
+    async def original_pages(self, doc_id: str) -> RAGDocumentPages:
+        """The pages of a document's PDF original; none for any other file."""
+        source = await self._pdf_original(doc_id)
+        if source is None:
+            return RAGDocumentPages(pages=[])
+        sizes = await run_blocking(page_render.page_sizes, source)
+        return RAGDocumentPages(
+            pages=[
+                RAGDocumentPage(page_num=number, width=width, height=height)
+                for number, (width, height) in enumerate(sizes, start=1)
+            ]
+        )
+
+    async def render_original_page(self, doc_id: str, page_num: int, width: int) -> bytes:
+        """One page of a document's PDF original, as a JPEG.
+
+        Raises:
+            NotFoundError: If the original is not a stored PDF, or has no such page.
+        """
+        source = await self._pdf_original(doc_id)
+        image = (
+            None
+            if source is None
+            else await run_blocking(page_render.render_page, source, page_num, width)
+        )
+        if image is None:
+            raise NotFoundError(
+                message="No such page in this document's original",
+                details={"doc_id": doc_id, "page_num": page_num},
+            )
+        return image
+
+    async def _pdf_original(self, doc_id: str) -> Path | bytes | None:
+        """The stored PDF original, as a local path or its bytes; None for any other file."""
+        doc = await self.get_document(doc_id)
+        if doc.filetype != "pdf" or not doc.storage_path:
+            return None
+        storage = get_file_storage()
+        if not await storage.exists(doc.storage_path):
+            return None
+        return storage.get_full_path(doc.storage_path) or await storage.load(doc.storage_path)
 
     async def get_download_info(self, doc_id: str) -> tuple[str, str, str]:
         """Get file download information for a document.

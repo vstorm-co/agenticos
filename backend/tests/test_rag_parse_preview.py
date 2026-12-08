@@ -22,7 +22,13 @@ from app.db.models.rag_document import DocumentStatus, ParseState
 from app.repositories import rag_document_repo
 from app.services import rag_scratch
 from app.services.ingestion_config import IngestionConfig, IngestionConfigService
-from app.services.rag.models import Document, DocumentMetadata, DocumentPageChunk
+from app.services.rag.models import (
+    Document,
+    DocumentMetadata,
+    DocumentPageChunk,
+    PictureFate,
+    PictureRecord,
+)
 from app.services.rag.parsed_snapshot import parse_snapshot_line
 from app.services.rag_document import RAGDocumentService
 from app.worker import jobs
@@ -228,12 +234,30 @@ async def test_a_preview_settles_on_the_row_through_the_repository(session, monk
     doc_id = uuid4()
     service = RAGDocumentService(session)
 
-    assert await service.complete_parse(str(doc_id), parsed_content_path="p.jsonl")
+    picture = PictureRecord(
+        page_num=2,
+        fate=PictureFate.DESCRIBED,
+        bbox=(10, 20, 110, 220),
+        page_size=(595, 842),
+        description="A wiring diagram.",
+    )
+    assert await service.complete_parse(
+        str(doc_id), parsed_content_path="p.jsonl", pictures=[picture]
+    )
     assert await service.fail_parse(str(doc_id), error_message="unreadable")
 
     assert settle.await_args_list[0].kwargs == {
         "state": ParseState.PARSED,
         "parsed_content_path": "p.jsonl",
+        "pictures": [
+            {
+                "page_num": 2,
+                "fate": "described",
+                "bbox": [10.0, 20.0, 110.0, 220.0],
+                "page_size": [595.0, 842.0],
+                "description": "A wiring diagram.",
+            }
+        ],
     }
     assert settle.await_args_list[1].kwargs == {
         "state": ParseState.FAILED,
@@ -278,7 +302,8 @@ class _Worker:
 
         self.storage = SimpleNamespace(save=save, delete=AsyncMock())
         monkeypatch.setattr(rag_tasks, "get_file_storage", lambda: self.storage)
-        self.processor = MagicMock(process_file=AsyncMock(return_value=_parsed()))
+        self.parsed = _parsed()
+        self.processor = MagicMock(process_file=AsyncMock(return_value=self.parsed))
         self.build = AsyncMock(return_value=self.processor)
         monkeypatch.setattr(IngestionConfigService, "build_processor", self.build)
         monkeypatch.setattr(rag_tasks, "_record_embedding_spend", AsyncMock())
@@ -299,7 +324,7 @@ class _Worker:
 
 def _parsed() -> Document:
     chunk = {"content": "", "page_num": 1}
-    return Document(
+    document = Document(
         pages=[],
         metadata=DocumentMetadata(filename="policy.pdf", filesize=4, filetype="pdf"),
         chunked_pages=[
@@ -307,6 +332,8 @@ def _parsed() -> Document:
             DocumentPageChunk(**chunk, chunk_content="Second chunk.", chunk_num=1),
         ],
     )
+    document.pictures = [PictureRecord(page_num=1, fate=PictureFate.TOO_SMALL)]
+    return document
 
 
 async def test_the_worker_writes_the_snapshot_and_records_it(monkeypatch, tmp_path: Path) -> None:
@@ -324,7 +351,7 @@ async def test_the_worker_writes_the_snapshot_and_records_it(monkeypatch, tmp_pa
         (1, 1, "Second chunk."),
     ]
     worker.documents.complete_parse.assert_awaited_once_with(
-        str(job.rag_document_id), parsed_content_path=path
+        str(job.rag_document_id), parsed_content_path=path, pictures=worker.parsed.pictures
     )
     assert worker.build.await_args.kwargs["remember_descriptions"] is True
     assert not worker.copy.exists()

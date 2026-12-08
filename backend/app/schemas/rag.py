@@ -215,6 +215,21 @@ class RAGParsedPage(BaseSchema):
     has_text: bool
 
 
+class RAGParsedPicture(BaseSchema):
+    """A picture a preview parse found, and what became of it.
+
+    `bbox` is where it is drawn, in points from the top left of a page of
+    `page_size`; both are null when the parser does not report placements.
+    `description` is what the model said, for a `described` picture only.
+    """
+
+    page_num: int
+    fate: Literal["described", "failed", "too_small"]
+    bbox: tuple[float, float, float, float] | None = None
+    page_size: tuple[float, float] | None = None
+    description: str = ""
+
+
 class RAGParsedContent(BaseSchema):
     """How a document parsed: the stored chunks, reconstructed in page order."""
 
@@ -224,6 +239,26 @@ class RAGParsedContent(BaseSchema):
     chunk_count: int
     has_text: bool
     pages: list[RAGParsedPage]
+    describes_pictures: bool = False
+    """Whether the configuration it was parsed with sends pictures to a model."""
+    image_model: str | None = None
+    """The `provider:model` that read its pictures or scans, if one did."""
+    pictures: list[RAGParsedPicture] = Field(default_factory=list)
+    """The pictures a preview parse found; empty for an indexed document."""
+
+
+class RAGDocumentPage(BaseSchema):
+    """One page of a document's original, as the preview draws it."""
+
+    page_num: int
+    width: float
+    height: float
+
+
+class RAGDocumentPages(BaseSchema):
+    """The pages of a PDF original, in points; empty for any other file."""
+
+    pages: list[RAGDocumentPage]
 
 
 class RAGIngestResponse(BaseSchema):

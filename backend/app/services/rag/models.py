@@ -127,6 +127,29 @@ class PictureOutcome(BaseModel):
     total: int = 0
 
 
+class PictureFate(StrEnum):
+    """What became of one picture a parser found."""
+
+    DESCRIBED = "described"
+    FAILED = "failed"
+    TOO_SMALL = "too_small"
+
+
+class PictureRecord(BaseModel):
+    """One picture a parse found: where it is drawn and what the model said about it.
+
+    Kept for the upload preview, which shows each picture beside the page it came
+    from. `bbox` and `page_size` share the parser's coordinate space and are None
+    when the parser does not report placements.
+    """
+
+    page_num: int
+    fate: PictureFate
+    bbox: tuple[float, float, float, float] | None = None
+    page_size: tuple[float, float] | None = None
+    description: str = Field(default="", max_length=4000)
+
+
 class PictureFailures(BaseModel):
     """Pictures of a document the description model could not describe."""
 
@@ -155,6 +178,11 @@ class Document(BaseModel):
         default=None,
         exclude=True,
         description="Pictures whose description failed, of all described; None when none were attempted.",
+    )
+    pictures: list[PictureRecord] = Field(
+        default_factory=list,
+        exclude=True,
+        description="Every picture the parser found, described or not, in page order.",
     )
 
     @computed_field  # type: ignore[prop-decorator]

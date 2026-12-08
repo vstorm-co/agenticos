@@ -398,6 +398,16 @@ class IngestionConfig(BaseModel):
     )
     image_description: ImageDescription = Field(default_factory=ImageDescription)
 
+    @property
+    def reads_with_model(self) -> bool:
+        """Whether a model reads part of each document: its pictures, or its scans.
+
+        PyMuPDF reads a scanned page by sending it to the image model, so its OCR
+        needs that model as much as describing pictures does. The other parsers
+        OCR on their own.
+        """
+        return self.describe_images or (self.ocr and self.pdf_parser is PdfParserName.PYMUPDF)
+
     @model_validator(mode="after")
     def overlap_fits_inside_a_chunk(self) -> IngestionConfig:
         """An overlap as large as the chunk advances by almost nothing.
@@ -668,7 +678,7 @@ class IngestionConfigService:
     async def resolved_image_model(
         self, organization_id: UUID, config: IngestionConfig
     ) -> str | None:
-        """The `provider:model` image description will use, or `None` if off.
+        """The `provider:model` that reads pictures or scans, or `None` if none does.
 
         Called when a configuration is *set* rather than when it is used, which
         is this platform's habit: a model profile that does not resolve is a
@@ -682,7 +692,7 @@ class IngestionConfigService:
                 image description is on and the organization has no default.
             BadRequestError: If the profile is not a chat model or has no usable credential.
         """
-        if not config.describe_images:
+        if not config.reads_with_model:
             return None
         spec = await ModelProfileService(self.db).resolve_for_organization(
             organization_id, profile_id=config.image_description.model_profile_id
@@ -731,19 +741,19 @@ class IngestionConfigService:
         the organization that owns the document is enough to unseal it.
 
         Raises:
-            BadRequestError: If the configuration asks for image description and
-                the ingestion has no organization to resolve a profile in - a
+            BadRequestError: If the configuration asks a model to read pictures or
+                scans and the ingestion has no organization to resolve a profile in - a
                 document ingested by a connector sync that predates organization
                 stamping, say. Refusing is the point: the alternative is a
                 document indexed with its diagrams silently missing, which looks
                 exactly like a document whose diagrams were never there.
         """
-        if not config.describe_images:
+        if not config.reads_with_model:
             return None
         if organization_id is None:
             raise BadRequestError(
                 message=(
-                    "This collection describes the images in its documents, and this "
+                    "This collection has a model read the images in its documents, and this "
                     "ingestion has no organization to resolve a model profile in."
                 ),
                 details={"model_profile_id": str(config.image_description.model_profile_id)},

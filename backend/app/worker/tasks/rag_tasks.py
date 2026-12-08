@@ -429,7 +429,7 @@ async def _run_preview(job: ParseDocument) -> dict[str, Any]:
     )
     async with get_worker_db_context() as db:
         recorded = await RAGDocumentService(db).complete_parse(
-            rag_document_id, parsed_content_path=snapshot
+            rag_document_id, parsed_content_path=snapshot, pictures=document.pictures
         )
     if not recorded:
         # Deleted, indexed or parsed again while this ran: the row points at

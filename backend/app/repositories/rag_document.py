@@ -322,7 +322,12 @@ async def start_parse(db: AsyncSession, doc_id: UUID) -> RAGDocument | None:
                 RAGDocument.parse_state != ParseState.PARSING,
             ),
         )
-        .values(parse_state=ParseState.PARSING, error_message=None, parsed_content_path=None)
+        .values(
+            parse_state=ParseState.PARSING,
+            error_message=None,
+            parsed_content_path=None,
+            parse_pictures=None,
+        )
         .returning(RAGDocument)
         .execution_options(synchronize_session="fetch")
     )
@@ -335,6 +340,7 @@ async def settle_parse(
     *,
     state: ParseState,
     parsed_content_path: str | None = None,
+    pictures: list[dict[str, object]] | None = None,
     error_message: str | None = None,
 ) -> bool:
     """End a preview parse, if the row is still a stored original waiting on one.
@@ -352,6 +358,7 @@ async def settle_parse(
         .values(
             parse_state=state,
             parsed_content_path=parsed_content_path,
+            parse_pictures=pictures,
             error_message=error_message,
         )
         .returning(RAGDocument.id)

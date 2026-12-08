@@ -126,6 +126,12 @@ class RAGDocument(TimestampMixin, Base):
     # profile id, because a profile can be edited or deleted and what read this
     # document must not change when it is.
     image_description_model: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # The pictures the last preview parse found, as `PictureRecord`s: where each is
+    # drawn and what the model said. Null until a preview parse completes, and
+    # cleared when another starts. Read by the upload preview only.
+    parse_pictures: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     # The embedding model this document's vectors were produced by, copied from
     # the collection at ingestion.
     embedding_model: Mapped[str | None] = mapped_column(String(128), nullable=True)

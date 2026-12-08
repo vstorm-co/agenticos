@@ -8,7 +8,7 @@ app-admin role required by the bulk `/rag` endpoints.
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Path, Query, Response, UploadFile, status
 
 from app.api.deps import (
     Auth,
@@ -39,6 +39,7 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseUpdate,
 )
 from app.schemas.rag import (
+    RAGDocumentPages,
     RAGIngestionStatus,
     RAGIngestResponse,
     RAGParsedContent,
@@ -354,6 +355,46 @@ async def download_kb_document(
     if response is None:
         raise NotFoundError(message="File not found on disk")
     return response
+
+
+@router.get("/{kb_id}/documents/{doc_id}/pages", response_model=RAGDocumentPages)
+async def list_kb_document_pages(
+    kb_id: UUID,
+    doc_id: UUID,
+    service: KnowledgeBaseSvc,
+    rag_doc_svc: RAGDocumentSvc,
+    access: CollectionAccessSvc,
+    ctx: Auth,
+) -> Any:
+    """The pages of a KB document's PDF original, in points; empty for any other file.
+
+    What the upload preview lays out before it draws each page, so the original
+    and its chunks can scroll together page by page.
+    """
+    kb = await service.get(kb_id, ctx=ctx)
+    await access.kb_document(kb, str(doc_id))
+    return await rag_doc_svc.original_pages(str(doc_id))
+
+
+@router.get("/{kb_id}/documents/{doc_id}/pages/{page_num}", response_model=None)
+async def render_kb_document_page(
+    kb_id: UUID,
+    doc_id: UUID,
+    service: KnowledgeBaseSvc,
+    rag_doc_svc: RAGDocumentSvc,
+    access: CollectionAccessSvc,
+    ctx: Auth,
+    page_num: int = Path(ge=1),
+    width: int = Query(default=1000, ge=200, le=2000),
+) -> Response:
+    """One page of a KB document's PDF original, drawn as a JPEG `width` pixels wide."""
+    kb = await service.get(kb_id, ctx=ctx)
+    await access.kb_document(kb, str(doc_id))
+    image = await rag_doc_svc.render_original_page(str(doc_id), page_num, width)
+    # A stored original does not change, so neither does a drawing of its page.
+    return Response(
+        content=image, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"}
+    )
 
 
 @router.get("/{kb_id}/documents/{doc_id}/parsed", response_model=RAGParsedContent)

@@ -52,7 +52,9 @@ from app.services.rag.models import (
     DocumentMetadata,
     DocumentPage,
     DocumentPageChunk,
+    PictureFate,
     PictureOutcome,
+    PictureRecord,
 )
 
 if TYPE_CHECKING:
@@ -405,6 +407,16 @@ def _box_area(box: tuple[float, float, float, float]) -> float:
     return max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
 
 
+def _picture_record(page: DocumentPage, image: DocumentImage, fate: PictureFate) -> PictureRecord:
+    return PictureRecord(
+        page_num=page.page_num,
+        fate=fate,
+        bbox=image.bbox,
+        page_size=page.page_size,
+        description=image.description[:4000] if fate is PictureFate.DESCRIBED else "",
+    )
+
+
 def _unrotated_size(page: PDFPage) -> tuple[float, float]:
     """The page's width and height in points, as drawn before its /Rotate is applied."""
     rect = page.rect * page.derotation_matrix
@@ -569,11 +581,15 @@ class PyMuPDFParser(BaseDocumentParser):
         image_describer: BaseImageDescriber | None = None,
         output_format: str = "markdown",
         remove_headers_footers: bool = True,
+        pictures: bool = True,
     ):
         self.output_format = output_format
         self.enable_ocr = enable_ocr
         self.remove_headers_footers = remove_headers_footers
         self._image_describer = image_describer
+        # The describer also reads scanned pages for OCR; pictures are extracted
+        # for it only when the collection describes them.
+        self._pictures = pictures and image_describer is not None
 
     def _detect_repeated_content(self, doc: Any) -> set[str]:
         """Running headers and footers: margin text on at least 70% of the pages.
@@ -944,12 +960,12 @@ class PyMuPDFParser(BaseDocumentParser):
             for page in doc:
                 numbered = (
                     self._extract_images(doc, page, image_cache=image_cache)
-                    if self._image_describer is not None
+                    if self._pictures
                     else []
                 )
                 tables: list[tuple[PDFTable, str]] | None = None
                 drawn: list[tuple[int, DocumentImage]] = []
-                if self._image_describer is not None:
+                if self._pictures:
                     if self.output_format != "text":
                         tables = self._detect_tables(page)
                     drawn = self._extract_figures(page, tables, numbered)
@@ -1414,6 +1430,7 @@ class PdfParserFactory:
                 image_describer=image_describer,
                 output_format=pdf.pymupdf_output_format,
                 remove_headers_footers=pdf.pymupdf_remove_headers_footers,
+                pictures=settings.enable_image_description if settings else True,
             )
         raise ValueError(f"Unknown parser {parser_name!r}")
 
@@ -1496,24 +1513,29 @@ class DocumentProcessor:
             chunk_overlap=settings.chunk_overlap,
         )
 
-    def _drop_small_images(self, document: Document) -> None:
+    def _drop_small_images(self, document: Document) -> dict[str, PictureRecord]:
         """Remove pictures drawn below the configured share of their page.
 
         A picture without a placement or a page size is kept: only parsers that
-        report where a picture sits can be measured.
+        report where a picture sits can be measured. Returns a record of each
+        picture removed, by its id.
         """
         minimum = self.settings.min_image_area_percent
+        dropped: dict[str, PictureRecord] = {}
         for page in document.pages:
             if page.page_size is None:
                 continue
             page_area = page.page_size[0] * page.page_size[1]
             if page_area <= 0:
                 continue
-            page.images = [
-                image
-                for image in page.images
-                if image.bbox is None or _box_area(image.bbox) / page_area * 100 >= minimum
-            ]
+            kept: list[DocumentImage] = []
+            for image in page.images:
+                if image.bbox is None or _box_area(image.bbox) / page_area * 100 >= minimum:
+                    kept.append(image)
+                else:
+                    dropped[image.image_id] = _picture_record(page, image, PictureFate.TOO_SMALL)
+            page.images = kept
+        return dropped
 
     async def _place_pictures(self, document: Document) -> None:
         """Describe the pictures and write each description where its token sits.
@@ -1531,7 +1553,8 @@ class DocumentProcessor:
         for page in document.pages:
             page.content = strip_control_characters(page.content)
         issued = {image.image_id for page in document.pages for image in page.images}
-        self._drop_small_images(document)
+        order = [image.image_id for page in document.pages for image in page.images]
+        records = self._drop_small_images(document)
         describer = self.image_describer
         digests = {
             image.image_bytes: hashlib.sha256(image.image_bytes).hexdigest()
@@ -1571,16 +1594,21 @@ class DocumentProcessor:
                     answer = answers[image.image_bytes]
                     if answer is None:
                         failed += 1
+                        records[image.image_id] = _picture_record(page, image, PictureFate.FAILED)
                         continue
                     image.description = answer
                     line = description_line(image.kind, answer, limit=limit)
                     if line:
                         lines[image.image_id] = line
+                    records[image.image_id] = _picture_record(
+                        page, image, PictureFate.DESCRIBED if line else PictureFate.FAILED
+                    )
                 page.content, page.picture_spans = place_pictures(page.content, lines, issued)
         finally:
             if cache is not None and key is not None:
                 await cache.save(key, fresh, set(digests.values()))
         document.picture_outcome = PictureOutcome(failed=failed, total=total) if total else None
+        document.pictures = [records[image_id] for image_id in order if image_id in records]
 
     async def process_file(self, filepath: Path) -> Document:
         """Main entry point: filepath -> Document with chunks.
