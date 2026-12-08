@@ -527,6 +527,16 @@ describe("a rarely used agent on a costly model", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
+  it("is shown when another suggestion about the agent comes first", async () => {
+    housekeeping.findings = [
+      { ...costly(), id: "f-a-0", rule: "agent_unused", reason_key: "no_real_run" },
+      costly(),
+    ];
+    await mount();
+
+    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+  });
+
   it("scrolls to the Model card when its link asks for it", async () => {
     nav.params = "focus=model";
     const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");

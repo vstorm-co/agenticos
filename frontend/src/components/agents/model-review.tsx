@@ -103,9 +103,11 @@ export function UnusedModelsCard({ findings }: { findings: HousekeepingFinding[]
  * agent's, in its Model panel. Nothing here switches the model.
  */
 export function ExpensiveModelNotice({ agentId }: { agentId: string }) {
-  const { findingFor } = useHousekeepingFindings(AGENT_TYPES);
-  const finding = findingFor("agent", agentId);
-  if (finding?.rule !== "agent_expensive_model") return null;
+  const { findings } = useHousekeepingFindings(AGENT_TYPES);
+  const finding = findings.find(
+    (candidate) => candidate.resource_id === agentId && candidate.rule === "agent_expensive_model",
+  );
+  if (!finding) return null;
   return (
     <div
       role="note"
