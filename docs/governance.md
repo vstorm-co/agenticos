@@ -2629,7 +2629,8 @@ These suggestions are raised today:
 - An agent created before this deployment began to record uses is never
   suggested for deletion, archived or a draft: whether it was used is not known.
 - **Archive** a published workflow nothing has started for the workflow
-  threshold, counted from its first publication at the earliest. A test run
+  threshold, counted from its first publication or the last change to its run
+  retention, whichever is later, at the earliest. A test run
   from the editor does not count; a run that failed does, and so does a run
   retention removed but kept the cost of. A workflow whose retention may have
   removed a run within the threshold is not judged, since retention keeps no
@@ -2637,7 +2638,8 @@ These suggestions are raised today:
   nothing. Archiving it pauses its triggers.
 - **Delete** a workflow draft that was never published and never ran, test runs
   included, once it is older than the workflow threshold. A draft whose
-  settings let retention remove runs is not suggested.
+  settings let retention remove runs, or whose run retention changed within the
+  threshold, is not suggested.
 - **Pause or archive** a running routine or watch whose results nobody has read
   for the routine threshold.
 - **Archive** a routine or watch that has been paused longer than its threshold.

@@ -1,5 +1,5 @@
 ---
-source_sha: "ae66d5b0f6cd"
+source_sha: "eb8ad8931da0"
 ---
 
 # Governance { #governance }
@@ -2773,7 +2773,8 @@ Dziś pojawiają się te podpowiedzi:
   podpowiadany do usunięcia, ani zarchiwizowany, ani jako szkic: nie wiadomo,
   czy był używany.
 - **Zarchiwizuj** opublikowany workflow, którego nic nie uruchomiło przez próg
-  dla workflow, liczony najwcześniej od jego pierwszej publikacji. Testowy
+  dla workflow, liczony najwcześniej od jego pierwszej publikacji albo od
+  ostatniej zmiany retencji przebiegów, zależnie od tego, co było później. Testowy
   przebieg z edytora się nie liczy; przebieg zakończony błędem się liczy, tak
   samo jak przebieg usunięty przez retencję, której koszt zachowała. Workflow,
   którego retencja mogła usunąć przebieg w obrębie progu, nie jest oceniany, bo
@@ -2781,7 +2782,8 @@ Dziś pojawiają się te podpowiedzi:
   się nie uruchamiał, nic nie wydał. Archiwizacja wstrzymuje jego wyzwalacze.
 - **Usuń** szkic workflow, którego nigdy nie opublikowano ani nie uruchomiono,
   także testowo, gdy jest starszy niż próg dla workflow. Szkic, którego
-  ustawienia pozwalają retencji usuwać przebiegi, nie jest podpowiadany.
+  ustawienia pozwalają retencji usuwać przebiegi albo którego retencja
+  przebiegów zmieniła się w obrębie progu, nie jest podpowiadany.
 - **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której
   wyników nikt nie czytał przez próg dla rutyn.
 - **Zarchiwizuj** rutynę lub obserwację wstrzymaną dłużej niż jej próg.

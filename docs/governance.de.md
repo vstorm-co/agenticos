@@ -1,5 +1,5 @@
 ---
-source_sha: "ae66d5b0f6cd"
+source_sha: "eb8ad8931da0"
 ---
 
 # Governance { #governance }
@@ -2953,7 +2953,8 @@ Heute entstehen diese Vorschläge:
   genutzt wurde, ist nicht bekannt.
 - **Archivieren** eines veröffentlichten Workflows, den innerhalb der
   Workflow-Schwelle nichts gestartet hat, frühestens ab seiner ersten
-  Veröffentlichung gezählt. Ein Testlauf aus dem Editor zählt nicht; ein
+  Veröffentlichung oder der letzten Änderung seiner Laufaufbewahrung gezählt,
+  je nachdem, was später war. Ein Testlauf aus dem Editor zählt nicht; ein
   fehlgeschlagener Lauf zählt, ebenso ein Lauf, den die Aufbewahrung entfernt,
   dessen Kosten sie aber behalten hat. Ein Workflow, dessen Aufbewahrung
   innerhalb der Schwelle einen Lauf entfernt haben kann, wird nicht bewertet, da
@@ -2963,7 +2964,8 @@ Heute entstehen diese Vorschläge:
 - **Löschen** eines Workflow-Entwurfs, der nie veröffentlicht wurde und nie lief,
   auch nicht als Test, sobald er älter als die Workflow-Schwelle ist. Ein
   Entwurf, dessen Einstellungen der Aufbewahrung das Entfernen von Läufen
-  erlauben, wird nicht vorgeschlagen.
+  erlauben oder dessen Laufaufbewahrung sich innerhalb der Schwelle geändert
+  hat, wird nicht vorgeschlagen.
 - **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
   deren Ergebnisse niemand innerhalb der Routinen-Schwelle gelesen hat.
 - **Archivieren** einer Routine oder Beobachtung, die länger als ihre Schwelle

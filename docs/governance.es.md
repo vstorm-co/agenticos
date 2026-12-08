@@ -1,5 +1,5 @@
 ---
-source_sha: "ae66d5b0f6cd"
+source_sha: "eb8ad8931da0"
 ---
 
 # Governance { #governance }
@@ -2794,7 +2794,8 @@ Hoy se generan estas sugerencias:
 - Un agent creado antes de que este despliegue empezara a registrar usos nunca
   se sugiere para borrar, ni archivado ni como borrador: no se sabe si se usó.
 - **Archivar** un workflow publicado que nada ha iniciado durante el umbral de
-  workflows, contado como pronto desde su primera publicación. Una ejecución de
+  workflows, contado como pronto desde su primera publicación o el último cambio
+  de su retención de ejecuciones, lo que sea posterior. Una ejecución de
   prueba desde el editor no cuenta; una que falló sí, y también una que la
   retención eliminó pero cuyo coste conservó. Un workflow cuya retención puede
   haber eliminado una ejecución dentro del umbral no se juzga, porque la
@@ -2803,7 +2804,7 @@ Hoy se generan estas sugerencias:
 - **Eliminar** un borrador de workflow que nunca se publicó ni se ejecutó, ni
   siquiera como prueba, cuando es más antiguo que el umbral de workflows. No se
   sugiere un borrador cuya configuración permite a la retención eliminar
-  ejecuciones.
+  ejecuciones, ni uno cuya retención de ejecuciones cambió dentro del umbral.
 - **Pausar o archivar** una rutina o vigilancia en marcha cuyos resultados
   nadie ha leído durante el umbral de rutinas.
 - **Archivar** una rutina o vigilancia que lleva en pausa más que su umbral.
