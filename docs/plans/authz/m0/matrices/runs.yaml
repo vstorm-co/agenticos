@@ -1464,26 +1464,22 @@ entries:
     resource: org-visible project whose chats a run's conversation search reads (no reader named), after the account was deactivated
     action: are the project's chats reached
     entry_point: ConversationService.visible_project_ids
-    expected: allowed
+    expected: filtered_out
     source:
       - CS-031
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-616
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-080]
-    note: 'Today a member deactivated mid-run keeps having their project chats searched and quoted to the run: _member_ctx reads member_repo.get, not get_active. The fix expects filtered_out.'
+    note: "F-616 fixed: _member_ctx reads member_repo.get_active, so a member deactivated mid-run has no project chats searched for their run."
     filled_by: agent:runs-matrix-filler-2
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1104
-        shows: _member_ctx reads the membership with member_repo.get, which does not check is_active.
-      - ref: backend/app/services/conversation.py:1126
-        shows: With no reader, visible_project_ids builds the context from _member_ctx.
-      - ref: backend/app/services/conversation_search.py:92
-        shows: Conversation search calls visible_project_ids with no reader during a run.
-      - ref: backend/app/repositories/member.py:24
-        shows: member_repo.get answers with the authority of a deactivated account; get_active is the strict read.
+      - ref: backend/app/services/conversation.py:1216
+        shows: "_member_ctx reads the membership with get_active."
+      - ref: backend/app/repositories/member.py:64
+        shows: "get_active joins the user and requires is_active."
   - id: M-RUN-081
     principal: P-REMOVED-MIDRUN
     resource: org-visible project whose chats a run's conversation search reads (no reader named), after the member was removed from the organization
@@ -1523,24 +1519,22 @@ entries:
     resource: org-visible provider API key in the vault, opened for the run's person, after the account was deactivated
     action: export the key to the native runtime
     entry_point: OrganizationSecretService.native_runtime_key
-    expected: allowed
+    expected: not_found
     source:
       - CS-010
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-103
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-083]
-    note: 'Today a member deactivated mid-run still passes this credential export boundary: member_repo.get, not get_active. The fix expects not_found. The same finding names the personal coding recheck (CS-024, personal_coding.py), which is reached only through a sandbox session and has no case.'
+    note: "F-103 fixed: the export boundary reads member_repo.get_active, so a member deactivated mid-run exports no key. The personal coding recheck (CS-024) has its own regression test in test_personal_coding.py."
     filled_by: agent:runs-matrix-filler-2
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization_secret.py:929
-        shows: The vault key export reads the membership with member_repo.get, not get_active.
-      - ref: backend/app/services/access.py:332
-        shows: member_context is the constructor that reads get_active and refuses a deactivated account.
-      - ref: backend/app/services/personal_coding.py:67
-        shows: The personal coding recheck uses member_repo.get too (CS-024); not reachable without a sandbox session.
+      - ref: backend/app/services/organization_secret.py:1089
+        shows: "The vault key export reads the membership with get_active."
+      - ref: backend/app/services/organization_secret.py:1093
+        shows: "No active membership is a not_found."
   - id: M-RUN-084
     principal: P-REMOVED-MIDRUN
     resource: org-visible provider API key in the vault, opened for the run's person, after the member was removed
@@ -1579,22 +1573,20 @@ entries:
     resource: private Codex sign-in of the run's person in the vault, after the account was deactivated
     action: may the coding agent hand the tokens to the run
     entry_point: VaultCodexCredentials.visible_to
-    expected: allowed
+    expected: filtered_out
     source:
       - CS-023
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-103
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-086]
-    note: Today a deactivated member's tokens are still handed over. The fix expects filtered_out (false).
+    note: "F-103 fixed: visible_to reads member_repo.get_active, so a deactivated member's tokens are not handed over."
     filled_by: agent:runs-matrix-filler-2
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/openai_codex.py:156
-        shows: The Codex credential check reads the membership with member_repo.get.
-      - ref: backend/app/services/access.py:332
-        shows: member_context is the constructor that reads get_active and refuses a deactivated account.
+        shows: "visible_to reads the membership with get_active and answers False without one."
   - id: M-RUN-087
     principal: P-REMOVED-MIDRUN
     resource: private Codex sign-in of the run's person in the vault, after the member was removed
@@ -1632,22 +1624,20 @@ entries:
     resource: private ChatGPT plan sign-in of the run's person in the vault, after the account was deactivated
     action: may the run be handed the sign-in
     entry_point: VaultChatGPTCredentials.visible_to
-    expected: allowed
+    expected: filtered_out
     source:
       - CS-019
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-103
     test: backend/tests/integration/test_authz_matrix_runs.py::test_runs_matrix[M-RUN-089]
-    note: Today a deactivated member's sign-in is still visible to their run. The fix expects filtered_out (false).
+    note: "F-103 fixed: visible_to reads member_repo.get_active, so a deactivated member's sign-in is not visible to their run."
     filled_by: agent:runs-matrix-filler-2
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
       - ref: backend/app/services/chatgpt_plan.py:318
-        shows: The ChatGPT plan check reads the membership with member_repo.get.
-      - ref: backend/app/services/access.py:332
-        shows: member_context is the constructor that reads get_active and refuses a deactivated account.
+        shows: "visible_to reads the membership with get_active and answers False without one."
   - id: M-RUN-090
     principal: P-REMOVED-MIDRUN
     resource: private ChatGPT plan sign-in of the run's person in the vault, after the member was removed

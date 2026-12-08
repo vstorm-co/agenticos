@@ -164,7 +164,7 @@ class TestTakingBackWhatATaskRotated:
 
         with (
             patch.object(openai_codex, "get_db_context", _session),
-            patch.object(openai_codex.member_repo, "get", AsyncMock(return_value=member)),
+            patch.object(openai_codex.member_repo, "get_active", AsyncMock(return_value=member)),
             patch.object(
                 openai_codex.organization_secret_repo, "get", AsyncMock(return_value=MagicMock())
             ),
@@ -178,14 +178,14 @@ class TestTakingBackWhatATaskRotated:
         source = VaultCodexCredentials(organization_id=uuid.uuid4(), secret_id=uuid.uuid4())
         with (
             patch.object(openai_codex, "get_db_context", _session),
-            patch.object(openai_codex.member_repo, "get", AsyncMock(return_value=None)),
+            patch.object(openai_codex.member_repo, "get_active", AsyncMock(return_value=None)),
         ):
             assert await source.visible_to(uuid.uuid4()) is False
         with (
             patch.object(openai_codex, "get_db_context", _session),
             patch.object(
                 openai_codex.member_repo,
-                "get",
+                "get_active",
                 AsyncMock(return_value=MagicMock(role=OrgRoleName.OWNER)),
             ),
             patch.object(

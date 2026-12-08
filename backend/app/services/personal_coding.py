@@ -64,7 +64,7 @@ class PersonalCodingSessionFactory:
         *,
         lock: bool = False,
     ) -> bool:
-        membership = await member_repo.get(
+        membership = await member_repo.get_active(
             db,
             organization_id=self.ctx.organization_id,
             user_id=account_owner(self.ctx),

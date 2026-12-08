@@ -852,6 +852,30 @@ async def test_publication_authority_locks_serialize_concurrent_revocation(
         assert not await factory._active_in(db, account.id, account.generation, lock=True)
 
 
+@pytest.mark.parametrize("lock", [False, True])
+async def test_a_person_deactivated_mid_run_no_longer_reaches_their_account(
+    engine: AsyncEngine, lock: bool
+) -> None:
+    """Deactivating keeps the membership row, so the recheck has to read the account too (F-103)."""
+    async with AsyncSession(engine, expire_on_commit=False) as db:
+        owner = await person(db)
+        org = await organization(db, owner)
+        auth = context(owner, org)
+        account = await CodingAccountService(db).create(auth, request(enabled=True))
+        await db.commit()
+    factory = PersonalCodingSessionFactory(
+        auth, AgentSpec(name="Test"), SandboxConfig(backend="service"), uuid4(), redis=MemoryRedis()
+    )
+    async with AsyncSession(engine, expire_on_commit=False) as db:
+        assert await factory._active_in(db, account.id, account.generation, lock=lock)
+        deactivated = await db.get(User, owner.id)
+        assert deactivated is not None
+        deactivated.is_active = False
+        await db.commit()
+    async with AsyncSession(engine, expire_on_commit=False) as db:
+        assert not await factory._active_in(db, account.id, account.generation, lock=lock)
+
+
 async def test_named_personal_sessions_keep_files_and_source_revision_without_sharing_them(
     engine: AsyncEngine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
