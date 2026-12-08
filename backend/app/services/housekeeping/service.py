@@ -103,7 +103,7 @@ def _not_found(resource_type: str, resource_id: UUID) -> NotFoundError:
     )
 
 
-def largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal:
+def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal:
     largest: dict[UUID, Decimal] = {}
     for finding in findings:
         saving = finding.estimated_monthly_usd or Decimal(0)
@@ -374,7 +374,7 @@ class HousekeepingService:
                 count=len({finding.resource_id for finding in findings}),
                 oldest_since=min(finding.first_seen_at for finding in findings),
                 newest_since=max(finding.first_seen_at for finding in findings),
-                estimated_monthly_usd=largest_saving_each(findings) if money else None,
+                estimated_monthly_usd=_largest_saving_each(findings) if money else None,
             )
             for resource_type, findings in sorted(grouped.items())
         ]
