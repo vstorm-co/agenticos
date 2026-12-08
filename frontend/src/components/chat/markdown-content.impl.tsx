@@ -293,19 +293,17 @@ export const MarkdownContent = memo(function MarkdownContent({
         // fact that this run was read. Drawn as a link instead: the reader
         // decides, and nothing loads until they do.
         const written = typeof src === "string" ? src : "";
-        if (PICTURE.test(written) && surface.kind === "hosted") {
-          // A hosted visitor has no session to read a knowledge base with; the
-          // caption stands in rather than an image that cannot load.
-          return (
-            <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
-              <ImageOff className="h-3 w-3 shrink-0" aria-hidden />
-              {alt || t("imageNotLoaded")}
-            </span>
-          );
-        }
+        // A hosted visitor has no session to read a knowledge base with, so a
+        // document picture is its caption alone rather than an image that cannot load.
+        const unreadable = PICTURE.test(written) && surface.kind === "hosted";
         const address = pictureAddress(written, organizationId);
-        if (inertLinks) {
-          return <InertReference label={alt || t("imageNotLoaded")} address={address} />;
+        if (inertLinks || unreadable) {
+          return (
+            <InertReference
+              label={alt || t("imageNotLoaded")}
+              address={unreadable ? undefined : address}
+            />
+          );
         }
         if (!inertImages) {
           // eslint-disable-next-line @next/next/no-img-element
