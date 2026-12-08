@@ -4,11 +4,14 @@ The SDK's exception text can quote the address and the response body, and a test
 result goes to a browser; so the outcome is chosen by class and the text is dropped.
 """
 
+from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import openai
 import pytest
 
+from app.agents.capabilities.budget import SpendLedger, metered_by
+from app.schemas.token_pricing import TokenPricing
 from app.services.rag import embeddings
 from app.services.rag.embeddings import EmbeddingProbeError, embed_for_probe
 from tests.embedding_responses import embedding_response
@@ -138,3 +141,23 @@ async def test_malformed_or_nonfinite_vector_is_refused_instead_of_passing_width
         await _embed(client)
     assert refused.value.outcome == "model_unknown"
     client.close.assert_awaited_once()
+
+
+async def test_a_stated_price_books_the_tests_tokens_at_that_price() -> None:
+    client = MagicMock()
+    client.embeddings.with_raw_response.create = AsyncMock(
+        return_value=embedding_response([[1.0]], prompt_tokens=8)
+    )
+    client.close = AsyncMock()
+    ledger = SpendLedger()
+
+    with metered_by(ledger):
+        await _embed(
+            client,
+            model="bge-m3",
+            pricing=TokenPricing(input=Decimal("0.5"), output=Decimal("0.5")),
+        )
+
+    assert ledger.input_tokens == 8
+    assert ledger.total_usd == Decimal("0.000004")
+    assert not ledger.has_unpriced_models

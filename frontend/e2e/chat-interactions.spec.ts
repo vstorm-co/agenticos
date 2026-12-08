@@ -143,8 +143,11 @@ for (const theme of ["light", "dark"] as const) {
           await expect(actions.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
           await controls.click();
           const settings = page.locator("[data-chat-settings-panel]");
-          // The open conversation's own actions, without the conversation list.
-          await expect(settings.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
+          // The open conversation's less frequent actions are folded on phones.
+          const rename = settings.getByRole("button", { name: "Rename", exact: true });
+          await expect(rename).toBeHidden();
+          await settings.getByText("More actions", { exact: true }).click();
+          await expect(rename).toBeVisible();
           await expect(
             settings.getByRole("button", { name: "Workspace", exact: true }),
           ).toBeVisible();
@@ -455,7 +458,7 @@ for (const theme of ["light", "dark"] as const) {
     });
     await page.goto("/chat");
     await expect(page.getByText("Short phone announcement", { exact: true })).toBeVisible();
-    const inbox = page.locator(".chat-home-inbox");
+    const inbox = page.locator(".chat-home-timeline").getByRole("region", { name: "Inbox" });
     await expect(inbox).toHaveAttribute("aria-busy", "false");
     await expect(inbox.locator("li")).toHaveCount(2);
     const controls = page
@@ -478,11 +481,17 @@ for (const theme of ["light", "dark"] as const) {
     await settings.getByRole("button", { name: "Close", exact: true }).click();
     await expect(settings).toHaveCount(0);
     const populated = await composer.boundingBox();
+    const input = page.getByRole("textbox", { name: /^Message / });
+    await input.focus();
+    await expect(inbox).toBeHidden();
     showInbox = false;
+    const suggestionsLoaded = page.waitForResponse(
+      (response) => response.url().endsWith("/api/me/suggestions") && response.ok(),
+    );
     await page.reload();
-    await expect(inbox).toHaveAttribute("aria-hidden", "true");
-    await expect(inbox).toBeEmpty();
-    await expect(page.getByRole("link", { name: "Open inbox", exact: true })).toHaveCount(0);
+    await suggestionsLoaded;
+    await expect(inbox).toHaveCount(0);
+    await expect(page.locator("[data-chat-welcome-notice]")).toHaveCount(0);
     await expect
       .poll(async () => (await composer.boundingBox())?.y)
       .toBeCloseTo(populated?.y ?? -1, 0);

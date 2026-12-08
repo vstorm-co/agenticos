@@ -62,6 +62,21 @@ async def read_current_user(
     return current_user
 
 
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def delete_current_user(
+    current_user: CurrentUser,
+    user_service: UserSvc,
+    payload: AccessPayload,
+    sessions: SessionSvc,
+) -> None:
+    """Delete the signed-in person's own account after a recent sign-in."""
+
+    async def verify_sign_in() -> None:
+        await require_recent_sign_in(current_user, payload, sessions)
+
+    await user_service.delete_own(current_user.id, verify_sign_in=verify_sign_in)
+
+
 @router.patch("/me", response_model=UserRead)
 async def update_current_user(
     user_in: UserUpdate,

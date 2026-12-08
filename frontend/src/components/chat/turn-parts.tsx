@@ -5,7 +5,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { toolLookupName } from "@/lib/tool-identity";
 
 import { memo, useMemo } from "react";
-import { Lightbulb } from "lucide-react";
+import { ChartNoAxesColumn, Lightbulb } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useLinger, useSmoothText } from "@/hooks/use-smooth-text";
@@ -278,6 +278,7 @@ export function TurnParts({
               : [],
           )}
           fileSource={fileSource}
+          live={live && isStreaming}
         />
         <TurnVisuals calls={visualCalls(group.runs)} />
         <TurnDrafts calls={draftCalls(group.runs)} />
@@ -293,6 +294,7 @@ export function TurnParts({
       calls={mcpAppCalls(runs)}
       messageId={messageId}
       saved={messageSaved && !isStreaming}
+      mcpServers={mcpServers}
     />,
   );
   if (
@@ -472,7 +474,7 @@ export function TextBubble({
     <div
       className={cn(
         "prose-sm max-w-none leading-relaxed",
-        compact ? "text-[13.5px]" : "text-[15px]",
+        compact ? "text-[13.5px]" : "chat-answer-copy text-[0.9375rem]",
         // A little more air after the steps than between two rows of them: the
         // answer starts here, and set as tight as a step it read as one more.
         afterWork && !compact && "pt-1",
@@ -533,8 +535,14 @@ function TurnCharts({ calls }: { calls: ToolCall[] }) {
 }
 
 const TurnChart = memo(function TurnChart({ call }: { call: ToolCall }) {
+  const t = useTranslations("chat.tools");
   const spec = useMemo(() => parseChartResult(call.result), [call.result]);
-  return spec === null ? null : (
+  return spec === null ? (
+    <p className="text-muted-foreground border-border my-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+      <ChartNoAxesColumn className="size-4 shrink-0" aria-hidden />
+      {t("chartPreviewUnavailable")}
+    </p>
+  ) : (
     <div className="my-4">
       <ChartMessage spec={spec} />
     </div>

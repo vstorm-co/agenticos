@@ -70,6 +70,27 @@ def test_default_and_retired_navigation_keys() -> None:
 
 
 @pytest.mark.parametrize(
+    ("available", "role", "visible"),
+    [
+        (None, None, True),
+        (None, list(SIMPLE_NAVIGATION), False),
+        (None, [*SIMPLE_NAVIGATION, "settings"], True),
+        (["chat"], ["chat", "settings"], False),
+    ],
+)
+def test_settings_in_search_uses_role_and_deployment_but_not_personal_pins(
+    available: list[str] | None, role: list[str] | None, visible: bool
+) -> None:
+    result = resolve_console_presentation(
+        StoredConsolePreferences(navigation=available),
+        StoredRoleConsole(navigation=role),
+        ConsoleNotices(),
+        StoredConsolePreferences(navigation=["chat"]),
+    )
+    assert result.settings_in_search is visible
+
+
+@pytest.mark.parametrize(
     ("ceiling", "organization", "personal"),
     list(product((None, [], ["chat"], ["chat", "inbox"], ["eventSources"]), repeat=3)),
 )

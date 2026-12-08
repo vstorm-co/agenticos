@@ -263,44 +263,19 @@ class ProviderSpec:
         return self.regions[0] if self.regions else None
 
 
-class _StavClient(AsyncOpenAI):
-    def _process_response_data[ResponseT](
-        self, *, data: object, cast_to: type[ResponseT], response: httpx2.Response
-    ) -> ResponseT:
-        from app.agents.stav_cost import capture_stav_cost
-
-        capture_stav_cost(data, response.headers)
-        return super()._process_response_data(data=data, cast_to=cast_to, response=response)
-
-
 class _StavProvider(StavProvider):
-    """Pydantic AI's Stav provider, with this deployment's cost booking.
+    """Pydantic AI's Stav provider, with a profile's key, endpoint and region.
 
     The provider gives each model its creator's profile (schema transformer,
     reasoning tags, which OpenAI-only features apply) rather than OpenAI's, and
-    sends the region as a client default header. The client underneath books
-    Stav's billed cost. `global` sends no region. :class:`_StavRegionModel`
-    keeps the region over the headers a request carries.
+    sends the region as a client default header. `global` sends no region.
+    :class:`_StavRegionModel` keeps the region over the headers a request
+    carries, and the models in `app.agents.stav_cost` keep Stav's billed cost.
     """
 
     def __init__(self, *, api_key: str, base_url: str, region: ModelRegion) -> None:
         super().__init__(
             api_key=api_key, base_url=base_url, region=None if region == "global" else region
-        )
-
-    def _create_openai_client(
-        self,
-        *,
-        base_url: str | None,
-        api_key: str | Callable[[], Awaitable[str]] | None,
-        http_client: httpx2.AsyncClient | httpx.AsyncClient | None,
-        default_headers: Mapping[str, str] | None = None,
-    ) -> AsyncOpenAI:
-        client = self._get_http_client(http_client)
-        if not isinstance(client, httpx2.AsyncClient):
-            raise TypeError("Stav requires an httpx2 client")
-        return _StavClient(
-            base_url=base_url, api_key=api_key, http_client=client, default_headers=default_headers
         )
 
 
@@ -862,14 +837,16 @@ def _build_provider(
         )
 
     if spec.id == "otari":
-        from pydantic_ai_otari import DEFAULT_BASE_URL, OtariProvider
+        from pydantic_ai.providers.otari import OtariProvider
 
         if not isinstance(secret, ApiKeySecret):
             raise BadRequestError(message="Otari requires a vault API key")
-        return OtariProvider(
-            api_key=secret.api_key.get_secret_value(),
-            base_url=credential.base_url or DEFAULT_BASE_URL,
-        )
+        api_key = secret.api_key.get_secret_value()
+        # Never let the endpoint go unset: the provider would then read OTARI_BASE_URL
+        # from the deployment's environment instead of the profile.
+        if not credential.base_url:
+            return OtariProvider(api_key=api_key, region="us")
+        return OtariProvider(api_key=api_key, base_url=credential.base_url)
 
     endpoint: dict[str, str] = {}
     if credential.base_url is not None and spec.base_url_param is not None:
@@ -1101,6 +1078,8 @@ def _build_model(credential: ResolvedCredential, model: str, session: str | None
         # configures OpenAI should not import its SDK at startup.
         from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
 
+        from app.agents.stav_cost import StavResponsesModel
+
         # The Responses API stores each response on OpenAI's side unless told
         # not to, while Chat Completions stores nothing by default - so moving a
         # profile to Responses would otherwise start keeping its conversations
@@ -1109,7 +1088,8 @@ def _build_model(credential: ResolvedCredential, model: str, session: str | None
         # needs the stored copy. These are the model's own settings, under the
         # profile's and the agent's: a profile that wants stored responses sets
         # `openai_store` to true.
-        return OpenAIResponsesModel(
+        responses_model = StavResponsesModel if spec.id == "stav" else OpenAIResponsesModel
+        return responses_model(
             model,
             provider=_build_provider(spec, credential, session),
             settings=OpenAIResponsesModelSettings(openai_store=False),
@@ -1128,8 +1108,14 @@ def _build_model(credential: ResolvedCredential, model: str, session: str | None
             provider=_build_provider(spec, credential, session),
             profile=OpenAIModelProfile(openai_supports_strict_tool_definition=False),
         )
+    if spec.id == "stav":
+        from app.agents.stav_cost import StavChatModel
+
+        return StavChatModel(model, provider=_build_provider(spec, credential, session))
     if spec.prefix == "openrouter":
         return _openrouter_model(spec, credential, model)
+    if spec.id == "anthropic_compatible":
+        return _anthropic_compatible_model(spec, credential, model, session)
     return infer_model(
         f"{spec.prefix}:{model}",
         provider_factory=lambda _: _build_provider(spec, credential, session),
@@ -1200,6 +1186,31 @@ def _openrouter_model(spec: ProviderSpec, credential: ResolvedCredential, model:
         model,
         provider=_build_provider(spec, credential),
         profile=OpenRouterModelProfile(openrouter_supports_cache_ttl=False),
+    )
+
+
+def _anthropic_compatible_model(
+    spec: ProviderSpec, credential: ResolvedCredential, model: str, session: str | None
+) -> Model:
+    """An Anthropic model for a custom endpoint, its conversation cached block by block.
+
+    Pydantic AI caches the conversation with Anthropic's automatic breakpoint, the
+    request's top-level `cache_control`, which counts as one of the four Anthropic
+    allows. A gateway that places breakpoints of its own does not see it: 9router
+    removes every breakpoint on the system prompt, the tools and the messages, sets
+    its own four, and forwards the top-level one untouched - five, which Anthropic
+    refuses ("A maximum of 4 blocks with cache_control may be provided. Found 5.")
+    as soon as a run calls a tool. Marking the last message instead puts every
+    breakpoint where such a gateway replaces it, and an endpoint that forwards the
+    request as sent caches the same conversation.
+    """
+    from pydantic_ai.models.anthropic import AnthropicModel
+    from pydantic_ai.profiles.anthropic import AnthropicModelProfile
+
+    return AnthropicModel(
+        model,
+        provider=_build_provider(spec, credential, session),
+        profile=AnthropicModelProfile(supports_auto_cache=False),
     )
 
 

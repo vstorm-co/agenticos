@@ -1,5 +1,5 @@
 ---
-source_sha: "f14b11b65413"
+source_sha: "3bccaa9d016e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -20,6 +20,8 @@ contrato.
 
 
 El espacio de la tabla ocupa automáticamente el área disponible, sin botón de ampliación. Un registro se abre en un panel lateral, que en el teléfono ocupa la pantalla. Las filas quedan directamente bajo la barra, sin un segundo marco ni un panel vacío con márgenes. El catálogo ocupa el espacio disponible y solo muestra paginación cuando hay varias páginas.
+
+En el teléfono, la tabla se abre en **Lista** cuando no hay una vista predeterminada guardada ni un formato elegido en el enlace. En **Formato**, elige **Tabla** para abrir la cuadrícula editable.
 
 Cada tabla muestra los campos bloqueados `created_at`, `updated_at`, `created_by` y `updated_by` del registro. Son las mismas propiedades que aparecen sobre Markdown, no copias editables en celdas. Antes de la primera actualización, `updated_at` muestra la fecha de creación. Permanecen visibles al ocultar columnas propias. Sus nombres están reservados al añadir o renombrar columnas; los nombres antiguos existentes siguen siendo legibles.
 

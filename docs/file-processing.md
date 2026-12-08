@@ -785,11 +785,20 @@ collection is shared with other knowledge bases; an unverified move is refused w
 collection is shared and its settings would differ from the others'.
 
 Paid embeddings under a run cap, and keyed custom endpoints paid by an organization with a dollar cap,
-require a catalog-priced model and valid usage reporting. If an endpoint later omits or corrupts usage,
+require a priced model and valid usage reporting. If an endpoint later omits or corrupts usage,
 the partial receipt is retained and the job stops before another batch or file; the policy refusal is
 not automatically retried. Uncapped and keyless endpoints can still return valid vectors with partial
 cost information. Ingestion and sync budgets still admit a job/window of work, so already admitted
 work can overshoot a cap; partial receipts cannot reveal unknown provider fees.
+
+A model the catalog does not price - a self-hosted `bge-m3`, or a gateway's own name for one - is
+priced on its connection: **Price (USD per 1M tokens)** when adding or editing the server,
+`price_per_million_tokens` in the API, `0` for an endpoint that charges nothing. The price is
+applied to input tokens, takes precedence over the catalog price, holds for every collection on the
+connection and the Test, and can be changed without a Test because it moves no vector.
+
+The connection must carry an organization’s vault key. Setting, clearing or moving a priced connection to a different
+address or key requires `budgets:manage`. The same permission applies when testing such a move.
 
 An indexed embedding response must identify each input exactly once. Shuffled indices are put back
 in input order; duplicate, mixed, null or out-of-range indices are refused. Compatible endpoints
@@ -801,7 +810,7 @@ Limitations:
   existing index onto another model.
 - Each keyed Test call checks the paying organization's monthly cap and records its reported
   embedding usage before returning or retrying, including a failed comparison or a cancelled
-  request. Unknown prices cannot run under a dollar cap; missing usage remains explicitly
+  request. A model with neither a catalog price nor a connection price cannot run under a dollar cap; missing usage remains explicitly
   partial and stops further capped calls. Concurrent calls already admitted may overshoot the
   cap. Cancellation waits for bounded settlement; a lost provider response or process failure
   cannot reveal unknown fees. Settlement never replays a request after cancellation or a receipt failure.
@@ -1591,7 +1600,11 @@ Where the decision is taken differs between them, because a remote file's bytes
 cost something to fetch. `update_only` needs no bytes to skip a file it has never
 seen, so that answer is given before the download; a hash needs them, so an
 unchanged file is recognised after one and before the embedding, which is the
-expensive half. A stored document carrying no `content_hash` is re-ingested
+expensive half. A connector that reports a revision which follows content, as
+Dropbox's content hash does, lets a later run skip an unchanged file before the
+download as well.
+
+A stored document carrying no `content_hash` is re-ingested
 rather than assumed current: skipping a file that may have changed is the answer
 nothing later corrects. A file that was replaced is counted as an **update**
 rather than an ingestion, read off `replaced_document_id` rather than off the
@@ -1759,8 +1772,8 @@ reasons are worth stating so it is not proposed again as an obvious win:
 
 So the rule for whoever creates a source, and the thing a wizard step has to
 say: **scope the credential, not just the config.** A service account shared into
-one folder, an Entra app consented to one site rather than a tenant, a
-Confluence token limited to a space — that is the half of the reach an edit to
+one folder, an Entra app consented to one site rather than a tenant, a Dropbox
+app with App folder access, a Confluence token limited to a space — that is the half of the reach an edit to
 the source cannot widen. Pointing a broad credential at a `personal` collection
 narrows the readers but not what was ingested; a narrow credential on an `org`
 collection is the shape to aim for.
@@ -1875,7 +1888,9 @@ documentation ([#987](https://github.com/vstorm-co/agenticos/issues/987)), and
 then Azure Blob and GCS, whose condition is met: `S3Connector` is an
 `ObjectStoreConnector` subclass, so each of those is a client and a
 `CONNECTOR_TYPE` rather than a second copy of the listing loop
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, outside
+that list, shipped as the `dropbox` connector - see [Dropbox
+setup](howto/configure-sync-sources.md#dropbox-setup).
 
 Notion, Slack and email archives are decided **against** for now, each for a reason recorded
 there — the last two because a conversation retrieves badly and the channel

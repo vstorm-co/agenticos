@@ -1,19 +1,37 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useChatControlsStore } from "@/stores/chat-controls-store";
-import { useSavedChatControls } from "./use-saved-chat-controls";
-const state = vi.hoisted(() => ({ user: "alice", org: "org-a" }));
+import { useChatModelOverride, useSavedChatControls } from "./use-saved-chat-controls";
+const state = vi.hoisted(() => ({
+  user: "alice",
+  org: "org-a" as string | null,
+  hideModels: true,
+}));
+vi.mock("./use-organizations", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./use-organizations")>()),
+  useOrganizationList: () => ({
+    data: [
+      {
+        id: "org-a",
+        is_default: true,
+        member_setup: { hide_models: state.hideModels, default_model_profile_id: "approved" },
+      },
+      { id: "org-b" },
+    ],
+  }),
+}));
 vi.mock("@/stores/auth-store", () => ({
   useAuthStore: (select: (s: { user: { id: string } }) => unknown) =>
     select({ user: { id: state.user } }),
 }));
 vi.mock("@/stores/org-store", () => ({
-  useOrgStore: (select: (s: { activeOrgId: string }) => unknown) =>
+  useOrgStore: (select: (s: { activeOrgId: string | null }) => unknown) =>
     select({ activeOrgId: state.org }),
 }));
 beforeEach(() => {
   state.user = "alice";
   state.org = "org-a";
+  state.hideModels = true;
   useChatControlsStore.setState({ byScope: {} });
 });
 it("restores model and approval preferences across mounts", () => {
@@ -49,4 +67,59 @@ it("never restores approve-all past the current permission or organization ceili
   expect(hook.result.current.approvalMode).toBe("approve_all");
   hook.rerender({ mayWaive: false });
   expect(hook.result.current.approvalMode).toBe("follow_agent");
+});
+
+const starter = { is_starter: true, setup_required: true };
+const approved = { id: "approved", fallback_profile_ids: [] };
+
+it("uses the organization's default for an eligible starter, including the fallback organization", () => {
+  const { result, rerender } = renderHook(() =>
+    useChatModelOverride(starter, false, "saved", [approved]),
+  );
+  expect(result.current).toBe("approved");
+  state.org = null;
+  rerender();
+  expect(result.current).toBe("approved");
+  state.org = "org-b";
+  rerender();
+  expect(result.current).toBe("saved");
+  state.org = "org-a";
+  state.hideModels = false;
+  rerender();
+  expect(result.current).toBe("saved");
+});
+
+it("keeps the published model for members and allows override for managers", () => {
+  const published = { profile_id: "published", provider: "openai", model: "test", label: "Test" };
+  const { result, rerender } = renderHook(
+    ({ allowed }) =>
+      useChatModelOverride({ ...starter, published_model: published }, allowed, "saved", [
+        approved,
+      ]),
+    { initialProps: { allowed: false } },
+  );
+  expect(result.current).toBeNull();
+  rerender({ allowed: true });
+  expect(result.current).toBe("saved");
+});
+
+it("retains the saved profile if the configured model is absent or unusable", () => {
+  const { result, rerender } = renderHook(
+    ({ profiles }) => useChatModelOverride(starter, false, "saved", profiles),
+    { initialProps: { profiles: [{ ...approved, signs_in: true }] } },
+  );
+  expect(result.current).toBe("saved");
+  rerender({ profiles: [] });
+  expect(result.current).toBe("saved");
+});
+
+it("does not apply the default to an unselected agent or a starter outside setup", () => {
+  expect(
+    renderHook(() => useChatModelOverride(undefined, false, "saved", [approved])).result.current,
+  ).toBe("saved");
+  expect(
+    renderHook(() =>
+      useChatModelOverride({ is_starter: true, setup_required: false }, false, "saved", [approved]),
+    ).result.current,
+  ).toBe("saved");
 });

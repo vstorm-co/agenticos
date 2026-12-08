@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Archive,
   ArchiveRestore,
+  ChevronDown,
+  Ellipsis,
   Pencil,
   Share2,
   Star,
@@ -23,6 +25,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { useConversations } from "@/hooks";
 import { BOARD_COLUMNS, useSetWorkStatus } from "@/hooks/use-conversation-board";
 import { cn } from "@/lib/utils";
@@ -96,12 +99,7 @@ export function useOpenConversationDialogs(conversation: Conversation | null): {
 }
 
 /**
- * What can be done to the open conversation, from the chat itself, as tiles -
- * an icon over its name, the way a phone's share sheet lays them out: Rename,
- * Share, Status, Favourite, Archive and Delete, the row menu's actions in its
- * order. At a desk they make one row when every name fits on one line, and
- * two even rows of three when one does not; on a phone, two rows of large
- * tiles.
+ * The conversation's action tiles on desktop and a short list on phones.
  *
  * The reader's own conversations only; a shared one is left from the list.
  */
@@ -155,47 +153,46 @@ export function OpenConversationActions({
   };
   const statusName = status ? t(`workStatus.${status}`) : t("workStatus.label");
 
-  return (
-    <div
-      ref={grid}
-      data-open-conversation-actions
-      data-columns={wide ? 6 : 3}
-      className={cn("chat-conversation-actions", phone && "chat-conversation-actions-sheet")}
-    >
-      <Tile icon={Pencil} label={t("rename")} onClick={act(onRename)} />
-      {/* Not for a project's chat: who reads it is the project's to say. */}
-      {!conversation.project_id && <Tile icon={Share2} label={t("share")} onClick={act(onShare)} />}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={status ? t("workStatus.mark", { status: statusName }) : statusName}
-            className="chat-conversation-action"
-          >
-            <WorkStatusIcon status={status} className="chat-conversation-action-icon" />
-            <span data-tile-label>{statusName}</span>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="center">
-          <DropdownMenuRadioGroup
-            value={status ?? "none"}
-            onValueChange={(next) => {
-              setStatus.mutate({
-                id: conversation.id,
-                status: next === "none" ? null : (next as WorkStatus),
-              });
-              onDone?.();
-            }}
-          >
-            {BOARD_COLUMNS.map((column) => (
-              <DropdownMenuRadioItem key={column} value={column} indicator="check">
-                <WorkStatusIcon status={column === "none" ? null : column} />
-                {t(`workStatus.${column}`)}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+  const rename = <Tile icon={Pencil} label={t("rename")} onClick={act(onRename)} />;
+  // The project's access settings govern its chats.
+  const share = !conversation.project_id && (
+    <Tile icon={Share2} label={t("share")} onClick={act(onShare)} />
+  );
+  const statusAction = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={status ? t("workStatus.mark", { status: statusName }) : statusName}
+          className="chat-conversation-action"
+        >
+          <WorkStatusIcon status={status} className="chat-conversation-action-icon" />
+          <span data-tile-label>{statusName}</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={phone ? "start" : "center"}>
+        <DropdownMenuRadioGroup
+          value={status ?? "none"}
+          onValueChange={(next) => {
+            setStatus.mutate({
+              id: conversation.id,
+              status: next === "none" ? null : (next as WorkStatus),
+            });
+            onDone?.();
+          }}
+        >
+          {BOARD_COLUMNS.map((column) => (
+            <DropdownMenuRadioItem key={column} value={column} indicator="check">
+              <WorkStatusIcon status={column === "none" ? null : column} />
+              {t(`workStatus.${column}`)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const management = (
+    <>
       <Tile
         icon={Star}
         iconClassName={favourite ? "text-warning fill-current" : undefined}
@@ -222,6 +219,40 @@ export function OpenConversationActions({
         destructive
         onClick={act(() => void deleteConversation(conversation.id))}
       />
+    </>
+  );
+
+  if (phone) {
+    return (
+      <div data-open-conversation-actions className="chat-conversation-actions-sheet">
+        {share}
+        {statusAction}
+        <NativeDisclosure className="chat-settings-section">
+          <summary data-plain>
+            <Ellipsis className="size-4" aria-hidden />
+            <span>{t("controls.moreActions")}</span>
+            <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+          </summary>
+          <div className="chat-settings-section-body">
+            {rename}
+            {management}
+          </div>
+        </NativeDisclosure>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={grid}
+      data-open-conversation-actions
+      data-columns={wide ? 6 : 3}
+      className="chat-conversation-actions"
+    >
+      {rename}
+      {share}
+      {statusAction}
+      {management}
     </div>
   );
 }

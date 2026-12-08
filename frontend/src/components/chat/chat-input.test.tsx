@@ -1141,7 +1141,7 @@ describe("chat entry focus", () => {
   });
 });
 
-it("distinguishes an empty focus from writing so mobile welcome stays visible", async () => {
+it("distinguishes an empty focus from writing", async () => {
   render(<ChatInput onSend={vi.fn()} />);
   const editor = screen.getByRole("textbox");
   const form = editor.closest("form");
@@ -1155,24 +1155,25 @@ it("distinguishes an empty focus from writing so mobile welcome stays visible", 
 });
 
 describe("clean composer draft actions", () => {
-  it("promotes dictation only for an empty main-chat composer", async () => {
+  it("keeps dictation next to Call or Send in the main chat", async () => {
     const send = vi.fn();
     render(
       <MainChatContext.Provider value={true}>
-        <ChatInput onSend={send} idleSlot={<button>Call</button>} />
+        <ChatInput onSend={send} idleSlot={<button type="button">Call</button>} />
       </MainChatContext.Provider>,
     );
     const mic = screen.getByRole("button", { name: "Voice input" });
     expect(mic).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Send message" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Call" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Call" })).toBeEnabled();
     await userEvent.type(screen.getByRole("textbox"), "Hello");
     expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Send message" })).toBe(mic);
-    expect(screen.queryByRole("button", { name: "Voice input" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Voice input" })).toBe(mic);
+    expect(screen.queryByRole("button", { name: "Call" })).toBeNull();
     await userEvent.clear(screen.getByRole("textbox"));
     expect(screen.getByRole("button", { name: "Voice input" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Send message" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Call" })).toBeEnabled();
     expect(send).not.toHaveBeenCalled();
   });
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { InboxPage } from "./inbox-page";
 import type { ToolApproval } from "@/types/runs";
@@ -243,6 +243,29 @@ describe("parked chat questions", () => {
 });
 
 describe("InboxPage", () => {
+  it("filters the phone inbox through its accessible picker", async () => {
+    const media = vi.spyOn(window, "matchMedia").mockReturnValue({
+      matches: true,
+      media: "(max-width: 767px)",
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(() => true),
+    });
+    onTestFinished(() => media.mockRestore());
+    const urgent = item("u", { urgent: true });
+    state.open = [urgent, item("normal")];
+    render(<InboxPage />);
+
+    const filter = screen.getByRole("combobox", { name: "Show" });
+    await userEvent.click(filter);
+    await userEvent.click(screen.getByRole("option", { name: "Urgent" }));
+    expect(filter).toHaveTextContent("Urgent");
+    expect(state.shown).toEqual([urgent]);
+  });
+
   it("narrows what waits to the urgent, the watches' or the suggestions", async () => {
     const finding = item("f", { kind: "finding" });
     const urgent = item("u", { kind: "finding", urgent: true });

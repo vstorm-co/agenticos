@@ -1,8 +1,7 @@
 /**
  * Photos and files from the phone into a message (#2097): the app's own
- * pickers behind the composer's "+", and its offer of a photo taken a moment
- * ago. Both are drawn by the app; the console is handed only what the person
- * tapped, in the shape something shared with the app arrives in.
+ * pickers behind the composer's "+". The console receives what the person
+ * picked in the same format as a share to the app.
  */
 
 import { invokeShell } from "@/lib/desktop/shell";
@@ -18,9 +17,4 @@ export type AttachSource = "camera" | "photos" | "files";
  */
 export async function openAttachSheet(source: AttachSource): Promise<SharedContent | null> {
   return parseShared(await invokeShell("attach_sheet", { source }));
-}
-
-/** A photo just taken, if there is one and the person adds it. */
-export async function offerRecentPhoto(): Promise<SharedContent | null> {
-  return parseShared(await invokeShell("offer_recent_photo"));
 }

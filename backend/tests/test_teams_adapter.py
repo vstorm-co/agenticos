@@ -10,6 +10,7 @@ import io
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -22,14 +23,17 @@ from app.core.pinned_http import PinnedAsyncClient
 from app.services.channels import teams
 from app.services.channels.base import (
     ChannelChoice,
+    FeedbackComment,
     IncomingAttachment,
     IncomingMessage,
     IncomingPress,
     OutgoingAttachment,
     OutgoingMessage,
     PromptMessage,
+    feedback_value,
+    read_feedback,
 )
-from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.teams import (
     FILE_CONSENT_CARD,
     FILE_DOWNLOAD_INFO,
@@ -494,6 +498,41 @@ class TestAnswering:
         )
 
 
+class TestLongFinalReplies:
+    async def test_only_the_final_edit_posts_continuations(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = conversation_key(PERSONAL)
+        text = "a" * MESSAGE_LIMIT_BYTES + "continuation"
+        await adapter.update_reply(TOKEN, OutgoingMessage(platform_chat_id=chat, text=text), "a1")
+        (preview,) = connector.posts()
+        assert preview.method == "PUT"
+        assert connector.body(preview)["text"] == text[:MESSAGE_LIMIT_BYTES]
+
+        await adapter.update_reply(
+            TOKEN, OutgoingMessage(platform_chat_id=chat, text=text, final=True), "a1"
+        )
+
+        _, final, continuation = connector.posts()
+        assert (final.method, continuation.method) == ("PUT", "POST")
+        assert connector.body(final)["text"] + connector.body(continuation)["text"] == text
+
+    async def test_failed_continuation_keeps_the_delivered_edit(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = conversation_key(PERSONAL)
+        text = "a" * MESSAGE_LIMIT_BYTES + "continuation"
+        connector.answers["/activities/a1"] = httpx.Response(200)
+        connector.answers["/activities"] = httpx.Response(503)
+
+        with pytest.raises(PartlyDelivered) as refusal:
+            await adapter.update_reply(
+                TOKEN, OutgoingMessage(platform_chat_id=chat, text=text, final=True), "a1"
+            )
+
+        assert refusal.value.details == {"platform": "teams", "delivered": 1, "pieces": 2}
+
+
 class TestApprovalsAsCards:
     async def test_each_choice_is_a_button_that_posts_back(
         self, adapter: TeamsAdapter, connector: _Connector
@@ -532,6 +571,267 @@ class TestApprovalsAsCards:
         (put,) = connector.posts()
         assert str(put.url).endswith("/activities/c1")
         assert connector.body(put)["text"] == "Approved by Ada"
+
+
+class TestRatingAnAnswer:
+    """Thumbs under an answer, and the box a thumbs-down opens (#2084)."""
+
+    RUN = "0f6a3c1e9a8b4b0e8f3a2b1c4d5e6f70"
+
+    def _invoke(self, data: dict[str, Any], **overrides: Any) -> dict[str, Any]:
+        return _activity(
+            type="invoke",
+            name="adaptiveCard/action",
+            replyToId="card-1",
+            value={"action": {"type": "Action.Execute", "verb": "aos", "data": data}},
+            **overrides,
+        )
+
+    def _press(self, message_id: str | None = "card-1") -> IncomingPress:
+        return IncomingPress(
+            "teams",
+            "bot-1",
+            "aad-ada",
+            conversation_key(PERSONAL),
+            feedback_value(self.RUN, helpful=False),
+            message_id=message_id,
+        )
+
+    async def test_the_thumbs_are_a_card_posted_after_the_answer(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = f"{conversation_key(CHANNEL)}:1700000000001"
+        message = OutgoingMessage(platform_chat_id=chat, text="the answer")
+        await adapter.offer_feedback(TOKEN, message, "answer-1", self.RUN, bot_id="bot-1")
+
+        (post,) = connector.posts()
+        assert f"/v3/conversations/{CHANNEL};messageid=1700000000001/activities" in str(post.url)
+        assert not str(post.url).endswith("/answer-1")
+        card = connector.body(post)["attachments"][0]["content"]
+        assert [action["data"] for action in card["actions"]] == [
+            {"aos": feedback_value(self.RUN, helpful=True)},
+            {"aos": feedback_value(self.RUN, helpful=False)},
+        ]
+        assert {action["verb"] for action in card["actions"]} == {"aos"}
+
+    async def test_finished_answer_offers_both_ratings_in_its_thread(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        thread_root = "1700000000001"
+        chat_id = f"{conversation_key(CHANNEL)}:{thread_root}"
+        run_id = "33333333-3333-4333-8333-333333333333"
+        await adapter.offer_feedback(
+            TOKEN,
+            OutgoingMessage(platform_chat_id=chat_id, text="Here is your answer."),
+            "answer-1",
+            run_id,
+            bot_id="bot-1",
+        )
+
+        posts = connector.posts()
+        assert len(posts) == 1
+        (post,) = posts
+        assert post.method == "POST"
+        thread = f"{CHANNEL};messageid={thread_root}"
+        assert str(post.url) == f"{SERVICE}v3/conversations/{thread}/activities"
+        (attachment,) = connector.body(post)["attachments"]
+        assert attachment["contentType"] == "application/vnd.microsoft.card.adaptive"
+        card = attachment["content"]
+        assert card["body"][0]["text"] == (
+            "Was this answer helpful? A linked AgenticOS account is required to rate."
+        )
+        actions = card["actions"]
+        assert [(action["type"], action["title"]) for action in actions] == [
+            ("Action.Execute", "👍 Helpful"),
+            ("Action.Execute", "👎 Not helpful"),
+        ]
+
+        for action, helpful in zip(actions, (True, False), strict=True):
+            press = adapter.parse_press(
+                _in_channel(
+                    thread,
+                    type="invoke",
+                    name="adaptiveCard/action",
+                    replyToId="sent-1",
+                    value={"action": action},
+                ),
+                "bot-1",
+            )
+            assert press is not None
+            assert press.platform_user_id == "aad-ada"
+            assert press.platform_username == "Ada"
+            assert press.platform_chat_id == chat_id
+            assert read_feedback(press.value) == (run_id, helpful)
+
+    async def test_a_thumbs_up_becomes_thanks(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        await adapter.settle_feedback(TOKEN, self._press(), True)
+
+        (put,) = connector.posts()
+        assert put.method == "PUT"
+        assert str(put.url).endswith("/activities/card-1")
+        assert "Thanks" in connector.body(put)["text"]
+
+    @pytest.mark.parametrize("message_id", [".", "..", "card/section", "card?section"])
+    async def test_feedback_requires_a_single_activity_path_segment(
+        self, adapter: TeamsAdapter, connector: _Connector, message_id: str
+    ) -> None:
+        with pytest.raises(ChannelNotConfigured, match="activity identifier"):
+            await adapter.settle_feedback(TOKEN, self._press(message_id=message_id), True)
+        assert connector.posts() == []
+
+    async def test_feedback_keeps_the_opaque_activity_id(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        await adapter.settle_feedback(TOKEN, self._press(message_id="f:card|1"), True)
+
+        (put,) = connector.posts()
+        assert put.url.raw_path.endswith(b"/activities/f:card%7C1")
+        assert connector.body(put)["id"] == "f:card|1"
+
+    async def test_a_thumbs_down_is_left_for_the_question(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        await adapter.settle_feedback(TOKEN, self._press(), False)
+        await adapter.settle_feedback(TOKEN, self._press(message_id=None), True)
+        assert connector.posts() == []
+
+    async def test_a_shared_feedback_card_remains_available_to_every_participant(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        press = IncomingPress(
+            "teams",
+            "bot-1",
+            "aad-ada",
+            f"{conversation_key(CHANNEL)}:thread",
+            "vote",
+            message_id="shared-card",
+        )
+        await adapter.settle_feedback(TOKEN, press, True)
+        await adapter.ask_feedback_comment(TOKEN, press, self.RUN, bot_id="bot-1")
+
+        assert connector.posts() == []
+
+    async def test_a_thumbs_down_turns_its_card_into_a_box_for_what_was_wrong(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        await adapter.ask_feedback_comment(TOKEN, self._press(), self.RUN, bot_id="bot-1")
+
+        (put,) = connector.posts()
+        assert put.method == "PUT"
+        assert str(put.url).endswith("/activities/card-1")
+        card = connector.body(put)["attachments"][0]["content"]
+        box = card["body"][1]
+        assert (box["type"], box["id"], box["isRequired"]) == ("Input.Text", "comment", True)
+        (send,) = card["actions"]
+        assert send["data"] == {"aos": f"aosfbc:{self.RUN}"}
+
+    async def test_a_french_speaker_rates_in_french(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        chat = f"{conversation_key(CHANNEL)}:1700000000001"
+        message = OutgoingMessage(platform_chat_id=chat, text="la réponse", locale="fr")
+        await adapter.offer_feedback(TOKEN, message, "answer-1", self.RUN, bot_id="bot-1")
+        await adapter.ask_feedback_comment(
+            TOKEN, replace(self._press(), locale="fr"), self.RUN, bot_id="bot-1"
+        )
+
+        offered, asked = connector.posts()
+        rating = connector.body(offered)["attachments"][0]["content"]
+        assert rating["body"][0]["text"].startswith("Cette réponse vous a-t-elle aidé ?")
+        assert [action["title"] for action in rating["actions"]] == ["👍 Utile", "👎 Pas utile"]
+        comment = connector.body(asked)["attachments"][0]["content"]
+        assert comment["body"][0]["text"] == "Quel était le problème ?"
+        assert comment["actions"][0]["title"] == "Envoyer"
+
+    async def test_with_no_card_to_turn_the_box_is_posted(
+        self, adapter: TeamsAdapter, connector: _Connector
+    ) -> None:
+        await adapter.ask_feedback_comment(
+            TOKEN, self._press(message_id=None), self.RUN, bot_id="bot-1"
+        )
+
+        (post,) = connector.posts()
+        assert post.method == "POST"
+
+    @pytest.mark.parametrize(("saved", "says"), [(True, "builders"), (False, "not saved")])
+    async def test_the_box_then_says_whether_the_comment_was_kept(
+        self, adapter: TeamsAdapter, connector: _Connector, saved: bool, says: str
+    ) -> None:
+        chat = conversation_key(PERSONAL)
+        await adapter.settle_feedback_comment(TOKEN, chat, "card-1", saved=saved)
+        await adapter.settle_feedback_comment(TOKEN, chat, None, saved=saved)
+
+        (put,) = connector.posts()
+        assert str(put.url).endswith("/activities/card-1")
+        assert says in connector.body(put)["text"]
+
+    @pytest.mark.security
+    def test_a_comment_is_written_as_who_sent_it(self, adapter: TeamsAdapter) -> None:
+        activity = self._invoke({"aos": f"aosfbc:{self.RUN}", "comment": "  wrong form  "})
+
+        assert adapter.parse_feedback_comment(activity, "bot-1") == (
+            FeedbackComment(
+                platform="teams",
+                bot_id="bot-1",
+                platform_user_id="aad-ada",
+                run_id=self.RUN,
+                text="wrong form",
+            ),
+            conversation_key(PERSONAL),
+            "card-1",
+        )
+        assert adapter.parse_press(activity, "bot-1") is None
+
+    def test_a_long_comment_is_cut(self, adapter: TeamsAdapter) -> None:
+        activity = self._invoke({"aos": f"aosfbc:{self.RUN}", "comment": "x" * 5000})
+        parsed = adapter.parse_feedback_comment(activity, "bot-1")
+        assert parsed is not None
+        assert len(parsed[0].text) == teams.COMMENT_MAX_CHARS
+
+    @pytest.mark.security
+    def test_a_shared_chat_cannot_submit_a_personal_feedback_form(
+        self, adapter: TeamsAdapter
+    ) -> None:
+        activity = self._invoke(
+            {"aos": f"aosfbc:{self.RUN}", "comment": "x"},
+            conversation={"id": CHANNEL, "conversationType": "channel"},
+        )
+
+        assert adapter.parse_feedback_comment(activity, "bot-1") is None
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"aos": f"aosfbc:{RUN}", "comment": "   "},
+            {"aos": f"aosfbc:{RUN}"},
+            {"aos": feedback_value(RUN, helpful=False), "comment": "x"},
+            {"aos": 3, "comment": "x"},
+        ],
+    )
+    def test_anything_else_is_not_a_comment(self, adapter: TeamsAdapter, data: dict) -> None:
+        assert adapter.parse_feedback_comment(self._invoke(data), "bot-1") is None
+
+    @pytest.mark.parametrize(
+        "activity",
+        [
+            _activity(type="invoke", name="fileConsent/invoke"),
+            _activity(
+                type="invoke",
+                name="adaptiveCard/action",
+                value={"action": {"verb": "other", "data": {"aos": "aosfbc:r", "comment": "x"}}},
+            ),
+            _activity(
+                type="invoke",
+                name="adaptiveCard/action",
+                value={"action": {"verb": "aos", "data": {"aos": "aosfbc:r", "comment": "x"}}},
+                **{"from": {}},
+            ),
+        ],
+    )
+    def test_nor_is_an_invoke_that_is_not_ours(self, adapter: TeamsAdapter, activity: dict) -> None:
+        assert adapter.parse_feedback_comment(activity, "bot-1") is None
 
 
 class TestAFileThePersonAccepted:

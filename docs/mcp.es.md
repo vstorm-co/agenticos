@@ -1,5 +1,5 @@
 ---
-source_sha: "7228008c9623"
+source_sha: "059827947853"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -278,7 +278,7 @@ pago exige una respuesta nueva. Incluye pruebas, evaluaciones y pasos de mejora,
 ingestión/sync, pruebas de conexión, definiciones de automatización y ejecuciones
 inmediatas de rutinas, entornos de agents, cambios de perfil/modelos/embeddings,
 invitaciones y ajustes administrativos/de proactividad. Aprobar todo, decisiones
-recordadas y consentimiento permanente de rutinas no eliminan estos requisitos.
+recordadas y el ajuste **Run freely** de una rutina no eliminan estos requisitos.
 El idioma propio y las preferencias de interfaz siguen sin necesitar aprobación.
 
 En el Builder, usa el escudo de una herramienta o el control del grupo para exigir
@@ -1339,6 +1339,16 @@ rechaza en su próxima publicación: enlaza en su lugar **Microsoft 365
 
 ### Gmail y Google Workspace { #gmail-and-google-workspace }
 
+### Elegir MCP o capabilities de Google incorporadas { #choose-mcp-or-built-in-google-capabilities }
+
+Para operaciones de Gmail, Calendar, Drive, Docs, Sheets y Slides ya cubiertas por AgenticOS, empiece por las [capabilities incorporadas](integrations.md). Usan las API normales de Google y no requieren el Developer Preview del MCP alojado ni un cliente OAuth para agentes de IA. Un administrador configura Google una vez en **Vault → Integraciones**; después cada persona conecta cuentas desde **Controles del chat → Preferencias → Tus cuentas** o **Integraciones** (`/mcp-servers`), donde los servicios integrados aparecen primero. Un agente también puede usar cuentas de la organización seleccionadas explícitamente. Se admiten varias cuentas.
+
+Los servidores Workspace MCP alojados por Google añaden requisitos: pertenecer al Developer Preview, habilitar API del producto y MCP, marcar el cliente OAuth para agentes de IA y configurar el callback. La admisión al preview y las aprobaciones administrativas pueden retrasar la configuración; no prometa acceso inmediato ni un plazo fijo. Los servidores Workspace MCP autoalojados o de terceros tienen sus propios requisitos y no son el mismo servicio preview. Consulte [la configuración MCP de Google](https://developers.google.com/workspace/guides/configure-mcp-servers).
+
+La verificación OAuth es distinta de la admisión a MCP. Las aplicaciones externas con permisos sensibles o restringidos pueden necesitar revisión de Google; existen excepciones para usos internos, personales y de prueba elegibles. Los permisos restringidos también pueden exigir una evaluación de seguridad. Esto puede aplicarse a las capabilities nativas: no evitan la verificación. Consulte [permisos sensibles](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) y [restringidos](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification). Compruebe el estado real de la aplicación en lugar de afirmar que toda conexión debe esperar revisión.
+
+Al ayudar con Google, determine la operación y de quién son las cuentas. Prefiera una capability nativa si cubre la operación; proponga MCP para herramientas adicionales, un servidor ya configurado o una preferencia del usuario. Compruebe los vínculos del agente y el acceso a cuentas antes de prometer acciones. Si falta acceso, dirija al administrador a configurar el proveedor o al usuario a conectar su cuenta. Una capability incluida en AgenticOS no está necesariamente activada y conectada para ese agente.
+
 ### Servidores remotos oficiales de Google { #official-google-remote-servers }
 
 El catálogo incluye los servidores Workspace alojados por Google: Gmail, Calendar,
@@ -1458,7 +1468,7 @@ con un borrador aprobado](howto/answer-mail-with-approved-draft.md) muestra cóm
 responde al correo desde un workflow.
 
 Outlook también está disponible mediante servicios MCP de terceros. El registro
-incluido contiene entradas de MintMCP para correo y calendario:
+incluido contiene entradas de Mintive (formerly MintMCP) para correo y calendario:
 
 | Entrada del registro | URL del servidor |
 | --- | --- |
@@ -1466,7 +1476,7 @@ incluido contiene entradas de MintMCP para correo y calendario:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Busca la entrada en el catálogo MCP o añade su URL como servidor personalizado.
-Sigue las [instrucciones del proveedor](https://www.mintmcp.com/servers), configura
+Sigue las [instrucciones del proveedor](https://mintive.com/servers), configura
 la cuenta y la autorización, prueba la conexión y selecciona las herramientas
 del agente. La disponibilidad, los permisos y los posibles cargos dependen del
 proveedor. Una entrada del registro no equivale a una prueba completa de la
@@ -1764,9 +1774,12 @@ Una cuenta de Google conectada mediante el cliente OAuth de una organización so
 
 La migración `0293_connected_account_sources.py` exige renovar el consentimiento de cuentas personales antiguas sin origen verificable. Revertirla elimina autorizaciones personales porque las versiones anteriores no pueden imponer la organización de origen; conserva las conexiones MCP normales.
 
-Las pausas de aprobación de Mirage fijan identidades de cuentas y generaciones de secretos. Cambiarlas durante la espera requiere una ejecución nueva con aprobación. Las revisiones de fuentes de rutinas fijan las mismas generaciones; escrituras y comandos del terminal requieren consentimiento para efectos de la rutina incluso con las aprobaciones de escritura del montaje desactivadas.
+Las pausas de aprobación de Mirage fijan identidades de cuentas y generaciones de secretos. Cambiarlas durante la espera requiere una ejecución nueva con aprobación. Las revisiones de acceso de rutinas fijan las mismas generaciones, y las escrituras y comandos del terminal cuentan como cambios para una rutina: preguntan salvo que su revisión les permita ejecutarse libremente, incluso con las aprobaciones de escritura del montaje desactivadas.
 
 Eliminar a un miembro revoca permanentemente sus autorizaciones personales emitidas mediante esta organización; volver a invitarlo requiere un nuevo consentimiento.
+
+
+Las conexiones incorporadas de Google, Microsoft, Slack e IMAP también funcionan aquí. [Integraciones incorporadas](integrations.md) explica configuración, selección de cuenta, capabilities, operaciones workflow, sincronización de conocimiento y cursores persistentes.
 
 ## Descubrimiento acotado e inspección de ejecuciones { #bounded-discovery }
 

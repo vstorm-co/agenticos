@@ -1,5 +1,5 @@
 ---
-source_sha: "125a69f31f11"
+source_sha: "98e879557684"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -116,6 +116,7 @@ existieren.
 | `github_oauth_app` | Die öffentliche Client-ID einer GitHub OAuth App und deren Secret |
 | `git_token` | Ein Zugriffstoken für git über HTTPS und der eine Host, an den es gesendet werden darf |
 | `entra_app` | Tenant-ID, Client-ID und Client Secret einer App-Registrierung in Microsoft Entra |
+| `dropbox_app` | Key und Secret einer Dropbox-App und das Refresh-Token, das ein Dropbox-Konto ihr erteilt hat |
 | `http_credential` | Ein Token, das ein HTTP-Schritt eines Workflows sendet, ein optionaler Benutzername und die Origins, an die es gesendet werden darf |
 | `webhook_credentials` | Nur schreibbarer Benutzername und Passwort für Basic Auth eingehender Webhooks, ohne Werthinweis; kein Zugangsmittel für ausgehende HTTP-Anfragen |
 | `smtp_account` | SMTP-Server, Port, TLS, Absender und Anmeldedaten, gemeinsam für Workflow-E-Mails versiegelt |
@@ -171,6 +172,17 @@ OneDrive einrichten](howto/configure-sync-sources.md#sharepoint-and-onedrive-set
 Ihr Hinweis sind die letzten vier Zeichen der Client-ID, die öffentlich ist, statt
 die des Secrets.
 
+`dropbox_app` ist das, als was sich eine Dropbox-Sync-Quelle anmeldet. Ihre
+Reichweite wird in der Dropbox App Console festgelegt und durch das Konto, das sie
+autorisiert hat: Eine App-folder-App liest nur ihren eigenen Ordner, eine
+Full-Dropbox-App alles, was dieses Konto öffnen kann. Siehe [Dropbox
+einrichten](howto/configure-sync-sources.md#dropbox-setup). Die drei Felder werden
+zusammen versiegelt, weil ein Refresh-Token ohne die App, für die es ausgestellt
+wurde, nutzlos ist. Ihr Hinweis sind die letzten vier Zeichen des App-Keys, der
+öffentlich ist. Gespeichert wird sie durch [Autorisieren der
+App](#authorizing-a-dropbox-app) oder durch Einfügen eines Refresh-Tokens. Ein
+kurzlebiges Access-Token, das mit `sl.` beginnt, wird abgelehnt.
+
 `microsoft_oauth_app` hat dieselben Felder und wird anders eingesetzt: der
 Verbindungsablauf des Outlook-Triggers meldet eine Person darüber an, mit dem
 delegierten `Mail.Read` dessen, der zustimmt - das eigene Postfach und die
@@ -204,6 +216,78 @@ Client Secret — muss mindestens acht Zeichen lang sein. Die Liste zeigt als
 Hinweis die letzten vier Zeichen der Zugangsdaten, ein kürzerer Wert würde also
 durch seinen eigenen Hinweis vollständig veröffentlicht; die Untergrenze fängt
 außerdem eine abgeschnittene Einfügung ab, solange das Formular noch offen ist.
+
+### Eine Dropbox-App autorisieren { #authorizing-a-dropbox-app }
+
+Ein `dropbox_app`-Credential wird angelegt, indem die App bei Dropbox autorisiert
+wird, nicht durch Kopieren eines Tokens. Der Vault-Dialog fragt nach einem Namen,
+dem Key der App und ihrem Secret und zeigt die Redirect-URI, die bei der App zu
+registrieren ist. **Mit Dropbox autorisieren** (Authorize with Dropbox) schickt
+den Browser zu Dropbox, das das Konto bittet, der App das Lesen von
+Datei-Metadaten, Dateiinhalten und Kontoinformationen zu erlauben
+(`files.metadata.read`, `files.content.read`, `account_info.read`). Das Anlegen
+braucht `secrets:edit`. Die App muss zuerst existieren: [Dropbox
+einrichten](howto/configure-sync-sources.md#dropbox-setup) führt durch das
+Anlegen.
+
+Schickt Dropbox den Browser zurück, ist noch nichts gespeichert. Der Dialog zeigt
+**Mit Dropbox autorisiert** (Authorized with Dropbox), und die Erteilung wartet
+versiegelt 15 Minuten:
+
+- **Speichern** (Save) speichert das Credential mit dem Namen und dem Zugriff, die
+  im Dialog gewählt sind. Erst ab diesem Moment existiert das Credential.
+- **Abbrechen** (Cancel) oder das Schließen des Dialogs verwirft die Erteilung und
+  bittet Dropbox, sie zu widerrufen.
+- Ein geschlossener Tab lässt die Erteilung ungenutzt. Nach 15 Minuten vergisst
+  AgenticOS sie, und etwa 5 Minuten später widerruft es sie bei Dropbox, sodass
+  eine Autorisierung, die niemand gespeichert hat, nicht gültig bleibt. Eine neu
+  gestartete Autorisierung ersetzt und widerruft eine noch wartende Erteilung.
+
+Eine Autorisierung, die scheitert oder die die Person bei Dropbox ablehnt,
+speichert nichts. Der Dialog öffnet sich wieder mit Name, Notiz, Zugriff und
+App-Key ausgefüllt. Das App-Secret wird nie im Browser gehalten, also geben Sie es
+erneut ein.
+
+**Erneut autorisieren** in der Zeile eines Dropbox-Credentials erneuert es an Ort
+und Stelle, wenn Dropbox es nicht mehr akzeptiert oder nachdem der App eine
+Berechtigung hinzugefügt wurde. Das braucht `secrets:edit` auf diesem Credential,
+und dasselbe Dropbox-Konto muss zustimmen: Eine Autorisierung durch ein anderes
+Konto wird abgelehnt und speichert nichts.
+
+Das Ersetzen des Refresh-Tokens eines Credentials - durch erneutes Autorisieren
+oder durch Rotieren - oder das Löschen des Credentials widerruft die frühere
+Autorisierung bei Dropbox. Die Anfrage selbst ruft Dropbox nicht auf. Sie stellt
+in derselben Transaktion einen Hintergrund-Job in die Warteschlange, der also nur
+existiert, wenn die Änderung gespeichert wird. Der Job widerruft die frühere
+Autorisierung nach dem Speichern, unabhängig davon, ob das neue Token
+funktioniert, damit ein auf etwas Falsches geändertes Credential den früheren
+Zugriff nicht am Leben lässt. Er versucht es bis zu 5 Mal über mehrere Minuten.
+
+Die eine Ausnahme ist ein Token, das ein anderes Credential in dieser
+Organisation ebenfalls hält: Es wird behalten, weil ein Widerruf jenes Credential
+brechen würde.
+
+Der Vault sagt, welcher der beiden Fälle eintrat: **Wird widerrufen** (revoking)
+oder **behalten** (kept). Scheitert der Job im letzten Versuch, erhalten die
+Admins der Organisation eine Sicherheitsbenachrichtigung und einen Audit-Eintrag,
+`secret.dropbox_revocation_failed`. Die frühere Autorisierung kann dann bei
+Dropbox noch gültig sein. Um sie zu beenden, trennen Sie die App in Dropbox unter
+**Connected apps** und autorisieren Sie dann hier erneut.
+
+Bis der Job endet, hält der Vault das frühere Token versiegelt im Job. Der Job
+leert es, wenn er endet. Ein Master-Key-Wechsel verpackt Jobs in der
+Warteschlange neu.
+
+Speichern Sie dasselbe Dropbox-Refresh-Token nicht als Credential in zwei
+Organisationen. Jede Organisation vergleicht Tokens nur innerhalb ihrer selbst;
+das Ersetzen oder Löschen des Tokens in einer Organisation widerruft es daher für
+beide. Verwenden Sie eine Autorisierung pro Organisation.
+
+Die Autorisierung ist an die Person gebunden, die sie gestartet hat: einen
+einmaligen State, der nach 15 Minuten abläuft, eine im Browser gehaltene Nonce und
+einen PKCE-Verifier, der versiegelt mit dem App-Secret auf dem Server bleibt. Kein
+State, Code, Verifier oder Token wird protokolliert, und eine Autorisierung kann
+nicht gestartet oder abgeschlossen werden, während ein Mitglied impersoniert wird.
 
 ## Wohin ein Key gesendet werden darf { #where-a-key-may-be-sent }
 
@@ -305,7 +389,7 @@ des Bots unter einer gemeinsamen `key_version`: das Bot-Token, das Signing Secre
 und das App-Token einer Slack-App sowie das gemeinsame Secret, gegen das ein
 eingehender Webhook authentifiziert wird — Telegrams
 `X-Telegram-Bot-Api-Secret-Token`, das Token eines ausgehenden
-Mattermost-Webhooks. Siehe [Channels](channels.md).
+Mattermost-Webhooks, sowie das App Secret und das Verify Token eines WhatsApp-Bots. Siehe [Channels](channels.md).
 
 **Event-Trigger.** Das Secret, gegen das der eingehende Webhook eines
 Event-Triggers verifiziert wird - GitHubs HMAC-Key oder das Signing Secret, das
@@ -349,6 +433,7 @@ Organisation ihren eigenen Key mitbringen darf:
 | Docling Serve (Zweck `docling`) | Dokumenten-Parsing auf einem Docling Serve, den die Organisation betreibt; der Key ist optional, gehört zu einer Verbindung der Organisation und wird als `X-Api-Key` gesendet |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — Sprache in den Stimmen des ElevenLabs-Kontos der Organisation |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — die Seedance-Videomodelle von ByteDance |
+| Giky API | [`video_generation`](reference/capabilities.md#video-generation) — Alibabas Videomodell Wan, abgerechnet über ein Giky-API-Konto |
 
 ## Was nie passiert { #what-never-happens }
 

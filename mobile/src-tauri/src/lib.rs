@@ -721,10 +721,10 @@ async fn attach_sheet(
     ask_unless_locked(app, "openSheet", source).await
 }
 
-/// On opening the chat: a photo taken a moment ago, if the person adds it.
+/// Older consoles still ask on foreground. Photos now require opening a picker.
 #[tauri::command]
-async fn offer_recent_photo(app: AppHandle) -> Result<Option<share::Shared>, String> {
-    ask_unless_locked(app, "offerRecent", None).await
+fn offer_recent_photo() -> Option<share::Shared> {
+    None
 }
 
 /// Ask the attach plugin, off the main thread - it answers when the person

@@ -19,6 +19,7 @@ import { WatchDialog } from "@/components/watches/watch-dialog";
 import { useMcpConnections } from "@/hooks";
 import { useOrgTriggers } from "@/hooks/use-org-triggers";
 import { useRoutinesReadiness } from "@/hooks/use-routine-readiness";
+import { useTriggers } from "@/hooks/use-triggers";
 import { useWatches } from "@/hooks/use-watches";
 import { getErrorMessage } from "@/lib/api-error";
 import { setUrlParam } from "@/lib/utils";
@@ -34,25 +35,41 @@ interface RoutinesListProps {
 }
 
 export function RoutinesList(props: RoutinesListProps) {
-  const routineId = useSearchParams().get("routine") || null;
-  return <RoutineResults key={routineId ?? ""} routineId={routineId} {...props} />;
+  const params = useSearchParams();
+  const routineId = params.get("routine") || null;
+  const agentId = params.get("agent") || null;
+  return (
+    <RoutineResults
+      key={`${routineId ?? ""}:${agentId ?? ""}`}
+      routineId={routineId}
+      agentId={agentId}
+      {...props}
+    />
+  );
 }
 
 function RoutineResults({
   emptyAction,
   routineId,
-}: RoutinesListProps & { routineId: string | null }) {
+  agentId,
+}: RoutinesListProps & { routineId: string | null; agentId: string | null }) {
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
   const tErrors = useTranslations("errors");
   const tc = useTranslations("common");
   const ui = useTranslations("ui");
-  const tasks = useOrgTriggers();
-  const monitoring = useWatches();
+  const orgTasks = useOrgTriggers(agentId === null);
+  const agentTasks = useTriggers(agentId);
+  const tasks = agentId === null ? orgTasks : agentTasks;
+  const monitoring = useWatches({ enabled: routineId === null });
   const { connections } = useMcpConnections();
   const [editing, setEditing] = useState<Watch | null>(null);
+  const filtered = routineId !== null || agentId !== null;
   const taskRows = tasks.triggers.filter((row) => routineId === null || row.id === routineId);
-  const watchRows = routineId === null ? monitoring.watches : [];
+  const watchRows =
+    routineId === null
+      ? monitoring.watches.filter((row) => agentId === null || row.agent_id === agentId)
+      : [];
   const items: Routine[] = [
     ...taskRows.map((row): Routine => ({ kind: "task", row })),
     ...watchRows.map((row): Routine => ({ kind: "monitor", row })),
@@ -89,7 +106,7 @@ function RoutineResults({
         contentClassName="p-0"
         counted={loading || error ? null : t("routineCount", { count: items.length })}
         controls={
-          routineId === null ? (
+          !filtered ? (
             <SearchInput
               value={list.query}
               onChange={list.setQuery}
@@ -97,7 +114,14 @@ function RoutineResults({
               className="sm:w-56"
             />
           ) : (
-            <Button variant="outline" size="sm" onClick={() => setUrlParam("routine", null)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (routineId !== null) setUrlParam("routine", null);
+                if (agentId !== null) setUrlParam("agent", null);
+              }}
+            >
               {ui("clearFilters")}
             </Button>
           )
@@ -120,9 +144,9 @@ function RoutineResults({
         ) : items.length === 0 ? (
           <ListCardEmpty
             icon={CalendarClock}
-            title={t(routineId === null ? "activityEmptyTitle" : "noRoutineMatches")}
-            description={routineId === null ? t("activityEmptyDescription") : undefined}
-            cta={routineId === null ? emptyAction : undefined}
+            title={t(filtered ? "noRoutineMatches" : "activityEmptyTitle")}
+            description={filtered ? undefined : t("activityEmptyDescription")}
+            cta={filtered ? undefined : emptyAction}
           />
         ) : (
           <div className="space-y-3">
@@ -139,7 +163,11 @@ function RoutineResults({
                 {list.visible.map((item) =>
                   item.kind === "task" ? (
                     <li key={`task:${item.row.id}`} className="list-none">
-                      <TriggerRow trigger={item.row} showAgent blockers={readiness(item.row)} />
+                      <TriggerRow
+                        trigger={item.row}
+                        showAgent={agentId === null}
+                        blockers={readiness(item.row)}
+                      />
                     </li>
                   ) : (
                     <WatchRow

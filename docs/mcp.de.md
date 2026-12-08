@@ -1,5 +1,5 @@
 ---
-source_sha: "7228008c9623"
+source_sha: "059827947853"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -280,7 +280,7 @@ Operation verlangt eine neue Antwort. Dazu gehören Tests, Evaluationen und
 Verbesserungsschritte, Ingestion/Sync, Verbindungstests, Automationsdefinitionen,
 sofortige Routinen, Agent-Umgebungen, Profil-/Modell-/Embedding-Änderungen,
 Einladungen sowie Verwaltungs- und Proaktivitätseinstellungen. Alles genehmigen,
-gespeicherte Entscheidungen und dauerhafte Routinenzustimmungen heben diese Pflicht
+gespeicherte Entscheidungen und die Einstellung **Ohne Rückfrage** einer Routine heben diese Pflicht
 nicht auf. Eigene Sprache und Oberflächenpräferenzen bleiben ohne Freigabe.
 
 Verwenden Sie im Builder das Schild eines Tools oder die Gruppensteuerung, um
@@ -1356,6 +1356,16 @@ bindet, wird bei der nächsten Veröffentlichung abgelehnt: Binden Sie stattdess
 
 ### Gmail und Google Workspace { #gmail-and-google-workspace }
 
+### MCP oder integrierte Google-Capabilities wählen { #choose-mcp-or-built-in-google-capabilities }
+
+Für bereits unterstützte Vorgänge in Gmail, Kalender, Drive, Docs, Sheets und Slides beginnen Sie mit den [integrierten Capabilities](integrations.md). Sie verwenden normale Google-APIs und erfordern weder die Developer Preview des gehosteten MCP-Dienstes noch einen OAuth-Client für KI-Agenten. Ein Administrator richtet Google einmal unter **Vault → Integrationen** ein. Nutzer verbinden Konten unter **Chat-Steuerung → Einstellungen → Ihre Konten** oder **Integrationen** (`/mcp-servers`), wo integrierte Dienste zuerst erscheinen. Alternativ nutzt ein Agent ausdrücklich ausgewählte Organisationskonten. Mehrere Konten sind möglich.
+
+Googles gehostete Workspace-MCP-Server haben zusätzliche Voraussetzungen: Developer-Preview-Mitgliedschaft, Produkt- und MCP-APIs, einen für KI-Agenten markierten OAuth-Client und den richtigen Callback. Preview-Zulassung und Administratorfreigaben können die Einrichtung verzögern; versprechen Sie weder sofortigen Zugang noch eine feste Wartezeit. Selbst gehostete oder externe Workspace-MCP-Server haben eigene Voraussetzungen und sind nicht derselbe Preview-Dienst. Siehe [Googles MCP-Einrichtung](https://developers.google.com/workspace/guides/configure-mcp-servers).
+
+OAuth-Verifizierung und MCP-Zulassung sind getrennt. Externe Apps mit sensiblen oder eingeschränkten Berechtigungen benötigen gegebenenfalls eine Google-Prüfung; Ausnahmen gelten etwa für zulässige interne, persönliche und Testnutzung. Eingeschränkte Berechtigungen können außerdem eine Sicherheitsbewertung erfordern. Dies kann auch native Capabilities betreffen: Sie umgehen die Verifizierung nicht. Siehe [sensible Berechtigungen](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) und [eingeschränkte Berechtigungen](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification). Prüfen Sie den tatsächlichen App-Status, statt jede Verbindung als prüfungspflichtig darzustellen.
+
+Klären Sie bei Google-Fragen den Vorgang und den Kontoinhaber. Bevorzugen Sie eine vorhandene native Capability, wenn sie den Vorgang abdeckt; bieten Sie MCP für zusätzliche Werkzeuge, vorhandene Server oder auf Wunsch an. Prüfen Sie Agent-Bindungen und Kontozugriff vor einer Zusage. Fehlt Zugriff, verweisen Sie den Administrator zur Anbietereinrichtung oder den Nutzer zum Verbinden seines Kontos. Eine mitgelieferte Capability ist nicht automatisch für diesen Agenten aktiviert und verbunden.
+
 ### Offizielle Remote-Server von Google { #official-google-remote-servers }
 
 Der Katalog enthält Googles gehostete Workspace-Server: Gmail, Calendar, Drive,
@@ -1477,7 +1487,7 @@ beantworten](howto/answer-mail-with-approved-draft.md) zeigt, wie er aus einem
 Workflow Mails beantwortet.
 
 Outlook ist auch über MCP-Dienste von Drittanbietern verfügbar. Die mitgelieferte
-Registry enthält MintMCP-Einträge für E-Mail und Kalender:
+Registry enthält Mintive-Einträge (formerly MintMCP) für E-Mail und Kalender:
 
 | Registry-Eintrag | Server-URL |
 | --- | --- |
@@ -1485,7 +1495,7 @@ Registry enthält MintMCP-Einträge für E-Mail und Kalender:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Suchen Sie den Eintrag im MCP-Katalog oder fügen Sie seine URL als eigenen Server
-hinzu. Folgen Sie der [Anleitung des Anbieters](https://www.mintmcp.com/servers),
+hinzu. Folgen Sie der [Anleitung des Anbieters](https://mintive.com/servers),
 richten Sie Konto und Autorisierung ein, testen Sie die Verbindung und wählen Sie
 die Werkzeuge des Agenten. Verfügbarkeit, Berechtigungen und etwaige Gebühren
 hängen vom Anbieter ab. Ein Registry-Eintrag ist kein durchgängiger Integrationstest
@@ -1782,9 +1792,12 @@ Ein über den OAuth-Client einer Organisation verbundenes Google-Konto funktioni
 
 Die Migration `0293_connected_account_sources.py` verlangt erneute Zustimmung für ältere persönliche Konten ohne überprüfbare Herkunft. Ein Downgrade entfernt persönliche Kontofreigaben, da ältere Versionen deren Herkunftsorganisation nicht durchsetzen können; gewöhnliche MCP-Verbindungen bleiben erhalten.
 
-Mirage-Freigabepausen binden Kontoidentitäten und Geheimnisgenerationen. Änderungen während der Pause erfordern einen neuen Lauf mit Freigabe. Routinenprüfungen binden dieselben Generationen; Terminalschreibvorgänge und Befehle brauchen die Zustimmung zu Routinenaktionen, auch wenn Schreibfreigaben des Mounts deaktiviert sind.
+Mirage-Freigabepausen binden Kontoidentitäten und Geheimnisgenerationen. Änderungen während der Pause erfordern einen neuen Lauf mit Freigabe. Zugriffsprüfungen von Routinen binden dieselben Generationen, und Terminalschreibvorgänge und Befehle zählen für eine Routine als Änderungen: Sie fragen, außer ihre Prüfung lässt sie ohne Rückfrage laufen, auch wenn Schreibfreigaben des Mounts deaktiviert sind.
 
 Das Entfernen eines Mitglieds widerruft dessen persönliche Freigaben über diese Organisation dauerhaft; eine erneute Einladung erfordert eine neue Zustimmung.
+
+
+Integrierte Google-, Microsoft-, Slack- und IMAP-Verbindungen funktionieren auch hier. [Integrierte Integrationen](integrations.md) beschreibt Einrichtung, Kontowahl, Capabilities, Workflow-Operationen, Wissenssynchronisierung und dauerhafte Änderungscursor.
 
 ## Begrenzte Suche und Run-Analyse { #bounded-discovery }
 

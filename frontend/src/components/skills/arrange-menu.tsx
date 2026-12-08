@@ -35,9 +35,11 @@ export function parseArrangement(value: string | null): Arrangement {
 export function ArrangeMenu({
   value,
   onChange,
+  fullLabel = false,
 }: {
   value: Arrangement;
   onChange: (next: Arrangement) => void;
+  fullLabel?: boolean;
 }) {
   const t = useTranslations("pages.skills");
   return (
@@ -50,13 +52,19 @@ export function ArrangeMenu({
             // An icon alone on a phone, like the Filters button beside it, so the
             // search keeps the room it needs on one row.
             "touch-hit shrink-0 touch-manipulation max-sm:min-w-11 max-sm:px-2.5",
+            fullLabel && "max-md:h-11 max-md:w-full max-md:justify-start",
           )}
           title={t("arrangeBy")}
           data-tour="skills-arrange"
         >
           <Rows3 className="size-4 shrink-0 opacity-70" strokeWidth={1.75} aria-hidden />
-          <span className="max-sm:sr-only">{t(`arrange.${value}`)}</span>
-          <ChevronDown className="h-4 w-4 opacity-60 max-sm:hidden" aria-hidden />
+          <span className={fullLabel ? "max-md:flex-1 max-md:text-start" : "max-sm:sr-only"}>
+            {t(`arrange.${value}`)}
+          </span>
+          <ChevronDown
+            className={cn("h-4 w-4 opacity-60", !fullLabel && "max-sm:hidden")}
+            aria-hidden
+          />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

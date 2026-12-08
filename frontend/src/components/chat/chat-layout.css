@@ -1,18 +1,48 @@
 /* Main chat composition, using the account's light/dark theme. */
 .chat-layout {
+  --chat-content-width: 60rem;
   color: var(--color-foreground);
   background: var(--color-background);
 }
 .chat-layout-content {
   container-type: inline-size;
 }
-.chat-layout .chat-composer-width {
-  max-width: 960px;
+.chat-layout .chat-content-rail .chat-composer-width {
+  max-inline-size: var(--chat-content-width);
   margin-inline: auto;
+}
+.chat-layout .chat-content-rail {
+  --chat-content-padding: 0.5rem;
+  max-inline-size: calc(var(--chat-content-width) + 2 * var(--chat-content-padding));
+  padding-inline: var(--chat-content-padding);
+}
+@media (width >= 40rem) {
+  .chat-layout .chat-content-rail {
+    --chat-content-padding: 1rem;
+  }
 }
 .chat-layout .composer-box {
   border-radius: 24px;
   box-shadow: 0 5px 18px #00000008;
+}
+.chat-layout .chat-answer-copy {
+  font-family: system-ui, sans-serif;
+  line-height: 1.65;
+}
+.chat-layout .chat-answer-copy :is(p, li) {
+  line-height: inherit;
+}
+.chat-layout .chat-answer-copy:not(.stream-in) :is(p, li) {
+  text-wrap: pretty;
+}
+.chat-layout .chat-answer-copy :is(h1, h2, h3) {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.chat-layout .chat-answer-copy strong {
+  font-weight: 600;
 }
 .chat-layout [data-transcript] [data-console-link] {
   --chat-link-ink: var(--color-violet-800);
@@ -124,50 +154,6 @@
   }
 }
 
-.chat-home-inbox-topic {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 2.75rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.5rem;
-}
-.chat-home-inbox-source {
-  border: 0;
-  background: var(--color-muted);
-  box-shadow: none;
-}
-.chat-home-inbox-copy {
-  min-inline-size: 0;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.chat-home-inbox-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: 0.8125rem;
-  line-height: 1.35;
-}
-.chat-home-inbox-notice {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  color: var(--color-muted-foreground);
-  font-size: 0.75rem;
-}
-.chat-home-inbox-notice button {
-  text-decoration: underline;
-}
-.chat-home-inbox :focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: -2px;
-}
 .chat-layout [data-chat-actions] {
   display: flex;
   align-items: center;
@@ -318,26 +304,6 @@
     background: color-mix(in oklab, var(--color-foreground) 9%, transparent);
   }
 }
-/* A phone's sheet: the same tiles on one card, large enough for a thumb. */
-.chat-conversation-actions-sheet {
-  gap: 0;
-  padding: 0.25rem;
-  border-radius: 1rem;
-  background: var(--color-card);
-}
-.chat-conversation-actions-sheet .chat-conversation-action {
-  min-block-size: 5rem;
-  justify-content: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
-.chat-conversation-actions-sheet .chat-conversation-action-icon {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-}
-.chat-conversation-actions-sheet .chat-conversation-action:active {
-  background: color-mix(in oklab, var(--color-foreground) 4%, transparent);
-}
 .chat-settings-title {
   display: flex;
   min-inline-size: 0;
@@ -348,10 +314,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* A phone's sheet: the settings below the actions on one card of their own. */
-.chat-settings-sheet-group:empty {
-  display: none;
 }
 /* The context ring hugs the send button's circle; the empty chat's squarer
    button has no context to show yet. */
@@ -549,7 +511,7 @@
     block-size: 1.25rem;
   }
   .chat-layout [data-chat-actions],
-  .chat-layout .chat-input-send > span.contents {
+  .chat-layout .chat-input-form:not([data-main-composer]) .chat-input-send > span.contents {
     display: none;
   }
   .chat-layout .chat-input-form[data-editing] {
@@ -599,32 +561,52 @@
 }
 
 .chat-layout .chat-home-timeline {
-  --chat-home-width: 52rem;
+  --chat-content-width: 43rem;
+  --chat-welcome-mark-width: 3rem;
+  --chat-welcome-gap: 1rem;
   padding-block: 1rem 1.5rem;
 }
-.chat-layout .chat-home-timeline .chat-composer-width {
-  max-inline-size: var(--chat-home-width);
-}
 .chat-layout .chat-home-timeline [data-transcript] {
-  max-inline-size: calc(var(--chat-home-width) + 2rem);
   padding-block-end: 1rem;
 }
+.chat-layout .chat-home-timeline [data-chat-welcome-heading] {
+  display: grid;
+  grid-template-columns: var(--chat-welcome-mark-width) minmax(0, 1fr);
+  column-gap: var(--chat-welcome-gap);
+  align-items: start;
+}
 .chat-layout .chat-home-timeline [data-chat-welcome-mark] {
+  grid-row: span 2;
+  margin: 0;
   justify-content: center;
+  align-items: center;
+  min-block-size: var(--chat-welcome-mark-width);
 }
 .chat-layout .chat-home-timeline [data-chat-welcome-avatar] {
   animation: none;
 }
-/* The greeting and its lead, not a card a notice puts under them. */
-.chat-layout .chat-home-timeline .chat-empty-state :is(h2, p):not([data-chat-welcome-notice] *) {
-  margin-inline: auto;
-  text-align: center;
+.chat-layout .chat-home-timeline [data-chat-welcome-avatar]::before {
+  position: absolute;
+  inset: -1rem;
+  z-index: -1;
+  content: "";
+  background: radial-gradient(closest-side, oklch(0.65 0.18 294 / 0.18), transparent);
+  pointer-events: none;
 }
-.chat-layout .chat-home-timeline [data-chat-welcome-notice] > * {
-  margin-inline: auto;
+.chat-layout .chat-home-timeline [data-chat-welcome-heading] > :is(h2, p) {
+  min-block-size: 0;
+  text-align: start;
 }
-.chat-layout .chat-home-timeline .chat-empty-state h2 {
+.chat-layout .chat-home-timeline [data-chat-welcome-heading] > h2 {
+  font-size: clamp(1.375rem, 3cqi + 0.6rem, 1.875rem);
   font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.chat-layout .chat-home-timeline [data-chat-welcome-notice] {
+  margin-block: clamp(1.25rem, 3.5cqi, 2rem) 0.75rem;
+  padding-block-start: 0.375rem;
+  border-block-start: 1px solid var(--color-border);
 }
 .chat-layout .chat-home-timeline .composer-box {
   border-radius: 1rem;
@@ -664,20 +646,58 @@
   .chat-input-primary-face {
   background: var(--color-action-active);
 }
-.chat-layout .chat-home-timeline .chat-home-starters [data-chat-welcome-hints] {
-  row-gap: 0;
+.chat-layout .chat-home-timeline .chat-home-starters {
+  padding-block: 0.375rem;
 }
-.chat-home-timeline .chat-home-inbox {
-  margin-block-end: clamp(1.75rem, 4dvh, 2.75rem);
+.chat-layout .chat-home-timeline .chat-home-starters [data-chat-welcome-hints] {
+  display: flex;
+  flex-wrap: wrap;
+  margin-block-start: 0;
+  gap: 0.25rem;
+}
+.chat-layout .chat-home-timeline .chat-home-starters [data-chat-welcome-hints] button {
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 9999px;
 }
 /* A phone's new chat keeps its composer at the bottom from the start, where
    the first message leaves it, rather than under the greeting. */
 @media (max-width: 767px) {
   .chat-layout .chat-home-column.chat-home-timeline {
+    --chat-welcome-mark-width: 2rem;
+    --chat-welcome-gap: 0.75rem;
     padding-block-end: 0;
   }
   .chat-home-timeline > [data-chat-scroller] {
+    display: flex;
     flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .chat-layout .chat-home-timeline [data-chat-welcome-avatar] {
+    scale: 0.76;
+  }
+  .chat-layout
+    .chat-home-timeline:has(.composer-editor:focus)
+    :is([data-chat-home-secondary], [data-chat-welcome-notice]) {
+    display: none;
+  }
+  .chat-layout .chat-home-timeline .chat-input-editor {
+    min-block-size: 2.75rem;
+    padding-block-start: 0.125rem;
+  }
+  .chat-layout [data-chat-composer-region] .chat-composer-body {
+    padding-block: 0;
+  }
+  .chat-layout [data-chat-composer-region] .chat-input-actions {
+    min-block-size: 2.75rem;
+    padding-block: 0;
+  }
+  .chat-layout [data-chat-composer-region] .chat-input-primary-face {
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    border-radius: 9999px;
   }
 }
 
@@ -693,125 +713,33 @@
   }
 }
 
-.chat-home-timeline-entry {
-  --timeline-dot: 1rem;
-  --timeline-gutter: 0.5rem;
-  position: relative;
-  display: grid;
-  grid-template-areas: "date date" "topic action";
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 0.375rem;
-  padding-block: 0.5rem;
-  margin-inline-start: calc(-1 * var(--timeline-gutter));
-  padding-inline: calc(1.125rem + var(--timeline-gutter)) 0.25rem;
-  border-radius: var(--radius-md);
-}
-/* A phone shows the preview as a short list above the starters, not a timeline:
-   no rail or dots, no height held for rows that are not there, and the link to
-   the Inbox right under them. */
 @media (max-width: 767px) {
-  .chat-home-timeline .chat-home-inbox {
-    min-block-size: 0;
-    margin-block-end: 0.75rem;
+  @container chat (max-width: 420px) {
+    .chat-layout [data-main-composer]:has(.chat-input-dictate) [data-chat-model] {
+      display: none;
+    }
   }
-  .chat-home-timeline .chat-home-inbox > a:last-child {
-    align-self: flex-start;
-    margin-block-start: 0;
-    padding-inline-start: 2.75rem;
+  .chat-layout [data-main-composer] :is([data-chat-attach-trigger], .chat-input-dictate) {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
   }
-  .chat-home-timeline-entry.chat-home-timeline-entry {
-    margin-inline-start: 0;
-    padding-inline: 0;
-    padding-block: 0;
+  .chat-layout [data-main-composer] .composer-editor {
+    min-block-size: 2.75rem;
   }
-  .chat-home-timeline-entry::before,
-  .chat-home-timeline-entry::after {
-    display: none;
-  }
-  /* Its rows line up with the starters under them: a bare icon, the title
-     where theirs starts. */
-  .chat-home-timeline .chat-home-timeline-entry .chat-home-inbox-topic {
-    padding-inline-start: 0.375rem;
-  }
-  .chat-home-timeline-entry .chat-home-inbox-source {
-    background: transparent;
+  .chat-layout :is([data-chat-dictation], [data-chat-call-bar]) button {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
   }
 }
-.chat-home-timeline-entry::before,
-.chat-home-timeline-entry::after {
-  position: absolute;
-  content: "";
-  pointer-events: none;
+.chat-layout [data-chat-call-bar] {
+  display: flex;
+  justify-content: space-between;
+  border-radius: 1rem;
+  box-shadow: none;
 }
-.chat-home-timeline-entry::before {
-  inset-block: 0;
-  inset-inline-start: calc(var(--timeline-gutter) + 3px);
-  border-inline-start: 1px solid var(--color-border);
-}
-.chat-home-timeline-entry:first-child::before {
-  inset-block-start: var(--timeline-dot);
-}
-.chat-home-timeline-entry:last-child::before {
-  inset-block-end: calc(100% - var(--timeline-dot));
-}
-.chat-home-timeline-entry::after {
-  inset-block-start: calc(var(--timeline-dot) - 3px);
-  inset-inline-start: var(--timeline-gutter);
-  inline-size: 7px;
-  block-size: 7px;
-  border-radius: 50%;
-  background: var(--color-muted-foreground);
-}
-.chat-home-timeline-entry time {
-  grid-area: date;
-}
-.chat-home-timeline-entry .chat-home-inbox-topic {
-  grid-area: topic;
-  min-inline-size: 0;
-  padding-inline-start: 0;
-}
-.chat-home-timeline-entry .chat-home-inbox-topic::after {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  content: "";
-}
-.chat-home-timeline-entry .chat-home-inbox-topic:focus-visible::after {
-  outline: 2px solid var(--color-ring);
-  outline-offset: -2px;
-}
-.chat-home-timeline-entry .chat-home-inbox-topic:focus-visible {
-  outline: none;
-}
-.chat-home-inbox-discuss {
-  position: relative;
-  z-index: 2;
-  grid-area: action;
-  display: grid;
-  place-items: center;
-  inline-size: 3rem;
-  block-size: 3rem;
-  border-radius: var(--radius-md);
-  color: var(--color-muted-foreground);
-}
-.chat-home-inbox-discuss:hover,
-.chat-home-inbox-discuss:focus-visible {
-  color: var(--color-foreground);
-}
-@media (hover: hover) {
-  .chat-home-timeline-entry:hover {
-    background: var(--color-muted);
-  }
-}
-@container chat (min-width: 640px) {
-  .chat-home-timeline-entry {
-    --timeline-dot: 1.75rem;
-    grid-template-areas: "date topic action";
-    grid-template-columns: minmax(3.75rem, 5rem) minmax(0, 1fr) auto;
-    padding-block: 0.25rem;
-  }
+.chat-layout [data-chat-dictation] [data-floating-pill] {
+  border-block-end: 1px solid var(--color-border);
+  padding-inline: 0.375rem;
 }
 
 @media (max-height: 850px) {
@@ -908,30 +836,31 @@
     min-block-size: 1lh;
     -webkit-line-clamp: 1;
   }
-  .chat-layout .chat-home-column .chat-home-inbox {
-    /* Two 44px topics with 16px row padding, plus the 36px Inbox link. */
-    min-block-size: 9.75rem;
-    margin-block-end: 8px;
-  }
 }
-.chat-settings-sheet-group > :first-child {
-  border-block-start: 0;
-}
-/* On a phone the same, as the action sheet's rows draw them. */
+/* Use one row rhythm for immediate actions and the sections they open. */
 .chat-settings-sheet-group {
   padding: 0;
 }
-.chat-settings-sheet-group > * {
-  border-color: color-mix(in oklab, var(--color-border) 60%, transparent);
+.chat-settings-sheet-options:has(> .chat-settings-section-body:empty) {
+  display: none;
 }
-.chat-settings-sheet-group .chat-settings-section > summary {
-  gap: 0.75rem;
-  min-block-size: 3.5rem;
-  padding: 0 1rem;
-  border-radius: 0;
-  font-size: 1rem;
+.chat-settings-sheet-group :is(.chat-conversation-action, .chat-settings-section > summary) {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  flex-direction: row;
+  gap: 0.625rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  text-align: start;
 }
-.chat-settings-sheet-group .chat-settings-section > summary > svg:first-child {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+.chat-settings-sheet-group .chat-conversation-action-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.chat-settings-sheet-group .chat-settings-section > summary > .chat-settings-attention {
+  flex: none;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: 50%;
+  background: var(--color-warning);
 }

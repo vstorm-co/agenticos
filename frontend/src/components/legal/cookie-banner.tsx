@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useShell } from "@/hooks/use-shell";
 import { useAuthStore } from "@/stores";
 import Link from "next/link";
@@ -61,6 +61,7 @@ export function CookieBanner() {
   const [showPrefs, setShowPrefs] = useState(false);
   const [analytics, setAnalytics] = useState(true);
   const [functional, setFunctional] = useState(true);
+  const banner = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const decide = () => {
@@ -75,6 +76,22 @@ export function CookieBanner() {
       window.removeEventListener("cookie-consent-change", decide);
     };
   }, [isAuthenticated, surface, inShell]);
+
+  useLayoutEffect(() => {
+    const element = banner.current;
+    if (!show || !element) return;
+    const root = document.documentElement;
+    const reserveSpace = () => {
+      root.style.setProperty("--cookie-banner-height", `${element.offsetHeight}px`);
+    };
+    const observer = new ResizeObserver(reserveSpace);
+    observer.observe(element);
+    reserveSpace();
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--cookie-banner-height");
+    };
+  }, [show]);
 
   const close = () => setShow(false);
 
@@ -112,9 +129,10 @@ export function CookieBanner() {
 
   return (
     <div
+      ref={banner}
       role="dialog"
       aria-labelledby="cookie-banner-title"
-      className="fixed inset-x-0 bottom-0 z-[55] p-3 pb-[calc(0.75rem+var(--safe-bottom,0px))] md:right-4 md:bottom-4 md:left-auto md:max-w-sm md:p-0"
+      className="fixed inset-x-0 bottom-0 z-[55] p-3 pb-[calc(0.75rem+var(--safe-bottom,0px))] max-md:max-h-[min(60dvh,var(--app-height,100dvh))] max-md:overflow-y-auto max-md:overscroll-contain md:right-4 md:bottom-4 md:left-auto md:max-w-sm md:p-0"
     >
       <div className="border-border bg-card text-foreground shadow-float rounded-2xl border">
         <div className="flex items-start gap-2 p-4 pb-3">
@@ -167,7 +185,7 @@ export function CookieBanner() {
           </div>
         )}
 
-        <div className="flex items-center gap-2 px-4 pb-4">
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-4 max-md:[&>button]:min-h-11">
           {showPrefs ? (
             <>
               <Button size="sm" onClick={savePrefs}>

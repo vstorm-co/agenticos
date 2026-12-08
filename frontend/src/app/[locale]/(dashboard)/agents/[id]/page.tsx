@@ -11,11 +11,14 @@ import { NATIVE_CHOICE } from "@/components/ui/control-styles";
 import { canonicalJson, sameJson } from "@/lib/canonical-json";
 import { BuildSection } from "@/components/agents/build-section";
 import { MoreOptions } from "@/components/ui/more-options";
+import { SectionPicker } from "@/components/ui/section-picker";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
 import { useResourceCreation, mergeResourceChoices } from "@/components/agents/resource-creation";
 import { use, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useMcpOAuthOutcome } from "@/hooks/use-mcp-oauth-outcome";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import {
   SlidersHorizontal,
@@ -171,6 +174,7 @@ import {
   useDraftBase,
   useCapabilityCatalog,
   usePromptVariables,
+  useAgentCallers,
   useDelegationTree,
   useEmbeds,
   useExposures,
@@ -257,6 +261,7 @@ function toolChoice(
 
 export default function AgentPage({ params }: PageProps) {
   const { id } = use(params);
+  useMcpOAuthOutcome();
   return (
     <AgentAccessPage agentId={id}>
       <AgentBuilderPage params={params} />
@@ -265,6 +270,7 @@ export default function AgentPage({ params }: PageProps) {
 }
 
 function AgentBuilderPage({ params }: PageProps) {
+  const phone = usePhoneLayout();
   const monetary = useMonetaryInputs();
   const money = useMoney();
   const t = useTranslations("pages.agents");
@@ -506,6 +512,13 @@ function AgentBuilderPage({ params }: PageProps) {
   const { runs: publishTests } = useDraftEvalRuns(canViewRuns && !isSystem ? id : null, {
     enabled: publishOpen,
   });
+  // Fetched when the dialog opens: who pins this agent is only asked at publish.
+  const { callers: publishCallers, failed: publishCallersFailed } = useAgentCallers(
+    isSystem ? null : id,
+    {
+      enabled: publishOpen,
+    },
+  );
   const { suites: publishSuites } = useAgentEvalSuites(id, {
     enabled:
       publishOpen &&
@@ -1208,6 +1221,21 @@ function AgentBuilderPage({ params }: PageProps) {
     setAvatarVersion((version) => version + 1);
   }
 
+  const sections = [
+    { id: "build", label: t("build"), icon: SlidersHorizontal },
+    { id: "toolbox", label: t("toolbox"), icon: Wrench },
+    { id: "mcp", label: t("mcpServers"), icon: Plug },
+    { id: "limits", label: t("limits"), icon: ShieldCheck },
+    { id: "availability", label: t("availability"), icon: Radio },
+    ...(canViewRuns || tab === "evals"
+      ? [{ id: "evals", label: t("evals"), icon: FlaskConical, attention: evalsReason }]
+      : []),
+    ...(canViewRuns
+      ? [{ id: "gaps", label: tGaps("tab"), icon: SearchX, attention: gapsReason }]
+      : []),
+    { id: "history", label: t("history"), icon: History },
+  ];
+
   return (
     // Beside the Builder rather than over it: the test panel shares the width
     // (#2074), so the Builder stays usable while the agent is being tried.
@@ -1655,9 +1683,16 @@ function AgentBuilderPage({ params }: PageProps) {
                 }
               : undefined
           }
-          onConfirm={async () => {
+          callers={
+            isSystem
+              ? undefined
+              : publishCallers !== null
+                ? { status: "ready", list: publishCallers }
+                : { status: publishCallersFailed ? "failed" : "loading" }
+          }
+          onConfirm={async (updateCallers) => {
             try {
-              await publish.mutateAsync(null);
+              await publish.mutateAsync({ updateCallers });
               setPublishOpen(false);
               if (nextVersion === 1) setFirstPublished(true);
             } catch {
@@ -1803,7 +1838,17 @@ function AgentBuilderPage({ params }: PageProps) {
           </span>
         )}
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
-          <TabsList>
+          {phone && (
+            <SectionPicker
+              label={tc("chooseSection", {
+                section: sections.find(({ id }) => id === tab)?.label ?? t("build"),
+              })}
+              active={tab}
+              sections={sections}
+              onChange={setTab}
+            />
+          )}
+          <TabsList hidden={phone} data-responsive-tab-activation>
             <TabsTrigger value="build" data-tour="agent-tab-build">
               <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
               {t("build")}

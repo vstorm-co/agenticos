@@ -1,5 +1,5 @@
 ---
-source_sha: "b83bb8bbbf2f"
+source_sha: "2ce7f61cdd97"
 ---
 
 # Bezpieczeństwo { #security }
@@ -42,6 +42,13 @@ członkostwa plus katalog uprawnień (`app/core/permissions.py`), rozstrzygany p
 zasób. Dwóch wywołujących z tą samą rolą może sięgnąć do różnych wierszy, bo
 grant na jednym zasobie poszerza to, na co rola pozwala, nie awansując członka.
 
+Bot WhatsApp może odpowiadać każdemu, kto napisze na [linię publiczną](channels.md#whatsapp-public-line). Obcy działa jako agent z jego opublikowanymi uprawnieniami i jawnie podpiętymi połączeniami organizacji. Nie korzysta z kont osobistych, tabel przez platformowe MCP ani publikowania stron.
+
+Otwarcie, powiązanie, zmiana środowiska i wznowienie linii wymagają limitu wydatków. Klient dostaje neutralną odmowę bez szczegółów konfiguracji. Przed otwarciem sprawdź każde włączone capability i narzędzie MCP organizacji.
+
+Numer telefonu może być przechowywany tylko dla klienta linii publicznej; pełny numer wymaga `channels:manage` i nie trafia do śladów żądań. Zobacz [Ochrona danych](data-protection.md#whatsapp-customers).
+
+
 ## Co opuszcza wdrożenie { #what-leaves-the-deployment }
 
 Poza [diagnostyką wdrożenia](configuration.md#diagnostics), która jest domyślnie
@@ -51,7 +58,7 @@ i każde jest granicą, o którą przegląd u klienta zapyta.
 | Do | Co | Kiedy |
 |---|---|---|
 | Skonfigurowany provider modelu | Prompt, wyjście modelu, argumenty i wyniki narzędzi | Każdy run — chyba że model działa na własnej infrastrukturze operatora, wtedy nic nie wychodzi |
-| Skonfigurowany kanał (Slack, Teams, Telegram, Mattermost) | Wygenerowane odpowiedzi agenta — tekst, obrazy i załączniki | Zawsze, gdy agent jest wystawiony przez ten kanał; każde `send_message` publikuje u providera (`app/services/channels/`) |
+| Skonfigurowany kanał (Slack, Teams, Telegram, Mattermost, Discord, WhatsApp) | Wygenerowane odpowiedzi agenta — tekst, obrazy i załączniki; odpowiedzi WhatsAppa idą do `graph.facebook.com`, a AgenticOS zapisuje o nadawcy tylko business-scoped ID, nazwę profilu i zamaskowany numer, nigdy ID wiadomości ani numeru telefonu w logu | Zawsze, gdy agent jest wystawiony przez ten kanał; każde `send_message` publikuje u providera (`app/services/channels/`) |
 | Logfire | Trace'y, które niosą prompty i wyjścia, chyba że agent mówi inaczej | Dwie niezależne ścieżki. Token observability per agent trace'uje tego agenta, a jego tryb `content` decyduje, ile niesie span - `none` sprowadza go do czasu, tokenów, kosztu i nazw narzędzi (#1413). `LOGFIRE_TOKEN` na poziomie wdrożenia instrumentuje **każdy** run, tak samo w API jak w workerze (`app/core/logfire_setup.py`), więc przy nim ustawionym wychodzi treść każdego agenta, który nie poprosił o `none`; agent, który poprosił, jest przypięty do instrumentacji bez treści również na tym tracerze (`suppress_content`), więc tryb trzyma na obu ścieżkach, a specjalista tego agenta go dziedziczy - napisany inline albo wymyślony w trakcie runu. Jedna luka, której nie obejmuje: nieudane podpięcie, które jest logowane i zostawione. Żadna ze ścieżek nie jest domyślnie włączona. Stanu pośredniego z filtrem świadomie nie ma - częściowo wyczyszczony eksport to gwarancja, której nikt nie zaudytuje ([#1616](https://github.com/vstorm-co/agenticos/issues/1616)) |
 | Serwery MCP | Wywołania narzędzi i ich argumenty | Tylko dla narzędzi, do których agent jest podpięty |
 | Dostawca web search (Tavily, DuckDuckGo) | Zapytanie wyszukiwania | Tylko gdy przyznana jest capability wyszukiwania |
@@ -291,6 +298,33 @@ może zrobić, ograniczają kontrole, których strona nie może zmienić:
   strukturalna bez referencji do plików i pierwszy wiersz błędu, najwyżej 200 znaków,
   tylko dla runa, który ta strona uruchomiła dla tej osoby.
 
+## Rutyna działająca bez nadzoru { #unattended-routines }
+
+Rutyna działa z uprawnieniami swojego twórcy, ale jej agenta może opublikować ktoś
+inny. Gdyby rutyna po prostu podążała za agentem, każdy, kto może go opublikować,
+mógłby rozszerzyć to, co działa na poświadczeniach i uprawnieniach twórcy, bez jego
+wiedzy: to problem zdezorientowanego zastępcy (confused deputy).
+[Przegląd dostępu](governance.md#routine-access) to ogranicza:
+
+- **Przyrost czeka na twórcę.** Domyślnie rutyna jest blokowana, gdy jej agent zyskuje
+  źródło, konto, narzędzie MCP, capability, skill, plik kontekstu lub delegata albo
+  zmienia powiązanie, dopóki twórca tego nie przejrzy. Usunięcia oraz zmiany instrukcji
+  lub modelu przechodzą, bo nie sięgają do niczego nowego.
+- **Rutyna nigdy nie znosi zatwierdzenia.** Może kazać narzędziu pytać lub je wyłączyć.
+  Narzędziu, które coś zmienia, pozwala działać bez pytania tylko na podstawie zgody
+  twórcy z `approvals:decide`, w organizacji dopuszczającej stałą zgodę, sprawdzanej
+  przy każdym wywołaniu i zapisywanej jako zatwierdzony wpis.
+- **Zaufanie agentowi to świadomy wyjątek.** Twórca, który i tak mógłby zatwierdzić te
+  wywołania, może pozwolić harmonogramowi podążać za agentem, w organizacji, która to
+  włączyła. Rutyny zdarzeniowe nie mogą: ich wejście pochodzi z zewnątrz, więc nadawca
+  mógłby sterować rutyną, której narzędzi nikt nie przejrzał. Osobiste konta twórcy,
+  konta terminala i tożsamość na platformie nadal są przeglądane, a przyrost źródeł
+  organizacji trafia do audytu i jest zgłaszany twórcy.
+- **Uprawnienia rozszerza osoba, nie jej klucz.** Agent ani sesja podszywania się nie
+  mogą zapisać przeglądu. Klucz wydany przez twórcę z `personal:consent` może kazać
+  narzędziom pytać, wyłączyć je lub pozwolić działać odczytom; pozwolenie zmianom na
+  działanie bez pytania lub zaufanie agentowi wymaga sesji konsoli twórcy.
+
 ## Macierz kontroli { #controls-matrix }
 
 Jeden wiersz na kontrolę, mechanizm, który ją realizuje, i test, który trzyma ją
@@ -306,6 +340,7 @@ w mocy. Ujęte względem zabezpieczeń technicznych HIPAA §164.312 i SOC 2 CC6�
 | Route'y per zasób autoryzują w serwisie, nie na route'cie | Route działający na jednym agencie, skillu albo kolekcji nie niesie bramki `require()` — bramka roli odmówiłaby posiadaczowi grantu, zanim grant by zadziałał — i zamiast tego woła `resolve_access` (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (każdy route jest bramkowany albo rozstrzygany w serwisie) |
 | Grant poszerza dostęp, nie awansując członka | `resolve_access` per zasób bierze `max(zakres roli, grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | Strona uruchamia workflow tylko jako osoba, która to potwierdza | Allowlista z publikacji (`app/services/artifact_actions.py`), własna lista oglądającego, kontrole origin i nonce w konsoli oraz okno potwierdzenia (`frontend/src/hooks/use-artifact-actions.ts`), claim `acts`, który niesie tylko adres oglądającego (`app/core/security.py`), oraz route startu, który uruchamia workflow jako wywołujący i odmawia innej wersji albo impersonowanej sesji. Zobacz [stronę, która uruchamia workflowy](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| Obcy na linii publicznej działa jako agent, z samymi jego opublikowanymi uprawnieniami | Kontekst niesie uprawnienia agenta i żadnej roli; publikowanie strony i serwer MCP platformy są odrzucane, a limit wydatków jest sprawdzany przy otwarciu, powiązaniu, zmianie środowiska, wznowieniu, reaktywacji, publikacji i w czasie runu (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | Wzmianka w kanale uruchamia run jako nadawca, nie jako bot | Używany jest własny `AuthContext` powiązanego, aktywnego nadawcy (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 
 ### Uwierzytelnianie · HIPAA §164.312(d) · SOC 2 CC6 { #authentication-hipaa-164312d-soc-2-cc6 }
@@ -334,6 +369,8 @@ w mocy. Ujęte względem zabezpieczeń technicznych HIPAA §164.312 i SOC 2 CC6�
 | Klucze API organizacji | Uprawnienia członka zawężone do tych, z którymi klucz wydano, i odczytywane z członkostwa wydającego przy każdym żądaniu; w spoczynku SHA-256, pokazywany raz, opcjonalne wygaśnięcie, unieważnialny, limit per klucz, przyjmowany tylko na trasach publicznych, a we wpisach audytu żądania nazwany prefiksem (`app/services/api_key.py`, `app/api/public_api.py`) | `tests/integration/test_api_keys.py`, `test_api_key_service.py` |
 | OAuth 2.1 dla klientów MCP | Tylko klienci publiczni, wymagane PKCE (S256), redirect URI porównywany dokładnie; zgoda w konsoli odrzuca sesję impersonacji i uprawnienia, których członek nie ma; kody są jednorazowe, refresh tokeny rotują, a ponowne użycie unieważnia grant z każdym wydanym tokenem; token jest zużywany jednym warunkowym update'em, więc dwie równoległe wymiany nie wydadzą obu; otwarta rejestracja jest limitowana per adres, a nieużyci klienci znikają po dobie (`app/services/oauth_server.py`, `app/services/platform_mcp/_oauth.py`) | `tests/integration/test_mcp_oauth.py` |
 | Zdarzenia o zmianach na żywo | Publikowane dopiero po udanym i zatwierdzonym zapisie przez publiczne API; dostęp każdego subskrybenta jest odczytywany od nowa przy każdym zdarzeniu, więc wiersz, którego nie może odczytać, zmiana w innej organizacji ani usunięcie rodzaju, którego jego rola nie widzi w całości, nigdy do niego nie trafia, a gniazdo, którego sesja, klucz lub członkostwo wygasły, zostaje zamknięte (`app/services/change_feed.py`) | `tests/integration/test_change_feed.py` |
+
+Właściciele otwierają historię organizacji w zakładce **Aktywność konta**. Właściciele i administratorzy mogą też wyświetlić historię wybranego członka w jego szczegółach (`GET /audit/member-accounts/{user_id}`). Obejmuje ona zdarzenia od chwili dołączenia i pomija dane wrażliwe.
 
 ### Kontrole audytowe · HIPAA §164.312(b) · SOC 2 CC7 { #audit-controls-hipaa-164312b-soc-2-cc7 }
 
@@ -364,7 +401,7 @@ w mocy. Ujęte względem zabezpieczeń technicznych HIPAA §164.312 i SOC 2 CC6�
 | Kontrola | Mechanizm | Trzymane przez |
 |---|---|---|
 | Żaden sekret otwartym tekstem w odpowiedzi API ani we wpisie audytowym | `SealedStr`/`CredentialStr` maskują każdy repr; podpowiedzi to wyłącznie ostatnie 4 znaki (`app/core/secret_kinds.py`, `app/core/vault.py`) | `test_no_secret_escapes.py` (przemiata całą powierzchnię OpenAPI), `test_capability_secrets.py::TestInjection` |
-| Logi nie są częścią tej gwarancji | Zniekształcona odpowiedź tokena MCP OAuth trafia do logów przez `ValidationError` Pydantica, który powtarza swoje wejście — znana luka, [#1626](https://github.com/vstorm-co/agenticos/issues/1626) | `test_mcp_connections.py::test_an_unreadable_token_response_does_not_echo_its_input` (dokumentuje, że token ląduje w `caplog`) |
+| Logi nie są częścią tej gwarancji | Zniekształcona odpowiedź tokena MCP OAuth trafia do logów przez `ValidationError` Pydantica, który powtarza swoje wejście — znana luka, [#1626](https://github.com/vstorm-co/agenticos/issues/1626). Przy ustawionym `LOGFIRE_TOKEN` Logfire zapisuje komunikat wyjątku i stos wywołań nieudanego zapytania bez zmian, więc linia `DETAIL` błędu ograniczenia, zawierająca wartości, które go naruszyły, trafia do Logfire — to także znana luka | `test_mcp_connections.py::test_an_unreadable_token_response_does_not_echo_its_input` (dokumentuje, że token ląduje w `caplog`) |
 | Podpisane linki w logach dostępu | Aplikacja redaguje ścieżki i wartości parametrów zawierające poświadczenia, także w logach dostępu i błędów uvicorna. Dostarczone konfiguracje Nginx i Traefika pomijają ścieżkę, parametry zapytania i Referer w logach dostępu. Operatorzy innych proxy muszą skonfigurować równoważną ochronę. | `test_logging.py::test_a_signed_link_in_the_access_log_is_redacted` |
 | Żadne poświadczenie providera nie trafia do przeglądarki rozmowy głosowej | Serwer odpowiada na ofertę SDP i trzyma połączenie sideband; oferta z kanałem danych jest odrzucana; sekrety klienta nigdy nie są wydawane; klucz jest odpieczętowywany na rozmowę, a na rozłączenie tylko przez `OrganizationSecretService.voice_call_key`, którego otwarty tekst trafia do endpointu rozłączania providera i nigdzie indziej (`app/services/voice/transport.py`, `app/services/voice/hangup.py`) | `test_voice_session.py::test_no_frame_carries_the_provider_key`, `test_voice_transport.py::test_an_offer_with_a_data_channel_is_refused` |
 | Poświadczenie jest w spoczynku związane ze swoją organizacją | Koperta HKDF per właściciel (`app/core/vault.py`); zakres to poświadczenia konektorów i API — o tokenach bearer, których nie obejmuje, mówi „Co jest gdzie szyfrowane” | `test_secret_tenant_isolation.py`, `test_vault.py` |

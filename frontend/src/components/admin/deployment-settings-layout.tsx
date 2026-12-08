@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { SettingsSaveBar } from "@/components/settings/settings-save-bar";
+import { SectionPicker } from "@/components/ui/section-picker";
 
 const SECTIONS = [
   { id: "identity", icon: Palette },
@@ -59,6 +60,13 @@ export function DeploymentSettingsLayout({
   const active = guided
     ? guidedSection
     : (SECTIONS.find((section) => section.id === requestedSection)?.id ?? "identity");
+  const changeSection = (value: string) => {
+    const section = SECTIONS.find(({ id }) => id === value);
+    if (section) {
+      if (guided) setGuidedSection(section.id);
+      else setSection(section.id);
+    }
+  };
 
   return (
     <div className={cn("flex min-w-0 flex-1 flex-col", guided ? "space-y-4 pb-6" : "w-full gap-4")}>
@@ -93,18 +101,15 @@ export function DeploymentSettingsLayout({
           </div>
         </div>
       )}
-      <Tabs
-        value={active}
-        onValueChange={(value) => {
-          const section = SECTIONS.find(({ id }) => id === value);
-          if (section) {
-            if (guided) setGuidedSection(section.id);
-            else setSection(section.id);
-          }
-        }}
-        className="min-w-0 space-y-4"
-      >
-        <TabsList aria-label={t("title")}>
+      <Tabs value={active} onValueChange={changeSection} className="min-w-0 space-y-4">
+        <SectionPicker
+          label={t("title")}
+          active={active}
+          sections={SECTIONS.map((section) => ({ ...section, label: t(section.id) }))}
+          onChange={changeSection}
+          className="md:hidden"
+        />
+        <TabsList aria-label={t("title")} className="hidden md:flex" data-responsive-tab-activation>
           {SECTIONS.map(({ id, icon: Icon }) => (
             <TabsTrigger key={id} value={id} data-tour={`deployment-${id}-tab`} className="gap-2">
               <Icon className="size-4 shrink-0" aria-hidden />

@@ -12,6 +12,7 @@ it, it belongs here, not in the signature.
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -84,8 +85,15 @@ class AgentDeps:
     organization_id: UUID | None = None
     user_id: str | None = None
     user_name: str | None = None
+    # Whether the run acts as its agent with only its spec's grants and as no
+    # member: `user_id` is then `None` and stays so in every copy.
+    acts_as_agent: bool = False
     agent_id: UUID | None = None
     run_id: UUID | None = None
+    # When the platform run started. Stored on its row, so a run that parked and
+    # resumed - rebuilt from scratch, possibly in another process - still reads
+    # the same moment; the clock line in the instructions depends on it.
+    run_started_at: datetime | None = None
     # The thread the run answers in, where it has one. What a tool keeps between
     # turns is the conversation's, even in a sandbox several conversations share.
     conversation_id: UUID | None = None
@@ -283,11 +291,13 @@ class AgentDeps:
             organization_id=self.organization_id,
             user_id=self.user_id,
             user_name=self.user_name,
+            acts_as_agent=self.acts_as_agent,
             run_person=self.run_person,
             person_pages=self.named_pages(),
             impersonated=self.impersonated,
             agent_id=self.agent_id,
             run_id=self.run_id,
+            run_started_at=self.run_started_at,
             conversation_id=self.conversation_id,
             ask_user=self.ask_user,
             ask_questions=None if self.parks_questions else self.ask_questions,

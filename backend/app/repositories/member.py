@@ -492,17 +492,27 @@ async def count_active_for_org(db: AsyncSession, organization_id: UUID) -> int:
     return result.scalar() or 0
 
 
-async def first_owner_id(db: AsyncSession, *, organization_id: UUID) -> UUID | None:
-    """The earliest-joined owner - who system-made rows are attributed to."""
-    return await db.scalar(
+async def first_owner_id(
+    db: AsyncSession, *, organization_id: UUID, lock_user: bool = False
+) -> UUID | None:
+    """The earliest-joined owner - who system-made rows are attributed to.
+
+    Lock the user with KEY SHARE before writing rows that will reference them.
+    If deletion won the lock first, the join can select the next owner.
+    """
+    query = (
         select(OrganizationMember.user_id)
         .where(
             OrganizationMember.organization_id == organization_id,
             OrganizationMember.role == OrgRole.OWNER.value,
         )
         .order_by(OrganizationMember.joined_at.asc())
-        .limit(1)
     )
+    if lock_user:
+        query = query.join(User, User.id == OrganizationMember.user_id).with_for_update(
+            of=User, read=True, key_share=True
+        )
+    return await db.scalar(query.limit(1))
 
 
 async def other_owner_id(

@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "./fixtures";
 import { AUTH_STATE } from "./helpers";
+import { expectTouchTarget } from "./touch-hit";
 
-test.use({ storageState: AUTH_STATE });
+test.use({ storageState: AUTH_STATE, hasTouch: true });
 
 test("source forms scroll their fields without moving the primary action", async ({ page }) => {
   const name = `Viewport source ${randomUUID()}`;
@@ -25,6 +26,12 @@ test("source forms scroll their fields without moving the primary action", async
       { width: 390, height: 480 },
     ]) {
       await page.setViewportSize(viewport);
+      if (viewport.width === 390) {
+        await expectTouchTarget(page.getByRole("button", { name: `Edit ${name}`, exact: true }));
+        await expectTouchTarget(
+          page.getByRole("button", { name: `More actions for ${name}`, exact: true }),
+        );
+      }
       for (const [trigger, action] of [
         [`Edit ${name}`, "Save"],
         ["Create new source", "Create source"],

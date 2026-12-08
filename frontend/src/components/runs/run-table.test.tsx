@@ -118,9 +118,15 @@ describe("a run history row", () => {
     );
 
     const [chat, answer, grade, api] = screen.getAllByRole("row").slice(1);
-    expect(within(chat!).getByText("Where is my order?")).toBeInTheDocument();
-    expect(within(answer!).getByText("Can I return it?")).toBeInTheDocument();
-    expect(within(grade!).getByText("Grading: Can I return it?")).toBeInTheDocument();
+    for (const [result, request] of [
+      [chat!, "Where is my order?"],
+      [answer!, "Can I return it?"],
+      [grade!, "Grading: Can I return it?"],
+    ] as const) {
+      const [compact, desktop] = within(result).getAllByText(request);
+      expect(compact?.closest("td")).toBe(within(result).getAllByRole("cell")[0]);
+      expect(desktop?.closest("td")).not.toBe(compact?.closest("td"));
+    }
     expect(within(api!).queryByText(/\?/)).toBeNull();
   });
 
@@ -327,11 +333,14 @@ describe("when a run started", () => {
     const startedAt = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
     render(<RunTable runs={[run({ started_at: startedAt })]} />);
 
-    const cell = within(row()).getByText("2h ago");
-    expect(cell).toHaveAttribute(
-      "title",
-      expect.stringContaining(String(new Date().getFullYear())),
-    );
+    const times = within(row()).getAllByText("2h ago");
+    expect(times).toHaveLength(2);
+    for (const time of times) {
+      expect(time).toHaveAttribute(
+        "title",
+        expect.stringContaining(String(new Date().getFullYear())),
+      );
+    }
   });
 });
 
@@ -452,7 +461,9 @@ describe("a voice call's row", () => {
         ]}
       />,
     );
-    expect(within(row()).getByText("Voice call")).toHaveClass("sr-only");
+    const labels = within(row()).getAllByText("Voice call");
+    expect(labels).toHaveLength(2);
+    for (const label of labels) expect(label).toHaveClass("sr-only");
     expect(within(row()).getByText("9:05")).toBeInTheDocument();
     expect(within(row()).getByText(/\$0\.42/)).toBeInTheDocument();
     expect(within(row()).getByText("Reconnected 2 times")).toBeInTheDocument();
@@ -475,45 +486,53 @@ describe("a voice call's row", () => {
 
   it("falls back to the run's own figures where the list sent no chain", () => {
     render(<RunTable runs={[run({ modality: "voice" })]} />);
-    expect(within(row()).getByText("Voice call")).toBeInTheDocument();
+    expect(within(row()).getAllByText("Voice call")).toHaveLength(2);
     expect(within(row()).getByText("30 s")).toBeInTheDocument();
   });
 });
 
-it("names the unlinked channel sender instead of the publisher on desktop and mobile", () => {
-  render(
-    <RunTable
-      runs={[
-        run({
-          user_id: "publisher",
-          surface: "mattermost",
-          initiated_by_publisher_fallback: true,
-          asked_in_chat: { platform: "mattermost", name: "@participant", bot_name: "Sales bot" },
-        }),
-      ]}
-      membersById={
-        new Map([
-          [
-            "publisher",
-            {
-              user_id: "publisher",
-              email: "publisher@example.test",
-              full_name: "Publisher Person",
+it.each([null, "•••• 1234"])(
+  "names the unlinked sender and optional handle on desktop and mobile: %s",
+  (handle) => {
+    render(
+      <RunTable
+        runs={[
+          run({
+            user_id: "publisher",
+            surface: "mattermost",
+            initiated_by_publisher_fallback: true,
+            asked_in_chat: {
+              platform: "mattermost",
+              name: "@participant",
+              bot_name: "Sales bot",
+              handle,
             },
-          ],
-        ])
-      }
-    />,
-  );
-  expect(within(row()).getAllByText("@participant")).toHaveLength(2);
-  expect(within(row()).getAllByText("Unverified")).toHaveLength(2);
-  expect(within(row()).queryByText("Publisher Person")).toBeNull();
-  expect(
-    within(row()).getAllByTitle(
-      /Asked in Mattermost by @participant \(unverified\), through Sales bot/,
-    ),
-  ).toHaveLength(2);
-});
+          }),
+        ]}
+        membersById={
+          new Map([
+            [
+              "publisher",
+              {
+                user_id: "publisher",
+                email: "publisher@example.test",
+                full_name: "Publisher Person",
+              },
+            ],
+          ])
+        }
+      />,
+    );
+    expect(within(row()).getAllByText("@participant")).toHaveLength(2);
+    expect(within(row()).getAllByText("Unverified")).toHaveLength(2);
+    expect(within(row()).queryByText("Publisher Person")).toBeNull();
+    expect(
+      within(row()).getAllByTitle(
+        `Asked in Mattermost by @participant (unverified${handle ? `, ${handle}` : ""}), through Sales bot`,
+      ),
+    ).toHaveLength(2);
+  },
+);
 
 it("can show an unverified chat account without a member-directory lookup", () => {
   render(

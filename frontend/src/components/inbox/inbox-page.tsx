@@ -17,6 +17,7 @@ import { YourSuggestions } from "@/components/assistant/your-suggestions";
 import { DIALOG_FORM } from "@/lib/dialog-sizes";
 import { ErrorState, LoadingState } from "@/components/states";
 import { useUrlState } from "@/hooks/use-url-state";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { SuggestionMark } from "@/components/chat/suggestion-actions";
 import { PageHeader } from "@/components/dashboard/page-header";
 import {
@@ -30,6 +31,11 @@ import {
   Button,
   ListCard,
   ListCardEmpty,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Tabs,
   TabsContent,
   TabsList,
@@ -78,6 +84,7 @@ function initialFilter(param: string | null): Filter {
  * read like a mailbox: the filters as tabs above it, a row per item.
  */
 export function InboxPage() {
+  const phone = usePhoneLayout();
   const t = useTranslations("inbox");
   const ts = useTranslations("common");
   const tErrors = useTranslations("errors");
@@ -99,6 +106,38 @@ export function InboxPage() {
   const waiting = suggestions.length + approvals + questions.count;
   const showsQuestions = showsUrgent && (questions.items.length > 0 || !!questions.error);
   const counted = !isLoading && !questions.isLoading && !error && !questions.error && waiting > 0;
+  const changeFilter = (value: string) => {
+    const next = FILTERS.find((each) => each === value);
+    if (next) setFilter(next === "all" ? null : next);
+  };
+
+  const list = (
+    <ListCard fill namedByPage title={t("title")} contentClassName="@container/inbox p-0">
+      {showsQuestions && <QuestionsWaiting questions={questions} />}
+      {showsApprovals && (
+        <ApprovalsWaiting
+          tools={pending.tools}
+          steps={pending.steps}
+          decidesAll={pending.decidesAll}
+        />
+      )}
+      {filter === "done" ? (
+        <Decided />
+      ) : isLoading || (showsUrgent && questions.isLoading) ? (
+        <LoadingState variant="skeleton-list" rows={3} className="p-5" />
+      ) : error ? (
+        <ErrorState
+          className="m-5 flex-1"
+          description={getErrorMessage(error, tErrors)}
+          cta={{ label: ts("retry"), onClick: () => void refetch() }}
+        />
+      ) : open.length === 0 ? (
+        !showsApprovals && !showsQuestions && <Nothing filter={filter} />
+      ) : (
+        <SuggestionRows items={open} expandedDetails />
+      )}
+    </ListCard>
+  );
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
@@ -112,7 +151,7 @@ export function InboxPage() {
                   link the widest thing on the screen. */}
               <Button
                 variant="outline"
-                className="max-sm:w-10 max-sm:px-0"
+                className="max-sm:size-11 max-sm:px-0"
                 title={t("preferences")}
               >
                 <SlidersHorizontal className="size-4" aria-hidden />
@@ -131,65 +170,65 @@ export function InboxPage() {
       />
       {/* The filters are views of the page, so they are the page's tabs above
           the card - the strip Runs and a project use - not pills inside it. */}
-      <Tabs
-        value={filter}
-        className="flex min-h-0 flex-1 flex-col"
-        onValueChange={(value) => {
-          const next = FILTERS.find((each) => each === value);
-          if (next) setFilter(next === "all" ? null : next);
-        }}
-      >
-        <TabsList aria-label={t("filterLabel")} className="shrink-0" data-tour="inbox-filters">
-          {FILTERS.map((value) => {
-            const Icon = FILTER_ICONS[value];
-            return (
-              <TabsTrigger key={value} value={value}>
-                <Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden />
-                {t(`filter.${value}`)}
-                {/* What waits, on the tab that shows all of it - the card
+      {phone ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="flex shrink-0 items-center gap-2" data-tour="inbox-filters">
+            <Select value={filter} onValueChange={changeFilter}>
+              <SelectTrigger aria-label={t("filterLabel")} className="h-11 min-w-0 flex-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {FILTERS.map((value) => {
+                  const Icon = FILTER_ICONS[value];
+                  return (
+                    <SelectItem key={value} value={value}>
+                      <span className="flex items-center gap-2">
+                        <Icon className="text-muted-foreground size-4" aria-hidden />
+                        {t(`filter.${value}`)}
+                      </span>
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+            {counted && (
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                {t("waiting", { count: waiting })}
+              </span>
+            )}
+          </div>
+          {list}
+        </div>
+      ) : (
+        <Tabs value={filter} className="flex min-h-0 flex-1 flex-col" onValueChange={changeFilter}>
+          <TabsList aria-label={t("filterLabel")} className="shrink-0" data-tour="inbox-filters">
+            {FILTERS.map((value) => {
+              const Icon = FILTER_ICONS[value];
+              return (
+                <TabsTrigger key={value} value={value} className="gap-1 px-2.5 sm:gap-2 sm:px-3">
+                  <Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden />
+                  {t(`filter.${value}`)}
+                  {/* What waits, on the tab that shows all of it - the card
                     below keeps no header row just to say so. */}
-                {value === "all" && counted ? (
-                  <span
-                    aria-label={t("waiting", { count: waiting })}
-                    className="bg-foreground/10 text-foreground/80 ml-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
-                  >
-                    {waiting}
-                  </span>
-                ) : null}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-        {/* One panel whose value is always the active one, so every tab's
+                  {value === "all" && counted ? (
+                    <span
+                      aria-label={t("waiting", { count: waiting })}
+                      className="bg-foreground/10 text-foreground/80 rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums sm:ms-1 sm:px-2"
+                    >
+                      {waiting}
+                    </span>
+                  ) : null}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+          {/* One panel whose value is always the active one, so every tab's
             `aria-controls` names the list it narrows. */}
-        <TabsContent value={filter} className="mt-2 flex min-h-0 flex-1 flex-col">
-          <ListCard fill namedByPage title={t("title")} contentClassName="p-0">
-            {showsQuestions && <QuestionsWaiting questions={questions} />}
-            {showsApprovals && (
-              <ApprovalsWaiting
-                tools={pending.tools}
-                steps={pending.steps}
-                decidesAll={pending.decidesAll}
-              />
-            )}
-            {filter === "done" ? (
-              <Decided />
-            ) : isLoading || (showsUrgent && questions.isLoading) ? (
-              <LoadingState variant="skeleton-list" rows={3} className="p-5" />
-            ) : error ? (
-              <ErrorState
-                className="m-5 flex-1"
-                description={getErrorMessage(error, tErrors)}
-                cta={{ label: ts("retry"), onClick: () => void refetch() }}
-              />
-            ) : open.length === 0 ? (
-              !showsApprovals && !showsQuestions && <Nothing filter={filter} />
-            ) : (
-              <SuggestionRows items={open} expandedDetails />
-            )}
-          </ListCard>
-        </TabsContent>
-      </Tabs>
+          <TabsContent value={filter} className="mt-2 flex min-h-0 flex-1 flex-col">
+            {list}
+          </TabsContent>
+        </Tabs>
+      )}
     </div>
   );
 }
@@ -266,7 +305,7 @@ function Decided() {
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8"
+                className="touch:min-h-11 h-8"
                 onClick={() => bringBack(item.id)}
               >
                 {tStatus("restore")}

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Button, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import type { VoiceReadiness, VoiceUnavailable } from "@/types/voice";
 
 const REASON_KEYS: Record<VoiceUnavailable, string> = {
@@ -77,16 +78,29 @@ export function VoiceCallButton({
     return (
       <Button
         type="button"
-        variant={prominent ? "default" : "ghost"}
+        variant="ghost"
         size="icon"
         onClick={onStart}
         disabled={disabled}
         data-tour="chat-voice-call"
         aria-label={t("start")}
         title={publishedOnly ? t("startPublished") : t("start")}
-        className={BUTTON}
+        className={cn(
+          BUTTON,
+          prominent &&
+            "chat-input-primary group rounded-full hover:bg-transparent active:bg-transparent",
+        )}
       >
-        <AudioLines className={prominent ? "h-4 w-4" : "text-muted-foreground h-4 w-4"} />
+        {prominent ? (
+          <span
+            aria-hidden
+            className="chat-input-primary-face bg-action text-action-foreground group-hover:bg-action-hover group-active:bg-action-active grid size-9 place-items-center rounded-full"
+          >
+            <AudioLines className="size-4" />
+          </span>
+        ) : (
+          <AudioLines className="text-muted-foreground size-4" aria-hidden />
+        )}
       </Button>
     );
   }

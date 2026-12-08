@@ -540,7 +540,7 @@ export function useApprovalHistory(
   range: { from: string; to: string },
   options?: { enabled?: boolean },
 ) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: qk.runs.approvalHistory(range.from, range.to),
     queryFn: () =>
       apiClient.get<ApprovalList>("/approvals", {
@@ -556,7 +556,14 @@ export function useApprovalHistory(
       }),
     enabled: options?.enabled ?? true,
   });
-  return { approvals: data?.items ?? [], total: data?.total ?? 0, isLoading, error };
+  return {
+    approvals: data?.items ?? [],
+    total: data?.total ?? 0,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  };
 }
 
 /**

@@ -1,5 +1,5 @@
 ---
-source_sha: "cba6e5c400ac"
+source_sha: "179f9522bb95"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -842,12 +842,22 @@ traslado sin verificar se rechaza cuando la colección está compartida y sus aj
 diferirían de los de las demás.
 
 Los embeddings de pago bajo un límite de ejecución y los endpoints propios con clave pagados
-por una organización con límite en dólares requieren un modelo con precio de catálogo y un uso
-válido. Si el endpoint omite o corrompe después el uso, se conserva el cargo parcial y el trabajo
+por una organización con límite en dólares requieren un modelo con precio y un uso válido. Si el endpoint omite o corrompe después el uso,
+se conserva el cargo parcial y el trabajo
 se detiene antes del siguiente lote o archivo; esta negativa de política no se reintenta automáticamente.
 Los endpoints sin límite o sin clave aún pueden devolver vectores válidos con costes parciales.
 La ingesta y sincronización siguen admitiendo un trabajo o ventana completa, por lo que el trabajo
 ya admitido puede superar el límite; los cargos parciales no revelan tarifas desconocidas.
+
+Un modelo que el catálogo no tasa - un `bge-m3` autoalojado o el nombre propio de una pasarela -
+recibe su precio en la conexión: **Precio (USD por 1 M de tokens)** al añadir o editar el servidor,
+`price_per_million_tokens` en la API, `0` para un endpoint que no cobra. El precio se aplica a los
+tokens de entrada, prevalece sobre el del catálogo, vale para cada colección de la conexión y para
+el Test, y se cambia sin Test porque no mueve ningún vector.
+
+La conexión debe usar una clave del
+Vault de la organización. Para fijar o borrar el precio, cambiar la dirección o la clave de una
+conexión con precio, o probar ese cambio, se necesita `budgets:manage`.
 
 Una respuesta de embeddings con índices debe identificar cada entrada exactamente una vez. Los
 índices desordenados se devuelven al orden de entrada; se rechazan los duplicados, mixtos, nulos o
@@ -859,8 +869,8 @@ Limitaciones:
   reconstrucción** de un índice existente sobre otro modelo.
 - Cada llamada de Test con clave comprueba el límite mensual de la organización que paga y
   registra el uso de embeddings informado antes de devolver o reintentar, también si falla la
-  comparación o se cancela la petición. Un precio desconocido impide el Test bajo un límite
-  en dólares; el uso ausente queda explícitamente parcial y detiene más llamadas limitadas.
+  comparación o se cancela la petición. Un modelo sin precio de catálogo ni precio de
+  conexión impide el Test bajo un límite en dólares; el uso ausente queda explícitamente parcial y detiene más llamadas limitadas.
   Las llamadas concurrentes ya admitidas pueden superar el límite. La cancelación espera una
   liquidación acotada; una respuesta perdida o un fallo del proceso no permite conocer cargos
   desconocidos. La liquidación no repite llamadas tras una cancelación o un fallo al guardar el cargo.
@@ -1726,7 +1736,11 @@ Dónde se decide difiere entre ambos, porque los bytes de un archivo remoto
 cuestan traerlos. `update_only` no necesita bytes para omitir un archivo que
 nunca ha visto, así que esa respuesta se da antes de la descarga; un hash sí, así
 que un archivo sin cambios se reconoce después de una descarga y antes del
-embedding, que es la mitad cara. Un documento guardado que no lleva
+embedding, que es la mitad cara. Un conector que indica una revisión que sigue al
+contenido, como el hash de contenido de Dropbox, permite que una ejecución
+posterior omita un archivo sin cambios también antes de la descarga.
+
+Un documento guardado que no lleva
 `content_hash` se reingiere en vez de darse por actual: omitir un archivo que
 puede haber cambiado es la respuesta que nada corrige después. Un archivo
 sustituido se cuenta como **actualización** y no como ingesta, leído de
@@ -1911,7 +1925,8 @@ victoria obvia:
 Así que la regla para quien crea una fuente, y lo que un paso del asistente tiene
 que decir: **acota la credencial, no solo la configuración.** Una cuenta de
 servicio compartida en una sola carpeta, una app de Entra consentida para un sitio
-y no para un tenant, un token de Confluence limitado a un espacio — esa es la mitad
+y no para un tenant, una app de Dropbox con acceso App folder, un token de
+Confluence limitado a un espacio — esa es la mitad
 del alcance que una edición de la fuente no puede ampliar. Apuntar una credencial
 amplia a una colección `personal` estrecha los lectores pero no lo que se ingirió;
 una credencial estrecha en una colección `org` es la forma a la que hay que
@@ -2035,7 +2050,9 @@ repositorio de git
 GCS, cuya condición está cumplida: `S3Connector` es una subclase de
 `ObjectStoreConnector`, así que cada uno de esos es un cliente y un
 `CONNECTOR_TYPE` en vez de una segunda copia del bucle de listado
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, fuera de
+esa lista, se publicó como el conector `dropbox` - véase la [configuración de
+Dropbox](howto/configure-sync-sources.md#dropbox-setup).
 
 Notion, Slack y los archivos de correo se han decidido **en contra** por ahora, cada uno por un motivo
 registrado ahí — los dos últimos porque una conversación se recupera mal y las

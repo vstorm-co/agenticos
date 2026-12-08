@@ -1,5 +1,5 @@
 ---
-source_sha: "7228008c9623"
+source_sha: "059827947853"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -271,7 +271,7 @@ publiczny link App, rozstrzygnięcie Inboxa, wykonanie lub płatna operacja wyma
 nowej odpowiedzi. Dotyczy to testów, ewaluacji i kroków ulepszania, ingestii/sync,
 testów połączeń, definicji automatyzacji i uruchamiania rutyn, środowisk agentów,
 zmian profilu/modeli/embeddingów, zaproszeń oraz ustawień administracji i proaktywności.
-Tryb zatwierdzania wszystkiego, zapamiętane decyzje i stałe zgody rutyn nie omijają
+Tryb zatwierdzania wszystkiego, zapamiętane decyzje i ustawienie rutyny **Bez pytania** nie omijają
 tego minimum. Własny język i preferencje interfejsu nadal nie wymagają zgody.
 
 W Builderze użyj tarczy narzędzia lub kontroli grupy, aby wymagać zgody na operację
@@ -1296,6 +1296,16 @@ następnej publikacji: podepnij zamiast niego **Microsoft 365 (self-hosted)** al
 
 ### Gmail i Google Workspace { #gmail-and-google-workspace }
 
+### MCP czy gotowe capabilities Google { #choose-mcp-or-built-in-google-capabilities }
+
+Dla operacji Gmail, Kalendarza, Dysku, Dokumentów, Arkuszy i Prezentacji obsługiwanych przez AgenticOS zacznij od [gotowych capabilities](integrations.md). Wywołują zwykłe API Google, bez udziału w Developer Preview hostowanego MCP i bez klienta OAuth dla agenta AI. Administrator konfiguruje Google raz w **Vault → Integracje**; użytkownicy podłączają konta w **Ustawienia czatu → Preferencje → Twoje konta** lub **Integracje** (`/mcp-servers`), gdzie wbudowane usługi są na początku listy. Agent może też używać jawnie wybranych kont organizacji. Można podłączyć kilka kont.
+
+Hostowane serwery Workspace MCP Google są inną opcją, ale mają dodatkowe wymagania: udział w Developer Preview, włączone API produktu i MCP, klient OAuth oznaczony jako klient agenta AI oraz poprawny callback. Przyjęcie do preview i zgody administratorów mogą opóźnić konfigurację; nie obiecuj natychmiastowego dostępu ani stałego czasu oczekiwania. Samodzielnie hostowane i zewnętrzne serwery Workspace MCP mają własną konfigurację i nie są tą samą usługą preview. Zobacz [wymagania konfiguracji MCP Google](https://developers.google.com/workspace/guides/configure-mcp-servers).
+
+Weryfikacja OAuth jest oddzielna od przyjęcia do MCP. Zewnętrzna aplikacja z zakresami sensitive lub restricted może wymagać kontroli Google; istnieją wyjątki dla uprawnionych zastosowań wewnętrznych, osobistych i testowych. Zakresy restricted mogą wymagać także oceny bezpieczeństwa. Dotyczy to również capabilities: nie omijają weryfikacji. Zobacz [weryfikację sensitive scopes](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) i [restricted scopes](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification). Sprawdź faktyczny status aplikacji, zamiast twierdzić, że każde połączenie musi czekać na kontrolę.
+
+Pomagając podłączyć Google, ustal operację i właściciela kont. Preferuj gotową capability, jeśli ją obsługuje; zaproponuj MCP dla dodatkowych narzędzi, już skonfigurowanego serwera lub preferencji użytkownika. Sprawdź faktyczne powiązania agenta i dostęp do kont przed obietnicą wykonania działania. Przy braku dostępu skieruj administratora do konfiguracji dostawcy albo użytkownika do podłączenia własnego konta. Obecność capability w AgenticOS nie oznacza, że jest włączona i podłączona dla danego agenta.
+
 ### Oficjalne zdalne serwery Google { #official-google-remote-servers }
 
 Katalog zawiera hostowane serwery Workspace od Google: Gmail, Calendar, Drive,
@@ -1413,7 +1423,7 @@ na pocztę zatwierdzonym szkicem](howto/answer-mail-with-approved-draft.md) poka
 jak odpowiada na pocztę z workflow.
 
 Outlook jest też dostępny przez zewnętrzne usługi MCP. Dołączony rejestr zawiera
-wpisy MintMCP dla poczty i kalendarza:
+wpisy Mintive (formerly MintMCP) dla poczty i kalendarza:
 
 | Wpis w rejestrze | URL serwera |
 | --- | --- |
@@ -1421,7 +1431,7 @@ wpisy MintMCP dla poczty i kalendarza:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Znajdź wpis w katalogu MCP lub dodaj jego URL jako własny serwer. Skorzystaj z
-[instrukcji dostawcy](https://www.mintmcp.com/servers), skonfiguruj konto i
+[instrukcji dostawcy](https://mintive.com/servers), skonfiguruj konto i
 autoryzację, a następnie przetestuj połączenie i wybierz narzędzia agenta.
 Dostępność, uprawnienia i ewentualne opłaty zależą od dostawcy. Wpis w rejestrze
 nie oznacza testu całej integracji z AgenticOS. Przed włączeniem narzędzi zapisu
@@ -1703,9 +1713,12 @@ Konto Google połączone przez klienta OAuth organizacji działa wyłącznie w t
 
 Migracja `0293_connected_account_sources.py` wymaga ponownej zgody dla starszych kont osobistych bez potwierdzonego źródła. Jej cofnięcie usuwa zgody kont osobistych, ponieważ starsza wersja nie potrafi egzekwować organizacji źródłowej; zwykłe połączenia MCP pozostają.
 
-Pauzy akceptacji Mirage przypinają tożsamość kont i generacje sekretów. Ich zmiana podczas oczekiwania wymaga nowego uruchomienia i zgody. Przegląd źródeł rutyny wiąże te same generacje, a zapis i komendy terminala wymagają zgody na skutki rutyny nawet przy wyłączonych akceptacjach zapisu dla montowania.
+Pauzy akceptacji Mirage przypinają tożsamość kont i generacje sekretów. Ich zmiana podczas oczekiwania wymaga nowego uruchomienia i zgody. Przegląd dostępu rutyny wiąże te same generacje, a zapis i komendy terminala liczą się dla rutyny jako zmiany: pytają, chyba że jej przegląd pozwala im działać bez pytania, nawet przy wyłączonych akceptacjach zapisu dla montowania.
 
 Usunięcie członka trwale odwołuje jego osobiste zgody wydane przez tę organizację; ponowne zaproszenie wymaga nowej zgody.
+
+
+Wbudowane połączenia Google, Microsoft, Slack i IMAP również działają w tym obszarze. [Wbudowane integracje](integrations.md) opisują konfigurację, wybór konta, capabilities, operacje workflow, synchronizację wiedzy i trwałe kursory zmian.
 
 ## Ograniczone odkrywanie i analiza uruchomień { #bounded-discovery }
 

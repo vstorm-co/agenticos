@@ -543,6 +543,9 @@ needed: the backend reaches the daemon through a sandbox *connection* somebody
 creates in the console, and `http://sandboxd:8080` is recognised as this
 deployment's own.
 
+To keep heavy builds off this host, run the sandbox on a machine of its own
+instead, or beside it: [Run sandboxes on their own machine](howto/remote-sandbox.md).
+
 !!! warning "A profile compose is not told about is a service compose stops"
 
     `up -d` on the same project without `--profile sandbox` does not leave the

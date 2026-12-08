@@ -24,6 +24,7 @@ from sqlalchemy import (
     text,
     tuple_,
     union_all,
+    values,
 )
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
@@ -643,6 +644,9 @@ async def get_claimants(db: AsyncSession, doc_ids: list[UUID]) -> set[UUID]:
 # Two bind parameters a pair: well under asyncpg's 32767 whatever a listing holds.
 CLAIM_BATCH = 1000
 
+# `rag_documents.filename` is `String(255)`.
+FILENAME_LENGTH = 255
+
 
 async def claim_listed(
     db: AsyncSession,
@@ -682,6 +686,49 @@ async def claim_listed(
                 .with_for_update(key_share=True),
             )
             .on_conflict_do_nothing()
+        )
+    await db.flush()
+
+
+def storable_filename(name: str) -> bool:
+    """Whether `name` fits the filename column: no longer than it, and no NUL byte Postgres text refuses."""
+    return len(name) <= FILENAME_LENGTH and "\x00" not in name
+
+
+async def refresh_names(
+    db: AsyncSession,
+    *,
+    sync_source_id: UUID,
+    scope: CollectionScope,
+    names: dict[str, str],
+) -> None:
+    """Give the rows a source claims the names the source now reports, by stored document id.
+
+    `names` maps `vector_document_id` to the file's current name. Only rows the
+    knowledge base holds and the source claims are touched, and only when the
+    name differs, so an unchanged folder writes nothing. A name longer than the
+    column is left out: renaming a row to it would fail the statement, and the
+    sync's own ingest path refuses such a file for the same reason. So is a name
+    with a NUL byte, which Postgres text cannot hold (`storable_filename`).
+    """
+    pairs = sorted((doc, name) for doc, name in names.items() if storable_filename(name))
+    for start in range(0, len(pairs), CLAIM_BATCH):
+        renamed = values(column("doc", String), column("name", String), name="renamed").data(
+            pairs[start : start + CLAIM_BATCH]
+        )
+        await db.execute(
+            sql_update(RAGDocument)
+            .where(
+                RAGDocument.vector_document_id == renamed.c.doc,
+                in_collection_scope(scope),
+                RAGDocument.filename.is_distinct_from(renamed.c.name),
+                exists().where(
+                    RAGDocumentClaim.rag_document_id == RAGDocument.id,
+                    RAGDocumentClaim.sync_source_id == sync_source_id,
+                ),
+            )
+            .values(filename=renamed.c.name)
+            .execution_options(synchronize_session=False)
         )
     await db.flush()
 

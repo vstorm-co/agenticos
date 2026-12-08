@@ -412,7 +412,7 @@ export default function DashboardPage() {
                   ended and the next began - a mono kicker is the level
                   between. */}
             {heading ? (
-              <h2 className="flex items-center gap-2">
+              <h2>
                 <button
                   type="button"
                   onClick={toggleCollapsed}
@@ -422,21 +422,21 @@ export default function DashboardPage() {
                       ? t("edit.expand", { title: heading })
                       : t("edit.collapse", { title: heading })
                   }
-                  className="text-muted-foreground hover:text-foreground -ml-1 flex size-5 shrink-0 items-center justify-center"
+                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring touch:min-h-11 flex min-h-5 w-full min-w-0 items-center gap-2 rounded-sm text-start focus-visible:ring-2"
                 >
                   {collapsed ? (
-                    <ChevronRight className="size-4" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0" aria-hidden />
                   ) : (
-                    <ChevronDown className="size-4" aria-hidden />
+                    <ChevronDown className="size-4 shrink-0" aria-hidden />
                   )}
+                  {coloured ? (
+                    <span className="dash-swatch size-2.5 shrink-0 rounded-full" aria-hidden />
+                  ) : null}
+                  <span className="truncate font-mono text-xs font-medium tracking-[0.1em] uppercase">
+                    {heading}
+                  </span>
+                  <span className="bg-border h-px min-w-6 flex-1" aria-hidden />
                 </button>
-                {coloured ? (
-                  <span className="dash-swatch size-2.5 shrink-0 rounded-full" aria-hidden />
-                ) : null}
-                <span className="text-muted-foreground truncate font-mono text-xs font-medium tracking-[0.1em] uppercase">
-                  {heading}
-                </span>
-                <span className="bg-border h-px min-w-6 flex-1" aria-hidden />
               </h2>
             ) : null}
             {collapsed ? null : (

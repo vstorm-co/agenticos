@@ -36,6 +36,8 @@ import { cn } from "@/lib/utils";
 import type { WorkflowRead } from "@/lib/workflows/types";
 
 const VISIBILITY_ICON = { org: Building2, team: Users, private: Lock } as const;
+const ACTION_CLASS =
+  "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 touch:size-11";
 
 /**
  * One workflow in the catalog - the agents gallery's card, for a workflow.
@@ -78,7 +80,11 @@ export function WorkflowCard({
   return (
     <div className="h-full rounded-xl">
       <ResourceCard
-        className={cn(archived && "opacity-70", busy && "pointer-events-none opacity-50")}
+        className={cn(
+          "max-sm:min-h-0 max-sm:p-3.5",
+          archived && "opacity-70",
+          busy && "pointer-events-none opacity-50",
+        )}
       >
         <Link
           href={ROUTES.WORKFLOW_DETAIL(workflow.id)}
@@ -94,9 +100,9 @@ export function WorkflowCard({
             <ResourceIcon kind="workflow" icon={workflow.icon} />
           </StatusRing>
           <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-foreground line-clamp-2 font-semibold break-words">
+            <h3 className="text-foreground line-clamp-2 font-semibold break-words">
               {workflow.name}
-            </p>
+            </h3>
             <span
               role="img"
               aria-label={t(`visibility.${visibility}`)}
@@ -108,10 +114,10 @@ export function WorkflowCard({
             </span>
           </div>
         </ResourceCardHeader>
-        <ResourceCardDescription className="pointer-events-none">
+        <ResourceCardDescription className="pointer-events-none max-sm:my-3">
           {workflow.description || t("cardNoDescription")}
         </ResourceCardDescription>
-        <ResourceCardFooter className="pointer-events-none justify-between">
+        <ResourceCardFooter className="pointer-events-none justify-end max-sm:pt-1.5">
           <div className="pointer-events-auto ml-auto flex items-center gap-1">
             <CardAction
               href={ROUTES.WORKFLOW_RUNS(workflow.id)}
@@ -125,18 +131,18 @@ export function WorkflowCard({
                 aria-label={t("duplicateWorkflow", { name: workflow.name })}
                 title={t("duplicateWorkflow", { name: workflow.name })}
                 onClick={onDuplicate}
-                className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+                className={ACTION_CLASS}
               >
-                <Copy className="h-4 w-4" />
+                <Copy className="size-4" aria-hidden />
               </button>
             )}
             {canEdit && (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   aria-label={t("moreFor", { name: workflow.name })}
-                  className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+                  className={ACTION_CLASS}
                 >
-                  <MoreHorizontal className="h-4 w-4" />
+                  <MoreHorizontal className="size-4" aria-hidden />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   {archived ? (
@@ -190,13 +196,8 @@ function CardAction({
   icon: typeof Activity;
 }) {
   return (
-    <Link
-      href={href}
-      aria-label={label}
-      title={label}
-      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
-    >
-      <Icon className="h-4 w-4" />
+    <Link href={href} aria-label={label} title={label} className={ACTION_CLASS}>
+      <Icon className="size-4" aria-hidden />
     </Link>
   );
 }

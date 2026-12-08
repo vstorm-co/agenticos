@@ -57,6 +57,13 @@ class WakeTask(Payload):
     revision: int = Field(ge=1)
 
 
+class CollectAppTaskRun(Payload):
+    """An App task's run that ended: its delivered files go where the task keeps them."""
+
+    organization_id: UUID
+    run_id: UUID
+
+
 class RevertCodingTask(Payload):
     organization_id: UUID
     change_id: UUID
@@ -105,6 +112,23 @@ class ChannelDelivery(Payload):
     payload: dict[str, JsonValue]
 
 
+class WhatsAppDelivery(Payload):
+    organization_id: UUID
+    bot_id: UUID
+    authorization_generation: UUID | None = None
+    chat_id: str = Field(max_length=255, repr=False)
+    messages_json: str = Field(max_length=4 * 1024 * 1024, repr=False)
+
+
+class WhatsAppWindowRefusal(Payload):
+    organization_id: UUID
+    bot_id: UUID
+    authorization_generation: UUID | None = None
+    chat_id: str = Field(max_length=255, repr=False)
+    run_id: UUID
+    at: datetime | None = None
+
+
 class ChannelMessageFile(Payload):
     filename: str
     mime_type: str
@@ -122,7 +146,9 @@ class ChannelMessage(Payload):
     organization_id: UUID
     bot_id: UUID
     authorization_generation: UUID
-    platform: Literal["slack", "telegram", "mattermost", "teams", "discord", "matrix"]
+    platform: Literal[
+        "slack", "telegram", "mattermost", "teams", "discord", "matrix", "google_chat"
+    ]
     platform_user_id: str
     server_url: str = ""
     platform_chat_id: str
@@ -510,6 +536,34 @@ class WipeSubscriptionAccounts(Payload):
     Scopes rather than people, because the organization may already be gone."""
 
     scopes: list[str] = Field(min_length=1)
+
+
+class RetireDropboxGrant(Payload):
+    """A Dropbox grant AgenticOS stopped using, sealed under its organization, to revoke after commit."""
+
+    organization_id: UUID
+    sealed: str = Field(repr=False)
+    """The whole credential, sealed as the vault row held it. Blanked when the job ends."""
+    key_version: int = Field(ge=1)
+    reason: Literal["replaced", "deleted", "unclaimed"]
+    name: str = Field(max_length=128)
+    """The credential's name, or the name typed before authorizing."""
+    secret_id: UUID | None = None
+    """The vault row; none for an unclaimed hold."""
+    member_id: UUID | None = None
+    """The hold's owner, only for `unclaimed`: the key of the lock a Save shares."""
+
+    @model_validator(mode="after")
+    def _an_unclaimed_grant_belongs_to_a_member_not_a_row(self) -> Self:
+        if (self.reason == "unclaimed") != (self.member_id is not None and self.secret_id is None):
+            raise ValueError("Only an unclaimed grant names its member, and it names no row")
+        return self
+
+
+class DropboxGrantRetired(Payload):
+    """What a retirement found: revoked now or earlier, or kept because a credential holds it."""
+
+    status: Literal["revoked", "kept"]
 
 
 class DiscardVectorDocument(Payload):
@@ -925,6 +979,21 @@ WIPE_SUBSCRIPTION_ACCOUNTS = Task(
     priority=Priority.SCHEDULED,
 )
 
+# Five attempts, as for the other external cleanup: Dropbox may be down for minutes, and
+# the last failure is the admins' notice, so a few retries are worth waiting for.
+RETIRE_DROPBOX_GRANT = Task(
+    kind="retire-dropbox-grant",
+    payload_type=RetireDropboxGrant,
+    pool=Pool.SYSTEM,
+    max_attempts=5,
+    timeout=timedelta(minutes=2),
+    priority=Priority.SCHEDULED,
+    retry_refusal=(
+        "The grant was blanked when this job ended; "
+        "revoke it in the Dropbox account, under Connected apps"
+    ),
+)
+
 ADVANCE_IMPROVEMENT = Task(
     kind="advance-improvement",
     payload_type=AdvanceImprovement,
@@ -992,6 +1061,7 @@ SWEEP_SANDBOX_OPERATIONS = _sweep("sweep-sandbox-operations")
 SWEEP_MCP_CONNECTIONS = _sweep("sweep-mcp-connections")
 SYNC_DISCORD_ROLES = _sweep("sync-discord-roles")
 EXPIRE_APPROVALS = _sweep("expire-approvals")
+WHATSAPP_NUDGES = _sweep("whatsapp-nudges")
 EXPIRE_INVITATIONS = _sweep("expire-invitations")
 SWEEP_REFRESH_HISTORY = _sweep("sweep-refresh-history")
 EXPIRE_CASE_KEY_DRAFTS = _sweep("expire-case-key-drafts")
@@ -1098,6 +1168,25 @@ SWEEP_PORTABLE_TRANSFERS = Task(
     priority=Priority.BULK,
 )
 
+# Writes the run's files to the task's Project folder or its own storage. Retried: a
+# run already delivered for is recognised and left alone.
+COLLECT_APP_TASK_RUN = Task(
+    kind="collect-app-task-run",
+    payload_type=CollectAppTaskRun,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=10),
+    priority=Priority.INTERACTIVE,
+)
+EXPIRE_APP_TASK_SCRATCH = Task(
+    kind="expire-app-task-scratch",
+    payload_type=Tick,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
+
 MOVE_PROJECT_WORKSPACE = Task(
     retry_refusal="Start a new transfer in the project's sandbox settings; retired transfer copies cannot be reused",
     kind="move-project-workspace",
@@ -1146,6 +1235,24 @@ PROCESS_EMAIL_DELIVERY = Task(
     priority=Priority.INTERACTIVE,
 )
 
+PROCESS_WHATSAPP_DELIVERY = Task(
+    kind="process-whatsapp-delivery",
+    payload_type=WhatsAppDelivery,
+    pool=Pool.AGENT,
+    max_attempts=3,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+)
+
+PROCESS_WHATSAPP_WINDOW_REFUSAL = Task(
+    kind="process-whatsapp-window-refusal",
+    payload_type=WhatsAppWindowRefusal,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
+
 DELIVER_CHANNEL_REPLY = Task(
     kind="deliver-channel-reply",
     payload_type=ChannelHandback,
@@ -1185,6 +1292,8 @@ TASKS: dict[str, TaskKind] = {
         PROCESS_CHANNEL_MESSAGE,
         PROCESS_CHANNEL_DELIVERY,
         PROCESS_EMAIL_DELIVERY,
+        PROCESS_WHATSAPP_DELIVERY,
+        PROCESS_WHATSAPP_WINDOW_REFUSAL,
         DELIVER_CHANNEL_REPLY,
         DELIVER_CHANNEL_HANDBACK,
         ROUTINE_CHAT_ANSWER,
@@ -1195,6 +1304,8 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_CONVERSATION_ENVIRONMENTS,
         PORTABLE_TRANSFER,
         SWEEP_PORTABLE_TRANSFERS,
+        COLLECT_APP_TASK_RUN,
+        EXPIRE_APP_TASK_SCRATCH,
         REVERT_CODING_TASK,
         INGEST_DOCUMENT,
         SYNC_COLLECTION,
@@ -1233,6 +1344,7 @@ TASKS: dict[str, TaskKind] = {
         WELCOME_MEMBER,
         CLEANUP_EXTERNAL_STATE,
         DISCARD_VECTOR_DOCUMENT,
+        RETIRE_DROPBOX_GRANT,
         CHECK_AGENT_TRIGGERS,
         POLL_PORTAL_GRANTS,
         DELIVER_NOTIFICATIONS,
@@ -1242,6 +1354,7 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_MCP_CONNECTIONS,
         SYNC_DISCORD_ROLES,
         EXPIRE_APPROVALS,
+        WHATSAPP_NUDGES,
         EXPIRE_INVITATIONS,
         SWEEP_REFRESH_HISTORY,
         EXPIRE_CASE_KEY_DRAFTS,

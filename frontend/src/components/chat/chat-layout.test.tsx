@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { SubscriptionAccount } from "@/lib/subscription-accounts-api";
-import { ChatComposerControls, ComposerModel } from "./chat-layout";
+import { ChatComposerControls, ChatLayout, ComposerModel } from "./chat-layout";
 
 const state = vi.hoisted(() => ({
   override: "chosen" as string | null,
@@ -15,8 +15,13 @@ const state = vi.hoisted(() => ({
   subscriptions: vi.fn(),
   update: vi.fn(),
 }));
-vi.mock("@/hooks/use-saved-chat-controls", () => ({
+vi.mock("@/hooks/use-saved-chat-controls", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-saved-chat-controls")>()),
   useSavedChatControls: () => ({ modelProfileId: state.override, update: state.update }),
+}));
+vi.mock("@/hooks/use-organizations", () => ({
+  useOrganizationList: () => ({ data: [] }),
+  serverFallbackOrg: () => null,
 }));
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: () => true, isLoading: false }),
@@ -253,7 +258,7 @@ it("keeps the generic heading without a conversation, and no workspace outside a
   expect(within(panel).queryByText("Project workspace summary")).not.toBeInTheDocument();
 });
 
-it("opens as a sheet from the bottom on a phone, titled with the chat", async () => {
+it("opens a phone sheet with settings and usage collapsed", async () => {
   state.phone = true;
   render(
     <ChatComposerControls
@@ -262,13 +267,58 @@ it("opens as a sheet from the bottom on a phone, titled with the chat", async ()
       harnesses={[]}
       agentCapabilities={["sandbox"]}
       conversation={quarterly}
+      usageSlot={<p>Fixture readings</p>}
+      attention
     />,
   );
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const sheet = screen.getByRole("dialog", { name: "Quarterly plan" });
+  const settings = within(sheet).getByText("Settings");
+  const usage = within(sheet).getByText("Usage of this conversation");
+  expect(settings.closest("details")).not.toHaveAttribute("open");
+  expect(usage.closest("details")).not.toHaveAttribute("open");
+  expect(usage.closest("summary")).toHaveAccessibleName(
+    "Usage of this conversation - near a limit",
+  );
+  await userEvent.click(settings);
+  expect(settings.closest("details")).toHaveAttribute("open");
   expect(within(sheet).getByText("Project workspace summary")).toBeVisible();
+  await userEvent.click(usage);
+  expect(usage.closest("details")).toHaveAttribute("open");
+  expect(
+    within(sheet).getByRole("region", { name: "Usage of this conversation" }),
+  ).toHaveTextContent("Fixture readings");
   await userEvent.click(within(sheet).getByRole("button", { name: "Fixture sheet action" }));
   expect(screen.queryByRole("dialog", { name: "Quarterly plan" })).not.toBeInTheDocument();
+});
+
+it("keeps the main chat's model picker reachable from the phone settings sheet", async () => {
+  state.phone = true;
+  const onChange = vi.fn();
+  render(
+    <ChatLayout>
+      <ChatComposerControls
+        floating
+        desktop={false}
+        harnesses={[]}
+        onModelProfileChange={onChange}
+      />
+    </ChatLayout>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
+  const sheet = screen.getByRole("dialog", { name: "Chat controls" });
+  await userEvent.click(within(sheet).getByText("Settings"));
+  const modelButton = within(sheet).getByRole("button", { name: "Model" });
+  await userEvent.click(modelButton);
+  const library = screen.getByRole("dialog", { name: "Model" });
+  expect(library).toHaveTextContent("Model catalog");
+  await userEvent.click(
+    within(library).getByRole("button", { name: "Back to the agent's own model" }),
+  );
+  expect(state.update).toHaveBeenCalledWith({ modelProfileId: null });
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+  expect(screen.queryByRole("dialog", { name: "Model" })).not.toBeInTheDocument();
+  expect(modelButton).toHaveFocus();
 });
 
 it("offers the workspace as the phone sheet's first row, closing the sheet to open it", async () => {

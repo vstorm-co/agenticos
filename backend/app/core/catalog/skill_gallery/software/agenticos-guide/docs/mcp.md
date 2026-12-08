@@ -253,7 +253,7 @@ App link, Inbox settlement, execution or paid operation requires a fresh answer.
 This includes tests, evaluations and improvement steps, ingestion/sync, connection
 tests, automation definitions and immediate routine runs, agent environments,
 profile/model/embedding changes, invitations and administrative/proactivity settings.
-Approve everything, remembered decisions and routine standing consent cannot waive
+Approve everything, remembered decisions and a routine's **Run freely** setting cannot waive
 these floors. Self-only language and interface preferences remain ungated.
 
 In the Builder, use each tool's shield or group control to require approval for a
@@ -1243,6 +1243,16 @@ bind **Microsoft 365 (self-hosted)** or **Microsoft Work IQ** instead.
 
 ### Gmail and Google Workspace
 
+### Choose MCP or built-in Google capabilities
+
+For Gmail, Calendar, Drive, Docs, Sheets and Slides operations already covered by AgenticOS, start with the [built-in capabilities](integrations.md). They call ordinary Google APIs and do not require Google's hosted MCP Developer Preview or an AI-agent OAuth client. An administrator configures Google once in **Vault → Integrations**; each person then connects accounts in **Chat controls → Preferences → Your accounts** or **Integrations** (`/mcp-servers`), where built-in services appear first. Agents can instead use explicitly selected organization accounts. Several accounts can be connected.
+
+Google's hosted Workspace MCP servers are another option, but onboarding has extra prerequisites: Developer Preview membership, product and MCP APIs, an OAuth client marked for an AI-powered agent, and the correct callback. Preview admission and administrator approvals can delay setup; do not promise immediate access or a fixed waiting time. Self-hosted or third-party Workspace MCP servers have their own setup and are not the same preview service. See [Google's MCP setup requirements](https://developers.google.com/workspace/guides/configure-mcp-servers).
+
+OAuth verification is separate from MCP admission. External apps using sensitive or restricted scopes may need Google review; exceptions include eligible internal, personal and testing use. Restricted scopes can also require a security assessment. These requirements can apply to native capabilities too: they are not a verification bypass. See [sensitive-scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) and [restricted-scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification). Check the app's actual status instead of claiming every connection must wait for review.
+
+When helping someone connect Google, identify the operation and whose accounts it should use. Prefer an existing native capability when it covers that operation; propose MCP for additional tools, an already configured server or a preference for MCP. Check the agent's actual bindings and account access before promising an action. If access is missing, direct the administrator to provider setup or the person to connect their own account. A capability shipping in AgenticOS does not mean it is enabled or connected for that agent.
+
 ### Official Google remote servers
 
 The catalog includes Google's hosted Workspace servers: Gmail, Calendar, Drive,
@@ -1359,7 +1369,7 @@ thread, and works with Calendar, Drive and Sheets. Enter its address, ending in
 shows it answering mail from a workflow.
 
 Outlook is also available through third-party MCP services. The bundled registry
-includes MintMCP entries for email and calendar:
+includes Mintive (formerly MintMCP) entries for email and calendar:
 
 | Registry entry | Server URL |
 | --- | --- |
@@ -1367,7 +1377,7 @@ includes MintMCP entries for email and calendar:
 | `com.mintmcp/outlook-calendar` | `https://outlook-calendar.mintmcp.com/mcp` |
 
 Search the MCP catalog for the entry or add its URL as a custom server. Follow
-the [provider's setup instructions](https://www.mintmcp.com/servers), configure
+the [provider's setup instructions](https://mintive.com/servers), configure
 the account and authorization, then test the connection and select the tools
 the agent may use. Availability, permissions and any service charges depend on
 that provider. A registry listing is not an AgenticOS end-to-end test of the
@@ -1642,9 +1652,12 @@ A Google account connected through an organization's OAuth client can only be us
 
 Migration `0293_connected_account_sources.py` leaves unverifiable older personal grants disconnected until reconsent. Downgrading it removes personal connected-account grants because older versions cannot enforce their source tenant; ordinary MCP connections remain.
 
-Mirage approval pauses pin account identities and credential generations. Changing either while a run waits requires a new run and approval. Routine source reviews bind the same generations, and terminal writes and commands require routine effect consent even when per-mount write approvals are disabled.
+Mirage approval pauses pin account identities and credential generations. Changing either while a run waits requires a new run and approval. Routine access reviews bind the same generations, and terminal writes and commands count as changes for a routine: they ask unless its review lets them run freely, even when per-mount write approvals are disabled.
 
 Removing a member permanently revokes their personal grants issued through this organization; inviting them back requires new consent.
+
+
+Built-in Google, Microsoft, Slack and IMAP connections also work here. See [built-in integrations](integrations.md) for setup, account selection, capabilities, workflow operations, knowledge sync and durable change feeds.
 
 ## Bounded discovery and run inspection { #bounded-discovery }
 

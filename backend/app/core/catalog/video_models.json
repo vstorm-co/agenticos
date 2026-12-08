@@ -287,5 +287,43 @@
         ]
       }
     ]
+  },
+  {
+    "provider": "giky",
+    "api": "giky_tasks",
+    "base_url": "https://gikyapi.com/v1",
+    "models": [
+      {
+        "id": "wan-3-0",
+        "name": "Wan 3.0 (Giky)",
+        "description": "Alibaba's Wan 3.0 billed to a Giky API account: 2 to 30 seconds from text or a starting image, with optional sound.",
+        "min_seconds": 2,
+        "max_seconds": 30,
+        "aspect_ratios": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ],
+        "resolutions": [
+          "720p",
+          "480p",
+          "1080p"
+        ],
+        "audio": "optional",
+        "first_frame": true,
+        "prices": [
+          {
+            "since": "2026-12-06",
+            "usd_per_second": {
+              "480p": "0.071429",
+              "720p": "0.142858",
+              "1080p": "0.285715"
+            }
+          }
+        ]
+      }
+    ]
   }
 ]

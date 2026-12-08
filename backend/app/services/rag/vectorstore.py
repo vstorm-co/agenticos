@@ -1,6 +1,6 @@
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -40,6 +40,7 @@ from app.db.vector_tables import (
 )
 from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_document_repo
 from app.schemas.rag import RAGDocumentItem, RAGDocumentList
+from app.schemas.token_pricing import TokenPricing
 from app.services.rag.filters import AppScope, RetrievalQuery, RetrievalScope, TenantScope
 from app.services.rag.models import (
     CollectionInfo,
@@ -177,6 +178,26 @@ class BaseVectorStore(ABC):
         `unfiled_of` also takes those documents' unfiled chunks within its tenant:
         the unfiled document rows the base took went with it, when no other base
         on the name takes them (#2560). It has no effect without the ids.
+        """
+
+    @abstractmethod
+    async def set_source_revision(
+        self, collection_name: str, *, document_id: str, revision: str, scope: VectorScope
+    ) -> None:
+        """Set `source_revision` on every chunk of one document, within `scope`.
+
+        A document outside the scope, or a missing collection, is left alone.
+        """
+
+    @abstractmethod
+    async def set_filenames(
+        self, collection_name: str, *, names: Mapping[str, str], scope: VectorScope
+    ) -> None:
+        """Set `filename` on every chunk of each document in `names`, within `scope`.
+
+        `names` maps a document id to its name. One statement for the lot; chunks
+        already carrying the name are not rewritten. A document outside the scope,
+        or a missing collection, is left alone.
         """
 
     @abstractmethod
@@ -452,6 +473,7 @@ class BaseVectorStore(ABC):
                     "additional_info": {
                         "source_path": metadata.get("source_path", ""),
                         "content_hash": metadata.get("content_hash", ""),
+                        "source_revision": metadata.get("source_revision", ""),
                         **(metadata.get("additional_info") or {}),
                     },
                     "chunk_count": 0,
@@ -642,6 +664,7 @@ def embedder_for(collection_name: str, resolved: ResolvedEmbeddings) -> Embeddin
         base_url=resolved.base_url,
         keyless=resolved.key_source is EmbeddingKeySource.KEYLESS,
         require_usage=resolved.require_usage,
+        pricing=resolved.pricing,
         provider=resolved.provider,
         aws_credentials=resolved.aws_credentials,
     )
@@ -694,7 +717,7 @@ class PgVectorStore(BaseVectorStore):
         self._resolver = resolver
         self._services: dict[
             tuple[str, str, str, str, str, EmbeddingKeySource, bool],
-            EmbeddingService,
+            tuple[TokenPricing | None, EmbeddingService],
         ] = {}
         self.async_session = async_sessionmaker(engine, expire_on_commit=False)
 
@@ -758,11 +781,12 @@ class PgVectorStore(BaseVectorStore):
             resolved.key_source,
             resolved.require_usage,
         )
-        service = self._services.get(cache_key)
-        if service is None:
-            service = embedder_for(name, resolved)
-            self._services[cache_key] = service
-        return service, resolved.dim
+        cached = self._services.get(cache_key)
+        if cached is None or cached[0] != resolved.pricing:
+            # Keep one client at this target; price edits must replace its metering.
+            cached = resolved.pricing, embedder_for(name, resolved)
+            self._services[cache_key] = cached
+        return cached[1], resolved.dim
 
     @staticmethod
     def _distance_expr(dim: int) -> str:
@@ -1325,6 +1349,65 @@ class PgVectorStore(BaseVectorStore):
                     "WHERE knowledge_base_id = :kb_id AND vector_document_id IS NOT NULL)"
                 ),
                 {"kb_id": knowledge_base_id, "kb_tag": str(knowledge_base_id), **org_params},
+            )
+            await session.commit()
+
+    async def set_source_revision(
+        self, collection_name: str, *, document_id: str, revision: str, scope: VectorScope
+    ) -> None:
+        """Stamp one document's chunks with the source's revision, in the scope's rows only.
+
+        The scope conjunct keeps a collection name shared across tenants or bases
+        from letting one write another's chunks. Every value is bound; `_table`
+        validates the only interpolated token. A missing table is a no-op.
+        """
+        if not await self._collection_exists(collection_name):
+            return
+        table = self._table(collection_name)
+        org_clause, org_params = _vector_scope_clause(scope)
+        async with self.async_session() as session:
+            await session.execute(
+                text(
+                    f"UPDATE {table} SET metadata = jsonb_set("
+                    "metadata, '{source_revision}', to_jsonb(CAST(:rev AS text)), true) "
+                    f"WHERE parent_doc_id = :doc AND {org_clause}"
+                ),
+                {"rev": revision, "doc": self._sanitize_id(document_id), **org_params},
+            )
+            await session.commit()
+
+    async def set_filenames(
+        self, collection_name: str, *, names: Mapping[str, str], scope: VectorScope
+    ) -> None:
+        """Name many documents' chunks in one update, in the scope's rows only.
+
+        The pairs travel as two bound arrays unnested into a relation, so the
+        statement's parameter count does not grow with the number of documents;
+        the scope conjunct is the one `set_source_revision` uses. A chunk already
+        under its name is not rewritten. Nothing to name, or a missing table, is
+        a no-op.
+        """
+        if not names or not await self._collection_exists(collection_name):
+            return
+        table = self._table(collection_name)
+        org_clause, org_params = _vector_scope_clause(scope)
+        pairs = sorted((self._sanitize_id(doc), name) for doc, name in names.items())
+        async with self.async_session() as session:
+            await session.execute(
+                text(
+                    f"UPDATE {table} SET metadata = jsonb_set("
+                    "metadata, '{filename}', to_jsonb(renamed.name), true) "
+                    "FROM unnest(CAST(:docs AS text[]), CAST(:names AS text[])) "
+                    "AS renamed(doc, name) "
+                    "WHERE parent_doc_id = renamed.doc "
+                    "AND (metadata->>'filename') IS DISTINCT FROM renamed.name "
+                    f"AND {org_clause}"
+                ),
+                {
+                    "docs": [doc for doc, _ in pairs],
+                    "names": [name for _, name in pairs],
+                    **org_params,
+                },
             )
             await session.commit()
 

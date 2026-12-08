@@ -359,7 +359,7 @@ async def test_a_sign_in_picked_while_it_looked_is_not_published_from_a_stale_re
     )
     await AgentRegistryService(db).save_draft(ctx, agent.id, spec)
 
-    result = await service._publish_when_possible(organization.id, stale)
+    result = await service._publish_when_possible(ctx, stale)
 
     assert result.current_version_id is None
     assert AgentSpec.model_validate(result.draft_spec).model_profile_id == sign_in.id

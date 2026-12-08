@@ -128,7 +128,7 @@ export function PageTabs({
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                className="h-auto min-h-11 w-full justify-start text-start whitespace-normal md:min-h-9"
                 aria-label={tc("chooseSection", { section: t(activeTab.labelKey) })}
               >
                 {activeTab.icon && <activeTab.icon aria-hidden />}
@@ -143,7 +143,12 @@ export function PageTabs({
               {tabs.map((tab) => {
                 const active = isActive(tab.href, tab.exact);
                 return (
-                  <DropdownMenuItem key={tab.href} asChild textValue={t(tab.labelKey)}>
+                  <DropdownMenuItem
+                    key={tab.href}
+                    asChild
+                    textValue={t(tab.labelKey)}
+                    className="touch:min-h-11"
+                  >
                     <Link
                       href={tab.href}
                       aria-current={active ? "page" : undefined}

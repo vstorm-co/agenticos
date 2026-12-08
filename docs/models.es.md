@@ -1,5 +1,5 @@
 ---
-source_sha: "183900007c6b"
+source_sha: "59f31cc713d1"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -286,6 +286,12 @@ cachea solo instrucciones y herramientas con `cache: {"messages": false}`. Otros
 indicadores propios de un proveedor que el perfil ya fija, como
 `anthropic_cache_messages`, siguen mandando para ese perfil.
 
+Un endpoint **Custom (Anthropic-compatible)** cachea la conversación con un punto
+en el último mensaje, no con el punto automático de Anthropic a nivel de solicitud.
+Una pasarela como 9router sustituye todos los puntos del prompt de sistema, las
+herramientas y los mensajes por cuatro propios, pero reenvía el de nivel de
+solicitud, y Anthropic rechaza una solicitud con cinco.
+
 El resumen diario, las sugerencias y el mantenimiento de memoria muestran estos
 valores y el esfuerzo de razonamiento en el selector de modelo de la organización.
 Los cambios se guardan explícitamente en el perfil compartido y afectan a todos
@@ -358,13 +364,15 @@ Después de elegir el endpoint y la clave, pulsa **Load models**. Cualquier camb
 
 Las sugerencias de modelos proceden del endpoint autenticado `/models` de ese gateway con la clave seleccionada. Un endpoint personalizado requiere `connections:manage` y acceso a esa clave. La caché se separa por endpoint y credencial; un fallo del catálogo personalizado nunca lo sustituye por el alojado. El campo de modelo también acepta un selector como `anthropic:claude-sonnet-4-6`, o un alias o política de routing configurados en Otari.
 
-La integración utiliza [`pydantic-ai-otari`](https://github.com/mozilla-ai/otari/tree/main/integrations/pydantic-ai-otari): `OtariProvider` entrega el perfil de la familia del modelo al modelo Chat Completions de Pydantic AI, igual que `OtariModel`. Las peticiones siempre usan Chat Completions; el formulario no ofrece Responses ni los controles regionales de Stav. La clave y el endpoint se pasan explícitamente desde el perfil, sin recurrir a las variables `OTARI_*` o `OPENAI_API_KEY`. Los presupuestos y el routing del gateway Otari son controles adicionales; AgenticOS mantiene sus propios presupuestos y aprobaciones.
+La integración utiliza el `OtariProvider` integrado en Pydantic AI con su modelo Chat Completions. Un selector `provider:model` como `anthropic:claude-sonnet-4-6` recibe el perfil de la familia de modelos de ese proveedor. Un alias de routing o un selector que indica un host de múltiples proveedores sin identificar la familia del modelo usa los valores por defecto de Chat Completions. El gateway sigue recibiendo el mismo ID de modelo. Al actualizar uno de estos perfiles, revisa las opciones avanzadas, como el esfuerzo de razonamiento.
+
+Las peticiones siempre usan Chat Completions; el formulario no ofrece Responses ni los controles regionales de Stav. La clave y el endpoint se pasan explícitamente desde el perfil, sin recurrir a las variables `OTARI_*` o `OPENAI_API_KEY`. Los presupuestos y el routing del gateway Otari son controles adicionales; AgenticOS mantiene sus propios presupuestos y aprobaciones.
 
 Los selectores directos `provider:model` usan el precio de catálogo del proveedor para los presupuestos de AgenticOS; los alias de routing sin prefijo y los modelos desconocidos siguen registrados como parcialmente valorados. Son estimaciones de precios del proveedor: consulta los cargos del gateway en la vista de uso de Otari.
 
 ## Providers { #providers }
 
-Providers de chat compatibles con Pydantic AI, entre ellos Stav con routing regional, además de Otari mediante su paquete de integración y MiniMax mediante su API compatible.
+Providers de chat compatibles con Pydantic AI, entre ellos Stav con routing regional, además de Otari mediante su proveedor integrado y MiniMax mediante su API compatible.
 
 Los providers estándar usan la inferencia de modelos y providers de Pydantic AI. La plataforma describe la forma de las credenciales e integra paquetes de providers cuando es necesario.
 

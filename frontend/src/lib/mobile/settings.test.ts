@@ -62,6 +62,12 @@ describe("phone connections", () => {
     await expect(chooseMobileServer("android")).rejects.toThrow();
     expect(env.invoke).not.toHaveBeenCalled();
   });
+  it("keeps the previous iPhone connection when push was registered and the old session is unavailable", async () => {
+    env.iphone.mockResolvedValue({ token: "a" });
+    env.disableIphone.mockRejectedValue(new ApiError(401, "signed out"));
+    await expect(chooseMobileServer("ios")).rejects.toMatchObject({ status: 401 });
+    expect(env.invoke).not.toHaveBeenCalled();
+  });
   it("opens the picker without unregistering when push was never enabled", async () => {
     env.android.mockResolvedValue({ subscription: null });
     await chooseMobileServer("android");
@@ -70,5 +76,6 @@ describe("phone connections", () => {
     env.iphone.mockResolvedValue({ token: null });
     await chooseMobileServer("ios");
     expect(env.disableIphone).not.toHaveBeenCalled();
+    expect(env.invoke.mock.calls).toEqual([["choose_server"], ["choose_server"]]);
   });
 });

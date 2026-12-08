@@ -15,7 +15,7 @@ import { useApprovals, useRuns, useSpend } from "@/hooks/use-runs";
 import { useOrganizationList } from "@/hooks/use-organizations";
 import { useOpenShared } from "@/hooks/use-open-shared";
 import { useShell } from "@/hooks/use-shell";
-import { argumentsPreview } from "@/lib/desktop/notices";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import {
   isMobileShell,
   reportShellFailure,
@@ -72,6 +72,7 @@ export function MobileBridge() {
 
 function Bridge({ shell }: { shell: ShellInfo }) {
   const t = useTranslations("mobile.activity");
+  const actionPhrase = useActionPhrase();
   const router = useRouter();
   const { can } = usePermissions();
   const canDecide = can(Perm.approvalsDecide);
@@ -103,11 +104,8 @@ function Bridge({ shell }: { shell: ShellInfo }) {
     const waiting = approvals.map((approval): LiveActivity => ({
       id: `approval:${approval.id}`,
       kind: "approval",
-      title: t("approvalTitle", {
-        agent: approval.agent_name ?? t("anAgent"),
-        tool: approval.tool_id,
-      }),
-      body: argumentsPreview(approval.tool_args),
+      title: actionPhrase(approval.tool_id),
+      body: t("approvalTitle", { agent: approval.agent_name ?? t("anAgent") }),
       path: APPROVALS_PATH,
       approvalId: approval.id,
       approveLabel: t("reviewApproval"),
@@ -152,7 +150,7 @@ function Bridge({ shell }: { shell: ShellInfo }) {
             },
           ];
     return [...calling, ...waiting, ...asking, ...working];
-  }, [agents, approvals, runs, call, t]);
+  }, [agents, approvals, runs, call, t, actionPhrase]);
 
   // The sessions list names this app, not the webview's engine.
   useEffect(() => {

@@ -39,6 +39,7 @@ from app.db.models.workflow_run import (
 )
 from app.repositories import background_task_kind as kind_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.repositories.workflow_run import TaskWorkReader
 from app.services.workflow_execution import dispatcher
 from app.services.workflow_execution.reconciler import WorkflowReconcilerService
 
@@ -1155,7 +1156,10 @@ class TestListRuns:
         run_a = await _run(db, org, workflow_a)
         await _run(db, org, workflow_b)
         items, total = await workflow_run_repo.list_runs(
-            db, organization_id=org.id, workflow_id=workflow_a.id
+            db,
+            organization_id=org.id,
+            workflow_id=workflow_a.id,
+            task_reader=TaskWorkReader(every=True),
         )
         assert total == 1
         assert [item.id for item in items] == [run_a.id]
@@ -1178,7 +1182,11 @@ class TestListRuns:
         runs = {wf.id: await _run(db, org, wf) for wf in (mine, org_wide, shared, private)}
 
         items, total = await workflow_run_repo.list_runs(
-            db, organization_id=org.id, visible_to_user_id=me, shared_workflow_ids=[shared.id]
+            db,
+            organization_id=org.id,
+            visible_to_user_id=me,
+            shared_workflow_ids=[shared.id],
+            task_reader=TaskWorkReader(every=True),
         )
 
         assert total == 3
@@ -1193,7 +1201,9 @@ class TestListRuns:
         workflow = await _workflow(db, org)
         await _run(db, org, workflow)
         await _run(db, org, workflow)
-        _items, total = await workflow_run_repo.list_runs(db, organization_id=org.id)
+        _items, total = await workflow_run_repo.list_runs(
+            db, organization_id=org.id, task_reader=TaskWorkReader(every=True)
+        )
         assert total == 2
 
 

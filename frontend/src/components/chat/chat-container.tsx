@@ -21,7 +21,7 @@ import {
 import type { ChatTesting, SteerDraft } from "@/hooks/use-chat";
 import { AgentPicker, isChattable } from "./agent-picker";
 import { ChatApprovalSelector } from "./chat-approval-selector";
-import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { useChatModelOverride, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { ChatControls } from "./chat-controls";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import { useChatHomeOptions } from "@/components/settings/console-experience-provider";
@@ -35,7 +35,12 @@ import { TypingIndicator } from "./typing-indicator";
 import { usePeopleMentions } from "@/hooks/use-people-mentions";
 import { useProjectMentions } from "@/hooks/use-project-mentions";
 import type { PageComment } from "./browser-comment";
-import { ChatInput, type ComposerDraft, type IncomingFiles } from "./chat-input";
+import {
+  ChatInput,
+  type ComposerDraft,
+  type IncomingFiles,
+  type StopBrowserDictation,
+} from "./chat-input";
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
 import { ProjectChip } from "./project-chip";
@@ -141,32 +146,6 @@ import {
 } from "@/components/voice/voice-call-view";
 import type { VoiceTransport } from "@/types/voice";
 
-/**
- * How many tokens the model that will answer next accepts, or `null`.
- *
- * The denominator of the context gauge, and deliberately not stored with the
- * reading it divides: how much history there is survives a model change, what
- * share of a window that is does not. A history of 500,000 tokens is half of a
- * 1M-context model and 390% of a 128K one, and the second is a request the
- * provider refuses outright — so the figure has to move the moment somebody
- * switches, which it does because this is read from the current selection.
- *
- * The override the picker holds first, then the agent's own published model.
- * `null` where neither can say, and the gauge is then not drawn at all: a share
- * against an assumed window is a guess presented as a measurement, and the guess
- * errs in the direction that lets a run reach the ceiling.
- */
-function useContextWindow(modelProfileId: string | null): number | null {
-  const { profiles } = useModelProviders();
-  const { agents } = useAgents({ includeArchived: true });
-  const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-
-  if (modelProfileId !== null) {
-    return profiles.find((profile) => profile.id === modelProfileId)?.context_length ?? null;
-  }
-  return agents.find((agent) => agent.id === selectedAgentId)?.context_window_tokens ?? null;
-}
-
 /** A prompt to send for the reader, once - the AI Architect widget's bubbles. */
 export interface ChatPrompt {
   /** Distinguishes two sends of the same words. */
@@ -243,11 +222,22 @@ export function ChatContainer({
   // The model override the picker holds, mirrored here because the context gauge
   // is a share of *its* window rather than of the agent's default.
   const { modelProfileId } = useSavedChatControls();
-  const contextWindow = useContextWindow(modelProfileId);
+  const { can } = usePermissions();
   const { agents, isLoading: agentsLoading } = useAgents({ includeArchived: true });
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId);
   const agentModel = selectedAgent?.published_model ?? null;
+  const { profiles } = useModelProviders();
+  const effectiveProfileId = useChatModelOverride(
+    selectedAgent,
+    can(Perm.connectionsManage),
+    modelProfileId,
+    profiles,
+  );
+  const contextWindow =
+    effectiveProfileId === null
+      ? (selectedAgent?.context_window_tokens ?? null)
+      : (profiles.find((profile) => profile.id === effectiveProfileId)?.context_length ?? null);
   const agentCapabilities = selectedAgent?.published_capabilities ?? null;
   // Deliberately unfiltered, which is what calling this with no arguments
   // means. The sidebar's copy of this list is narrowed by whatever is in its
@@ -284,20 +274,23 @@ export function ChatContainer({
   const listed = conversations.find((conversation) => conversation.id === currentConversationId);
   const notListed = currentConversationId !== null && listed === undefined;
   const meId = useAuthStore((state) => state.user?.id);
-  // Naming the first turn is not opening an unknown thread: the socket has
-  // just confirmed creation, before its row reaches the sidebar's query.
+  // The socket has confirmed creation. Read the new chat's metadata without
+  // making the first turn wait for either metadata or the sidebar.
   const newlyCreated = notListed && createdConversationId === currentConversationId;
   const executionTarget = useWorkOnStore(
     (state) =>
       state.executionFor(currentConversationId, listed?.project_id ?? pendingProjectId) ?? "agent",
   );
-  const needsAccess =
-    currentConversationId !== null && !newlyCreated && (notListed || listed?.user_id !== meId);
+  const needsAccess = currentConversationId !== null && (notListed || listed?.user_id !== meId);
   const access = useConversationAccess(currentConversationId, needsAccess);
+  const accessKnown = newlyCreated || access.known;
+  const openConversation = access.conversation ?? listed;
+  const ownsOpenConversation =
+    openConversation?.user_id != null && openConversation.user_id === meId;
   const sharedConversation = useSharedConversation(currentConversationId);
   const isArchived = listed?.is_archived ?? access.archived;
   const viewOnly = access.viewOnly;
-  const readOnly = isArchived || viewOnly || !access.known;
+  const readOnly = isArchived || viewOnly || !accessKnown;
 
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
@@ -335,10 +328,7 @@ export function ChatContainer({
   // opening whether or not it was unread, because a read is also who has seen
   // it - a project chat lists its readers - and a teammate's chat is in nobody's
   // list but its owner's, so it never reads as unread to anyone else.
-  const openConversation = conversations.find(
-    (conversation) => conversation.id === currentConversationId,
-  );
-  const openIsUnread = openConversation?.unread === true || sharedConversation?.unread === true;
+  const openIsUnread = listed?.unread === true || sharedConversation?.unread === true;
   const readOnOpen = useRef<string | null>(null);
   useEffect(() => {
     if (!currentConversationId) return;
@@ -549,7 +539,7 @@ export function ChatContainer({
   const sendMessage = useLocalAccessGate(sendChatMessage, selectedAgent, {
     selectedAgentId,
     metadataPending: agentsLoading,
-    projectId: openConversation?.project_id,
+    projectId: listed?.project_id,
   });
   useComputerAccessOnUse({
     pending: readOnly ? null : pendingComputerAccess,
@@ -562,7 +552,6 @@ export function ChatContainer({
 
   // A message addressed to a workflow goes to it instead of the agent: the
   // picker's choice, read from the same cached list the picker shows.
-  const { can } = usePermissions();
   const { workflows } = useWorkflows({ enabled: can(Perm.workflowsRun) });
   const selectedWorkflowId = useAgentSelectionStore((state) => state.selectedWorkflowId);
   const selectedWorkflow =
@@ -810,11 +799,9 @@ export function ChatContainer({
     [messages, sendMessage],
   );
 
-  const forkableConversation = access.conversation ?? openConversation;
-  const ownsOpenConversation =
-    (forkableConversation?.user_id != null && forkableConversation.user_id === meId) ||
-    forkableConversation?.can_fork_routine_log === true;
-  const openId = forkableConversation?.id;
+  const canForkOpenConversation =
+    ownsOpenConversation || openConversation?.can_fork_routine_log === true;
+  const openId = openConversation?.id;
   const forking = useRef(false);
   const [forkingMessageId, setForkingMessageId] = useState<string | null>(null);
   const handleFork = useCallback(
@@ -924,13 +911,13 @@ export function ChatContainer({
           (currentConversationId !== null && isConversationLoading && messages.length === 0)
         }
         isArchived={isArchived}
-        ownConversation={listed !== undefined && listed.user_id === meId ? listed : null}
+        ownConversation={ownsOpenConversation ? openConversation : null}
         readOnly={readOnly}
         viewOnly={viewOnly}
         accessState={
-          access.failed
+          access.failed && !newlyCreated
             ? "error"
-            : !access.known
+            : !accessKnown
               ? "checking"
               : (listed?.origin ?? access.conversation?.origin) === "routine"
                 ? "routine"
@@ -950,9 +937,9 @@ export function ChatContainer({
         // context gauge the model switch has to move.
         onApprovalModeChange={setApprovalMode}
         onRegenerate={readOnly ? undefined : handleRegenerate}
-        onFork={ownsOpenConversation && access.known ? handleFork : undefined}
+        onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
         forkingMessageId={forkingMessageId}
-        forkedFrom={forkableConversation?.forked_from ?? null}
+        forkedFrom={openConversation?.forked_from ?? null}
         onOpenForkSource={(id) => void selectConversation(id)}
         pins={pins}
         slashContext={slashContext}
@@ -1310,9 +1297,11 @@ function ChatUIContent({
   const serverDictating =
     engine === "server" && (dictationState.phase === "requesting" || recordingPhase);
   // The browser's recognition, while it listens: how to stop it, from the composer.
-  const [stopBrowserDictation, setStopBrowserDictation] = useState<(() => void) | null>(null);
+  const [stopBrowserDictation, setStopBrowserDictation] = useState<StopBrowserDictation | null>(
+    null,
+  );
   const onListeningChange = useCallback(
-    (stop: (() => void) | null) => setStopBrowserDictation(() => stop),
+    (stop: StopBrowserDictation | null) => setStopBrowserDictation(() => stop),
     [],
   );
   const browserLevel = useAudioLevel(stopBrowserDictation ? mic.stream : null);
@@ -1353,6 +1342,7 @@ function ChatUIContent({
   );
   const onCall = callActive(voice);
   const startCall = () => {
+    stopBrowserDictation?.("abort");
     if (dictationState.phase !== "idle") cancelDictation();
     onStartCall(readiness?.transport ?? voice.call.transport ?? "webrtc");
   };
@@ -1399,7 +1389,7 @@ function ChatUIContent({
             <BrowserDictationPill
               subtle={minimalComposer}
               level={browserLevel}
-              onDone={stopBrowserDictation}
+              onDone={() => stopBrowserDictation()}
             />
           ),
         }
@@ -1410,10 +1400,16 @@ function ChatUIContent({
   // person has since put it.
   const callButtonRef = useRef<HTMLSpanElement>(null);
   const continueInText = useRef(false);
+  const phoneLayout = usePhoneLayout();
   useFocusAfterCall(onCall, (lost) => {
     if (continueInText.current) {
       dockRef.current?.querySelector<HTMLElement>('[role="textbox"]')?.focus();
-    } else if (lost) callButtonRef.current?.querySelector("button")?.focus();
+    } else if (lost) {
+      const target =
+        callButtonRef.current?.querySelector("button") ??
+        dockRef.current?.querySelector<HTMLButtonElement>("[data-chat-attach-trigger]");
+      target?.focus({ preventScroll: true });
+    }
     continueInText.current = false;
   });
   const endForText = () => {
@@ -1495,7 +1491,6 @@ function ChatUIContent({
   const conversationActions = ownConversation && !viewOnly ? ownConversation : null;
   // On a phone the ⋯ sits in the bar over the transcript, and the workspace is a
   // row in it: the folder button stays mounted, hidden, as the one that opens it.
-  const phoneLayout = usePhoneLayout();
   const barSlot = usePhoneChatBarSlot();
   const menuInBar = mainChat && phoneLayout && barSlot !== null;
   const hasWorkspace = conversationId !== null && messages.length > 0;
@@ -1507,6 +1502,7 @@ function ChatUIContent({
   const chatMenu = (floating: boolean) => (
     <ChatControls
       floating={floating}
+      onModelProfileChange={onModelProfileChange}
       onOpenWorkspace={(menuInBar || architect) && hasWorkspace ? openWorkspace : undefined}
       agentCapabilities={agentCapabilities}
       agentModel={agentModel}
@@ -1584,6 +1580,10 @@ function ChatUIContent({
     !compact && messages.length === 0 && voice.call.phase === "idle" && !isLoadingConversation;
   const showDailyBriefing = showWorkspaceHome && mainChat && !emptyState && !conversationId;
   const composeSuggestion = (text: string) => setIncoming({ id: Date.now(), files: [], text });
+  const contentRail = cn(
+    "mx-auto w-full",
+    compact ? "px-3" : mainChat ? "chat-content-rail" : "max-w-5xl px-2 sm:px-4",
+  );
   return (
     <div className="chat-surface @container/sources-layout relative flex h-full min-h-0 w-full overflow-hidden">
       <MentionShareDialog people={peopleMentions.question} onAnswer={peopleMentions.answer} />
@@ -1628,7 +1628,7 @@ function ChatUIContent({
             ref={bindScroller}
             data-chat-scroller
             className={cn(
-              "flex-1 scrollbar-thin overflow-y-auto [overflow-anchor:none]",
+              "flex-1 scrollbar-thin [scrollbar-gutter:stable_both-edges] overflow-y-auto [overflow-anchor:none]",
               showWorkspaceHome && "flex-none overflow-visible pb-0!",
             )}
             style={{
@@ -1648,9 +1648,8 @@ function ChatUIContent({
             <div
               ref={transcriptRef}
               data-transcript
-              className={cn(
-                compact ? "px-3 py-3 text-sm" : "mx-auto max-w-5xl px-2 py-4 sm:px-4 sm:py-6",
-              )}
+              data-main-transcript={mainChat || undefined}
+              className={cn(contentRail, compact ? "py-3 text-sm" : "py-4 sm:py-6")}
             >
               {/* Who else has this chat open, held at the top while the transcript scrolls:
                 a project's chat is several people's at once. */}
@@ -1673,6 +1672,11 @@ function ChatUIContent({
                       showGreeting={homeOptions.greeting}
                       showDiscoveryHints={homeOptions.feature_hints}
                       suggestionsSlot={!compact ? homeHintsSlot : undefined}
+                      notice={
+                        showDailyBriefing && homeOptions.inbox ? (
+                          <ChatHomeInbox onDiscuss={composeSuggestion} />
+                        ) : undefined
+                      }
                       onPick={
                         showDailyBriefing ? composeSuggestion : (picked) => sendMessage(picked)
                       }
@@ -1837,10 +1841,10 @@ function ChatUIContent({
                 <ArrowDown aria-hidden />
               </button>
             )}
-            <div data-chat-composer-region>
+            <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
               {/* Findings and approval decisions sit beside the composer. */}
               {conversationId && !compact && (
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl px-2 sm:px-4">
+                <div className={cn(contentRail, "pointer-events-auto")}>
                   <OutcomeCards
                     conversationId={conversationId}
                     className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2"
@@ -1848,17 +1852,14 @@ function ChatUIContent({
                 </div>
               )}
               {personalGaps.length > 0 && (
-                <div className="chat-composer-suggestions pointer-events-auto mx-auto w-full max-w-5xl px-2 pb-2 sm:px-4 sm:pb-2">
+                <div
+                  className={cn(contentRail, "chat-composer-suggestions pointer-events-auto pb-2")}
+                >
                   <ConnectServicesCard gaps={personalGaps} />
                 </div>
               )}
               {pendingApproval && onResumeDecisions && (
-                <div
-                  className={cn(
-                    "pointer-events-auto mx-auto w-full pb-2",
-                    compact ? "px-3" : "max-w-5xl px-2 sm:px-4",
-                  )}
-                >
+                <div className={cn(contentRail, "pointer-events-auto pb-2")}>
                   <div className="chat-composer-width">
                     <ToolApprovalDialog
                       savedDecisions={pendingApproval.savedDecisions}
@@ -1872,7 +1873,7 @@ function ChatUIContent({
                 </div>
               )}
               {pendingConnection && onConnectionResponse && (
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl px-2 pb-2 sm:px-4 sm:pb-2">
+                <div className={cn(contentRail, "pointer-events-auto pb-2")}>
                   <ConnectAccountPrompt
                     request={pendingConnection}
                     disabled={readOnly || !isConnected || isStopping}
@@ -1882,18 +1883,16 @@ function ChatUIContent({
               )}
               <div
                 className={cn(
-                  "pointer-events-auto mx-auto w-full",
+                  contentRail,
+                  "pointer-events-auto",
                   // Glass in the page: the answer scrolls on behind the composer,
                   // blurred, and the strip fades to the page by the caption under it
                   // so no line of text is ever cut in half behind the words.
                   compact
-                    ? "px-3 pt-1 pb-1.5"
-                    : "max-w-5xl bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] px-2 pb-2 sm:px-4 sm:pb-4",
+                    ? "pt-1 pb-1.5"
+                    : "bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] pb-2 sm:pb-4",
                 )}
               >
-                {showDailyBriefing && homeOptions.inbox && (
-                  <ChatHomeInbox onDiscuss={composeSuggestion} />
-                )}
                 <InterruptedNotice
                   interrupted={interrupted}
                   detached={detachedTurnPending}
@@ -1931,6 +1930,7 @@ function ChatUIContent({
                 {showDailyBriefing && phoneLayout && (
                   <div
                     ref={setHomeHintsSlot}
+                    data-chat-home-secondary
                     className="chat-home-starters chat-home-hints chat-composer-width mb-3 empty:hidden"
                   />
                 )}
@@ -2050,7 +2050,7 @@ function ChatUIContent({
                           costs the row a button. */}
                             <ChatInput
                               composerDraft={composerDraft}
-                              autoFocus={!compact && !onCall}
+                              autoFocus={!compact && !onCall && !(showDailyBriefing && phoneLayout)}
                               focusRequest={composerFocusRequest}
                               onSend={sendMessage}
                               // Mentions address the agent the thread is talking to -
@@ -2247,7 +2247,11 @@ function ChatUIContent({
                               // Not during a call: the box is closed then, Send with it.
                               // Nor while readiness loads, when the button draws
                               // nothing and the slot would leave no Send at all.
-                              idleSlot={callShown && !onCall ? callButton : undefined}
+                              idleSlot={
+                                !onCall && (mainChat ? callReady : callShown)
+                                  ? callButton
+                                  : undefined
+                              }
                             />
                           </div>
                         </div>

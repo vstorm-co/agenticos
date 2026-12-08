@@ -45,15 +45,26 @@
 .approvalRow {
   padding: 1rem;
 }
+.approvalRow [data-approval-actions] {
+  justify-content: flex-end;
+}
 @media (min-width: 640px) {
   .row,
   .approvalRow {
     padding-inline: 1.25rem;
   }
 }
-@media (min-width: 768px) {
+@container inbox (min-width: 42rem) {
   .row {
     grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  }
+  .approvalRow [data-approval-body] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .approvalRow [data-approval-actions] {
+    align-self: center;
+    max-inline-size: 19rem;
   }
   .actions {
     grid-column-start: 3;

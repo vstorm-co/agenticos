@@ -351,8 +351,10 @@ nav:
           - virtual-tables.md
           - workflows.md
           - file-processing.md
+          - integrations.md
           - mcp.md
           - sandbox.md
+          - howto/remote-sandbox.md
           - triggers.md
       - Put it in front of people:
           - environments.md

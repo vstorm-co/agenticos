@@ -174,9 +174,10 @@ export default function WorkflowRunsPage({ params }: PageProps) {
           liveFields={declaredFields(live?.graph)}
           testInputSchema={declaredInputSchema(workflow?.draft_graph)}
           liveInputSchema={declaredInputSchema(live?.graph)}
-          onStart={({ mode, input, entry_node_id }) =>
+          uploads
+          onStart={({ mode, input, entry_node_id, files }) =>
             start.mutate(
-              { workflow_id: id, mode, input, ...(entry_node_id ? { entry_node_id } : {}) },
+              { workflow_id: id, mode, input, files, ...(entry_node_id ? { entry_node_id } : {}) },
               {
                 onSuccess: (run) => {
                   setStartOpen(false);

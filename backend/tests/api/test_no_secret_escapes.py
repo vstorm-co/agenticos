@@ -152,6 +152,7 @@ _PATTERN_ALLOWED: dict[str, str] = {
     ),
     "secret_kind": "which shape a secret has to be, e.g. 'api_key'",
     "requires_secret": "what kind a capability needs, so the Builder can ask for one",
+    "price_per_million_tokens": "an embedding endpoint's USD input rate, not a credential",
     "tokens_used": "an LLM usage count - 'token' means something else here",
     "input_tokens": "the same count, split: prompt tokens billed for one turn",
     "output_tokens": "the same, for the completion",
