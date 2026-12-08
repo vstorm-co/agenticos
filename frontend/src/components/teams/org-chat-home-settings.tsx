@@ -17,11 +17,12 @@ import type {
   ConsoleNotices,
 } from "@/lib/console-experience-api";
 import { Perm } from "@/types/permissions";
-import type { Organization, OrgRole } from "@/types/organization";
+import type { MemberSetupPolicy, Organization, OrgRole } from "@/types/organization";
 import { ErrorState } from "@/components/states";
 import { ServiceCard } from "@/components/settings/service-card";
 import { OnboardingReminderControls } from "@/components/settings/onboarding-reminder-controls";
 import { OrganizationChatCostControl } from "@/components/settings/chat-cost-controls";
+import { OrgMemberSetup } from "./org-member-setup";
 import { OrganizationConsoleNavigation } from "./org-console-navigation";
 import { ConsoleNoticeControls } from "@/components/settings/console-notice-controls";
 import { ChatHomeControls } from "@/components/settings/chat-home-controls";
@@ -31,6 +32,7 @@ type OrganizationExperience = Pick<
   | "id"
   | "chat_home_defaults"
   | "onboarding_reminders"
+  | "member_setup"
   | "chat_cost_visibility"
   | "console_role_defaults"
   | "console_notices"
@@ -42,6 +44,7 @@ type ExperienceChanges = {
   console_role_defaults?: Partial<Record<OrgRole, ConsoleRoleDefaults | null>>;
   console_notices?: ConsoleNotices;
   onboarding_reminders?: OnboardingReminderOverrides;
+  member_setup?: MemberSetupPolicy;
 };
 
 type ExperienceSave = {
@@ -79,6 +82,9 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
         client.invalidateQueries({ queryKey: qk.organizations.list() }),
         client.invalidateQueries({ queryKey: [...qk.consoleExperience.all(), ownerOrg] }),
         client.invalidateQueries({ queryKey: qk.sidebarPromotions.all() }),
+        ...(changes.member_setup
+          ? [client.invalidateQueries({ queryKey: qk.onboarding.all() })]
+          : []),
         ...(changes.console_role_defaults !== undefined &&
         useOrgStore.getState().activeOrgId === ownerOrg
           ? [
@@ -99,6 +105,7 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
     chat_home_defaults: useMutation(saveOptions),
     chat_cost_visibility: useMutation(saveOptions),
     onboarding_reminders: useMutation(saveOptions),
+    member_setup: useMutation(saveOptions),
   };
   return (
     <div className="space-y-4">
@@ -182,6 +189,21 @@ function OrganizationChatHome({ org }: { org: OrganizationExperience }) {
         {data?.costs?.availability === false && (
           <p className="text-muted-foreground mt-2 text-[13px]">{t("unavailable")}</p>
         )}
+      </ServiceCard>
+      <ServiceCard
+        action={null}
+        title={t("memberSetup.title")}
+        description={t("memberSetup.hint")}
+        collapsible
+        toggleTour="organization-member-setup-expand"
+      >
+        <OrgMemberSetup
+          value={org.member_setup}
+          saving={save.member_setup.isPending}
+          onSave={(member_setup) =>
+            save.member_setup.mutate({ ownerOrg: org.id, changes: { member_setup } })
+          }
+        />
       </ServiceCard>
       <ServiceCard
         action={null}

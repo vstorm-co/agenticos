@@ -1,5 +1,5 @@
 ---
-source_sha: "853cfcb0c1c9"
+source_sha: "1f1c89e9811a"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1556,7 +1556,9 @@ La selección de modelo se aplica directamente sin notificación de éxito. **Vo
 
 Las etapas de despliegue y organización tienen tres diseños, que se pueden comparar en `/onboarding?variant=conversation`, `?variant=studio` y `?variant=launchpad`: una columna de conversación, un estudio con navegación lateral y un launchpad amplio. Comparten formularios, permisos y guardado. El primer inicio del administrador y el inicio de un miembro son conversaciones sea cual sea el parámetro. El cambio de diseño conserva el paso actual y los borradores de los formularios montados. Los mensajes de guía aparecen progresivamente; el lector de pantalla recibe el mensaje completo y la preferencia de movimiento reducido muestra texto estático.
 
-La conversación de configuración y estos diseños conectan un modelo con el catálogo habitual de proveedores, claves existentes del Vault y formularios de conexión, seguidos del catálogo MCP con cuentas personales y compartidas. El modelo elegido se recuerda para los chats nuevos de la persona, sin cambiar el modelo publicado de un agente compartido. Conectar MCP no concede sus herramientas a todos los agentes.
+La conversación de configuración y estos diseños conectan un modelo con el catálogo habitual de proveedores, claves existentes del Vault y formularios de conexión, seguidos del catálogo MCP con cuentas personales y compartidas. Los miembros sin permiso para gestionar conexiones usan el modelo publicado con el agente. Un agente inicial que no tenga modelo propio puede usar el modelo guardado por el usuario. Conectar MCP no concede sus herramientas a todos los agentes.
+
+En **AI & services → Member setup**, el administrador de la organización puede ocultar **Modelos** y **Primera tarea** para los miembros invitados y elegir un agente publicado y compartido para abrir al terminar. Los miembros lo ven si tienen acceso. El flujo de miembros ya omite la configuración de herramientas. Al ocultar **Modelos**, el agente inicial AgenticOS usa el modelo de chat predeterminado si no tiene un modelo publicado.
 
 Los administradores pueden revisar los ajustes del equipo y del despliegue o ir directamente a los agentes instalados AgenticOS y Architect. Abrirlos no envía solicitudes de IA; los agentes no disponibles conservan sus indicaciones de configuración.
 

@@ -6710,6 +6710,10 @@
         "title": "Konsole pro Rolle",
         "body": "Wähle die sichtbare Navigation für jede integrierte Rolle. Dies ändert die Darstellung, niemals Zugriffsrechte."
       },
+      "organization-member-setup": {
+        "title": "Einrichtung für Mitglieder",
+        "body": "Wählen Sie die Schritte für neue Mitglieder und einen freigegebenen Agenten, der beim Abschluss geöffnet wird."
+      },
       "organization-console-notices": {
         "title": "Produkthinweise",
         "body": "Wähle optionale Hinweise für diese Organisation. Verfügbarkeits- und Sicherheitshinweise bleiben unverändert."
@@ -29434,6 +29438,19 @@
         "label": "Funktionshinweise",
         "hint": "Einführungstexte und der Hinweis auf / und @ im Eingabefeld. Wesentliche Beschriftungen und Tooltips bleiben sichtbar."
       }
+    },
+    "memberSetup": {
+      "title": "Einrichtung für Mitglieder",
+      "hint": "Legen Sie fest, was Mitglieder beim Beitritt zur Organisation sehen.",
+      "hideModels": "Modelle ausblenden",
+      "hideFirstTask": "Erste Aufgabe ausblenden",
+      "defaultModel": "Standardmodell für Chats",
+      "defaultModelHint": "Wird für den AgenticOS-Startagenten ohne veröffentlichtes Modell verwendet.",
+      "useAgentModel": "Modell des Startagenten verwenden",
+      "startAgent": "Chat öffnen mit",
+      "startAgentHint": "Mitglieder öffnen diesen Agenten, wenn sie Zugriff darauf haben.",
+      "chooseInChat": "Im Chat auswählen",
+      "unavailable": "Nicht verfügbar"
     },
     "remindersTitle": "Einrichtungserinnerungen",
     "remindersPersonalHint": "Erinnerungen an die unvollständige Einrichtung dieses Arbeitsbereichs. Auch ausgeschaltet bleibt der manuelle Einrichtungslink in den Einstellungen verfügbar.",

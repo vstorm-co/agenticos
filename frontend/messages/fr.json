@@ -6542,6 +6542,10 @@
         "title": "Console par rôle",
         "body": "Choisissez la navigation visible pour chaque rôle intégré. Cela change la présentation, jamais les droits d’accès."
       },
+      "organization-member-setup": {
+        "title": "Configuration des membres",
+        "body": "Choisissez les étapes proposées aux nouveaux membres et un agent partagé à ouvrir à la fin."
+      },
       "organization-console-notices": {
         "title": "Suggestions du produit",
         "body": "Choisissez les suggestions facultatives de cette organisation. Les avis de disponibilité et de sécurité restent inchangés."
@@ -28059,6 +28063,19 @@
         "label": "Indications sur les fonctionnalités",
         "hint": "Textes de découverte du produit et l’indication / et @ de la zone de saisie. Les libellés et info-bulles essentiels restent visibles."
       }
+    },
+    "memberSetup": {
+      "title": "Configuration des membres",
+      "hint": "Choisissez ce que les membres voient en rejoignant cette organisation.",
+      "hideModels": "Masquer Modèles",
+      "hideFirstTask": "Masquer Première tâche",
+      "defaultModel": "Modèle de chat par défaut",
+      "defaultModelHint": "Utilisé par l’agent de démarrage AgenticOS lorsqu’il n’a pas de modèle publié.",
+      "useAgentModel": "Utiliser le modèle de l’agent de démarrage",
+      "startAgent": "Ouvrir un chat avec",
+      "startAgentHint": "Les membres ouvrent cet agent s’ils y ont accès.",
+      "chooseInChat": "Choisir dans le chat",
+      "unavailable": "Indisponible"
     },
     "remindersTitle": "Rappels de configuration",
     "remindersPersonalHint": "Rappels concernant la configuration inachevée dans ce workspace. Les désactiver conserve le lien de configuration manuelle dans les Paramètres.",

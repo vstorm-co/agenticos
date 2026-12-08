@@ -6857,6 +6857,10 @@
         "title": "Bảng điều khiển theo vai trò",
         "body": "Chọn các mục điều hướng hiển thị cho từng vai trò có sẵn. Thay đổi này chỉ ảnh hưởng cách trình bày, không thay đổi quyền truy cập."
       },
+      "organization-member-setup": {
+        "title": "Thiết lập cho thành viên",
+        "body": "Chọn các bước cho thành viên mới và tác tử được chia sẻ sẽ mở khi họ hoàn tất."
+      },
       "organization-console-notices": {
         "title": "Prompt sản phẩm",
         "body": "Chọn prompt tùy chọn cho tổ chức này. Thông báo về khả dụng và bảo mật không bị ảnh hưởng."
@@ -29826,6 +29830,19 @@
         "label": "Gợi ý tính năng",
         "hint": "Nội dung khám phá sản phẩm và gợi ý / và @ trong khung soạn. Các nhãn và chú thích thiết yếu vẫn hiển thị."
       }
+    },
+    "memberSetup": {
+      "title": "Thiết lập cho thành viên",
+      "hint": "Chọn nội dung thành viên nhìn thấy khi tham gia tổ chức này.",
+      "hideModels": "Ẩn bước Mô hình",
+      "hideFirstTask": "Ẩn bước Nhiệm vụ đầu tiên",
+      "defaultModel": "Mô hình trò chuyện mặc định",
+      "defaultModelHint": "Tác tử khởi đầu AgenticOS dùng mô hình này khi chưa có mô hình được phát hành.",
+      "useAgentModel": "Dùng mô hình của tác tử khởi đầu",
+      "startAgent": "Mở cuộc trò chuyện với",
+      "startAgentHint": "Thành viên mở tác tử này nếu họ có quyền truy cập.",
+      "chooseInChat": "Chọn trong cuộc trò chuyện",
+      "unavailable": "Không khả dụng"
     },
     "remindersTitle": "Lời nhắc thiết lập",
     "remindersPersonalHint": "Lời nhắc về việc thiết lập chưa xong trong workspace này. Tắt chúng vẫn giữ liên kết thiết lập thủ công trong Cài đặt.",

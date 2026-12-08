@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { useChatModelOverride, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { useModelProviders, usePermissions, useProviderModels } from "@/hooks";
 import { useAgentSelectionStore } from "@/stores";
 import { useAgents } from "@/hooks/use-agents";
@@ -66,7 +66,14 @@ function useComposerModel() {
   const agent = agents.find((entry) => entry.id === selectedAgentId);
   const { profiles, catalog } = useModelProviders();
   const { can, isLoading: permissionsLoading } = usePermissions();
-  const { modelProfileId, update } = useSavedChatControls();
+  const saved = useSavedChatControls();
+  const canChangeModel = can(Perm.connectionsManage);
+  const modelProfileId = useChatModelOverride(
+    agent,
+    canChangeModel,
+    saved.modelProfileId,
+    profiles,
+  );
   const model =
     modelProfileId === null
       ? (agent?.published_model ?? null)
@@ -95,10 +102,10 @@ function useComposerModel() {
     caption,
     identity,
     modelProfileId,
-    save: (id: string | null) => update({ modelProfileId: id }),
+    save: (id: string | null) => saved.update({ modelProfileId: id }),
     permissionsLoading,
     // The provider library needs to add connections; without that it is a list.
-    library: !agent?.personal_model_key && (permissionsLoading || can(Perm.connectionsManage)),
+    library: !agent?.personal_model_key && (permissionsLoading || canChangeModel),
   };
 }
 
