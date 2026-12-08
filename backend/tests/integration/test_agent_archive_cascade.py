@@ -32,6 +32,7 @@ from app.db.models.user import User
 from app.db.models.watch import Watch
 from app.repositories import agent_trigger_repo
 from app.schemas.agent_archive import ArchiveStopEnable
+from app.schemas.watch_sources import WatchSources
 from app.services.agent_archive import AgentArchiveService
 from app.services.agent_registry import AgentRegistryService
 from app.services.watches import MAX_WATCHES
@@ -119,7 +120,9 @@ async def _dependants(db, org, owner, member, agent) -> dict[str, object]:
             user_id=member.id,
             connection_id=connection.id,
             agent_id=agent.id,
-            approved_sources={},
+            approved_sources=WatchSources(
+                connection_id=connection.id, catalog_key="custom", endpoint_hash="0" * 64
+            ).model_dump(mode="json"),
             title="Reviews",
             instructions="Waiting on me",
             exclusions=[],

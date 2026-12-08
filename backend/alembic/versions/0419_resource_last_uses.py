@@ -249,7 +249,7 @@ def upgrade() -> None:
                 "INSERT INTO resource_last_uses (organization_id, resource_type, resource_id, "
                 "tracked_since) "
                 f"SELECT organization_id, '{resource_type}', id, :now FROM {table} "
-                "WHERE organization_id IS NOT NULL "
+                f"WHERE EXISTS (SELECT 1 FROM organizations o WHERE o.id = {table}.organization_id) "
                 "ON CONFLICT (organization_id, resource_type, resource_id) DO NOTHING"
             ),
             {"now": now},

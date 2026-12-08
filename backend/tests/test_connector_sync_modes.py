@@ -854,6 +854,7 @@ class TestTheLocalDirectorySync:
     ):
         kb = MagicMock(
             id=uuid.uuid4(),
+            archived_at=None,
             organization_id=uuid.uuid4(),
             vector_scope=VectorScope(tenant=None, knowledge_base_id=uuid.uuid4()),
             ingestion_config={},

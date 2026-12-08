@@ -174,6 +174,7 @@ class TestTheCredentialIsReferencedNotCarried:
         source = SimpleNamespace(
             id=uuid.uuid4(),
             name="Their drive",
+            knowledge_base_id=None,
             connector_type="gdrive",
             config={"folder_id": "1AbC_-def"},
             secret_id=uuid.uuid4(),
@@ -329,6 +330,7 @@ class TestACredentialInTheConfigIsRefused:
         )
         service = _service(monkeypatch, secret=secret)
         existing = SimpleNamespace(
+            knowledge_base_id=None,
             connector_type="notion",
             ctx=_ctx(_ORG),
             config={},
@@ -353,6 +355,7 @@ class TestACredentialInTheConfigIsRefused:
         old = uuid.uuid4()
         service = _service(monkeypatch)
         existing = SimpleNamespace(
+            knowledge_base_id=None,
             connector_type="notion",
             ctx=_ctx(_ORG),
             config={},
@@ -486,6 +489,7 @@ def test_there_is_no_second_encryption_mechanism():
 async def test_secret_only_patch_cannot_bypass_an_existing_connected_account(monkeypatch):
     service = _service(monkeypatch)
     existing = SimpleNamespace(
+        knowledge_base_id=None,
         connector_type="gdrive",
         config={"connection_id": str(uuid.uuid4())},
         secret_id=None,
