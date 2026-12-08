@@ -115,9 +115,17 @@ describe("the upload preview", () => {
     await userEvent.click(screen.getByRole("button", { name: "Parse" }));
 
     expect(apiClient.post).toHaveBeenCalledWith("/rag/documents/doc-1/parse");
-    expect(await screen.findByText("Chunk 1")).toBeInTheDocument();
-    expect(screen.getByText("Chunk 2")).toBeInTheDocument();
+    expect(await screen.findByRole("listitem", { name: "Chunk 1" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "Chunk 2" })).toBeInTheDocument();
     expect(screen.getByText("the second chunk")).toBeInTheDocument();
+    // The counts sit in the pane's header, the overlap caveat on a mark beside them.
+    expect(screen.getByText("2 chunks")).toBeVisible();
+    expect(screen.getByText("31 characters")).toBeVisible();
+    expect(
+      screen.getByRole("button", {
+        name: "adjacent chunks repeat their overlap, so boundary text appears twice",
+      }),
+    ).toBeVisible();
   });
 
   it("shows why a parse failed and offers it again", async () => {
@@ -245,14 +253,14 @@ describe("what a model read", () => {
     };
     show([STORED]);
 
+    expect(await screen.findByText("1 picture waits for indexing")).toBeVisible();
     expect(
-      await screen.findByText(
-        "Pictures to describe: 1 of 2, by openai:gpt-4o, when the document is indexed. A preview sends nothing to the model.",
-      ),
+      screen.getByText("gpt-4o describes them when you index. Parsing sends nothing to a model."),
     ).toBeVisible();
     expect(
-      screen.getByText("Scanned pages: 1. openai:gpt-4o reads them when the document is indexed."),
+      screen.getByText("Scanned pages: 1. gpt-4o reads them when the document is indexed."),
     ).toBeVisible();
+    expect(screen.getByText("1 too small")).toBeVisible();
   });
 
   it("names the scans waiting for the index while describing pictures is off", async () => {
@@ -283,5 +291,6 @@ describe("what a model read", () => {
 
     expect(await screen.findByText("Page 2")).toBeInTheDocument();
     expect(screen.queryByText("original of manual.pdf")).toBeNull();
+    expect(screen.getByText("page 1 / 2")).toBeVisible();
   });
 });

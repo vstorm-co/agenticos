@@ -126,9 +126,9 @@ describe("PreviewChunk", () => {
       { wrapper },
     );
 
-    const figure = screen
-      .getByText("openai:gpt-4o describes it when the document is indexed")
-      .closest("figure")!;
+    const figure = screen.getByText("Picture 2 · described when indexed").closest("figure")!;
+    // The model by the name it was picked by; the full one on hover.
+    expect(within(figure).getByText("gpt-4o")).toHaveAttribute("title", "openai:gpt-4o");
     await waitFor(() => expect(figure.querySelector("img")).not.toBeNull());
     expect(screen.queryByText("[Image #2]")).toBeNull();
     expect(container.querySelectorAll("figure")).toHaveLength(1);
@@ -148,20 +148,20 @@ describe("PreviewChunk", () => {
     );
 
     expect(screen.getByText(/\[Image #1\]/)).toBeVisible();
-    expect(screen.queryByText("A model describes it when the document is indexed")).toBeNull();
+    expect(screen.queryByText(/described when indexed/)).toBeNull();
   });
 });
 
 describe("UnreadPictures", () => {
-  it("lists every picture no chunk holds a word about, with the reason", () => {
-    render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART, LOGO, BROKEN]} />, {
+  it("counts the pictures no chunk holds a word about, one line per reason", () => {
+    render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART, LOGO, { ...LOGO }, BROKEN]} />, {
       wrapper,
     });
 
     const list = screen.getByRole("list", { name: "Pictures not read" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(list).getByText("Too small to describe")).toBeVisible();
-    expect(within(list).getByText("The model could not describe it")).toBeVisible();
+    expect(within(list).getByText("2 pictures skipped, too small")).toBeVisible();
+    expect(within(list).getByText("1 picture the model could not describe")).toBeVisible();
   });
 
   it("says nothing when every picture was read or waits for the index", () => {
@@ -253,6 +253,7 @@ describe("useSyncedScroll", () => {
             <section key={page} data-page={page} />
           ))}
         </div>
+        <output data-testid="page">{sync.page}</output>
       </>
     );
   }
@@ -277,6 +278,7 @@ describe("useSyncedScroll", () => {
 
     // Halfway into page 2 there is halfway into page 2 here.
     expect(parsed.scrollTop).toBe(75);
+    expect(screen.getByTestId("page")).toHaveTextContent("2");
   });
 
   it("lands on the end of the page before one that parsed to nothing", () => {

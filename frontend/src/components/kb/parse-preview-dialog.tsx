@@ -15,6 +15,7 @@ import {
   Clock,
   FileText,
   ImageOff,
+  Info,
   Loader2,
   Sparkles,
   TriangleAlert,
@@ -30,8 +31,10 @@ import {
   OriginalPages,
   PreviewChunk,
   UnreadPictures,
+  shortModel,
   useSyncedScroll,
 } from "@/components/kb/preview-pages";
+import { IconTooltip } from "@/components/ui/tooltip";
 import {
   Button,
   Dialog,
@@ -243,9 +246,9 @@ export function ParsePreviewDialog({
           <DialogDescription>{t("previewDescription")}</DialogDescription>
         </DialogHeader>
 
-        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-1">
+        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-1">
           <ul
-            className="border-border max-h-40 scrollbar-thin space-y-1 overflow-y-auto rounded-lg border p-1 md:max-h-none"
+            className="max-h-40 scrollbar-thin space-y-1 overflow-y-auto md:max-h-none"
             aria-label={t("previewFiles")}
           >
             {states.map(({ item, state }) => (
@@ -255,7 +258,7 @@ export function ParsePreviewDialog({
                   aria-current={item.key === selected?.key ? "true" : undefined}
                   onClick={() => setSelectedKey(item.key)}
                   className={cn(
-                    "hover:bg-muted flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left",
+                    "hover:bg-muted flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-left",
                     item.key === selected?.key && "bg-muted",
                   )}
                 >
@@ -417,6 +420,13 @@ function SelectedFile({
     <div className="grid min-h-0 gap-3 lg:grid-cols-2">
       <Pane
         title={t("previewOriginal")}
+        meta={
+          drawn ? (
+            <span className="text-muted-foreground font-mono text-xs">
+              {t("previewPageOf", { page: sync.page, total: pages.length })}
+            </span>
+          ) : undefined
+        }
         scrollRef={drawn ? sync.original : undefined}
         scrollProps={sync.lead("original")}
       >
@@ -438,6 +448,9 @@ function SelectedFile({
       </Pane>
       <Pane
         title={t("previewParsedTitle")}
+        meta={
+          state === "parsed" && parsed !== undefined ? <ParsedCounts parsed={parsed} /> : undefined
+        }
         scrollRef={drawn ? sync.parsed : undefined}
         scrollProps={sync.lead("parsed")}
         action={
@@ -556,7 +569,7 @@ function ParsedPreview({
  *
  * Off is said rather than left out: a diagram that reaches no chunk looks the
  * same as one that was never in the file. A preview sends nothing to a model,
- * so what it found waits for the index, and the note says so.
+ * so what it found waits for the index, and the note says so in one place.
  */
 function PicturesNote({
   parsed,
@@ -572,15 +585,13 @@ function PicturesNote({
   const pictures = all.filter((picture) => !picture.scan);
   const pending = pictures.filter((picture) => picture.fate === "pending").length;
   const described = pictures.filter((picture) => picture.fate === "described").length;
-  const scanNote =
-    scans > 0 ? (
-      <p className="text-brand mt-2 flex items-center gap-1.5 text-xs">
-        <Clock className="h-3.5 w-3.5 shrink-0" />
-        {model === null
-          ? t("previewScansPending", { count: scans })
-          : t("previewScansPendingBy", { count: scans, model })}
-      </p>
-    ) : null;
+  const tooSmall = pictures.filter((picture) => picture.fate === "too_small").length;
+  const scanLine =
+    scans > 0
+      ? model === null
+        ? t("previewScansPending", { count: scans })
+        : t("previewScansPendingBy", { count: scans, model: shortModel(model) })
+      : null;
 
   if (!parsed.describes_pictures)
     return (
@@ -594,49 +605,116 @@ function PicturesNote({
             </Button>
           )}
         </div>
-        {scanNote}
+        {scanLine !== null && <WaitingNote title={scanLine} />}
       </>
     );
-  if (pictures.length === 0)
+  if (described > 0)
     return (
-      <>
-        <p className="text-muted-foreground mt-3 text-xs">{t("previewNoPictures")}</p>
-        {scanNote}
-      </>
-    );
-  if (pending > 0)
-    return (
-      <>
-        <p className="text-brand mt-3 flex items-center gap-1.5 text-xs">
-          <Clock className="h-3.5 w-3.5 shrink-0" />
-          {model === null
-            ? t("previewPicturesPending", { pending, total: pictures.length })
-            : t("previewPicturesPendingBy", { pending, total: pictures.length, model })}
-        </p>
-        {scanNote}
-      </>
-    );
-  return (
-    <>
       <p className="text-brand mt-3 flex items-center gap-1.5 text-xs">
         <Sparkles className="h-3.5 w-3.5 shrink-0" />
         {model === null
           ? t("previewPicturesDescribed", { described, total: pictures.length })
           : t("previewPicturesDescribedBy", { described, total: pictures.length, model })}
       </p>
-      {scanNote}
-    </>
+    );
+  if (pending === 0 && scanLine === null)
+    return (
+      <p className="text-muted-foreground mt-3 text-xs">
+        {tooSmall > 0
+          ? t("previewPicturesSkipped_too_small", { count: tooSmall })
+          : t("previewNoPictures")}
+      </p>
+    );
+  return (
+    <WaitingNote
+      title={pending > 0 ? t("previewPicturesWaiting", { count: pending }) : scanLine!}
+      lines={[
+        ...(pending > 0
+          ? [
+              model === null
+                ? t("previewPicturesWaitingHint")
+                : t("previewPicturesWaitingHintBy", { model: shortModel(model) }),
+            ]
+          : []),
+        ...(pending > 0 && scanLine !== null ? [scanLine] : []),
+      ]}
+      tooSmall={tooSmall}
+    />
+  );
+}
+
+/** What a model reads only when the document is indexed, in one callout. */
+function WaitingNote({
+  title,
+  lines = [],
+  tooSmall = 0,
+}: {
+  title: string;
+  lines?: string[];
+  tooSmall?: number;
+}) {
+  const t = useTranslations("kb");
+  return (
+    <div className="border-brand-line bg-brand-subtle mt-3 flex items-start gap-3 rounded-lg border px-3.5 py-3">
+      <Clock className="text-brand mt-0.5 h-4 w-4 shrink-0" />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="text-foreground text-sm font-medium">{title}</p>
+        {lines.map((line) => (
+          <p key={line} className="text-muted-foreground text-xs">
+            {line}
+          </p>
+        ))}
+      </div>
+      {tooSmall > 0 && (
+        <span className="border-border text-muted-foreground inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs">
+          {t("previewTooSmall", { count: tooSmall })}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** A parse's size, as chips beside the pane's title; the overlap caveat on its mark. */
+function ParsedCounts({ parsed }: { parsed: KBParsedContent }) {
+  const t = useTranslations("kb");
+  const characters = parsed.pages.reduce(
+    (total, page) => total + page.chunks.reduce((sum, chunk) => sum + chunk.length, 0),
+    0,
+  );
+  const chip =
+    "bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full px-2 font-mono text-xs";
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className={chip}>{t("chunkCount", { count: parsed.chunk_count })}</span>
+      <span className={chip}>{t("characterCount", { count: characters })}</span>
+      {/* The one caveat among the counts: the same words repeated across a chunk
+          boundary, which a reader sees a few lines down. */}
+      {parsed.chunk_count > 1 && (
+        <IconTooltip label={t("overlapRepeats")}>
+          <button
+            type="button"
+            aria-label={t("overlapRepeats")}
+            className="text-muted-foreground hover:text-foreground rounded-full"
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+        </IconTooltip>
+      )}
+    </span>
   );
 }
 
 function Pane({
   title,
+  meta,
   action,
   scrollRef,
   scrollProps,
   children,
 }: {
   title: string;
+  /** Beside the title: what the pane holds, counted. */
+  meta?: ReactNode;
   action?: ReactNode;
   /** The scrolling body, for a pane that follows another. */
   scrollRef?: Ref<HTMLDivElement>;
@@ -644,15 +722,18 @@ function Pane({
   children: ReactNode;
 }) {
   return (
-    <section className="border-border flex min-h-0 flex-col overflow-hidden rounded-lg border">
-      <header className="border-border flex min-h-11 shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5">
-        <h3 className="text-foreground text-sm font-medium">{title}</h3>
+    <section className="border-border bg-background flex min-h-0 flex-col overflow-hidden rounded-xl border">
+      <header className="border-border flex min-h-11 shrink-0 items-center justify-between gap-2 border-b py-1.5 pr-2 pl-3.5">
+        <span className="flex min-w-0 items-center gap-2">
+          <h3 className="text-foreground shrink-0 text-sm font-medium">{title}</h3>
+          {meta}
+        </span>
         {action}
       </header>
       <div
         ref={scrollRef}
         {...scrollProps}
-        className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3"
+        className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3.5"
       >
         {children}
       </div>

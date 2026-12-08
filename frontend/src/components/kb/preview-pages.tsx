@@ -144,14 +144,14 @@ function OriginalPage({
           return (
             <span
               key={index}
-              title={t(picture.scan ? "previewScanPending" : `previewPicture_${picture.fate}`)}
+              title={picture.scan ? t("previewScanPending") : t(`previewPicture_${picture.fate}`)}
               style={style}
               className={cn(
                 "absolute border-2",
                 picture.scan ? "rounded-md" : "rounded-sm",
                 read && "border-brand bg-brand/10",
                 pending && "border-brand/70 border-dashed",
-                !read && !pending && "border-muted-foreground/60 border-dashed",
+                !read && !pending && "border-muted-foreground/50 border",
               )}
             >
               {read && (
@@ -300,15 +300,18 @@ export function PreviewChunk({
       segments.push(
         <figure
           key={segments.length}
-          className="border-brand/40 my-2 flex items-center gap-3 rounded-lg border border-dashed p-2"
+          className="bg-muted my-2 flex items-center gap-3 rounded-md p-1.5"
         >
-          <PictureCrop kbId={kbId} docId={docId} picture={pending} className="w-28 shrink-0" />
-          <figcaption className="text-brand flex items-center gap-1 text-xs font-medium">
-            <Clock className="h-3.5 w-3.5 shrink-0" />
-            {model === null
-              ? t("previewDescribedWhenIndexed")
-              : t("previewDescribedByWhenIndexed", { model })}
+          <PictureCrop
+            kbId={kbId}
+            docId={docId}
+            picture={pending}
+            className="h-9 w-auto max-w-32 shrink-0"
+          />
+          <figcaption className="text-muted-foreground min-w-0 flex-1 text-xs">
+            {t("previewPicturePending", { number: Number(waiting![1]) })}
           </figcaption>
+          {model !== null && <ModelChip model={model} />}
         </figure>,
       );
       continue;
@@ -342,7 +345,11 @@ export function PreviewChunk({
   return <div className="px-3 py-2">{segments}</div>;
 }
 
-/** Pictures on a page that no chunk holds a word about, and why; pending ones have a place. */
+/**
+ * Pictures on a page that no chunk holds a word about, one line per reason.
+ *
+ * Pending ones are not here: they have a place in the chunk that holds them.
+ */
 export function UnreadPictures({
   kbId,
   docId,
@@ -353,21 +360,47 @@ export function UnreadPictures({
   pictures: KBParsedPicture[];
 }) {
   const t = useTranslations("kb");
-  const unread = pictures.filter(
-    (picture) => picture.fate !== "described" && picture.fate !== "pending",
-  );
-  if (unread.length === 0) return null;
+  const byFate = new Map<"failed" | "too_small", KBParsedPicture[]>();
+  for (const picture of pictures)
+    if (picture.fate === "failed" || picture.fate === "too_small")
+      byFate.set(picture.fate, [...(byFate.get(picture.fate) ?? []), picture]);
+  if (byFate.size === 0) return null;
   return (
-    <ul className="mb-3 flex flex-wrap gap-2" aria-label={t("previewUnreadPictures")}>
-      {unread.map((picture, index) => (
-        <li key={index} className="w-24 space-y-1">
-          <PictureCrop kbId={kbId} docId={docId} picture={picture} className="opacity-70" />
-          <p className="text-muted-foreground text-[11px] leading-tight">
-            {t(`previewPicture_${picture.fate}`)}
-          </p>
+    <ul className="mb-3 space-y-1" aria-label={t("previewUnreadPictures")}>
+      {[...byFate].map(([fate, unread]) => (
+        <li key={fate} className="text-muted-foreground flex items-center gap-2 text-xs">
+          <span className="flex shrink-0 gap-1">
+            {unread.slice(0, 3).map((picture, index) => (
+              <PictureCrop
+                key={index}
+                kbId={kbId}
+                docId={docId}
+                picture={picture}
+                className="h-5 w-auto max-w-10 rounded-sm"
+              />
+            ))}
+          </span>
+          {t(`previewPicturesSkipped_${fate}`, { count: unread.length })}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** `provider:vendor/model` as its last part, the name a person picked it by. */
+export function shortModel(model: string): string {
+  return model.split(":").at(-1)!.split("/").at(-1)!;
+}
+
+/** The model that reads a picture, by its short name; the full one on hover. */
+export function ModelChip({ model }: { model: string }) {
+  return (
+    <span
+      title={model}
+      className="bg-brand-subtle text-brand inline-flex h-6 shrink-0 items-center rounded-full px-2 font-mono text-xs"
+    >
+      {shortModel(model)}
+    </span>
   );
 }
 
@@ -419,12 +452,14 @@ type Side = "original" | "parsed";
  *
  * Each marks its pages with `data-page`. Whichever one the person last pointed
  * at, touched or focused leads; the other's scroll events are its own echo and
- * are ignored, so the two never chase each other.
+ * are ignored, so the two never chase each other. `page` is the original's page
+ * at the top of its pane, which both show while they follow each other.
  */
 export function useSyncedScroll() {
   const original = useRef<HTMLDivElement>(null);
   const parsed = useRef<HTMLDivElement>(null);
   const leader = useRef<Side | null>(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     const panes = { original: original.current, parsed: parsed.current };
@@ -442,11 +477,22 @@ export function useSyncedScroll() {
     };
     const fromOriginal = follow("original");
     const fromParsed = follow("parsed");
+    let counted = 0;
+    const count = () => {
+      cancelAnimationFrame(counted);
+      counted = requestAnimationFrame(() => {
+        const anchor = panes.original === null ? null : anchorOf(panes.original);
+        if (anchor !== null) setPage(anchor.page);
+      });
+    };
     panes.original.addEventListener("scroll", fromOriginal, { passive: true });
+    panes.original.addEventListener("scroll", count, { passive: true });
     panes.parsed.addEventListener("scroll", fromParsed, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(counted);
       panes.original?.removeEventListener("scroll", fromOriginal);
+      panes.original?.removeEventListener("scroll", count);
       panes.parsed?.removeEventListener("scroll", fromParsed);
     };
   });
@@ -458,5 +504,5 @@ export function useSyncedScroll() {
     return { onPointerEnter: take, onWheel: take, onTouchStart: take, onFocus: take };
   }, []);
 
-  return { original, parsed, lead };
+  return { original, parsed, lead, page };
 }

@@ -346,7 +346,9 @@ export function NothingReadable({ parsed }: { parsed: KBParsedContent }) {
  * silent join would present the duplication as a parse bug.
  *
  * `numbered` frames each chunk with its number and length - the upload preview's
- * question is where the splitter cut, which a hairline answers less plainly.
+ * question is where the splitter cut, which a hairline answers less plainly. It
+ * leaves the document's counts to the pane around it, which shows them in its
+ * header.
  */
 export function ParsedPages({
   parsed,
@@ -377,32 +379,33 @@ export function ParsedPages({
 
   return (
     <div>
-      <ParseFacts
-        parsed={parsed}
-        characters={
-          numbered
-            ? parsed.pages.reduce(
-                (total, page) => total + page.chunks.reduce((sum, chunk) => sum + chunk.length, 0),
-                0,
-              )
-            : undefined
-        }
-      />
+      {!numbered && <ParseFacts parsed={parsed} />}
       {/* Under the facts rather than joined to them: it is the one thing here that
           is a caveat rather than a number, and it explains something visible a few
           lines down - the same words repeated across a chunk boundary. */}
-      {parsed.chunk_count > 1 && (
+      {!numbered && parsed.chunk_count > 1 && (
         <p className="text-muted-foreground/80 pt-2 text-xs">{t("overlapRepeats")}</p>
       )}
       {lead}
       <div className="space-y-6 py-4">
         {parsed.pages.map((page, pageIndex) => (
           <section key={page.page_num} data-page={page.page_num}>
-            {multiPage && (
-              <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
-                {t("pageNumber", { number: page.page_num })}
-              </p>
-            )}
+            {multiPage &&
+              (numbered ? (
+                <p className="text-muted-foreground mb-2 flex items-center gap-2.5 text-xs">
+                  <span className="font-medium tracking-wide uppercase">
+                    {t("pageNumber", { number: page.page_num })}
+                  </span>
+                  <span className="bg-border h-px flex-1" />
+                  <span className="font-mono">
+                    {t("chunkCount", { count: page.chunks.length })}
+                  </span>
+                </p>
+              ) : (
+                <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+                  {t("pageNumber", { number: page.page_num })}
+                </p>
+              ))}
             {pageLead?.(page.page_num)}
             {!page.has_text && (
               <p className="text-muted-foreground border-border mb-2 rounded-lg border border-dashed px-3 py-2 text-xs">
@@ -411,23 +414,35 @@ export function ParsedPages({
             )}
             {numbered ? (
               <ol className="space-y-3">
-                {page.chunks.map((chunk, index) => (
-                  <li key={index} className="border-border rounded-lg border">
-                    <p className="text-muted-foreground border-border bg-muted/40 flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-xs">
-                      <span>
-                        {t("chunkNumber", { number: (firstChunk[pageIndex] ?? 1) + index })}
+                {page.chunks.map((chunk, index) => {
+                  const number = (firstChunk[pageIndex] ?? 1) + index;
+                  return (
+                    <li
+                      key={index}
+                      aria-label={t("chunkNumber", { number })}
+                      className="border-border bg-card grid grid-cols-[2rem_minmax(0,1fr)] rounded-lg border"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="text-muted-foreground border-border border-r pt-3 text-center font-mono text-xs"
+                      >
+                        {number}
                       </span>
-                      <span>{t("characterCount", { count: chunk.length })}</span>
-                    </p>
-                    {renderChunk === undefined ? (
-                      <div className="prose prose-sm dark:prose-invert max-w-none px-3 py-2">
-                        <MarkdownContent content={chunk} />
+                      <div className="min-w-0">
+                        {renderChunk === undefined ? (
+                          <div className="prose prose-sm dark:prose-invert max-w-none px-3 py-2">
+                            <MarkdownContent content={chunk} />
+                          </div>
+                        ) : (
+                          renderChunk(chunk, page.page_num)
+                        )}
+                        <p className="text-muted-foreground px-3 pb-2 text-right font-mono text-xs">
+                          {t("characterCount", { count: chunk.length })}
+                        </p>
                       </div>
-                    ) : (
-                      renderChunk(chunk, page.page_num)
-                    )}
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ol>
             ) : (
               <div className="divide-border divide-y">
