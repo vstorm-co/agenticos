@@ -113,6 +113,7 @@ def load_builtins() -> None:
         control_foreach,
         convert_csv_to_json,
         convert_json_to_csv,
+        convert_markdown_to_email,
         convert_pdf_to_png,
         convert_text_to_file,
         core_input,

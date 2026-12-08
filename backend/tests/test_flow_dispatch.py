@@ -368,6 +368,7 @@ def _failed_document() -> SimpleNamespace:
         collection_name="handbooks",
         filename="policy.txt",
         ingestion_attempt=1,
+        parse_state=None,
         organization_id=uuid4(),
         knowledge_base_id=uuid4(),
         filetype="txt",
@@ -472,10 +473,10 @@ async def test_a_retry_of_a_document_whose_base_is_gone_lays_the_override_on_its
     monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
 
     await RAGDocumentService(session).retry_ingestion(
-        str(document.id), override=IngestionOverride(ocr=True)
+        str(document.id), override=IngestionOverride(chunk_size=500)
     )
 
-    assert IngestionConfig.model_validate(document.ingestion_config).ocr is True
+    assert IngestionConfig.model_validate(document.ingestion_config).chunk_size == 500
 
 
 async def test_a_retry_the_current_parser_cannot_read_is_refused_and_changes_nothing(

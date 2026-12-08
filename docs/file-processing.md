@@ -529,6 +529,51 @@ opened. Keeping the pool for the API is what bounds this: `NullPool` opens a
 connection per checkout and caps nothing, where the pool queues at
 `DB_POOL_SIZE + DB_MAX_OVERFLOW`.
 
+### Parse before indexing { #parse-before-indexing }
+
+Files added on a knowledge base's page are stored first and open in an upload
+preview. **Parse** runs the collection's parser and splitter without embedding
+anything, and the preview shows each file beside what it became, chunk by
+numbered chunk. **Index** sends the batch on; closing the preview keeps the
+files stored, to index later from the document list.
+
+A PDF's original is shown as its pages, drawn by the API, rather than in the
+browser's PDF viewer, so the two sides scroll together: scrolling either one
+brings the same place of the same page into view on the other. Each picture the
+parser found is framed on its page: dashed with a clock when a model describes it
+at indexing, grey when it is too small to read. A scanned page that PyMuPDF's
+OCR leaves for the model is framed whole.
+
+A preview sends nothing to a model, so choosing a model that cannot read images
+does not stop a parse. Where a picture's description will go, the parsed text
+shows the picture cut out of its page and the model that will describe it, and
+a note above the text counts the pictures and scanned pages left for indexing.
+Pictures no chunk mentions are listed above their page with the reason. While
+the collection does not describe pictures, the preview says so and offers
+**Open settings** to anyone who may edit the collection.
+
+Over the API, `POST /kb/{kb_id}/documents?index=false` stores the file as
+`stored` and queues nothing. `POST /rag/documents/{doc_id}/parse` answers 202
+and queues a `parse-document` job, which writes the parsed-text snapshot that
+`GET /kb/{kb_id}/documents/{doc_id}/parsed` serves. The document's
+`parse_state` reads `parsing`, `parsed` or `failed`;
+`GET /kb/{kb_id}/documents/{doc_id}` returns that one row to poll.
+`POST /rag/documents/{doc_id}/retry` indexes it.
+
+The parsed snapshot also carries `describes_pictures`, `image_model` and
+`pictures`: each picture the parse found, with its page, its box on the page and
+its `fate`: `pending` for one a model reads when the document is indexed,
+`too_small` for one too small to read. `scan` marks a whole page with no text
+layer, left for the model's OCR. A PDF's pages are listed, with their sizes, by
+`GET /kb/{kb_id}/documents/{doc_id}/pages`, and
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` returns one page as a
+JPEG between 200 and 2000 pixels wide.
+
+Indexing parses the file again, and only then are pictures and scanned pages
+sent to the collection's model. LlamaParse and Docling are billed for both
+parses. The preview's chunks hold a picture's place rather than its description,
+so the chunks an index stores can be cut in other places.
+
 ### Supported formats
 
 `.txt` and `.md` are read by the built-in text reader whatever the collection's
@@ -567,10 +612,22 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 
 | Parser | Best For |
 |--------|----------|
-| PyMuPDF (default) | Fast local processing, text-heavy documents; the only one that extracts embedded images for description |
+| PyMuPDF (default) | Fast local processing, text-heavy documents |
 | LiteParse | Local, no key, layout-aware; reads office formats and images; markdown output |
 | LlamaParse | Complex layouts and scanned PDFs; cloud, billed per page |
 | Docling | Layout, tables and pages kept faithfully, with OCR, on a Docling Serve you run yourself; reads Word, Excel, PowerPoint, HTML and images too |
+
+### PyMuPDF options
+
+| Setting | Default | Notes |
+|---------|---------|-------|
+| `pymupdf_output_format` | `markdown` | `markdown` writes each table as a markdown table where it sits on the page, its first row as the header and the lines inside a cell joined with `<br>`; a line of plain text that would read as markdown (`# 3`, `1. Step`, `- note`, a leading `\|`) is escaped with a backslash. `text` keeps the earlier output: text blocks only, no tables. |
+| `pymupdf_remove_headers_footers` | `true` | Drops running headers and footers: text at the top or bottom 15% of at least 70% of the pages, its numbers ignored when the pages are compared, so a footer carrying the page number counts. Only such text with no other text between it and the page's edge is dropped: a section line repeated under a heading that changes per page stays. Applies to documents of three pages or more. `false` keeps every line. |
+
+A collection created before this setting existed reads `markdown` on its next
+ingest. Choose `text` to keep the previous output. PyMuPDF finds ruled tables
+only; a table without borders stays text, and its table finder can merge a header
+row or a wrapped row into one cell.
 
 ### LiteParse options
 
@@ -644,7 +701,7 @@ Per collection, alongside the parser:
 |---------|---------|-------------|
 | `chunk_size` | `2500` | Maximum characters per chunk |
 | `chunk_overlap` | `200` | Characters of overlap; must be smaller than `chunk_size` |
-| `chunking_strategy` | `recursive` | Strategy: `recursive`, `markdown`, `fixed` |
+| `chunking_strategy` | `recursive` | Strategy: `recursive`, `markdown`, `fixed`, `structured` |
 
 **Strategy comparison:**
 
@@ -653,8 +710,9 @@ Per collection, alongside the parser:
 | `recursive` | General text; splits on paragraph, then line, then word, then character |
 | `markdown` | Markdown/structured docs; splits at heading boundaries, then by size within each section |
 | `fixed` | Uniform chunk sizes; splits on line ends only, so a long line is emitted whole |
+| `structured` | Documents with tables, lists and code; packs whole blocks and splits an oversized one along its own rows, items or lines. Shown as **By document structure** |
 
-All three come from `app/services/rag/_splitters.py`, which replaced
+The first three come from `app/services/rag/_splitters.py`, which replaced
 `langchain-text-splitters` in [#158](https://github.com/vstorm-co/agenticos/issues/158)
 — the eight packages behind it included `langsmith`, a second hosted-telemetry
 SDK in a platform that standardised on Logfire.
@@ -673,6 +731,35 @@ Three things about them are worth knowing before tuning the numbers:
   neither `chunk_size` nor `chunk_overlap` — a 50 KB section between two `##`
   was one chunk. It now runs the recursive splitter over each section, so both
   settings mean on this strategy what they mean on the others.
+
+Before any strategy reads a page, control characters are removed from it: a
+carriage return becomes a line feed, and NUL, vertical tab and the rest of Unicode
+category `Cc` except tab and newline are dropped. No-break spaces, private-use
+characters and indentation stay. `markdown` keeps every line exactly as written.
+
+#### By document structure
+
+`structured` reads each page into its blocks first - headings, paragraphs, lists,
+tables, code, footnotes, HTML and quotes, through the markdown parser the console
+uses - and cuts between them rather than through them
+(`app/services/rag/_structured.py`).
+
+- **A heading never ends a chunk.** It travels with the block below it.
+- **Whole blocks are packed** up to `chunk_size`, which is a hard ceiling.
+- **A block longer than a chunk is split along its own seams.** A table splits
+  between rows with its header row repeated in every piece, a list between items,
+  a code block between lines with its fence reopened and closed. A paragraph goes
+  through the recursive splitter. A single row, item or line longer than a chunk
+  is cut as text, with a warning.
+- **Overlap is whole blocks** from the end of the previous chunk that fit
+  `chunk_overlap`; a table and a piece of a split block are never repeated.
+- **Links and pictures are never cut**, and chunk text is sliced from the page,
+  so nothing is rewritten.
+
+Whether a page is read as markdown depends on where it came from, not on what it
+looks like: a `.txt` upload, LiteParse's `text` output and PyMuPDF's plain text
+output are read as plain paragraphs separated by blank lines, so a `#` or an
+indented line in them is text. The other parsers and `.md` uploads are markdown.
 
 Chunk boundaries are what a search matches against, so a collection ingested
 before that change keeps the chunks it was ingested with. Re-upload a document,
@@ -1459,8 +1546,10 @@ uploads keeping theirs, or one a sync ingested — is refused with a 400 rather
 than moved to `processing`
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-A collection's own settings are under **Settings** in its page header (also
-**Edit** on the **How documents are read** tab). **Upload with different
+A collection's own settings are under **Edit** in its page header: the name,
+the embedding provider, key and address (the model stays as created, and a move
+is tested first), and how documents are parsed. Who can search it is shown but
+fixed; **Share** gives people and groups access. **Upload with different
 settings…**, on the **Upload** button's menu, sets changes for the next uploads
 only and leaves the collection as it is. A deployment admin creating a collection
 also sees **Every organization (deployment-wide)**: an app-scoped collection,
@@ -1922,19 +2011,134 @@ reason: it answers three sinks and only one of them was sent a form to mark.
 
 When processing documents that contain images, the system can optionally
 describe images using LLM vision capabilities. Image description is a
-per-collection setting: turn it on in the knowledge base's ingestion
-configuration and pick a vision-capable model profile there. The picker is the
-one the agent builder uses, so a provider, a model and its key can be defined
-without leaving the dialog — a deployment with no model profiles yet is not a
-dead end. What it does not offer is deleting a profile: that belongs where an
-organization's models are managed, and a profile that agents use cannot be
-deleted at all.
+per-collection setting: turn it on under **Read by a model** in the knowledge
+base's Create or Edit dialog and pick a vision-capable model profile there. That
+section is not folded away with the other parsing details, because every picture
+it reads is a model call billed to the model's key; the prompt, temperature,
+reasoning and minimum picture size wait under its **Model settings**.
 
-PyMuPDF skips embedded image extraction when image description is off. When it
-is on, each image xref is extracted once per document, repeated references on a
-page are collapsed, and identical image bytes are described once. Each page
-referencing an image still receives its description in the text for semantic
-search. Chunks carry that text without copying the page's embedded images.
+The picker is the one the agent builder uses, so a provider, a model and its key
+can be defined without leaving the dialog — a deployment with no model profiles
+yet is not a dead end. What it does not offer is deleting a profile: that
+belongs where an organization's models are managed, and a profile that agents
+use cannot be deleted at all.
+
+PyMuPDF has no OCR of its own: with **Read scanned pages (OCR)** on, a page with
+almost no text goes to the same model as a picture, so that switch sits in the
+same section and asks for the model too. Describing pictures stays a separate
+choice: a PyMuPDF collection can read its scans without describing its pictures.
+LiteParse, Docling and LlamaParse read scans themselves, with no model. There is
+no organization-wide default model: until one is chosen, saving such a
+collection, and uploading, retrying or syncing into it, is refused with a
+message naming the setting.
+
+A parser extracts pictures only while image description is on. PyMuPDF takes the
+pictures a page actually draws, inline images included, not every picture its
+resources list - some exports list every picture of the document on every page.
+LiteParse and Docling hand over the pictures they found with their own result.
+Identical picture bytes are described once per document.
+
+PyMuPDF also renders a figure a page draws out of lines and shapes, such as a wiring
+diagram or a flow chart, as a picture: the short labels printed in it and just
+around it go with the figure and leave the text, and a table PyMuPDF finds inside
+it is taken for the figure's lines. A table's own ruling and a frame around a
+picture are not figures. A rotated page is not searched for drawn figures.
+
+#### Where a description goes
+
+Each description is written **where its picture sits**, as a paragraph of its own,
+in a tag that names the stored picture:
+
+```text
+Getting there
+
+<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">Timetable of bus 12 - departures 07:15, 07:45, 08:15 from the station</image_description>
+
+Prices
+```
+
+The page is **chunked before the pictures are described**. Each picture first
+holds its place as a marker no strategy cuts; the description then joins the chunk
+that holds the marker. A chunk with pictures is therefore longer than the chunk
+size by their descriptions, and the chunks a preview shows are the chunks that are
+indexed. Only when several long descriptions take a chunk past twice the chunk
+size is it cut again, between descriptions, so an embedding model with a short
+input still reads it. A chunk that held nothing but a picture with no
+description is dropped.
+
+The tag is one line: the model's answer is collapsed, `&`, `<` and `>` are
+escaped, invisible format characters are dropped, and it is cut with `…` after
+1,500 characters, or after the chunk size when chunks are smaller. A picture drawn twice is described in both places for one model
+call. A chunk's `image_count` is the number of descriptions in that chunk.
+Documents indexed before this change keep their `[Image: …]` lines until they are
+indexed again.
+
+| Parser | How the place is found |
+|--------|------------------------|
+| PyMuPDF | From the page's geometry, in both output formats: before the first text below the picture's top in its own column, headers and footers aside, else after the last text above it. A picture whose column holds no text keeps PyMuPDF's own order, and a drawn figure there goes last. A picture inside a table goes right after the table. |
+| LiteParse, `markdown` | From LiteParse's picture references (`![](img_p1_1.png)`). A reference inside a paragraph, a table row or a code block puts the description after that block. No reference reaches a chunk, with description on or off. |
+| LiteParse, `text` | From LiteParse's figure blocks mapped onto the lines it wrote. On a page with several columns the description goes after the column band, and a page that cannot be mapped gets its descriptions at the end. |
+| Docling | From the pictures that come inline with Docling's result. |
+
+Known limits, each from the engine's own output: LiteParse breaks a paragraph
+where a figure's top edge falls, in both formats, so a description can land
+between two halves of a sentence; LiteParse does not extract pictures nested in a
+form object; its picture bytes are resampled to the size the page draws them.
+Docling crops pictures at 144 dpi, can merge pictures that touch, and gives a
+picture in a Word document no page position (it is placed on page 1). Docling did
+not detect pictures that a PDF only places as plain images in our tests.
+
+Docling sends pictures inside its result, so a collection that describes pictures
+transfers and holds more: about 90 MB for a 40-page document with 30 pictures. The
+worker refuses a result larger than `DOCLING_MAX_RESULT_MB` (default 256) and
+names the setting; see [Configuration](configuration.md).
+
+#### When a picture cannot be described
+
+| What went wrong | What happens |
+|-----------------|--------------|
+| The provider was briefly unavailable: a timeout, a rate limit, a server error (after its own retries) | The picture is sent again, up to three attempts, a few seconds apart. If all three fail it gets no description; the others are still described |
+| The model rejected this picture | It gets no description and is not sent again; the others are still described |
+| The model answered with nothing | That picture gets no description and is not counted as failed |
+| The model cannot be used at all: a rejected key, a model that does not exist or does not accept images, a used-up quota | The document fails with that reason and is **not** retried. A sync stops at the first such document and its log names the cause. A model that is not found or does not accept images is named as such, so choose one that reads images |
+| A budget refusal or an error of the platform's own | The document fails, as any other failure |
+
+A finished document whose pictures were not all described shows **Pictures not
+described: 2 of 6** under its status on the knowledge base page, and the documents
+API returns `ingestion_warnings.image_description` with `failed` and `total`. A
+retry clears it. A picture a parser names but could not extract counts as not
+described.
+
+#### Minimum picture size
+
+`image_description.min_image_area_percent` (default `0.5`, from `0` to `100`)
+skips pictures drawn smaller than that share of their page before they are
+described: bullets, icons and rules. `0` describes everything. A large picture is
+described even when it is nearly empty, such as a background, which costs a model
+call. It applies to PyMuPDF, LiteParse and Docling, which all report where a
+picture sits; the console shows a page with familiar pictures marked described or
+skipped at the chosen value.
+
+#### Kept descriptions and pictures
+
+Pictures are described **one after another**, and each description is saved the
+moment the model gives it. A document that fails later, or is retried or
+reindexed, describes only the pictures still missing. An answer is filed under
+the picture's bytes, the model, the endpoint serving it and the prompt and model
+settings, so changing any of them describes the pictures afresh. Failed and empty answers are never kept.
+
+Each described picture is also stored, in the deployment's file storage, under
+the id its tag carries. The knowledge capability's `view_picture` tool opens a
+picture by that id: the model sees the picture and the chat shows it with its
+document and page. An agent opens only pictures of documents its own search can
+reach. The document viewer shows the stored picture beside its description.
+An answer can show a picture in its text as `![caption](picture:<id>)`; it is
+served at `/api/v1/rag/pictures/<id>` to anyone who can read its knowledge base.
+
+Descriptions and pictures belong to their document and are deleted with it, its
+knowledge base or its organization. A sync opens a new document on every run, so
+synced documents describe their pictures again. A copy `view_picture` showed in
+a conversation is that conversation's own and stays with it.
 
 ## From a channel
 

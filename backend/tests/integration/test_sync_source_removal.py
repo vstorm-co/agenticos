@@ -458,6 +458,7 @@ class TestTwoSourcesClaimingOneDocument:
             vector_document_id="vec-new",
             chunk_count=1,
             replaced_document_id="vec-old",
+            warnings=None,
             attempt=1,
         )
 

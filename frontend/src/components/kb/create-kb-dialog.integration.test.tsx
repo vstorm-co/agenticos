@@ -128,7 +128,7 @@ async function deploymentWide() {
 
 /** Unfold what the parser cards leave folded: chunking, OCR and the images model. */
 async function openParsing() {
-  await userEvent.click(screen.getByRole("button", { name: "Chunking, OCR and images" }));
+  await userEvent.click(screen.getByRole("button", { name: "Chunking and parsing details" }));
 }
 
 /** What the caller may do, and what their vault holds, per test. */
@@ -820,15 +820,29 @@ describe("the two keys this dialog can store", () => {
 });
 
 describe("the image-description prompt", () => {
+  it("sits outside the parsing details, where a billed model call is seen", async () => {
+    // Every picture described, and every scan PyMuPDF reads, is a call billed
+    // to the model's key: that choice is on the dialog, not folded away.
+    show();
+    await embeddingsShown();
+
+    expect(screen.getByRole("button", { name: "Chunking and parsing details" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await userEvent.click(screen.getByLabelText("Describe images"));
+    expect(await screen.findByRole("button", { name: "Model settings" })).toBeVisible();
+  });
+
   it("is a markdown editor in this dialog too, not a bare textarea", async () => {
     // The regression that matters: the field is easy to swap back, and it is a
     // model prompt several sentences long - the same control the Builder uses
-    // for an agent's instructions (#940). `IngestionSettings` is embedded whole
-    // here, so this dialog and the standalone one get it or neither does.
+    // for an agent's instructions (#940). `ModelReadingSettings` is shared, so
+    // this dialog and the standalone one get it or neither does.
     show();
     await embeddingsShown();
-    await openParsing();
     await userEvent.click(screen.getByLabelText("Describe images"));
+    await userEvent.click(await screen.findByRole("button", { name: "Model settings" }));
 
     const prompt = await screen.findByLabelText("Prompt");
     expect(prompt).toBeVisible();
@@ -844,8 +858,8 @@ describe("the image-description prompt", () => {
     // should not let somebody write past it and find out on submit.
     show();
     await embeddingsShown();
-    await openParsing();
     await userEvent.click(screen.getByLabelText("Describe images"));
+    await userEvent.click(await screen.findByRole("button", { name: "Model settings" }));
 
     expect(await screen.findByLabelText("Prompt")).toHaveAttribute(
       "maxlength",

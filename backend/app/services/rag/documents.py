@@ -1,9 +1,13 @@
 import asyncio
+import bisect
+import copy
 import hashlib
 import logging
+import math
 import re
 import tempfile
 from abc import ABC, abstractmethod
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -14,11 +18,26 @@ from app.core.office_convert import (
     soffice_command,
 )
 from app.services.office_archive import safe_unzip
+from app.services.rag._blocks import PageDialect, escape_block_markup, strip_control_characters
+from app.services.rag._liteparse_pictures import markdown_with_tokens, text_with_tokens
+from app.services.rag._pictures import (
+    DESCRIPTION_LIMIT,
+    PICTURE_LABELS,
+    TAG_OVERHEAD,
+    PictureStore,
+    bounded_paragraphs,
+    description_tag,
+    picture_token,
+    place_pictures,
+    without_tokens,
+)
 from app.services.rag._splitters import (
+    Chunk,
     MarkdownHeaderSplitter,
     RecursiveCharacterSplitter,
     TextSplitter,
 )
+from app.services.rag._structured import StructuredSplitter
 from app.services.rag.config import (
     LITEPARSE_OFFICE_FORMATS,
     LITEPARSE_PDF_FORMATS,
@@ -29,18 +48,28 @@ from app.services.rag.config import (
     PdfParser,
     RAGSettings,
 )
-from app.services.rag.image_describer import BaseImageDescriber
+from app.services.rag.image_describer import (
+    BaseImageDescriber,
+    DescriptionCache,
+    DescriptionDeferred,
+    ImageDescriptionFailed,
+)
 from app.services.rag.models import (
     Document,
     DocumentImage,
     DocumentMetadata,
     DocumentPage,
     DocumentPageChunk,
+    PictureFate,
+    PictureOutcome,
+    PictureRecord,
 )
+from app.services.rag.page_render import MAX_PIXELS, MAX_SIDE
 
 if TYPE_CHECKING:
     from pymupdf import Document as PDFDocument
     from pymupdf import Page as PDFPage
+    from pymupdf.table import Table as PDFTable
 
     from app.services.rag.docling import ParserTaskStore
 
@@ -113,7 +142,12 @@ class TextDocumentParser(BaseDocumentParser):
             Document object with the file content.
         """
         with open(filepath, encoding="utf-8") as f:
-            page = DocumentPage(page_num=1, content=f.read())
+            page = DocumentPage(
+                page_num=1,
+                content=f.read(),
+                # A `.txt` upload has no markup; `#` and indentation in it are text.
+                dialect="text" if filepath.suffix.lower() == ".txt" else "markdown",
+            )
 
         return Document(pages=[page], metadata=self.get_document_metadata(filepath))
 
@@ -218,13 +252,467 @@ class DocxDocumentParser(BaseDocumentParser):
         )
 
 
+_SAME_BASELINE = 1.0
+"""How far apart, in points, two lines' baselines may be and still be one line of a cell."""
+
+_CellLine = tuple[float, float, float, str]
+"""A cell's share of one text line: the line's top and left, its baseline and the text."""
+
+_Box = tuple[float, float, float, float]
+
+
+def _box(bbox: Sequence[float]) -> _Box:
+    return (bbox[0], bbox[1], bbox[2], bbox[3])
+
+
+def _holds_centre(outer: _Box, inner: _Box) -> bool:
+    """Whether the centre of `inner` is inside `outer`."""
+    x, y = (inner[0] + inner[2]) / 2, (inner[1] + inner[3]) / 2
+    return outer[0] <= x <= outer[2] and outer[1] <= y <= outer[3]
+
+
+def _sits_above(table: _Box, block: _Box) -> bool:
+    """Whether a block overlaps a table's box while its centre is above the table's."""
+    overlaps = (
+        block[0] < table[2] and block[2] > table[0] and block[1] < table[3] and block[3] > table[1]
+    )
+    return overlaps and block[1] + block[3] < table[1] + table[3]
+
+
+def _cell_line_text(text: str) -> str:
+    """One line of a cell, safe inside a markdown row.
+
+    A backslash right before a `|` would otherwise escape the escape and leave the
+    pipe a delimiter, so those backslashes are doubled first.
+    """
+    collapsed = " ".join(strip_control_characters(text).split())
+    return re.sub(r"(\\*)\|", lambda found: found.group(1) * 2 + "\\|", collapsed)
+
+
+def _cell_text(lines: list[_CellLine]) -> str:
+    """A cell's text: a space between lines on one baseline, `<br>` between baselines."""
+    groups: list[list[_CellLine]] = []
+    for line in sorted(lines, key=lambda item: (item[0], item[1])):
+        if groups and abs(line[2] - groups[-1][0][2]) <= _SAME_BASELINE:
+            groups[-1].append(line)
+        else:
+            groups.append([line])
+    return "<br>".join(
+        " ".join(_cell_line_text(line[3]) for line in sorted(group, key=lambda item: item[1]))
+        for group in groups
+    )
+
+
+class _CellIndex:
+    """Finds the cell holding a point without scanning the whole table.
+
+    Rows are kept as vertical bands sorted by their top, with the lowest bottom
+    reached so far beside each, so a point's candidate rows are found by bisection
+    and only those rows' cells are compared.
+    """
+
+    def __init__(self, cells: list[list[_Box | None]]) -> None:
+        self._cells = cells
+        bands = sorted(
+            (min(cell[1] for cell in present), max(cell[3] for cell in present), index)
+            for index, row in enumerate(cells)
+            if (present := [cell for cell in row if cell is not None])
+        )
+        self._bands = bands
+        self._tops = [band[0] for band in bands]
+        self._reach: list[float] = []
+        for _, bottom, _ in bands:
+            self._reach.append(max(bottom, self._reach[-1]) if self._reach else bottom)
+
+    def at(self, x: float, y: float) -> tuple[int, int] | None:
+        """The (row, column) of the cell holding the point, if any."""
+        position = bisect.bisect_right(self._tops, y) - 1
+        while position >= 0 and self._reach[position] >= y:
+            _, bottom, row_index = self._bands[position]
+            if y <= bottom:
+                for column_index, cell in enumerate(self._cells[row_index]):
+                    if cell is not None and cell[0] <= x <= cell[2] and cell[1] <= y <= cell[3]:
+                        return row_index, column_index
+            position -= 1
+        return None
+
+
+def _table_cells(table: PDFTable) -> list[list[_Box | None]]:
+    return [list(row.cells) for row in table.rows]
+
+
+def _outside_cells(page: PDFPage, table: PDFTable, block: _Box) -> list[tuple[float, str]]:
+    """The lines of a text block that lie outside every cell of a table, with their tops.
+
+    PyMuPDF can group a caption or a paragraph with the cell text beside it into one
+    block. The table keeps the characters in its cells; these are the rest.
+    """
+    index = _CellIndex(_table_cells(table))
+    lines: list[tuple[float, str]] = []
+    for raw in page.get_text("rawdict", clip=block)["blocks"]:
+        if raw["type"] != 0:
+            continue
+        for line in raw["lines"]:
+            chars = [
+                char["c"]
+                for span in line["spans"]
+                for char in span["chars"]
+                if _holds_centre(block, _box(char["bbox"]))
+                and index.at(
+                    (char["bbox"][0] + char["bbox"][2]) / 2, (char["bbox"][1] + char["bbox"][3]) / 2
+                )
+                is None
+            ]
+            text = " ".join("".join(chars).split())
+            if text:
+                lines.append((line["bbox"][1], text))
+    return lines
+
+
+def _table_rows(page: PDFPage, table: PDFTable) -> list[list[str]]:
+    """A table's cell text, row by row, every row as wide as the table.
+
+    The page's characters are read once for the whole table and each goes to the
+    cell its centre is in. Cutting the page at a cell's edge instead would split a
+    character that overhangs it and misread a value too wide for its cell. A
+    merged cell's covered positions come back empty.
+    """
+    cells = _table_cells(table)
+    index = _CellIndex(cells)
+    width = max((len(row) for row in cells), default=0)
+    found: dict[tuple[int, int], list[_CellLine]] = {}
+    for block in page.get_text("rawdict", clip=table.bbox)["blocks"]:
+        if block["type"] != 0:
+            continue
+        for line in block["lines"]:
+            chars_by_cell: dict[tuple[int, int], tuple[float, list[str]]] = {}
+            for span in line["spans"]:
+                for char in span["chars"]:
+                    x0, y0, x1, y1 = char["bbox"]
+                    cell = index.at((x0 + x1) / 2, (y0 + y1) / 2)
+                    if cell is not None:
+                        baseline, chars = chars_by_cell.setdefault(cell, (char["origin"][1], []))
+                        chars.append(char["c"])
+            for cell, (baseline, chars) in chars_by_cell.items():
+                text = "".join(chars)
+                if text.strip():
+                    found.setdefault(cell, []).append(
+                        (line["bbox"][1], line["bbox"][0], baseline, text)
+                    )
+    return [[_cell_text(found.get((r, c), [])) for c in range(width)] for r in range(len(cells))]
+
+
+def _render_table(page: PDFPage, table: PDFTable) -> str:
+    """A table as markdown, its first row as the header; `""` when no cell holds text."""
+    rows = _table_rows(page, table)
+    if not any(cell for row in rows for cell in row):
+        return ""
+    lines = ["| " + " | ".join(rows[0]) + " |", "| " + " | ".join(["---"] * len(rows[0])) + " |"]
+    lines += ["| " + " | ".join(row) + " |" for row in rows[1:]]
+    return "\n".join(lines)
+
+
+def _box_area(box: tuple[float, float, float, float]) -> float:
+    return max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
+
+
+def _displayed(
+    box: tuple[float, float, float, float], size: tuple[float, float], rotation: int
+) -> tuple[tuple[float, float, float, float], tuple[float, float]]:
+    """A box and its page measured before a /Rotate, as the page is displayed after it.
+
+    A preview draws the page as it is displayed, so a picture's frame has to be
+    in that space too. Turns are clockwise, about a top-left origin.
+    """
+    width, height = size
+    x0, y0, x1, y1 = box
+    match rotation % 360:
+        case 90:
+            return (height - y1, x0, height - y0, x1), (height, width)
+        case 180:
+            return (width - x1, height - y1, width - x0, height - y0), (width, height)
+        case 270:
+            return (y0, width - x1, y1, width - x0), (height, width)
+        case _:
+            return box, size
+
+
+def _scan_record(page: DocumentPage) -> PictureRecord:
+    """A scan the index will read: the whole page, as it is displayed."""
+    size = page.page_size
+    if size is not None and page.rotation % 180 == 90:
+        size = size[1], size[0]
+    return PictureRecord(
+        page_num=page.page_num,
+        fate=PictureFate.PENDING,
+        bbox=None if size is None else (0.0, 0.0, size[0], size[1]),
+        page_size=size,
+        scan=True,
+    )
+
+
+def _picture_record(page: DocumentPage, image: DocumentImage, fate: PictureFate) -> PictureRecord:
+    box, size = image.bbox, page.page_size
+    if box is not None and size is not None:
+        box, size = _displayed(box, size, page.rotation)
+    return PictureRecord(
+        page_num=page.page_num,
+        fate=fate,
+        bbox=box,
+        page_size=size,
+        description=image.description[:4000] if fate is PictureFate.DESCRIBED else "",
+    )
+
+
+DESCRIBE_ATTEMPTS = 3
+"""How many times one picture is sent to the model before it is left undescribed."""
+
+DESCRIBE_BACKOFF_SECONDS = (2.0, 8.0)
+"""The wait before the second and the third attempt."""
+
+
+async def _describe(describer: BaseImageDescriber, image: DocumentImage) -> str | None:
+    """The model's description of one picture, or `None` when it could not be had.
+
+    Only a temporary failure (a timeout, a rate limit, a server error) is tried
+    again; a picture the provider rejected would be rejected again. An empty
+    answer is an answer: the model saw nothing worth saying.
+
+    Raises:
+        ImageModelUnusable: The model cannot be used at all; retrying cannot help.
+        DescriptionDeferred: A preview parse, which asks the model nothing.
+    """
+    for attempt in range(DESCRIBE_ATTEMPTS):
+        if attempt:
+            await asyncio.sleep(DESCRIBE_BACKOFF_SECONDS[attempt - 1])
+        try:
+            return await describer.describe(image.image_bytes, image.mime_type)
+        except ImageDescriptionFailed as exc:
+            if (exc.details or {}).get("kind") != "temporary":
+                return None
+    return None
+
+
+def _with_pictures(chunk: Chunk, lines: Mapping[str, str], issued: set[str]) -> tuple[str, int]:
+    """A chunk's text with its tokens replaced by their lines, and how many lines it holds."""
+    text, spans = place_pictures(chunk.text, lines, issued)
+    return text, len(spans)
+
+
+def _bounded(
+    text: str, image_count: int, lines: Mapping[str, str], bound: int
+) -> list[tuple[str, int]]:
+    """A placed chunk, or its pieces when its descriptions took it past `bound`, with their counts."""
+    pieces = bounded_paragraphs(text, bound)
+    if len(pieces) == 1:
+        return [(text, image_count)]
+    placed = {line for line in lines.values() if line}
+    return [(piece, sum(piece.count(line) for line in placed)) for piece in pieces]
+
+
+def _unrotated_size(page: PDFPage) -> tuple[float, float]:
+    """The page's width and height in points, as drawn before its /Rotate is applied."""
+    rect = page.rect * page.derotation_matrix
+    return float(rect.width), float(rect.height)
+
+
+def _clipped_box(page: PDFPage, box: tuple[float, ...]) -> tuple[float, float, float, float]:
+    """A placement's box limited to the unrotated page, so a bleed does not inflate its area."""
+    width, height = _unrotated_size(page)
+    x0, y0, x1, y1 = box
+    return max(x0, 0.0), max(y0, 0.0), min(x1, width), min(y1, height)
+
+
+# A figure drawn out of vector paths (a wiring diagram, a flow chart) has no image
+# to extract: PyMuPDF's `cluster_drawings` groups the paths, and the group is
+# rendered. Narrower or flatter than this, a group is a rule, an underline or a box.
+_FIGURE_MIN_SIDE = 36.0
+# A label printed just outside the drawing ("Node 1", "PBC Connector") belongs to
+# it: a text block this short and this close is cut out with the figure.
+_LABEL_REACH = 14.0
+_LABEL_MAX_CHARS = 40
+# A group that one table or one raster picture covers this far is that table's
+# ruling or that picture's frame, not a figure of its own.
+_COVERED_SHARE = 0.8
+_FIGURE_PADDING = 4.0
+_FIGURE_DPI = 150
+
+
+_MAX_PLACEMENTS = 1_000
+"""Pictures one page may draw before its pictures are skipped.
+
+A page can draw one embedded picture millions of times from a few kilobytes,
+and listing those placements costs memory for each; a real page draws far fewer.
+"""
+
+
+def _draws_too_many_pictures(page: PDFPage) -> bool:
+    """Whether `page` draws more than `_MAX_PLACEMENTS` pictures, stopping at the first past it.
+
+    Counted by running the page through a device that only counts picture draws,
+    so nothing is kept per placement, and aborted as soon as the count is over.
+    """
+    import pymupdf
+
+    mupdf = pymupdf.mupdf
+    cookie = mupdf.FzCookie()
+
+    class _Counter(mupdf.FzDevice2):
+        def __init__(self) -> None:
+            super().__init__()
+            self.use_virtual_fill_image()
+            self.use_virtual_fill_image_mask()
+            self.count = 0
+
+        def _drawn(self) -> None:
+            self.count += 1
+            if self.count > _MAX_PLACEMENTS:
+                cookie.m_internal.abort = 1
+
+        def fill_image(self, *_: object) -> None:
+            self._drawn()
+
+        def fill_image_mask(self, *_: object) -> None:
+            self._drawn()
+
+    counter = _Counter()
+    mupdf.fz_run_page(page.this, counter, mupdf.FzMatrix(), cookie)
+    return counter.count > _MAX_PLACEMENTS
+
+
+def _figure_zoom(box: tuple[float, float, float, float]) -> float:
+    """The scale a drawn figure is rendered at: `_FIGURE_DPI`, unless that is too many pixels.
+
+    A page's size is the uploader's to choose, so a figure can be thousands of
+    points across; drawn at a fixed resolution it would take more memory than
+    the ingest child has. It is held to the limits a page preview is.
+    """
+    width, height = max(box[2] - box[0], 1.0), max(box[3] - box[1], 1.0)
+    return min(
+        _FIGURE_DPI / 72,
+        math.sqrt(MAX_PIXELS / (width * height)),
+        MAX_SIDE / max(width, height),
+    )
+
+
+# Running headers and footers start in the top or bottom share of a page this size.
+_MARGIN_SHARE = 0.15
+_DIGITS = re.compile(r"\d+")
+
+
+def _in_margin(top: float, height: float) -> bool:
+    """Whether a block starting at `top` starts where running headers and footers sit."""
+    share = top / height if height else 0.0
+    return share < _MARGIN_SHARE or share > 1 - _MARGIN_SHARE
+
+
+def _running_key(text: str) -> str:
+    """A margin block's text with its numbers blanked, so "Page 3" and "Page 4" are one."""
+    return _DIGITS.sub("#", text.strip())
+
+
+def _page_furniture(blocks: Sequence[Any], height: float, repeated: set[str]) -> set[int]:
+    """Indexes of the running headers and footers among a page's `blocks`.
+
+    A margin block whose text repeats (`repeated`, by `_running_key`) is furniture
+    only while no other text sits between it and the page's edge: a section line
+    repeated under a heading that changes per page ("Day 2", then "Hall B") is
+    content, while a footer below the last paragraph is not.
+    """
+    texts = [(i, b) for i, b in enumerate(blocks) if b[6] == 0 and b[4].strip()]
+    running = {i for i, b in texts if _in_margin(b[1], height) and _running_key(b[4]) in repeated}
+    body = [b for i, b in texts if i not in running]
+    furniture: set[int] = set()
+    for i in running:
+        top, bottom = blocks[i][1], blocks[i][3]
+        if top < height / 2:
+            beyond = any(other[3] <= top for other in body)
+        else:
+            beyond = any(other[1] >= bottom for other in body)
+        if not beyond:
+            furniture.add(i)
+    return furniture
+
+
+def _reading_slot(blocks: Sequence[Any], box: _Box, height: float) -> int | None:
+    """Where in `blocks` a picture at `box` reads, or None when its column has no text.
+
+    A PDF's blocks come in content-stream order, which can put a picture after its
+    caption and a running footer first, so the slot is found by geometry among the
+    text blocks sharing the picture's column: before the nearest one starting below
+    its top (a caption may start inside a figure's padding), a header or footer
+    aside; with none, after the nearest one ending above it.
+    """
+    column = [i for i, b in enumerate(blocks) if b[6] == 0 and b[0] < box[2] and b[2] > box[0]]
+    below = [i for i in column if blocks[i][1] > box[1] and not _in_margin(blocks[i][1], height)]
+    if below:
+        return min(below, key=lambda i: blocks[i][1])
+    above = [i for i in column if blocks[i][3] <= box[1] + _FIGURE_PADDING]
+    if above:
+        return max(above, key=lambda i: blocks[i][3]) + 1
+    return None
+
+
+def _overlap_area(a: _Box, b: _Box) -> float:
+    return _box_area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
+
+
+def _drawn_figures(page: PDFPage, blocks: Sequence[Any], covered: Sequence[_Box]) -> list[_Box]:
+    """Where `page` draws a figure out of vector paths, with its labels, padded.
+
+    `blocks` are the page's text blocks; `covered` the boxes of its tables and
+    raster pictures, which a figure is not. A rotated page is not read: the
+    drawings and the rendered clip would disagree about where a figure sits.
+    """
+    if page.rotation:
+        return []
+    width, height = _unrotated_size(page)
+    figures: list[_Box] = []
+    for rect in page.cluster_drawings():
+        box = _box(tuple(rect))
+        if box[2] - box[0] < _FIGURE_MIN_SIDE or box[3] - box[1] < _FIGURE_MIN_SIDE:
+            continue
+        area = _box_area(box)
+        if any(_overlap_area(box, other) >= _COVERED_SHARE * area for other in covered):
+            continue
+        reach = (
+            box[0] - _LABEL_REACH,
+            box[1] - _LABEL_REACH,
+            box[2] + _LABEL_REACH,
+            box[3] + _LABEL_REACH,
+        )
+        for block in blocks:
+            label = _box(block[:4])
+            if (
+                block[6] == 0
+                and len(block[4].strip()) <= _LABEL_MAX_CHARS
+                and _overlap_area(reach, label) > 0
+            ):
+                box = (
+                    min(box[0], label[0]),
+                    min(box[1], label[1]),
+                    max(box[2], label[2]),
+                    max(box[3], label[3]),
+                )
+        figures.append(
+            (
+                max(box[0] - _FIGURE_PADDING, 0.0),
+                max(box[1] - _FIGURE_PADDING, 0.0),
+                min(box[2] + _FIGURE_PADDING, width),
+                min(box[3] + _FIGURE_PADDING, height),
+            )
+        )
+    return figures
+
+
 class PyMuPDFParser(BaseDocumentParser):
     """Smart PDF parser using PyMuPDF.
 
     Features:
     - Text extraction with layout preservation (blocks)
-    - Table detection -> markdown tables
-    - Header/footer detection and removal
+    - Table detection -> markdown tables where they sit on the page (`markdown` output)
+    - Running header and footer removal (`remove_headers_footers`)
+    - Figures drawn out of vector paths, rendered as pictures
     - OCR fallback for scanned pages (optional, requires tesseract)
     - Image extraction for LLM-based description
     - Document metadata (author, title, TOC)
@@ -237,55 +725,243 @@ class PyMuPDFParser(BaseDocumentParser):
     # routed them, and saying so here keeps `is_extension_allowed` honest.
     allowed = sorted(PYMUPDF_PDF_FORMATS)
 
-    def __init__(self, enable_ocr: bool = False, image_describer: BaseImageDescriber | None = None):
+    def __init__(
+        self,
+        enable_ocr: bool = False,
+        image_describer: BaseImageDescriber | None = None,
+        output_format: str = "markdown",
+        remove_headers_footers: bool = True,
+        pictures: bool = True,
+        min_picture_area_percent: float = 0.0,
+    ):
+        self.output_format = output_format
+        # A drawn figure smaller than this is never rendered, so its labels stay in
+        # the text instead of leaving with a picture the processor then drops.
+        self.min_picture_area_percent = min_picture_area_percent
         self.enable_ocr = enable_ocr
+        self.remove_headers_footers = remove_headers_footers
         self._image_describer = image_describer
+        # The describer also reads scanned pages for OCR; pictures are extracted
+        # for it only when the collection describes them.
+        self._pictures = pictures and image_describer is not None
 
     def _detect_repeated_content(self, doc: Any) -> set[str]:
-        """Detect headers/footers -- text appearing on >70% of pages."""
-        if len(doc) < 3:
-            return set()
-        text_counts: dict[str, int] = {}
-        for page in doc:
-            for b in page.get_text("blocks"):
-                if b[6] != 0:  # skip image blocks
-                    continue
-                y_ratio = b[1] / page.rect.height if page.rect.height else 0
-                if y_ratio < 0.15 or y_ratio > 0.85:
-                    text = b[4].strip()
-                    if text and len(text) < 200:
-                        text_counts[text] = text_counts.get(text, 0) + 1
-        threshold = len(doc) * 0.7
-        return {t for t, c in text_counts.items() if c >= threshold}
+        """Running headers and footers: margin text on at least 70% of the pages.
 
-    def _extract_text(self, page: Any, repeated: set[str]) -> str:
-        """Extract text blocks, filtering headers/footers."""
-        texts = []
-        for b in page.get_text("blocks"):
-            if b[6] != 0:  # skip image blocks
+        Returned as `_running_key`s, so a footer carrying the page number counts as
+        one text on every page; `_page_furniture` decides which of them a page drops.
+        Off (`remove_headers_footers`), nothing is running.
+        """
+        if not self.remove_headers_footers or len(doc) < 3:
+            return set()
+        counts: dict[str, int] = {}
+        for page in doc:
+            seen: set[str] = set()
+            for b in page.get_text("blocks"):
+                text = b[4].strip()
+                if b[6] == 0 and text and len(text) < 200 and _in_margin(b[1], page.rect.height):
+                    seen.add(_running_key(text))
+            for key in seen:
+                counts[key] = counts.get(key, 0) + 1
+        threshold = len(doc) * 0.7
+        return {key for key, count in counts.items() if count >= threshold}
+
+    def _extract_text(
+        self,
+        page: PDFPage,
+        repeated: set[str],
+        pictures: Mapping[int, str] | None = None,
+        figures: Mapping[int, _Box] | None = None,
+        tables: list[tuple[PDFTable, str]] | None = None,
+    ) -> str:
+        """The page's text in the configured output format.
+
+        `pictures` maps a placement's number on the page to the token written where
+        the page's own reading order puts it. `figures` are the drawn figures among
+        them, by the same number, with their boxes: the text inside one is the
+        figure's and leaves the page. `tables` are the page's tables when the caller
+        has already detected them.
+        """
+        if self.output_format == "text":
+            return self._extract_plain(page, repeated, pictures, figures)
+        return self._extract_markdown(page, repeated, pictures, figures, tables)
+
+    @staticmethod
+    def _page_blocks(
+        page: PDFPage,
+        pictures: Mapping[int, str] | None,
+        figures: Mapping[int, _Box] | None = None,
+    ) -> list[Any]:
+        """The page's blocks; with pictures to place, image blocks come in reading order.
+
+        The flag adds image blocks. Beside a picture it can also split a text block
+        in two (the lines on either side of the picture's column); the words and
+        their order stay the same.
+
+        Each picture is then moved to where it reads on the page (`_reading_slot`),
+        top to bottom; one whose column holds no text keeps its place. A drawn
+        figure has no block of its own, so one is made for it, typed as an image,
+        and goes last when its column holds no text; the text blocks whose centre
+        it holds are its labels and are dropped.
+        """
+        if not pictures:
+            return list(page.get_text("blocks"))
+        import pymupdf
+
+        flags = pymupdf.TEXTFLAGS_BLOCKS | pymupdf.TEXT_PRESERVE_IMAGES
+        held = list((figures or {}).values())
+        kept = [
+            b
+            for b in page.get_text("blocks", flags=flags)
+            if b[6] != 0 or not any(_holds_centre(box, _box(b[:4])) for box in held)
+        ]
+        drawn = [(*box, "", number, 1) for number, box in (figures or {}).items()]
+        placed = [b for b in kept if b[6] != 0] + drawn
+        for block in sorted(placed, key=lambda b: (b[1], b[0])):
+            index = next((i for i, b in enumerate(kept) if b is block), len(kept))
+            if index < len(kept):
+                del kept[index]
+            slot = _reading_slot(kept, _box(block[:4]), page.rect.height)
+            kept.insert(index if slot is None else slot, block)
+        return kept
+
+    def _extract_plain(
+        self,
+        page: PDFPage,
+        repeated: set[str],
+        pictures: Mapping[int, str] | None = None,
+        figures: Mapping[int, _Box] | None = None,
+    ) -> str:
+        """Text blocks joined, headers and footers filtered; no tables, no escaping."""
+        texts: list[str] = []
+        placed: set[int] = set()
+        blocks = self._page_blocks(page, pictures, figures)
+        furniture = _page_furniture(blocks, page.rect.height, repeated)
+        for index, b in enumerate(blocks):
+            if b[6] != 0:
+                token = (pictures or {}).get(int(b[5]))
+                if token is not None:
+                    texts.append(token)
+                    placed.add(int(b[5]))
                 continue
             text = b[4].strip()
-            if text and text not in repeated:
+            if text and index not in furniture:
                 texts.append(text)
+        texts += [token for number, token in (pictures or {}).items() if number not in placed]
         return str("\n\n".join(texts))
 
-    def _extract_tables(self, page: Any) -> str:
-        """Extract tables as markdown."""
+    def _detect_tables(self, page: PDFPage) -> list[tuple[PDFTable, str]]:
+        """The page's tables with their markdown; one that fails is left as plain text.
+
+        Only the page number is logged: a table's text is the document's.
+        """
+        assert page.number is not None  # Pages are attached to the open PDF throughout extraction.
+        number = page.number + 1
         try:
-            tables = page.find_tables()
-            if not tables or not tables.tables:
-                return ""
-            parts = []
-            for table in tables.tables:
-                df = table.to_pandas()
-                if not df.empty:
-                    parts.append(df.to_markdown(index=False))
-            return "\n\n".join(parts)
-        except Exception:
-            return ""
+            found = page.find_tables().tables
+        except Exception as exc:
+            logger.warning(
+                "Reading tables on page %d failed (%s); the page is read without them",
+                number,
+                type(exc).__name__,
+            )
+            return []
+        tables: list[tuple[PDFTable, str]] = []
+        for table in found:
+            try:
+                rendered = _render_table(page, table)
+            except Exception as exc:
+                logger.warning(
+                    "Rendering a table on page %d failed (%s); its text stays plain",
+                    number,
+                    type(exc).__name__,
+                )
+                continue
+            if rendered:
+                tables.append((table, rendered))
+        return tables
+
+    def _extract_markdown(
+        self,
+        page: PDFPage,
+        repeated: set[str],
+        pictures: Mapping[int, str] | None = None,
+        figures: Mapping[int, _Box] | None = None,
+        tables: list[tuple[PDFTable, str]] | None = None,
+    ) -> str:
+        """The page as markdown: each table where its text sat, plain text escaped.
+
+        Text blocks whose centre lies inside a table belong to it; the table takes
+        the place of the first of them. Lines of such a block that lie outside the
+        table's cells are kept: those above the table go before it, the rest after.
+        A block that overlaps the table's box with its centre above the table's is
+        a caption and goes before it, its lines in the cells again left to the table. A table covering no block goes after the text.
+
+        A picture's token goes where its block sits, skipping the caption rule; one
+        whose centre is inside a table goes right after that table, and one with no
+        block goes after everything.
+        """
+        if tables is None:
+            tables = self._detect_tables(page)
+        boxes = [_box(table.bbox) for table, _ in tables]
+        flow: list[str | int] = []  # text, or the index of the table that sits there
+        captions: dict[int, list[tuple[float, str]]] = {}
+        trailing: dict[int, list[tuple[float, str]]] = {}
+        after: dict[int, list[str]] = {}
+        placed: set[int] = set()
+        blocks = self._page_blocks(page, pictures, figures)
+        furniture = _page_furniture(blocks, page.rect.height, repeated)
+        for index, b in enumerate(blocks):
+            if b[6] != 0:
+                token = (pictures or {}).get(int(b[5]))
+                if token is None:
+                    continue
+                placed.add(int(b[5]))
+                holder = next(
+                    (i for i, other in enumerate(boxes) if _holds_centre(other, _box(b[:4]))), None
+                )
+                if holder is None:
+                    flow.append(token)
+                else:
+                    after.setdefault(holder, []).append(token)
+                continue
+            text = b[4].strip()
+            if not text or index in furniture:
+                continue
+            box = _box(b[:4])
+            inside = next((i for i, other in enumerate(boxes) if _holds_centre(other, box)), None)
+            holder = (
+                inside
+                if inside is not None
+                else next((i for i, other in enumerate(boxes) if _sits_above(other, box)), None)
+            )
+            if holder is None:
+                flow.append(escape_block_markup(text))
+                continue
+            if inside is not None and inside not in flow:
+                flow.append(inside)
+            # Either way the block can hold cell text too, which the table keeps.
+            for top, line in _outside_cells(page, tables[holder][0], box):
+                side = captions if top < boxes[holder][1] else trailing
+                side.setdefault(holder, []).append((top, escape_block_markup(line)))
+        flow += [index for index in range(len(tables)) if index not in flow]
+        parts: list[str] = []
+        for item in flow:
+            if isinstance(item, str):
+                parts.append(item)
+            else:
+                parts += [text for _, text in sorted(captions.get(item, []))]
+                parts.append(tables[item][1])
+                parts += after.get(item, [])
+                parts += [text for _, text in sorted(trailing.get(item, []))]
+        parts += [token for number, token in (pictures or {}).items() if number not in placed]
+        return "\n\n".join(parts)
 
     async def _ocr_page(self, page: Any, image_describer: BaseImageDescriber | None = None) -> str:
         """OCR a scanned page by rendering it as an image and sending it to LLM vision.
+
+        A page the model fails on comes back as `""`; a model that cannot be used
+        at all raises `ImageModelUnusable`, which fails the document.
 
         Awaited on the caller's loop: a second loop via `run_until_complete`
         raised `RuntimeError` inside an already-running loop, so every
@@ -299,47 +975,137 @@ class PyMuPDFParser(BaseDocumentParser):
         except Exception as e:
             logger.warning("Rendering page %d as an image for OCR failed: %s", page.number + 1, e)
             return ""
-        return await image_describer.describe(image_bytes, "image/png")
+        try:
+            return await image_describer.describe(image_bytes, "image/png")
+        except ImageDescriptionFailed:
+            # This page only: the model is usable (an unusable one is not caught
+            # and fails the document), so the page is read without OCR.
+            return ""
 
     def _extract_images(
         self,
         doc: PDFDocument,
         page: PDFPage,
         *,
-        image_cache: dict[int, tuple[bytes, str] | None],
-    ) -> list[DocumentImage]:
-        """Extract each xref once, sharing its bytes across page-local images."""
+        image_cache: dict[int | bytes, tuple[bytes, str] | None],
+    ) -> list[tuple[int, DocumentImage]]:
+        """One image per place the page draws a picture, bytes shared by xref or digest.
+
+        Each comes with its placement number, the one the page's image blocks carry.
+
+        The page's own placements decide what it shows: its resources also list
+        pictures other pages draw. A picture on a shared xref is extracted once for
+        the document; an inline one (xref 0) is read from the page's text blocks,
+        which are fetched only when the page has one.
+        """
         page_number = page.number
         assert page_number is not None  # Pages are attached to the open PDF throughout extraction.
-        images: list[DocumentImage] = []
-        seen: set[int] = set()
-        for img_info in page.get_images(full=True):
-            xref = img_info[0]
-            if xref in seen:
-                continue
-            seen.add(xref)
-            if xref not in image_cache:
-                # Cache refusals too: a broken or tiny shared logo must not be
-                # decoded (or logged) again on every page that references it.
-                image_cache[xref] = None
+        if _draws_too_many_pictures(page):
+            logger.warning(
+                "Page %d draws more than %d pictures; its pictures are skipped",
+                page_number + 1,
+                _MAX_PLACEMENTS,
+            )
+            return []
+        placements = page.get_image_info(xrefs=True, hashes=True)
+        inline_blocks: dict[int, dict[str, Any]] | None = None
+        images: list[tuple[int, DocumentImage]] = []
+        for placement in placements:
+            xref = int(placement["xref"])
+            key: int | bytes = xref if xref > 0 else bytes(placement["digest"])
+            if key not in image_cache:
+                # Cache refusals too: a broken shared logo must not be decoded
+                # (or logged) again on every page that draws it.
+                image_cache[key] = None
                 try:
-                    base = doc.extract_image(xref)
-                    if base and base["image"] and len(base["image"]) > 1000:
+                    if xref > 0:
+                        base = doc.extract_image(xref)
+                    else:
+                        if inline_blocks is None:
+                            inline_blocks = {
+                                int(block["number"]): block
+                                for block in page.get_text("dict")["blocks"]
+                                if block["type"] == 1
+                            }
+                        base = inline_blocks.get(int(placement["number"]))
+                    if base and base["image"]:
                         ext = base.get("ext", "png")
                         mime_map = {"png": "image/png", "jpeg": "image/jpeg", "jpg": "image/jpeg"}
-                        image_cache[xref] = (base["image"], mime_map.get(ext, f"image/{ext}"))
+                        image_cache[key] = (base["image"], mime_map.get(ext, f"image/{ext}"))
                 except Exception:
                     # One unreadable embedded image should not fail the text.
                     logger.warning("Skipping an unreadable image on page %d", page_number + 1)
-            cached = image_cache[xref]
+            cached = image_cache[key]
             if cached is not None:
                 image_bytes, mime_type = cached
                 images.append(
-                    DocumentImage(
-                        page_num=page_number + 1, image_bytes=image_bytes, mime_type=mime_type
+                    (
+                        int(placement["number"]),
+                        DocumentImage(
+                            page_num=page_number + 1,
+                            image_bytes=image_bytes,
+                            mime_type=mime_type,
+                            bbox=_clipped_box(page, tuple(placement["bbox"])),
+                        ),
                     )
                 )
         return images
+
+    def _extract_figures(
+        self,
+        page: PDFPage,
+        tables: Sequence[tuple[PDFTable, str]] | None,
+        pictures: Sequence[tuple[int, DocumentImage]],
+    ) -> list[tuple[int, DocumentImage]]:
+        """The figures `page` draws out of vector paths, each rendered as a picture.
+
+        `tables` are the page's tables, or None where the output detects none; then
+        they are detected only on a page that draws something, since a table's
+        ruling is drawn too and is not a figure.
+
+        Numbered from -1 down, so they never collide with the placement numbers of
+        the page's raster pictures. A figure that cannot be rendered is skipped and
+        logged by page number only; the rest of the page is unaffected.
+        """
+        import pymupdf
+
+        assert page.number is not None  # Pages are attached to the open PDF throughout extraction.
+        blocks = page.get_text("blocks")
+        rasters = [image.bbox for _, image in pictures if image.bbox is not None]
+        if tables is None:
+            if not _drawn_figures(page, blocks, rasters):
+                return []
+            tables = self._detect_tables(page)
+        covered = [_box(table.bbox) for table, _ in tables] + rasters
+        width, height = _unrotated_size(page)
+        smallest = width * height * self.min_picture_area_percent / 100
+        figures: list[tuple[int, DocumentImage]] = []
+        for box in _drawn_figures(page, blocks, covered):
+            if _box_area(box) < smallest:
+                continue
+            try:
+                zoom = _figure_zoom(box)
+                pixmap = page.get_pixmap(clip=pymupdf.Rect(box), matrix=pymupdf.Matrix(zoom, zoom))
+                data = pixmap.tobytes("png")
+            except Exception as exc:
+                logger.warning(
+                    "Rendering a drawn figure on page %d failed (%s); it is skipped",
+                    page.number + 1,
+                    type(exc).__name__,
+                )
+                continue
+            figures.append(
+                (
+                    -(len(figures) + 1),
+                    DocumentImage(
+                        page_num=page.number + 1,
+                        image_bytes=data,
+                        mime_type="image/png",
+                        bbox=box,
+                    ),
+                )
+            )
+        return figures
 
     async def _parse_pdf_file(self, filepath: Path) -> Document:
         """Parse PDF with smart extraction pipeline."""
@@ -348,37 +1114,70 @@ class PyMuPDFParser(BaseDocumentParser):
         # `.docx` is applied by `DocumentProcessor.process_file` before this runs.
         import pymupdf
 
+        # `find_tables` otherwise prints a nudge to install a package we do not use.
+        pymupdf.no_recommend_layout()
+        dialect: PageDialect = "text" if self.output_format == "text" else "markdown"
         with pymupdf.open(filepath) as doc:
             meta = doc.metadata or {}
             toc = doc.get_toc()
 
             repeated = self._detect_repeated_content(doc)
 
-            image_cache: dict[int, tuple[bytes, str] | None] = {}
+            image_cache: dict[int | bytes, tuple[bytes, str] | None] = {}
             pages: list[DocumentPage] = []
             for page in doc:
-                text = self._extract_text(page, repeated)
-
-                tables_md = self._extract_tables(page)
-                if tables_md:
-                    text = text + "\n\n" + tables_md if text.strip() else tables_md
-
-                if self.enable_ocr and len(text.strip()) < self.MIN_TEXT_LENGTH:
-                    ocr_text = await self._ocr_page(page, self._image_describer)
-                    if len(ocr_text.strip()) > len(text.strip()):
-                        text = ocr_text
-                        logger.info("OCR fallback used for page %d", page.number + 1)
-                images = (
+                numbered = (
                     self._extract_images(doc, page, image_cache=image_cache)
-                    if self._image_describer is not None
+                    if self._pictures
                     else []
                 )
+                tables: list[tuple[PDFTable, str]] | None = None
+                drawn: list[tuple[int, DocumentImage]] = []
+                if self._pictures:
+                    if self.output_format != "text":
+                        tables = self._detect_tables(page)
+                    drawn = self._extract_figures(page, tables, numbered)
+                    if drawn and tables:
+                        # Lines a figure is drawn with can read as a table's ruling;
+                        # a table the figure holds is the figure's labels.
+                        tables = [
+                            (table, rendered)
+                            for table, rendered in tables
+                            if not any(
+                                image.bbox is not None
+                                and _holds_centre(image.bbox, _box(table.bbox))
+                                for _, image in drawn
+                            )
+                        ]
+                figures = {number: image.bbox for number, image in drawn if image.bbox is not None}
+                numbered = [*numbered, *drawn]
+                images = [image for _, image in numbered]
+                tokens = {number: picture_token(image.image_id) for number, image in numbered}
+                text = self._extract_text(page, repeated, tokens, figures, tables)
+
+                bare = without_tokens(text).strip()
+                scan_deferred = False
+                if self.enable_ocr and len(bare) < self.MIN_TEXT_LENGTH:
+                    try:
+                        ocr_text = await self._ocr_page(page, self._image_describer)
+                    except DescriptionDeferred:
+                        scan_deferred, ocr_text = True, ""
+                    if len(ocr_text.strip()) > len(bare):
+                        # The model's own markdown, unescaped; the pictures follow it.
+                        text = "\n\n".join([ocr_text, *tokens.values()])
+                        logger.info("OCR fallback used for page %d", page.number + 1)
 
                 pages.append(
                     DocumentPage(
                         page_num=page.number + 1,
                         content=text,
                         images=images,
+                        page_size=_unrotated_size(page),
+                        rotation=page.rotation,
+                        scan_deferred=scan_deferred,
+                        # Markdown mode writes markdown, and so does the describer
+                        # model behind the OCR fallback; plain text mode writes none.
+                        dialect=dialect,
                     )
                 )
 
@@ -506,7 +1305,9 @@ class LiteParseParser(BaseDocumentParser):
         dpi: float = 150.0,
         max_pages: int = 1000,
         num_workers: int | None = None,
+        pictures: bool = False,
     ) -> None:
+        self.pictures = pictures
         self.enable_ocr = enable_ocr
         self.auto_ocr = auto_ocr
         self.ocr_language = ocr_language
@@ -523,6 +1324,11 @@ class LiteParseParser(BaseDocumentParser):
             # worker's logs and belongs to no request in particular.
             "quiet": True,
         }
+        if pictures:
+            # Bytes for the pictures, and the layout blocks that say where each one sits
+            # in a page written as plain text.
+            self._options["extract_images"] = True
+            self._options["extract_blocks"] = True
 
     @classmethod
     def libreoffice_available(cls) -> bool:
@@ -672,17 +1478,63 @@ class LiteParseParser(BaseDocumentParser):
         # `page.markdown` is populated only in markdown mode; `page.text` always
         # holds the spatial-layout rendering, so it is the fallback rather than
         # a competing choice.
+        found: dict[int, list[Any]] = {}
+        if self.pictures:
+            for extracted in result.images:
+                if extracted.bytes:
+                    found.setdefault(extracted.page, []).append(extracted)
         pages: list[DocumentPage] = []
         for page in result.pages:
-            content = page.markdown if self.output_format == "markdown" and page.markdown else ""
-            content = content or page.text
+            on_page = found.get(page.page_num, [])
+            images = [_liteparse_image(extracted) for extracted in on_page]
+            tokens = {
+                extracted.id: picture_token(image.image_id)
+                for extracted, image in zip(on_page, images, strict=True)
+            }
+            if self.output_format == "markdown" and page.markdown:
+                # Every picture reference leaves the page, with or without a describer:
+                # a reference is a file name that means nothing to a reader.
+                content, unmatched = markdown_with_tokens(page.markdown, on_page, tokens)
+                dialect: PageDialect = "markdown"
+            else:
+                unmatched = 0
+                content = text_with_tokens(page, on_page, tokens) if self.pictures else page.text
+                dialect = "text"
             if has_indexable_text(content):
-                pages.append(DocumentPage(page_num=page.page_num, content=content))
+                pages.append(
+                    DocumentPage(
+                        page_num=page.page_num,
+                        content=content,
+                        dialect=dialect,
+                        images=images,
+                        page_size=(page.width, page.height) if images else None,
+                        # Without a describer nothing was extracted to match.
+                        missing_pictures=unmatched if self.pictures else 0,
+                    )
+                )
 
         return Document(
             pages=pages,
             metadata=self.get_document_metadata(source),
         )
+
+
+def _liteparse_image(extracted: Any) -> DocumentImage:
+    """A picture LiteParse extracted, as a document's own.
+
+    The bytes are the ones LiteParse resampled, not the file's original stream. The
+    box is the placement in the viewport, in the rotated page's coordinates from its
+    top left, the same space as the page size reported with it.
+    """
+    box = extracted.bbox
+    return DocumentImage(
+        page_num=extracted.page,
+        image_bytes=extracted.bytes,
+        mime_type="image/jpeg"
+        if extracted.format in ("jpg", "jpeg")
+        else f"image/{extracted.format}",
+        bbox=(box.x, box.y, box.x + box.width, box.y + box.height),
+    )
 
 
 _OOXML_FORMATS = frozenset({".docx", ".pptx", ".xlsx"})
@@ -718,6 +1570,7 @@ class PdfParserFactory:
                 output_format=pdf.liteparse_output_format,
                 dpi=pdf.liteparse_dpi,
                 max_pages=pdf.liteparse_max_pages,
+                pictures=image_describer is not None,
             )
         if parser_name == "docling":
             # Imported here: `docling` builds on this module's parser base class.
@@ -740,13 +1593,19 @@ class PdfParserFactory:
                     table_mode=pdf.docling_table_mode,
                     max_pages=pdf.liteparse_max_pages,
                     timeout_seconds=pdf.liteparse_timeout_seconds,
+                    pictures=image_describer is not None,
                 ),
                 task_store=task_store,
             )
         if parser_name == "pymupdf":
+            pdf = settings.pdf_parser if settings else PdfParser()
             return PyMuPDFParser(
                 enable_ocr=settings.enable_ocr if settings else False,
                 image_describer=image_describer,
+                output_format=pdf.pymupdf_output_format,
+                remove_headers_footers=pdf.pymupdf_remove_headers_footers,
+                pictures=settings.enable_image_description if settings else True,
+                min_picture_area_percent=settings.min_image_area_percent if settings else 0.0,
             )
         raise ValueError(f"Unknown parser {parser_name!r}")
 
@@ -769,6 +1628,8 @@ class DocumentProcessor:
         settings: RAGSettings,
         image_describer: BaseImageDescriber | None = None,
         parser_task_store: ParserTaskStore | None = None,
+        description_cache: DescriptionCache | None = None,
+        picture_store: PictureStore | None = None,
     ):
         """Initialize the document processor.
 
@@ -784,6 +1645,13 @@ class DocumentProcessor:
             parser_task_store: Where a parser that hands the file to a remote
                 service keeps the task it started, so a retry collects it
                 instead of submitting the file again. Only Docling uses it.
+            description_cache: Where this document's picture descriptions are
+                kept, each as soon as the model gives it, so a retry of the
+                document describes only the pictures still missing; `None` to
+                describe every time.
+            picture_store: Where the described pictures are kept for an agent to
+                open, by the id their description tag carries; `None` writes the
+                tags without an id.
         """
         self.settings = settings
         self.splitter = self._create_splitter(settings)
@@ -791,6 +1659,8 @@ class DocumentProcessor:
         self.text_parser = TextDocumentParser()
         self.docx_parser = DocxDocumentParser()
         self.image_describer = image_describer
+        self.description_cache = description_cache
+        self.picture_store = picture_store
         self.pdf_parser = PdfParserFactory.create(
             parser_name=settings.pdf_parser.method,
             settings=settings,
@@ -807,6 +1677,12 @@ class DocumentProcessor:
                 chunk_overlap=settings.chunk_overlap,
             )
 
+        if settings.chunking_strategy == "structured":
+            return StructuredSplitter(
+                chunk_size=settings.chunk_size,
+                chunk_overlap=settings.chunk_overlap,
+            )
+
         if settings.chunking_strategy == "fixed":
             return RecursiveCharacterSplitter(
                 chunk_size=settings.chunk_size,
@@ -819,25 +1695,162 @@ class DocumentProcessor:
             chunk_overlap=settings.chunk_overlap,
         )
 
-    async def _describe_images(self, document: Document) -> None:
-        """Generate text descriptions for all images in document pages."""
-        if self.image_describer is None:
-            return
-        descriptions: dict[bytes, str] = {}
+    def _drop_small_images(self, document: Document) -> dict[str, PictureRecord]:
+        """Remove pictures drawn below the configured share of their page.
+
+        A picture without a placement or a page size is kept: only parsers that
+        report where a picture sits can be measured. Returns a record of each
+        picture removed, by its id.
+        """
+        minimum = self.settings.min_image_area_percent
+        dropped: dict[str, PictureRecord] = {}
         for page in document.pages:
-            if not page.images:
+            if page.page_size is None:
                 continue
+            page_area = page.page_size[0] * page.page_size[1]
+            if page_area <= 0:
+                continue
+            kept: list[DocumentImage] = []
             for image in page.images:
-                if image.image_bytes not in descriptions:
-                    descriptions[image.image_bytes] = await self.image_describer.describe(
-                        image.image_bytes, image.mime_type
-                    )
-                image.description = descriptions[image.image_bytes]
-            img_descriptions = [
-                f"[Image: {img.description}]" for img in page.images if img.description
-            ]
-            if img_descriptions:
-                page.content = f"{page.content}\n\n{chr(10).join(img_descriptions)}"
+                if image.bbox is None or _box_area(image.bbox) / page_area * 100 >= minimum:
+                    kept.append(image)
+                else:
+                    dropped[image.image_id] = _picture_record(page, image, PictureFate.TOO_SMALL)
+            page.images = kept
+        return dropped
+
+    def _mark_pictures(self, document: Document) -> tuple[set[str], dict[str, PictureRecord]]:
+        """Leave a token, a paragraph of its own, where each kept picture sits.
+
+        Control characters leave the page text first, so the token spans found
+        here stay valid through chunking, where no chunker cuts them. A picture
+        drawn too small loses its token. Returns every id the parser issued (a
+        token text of any other id is the document's own words) and a record of
+        each picture dropped as too small.
+        """
+        for page in document.pages:
+            page.content = strip_control_characters(page.content)
+        issued = {image.image_id for page in document.pages for image in page.images}
+        too_small = self._drop_small_images(document)
+        for page in document.pages:
+            tokens = {image.image_id: picture_token(image.image_id) for image in page.images}
+            page.content, page.picture_spans = place_pictures(page.content, tokens, issued)
+        return issued, too_small
+
+    @property
+    def _description_limit(self) -> int:
+        """How much of one description reaches a chunk: never more than a chunk holds."""
+        return min(DESCRIPTION_LIMIT, self.settings.chunk_size)
+
+    def for_document(
+        self, *, description_cache: DescriptionCache, picture_store: PictureStore
+    ) -> DocumentProcessor:
+        """This processor, keeping one document's descriptions and pictures.
+
+        A sync builds one processor for a run of files; each file opens its own
+        document row, and what its pictures are kept under is that row. A
+        processor that describes no pictures needs neither and is returned as is.
+        """
+        if self.image_describer is None:
+            return self
+        bound = copy.copy(self)
+        bound.description_cache = description_cache
+        bound.picture_store = picture_store
+        return bound
+
+    async def _describe_pictures(
+        self, document: Document, order: list[str], records: dict[str, PictureRecord]
+    ) -> dict[str, str]:
+        """Describe the pictures one after another and return the line for each, by id.
+
+        One model call is made per distinct picture, tried up to
+        :data:`DESCRIBE_ATTEMPTS` times; every place a picture is drawn gets its
+        line. Each answer is kept in the cache the moment it arrives, so a document
+        that fails later, or is retried, never pays for it again, and each
+        described picture is stored for an agent to open. A picture whose every
+        attempt failed gets no line and counts as failed; one the model had
+        nothing to say about gets no line either, without counting. An `ImageModelUnusable`
+        from the describer fails the document. A picture a `DeferredDescriber`
+        leaves for the index gets a numbered placeholder, `[Image #3]` by its
+        place in `order`, so a preview shows where it sits, and is recorded as
+        pending, as is a scan the parser left unread for the same reason.
+        `records` holds what is already known of a picture, and gains the rest.
+        """
+        describer = self.image_describer
+        lines: dict[str, str] = {}
+        failed = total = 0
+        if describer is not None:
+            digests = {
+                image.image_bytes: hashlib.sha256(image.image_bytes).hexdigest()
+                for page in document.pages
+                for image in page.images
+            }
+            key = describer.cache_key
+            cache = self.description_cache if key is not None and digests else None
+            answers: dict[str, str | None] = {}
+            if cache is not None and key is not None:
+                answers.update(await cache.load(key, set(digests.values())))
+            stored: dict[str, str | None] = {}
+            deferred: set[str] = set()
+            # Pictures the parser saw named but could not extract are lost to the reader.
+            failed = total = sum(page.missing_pictures for page in document.pages)
+            position = {image_id: index for index, image_id in enumerate(order)}
+            try:
+                for page in document.pages:
+                    for image in page.images:
+                        sha = image.sha256 = digests[image.image_bytes]
+                        if sha not in answers and sha not in deferred:
+                            try:
+                                answer = await _describe(describer, image)
+                            except DescriptionDeferred:
+                                deferred.add(sha)
+                            else:
+                                answers[sha] = answer
+                                if answer and answer.strip() and cache is not None and key:
+                                    await cache.save(key, {sha: answer}, set(digests.values()))
+                        if sha in deferred:
+                            # Numbered by its place in `document.pictures`, which a
+                            # preview lists every picture in: a chunk overlap repeats
+                            # the line, so its order among the lines says nothing.
+                            number = position[image.image_id] + 1
+                            lines[image.image_id] = f"[{PICTURE_LABELS[image.kind]} #{number}]"
+                            records[image.image_id] = _picture_record(
+                                page, image, PictureFate.PENDING
+                            )
+                            continue
+                        total += 1
+                        answer = answers[sha]
+                        if answer is None or not description_tag(answer, picture_id=None):
+                            # An empty answer is not a failure, but it says nothing.
+                            failed += answer is None
+                            records[image.image_id] = _picture_record(
+                                page, image, PictureFate.FAILED
+                            )
+                            continue
+                        if self.picture_store is not None and sha not in stored:
+                            stored[sha] = await self.picture_store.keep(
+                                sha, image.image_bytes, image.mime_type, page.page_num
+                            )
+                        image.description = answer
+                        lines[image.image_id] = description_tag(
+                            answer, picture_id=stored.get(sha), limit=self._description_limit
+                        )
+                        records[image.image_id] = _picture_record(
+                            page, image, PictureFate.DESCRIBED
+                        )
+            finally:
+                if cache is not None and key is not None:
+                    # Drops what an earlier parse kept for a picture no longer here.
+                    await cache.save(key, {}, set(digests.values()))
+            if self.picture_store is not None and not deferred:
+                # Not for a preview, which keeps nothing and must not drop what is kept.
+                await self.picture_store.retain(set(digests.values()))
+        document.picture_outcome = PictureOutcome(failed=failed, total=total) if total else None
+        document.pictures = [
+            *(records[image_id] for image_id in order if image_id in records),
+            *(_scan_record(page) for page in document.pages if page.scan_deferred),
+        ]
+        return lines
 
     async def process_file(self, filepath: Path) -> Document:
         """Main entry point: filepath -> Document with chunks.
@@ -877,16 +1890,36 @@ class DocumentProcessor:
                 f"Unsupported file type: {suffix}. "
                 f"{type(self.pdf_parser).__name__} reads {', '.join(self.pdf_parser.allowed)}"
             )
-        await self._describe_images(document)
-
+        order = [image.image_id for page in document.pages for image in page.images]
+        issued, records = self._mark_pictures(document)
         pages = document.pages
+        # Chunked before the pictures are described: a description joins the chunk
+        # holding its token rather than moving every boundary after it, so the
+        # chunks a preview shows are the chunks that are indexed.
+        split = [
+            self.splitter.split_page(page.content, page.dialect, page.picture_spans)
+            for page in pages
+        ]
+        lines = await self._describe_pictures(document, order, records)
 
+        # A chunk is its text and the descriptions of the pictures it held; one
+        # that several long descriptions take past what an embedding model reads
+        # is cut between them.
+        bound = self.settings.chunk_size + self._description_limit + TAG_OVERHEAD
         chunked_pages: list[DocumentPageChunk] = []
-        for page in pages:
-            for chunk_num, chunk in enumerate(self.splitter.split_text(page.content)):
+        for page, chunks in zip(pages, split, strict=True):
+            page.content, page.picture_spans = place_pictures(page.content, lines, issued)
+            placed = [
+                piece
+                for chunk in chunks
+                for piece in _bounded(*_with_pictures(chunk, lines, issued), lines, bound)
+            ]
+            for chunk_num, (text, image_count) in enumerate(
+                (text, count) for text, count in placed if text.strip()
+            ):
                 chunked_pages.append(
                     DocumentPageChunk(
-                        chunk_content=chunk,
+                        chunk_content=text,
                         chunk_num=chunk_num,
                         parent_doc_id=document.id,
                         # Keep the page text by reference; serializing the page
@@ -894,10 +1927,15 @@ class DocumentProcessor:
                         page_id=page.page_id,
                         page_num=page.page_num,
                         content=page.content,
-                        image_count=len(page.images),
+                        image_count=image_count,
                     )
                 )
 
+        if not chunked_pages and any(page.scan_deferred for page in pages):
+            # A preview of a scan: its pages wait for the model only indexing asks,
+            # and what the preview shows of them is their pending records.
+            document.chunked_pages = []
+            return document
         if not chunked_pages:
             # A document that yields nothing is indistinguishable, once stored,
             # from one that ingested fine and simply never matches a search. The

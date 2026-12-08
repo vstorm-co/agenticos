@@ -70,7 +70,7 @@ def pdf_text(data: bytes, *, max_chars: int = 200_000) -> PdfText:
             if chars > max_chars:
                 raise DocumentTextTooLong("The text exceeds the step's character limit")
             pages.append(text)
-            if not text.strip() and page.get_images():
+            if not text.strip() and page.get_image_info():
                 scanned.append(number)
         return PdfText(pages=tuple(pages), scanned_pages=tuple(scanned))
     finally:

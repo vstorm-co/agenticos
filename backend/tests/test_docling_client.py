@@ -5,8 +5,10 @@ without a key; an unknown task id is a 404 once the key is accepted and a 401
 before).
 """
 
+import base64
 import dataclasses
 import json
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -20,6 +22,7 @@ from app.services.rag.config import RAGSettings
 from app.services.rag.docling import (
     PAGE_BREAK,
     DoclingOptions,
+    DoclingPage,
     DoclingRefused,
     DoclingTarget,
     DoclingTaskGone,
@@ -230,7 +233,7 @@ def _once(status: int, body: object) -> httpx.MockTransport:
 
 async def _pages(body: dict[str, object]) -> list[tuple[int, str]]:
     async with _client(_once(200, body)) as client:
-        return await fetch_pages(client, _target(), "t1")
+        return [(page.number, page.markdown) for page in await fetch_pages(client, _target(), "t1")]
 
 
 def test_options_form_matches_contract() -> None:
@@ -711,3 +714,395 @@ async def test_deadline_wording_depends_on_whether_the_task_is_kept(
     assert raised.value.message == (
         "Docling did not finish within 10 minutes; it may still be queued or running." + ending
     )
+
+
+_TOKEN = re.compile(r"<!-- agenticos:picture ([0-9a-f-]+) -->")
+
+
+def _uri(payload: bytes, mime: str = "image/png") -> str:
+    return f"data:{mime};base64,{base64.b64encode(payload).decode()}"
+
+
+def _picture(
+    payload: bytes,
+    *,
+    page: int | None = 1,
+    bbox: tuple[float, float, float, float] = (50.0, 700.0, 250.0, 600.0),
+    mime: str = "image/png",
+) -> dict[str, object]:
+    prov: list[dict[str, object]] = []
+    if page is not None:
+        left, top, right, bottom = bbox
+        prov = [
+            {
+                "page_no": page,
+                "bbox": {
+                    "l": left,
+                    "t": top,
+                    "r": right,
+                    "b": bottom,
+                    "coord_origin": "BOTTOMLEFT",
+                },
+            }
+        ]
+    return {"prov": prov, "image": {"mimetype": mime, "dpi": 144, "uri": _uri(payload, mime)}}
+
+
+def _embedded(
+    markdown: str,
+    pictures: list[dict[str, object]],
+    *,
+    texts: tuple[int, ...] = (1,),
+    sizes: dict[str, tuple[float, float]] | None = None,
+) -> dict[str, object]:
+    sizes = {"1": (595.0, 842.0), "2": (595.0, 842.0)} if sizes is None else sizes
+    return {
+        "status": "success",
+        "errors": [],
+        "document": {
+            "md_content": markdown,
+            "json_content": {
+                "texts": [{"prov": _prov(page)} for page in texts],
+                "pictures": pictures,
+                "pages": {
+                    number: {"size": {"width": width, "height": height}}
+                    for number, (width, height) in sizes.items()
+                },
+            },
+        },
+    }
+
+
+async def _embedded_pages(body: dict[str, object]) -> list[DoclingPage]:
+    async with _client(_once(200, body)) as client:
+        return await fetch_pages(client, _target(), "t1", pictures=True)
+
+
+def _ref(payload: bytes, alt: str = "Image") -> str:
+    return f"![{alt}]({_uri(payload)})"
+
+
+def test_pictures_ask_for_embedded_images_at_double_scale() -> None:
+    form = _options(pictures=True).form()
+
+    assert ("image_export_mode", "embedded") in form
+    assert ("images_scale", "2") in form
+    assert ("image_export_mode", "placeholder") not in form
+
+
+def test_without_pictures_the_form_is_the_placeholder_one() -> None:
+    form = _options().form()
+
+    assert ("image_export_mode", "placeholder") in form
+    assert "images_scale" not in [name for name, _ in form]
+
+
+async def test_an_embedded_picture_becomes_a_token_and_a_picture_with_its_box() -> None:
+    first, second = b"\x89PNG-first", b"\x89PNG-second"
+    md = f"Intro\n\n{_ref(first)}\n\nMiddle{PAGE_BREAK}Page two\n\n{_ref(second)}\n\nEnd"
+    body = _embedded(
+        md,
+        [_picture(first), _picture(second, page=2, bbox=(10.0, 100.0, 60.0, 40.0))],
+        texts=(1, 2),
+    )
+
+    one, two = await _embedded_pages(body)
+
+    assert (one.number, two.number) == (1, 2)
+    assert [image.image_bytes for image in one.pictures] == [first]
+    assert (
+        one.markdown == f"Intro\n\n<!-- agenticos:picture {one.pictures[0].image_id} -->\n\nMiddle"
+    )
+    assert two.markdown.endswith(f"<!-- agenticos:picture {two.pictures[0].image_id} -->\n\nEnd")
+    image = one.pictures[0]
+    assert image.mime_type == "image/png"
+    assert image.bbox == (50.0, 842.0 - 700.0, 250.0, 842.0 - 600.0)
+    assert one.page_size == (595.0, 842.0)
+    assert two.pictures[0].bbox == (10.0, 842.0 - 100.0, 60.0, 842.0 - 40.0)
+    assert "data:" not in one.markdown + two.markdown
+
+
+async def test_a_picture_with_no_provenance_has_no_box_and_the_page_has_no_size() -> None:
+    payload = b"\x89PNG-docx"
+    body = _embedded(f"Text\n\n{_ref(payload)}", [_picture(payload, page=None)], sizes={})
+
+    (page,) = await _embedded_pages(body)
+
+    assert page.pictures[0].bbox is None and page.page_size is None
+    assert _TOKEN.findall(page.markdown) == [page.pictures[0].image_id]
+
+
+async def test_a_ref_matching_no_picture_keeps_its_alt_text_and_never_its_data() -> None:
+    known, stranger = b"\x89PNG-known", b"\x89PNG-stranger"
+    md = f"Text\n\n{_ref(known)}\n\n{_ref(stranger, 'Org chart')}\n\n{_ref(stranger, '')}"
+
+    (page,) = await _embedded_pages(_embedded(md, [_picture(known)]))
+
+    assert page.markdown.endswith("\n\nOrg chart")
+    assert "data:" not in page.markdown and len(page.pictures) == 1
+
+
+async def test_a_picture_that_is_not_base64_is_dropped_and_its_ref_loses_its_data() -> None:
+    broken = {
+        "prov": _prov(1),
+        "image": {"mimetype": "image/png", "uri": "data:image/png;base64,@@@"},
+    }
+    md = "Text\n\n![Image](data:image/png;base64,@@@)"
+
+    (page,) = await _embedded_pages(_embedded(md, [broken]))
+
+    assert page.pictures == [] and "data:" not in page.markdown
+
+
+async def test_a_picture_the_markdown_never_shows_is_not_mapped() -> None:
+    (page,) = await _embedded_pages(_embedded("Text only", [_picture(b"\x89PNG-logo")]))
+
+    assert page.pictures == [] and page.markdown == "Text only"
+
+
+async def test_leftover_placeholders_are_stripped_when_pictures_are_on() -> None:
+    payload = b"\x89PNG-one"
+    md = f"Text {docling.IMAGE_PLACEHOLDER}\n\n{_ref(payload)}"
+
+    (page,) = await _embedded_pages(_embedded(md, [_picture(payload)]))
+
+    assert docling.IMAGE_PLACEHOLDER not in page.markdown
+
+
+async def test_a_page_of_only_a_picture_is_kept_when_pictures_are_on() -> None:
+    payload = b"\x89PNG-cover"
+    md = f"{_ref(payload)}\n\n{PAGE_BREAK}\n\nBody"
+
+    pages = await _embedded_pages(_embedded(md, [_picture(payload)], texts=(2,)))
+
+    assert [page.number for page in pages] == [1, 2] and len(pages[0].pictures) == 1
+
+
+async def test_a_partial_conversion_is_still_refused_with_pictures_on() -> None:
+    errors = [{"category": "timeout", "page_no": 3}]
+    with pytest.raises(DoclingRefused) as raised:
+        await _embedded_pages(_result("x", status="partial_success", errors=errors))
+
+    assert raised.value.message == "Docling could not read pages 3 (timeout)."
+
+
+async def test_the_result_cap_refuses_a_declared_length_before_reading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(docling.settings, "DOCLING_MAX_RESULT_MB", 100 / (1024 * 1024))
+    read: list[int] = []
+
+    async def body() -> Any:
+        read.append(1)
+        yield b"x" * 10
+
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, headers={"content-length": "5000"}, content=body())
+    )
+    async with _client(transport) as client:
+        with pytest.raises(DoclingRefused) as raised:
+            await fetch_pages(client, _target(), "t1", pictures=True)
+
+    assert raised.value.message.startswith(
+        "Docling's result is larger than this deployment accepts (DOCLING_MAX_RESULT_MB"
+    )
+    assert read == []
+
+
+async def test_the_result_cap_stops_a_stream_that_does_not_say_its_length(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(docling.settings, "DOCLING_MAX_RESULT_MB", 3000 / (1024 * 1024))
+    chunks: list[int] = []
+
+    async def body() -> Any:
+        for _ in range(1000):
+            chunks.append(1)
+            yield b"x" * 1000
+
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=body()))
+    async with _client(transport) as client:
+        with pytest.raises(DoclingRefused):
+            await fetch_pages(client, _target(), "t1", pictures=True)
+
+    assert len(chunks) <= 5
+
+
+async def test_too_many_pictures_refuse_the_document(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(docling, "DOCLING_MAX_PICTURES", 2)
+    payloads = [bytes([n]) * 4 for n in range(3)]
+    md = "Text\n\n" + "\n\n".join(_ref(payload) for payload in payloads)
+
+    with pytest.raises(DoclingRefused) as raised:
+        await _embedded_pages(_embedded(md, [_picture(payload) for payload in payloads]))
+
+    assert raised.value.message == "Docling found more pictures than this deployment describes."
+
+
+async def test_an_oversized_picture_is_refused_before_it_is_decoded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(docling, "DOCLING_MAX_IMAGE_BYTES", 50)
+
+    def decoded(*_args: object, **_kwargs: object) -> bytes:
+        raise AssertionError("an oversized picture was decoded")
+
+    monkeypatch.setattr(docling.base64, "b64decode", decoded)
+    payload = b"x" * 400
+
+    with pytest.raises(DoclingRefused) as raised:
+        await _embedded_pages(_embedded(f"Text\n\n{_ref(payload)}", [_picture(payload)]))
+
+    assert (
+        raised.value.message
+        == "A picture in Docling's result is larger than this deployment accepts."
+    )
+
+
+async def test_a_picture_exactly_at_the_cap_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(docling, "DOCLING_MAX_IMAGE_BYTES", 400)
+    payload = b"x" * 400
+
+    (page,) = await _embedded_pages(_embedded(f"Text\n\n{_ref(payload)}", [_picture(payload)]))
+
+    assert [image.image_bytes for image in page.pictures] == [payload]
+
+
+async def test_a_body_that_is_not_json_or_not_an_object_is_unavailable() -> None:
+    for content in (b"not json", b'["a list"]'):
+        transport = httpx.MockTransport(lambda request, c=content: httpx.Response(200, content=c))
+        async with _client(transport) as client:
+            with pytest.raises(DoclingUnavailable):
+                await fetch_pages(client, _target(), "t1")
+
+
+async def test_a_result_for_an_unknown_task_is_gone() -> None:
+    async with _client(_once(404, {})) as client:
+        with pytest.raises(DoclingTaskGone):
+            await fetch_pages(client, _target(), "t1")
+
+
+@pytest.mark.parametrize("status", [401, 503])
+async def test_a_failing_result_call_is_refused_or_retried_like_any_other(status: int) -> None:
+    expected = DoclingRefused if status == 401 else DoclingUnavailable
+    async with _client(_once(status, {})) as client:
+        with pytest.raises(expected):
+            await fetch_pages(client, _target("k"), "t1")
+
+
+async def test_a_dropped_connection_while_reading_the_result_is_unavailable() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadError("gone")
+
+    async with _client(httpx.MockTransport(handle)) as client:
+        with pytest.raises(DoclingUnavailable):
+            await fetch_pages(client, _target(), "t1")
+
+
+async def test_the_result_is_asked_for_with_the_key() -> None:
+    seen: list[str | None] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("x-api-key"))
+        return httpx.Response(200, json=_result("text", texts=(1,)))
+
+    async with _client(httpx.MockTransport(handle)) as client:
+        await fetch_pages(client, _target("k-9"), "t1")
+
+    assert seen == ["k-9"]
+
+
+async def test_pictures_asked_for_but_no_json_content_leave_the_markdown_alone() -> None:
+    body: dict[str, object] = {
+        "status": "success",
+        "document": {"md_content": "Plain text", "json_content": None},
+    }
+
+    (page,) = await _embedded_pages(body)
+
+    assert page.markdown == "Plain text" and page.pictures == []
+
+
+async def test_only_pictures_with_an_inline_base64_image_are_candidates() -> None:
+    payload = b"\x89PNG-ok"
+    odd: list[object] = [
+        "not a picture",
+        {"image": None},
+        {"image": {"uri": 3}},
+        {"image": {"uri": "https://docling.internal/a.png"}},
+        {"image": {"uri": "data:text/plain,hello"}},
+    ]
+    body = _embedded(f"Text\n\n{_ref(payload)}", [*odd, _picture(payload)])  # type: ignore[list-item]
+
+    (page,) = await _embedded_pages(body)
+
+    assert [image.image_bytes for image in page.pictures] == [payload]
+
+
+@pytest.mark.parametrize(
+    ("provenance", "sizes", "expected"),
+    [
+        ([], {}, None),
+        (["x"], {}, None),
+        ([{"page_no": 1}], {}, None),
+        ([{"page_no": 1, "bbox": {"l": 1, "t": 2, "r": "x", "b": 4}}], {}, None),
+        (
+            [
+                {
+                    "page_no": 1,
+                    "bbox": {"l": 10, "t": 20, "r": 30, "b": 40, "coord_origin": "TOPLEFT"},
+                }
+            ],
+            {},
+            (10.0, 20.0, 30.0, 40.0),
+        ),
+        (
+            [
+                {
+                    "page_no": 1,
+                    "bbox": {"l": 10, "t": 40, "r": 30, "b": 20, "coord_origin": "BOTTOMLEFT"},
+                }
+            ],
+            {},
+            None,
+        ),
+        (
+            [
+                {
+                    "page_no": True,
+                    "bbox": {"l": 10, "t": 40, "r": 30, "b": 20, "coord_origin": "TOPLEFT"},
+                }
+            ],
+            {},
+            (10.0, 20.0, 30.0, 40.0),
+        ),
+    ],
+    ids=["none", "not-a-dict", "no-box", "bad-edge", "top-left", "no-page-size", "bool-page"],
+)
+async def test_a_pictures_box_follows_what_docling_reports(
+    provenance: list[object], sizes: dict[str, tuple[float, float]], expected: object
+) -> None:
+    payload = b"\x89PNG-box"
+    picture = _picture(payload)
+    picture["prov"] = provenance
+    body = _embedded(f"Text\n\n{_ref(payload)}", [picture], sizes=sizes)
+
+    (page,) = await _embedded_pages(body)
+
+    assert page.pictures[0].bbox == expected
+
+
+async def test_page_sizes_ignore_what_is_not_a_size() -> None:
+    payload = b"\x89PNG-size"
+    body = _embedded(f"Text\n\n{_ref(payload)}", [_picture(payload)])
+    json_content = body["document"]["json_content"]  # type: ignore[index]
+    json_content["pages"] = {  # type: ignore[index]
+        "1": "nope",
+        "2": {"size": "nope"},
+        "x": {"size": {"width": 1.0, "height": 2.0}},
+        "3": {"size": {"width": "wide", "height": 2.0}},
+    }
+
+    (page,) = await _embedded_pages(body)
+
+    assert page.page_size is None
