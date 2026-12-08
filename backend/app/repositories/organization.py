@@ -240,6 +240,15 @@ async def update(
     return org
 
 
+async def set_member_setup(
+    db: AsyncSession, org: Organization, *, policy: dict[str, JsonValue] | None
+) -> Organization:
+    org.member_setup = policy
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_required_mfa(db: AsyncSession, org: Organization, *, required: bool) -> Organization:
     org.require_mfa = required
     await db.flush()

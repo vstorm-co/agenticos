@@ -325,3 +325,24 @@ it("reports no step once setup is complete", () => {
   render(<StartMember data={{ ...data, completed: true }} />);
   expect(env.report).toHaveBeenLastCalledWith("member.task", "acme", false);
 });
+
+it("skips the first task and opens the configured agent without sending a prompt", async () => {
+  const user = userEvent.setup();
+  render(
+    <StartMember
+      data={{
+        ...data,
+        agents: [...data.agents, { id: "welcome-agent", name: "Welcome agent" }],
+        hide_member_models: true,
+        hide_member_first_task: true,
+        member_start_agent_id: "welcome-agent",
+      }}
+    />,
+  );
+  expect(screen.queryByText("All set. Want to try a first task?")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Go to the chat" }));
+  expect(env.save).toHaveBeenCalledWith({ completed: true });
+  expect(env.push).toHaveBeenCalledWith(
+    expect.stringMatching(/^\/chat\?with=welcome-agent&new=[^&]+$/),
+  );
+});

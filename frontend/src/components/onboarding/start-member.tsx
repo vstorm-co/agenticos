@@ -68,32 +68,51 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
   // The questions are settled once, so answering one does not take its turn
   // out of the thread. A reload in a new language carries them in the address.
   const [start] = useState(() => {
+    const policy = {
+      hideModels: data.hide_member_models,
+      hideFirstTask: data.hide_member_first_task,
+    };
     const carried =
       search.get("workspace") === data.organization_id
-        ? memberPlanFrom(search.get("start-plan"))
+        ? memberPlanFrom(search.get("start-plan"), policy)
         : null;
     const plan =
       carried ??
-      memberPlan({ named, localeChosen, roles: roles.length, answerable: data.agents.length > 0 });
+      memberPlan({
+        named,
+        localeChosen,
+        roles: roles.length,
+        answerable: data.agents.length > 0 || data.member_starter_ready === true,
+        ...policy,
+      });
     const requested = carried ? memberStepFrom(search.get("start-step")) : null;
     return {
       plan,
-      step: requested !== null && plan.includes(requested) ? requested : (plan[0] ?? "task"),
+      step:
+        carried && policy.hideFirstTask && search.get("start-step") === "member.done"
+          ? null
+          : requested !== null && plan.includes(requested)
+            ? requested
+            : (plan[0] ?? null),
     };
   });
   const { plan } = start;
-  const [step, setStep] = useState<MemberStep>(start.step);
-  const index = plan.indexOf(step);
+  const [step, setStep] = useState<MemberStep | null>(start.step);
+  const index = step === null ? plan.length : plan.indexOf(step);
   // A page that opens mid-conversation - in a newly chosen language - continues
   // it: the agent is typing its next turn.
   const conversation = useConversation(index > 0);
   useEffect(() => {
     setUrlParam("workspace", data.organization_id);
     setUrlParam("start-plan", planParam(plan));
-    setUrlParam("start-step", `member.${step}`);
+    setUrlParam("start-step", `member.${step ?? "done"}`);
   }, [data.organization_id, plan, step]);
-  useReportStartStep(REPORTED_STEP[step], data.organization_id, !data.completed);
-  const following = (from: MemberStep) => plan[plan.indexOf(from) + 1] ?? "task";
+  useReportStartStep(
+    REPORTED_STEP[step ?? "task"],
+    data.organization_id,
+    !data.completed && !!step,
+  );
+  const following = (from: MemberStep) => plan[plan.indexOf(from) + 1] ?? null;
   const go = (from: MemberStep) => {
     setStep(following(from));
     conversation.next();
@@ -101,7 +120,9 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
   return (
     <ConversationFrame
       title={t("title", { workspace: data.organization_name })}
-      progress={<StepProgress steps={plan} step={step} name={(item) => t(`steps.${item}`)} />}
+      progress={
+        step && <StepProgress steps={plan} step={step} name={(item) => t(`steps.${item}`)} />
+      }
       conversation={conversation}
       notice={notice}
       history={plan.slice(0, index).map((item, position) => (
@@ -114,30 +135,34 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
         />
       ))}
     >
-      <AgentTurn key={step}>
-        {index === 0 && <p>{turns.greeting(step)}</p>}
-        <p className={styles.question}>
-          <StartTypedMessage message={turns.question(step)} />
-        </p>
-        <AfterWriting>
-          <p className={styles.hint}>
-            {step === "language" ? quick("language.hint") : turns.hint(step)}
+      {step && (
+        <AgentTurn key={step}>
+          {index === 0 && <p>{turns.greeting(step)}</p>}
+          <p className={styles.question}>
+            <StartTypedMessage message={turns.question(step)} />
           </p>
-        </AfterWriting>
-      </AgentTurn>
+          <AfterWriting>
+            <p className={styles.hint}>
+              {step === "language" ? quick("language.hint") : turns.hint(step)}
+            </p>
+          </AfterWriting>
+        </AgentTurn>
+      )}
       {step === "name" && <NameStep onSent={conversation.sent} onDone={() => go("name")} />}
       {step === "language" && (
         <LanguageStep
           onLeave={(answer) => {
             conversation.leave(answer);
-            setUrlParam("start-step", `member.${following("language")}`);
+            setUrlParam("start-step", `member.${following("language") ?? "done"}`);
           }}
           onDone={() => go("language")}
         />
       )}
       {step === "role" && <RoleStep roles={roles} onDone={() => go("role")} />}
       {step === "ai" && <AiStep data={data} onDone={() => go("ai")} />}
-      {step === "task" && <TaskStep data={data} />}
+      {(step === "task" || step === null) && (
+        <TaskStep data={data} showExamples={step === "task"} />
+      )}
     </ConversationFrame>
   );
 }
@@ -147,7 +172,7 @@ function useTurns(data: Onboarding) {
   const t = useTranslations("start.member");
   const name = useAuthStore((store) => store.user?.full_name?.trim() || null);
   const workspace = data.organization_name;
-  const answerable = data.agents.length > 0;
+  const answerable = data.agents.length > 0 || data.member_starter_ready === true;
   return {
     /** Opens the first turn; a name asked for in that turn is not known yet. */
     greeting: (first: MemberStep) =>
@@ -289,12 +314,14 @@ function AiStep({ data, onDone }: { data: Onboarding; onDone: () => void }) {
  * finished, since nothing is left to ask: the way out is the chat for someone
  * who may connect a model there, and the dashboard for anyone else.
  */
-function TaskStep({ data }: { data: Onboarding }) {
+function TaskStep({ data, showExamples }: { data: Onboarding; showExamples: boolean }) {
   const t = useTranslations("start.member.task");
   const errors = useTranslations("errors");
   const router = useRouter();
   const state = useStart();
-  const agent = data.agents.at(0);
+  const configured = data.agents.find((entry) => entry.id === data.member_start_agent_id);
+  const starter = data.member_starter_ready ? data.setup_agent : null;
+  const agent = configured ?? data.agents.at(0) ?? starter;
   const exit = agent ? "chat" : data.can_configure_model ? "connect" : "dashboard";
   const [opening, setOpening] = useState<StartGoal | "app" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -304,9 +331,12 @@ function TaskStep({ data }: { data: Onboarding }) {
     setFailure(null);
     try {
       await state.save.mutateAsync(goal ? { goal, completed: true } : { completed: true });
-      router.push(
-        agent && goal ? exampleChat(agent.id, goal) : exit === "dashboard" ? "/dashboard" : "/chat",
-      );
+      const destination = configured
+        ? `/chat?${new URLSearchParams({ with: configured.id, new: crypto.randomUUID() })}`
+        : exit === "dashboard"
+          ? "/dashboard"
+          : "/chat";
+      router.push(agent && goal ? exampleChat(agent.id, goal) : destination);
     } catch (error) {
       setFailure(getErrorMessage(error, errors));
       setOpening(null);
@@ -320,13 +350,13 @@ function TaskStep({ data }: { data: Onboarding }) {
         </AgentTurn>
       )}
       <Dock>
-        {agent && (
+        {agent && showExamples && (
           <ExampleTasks disabled={false} opening={opening} onOpen={(goal) => void finish(goal)} />
         )}
         <Replies>
           <Button
             type="button"
-            variant={agent ? "outline" : "default"}
+            variant={agent && showExamples ? "outline" : "default"}
             size="sm"
             disabled={opening !== null}
             aria-busy={opening === "app" || undefined}
