@@ -243,6 +243,8 @@ class HousekeepingFindingRead(BaseModel):
     resource_id: UUID
     resource_name: str
     """The resource's name, or empty for a routine nobody named."""
+    parent_id: UUID | None = None
+    """The agent a routine belongs to, or the skill a fork belongs to: their routes need it."""
     rule: str
     reason_key: str
     params: dict[str, JsonValue]

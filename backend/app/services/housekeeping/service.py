@@ -928,17 +928,20 @@ class HousekeepingService:
 
     async def names(
         self, ctx: AuthContext, findings: list[HousekeepingFinding]
-    ) -> dict[tuple[str, UUID], str]:
-        """The names of the resources behind findings `_visible` already admitted."""
+    ) -> dict[tuple[str, UUID], tuple[str, UUID | None]]:
+        """The name and parent of each resource behind findings `_visible` already admitted."""
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
             by_type[finding.resource_type].append(finding.resource_id)
-        names: dict[tuple[str, UUID], str] = {}
+        names: dict[tuple[str, UUID], tuple[str, UUID | None]] = {}
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
                 self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
             ):
-                names[resource_type, row.id] = housekeeping_repo.resource_name(row)
+                names[resource_type, row.id] = (
+                    housekeeping_repo.resource_name(row),
+                    housekeeping_repo.resource_parent(row),
+                )
         return names
 
     @staticmethod
@@ -947,15 +950,17 @@ class HousekeepingService:
         *,
         money: bool,
         snoozed: dict[UUID, datetime],
-        names: dict[tuple[str, UUID], str],
+        names: dict[tuple[str, UUID], tuple[str, UUID | None]],
     ) -> HousekeepingFindingRead:
         rule = RULES_BY_KEY.get(finding.rule)
         hidden = () if money or rule is None else rule.money_params
+        name, parent_id = names.get((finding.resource_type, finding.resource_id), ("", None))
         return HousekeepingFindingRead(
             id=finding.id,
             resource_type=finding.resource_type,
             resource_id=finding.resource_id,
-            resource_name=names.get((finding.resource_type, finding.resource_id), ""),
+            resource_name=name,
+            parent_id=parent_id,
             rule=finding.rule,
             reason_key=finding.reason_key,
             params={key: value for key, value in finding.params.items() if key not in hidden},
