@@ -104,6 +104,9 @@ describe("whether a suggestion still fits the row", () => {
     ["deactivated_long", { active: true, archived: false }, false],
     ["no_message", { active: true, archived: false }, true],
     ["no_message", { active: false, archived: true }, false],
+    ["never_published", { active: true, archived: false, published: false }, true],
+    ["never_published", { active: true, archived: false, published: true }, false],
+    ["never_published", { active: true, archived: false }, true],
   ])("%s on %o is %s", (reason, state, expected) => {
     expect(stillApplies(finding(reason), state)).toBe(expected);
   });

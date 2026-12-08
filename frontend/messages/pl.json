@@ -4582,7 +4582,8 @@
         "all": "Dowolny status",
         "draft": "Robocze",
         "published": "Aktywne",
-        "archived": "Zarchiwizowane"
+        "archived": "Zarchiwizowane",
+        "review": "Do przejrzenia"
       },
       "status": {
         "archived": "Zarchiwizowany",
@@ -5015,7 +5016,9 @@
       "startRunSchema": "Oczekiwany schemat wejścia",
       "nameRequired": "Podaj nazwę workflow.",
       "startRunFileField": "Pliki pochodzą z zadania w aplikacji: otwórz aplikację, z której uruchamia się ten workflow, i dodaj je tam.",
-      "startRunFileUpload": "Dokumenty, arkusze, tekst i obrazy. Przebieg zachowuje własną kopię."
+      "startRunFileUpload": "Dokumenty, arkusze, tekst i obrazy. Przebieg zachowuje własną kopię.",
+      "nothingToReview": "Nic do przejrzenia",
+      "nothingToReviewDescription": "Porządki nie proponują teraz zarchiwizowania ani usunięcia żadnego workflowu."
     },
     "adminApns": {
       "title": "Powiadomienia na iPhone'a",
@@ -8951,6 +8954,10 @@
       "secrets-review-banner": {
         "title": "Warto zerknąć",
         "body": "Porządki liczą klucze, do których nic się nie odwołuje: żaden agent, połączenie, workflow ani run. Przejrzyj je pokazuje; nic nie zostanie usunięte bez Twojego potwierdzenia."
+      },
+      "workflows-review-banner": {
+        "title": "Warto zajrzeć",
+        "body": "Porządki liczą opublikowane workflowy, których nic od dawna nie uruchomiło, i szkice, których nikt nie opublikował. Przegląd je pokazuje; nic się nie zmienia, dopóki nie zdecydujesz."
       }
     },
     "chooseLanguage": "Język",
@@ -30513,7 +30520,8 @@
       "unused": "Nieużywany od {days, plural, one {# dnia} other {# dni}}",
       "never_used": "Nigdy nieużyty od {days, plural, one {# dnia} other {# dni}}",
       "unreferenced": "Nic go nie używa",
-      "schedule_unchanged": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {changed} po zmianie"
+      "schedule_unchanged": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}}, {changed} po zmianie",
+      "no_run": "Bez runu od {days, plural, one {# dnia} other {# dni}}"
     },
     "details": {
       "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
@@ -30534,7 +30542,8 @@
       "unused": "Nikt nie użył tego klucza od {days, plural, one {# dnia} other {# dni}}.",
       "never_used": "Utworzony {days, plural, one {# dzień} other {# dni}} temu i nigdy nieużyty.",
       "unreferenced": "Żaden agent, połączenie, workflow ani run nie odwołuje się do tego klucza, a zapisano go {days, plural, one {# dzień} other {# dni}} temu.",
-      "schedule_unchanged": "{unchanged} z {runs, plural, one {# zaplanowanego runu} other {# zaplanowanych runów}} w {days} dni nie poprzedziła żadna zmiana agenta ani tego, co czyta. Uruchamianie tylko po zmianie sprawdza każdą zmianę raz."
+      "schedule_unchanged": "{unchanged} z {runs, plural, one {# zaplanowanego runu} other {# zaplanowanych runów}} w {days} dni nie poprzedziła żadna zmiana agenta ani tego, co czyta. Uruchamianie tylko po zmianie sprawdza każdą zmianę raz.",
+      "no_run": "Nic go nie uruchomiło od {days, plural, one {# dnia} other {# dni}}. Testowe runy z edytora się nie liczą. Archiwizacja wstrzymuje jego wyzwalacze."
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -30585,7 +30594,8 @@
       "confirm": "Usuń",
       "skillDescription": "Skill zostanie usunięty razem z wersjami i forkami. Żaden agent go nie używa. Jego pytania testowe, jeśli je ma, zostają w Datasets jako zwykły dataset. Wpisz jego nazwę, aby potwierdzić.",
       "serverDescription": "Połączenie zostanie usunięte razem z poświadczeniem i wyborem narzędzi. Nie wiąże go żaden agent i nie używa go żadna rutyna, obserwacja ani opublikowany workflow. Wpisy audytu i historia runów zostają. Wpisz jego nazwę, aby potwierdzić.",
-      "botDescription": "Bot zostanie usunięty razem z czatami i powiązaniem z agentem. Jego rozmowy zostaną tak długo, jak pozwala retencja, a log audytu zachowa swoje wpisy. Wpisz jego nazwę, aby potwierdzić."
+      "botDescription": "Bot zostanie usunięty razem z czatami i powiązaniem z agentem. Jego rozmowy zostaną tak długo, jak pozwala retencja, a log audytu zachowa swoje wpisy. Wpisz jego nazwę, aby potwierdzić.",
+      "workflowDescription": "Workflow zostanie usunięty razem z wersjami, runami, zapisanymi plikami i udostępnieniami. Wpisy w dzienniku audytu zostają. Wpisz jego nazwę, aby potwierdzić."
     },
     "kb": {
       "scheduleTitle": "Zmienić, jak często synchronizuje się {source}?",
@@ -30634,7 +30644,11 @@
       "lastChecked": "Ostatnio uruchomiona {when}",
       "suiteRuns": "{count, plural, =0 {Żadnego runu} one {# run} few {# runy} many {# runów} other {# runu}} w 30 dni",
       "scheduledAfterChange": "{changed} z {scheduled, plural, one {# zaplanowanego runu} other {# zaplanowanych runów}} po zmianie",
-      "checksAgent": "{named, plural, =0 {Sprawdza agenta, którego nie widzisz} other {Sprawdza {name}}}"
+      "checksAgent": "{named, plural, =0 {Sprawdza agenta, którego nie widzisz} other {Sprawdza {name}}}",
+      "workflowRuns": "{count, plural, =0 {Żadnego runu} one {# run} few {# runy} many {# runów} other {# runu}} w 30 dni",
+      "lastStartedBy": "ostatnio uruchomił: {trigger}",
+      "uses": "{named, plural, =0 {{hidden, plural, one {Używa # agenta lub tabeli, których nie widzisz} other {Używa # agentów lub tabel, których nie widzisz}}} other {Używa: {names}{hidden, plural, =0 {} one { i # więcej, którego nie widzisz} other { i # więcej, których nie widzisz}}}}",
+      "usesNothing": "Nie używa żadnego agenta ani tabeli"
     },
     "banner": {
       "toReview": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}} do przejrzenia od {since}",
@@ -30650,7 +30664,8 @@
       "botsToReview": "{count, plural, one {# bot} few {# boty} many {# botów} other {# bota}} do przejrzenia od {since}",
       "keysToReview": "{count, plural, one {# klucz API} few {# klucze API} many {# kluczy API} other {# klucza API}} do przejrzenia od {since}",
       "secretsToReview": "{count, plural, one {# klucz} few {# klucze} many {# kluczy} other {# klucza}} do przejrzenia od {since}",
-      "suitesToReview": "{count, plural, one {# suita} few {# suity} many {# suit} other {# suity}} do przejrzenia od {since}"
+      "suitesToReview": "{count, plural, one {# suita} few {# suity} many {# suit} other {# suity}} do przejrzenia od {since}",
+      "workflowsToReview": "{count, plural, one {# workflow} few {# workflowy} many {# workflowów} other {# workflowu}} do przejrzenia od {since}"
     }
   },
   "accountActivity": {

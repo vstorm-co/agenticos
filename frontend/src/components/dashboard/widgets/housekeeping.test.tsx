@@ -148,7 +148,7 @@ describe("the housekeeping card", () => {
     expect(screen.getByRole("button", { name: /retry/i })).toBeVisible();
   });
 
-  it("counts what waits, what it saves and each type, linking the types that have a tab", () => {
+  it("counts what waits, what it saves and each type, linking each to its review", () => {
     summarize([
       item(),
       item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" }),
@@ -207,7 +207,10 @@ describe("the housekeeping card", () => {
       "href",
       "/evals?show=review",
     );
-    expect(screen.getByText("Workflows 1")).not.toHaveAttribute("href");
+    expect(screen.getByRole("link", { name: "Workflows 1" })).toHaveAttribute(
+      "href",
+      "/workflows?show=review",
+    );
     expect(state.types).toEqual([
       "agent",
       "workflow",

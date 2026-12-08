@@ -51,18 +51,23 @@ function useStored(key: string): string | null {
   );
 }
 
+/** What each list calls the resources waiting for review. */
+const SUMMARY = {
+  routines: "toReview",
+  knowledge: "basesToReview",
+  agents: "agentsToReview",
+  skills: "skillsToReview",
+  mcp: "serversToReview",
+  channels: "botsToReview",
+  "api-keys": "keysToReview",
+  secrets: "secretsToReview",
+  evals: "suitesToReview",
+  workflows: "workflowsToReview",
+} as const;
+
 interface HousekeepingBannerProps {
   /** Which list this banner sits on: its dismissal is kept apart from other lists'. */
-  list:
-    | "routines"
-    | "knowledge"
-    | "agents"
-    | "skills"
-    | "mcp"
-    | "channels"
-    | "api-keys"
-    | "secrets"
-    | "evals";
+  list: keyof typeof SUMMARY;
   resourceTypes: readonly HousekeepingResourceType[];
   onReview: () => void;
 }
@@ -110,31 +115,10 @@ export function HousekeepingBanner({ list, resourceTypes, onReview }: Housekeepi
       <Broom aria-hidden className="text-warning mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 flex-1 space-y-1">
         <p>
-          {t(
-            list === "knowledge"
-              ? "basesToReview"
-              : list === "agents"
-                ? "agentsToReview"
-                : list === "skills"
-                  ? "skillsToReview"
-                  : list === "mcp"
-                    ? "serversToReview"
-                    : list === "channels"
-                      ? "botsToReview"
-                      : list === "api-keys"
-                        ? "keysToReview"
-                        : list === "secrets"
-                          ? "secretsToReview"
-                          : list === "evals"
-                            ? "suitesToReview"
-                            : "toReview",
-            {
-              count,
-              since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-                new Date(since),
-              ),
-            },
-          )}
+          {t(SUMMARY[list], {
+            count,
+            since: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(since)),
+          })}
           {amount !== null && <> · {t("amount", { amount })}</>}
         </p>
         <HousekeepingHint />

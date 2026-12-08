@@ -1,5 +1,5 @@
 ---
-source_sha: "1eb1a97098c1"
+source_sha: "eb8ad8931da0"
 ---
 
 # Governance { #governance }
@@ -2772,6 +2772,18 @@ Dziś pojawiają się te podpowiedzi:
 - Agent utworzony, zanim to wdrożenie zaczęło zapisywać użycia, nigdy nie jest
   podpowiadany do usunięcia, ani zarchiwizowany, ani jako szkic: nie wiadomo,
   czy był używany.
+- **Zarchiwizuj** opublikowany workflow, którego nic nie uruchomiło przez próg
+  dla workflow, liczony najwcześniej od jego pierwszej publikacji albo od
+  ostatniej zmiany retencji przebiegów, zależnie od tego, co było później. Testowy
+  przebieg z edytora się nie liczy; przebieg zakończony błędem się liczy, tak
+  samo jak przebieg usunięty przez retencję, której koszt zachowała. Workflow,
+  którego retencja mogła usunąć przebieg w obrębie progu, nie jest oceniany, bo
+  retencja nie zostawia śladu darmowego przebiegu. Nie ma kwoty: workflow, który
+  się nie uruchamiał, nic nie wydał. Archiwizacja wstrzymuje jego wyzwalacze.
+- **Usuń** szkic workflow, którego nigdy nie opublikowano ani nie uruchomiono,
+  także testowo, gdy jest starszy niż próg dla workflow. Szkic, którego
+  ustawienia pozwalają retencji usuwać przebiegi albo którego retencja
+  przebiegów zmieniła się w obrębie progu, nie jest podpowiadany.
 - **Wstrzymaj albo zarchiwizuj** działającą rutynę lub obserwację, której
   wyników nikt nie czytał przez próg dla rutyn.
 - **Zarchiwizuj** rutynę lub obserwację wstrzymaną dłużej niż jej próg.
@@ -2855,6 +2867,12 @@ przejrzenia** pokazuje serwery organizacji z podpowiedzią, a okno połączeń
 serwera mówi, kiedy agent ostatnio go wywołał. Na stronie **Kanały** filtr **Do
 przejrzenia** zawęża listę botów do tych z podpowiedzią, a ustawienia bota mówią,
 kiedy dostał ostatnią wiadomość i w ilu czatach w ciągu 30 dni.
+
+Na stronie **Workflow** filtr **Do przejrzenia** pokazuje workflowy z
+podpowiedzią, a usunięcie jednego z nich z menu **Przejrzyj** wymaga wpisania
+jego nazwy. **Ustawienia** workflow mówią, kiedy ostatnio się uruchomił, ile miał
+przebiegów w 30 dni, co uruchomiło ostatni i których agentów oraz tabel używa
+jego opublikowana wersja, nazywając tylko te, które możesz zobaczyć.
 
 Na stronie
 **Runy ewaluacji** filtr **Do przejrzenia** pokazuje suity z podpowiedzią, każdą

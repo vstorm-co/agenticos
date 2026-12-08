@@ -7122,6 +7122,10 @@
       "secrets-review-banner": {
         "title": "Worth a look",
         "body": "Housekeeping counts the keys nothing refers to: no agent, connection, workflow or run. Review shows them; nothing is deleted until you confirm."
+      },
+      "workflows-review-banner": {
+        "title": "Worth a look",
+        "body": "Housekeeping counts the published workflows nothing has started for a while and the drafts nobody published. Review shows them; nothing changes until you act."
       }
     },
     "chooseLanguage": "Language",
@@ -7179,7 +7183,8 @@
         "all": "Any status",
         "draft": "Drafts",
         "published": "Live",
-        "archived": "Archived"
+        "archived": "Archived",
+        "review": "To review"
       },
       "status": {
         "draft": "Draft",
@@ -7774,7 +7779,9 @@
       "startRunSchema": "Expected input schema",
       "nameRequired": "Enter a name for this workflow.",
       "startRunFileField": "Files come from an App task: open the App this workflow runs from and add them there.",
-      "startRunFileUpload": "Documents, spreadsheets, text and images. The run keeps its own copy."
+      "startRunFileUpload": "Documents, spreadsheets, text and images. The run keeps its own copy.",
+      "nothingToReview": "Nothing to review",
+      "nothingToReviewDescription": "Housekeeping suggests no workflow to archive or delete right now."
     },
     "retention": {
       "organizations": "Organizations",
@@ -30746,7 +30753,8 @@
       "unused": "Unused for {days, plural, one {# day} other {# days}}",
       "never_used": "Never used in {days, plural, one {# day} other {# days}}",
       "unreferenced": "Nothing uses it",
-      "schedule_unchanged": "{runs, plural, one {Ran # time} other {Ran # times}}, {changed} after a change"
+      "schedule_unchanged": "{runs, plural, one {Ran # time} other {Ran # times}}, {changed} after a change",
+      "no_run": "No run in {days, plural, one {# day} other {# days}}"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -30767,7 +30775,8 @@
       "unused": "Nobody has used this key for {days, plural, one {# day} other {# days}}.",
       "never_used": "Created {days, plural, one {# day} other {# days}} ago and never used.",
       "unreferenced": "No agent, connection, workflow or run refers to this key, and it was stored {days, plural, one {# day} other {# days}} ago.",
-      "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once."
+      "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once.",
+      "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -30818,7 +30827,8 @@
       "confirm": "Delete",
       "skillDescription": "The skill is deleted with its versions and forks. No agent uses it. Its test questions, if it has them, stay in Datasets as an ordinary dataset. Type its name to confirm.",
       "serverDescription": "The connection is deleted with its credential and tool selection. No agent binds it, and no routine, watch or published workflow uses it. Its audit entries and the run history stay. Type its name to confirm.",
-      "botDescription": "The bot is deleted with its chats and its agent binding. Its conversations stay for as long as retention keeps them, and the audit log keeps its entries. Type its name to confirm."
+      "botDescription": "The bot is deleted with its chats and its agent binding. Its conversations stay for as long as retention keeps them, and the audit log keeps its entries. Type its name to confirm.",
+      "workflowDescription": "The workflow is deleted with its versions, runs, stored files and shares. Its audit entries stay. Type its name to confirm."
     },
     "kb": {
       "scheduleTitle": "Change how often {source} syncs?",
@@ -30867,7 +30877,11 @@
       "lastChecked": "Last ran {when}",
       "suiteRuns": "{count, plural, =0 {No run} one {# run} other {# runs}} in 30 days",
       "scheduledAfterChange": "{changed} of {scheduled, plural, one {# scheduled run} other {# scheduled runs}} after a change",
-      "checksAgent": "{named, plural, =0 {Checks an agent you cannot see} other {Checks {name}}}"
+      "checksAgent": "{named, plural, =0 {Checks an agent you cannot see} other {Checks {name}}}",
+      "workflowRuns": "{count, plural, =0 {No run} one {# run} other {# runs}} in 30 days",
+      "lastStartedBy": "last started by: {trigger}",
+      "uses": "{named, plural, =0 {{hidden, plural, one {Uses # agent or table you cannot see} other {Uses # agents or tables you cannot see}}} other {Uses {names}{hidden, plural, =0 {} one { and # more you cannot see} other { and # more you cannot see}}}}",
+      "usesNothing": "Uses no agent or table"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
@@ -30883,7 +30897,8 @@
       "botsToReview": "{count, plural, one {# channel bot} other {# channel bots}} to review since {since}",
       "keysToReview": "{count, plural, one {# API key} other {# API keys}} to review since {since}",
       "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}",
-      "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}"
+      "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}",
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}"
     }
   },
   "accountActivity": {

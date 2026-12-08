@@ -24,6 +24,7 @@ const USE_COPY: Partial<
   mcp_connection: { never: "neverCalled", last: "lastCalled", lastBy: "lastCalledBy" },
   channel_bot: { never: "neverMessaged", last: "lastMessaged", lastBy: "lastMessaged" },
   eval_suite: { never: "neverChecked", last: "lastChecked", lastBy: "lastChecked" },
+  workflow: { never: "neverRun", last: "lastRun", lastBy: "lastRun" },
 };
 
 interface UsageCardProps {
@@ -34,15 +35,16 @@ interface UsageCardProps {
 /**
  * When a routine's output was last read, a knowledge base last searched, an
  * agent last run, a skill last loaded, an MCP server last called, a channel bot
- * last messaged or an eval suite last run, and by whom;
- * what it ran or synced and cost in 30 days; and the keep that holds back its
- * suggestions. Nothing renders until the usage has loaded, and nothing on a
+ * last messaged, an eval suite or a workflow last run, and by whom; what it
+ * ran or synced and cost in 30 days; what a workflow uses; and the keep that
+ * holds back its suggestions. Nothing renders until the usage has loaded, and nothing on a
  * failed read: what it sits in stands without it.
  */
 export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
   const t = useTranslations("housekeeping.usage");
   const tTime = useTranslations("time");
   const tErrors = useTranslations("errors");
+  const tWorkflows = useTranslations("pages.workflows");
   const locale = useLocale();
   const money = useMoney();
   const me = useAuthStore((state) => state.user?.id);
@@ -110,6 +112,31 @@ export function UsageCard({ resourceType, resourceId }: UsageCardProps) {
             changed: usage.eval_suite.after_change_30d,
           })}
         </p>
+      )}
+      {usage.workflow && (
+        <>
+          <p className="text-muted-foreground">
+            {t("workflowRuns", { count: usage.workflow.runs_30d })}
+            {usage.workflow.last_trigger !== null && (
+              <>
+                {" "}
+                ·{" "}
+                {t("lastStartedBy", {
+                  trigger: tWorkflows(`trigger.${usage.workflow.last_trigger}`),
+                })}
+              </>
+            )}
+          </p>
+          <p className="text-muted-foreground">
+            {usage.dependants.length + usage.hidden_dependants === 0
+              ? t("usesNothing")
+              : t("uses", {
+                  names: usage.dependants.map((dependant) => dependant.name).join(", "),
+                  hidden: usage.hidden_dependants,
+                  named: usage.dependants.length,
+                })}
+          </p>
+        </>
       )}
       {usage.syncs_30d !== null && (
         <p className="text-muted-foreground">

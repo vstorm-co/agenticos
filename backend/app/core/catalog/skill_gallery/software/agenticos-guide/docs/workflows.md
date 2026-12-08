@@ -108,6 +108,17 @@ on resumes it as its publisher, so it needs permission to run the workflow. A ca
 be restored, still paused, or deleted with its versions, runs and shares; one whose
 runs have not ended is refused with `WORKFLOW_IN_USE`.
 
+[Housekeeping](https://vstorm-co.github.io/agenticos/governance/#housekeeping) suggests archiving a published workflow
+nothing has started for the workflow threshold, 60 days by default, and deleting a
+draft that was never published nor run. A test run from the editor is not a use. A
+banner above the list counts them, and **To review** in the status filter narrows the
+list to them. A suggested workflow's card has a badge and a **Review** menu with
+**Archive** or **Delete…**, and deleting from it asks for the workflow's name.
+
+**Settings** starts with the workflow's usage: when it last ran, how many runs it had
+in 30 days, what started the last one, and which agents and tables its published
+version uses.
+
 Agent steps keep private conversations for their model history and conversation-scoped workspaces. Chat turns reuse the same step context; the visible chat receives the workflow result and any agent questions. Test chats have isolated sessions, and starting a new test chat resets that context. These internal conversations are absent from the chat list and are removed with their workflow or source chat.
 
 An agent step can call `ask_user_question` to pause with **Waiting for user**. Answer its question card in the originating chat or on the run page. Your answer completes the pending tool call, and the workflow worker resumes the same agent conversation. The agent can ask again before returning its final result. Other independent branches may continue while this step waits.

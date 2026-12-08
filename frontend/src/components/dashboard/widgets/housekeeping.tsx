@@ -34,9 +34,9 @@ const TYPES: readonly HousekeepingResourceType[] = [
 const SHOWN = 3;
 
 /** The tab whose To review filter lists a type, for the types that have one. */
-const TYPE_HREF: Record<HousekeepingResourceType, string | null> = {
+const TYPE_HREF: Record<HousekeepingResourceType, string> = {
   agent: `${ROUTES.AGENTS}?show=review`,
-  workflow: null,
+  workflow: `${ROUTES.WORKFLOWS}?show=review`,
   routine: `${ROUTES.ROUTINES}?show=review`,
   watch: `${ROUTES.ROUTINES}?show=review`,
   knowledge_base: `${ROUTES.RAG}?show=review`,
@@ -160,16 +160,14 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
             <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
               {items.map((item) => {
                 const label = t(`types.${item.resource_type}`, { count: item.count });
-                const href = TYPE_HREF[item.resource_type];
                 return (
                   <li key={item.resource_type}>
-                    {href === null ? (
-                      <span className="text-muted-foreground">{label}</span>
-                    ) : (
-                      <Link href={href} className="text-muted-foreground hover:text-foreground">
-                        {label}
-                      </Link>
-                    )}
+                    <Link
+                      href={TYPE_HREF[item.resource_type]}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      {label}
+                    </Link>
                   </li>
                 );
               })}

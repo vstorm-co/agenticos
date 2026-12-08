@@ -476,6 +476,45 @@ describe("the usage card", () => {
     ).toBeVisible();
   });
 
+  it("counts a workflow's runs, what started the last, and the agents and tables it uses", async () => {
+    const flowPath = "/housekeeping/resources/workflow/w1/usage";
+    routes[flowPath] = usage({
+      resource_type: "workflow",
+      resource_id: "w1",
+      last_used_by_user_id: null,
+      fires_30d: null,
+      read_days_60d: null,
+      dependants: [
+        { resource_type: "agent", resource_id: "a1", name: "Support" },
+        { resource_type: "table", resource_id: "t1", name: "Invoices" },
+      ],
+      hidden_dependants: 1,
+      workflow: { runs_30d: 12, last_trigger: "webhook" },
+    });
+    const { unmount } = render(<UsageCard resourceType="workflow" resourceId="w1" />, {
+      wrapper,
+    });
+    expect(await screen.findByText(/^Last run/)).not.toHaveTextContent(" by ");
+    expect(screen.getByText("12 runs in 30 days · last started by: Webhook")).toBeVisible();
+    expect(screen.getByText("Uses Support, Invoices and 1 more you cannot see")).toBeVisible();
+    unmount();
+
+    routes[flowPath] = usage({
+      resource_type: "workflow",
+      resource_id: "w1",
+      last_used_at: null,
+      last_used_by_user_id: null,
+      unused_since: null,
+      fires_30d: null,
+      read_days_60d: null,
+      workflow: { runs_30d: 0, last_trigger: null },
+    });
+    render(<UsageCard resourceType="workflow" resourceId="w1" />, { wrapper });
+    expect(await screen.findByText("Nobody has run it since —")).toBeVisible();
+    expect(screen.getByText("No run in 30 days")).toBeVisible();
+    expect(screen.getByText("Uses no agent or table")).toBeVisible();
+  });
+
   describe("of a knowledge base", () => {
     const KB_PATH = "/housekeeping/resources/knowledge_base/kb1/usage";
     const kbUsage = (overrides: Partial<ResourceUsage> = {}) =>

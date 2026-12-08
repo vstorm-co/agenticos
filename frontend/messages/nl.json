@@ -7006,6 +7006,10 @@
       "secrets-review-banner": {
         "title": "Het bekijken waard",
         "body": "Opruimen telt de sleutels waar niets naar verwijst: geen agent, verbinding, workflow of run. Bekijken toont ze; er wordt niets verwijderd tot je bevestigt."
+      },
+      "workflows-review-banner": {
+        "title": "Het bekijken waard",
+        "body": "Opruimen telt gepubliceerde workflows die al een tijd niets heeft gestart en concepten die niemand heeft gepubliceerd. Bekijken toont ze; er verandert niets tot je iets doet."
       }
     },
     "chooseLanguage": "Taal",
@@ -7063,7 +7067,8 @@
         "all": "Elke status",
         "draft": "Concepten",
         "published": "Live",
-        "archived": "Gearchiveerd"
+        "archived": "Gearchiveerd",
+        "review": "Te bekijken"
       },
       "status": {
         "draft": "Concept",
@@ -7658,7 +7663,9 @@
       "triggerSourceCredentials": "Inloggegevens beheren bij Gebeurtenisbronnen",
       "runPythonCall": "Aanroep {index}: {name}",
       "startRunFileField": "Bestanden komen uit een App-taak: open de App waaruit deze workflow draait en voeg ze daar toe.",
-      "startRunFileUpload": "Documenten, spreadsheets, tekst en afbeeldingen. De run bewaart een eigen kopie."
+      "startRunFileUpload": "Documenten, spreadsheets, tekst en afbeeldingen. De run bewaart een eigen kopie.",
+      "nothingToReview": "Niets te bekijken",
+      "nothingToReviewDescription": "Opruimen stelt nu geen workflow voor om te archiveren of te verwijderen."
     },
     "retention": {
       "organizations": "Organisaties",
@@ -30630,7 +30637,8 @@
       "unused": "{days, plural, one {# dag} other {# dagen}} ongebruikt",
       "never_used": "In {days, plural, one {# dag} other {# dagen}} nooit gebruikt",
       "unreferenced": "Niets gebruikt hem",
-      "schedule_unchanged": "{runs, plural, one {# run} other {# runs}}, {changed} na een wijziging"
+      "schedule_unchanged": "{runs, plural, one {# run} other {# runs}}, {changed} na een wijziging",
+      "no_run": "Geen run in {days, plural, one {# dag} other {# dagen}}"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -30651,7 +30659,8 @@
       "unused": "Niemand heeft deze sleutel in {days, plural, one {# dag} other {# dagen}} gebruikt.",
       "never_used": "{days, plural, one {# dag} other {# dagen}} geleden gemaakt en nooit gebruikt.",
       "unreferenced": "Geen agent, verbinding, workflow of run verwijst naar deze sleutel, en hij is {days, plural, one {# dag} other {# dagen}} geleden opgeslagen.",
-      "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer."
+      "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer.",
+      "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -30702,7 +30711,8 @@
       "confirm": "Verwijderen",
       "skillDescription": "De skill wordt verwijderd met zijn versies en forks. Geen agent gebruikt hem. Zijn testvragen, als hij die heeft, blijven in Datasets als een gewone dataset. Typ de naam om te bevestigen.",
       "serverDescription": "De verbinding wordt verwijderd met haar inloggegevens en toolselectie. Geen agent bindt haar, en geen routine, bewaking of gepubliceerde workflow gebruikt haar. De auditregels en de rungeschiedenis blijven. Typ de naam om te bevestigen.",
-      "botDescription": "De bot wordt verwijderd met zijn chats en zijn agent-koppeling. Zijn gesprekken blijven zolang de bewaartermijn ze houdt, en het auditlog houdt zijn regels. Typ zijn naam om te bevestigen."
+      "botDescription": "De bot wordt verwijderd met zijn chats en zijn agent-koppeling. Zijn gesprekken blijven zolang de bewaartermijn ze houdt, en het auditlog houdt zijn regels. Typ zijn naam om te bevestigen.",
+      "workflowDescription": "De workflow wordt verwijderd met zijn versies, runs, opgeslagen bestanden en deelinstellingen. Zijn auditregels blijven. Typ zijn naam om te bevestigen."
     },
     "kb": {
       "scheduleTitle": "Wijzigen hoe vaak {source} synchroniseert?",
@@ -30751,7 +30761,11 @@
       "lastChecked": "Laatst uitgevoerd {when}",
       "suiteRuns": "{count, plural, =0 {Geen run} one {# run} other {# runs}} in 30 dagen",
       "scheduledAfterChange": "{changed} van {scheduled, plural, one {# geplande run} other {# geplande runs}} na een wijziging",
-      "checksAgent": "{named, plural, =0 {Controleert een agent die je niet ziet} other {Controleert {name}}}"
+      "checksAgent": "{named, plural, =0 {Controleert een agent die je niet ziet} other {Controleert {name}}}",
+      "workflowRuns": "{count, plural, =0 {Geen run} one {# run} other {# runs}} in 30 dagen",
+      "lastStartedBy": "laatst gestart door: {trigger}",
+      "uses": "{named, plural, =0 {{hidden, plural, one {Gebruikt # agent of tabel die je niet ziet} other {Gebruikt # agents of tabellen die je niet ziet}}} other {Gebruikt {names}{hidden, plural, =0 {} one { en # meer die je niet ziet} other { en # meer die je niet ziet}}}}",
+      "usesNothing": "Gebruikt geen agent of tabel"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
@@ -30767,7 +30781,8 @@
       "botsToReview": "{count, plural, one {# kanaalbot} other {# kanaalbots}} te bekijken sinds {since}",
       "keysToReview": "{count, plural, one {# API-sleutel} other {# API-sleutels}} te bekijken sinds {since}",
       "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}",
-      "suitesToReview": "{count, plural, one {# eval-suite} other {# eval-suites}} te bekijken sinds {since}"
+      "suitesToReview": "{count, plural, one {# eval-suite} other {# eval-suites}} te bekijken sinds {since}",
+      "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} te bekijken sinds {since}"
     }
   },
   "accountActivity": {

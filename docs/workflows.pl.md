@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bc842d043b"
+source_sha: "1bf2ea1c02bc"
 ---
 
 # Workflows { #workflows }
@@ -111,6 +111,17 @@ na karcie archiwizuje workflow, co również wstrzymuje wyzwalacz. Zarchiwizowan
 przywrócić, nadal wstrzymany, albo usunąć razem z wersjami, przebiegami i
 udostępnieniami; taki, którego przebiegi się nie zakończyły, jest odrzucany z
 `WORKFLOW_IN_USE`.
+
+[Porządki](governance.md#housekeeping) proponują zarchiwizowanie opublikowanego
+workflow, którego nic nie uruchomiło przez próg dla workflow, domyślnie 60 dni, oraz
+usunięcie szkicu, którego nigdy nie opublikowano ani nie uruchomiono. Testowy przebieg z
+edytora nie jest użyciem. Baner nad listą je liczy, a **Do przejrzenia** w filtrze
+statusu zawęża do nich listę. Karta takiego workflow ma plakietkę i menu **Przejrzyj**
+z **Zarchiwizuj** albo **Usuń…**, a usunięcie z niego wymaga wpisania nazwy workflow.
+
+**Ustawienia** zaczynają się od użycia workflow: kiedy ostatnio się uruchomił, ile
+miał przebiegów w 30 dni, co uruchomiło ostatni i których agentów oraz tabel używa
+jego opublikowana wersja.
 
 Kroki agentów przechowują prywatne rozmowy dla historii modelu i przestrzeni roboczych o zakresie rozmowy. Kolejne wiadomości czatu korzystają z tego samego kontekstu kroku; widoczny czat otrzymuje wynik workflow oraz pytania agenta. Czaty testowe mają osobne sesje, a rozpoczęcie nowego czatu testowego resetuje kontekst. Rozmowy wewnętrzne nie pojawiają się na liście czatów i są usuwane wraz z workflow lub czatem źródłowym.
 

@@ -191,6 +191,11 @@ export interface ResourceUsage {
     /** Scheduled runs that followed a change to the agent or what it reads. */
     after_change_30d: number;
   } | null;
+  /** How often a workflow ran, test runs left out, and what started it last; null for others. */
+  workflow?: {
+    runs_30d: number;
+    last_trigger: string | null;
+  } | null;
   dependants: { resource_type: string; resource_id: string; name: string }[];
   /** Dependants the caller may not see, counted but not named. */
   hidden_dependants: number;
@@ -240,16 +245,18 @@ export async function getResourceUsage(
 /**
  * Whether a suggestion still fits the resource as it stands now. A suggestion
  * closes on the next nightly pass; until then, one the person already acted on -
- * paused, archived or restored since - is not shown as waiting. A channel bot
- * has no archive: switched off is the state its delete suggestion is about.
+ * paused, archived, published or restored since - is not shown as waiting. A
+ * channel bot has no archive: switched off is the state its delete suggestion is
+ * about.
  */
 export function stillApplies(
   finding: HousekeepingFinding,
-  state: { active: boolean; archived: boolean },
+  state: { active: boolean; archived: boolean; published?: boolean },
 ): boolean {
   if (finding.reason_key === "archived_long" || finding.reason_key === "deactivated_long") {
     return state.archived;
   }
   if (state.archived) return false;
+  if (finding.reason_key === "never_published" && state.published) return false;
   return finding.reason_key === "paused_long" ? !state.active : state.active;
 }

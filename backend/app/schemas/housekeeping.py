@@ -321,6 +321,15 @@ class EvalSuiteUsage(BaseModel):
     """Scheduled runs that followed a change to the agent or what it reads."""
 
 
+class WorkflowUsage(BaseModel):
+    """What a workflow's Usage card adds: how often it ran, and what started it last."""
+
+    runs_30d: int
+    """Runs it started in the last 30 days; an editor's test run is not counted."""
+    last_trigger: str | None
+    """What started its newest run on record, such as `schedule` or `webhook`."""
+
+
 class ResourceUsageRead(BaseModel):
     """What the Usage card of one resource shows."""
 
@@ -346,6 +355,8 @@ class ResourceUsageRead(BaseModel):
     """Chats a channel bot had a message in during the last 30 days; null for others."""
     eval_suite: EvalSuiteUsage | None = None
     """Set for an eval suite only."""
+    workflow: WorkflowUsage | None = None
+    """Set for a workflow only."""
     dependants: list[HousekeepingDependant]
     hidden_dependants: int = 0
     """Dependants the caller may not see, counted but not named."""

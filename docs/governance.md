@@ -2628,6 +2628,18 @@ These suggestions are raised today:
   while it is, because archiving it archives them.
 - An agent created before this deployment began to record uses is never
   suggested for deletion, archived or a draft: whether it was used is not known.
+- **Archive** a published workflow nothing has started for the workflow
+  threshold, counted from its first publication or the last change to its run
+  retention, whichever is later, at the earliest. A test run
+  from the editor does not count; a run that failed does, and so does a run
+  retention removed but kept the cost of. A workflow whose retention may have
+  removed a run within the threshold is not judged, since retention keeps no
+  trace of a free run. There is no amount: a workflow that did not run spent
+  nothing. Archiving it pauses its triggers.
+- **Delete** a workflow draft that was never published and never ran, test runs
+  included, once it is older than the workflow threshold. A draft whose
+  settings let retention remove runs, or whose run retention changed within the
+  threshold, is not suggested.
 - **Pause or archive** a running routine or watch whose results nobody has read
   for the routine threshold.
 - **Archive** a routine or watch that has been paused longer than its threshold.
@@ -2708,6 +2720,12 @@ suggestion, and a server's connections dialog says when an agent last called
 it. On the **Channels** page, **To review** narrows the bot list to the bots
 with a suggestion, and a bot's settings say when it last had a message and in
 how many chats in 30 days.
+
+On the **Workflows** page, **To review** lists the workflows with a suggestion,
+and deleting one from its **Review** menu asks for its name. A workflow's
+**Settings** say when it last ran, how many runs it had in 30 days, what
+started the last one, and which agents and tables its published version uses,
+naming only those you may view.
 
 On the **Eval runs** page, **To review** lists the
 suites with a suggestion, each linked to its agent's Evals tab; there, the

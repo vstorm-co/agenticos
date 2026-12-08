@@ -27,6 +27,7 @@ const REASONS = [
   "never_used",
   "unreferenced",
   "schedule_unchanged",
+  "no_run",
 ] as const;
 
 type Reason = (typeof REASONS)[number];
