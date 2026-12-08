@@ -91,6 +91,7 @@ _FIXED_EMAIL_KEY: dict[NotificationEventType, EmailKey] = {
     NotificationEventType.BUDGET_EXCEEDED: EmailKey.BUDGET_EXCEEDED,
     NotificationEventType.USAGE_REPORT: EmailKey.USAGE_REPORT,
     NotificationEventType.AGENT_USAGE_REPORT: EmailKey.USAGE_REPORT,
+    NotificationEventType.HOUSEKEEPING_DIGEST: EmailKey.HOUSEKEEPING_DIGEST,
 }
 
 

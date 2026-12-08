@@ -1,8 +1,9 @@
-"""The nightly housekeeping pass: one job per organization, after usage is aggregated.
+"""The nightly housekeeping pass and the weekly digest: one job per organization each.
 
-It is chained to the daily last-use aggregation rather than scheduled on its own
-clock, so it never reads usage older than the aggregation just finished, and a
-failed aggregation queues nothing.
+The pass is chained to the daily last-use aggregation rather than scheduled on its
+own clock, so it never reads usage older than the aggregation just finished, and a
+failed aggregation queues nothing. The digest is planned every hour, for the
+organizations with a member whose Monday morning has come.
 """
 
 import logging
@@ -10,8 +11,19 @@ import logging
 from app.db.session import get_worker_db_context
 from app.repositories import organization_repo
 from app.services.background_jobs import enqueue
-from app.services.housekeeping import ApiKeyRevocationPolicy, HousekeepingService
-from app.worker.jobs import COMPUTE_HOUSEKEEPING, ComputeHousekeeping, Tick
+from app.services.housekeeping import (
+    ApiKeyRevocationPolicy,
+    Digest,
+    HousekeepingService,
+    organizations_due,
+)
+from app.worker.jobs import (
+    COMPUTE_HOUSEKEEPING,
+    SEND_HOUSEKEEPING_DIGEST,
+    ComputeHousekeeping,
+    SendHousekeepingDigest,
+    Tick,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -73,3 +85,44 @@ async def compute_housekeeping(payload: ComputeHousekeeping) -> int:
         },
     )
     return result.opened
+
+
+def digest_dedupe_key(payload: SendHousekeepingDigest) -> str:
+    return f"housekeeping-digest:{payload.organization_id}:{payload.scheduled_for:%Y-%m-%dT%H}"
+
+
+async def plan_housekeeping_digests(tick: Tick) -> int:
+    """Queue one `send-housekeeping-digest` per organization with a member due one at `tick`.
+
+    Returns:
+        How many were queued; an organization already queued for that hour is skipped.
+    """
+    queued = 0
+    async with get_worker_db_context() as db:
+        for organization_id in await organizations_due(db, now=tick.scheduled_for):
+            payload = SendHousekeepingDigest(
+                organization_id=organization_id, scheduled_for=tick.scheduled_for
+            )
+            job_id = await enqueue(
+                db,
+                SEND_HOUSEKEEPING_DIGEST,
+                payload,
+                organization_id=organization_id,
+                dedupe_key=digest_dedupe_key(payload),
+            )
+            if job_id is not None:
+                queued += 1
+    logger.info("housekeeping_digests_planned", extra={"queued": queued})
+    return queued
+
+
+async def send_housekeeping_digest(payload: SendHousekeepingDigest) -> int:
+    """Write one organization's digests as of `scheduled_for`, never the clock.
+
+    A retry computes the same week, so a member already written to is skipped.
+
+    Returns:
+        How many members it was written to.
+    """
+    async with get_worker_db_context() as db:
+        return await Digest(db, payload.organization_id, now=payload.scheduled_for).send()

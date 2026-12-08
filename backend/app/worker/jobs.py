@@ -263,6 +263,13 @@ class ComputeHousekeeping(Payload):
     as_of: datetime
 
 
+class SendHousekeepingDigest(Payload):
+    """One organization's weekly housekeeping digests, for the members due one at `scheduled_for`."""
+
+    organization_id: UUID
+    scheduled_for: datetime
+
+
 class IngestDocument(Payload):
     rag_document_id: UUID
     collection_name: str
@@ -1089,6 +1096,15 @@ COMPUTE_HOUSEKEEPING = Task(
     timeout=timedelta(minutes=15),
     priority=Priority.SCHEDULED,
 )
+PLAN_HOUSEKEEPING_DIGESTS = _sweep("plan-housekeeping-digests")
+SEND_HOUSEKEEPING_DIGEST = Task(
+    kind="send-housekeeping-digest",
+    payload_type=SendHousekeepingDigest,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=15),
+    priority=Priority.SCHEDULED,
+)
 SWEEP_BACKGROUND_JOBS = _sweep("sweep-background-jobs")
 CONSOLIDATE_MEMORY = _sweep("consolidate-memory", timeout=timedelta(minutes=10))
 REAP_VOICE_CALLS = _sweep("reap-voice-calls")
@@ -1385,6 +1401,8 @@ TASKS: dict[str, TaskKind] = {
         AGGREGATE_RESOURCE_LAST_USES,
         PLAN_HOUSEKEEPING,
         COMPUTE_HOUSEKEEPING,
+        PLAN_HOUSEKEEPING_DIGESTS,
+        SEND_HOUSEKEEPING_DIGEST,
         SWEEP_BACKGROUND_JOBS,
         CONSOLIDATE_MEMORY,
         REAP_VOICE_CALLS,

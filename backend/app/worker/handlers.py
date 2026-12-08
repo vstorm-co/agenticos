@@ -196,6 +196,8 @@ def production() -> Handlers:
             ),
             Handler(jobs.PLAN_HOUSEKEEPING, housekeeping_tasks.plan_housekeeping),
             Handler(jobs.COMPUTE_HOUSEKEEPING, housekeeping_tasks.compute_housekeeping),
+            Handler(jobs.PLAN_HOUSEKEEPING_DIGESTS, housekeeping_tasks.plan_housekeeping_digests),
+            Handler(jobs.SEND_HOUSEKEEPING_DIGEST, housekeeping_tasks.send_housekeeping_digest),
             Handler(jobs.SWEEP_PORTABLE_TRANSFERS, _each_tick(portability_tasks.sweep_transfers)),
             Handler(jobs.COLLECT_APP_TASK_RUN, app_task_tasks.collect_run),
             Handler(jobs.EXPIRE_APP_TASK_SCRATCH, _each_tick(app_task_tasks.expire_scratch)),

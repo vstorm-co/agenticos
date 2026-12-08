@@ -399,3 +399,39 @@ class ResourceUsageRead(BaseModel):
     dependants: list[HousekeepingDependant]
     hidden_dependants: int = 0
     """Dependants the caller may not see, counted but not named."""
+
+
+class HousekeepingDigestItem(BaseModel):
+    """One resource a member could clean up, as the weekly digest lists it."""
+
+    name: str
+    reason: str
+    estimated_monthly_usd: Decimal | None
+
+
+class HousekeepingDigestType(BaseModel):
+    """How many resources of one type wait for review, and the tab that lists them."""
+
+    label: str
+    count: int
+    path: str
+
+
+class HousekeepingDigestOrganization(BaseModel):
+    """The organization-wide part of the digest, for its owners and admins."""
+
+    count: int
+    estimated_monthly_usd: Decimal | None
+    types: list[HousekeepingDigestType]
+    keeps_expiring: int
+
+
+class HousekeepingDigest(BaseModel):
+    """What one member is told on Monday morning about what they could clean up."""
+
+    organization_name: str
+    count: int
+    estimated_monthly_usd: Decimal | None
+    items: list[HousekeepingDigestItem]
+    types: list[HousekeepingDigestType]
+    organization: HousekeepingDigestOrganization | None

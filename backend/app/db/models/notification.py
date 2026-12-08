@@ -81,6 +81,8 @@ class NotificationEventType(enum.StrEnum):
     API_KEY_REVOCATION = "api_key_revocation"
     # Housekeeping will pause an unread routine or unsearched syncs in a week.
     HOUSEKEEPING_PAUSE_PLANNED = "housekeeping_pause_planned"
+    # What each member could clean up, every Monday morning in their own time zone.
+    HOUSEKEEPING_DIGEST = "housekeeping_digest"
 
 
 class NotificationChannel(enum.StrEnum):
@@ -209,7 +211,8 @@ class Notification(Base, TimestampMixin):
             "'artifact_owner_changed', 'artifact_share_requested', "
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
-            "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', 'api_key_revocation', 'housekeeping_pause_planned')",
+            "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
+            "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

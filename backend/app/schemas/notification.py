@@ -154,6 +154,8 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "mentioned": (("mentioned_by",), ("conversation_title", "excerpt")),
     "mcp_server_down": (("server_name",), ()),
     "housekeeping_pause_planned": (("resource_kind", "resource_name", "days", "due_on"), ()),
+    "housekeeping_digest": (("org_name", "count"), ("saving",)),
+    "housekeeping_digest_org": (("org_name", "count"), ("saving",)),
     "mcp_server_recovered": (("server_name",), ()),
     "eval_suite_reevaluated": (("suite_name", "agent_name", "previous_verdict", "status"), ()),
     "eval_suite_failed": (

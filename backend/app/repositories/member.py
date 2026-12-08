@@ -5,7 +5,7 @@ from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import and_, cast, func, null, or_, select, update
+from sqlalchemy import ColumnElement, and_, cast, func, null, or_, select, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -209,6 +209,45 @@ async def list_for_org(
         .limit(limit)
     )
     return [(row[0], row[1], row[2], row[3], row[4]) for row in result.all()]
+
+
+class MemberZone(NamedTuple):
+    """An active member with what decides when a weekly message reaches them."""
+
+    organization_id: UUID
+    organization_name: str
+    user_id: UUID
+    role: str
+    is_app_admin: bool
+    time_zone: str | None
+
+
+async def _member_zones(db: AsyncSession, *where: ColumnElement[bool]) -> list[MemberZone]:
+    result = await db.execute(
+        select(
+            OrganizationMember.organization_id,
+            Organization.name,
+            User.id,
+            OrganizationMember.role,
+            User.is_app_admin,
+            User.time_zone,
+        )
+        .join(User, User.id == OrganizationMember.user_id)
+        .join(Organization, Organization.id == OrganizationMember.organization_id)
+        .where(User.is_active.is_(True), *where)
+        .order_by(OrganizationMember.organization_id, User.id)
+    )
+    return [MemberZone(*row) for row in result.all()]
+
+
+async def list_member_zones(db: AsyncSession, *, organization_id: UUID) -> list[MemberZone]:
+    """Every active member of an organization, with their own time zone."""
+    return await _member_zones(db, OrganizationMember.organization_id == organization_id)
+
+
+async def list_member_zones_across_organizations(db: AsyncSession) -> list[MemberZone]:
+    """Every active member of every organization, for a schedule that plans across tenants."""
+    return await _member_zones(db)
 
 
 class MemberIdentity(NamedTuple):
