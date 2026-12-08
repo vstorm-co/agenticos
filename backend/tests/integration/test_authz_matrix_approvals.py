@@ -27,13 +27,11 @@ import pytest
 
 from app.agents.approval import ApprovalRequest
 from app.agents.runtime_questions import RuntimeAnswer, RuntimeQuestionResponse
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import AgentRun, ToolApproval
 from app.db.models.conversation import Conversation
-from app.schemas.api_key import ApiKeyCreate
 from app.services import runtime_tool_approvals
 from app.services.agent_runner import ApprovalChannel
-from app.services.api_key import ApiKeyService
 from app.services.approvals import ApprovalService
 from app.services.outcome import OutcomeService
 from tests.integration import authz_matrix
@@ -41,6 +39,8 @@ from tests.integration.authz_world import (
     FILTERED_OUT,
     Outcome,
     World,
+    approvals_only_key,
+    listed,
     outcome,
 )
 
@@ -68,11 +68,11 @@ async def _listed(w: World, principal: str, approval: ToolApproval) -> Outcome:
     """Whether `principal`'s approval queue holds `approval`."""
     ctx = await w.ctx(principal)
 
-    async def listing() -> object:
+    async def fetch() -> tuple[object, list[uuid.UUID]]:
         rows, _ = await ApprovalService(w.db).list_approvals(ctx)
-        return rows if approval.id in {row.id for row in rows} else FILTERED_OUT
+        return rows, [row.id for row in rows]
 
-    return await outcome(listing)
+    return await listed(fetch, approval.id)
 
 
 def _listed_in(response: httpx.Response, approval: ToolApproval) -> object:
@@ -529,22 +529,10 @@ async def _(w: World) -> Outcome:
     return await _decide(w, "P-OPERATOR", approval, approved=True)
 
 
-async def _approvals_only_key(w: World) -> AuthContext:
-    """The context of a key P-ADMIN issues for `approvals:decide` and `agents:view`: it decides and
-    views the agent, but views no run, so only the runs:view scope hides the claim from it."""
-    keys = ApiKeyService(w.db)
-    created = await keys.create(
-        await w.setup_ctx("P-ADMIN"),
-        ApiKeyCreate(name="P-KEY-NARROW", scopes=[Perm.APPROVALS_DECIDE, Perm.AGENTS_VIEW]),
-    )
-    w.acted_as.add("P-KEY-NARROW")
-    return (await keys.authenticate(created.key)).context
-
-
 @case("M-APPR-050")
 async def _(w: World) -> Outcome:
     approval = await _parked_share_memory(w, "P-MEMBER")
-    ctx = await _approvals_only_key(w)
+    ctx = await approvals_only_key(w)
     rows, _ = await ApprovalService(w.db).list_approvals(ctx)
     row = next((row for row in rows if row.id == approval.id), None)
     assert row is not None, "the queue left out the call itself"
@@ -554,7 +542,7 @@ async def _(w: World) -> Outcome:
 @case("M-APPR-051")
 async def _(w: World) -> Outcome:
     approval = await _parked_share_memory(w, "P-MEMBER")
-    ctx = await _approvals_only_key(w)
+    ctx = await approvals_only_key(w)
     return await outcome(lambda: ApprovalService(w.db).decide(ctx, approval.id, approved=True))
 
 

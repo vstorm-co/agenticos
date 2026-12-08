@@ -15,7 +15,7 @@ person presenting the request is.
 No case reaches a model or an external network.
 """
 
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
@@ -26,7 +26,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
-from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.project import Project
@@ -42,7 +41,9 @@ from tests.integration.authz_world import (
     FILTERED_OUT,
     Outcome,
     World,
+    listed,
     outcome,
+    refused_with,
 )
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -76,13 +77,11 @@ async def _listed(w: World, principal: str, key_id: UUID, control: UUID) -> Outc
     """Whether `principal`'s key listing shows `key_id`, against a control it must show."""
     ctx = await w.ctx(principal)
 
-    async def listing() -> object:
+    async def fetch() -> tuple[object, list[UUID]]:
         answer = await ApiKeyService(w.db).list_keys(ctx)
-        listed = {item.id for item in answer.items}
-        assert control in listed, "the listing left out its control row"
-        return answer if key_id in listed else FILTERED_OUT
+        return answer, [item.id for item in answer.items]
 
-    return await outcome(listing)
+    return await listed(fetch, key_id, control)
 
 
 async def _revoke(w: World, principal: str, key_id: UUID) -> Outcome:
@@ -95,19 +94,6 @@ async def _key_ctx(w: World, principal: str, raw: str) -> AuthContext:
     key = await _row(w, raw)
     w.acted_as.add(principal)
     return await ApiKeyService(w.db).context_for_key(key.id, organization_id=w.org_a.id)
-
-
-async def _refused_with(call: Callable[[], Awaitable[object]], text: str) -> Outcome:
-    """`call`'s outcome; an authorization refusal has to carry `text`, so it is this rule's."""
-
-    async def named() -> object:
-        try:
-            return await call()
-        except AuthorizationError as refusal:
-            assert text in refusal.message, f"refused for another reason: {refusal.message}"
-            raise
-
-    return await outcome(named)
 
 
 async def _delegate_check(
@@ -127,20 +113,12 @@ async def _delegate_check(
     with patch.object(agent_runner, "get_db_context", same_session):
         if refused_text is None:
             return await outcome(check)
-        return await _refused_with(check, refused_text)
+        return await refused_with(check, refused_text)
 
 
 async def _project(w: World, owner: str) -> Project:
     """A private project `owner` owns in org A."""
-    row = Project(
-        id=uuid4(),
-        organization_id=w.org_a.id,
-        owner_user_id=w.users[owner].id,
-        name=f"Project {uuid4().hex[:6]}",
-    )
-    w.db.add(row)
-    await w.db.flush()
-    return row
+    return await w.project(owner)
 
 
 async def _project_access(
@@ -161,7 +139,7 @@ async def _project_access(
 
     if refused_text is None:
         return await outcome(reach)
-    return await _refused_with(reach, refused_text)
+    return await refused_with(reach, refused_text)
 
 
 async def _consent_request(w: World) -> UUID:

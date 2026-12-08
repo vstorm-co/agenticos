@@ -85,7 +85,7 @@ entries:
   - id: P-IMPERSONATED
     description: "P-APP-ADMIN-NON-MEMBER impersonating P-MEMBER, unless the case names another target (P-BUILDER or P-ADMIN in the evals and agents matrices)"
     setup: "Impersonation session; current_impersonator() returns the app admin"
-    fixture: "authz_world.World.impersonate (ImpersonationService.start, admin P-APP-ADMIN-NON-MEMBER, target P-MEMBER) + World.present (the token through the real app with X-Organization-Id org A): tests/integration/test_authz_matrix_impersonation.py _as_impersonated/_impersonated_ctx, test_authz_matrix_api_keys.py and test_authz_matrix_approvals.py"
+    fixture: "authz_world.World.impersonate (ImpersonationService.start, admin P-APP-ADMIN-NON-MEMBER, target P-MEMBER) + World.present (the token through the real app with X-Organization-Id org A): tests/integration/test_authz_matrix_impersonation.py _as_impersonated and authz_world.World.impersonated_ctx, test_authz_matrix_api_keys.py and test_authz_matrix_approvals.py"
   - id: P-IMPERSONATED-APP-ADMIN
     description: "P-APP-ADMIN-NON-MEMBER impersonating P-APP-ADMIN-MEMBER (the first hop of a nested chain)"
     setup: "Impersonation session; current_impersonator() returns P-APP-ADMIN-NON-MEMBER; the request's user is P-APP-ADMIN-MEMBER (viewer, is_app_admin)"

@@ -39,14 +39,12 @@ from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import app_task as task_repo
 from app.repositories import workflow_file as workflow_file_repo
-from app.schemas.api_key import ApiKeyCreate
 from app.schemas.app_task import AppTaskCreate, AppTaskDestination
 from app.services import app_task as app_task_module
-from app.services.api_key import ApiKeyService
 from app.services.app_task import AppTaskService
 from app.services.file_storage import LocalFileStorage
 from tests.integration import authz_matrix
-from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
+from tests.integration.authz_world import FILTERED_OUT, Outcome, World, listed, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -96,18 +94,13 @@ async def _page(w: World) -> Artifact:
 
 
 async def _project(w: World, visibility: Visibility = ORG) -> Project:
-    row = Project(
-        id=uuid.uuid4(),
-        organization_id=w.org_a.id,
-        owner_user_id=w.user("P-OWNER").id,
+    return await w.project(
+        "P-OWNER",
+        visibility,
         name=f"Quotes {uuid.uuid4().hex[:6]}",
         instructions="",
         backend="state",
-        visibility=visibility.value,
     )
-    w.db.add(row)
-    await w.db.flush()
-    return row
 
 
 async def _task(
@@ -132,11 +125,7 @@ def _path(task: AppTask, tail: str = "") -> str:
 
 async def _narrow_key(w: World, *scopes: Perm) -> str:
     """P-KEY-MEMBER-NARROW: P-MEMBER's key holding `agents:view` only, or just the `scopes` given."""
-    created = await ApiKeyService(w.db).create(
-        await w.setup_ctx("P-MEMBER"),
-        ApiKeyCreate(name="narrow", scopes=list(scopes) or [Perm.AGENTS_VIEW]),
-    )
-    return created.key
+    return await w.issue_key("P-MEMBER", list(scopes) or [Perm.AGENTS_VIEW], name="narrow")
 
 
 async def _read(w: World, principal: str, task: AppTask) -> Outcome:
@@ -191,13 +180,11 @@ async def _listed(
     """Whether the page's task list shows `target` to `principal`; `control` must be shown either way."""
     ctx = await w.ctx(principal)
 
-    async def listing() -> object:
+    async def fetch() -> tuple[object, list[uuid.UUID]]:
         found = await AppTaskService(w.db).list_for_app(ctx, page)
-        ids = {item.id for item in found.items}
-        assert control.id in ids, "the control task is not listed: nothing is proved"
-        return found if target.id in ids else FILTERED_OUT
+        return found, [item.id for item in found.items]
 
-    return await outcome(listing)
+    return await listed(fetch, target.id, control.id)
 
 
 @case("M-ATK-001")

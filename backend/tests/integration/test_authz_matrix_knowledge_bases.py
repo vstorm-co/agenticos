@@ -47,7 +47,7 @@ from app.services.service_connection import DOCLING_PROVIDER
 from app.services.sync_source import SyncSourceService
 from tests.integration import authz_matrix
 from tests.integration._keys import provider_key
-from tests.integration.authz_world import FILTERED_OUT, SEATS, Outcome, World, outcome
+from tests.integration.authz_world import SEATS, Outcome, World, listed, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -131,13 +131,11 @@ async def _listed(w: World, principal: str, kb_id: UUID) -> Outcome:
     control = await _personal(w, principal)
     ctx = await w.ctx(principal)
 
-    async def listing() -> object:
+    async def fetch() -> tuple[object, list[UUID]]:
         items = await KnowledgeBaseService(w.db).list_accessible(ctx)
-        listed = {item.id for item in items}
-        assert control.id in listed, "the listing left out its control row"
-        return items if kb_id in listed else FILTERED_OUT
+        return items, [item.id for item in items]
 
-    return await outcome(listing)
+    return await listed(fetch, kb_id, control.id)
 
 
 async def _rename(w: World, principal: str, kb_id: UUID) -> Outcome:

@@ -26,7 +26,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.security import create_access_token, verify_token
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.resource_grant import Visibility
@@ -39,13 +39,17 @@ from app.services.impersonation import ImpersonationService
 from app.services.parked_runs import ParkedRunService
 from app.services.session import SessionService, hash_token
 from tests.integration import authz_matrix
-from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome, session_context
-from tests.integration.test_authz_matrix_runs import (
-    _also_parked,
-    _continuation_jobs,
-    _continued_on_the_server,
-    _settled_by,
-    _web_chat_parked,
+from tests.integration.authz_world import (
+    FILTERED_OUT,
+    Outcome,
+    World,
+    also_parked,
+    continuation_jobs,
+    continued_on_the_server,
+    outcome,
+    session_context,
+    settled_by,
+    web_chat_parked,
 )
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -65,23 +69,6 @@ async def _as_impersonated(
 ) -> httpx.Response:
     """One request through the real app on an impersonation token, in org A."""
     return await w.present(IMPERSONATED, token or await w.impersonate(), method, path, json=json)
-
-
-async def _impersonated_ctx(w: World) -> AuthContext:
-    """P-IMPERSONATED's context from the request dependencies, with the impersonation bound.
-
-    `get_current_user` calls `ImpersonationService.verify` on the token, which
-    sets `current_impersonator()` for the rest of the request; the context itself
-    then comes from `get_active_organization` and `get_auth_context` over the
-    target's rows, as for any session.
-    """
-    token = await w.impersonate()
-    payload = verify_token(token)
-    assert payload is not None
-    member = w.users[TARGET]
-    await ImpersonationService(w.db).verify(payload=payload, token=token, subject=str(member.id))
-    w.acted_as.add(IMPERSONATED)
-    return await session_context(w.db, member, w.org_a)
 
 
 def _approvals_listing(approval_id: uuid.UUID, response: httpx.Response) -> object:
@@ -236,14 +223,14 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-015")
 async def _(w: World) -> Outcome:
-    ctx = await _impersonated_ctx(w)
+    ctx = await w.impersonated_ctx()
     data = ApiKeyCreate(name="delegate", scopes=[Perm.MCP_PERSONAL_USE])
     return await outcome(lambda: ApiKeyService(w.db).create(ctx, data))
 
 
 @case("M-IMP-016")
 async def _(w: World) -> Outcome:
-    ctx = await _impersonated_ctx(w)
+    ctx = await w.impersonated_ctx()
     data = ApiKeyCreate(name="script", scopes=[Perm.AGENTS_VIEW])
     return await outcome(lambda: ApiKeyService(w.db).create(ctx, data))
 
@@ -479,7 +466,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-048")
 async def _(w: World) -> Outcome:
-    parked = await _web_chat_parked(w, "P-MEMBER", "ordinary")
+    parked = await web_chat_parked(w, "P-MEMBER", "ordinary")
     token = await w.impersonate(target="P-OPERATOR")
     payload = verify_token(token)
     assert payload is not None
@@ -490,7 +477,7 @@ async def _(w: World) -> Outcome:
     await ParkedRunService(
         w.db, runner=AgentRunnerService(w.db), approvals=ApprovalService(w.db)
     ).decide(ctx, parked.id, approved=True, note=None)
-    (job,) = await _continuation_jobs(w, parked)
+    (job,) = await continuation_jobs(w, parked)
     assert job.payload["decider_user_id"] == str(operator.id)
     assert job.payload["impersonator_id"] == str(w.users[ADMIN].id), (
         "the queued continuation does not name the impersonator"
@@ -500,9 +487,9 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-049")
 async def _(w: World) -> Outcome:
-    parked = await _web_chat_parked(w, "P-MEMBER", "ordinary")
-    await _settled_by(w, "P-OPERATOR", parked)
-    got, seen = await _continued_on_the_server(
+    parked = await web_chat_parked(w, "P-MEMBER", "ordinary")
+    await settled_by(w, "P-OPERATOR", parked)
+    got, seen = await continued_on_the_server(
         w, IMPERSONATED, parked, decider="P-OPERATOR", impersonator=ADMIN
     )
     assert seen.impersonators == [w.users[ADMIN].id], "the impersonator was not carried"
@@ -511,11 +498,11 @@ async def _(w: World) -> Outcome:
 
 @case("M-IMP-050")
 async def _(w: World) -> Outcome:
-    own = await _web_chat_parked(w, "P-MEMBER", "platform")
-    other = await _also_parked(w, own, "ordinary")
-    await _settled_by(w, "P-MEMBER", own)
-    await _settled_by(w, "P-OPERATOR", other)
-    got, seen = await _continued_on_the_server(
+    own = await web_chat_parked(w, "P-MEMBER", "platform")
+    other = await also_parked(w, own, "ordinary")
+    await settled_by(w, "P-MEMBER", own)
+    await settled_by(w, "P-OPERATOR", other)
+    got, seen = await continued_on_the_server(
         w, IMPERSONATED, other, decider="P-OPERATOR", impersonator=ADMIN
     )
     assert seen.impersonators == [None], "the impersonator was carried past the person's own call"

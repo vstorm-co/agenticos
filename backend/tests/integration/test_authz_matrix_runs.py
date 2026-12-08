@@ -32,13 +32,12 @@ from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelResponse, ToolCa
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import current_impersonator, set_impersonator
+from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import SecretKind
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface, ToolApproval
-from app.db.models.background_job import BackgroundJob
 from app.db.models.case_generation import CaseOrigin
 from app.db.models.conversation import Conversation, Message
 from app.db.models.dataset import Dataset, DatasetCase
@@ -51,14 +50,12 @@ from app.db.models.user import User
 from app.repositories import conversation_repo, skill_usage_repo
 from app.repositories.agent_run import RunFilters
 from app.schemas.agent_trigger import TriggerCreate
-from app.schemas.api_key import ApiKeyCreate
 from app.schemas.dataset import DatasetCaseContent, DatasetCaseFromMessage, DatasetCreate
 from app.schemas.skill_usage import SkillUseRecord
-from app.services import live_turn, web_chat_continuation
+from app.services import live_turn
 from app.services.a2a_server import A2AServerService
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
-from app.services.api_key import ApiKeyService
 from app.services.approvals import ApprovalService
 from app.services.authoring_evidence import EvidenceService
 from app.services.case_generation.sources import SourceGatherer
@@ -72,10 +69,23 @@ from app.services.organization_secret import OrganizationSecretService
 from app.services.parked_runs import ParkedRunService
 from app.services.run_export import RunExportService
 from app.services.skills import SkillService
-from app.worker.jobs import CONTINUE_WEB_CHAT
 from tests.integration import authz_matrix
 from tests.integration._keys import provider_key
-from tests.integration.authz_world import FILTERED_OUT, SEATS, Outcome, World, outcome
+from tests.integration.authz_world import (
+    FILTERED_OUT,
+    SEATS,
+    Outcome,
+    World,
+    also_parked,
+    approvals_only_key,
+    continuation_jobs,
+    continued_on_the_server,
+    listed,
+    outcome,
+    private_chat,
+    settled_by,
+    web_chat_parked,
+)
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -85,23 +95,6 @@ MATRIX = authz_matrix.load("runs")
 SETUPS, case = authz_matrix.registry()
 
 _NO_STATE: dict[str, object] = {"messages": [], "tool_call_ids": {}}
-
-
-async def _conversation(w: World, owner: str, *, run: AgentRun | None = None) -> Conversation:
-    """A private chat of `owner`'s, holding one question and its answer, tied to `run`."""
-    conversation = await conversation_repo.create_conversation(
-        w.db, organization_id=w.org_a.id, user_id=w.users[owner].id, title="Quarterly numbers"
-    )
-    for role, content in (("user", "What did we spend in Q3?"), ("assistant", "Forty thousand.")):
-        await conversation_repo.create_message(
-            w.db,
-            conversation_id=conversation.id,
-            role=role,
-            content=content,
-            run_id=None if run is None else run.id,
-            agent_id=None if run is None or role == "user" else run.agent_id,
-        )
-    return conversation
 
 
 async def _run(
@@ -131,7 +124,7 @@ async def _run(
         started_at=datetime.now(UTC),
     )
     if with_chat:
-        conversation = await _conversation(w, person)
+        conversation = await private_chat(w, person)
         run.conversation_id = conversation.id
     w.db.add(run)
     await w.db.flush()
@@ -625,7 +618,7 @@ async def _lent(w: World, principal: str, surface: RunSurface, public_origin: bo
     assert version is not None
     version.spec = spec
     await w.db.flush()
-    chat = await _conversation(w, principal)
+    chat = await private_chat(w, principal)
     ctx = await w.ctx(principal)
     mint = AsyncMock(return_value="sk-recorded")
     with patch("app.services.agent_runner.mint_for_run", new=mint):
@@ -799,7 +792,7 @@ async def _routine_log(w: World, creator: str, agent: Agent | None = None) -> Co
 
 async def _readable(w: World, principal: str, conversation: Conversation) -> Outcome:
     """Whether `principal` may read the text of `conversation` in evidence, next to a row of theirs."""
-    own = await _conversation(w, principal)
+    own = await private_chat(w, principal)
     ctx = await w.ctx(principal)
 
     async def read() -> object:
@@ -812,17 +805,17 @@ async def _readable(w: World, principal: str, conversation: Conversation) -> Out
 
 @case("M-RUN-054")
 async def _(w: World) -> Outcome:
-    return await _readable(w, "P-BUILDER", await _conversation(w, "P-MEMBER"))
+    return await _readable(w, "P-BUILDER", await private_chat(w, "P-MEMBER"))
 
 
 @case("M-RUN-055")
 async def _(w: World) -> Outcome:
-    return await _readable(w, "P-VIEWER", await _conversation(w, "P-MEMBER"))
+    return await _readable(w, "P-VIEWER", await private_chat(w, "P-MEMBER"))
 
 
 @case("M-RUN-056")
 async def _(w: World) -> Outcome:
-    return await _readable(w, "P-MEMBER", await _conversation(w, "P-VIEWER"))
+    return await _readable(w, "P-MEMBER", await private_chat(w, "P-VIEWER"))
 
 
 async def _open_log(w: World, principal: str, log: Conversation) -> Outcome:
@@ -856,18 +849,16 @@ async def _(w: World) -> Outcome:
 
 async def _listed_log(w: World, principal: str, log: Conversation) -> Outcome:
     """Whether `log` is in `principal`'s own conversation list, next to a chat of theirs."""
-    own = await _conversation(w, principal)
+    own = await private_chat(w, principal)
     ctx = await w.ctx(principal)
 
-    async def listing() -> object:
+    async def fetch() -> tuple[object, list[uuid.UUID]]:
         items, _ = await ConversationService(w.db).list_conversations(
             ctx.subject_id, organization_id=w.org_a.id, limit=100, reader=ctx
         )
-        listed = {item.id for item in items}
-        assert own.id in listed, "the listing left out its control row"
-        return items if log.id in listed else FILTERED_OUT
+        return items, [item.id for item in items]
 
-    return await outcome(listing)
+    return await listed(fetch, log.id, own.id)
 
 
 @case("M-RUN-060")
@@ -1023,19 +1014,19 @@ async def _masked(w: World, principal: str, row: DatasetCase) -> Outcome:
 
 @case("M-RUN-070")
 async def _(w: World) -> Outcome:
-    row = await _case_from(w, await _conversation(w, "P-OWNER"))
+    row = await _case_from(w, await private_chat(w, "P-OWNER"))
     return await _masked(w, "P-OPERATOR", row)
 
 
 @case("M-RUN-071")
 async def _(w: World) -> Outcome:
-    row = await _case_from(w, await _conversation(w, "P-OWNER"))
+    row = await _case_from(w, await private_chat(w, "P-OWNER"))
     return await _masked(w, "P-MEMBER", row)
 
 
 @case("M-RUN-072")
 async def _(w: World) -> Outcome:
-    row = await _case_from(w, await _conversation(w, "P-MEMBER"))
+    row = await _case_from(w, await private_chat(w, "P-MEMBER"))
     return await _masked(w, "P-MEMBER", row)
 
 
@@ -1047,17 +1038,17 @@ async def _source_privacy(w: World, principal: str, conversation: Conversation) 
 
 @case("M-RUN-073")
 async def _(w: World) -> Outcome:
-    return await _source_privacy(w, "P-BUILDER", await _conversation(w, "P-MEMBER"))
+    return await _source_privacy(w, "P-BUILDER", await private_chat(w, "P-MEMBER"))
 
 
 @case("M-RUN-074")
 async def _(w: World) -> Outcome:
-    return await _source_privacy(w, "P-VIEWER", await _conversation(w, "P-MEMBER"))
+    return await _source_privacy(w, "P-VIEWER", await private_chat(w, "P-MEMBER"))
 
 
 @case("M-RUN-075")
 async def _(w: World) -> Outcome:
-    return await _source_privacy(w, "P-MEMBER", await _conversation(w, "P-MEMBER"))
+    return await _source_privacy(w, "P-MEMBER", await private_chat(w, "P-MEMBER"))
 
 
 async def _add_answer(w: World, principal: str, conversation: Conversation) -> Outcome:
@@ -1074,17 +1065,17 @@ async def _add_answer(w: World, principal: str, conversation: Conversation) -> O
 
 @case("M-RUN-076")
 async def _(w: World) -> Outcome:
-    return await _add_answer(w, "P-BUILDER", await _conversation(w, "P-MEMBER"))
+    return await _add_answer(w, "P-BUILDER", await private_chat(w, "P-MEMBER"))
 
 
 @case("M-RUN-077")
 async def _(w: World) -> Outcome:
-    return await _add_answer(w, "P-MEMBER", await _conversation(w, "P-OWNER"))
+    return await _add_answer(w, "P-MEMBER", await private_chat(w, "P-OWNER"))
 
 
 @case("M-RUN-078")
 async def _(w: World) -> Outcome:
-    return await _add_answer(w, "P-MEMBER", await _conversation(w, "P-MEMBER"))
+    return await _add_answer(w, "P-MEMBER", await private_chat(w, "P-MEMBER"))
 
 
 async def _removed_midrun(w: World) -> str:
@@ -1329,163 +1320,43 @@ async def _(w: World) -> Outcome:
     return await _skill_evidence(w, "P-VIEWER", chat_of="P-MEMBER")
 
 
-async def _web_chat_parked(
-    w: World, person: str, kind: Literal["platform", "ordinary"]
-) -> ToolApproval:
-    """A pending call on `person`'s web run, which now belongs to a conversation."""
-    parked = await w.parked(person, kind)
-    run = await w.db.get(AgentRun, parked.run_id)
-    assert run is not None
-    run.conversation_id = (await _conversation(w, person, run=run)).id
-    await w.db.flush()
-    return parked
-
-
-async def _also_parked(
-    w: World, first: ToolApproval, kind: Literal["platform", "ordinary"]
-) -> ToolApproval:
-    """A second pending call on the run `first` parked, so the run waits on both."""
-    run = await w.db.get(AgentRun, first.run_id)
-    assert run is not None and run.paused_state is not None
-    approval_id = uuid.uuid4()
-    run.paused_state = {
-        **run.paused_state,
-        "tool_call_ids": {
-            **run.paused_state["tool_call_ids"],
-            str(approval_id): f"call-{approval_id.hex[:8]}",
-        },
-    }
-    await w.db.flush()
-    platform = kind == "platform"
-    return await ApprovalService(w.db).request(
-        approval_id=approval_id,
-        organization_id=w.org_a.id,
-        run_id=run.id,
-        agent_id=first.agent_id,
-        tool_id="agenticos_publish_agent" if platform else "send_email",
-        tool_args={"agent_id": "x"} if platform else {"to": "customer@example.com"},
-        always_asks=platform,
-        platform_call=platform,
-    )
-
-
-async def _settled_by(w: World, decider: str, *approvals: ToolApproval) -> None:
-    """`decider` approves each call in the console, as a setup step."""
-    ctx = await w.setup_ctx(decider)
-    for approval in approvals:
-        await ApprovalService(w.db).decide(ctx, approval.id, approved=True)
-
-
-class _Continued:
-    """What the server's continuation did with the run: who it resumed it as, and under whom."""
-
-    def __init__(self) -> None:
-        self.contexts: list[AuthContext] = []
-        self.impersonators: list[uuid.UUID | None] = []
-
-
-async def _continued_on_the_server(
-    w: World,
-    principal: str,
-    parked: ToolApproval,
-    *,
-    decider: str,
-    impersonator: str | None = None,
-) -> tuple[Outcome, _Continued]:
-    """`decider` settled the run's last call elsewhere; the worker's job continues it.
-
-    The job opens a session of its own, so it is handed the world's, and the run's
-    resume is replaced by a recorder, so no model is reached. A refusal is silent
-    (the run stays parked), so it is read from the resume that did not happen and
-    reported as `filtered_out`.
-    """
-    w.acted_as.add(principal)
-    seen = _Continued()
-
-    @asynccontextmanager
-    async def world_session() -> AsyncGenerator[AsyncSession]:
-        yield w.db
-
-    async def resume(
-        _runner: AgentRunnerService, ctx: AuthContext, _run_id: uuid.UUID, **_: object
-    ) -> None:
-        seen.contexts.append(ctx)
-        seen.impersonators.append(current_impersonator())
-
-    try:
-        with (
-            patch.object(web_chat_continuation, "get_db_context", world_session),
-            patch.object(AgentRunnerService, "resume", resume),
-        ):
-            await web_chat_continuation.continue_in_web_chat(
-                organization_id=w.org_a.id,
-                run_id=parked.run_id,
-                decider_user_id=w.users[decider].id,
-                impersonator_id=None if impersonator is None else w.users[impersonator].id,
-                approval_id=parked.id,
-            )
-    finally:
-        set_impersonator(None)
-    return ("allowed" if seen.contexts else "filtered_out"), seen
-
-
 @case("M-RUN-096")
 async def _(w: World) -> Outcome:
-    parked = await _web_chat_parked(w, "P-MEMBER", "ordinary")
-    await _settled_by(w, "P-OPERATOR", parked)
-    got, seen = await _continued_on_the_server(w, "P-OPERATOR", parked, decider="P-OPERATOR")
+    parked = await web_chat_parked(w, "P-MEMBER", "ordinary")
+    await settled_by(w, "P-OPERATOR", parked)
+    got, seen = await continued_on_the_server(w, "P-OPERATOR", parked, decider="P-OPERATOR")
     assert [c.user_id for c in seen.contexts] == [w.users["P-OPERATOR"].id]
     return got
 
 
 @case("M-RUN-097")
 async def _(w: World) -> Outcome:
-    parked = await _web_chat_parked(w, "P-MEMBER", "ordinary")
-    await _settled_by(w, "P-OPERATOR", parked)
+    parked = await web_chat_parked(w, "P-MEMBER", "ordinary")
+    await settled_by(w, "P-OPERATOR", parked)
     await w.set_role("P-OPERATOR", OrgRoleName.MEMBER)
-    got, _ = await _continued_on_the_server(w, "P-OPERATOR", parked, decider="P-OPERATOR")
+    got, _ = await continued_on_the_server(w, "P-OPERATOR", parked, decider="P-OPERATOR")
     return got
 
 
 @case("M-RUN-098")
 async def _(w: World) -> Outcome:
-    parked = await _web_chat_parked(w, "P-MEMBER", "platform")
-    await _settled_by(w, "P-MEMBER", parked)
-    got, _ = await _continued_on_the_server(w, "P-MEMBER", parked, decider="P-MEMBER")
+    parked = await web_chat_parked(w, "P-MEMBER", "platform")
+    await settled_by(w, "P-MEMBER", parked)
+    got, _ = await continued_on_the_server(w, "P-MEMBER", parked, decider="P-MEMBER")
     return got
 
 
 @case("M-RUN-099")
 async def _(w: World) -> Outcome:
-    own = await _web_chat_parked(w, "P-MEMBER", "platform")
-    other = await _also_parked(w, own, "ordinary")
-    await _settled_by(w, "P-MEMBER", own)
-    await _settled_by(w, "P-OPERATOR", other)
-    got, seen = await _continued_on_the_server(w, "P-OPERATOR", other, decider="P-OPERATOR")
+    own = await web_chat_parked(w, "P-MEMBER", "platform")
+    other = await also_parked(w, own, "ordinary")
+    await settled_by(w, "P-MEMBER", own)
+    await settled_by(w, "P-OPERATOR", other)
+    got, seen = await continued_on_the_server(w, "P-OPERATOR", other, decider="P-OPERATOR")
     assert [c.user_id for c in seen.contexts] == [w.users["P-MEMBER"].id], (
         "the run was not continued as its own person"
     )
     return got
-
-
-async def _approvals_only_key(w: World) -> AuthContext:
-    """The context of a key P-ADMIN issues for `approvals:decide` and `agents:view`."""
-    keys = ApiKeyService(w.db)
-    created = await keys.create(
-        await w.setup_ctx("P-ADMIN"),
-        ApiKeyCreate(name="P-KEY-NARROW", scopes=[Perm.APPROVALS_DECIDE, Perm.AGENTS_VIEW]),
-    )
-    w.acted_as.add("P-KEY-NARROW")
-    return (await keys.authenticate(created.key)).context
-
-
-async def _continuation_jobs(w: World, parked: ToolApproval) -> list[BackgroundJob]:
-    rows = (
-        await w.db.execute(
-            select(BackgroundJob).where(BackgroundJob.kind == CONTINUE_WEB_CHAT.kind)
-        )
-    ).scalars()
-    return [job for job in rows if job.payload.get("approval_id") == str(parked.id)]
 
 
 async def _decided_in_web_chat(w: World, ctx: AuthContext, parked: ToolApproval) -> Outcome:
@@ -1493,7 +1364,7 @@ async def _decided_in_web_chat(w: World, ctx: AuthContext, parked: ToolApproval)
     decided = await ParkedRunService(
         w.db, runner=AgentRunnerService(w.db), approvals=ApprovalService(w.db)
     ).decide(ctx, parked.id, approved=True, note=None)
-    queued = await _continuation_jobs(w, parked)
+    queued = await continuation_jobs(w, parked)
     assert decided.continues_in_chat == bool(queued)
     assert parked.status == "approved", "the decision itself was not recorded"
     if queued:
@@ -1504,14 +1375,14 @@ async def _decided_in_web_chat(w: World, ctx: AuthContext, parked: ToolApproval)
 
 @case("M-RUN-100")
 async def _(w: World) -> Outcome:
-    parked = await _web_chat_parked(w, "P-MEMBER", "ordinary")
+    parked = await web_chat_parked(w, "P-MEMBER", "ordinary")
     return await _decided_in_web_chat(w, await w.ctx("P-OPERATOR"), parked)
 
 
 @case("M-RUN-101")
 async def _(w: World) -> Outcome:
-    parked = await _web_chat_parked(w, "P-MEMBER", "ordinary")
-    return await _decided_in_web_chat(w, await _approvals_only_key(w), parked)
+    parked = await web_chat_parked(w, "P-MEMBER", "ordinary")
+    return await _decided_in_web_chat(w, await approvals_only_key(w), parked)
 
 
 _TURN = "a" * 32
@@ -1577,8 +1448,8 @@ async def _(w: World) -> Outcome:
 
 @case("M-RUN-105")
 async def _(w: World) -> Outcome:
-    parked = await _web_chat_parked(w, "P-MEMBER", "ordinary")
-    ctx = await _approvals_only_key(w)
+    parked = await web_chat_parked(w, "P-MEMBER", "ordinary")
+    ctx = await approvals_only_key(w)
     service = ParkedRunService(
         w.db, runner=AgentRunnerService(w.db), approvals=ApprovalService(w.db)
     )

@@ -59,7 +59,6 @@ from app.repositories import (
     group_repo,
     user_repo,
 )
-from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeAction, ChangeEvent, ChangeResource
 from app.schemas.model_profile import ModelProfileUpdate
 from app.schemas.onboarding import OnboardingScopeUpdate
@@ -68,7 +67,6 @@ from app.schemas.token_pricing import TokenPricing
 from app.services import change_feed
 from app.services.access import AGENT
 from app.services.agent_presence import AgentPresenceService
-from app.services.api_key import ApiKeyService
 from app.services.dropbox_authorization import DropboxAuthorizationService
 from app.services.dropbox_oauth import DropboxOAuth
 from app.services.impersonation import ImpersonationService
@@ -110,20 +108,8 @@ SETUPS, case = authz_matrix.registry()
 
 async def _narrow_key(w: World, *scopes: Perm) -> tuple[str, AuthContext]:
     """A key P-ADMIN issues for `scopes`: the raw key, and the context it authenticates as."""
-    keys = ApiKeyService(w.db)
-    created = await keys.create(
-        await w.setup_ctx("P-ADMIN"), ApiKeyCreate(name=NARROW, scopes=list(scopes))
-    )
-    caller = await keys.authenticate(created.key)
-    w.acted_as.add(NARROW)
-    return created.key, caller.context
-
-
-async def _key_ctx(w: World, principal: str) -> AuthContext:
-    """The context a key `w` holds authenticates as."""
-    caller = await ApiKeyService(w.db).authenticate(w.keys[principal])
-    w.acted_as.add(principal)
-    return caller.context
+    raw = await w.issue_key("P-ADMIN", list(scopes), name=NARROW)
+    return raw, await w.authenticate_key(raw, as_principal=NARROW)
 
 
 async def _group(w: World) -> Group:
@@ -486,7 +472,7 @@ async def _(w: World) -> Outcome:
 @case("M-PLT-025")
 async def _(w: World) -> Outcome:
     conversation = await _conversation(w, "P-MEMBER")
-    ctx = await _key_ctx(w, "P-KEY-FULL")
+    ctx = await w.key_context("P-KEY-FULL")
     return await _hears(w, ctx, _event(w, "conversation", row_id=conversation.id, actor=None))
 
 

@@ -57,12 +57,7 @@ from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 from app.services.workflow_registry import WorkflowRegistryService
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 from tests.integration import authz_matrix
-from tests.integration.authz_world import (
-    FILTERED_OUT,
-    Outcome,
-    World,
-    outcome,
-)
+from tests.integration.authz_world import FILTERED_OUT, Outcome, World, listed, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -246,13 +241,11 @@ async def _listed(w: World, principal: str, workflow_id: UUID) -> Outcome:
     ctx = await w.ctx(principal)
     control = await _workflow(w, principal, ORG)
 
-    async def listing() -> object:
+    async def fetch() -> tuple[object, list[UUID]]:
         page = await WorkflowRegistryService(w.db).list(ctx, limit=100)
-        listed = {item.id for item in page.items}
-        assert control.id in listed, "the listing left out its control row"
-        return page if workflow_id in listed else FILTERED_OUT
+        return page, [item.id for item in page.items]
 
-    return await outcome(listing)
+    return await listed(fetch, workflow_id, control.id)
 
 
 async def _rename(w: World, principal: str, workflow_id: UUID) -> Outcome:
@@ -675,19 +668,6 @@ async def _task_run(
     return run_id
 
 
-async def _project(w: World, owner: str, visibility: Visibility) -> Project:
-    row = Project(
-        id=uuid.uuid4(),
-        organization_id=w.org_a.id,
-        owner_user_id=w.user(owner).id,
-        visibility=visibility.value,
-        name=f"Project {uuid.uuid4().hex[:6]}",
-    )
-    w.db.add(row)
-    await w.db.flush()
-    return row
-
-
 async def _read_run(w: World, principal: str, run_id: UUID) -> Outcome:
     ctx = await w.ctx(principal)
     return await _ask(lambda: WorkflowExecutionService(w.db).get(ctx, run_id))
@@ -790,14 +770,14 @@ async def _(w: World) -> Outcome:
 @case("M-WF-055")
 async def _(w: World) -> Outcome:
     workflow = await _workflow(w, "P-OWNER", ORG)
-    project = await _project(w, "P-OWNER", PRIVATE)
+    project = await w.project("P-OWNER", PRIVATE)
     return await _read_run(w, "P-MEMBER", await _task_run(w, workflow, "P-OWNER", project=project))
 
 
 @case("M-WF-056")
 async def _(w: World) -> Outcome:
     workflow = await _workflow(w, "P-OWNER", ORG)
-    project = await _project(w, "P-OWNER", ORG)
+    project = await w.project("P-OWNER", ORG)
     return await _read_run(w, "P-MEMBER", await _task_run(w, workflow, "P-OWNER", project=project))
 
 
@@ -820,7 +800,7 @@ async def _(w: World) -> Outcome:
 @case("M-WF-059")
 async def _(w: World) -> Outcome:
     workflow = await _workflow(w, "P-OWNER", ORG)
-    project = await _project(w, "P-OWNER", PRIVATE)
+    project = await w.project("P-OWNER", PRIVATE)
     hidden = await _task_run(w, workflow, "P-OWNER", project=project)
     own = await _task_run(w, workflow, "P-MEMBER")
     return await _run_listed(w, "P-MEMBER", hidden, own)

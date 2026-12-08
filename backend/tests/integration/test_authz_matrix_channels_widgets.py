@@ -22,7 +22,7 @@ decision on the context the router handed it.
 """
 
 import uuid
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -40,7 +40,6 @@ from app.agents.audience import derive_audience
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.agents.memory_scope import memory_owner_key
 from app.core.config import settings
-from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.security import create_access_token
 from app.db.models.agent import Agent
@@ -97,7 +96,13 @@ from app.services.voice.session import still_allowed
 from app.services.voice.starter import VoiceCaller
 from app.worker.jobs import AnalyzeChannel
 from tests.integration import authz_matrix
-from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
+from tests.integration.authz_world import (
+    FILTERED_OUT,
+    Outcome,
+    World,
+    outcome,
+    refused_with,
+)
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -246,22 +251,6 @@ async def _channel_turn(
         raise AssertionError("the router answered without asking for a run")
 
     return await outcome(turn)
-
-
-async def _refused_with(call: Callable[[], Awaitable[object]], text: str) -> Outcome:
-    """`outcome`, where an authorization refusal must be the one saying `text`.
-
-    A case that pins one rule must not pass because an earlier gate refused first.
-    """
-
-    async def checked() -> object:
-        try:
-            return await call()
-        except AuthorizationError as exc:
-            assert text in exc.message, f"refused by another rule: {exc.message}"
-            raise
-
-    return await outcome(checked)
 
 
 async def _discord_mapping(w: World, role: str | None) -> tuple[ChannelBot, DiscordRoleMapping]:
@@ -837,7 +826,7 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     bot, _mapping = await _discord_mapping(w, None)
     ctx = await w.ctx("P-BUILDER")
-    return await _refused_with(
+    return await refused_with(
         lambda: DiscordRoleMappingService(w.db).list_mappings(ctx, bot.id),
         "cannot manage Discord role mappings",
     )
@@ -854,7 +843,7 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     bot, mapping = await _discord_mapping(w, "admin")
     ctx = await w.ctx("P-ADMIN")
-    return await _refused_with(
+    return await refused_with(
         lambda: DiscordRoleMappingService(w.db).delete(ctx, bot.id, mapping.id),
         "role your own does not outrank",
     )
@@ -959,7 +948,7 @@ async def _(w: World) -> Outcome:
         revision=window.revision,
         messages=window.messages,
     )
-    return await _refused_with(
+    return await refused_with(
         lambda: observation.analyze(w.db, payload), "can no longer manage channels"
     )
 
@@ -969,7 +958,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-BUILDER", PRIVATE)
     exposure = await _exposure(w, "P-BUILDER", agent)
     ctx = await w.ctx("P-BUILDER")
-    return await _refused_with(
+    return await refused_with(
         lambda: observation.validate_configuration(w.db, ctx, exposure, _participation(w)),
         "requires Manage channels",
     )
@@ -1295,7 +1284,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-BUILDER", PRIVATE)
     exposure = await _exposure(w, "P-BUILDER", agent)
     ctx = await w.ctx("P-BUILDER")
-    result = await _refused_with(
+    result = await refused_with(
         lambda: AgentExposureService(w.db).update(
             ctx, agent.id, exposure.id, ExposureUpdate(observation=_participation(w))
         ),

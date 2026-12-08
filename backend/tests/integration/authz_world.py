@@ -19,19 +19,21 @@ resources it needs through the small builders below; principals are shared.
 
 import asyncio
 import uuid
-from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Iterable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import httpx
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.api import deps
+from app.core.audit import current_impersonator, set_impersonator
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -41,23 +43,29 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
-from app.core.security import create_access_token
+from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.security import create_access_token, verify_token
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface, ToolApproval
+from app.db.models.background_job import BackgroundJob
+from app.db.models.conversation import Conversation
 from app.db.models.credential import ModelProfile
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.project import Project
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.main import app
-from app.repositories import organization_assistant_repo, resource_grant_repo
+from app.repositories import conversation_repo, organization_assistant_repo, resource_grant_repo
 from app.schemas.api_key import ApiKeyCreate
+from app.services import web_chat_continuation
+from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import ApiKeyService
 from app.services.approvals import ApprovalService
 from app.services.impersonation import ImpersonationService
 from app.services.member import MemberService
 from app.services.session import SessionService
+from app.worker.jobs import CONTINUE_WEB_CHAT
 from tests.integration._keys import provider_key
 
 Outcome = Literal[
@@ -124,6 +132,45 @@ async def outcome(
     if isinstance(result, httpx.Response):
         return _from_status(result, refused_by)
     return "allowed"
+
+
+async def refused_with(call: Callable[[], Awaitable[object]], text: str) -> Outcome:
+    """`outcome` of `call`, where an authorization refusal must carry `text` in its message.
+
+    A case that pins one rule must not pass because an earlier gate refused first;
+    a refusal naming something else fails the assertion instead of being translated.
+    """
+
+    async def named() -> object:
+        try:
+            return await call()
+        except AuthorizationError as refusal:
+            assert text in refusal.message, f"refused for another reason: {refusal.message}"
+            raise
+
+    return await outcome(named)
+
+
+async def listed(
+    fetch: Callable[[], Awaitable[tuple[object, Iterable[uuid.UUID]]]],
+    target: uuid.UUID,
+    control: uuid.UUID | None = None,
+) -> Outcome:
+    """`outcome` of a listing: the answer when it holds `target`, else `filtered_out`.
+
+    `fetch` returns the listing's answer and the ids in it. With a `control`, the
+    ids must hold it too, so a listing that answered with nothing at all cannot pass
+    as having filtered `target` out; without one the listing is trusted as it is.
+    """
+
+    async def listing() -> object:
+        answer, ids = await fetch()
+        found = set(ids)
+        if control is not None:
+            assert control in found, "the listing left out its control row"
+        return answer if target in found else FILTERED_OUT
+
+    return await outcome(listing)
 
 
 # Read from the error envelope's code rather than the status alone: a 404 from a
@@ -344,6 +391,65 @@ class World:
             user_agent=None,
         )
         return started.access_token
+
+    async def issue_key(self, issuer: str, scopes: list[Perm], *, name: str) -> str:
+        """The raw key `issuer` creates for `scopes` through `ApiKeyService.create`.
+
+        Setup, so no actor is recorded; present it with `present` or
+        authenticate it with `authenticate_key`.
+        """
+        created = await ApiKeyService(self.db).create(
+            await self.setup_ctx(issuer), ApiKeyCreate(name=name, scopes=scopes)
+        )
+        return created.key
+
+    async def authenticate_key(self, raw: str, *, as_principal: str) -> AuthContext:
+        """The context `raw` authenticates as; `as_principal` is recorded as the actor."""
+        caller = await ApiKeyService(self.db).authenticate(raw)
+        self.acted_as.add(as_principal)
+        return caller.context
+
+    async def key_context(self, principal: str) -> AuthContext:
+        """The context a key the world holds (`KEYS`) authenticates as."""
+        return await self.authenticate_key(self.keys[principal], as_principal=principal)
+
+    async def impersonated_ctx(
+        self, *, target: str = "P-MEMBER", principal: str = "P-IMPERSONATED"
+    ) -> AuthContext:
+        """`target`'s context from the request dependencies, with the impersonation bound.
+
+        `get_current_user` calls `ImpersonationService.verify` on the token, which
+        sets `current_impersonator()` for the rest of the task; the context itself
+        then comes from `get_active_organization` and `get_auth_context` over the
+        target's rows, as for any session. `principal` is recorded as the actor, and
+        the case ends the impersonation with `set_impersonator(None)`.
+        """
+        token = await self.impersonate(target=target)
+        payload = verify_token(token)
+        assert payload is not None
+        member = self.users[target]
+        await ImpersonationService(self.db).verify(
+            payload=payload, token=token, subject=str(member.id)
+        )
+        self.acted_as.add(principal)
+        assert current_impersonator() is not None
+        return await session_context(self.db, member, self.org_a)
+
+    async def project(
+        self, owner: str, visibility: Visibility = Visibility.PRIVATE, **fields: str
+    ) -> Project:
+        """A project `owner` owns in org A, written as a row; `fields` set further columns."""
+        fields.setdefault("name", f"Project {uuid.uuid4().hex[:6]}")
+        row = Project(
+            id=uuid.uuid4(),
+            organization_id=self.org_a.id,
+            owner_user_id=self.user(owner).id,
+            visibility=visibility.value,
+            **fields,
+        )
+        self.db.add(row)
+        await self.db.flush()
+        return row
 
     async def run_key(
         self,
@@ -588,3 +694,141 @@ async def build_world(db: AsyncSession) -> World:
         world.keys[principal] = created.key
     world.acted_as.clear()
     return world
+
+
+async def approvals_only_key(w: World) -> AuthContext:
+    """The context of a key P-ADMIN issues for `approvals:decide` and `agents:view`.
+
+    It decides and views the agent but views no run, so only the `runs:view` scope
+    hides a claim from it. Recorded as P-KEY-NARROW.
+    """
+    raw = await w.issue_key(
+        "P-ADMIN", [Perm.APPROVALS_DECIDE, Perm.AGENTS_VIEW], name="P-KEY-NARROW"
+    )
+    return await w.authenticate_key(raw, as_principal="P-KEY-NARROW")
+
+
+async def private_chat(w: World, owner: str, *, run: AgentRun | None = None) -> Conversation:
+    """A private chat of `owner`'s, holding one question and its answer, tied to `run`."""
+    conversation = await conversation_repo.create_conversation(
+        w.db, organization_id=w.org_a.id, user_id=w.users[owner].id, title="Quarterly numbers"
+    )
+    for role, content in (("user", "What did we spend in Q3?"), ("assistant", "Forty thousand.")):
+        await conversation_repo.create_message(
+            w.db,
+            conversation_id=conversation.id,
+            role=role,
+            content=content,
+            run_id=None if run is None else run.id,
+            agent_id=None if run is None or role == "user" else run.agent_id,
+        )
+    return conversation
+
+
+async def web_chat_parked(
+    w: World, person: str, kind: Literal["platform", "ordinary"]
+) -> ToolApproval:
+    """A pending call on `person`'s web run, which now belongs to a conversation."""
+    parked = await w.parked(person, kind)
+    run = await w.db.get(AgentRun, parked.run_id)
+    assert run is not None
+    run.conversation_id = (await private_chat(w, person, run=run)).id
+    await w.db.flush()
+    return parked
+
+
+async def also_parked(
+    w: World, first: ToolApproval, kind: Literal["platform", "ordinary"]
+) -> ToolApproval:
+    """A second pending call on the run `first` parked, so the run waits on both."""
+    run = await w.db.get(AgentRun, first.run_id)
+    assert run is not None and run.paused_state is not None
+    approval_id = uuid.uuid4()
+    run.paused_state = {
+        **run.paused_state,
+        "tool_call_ids": {
+            **run.paused_state["tool_call_ids"],
+            str(approval_id): f"call-{approval_id.hex[:8]}",
+        },
+    }
+    await w.db.flush()
+    platform = kind == "platform"
+    return await ApprovalService(w.db).request(
+        approval_id=approval_id,
+        organization_id=w.org_a.id,
+        run_id=run.id,
+        agent_id=first.agent_id,
+        tool_id="agenticos_publish_agent" if platform else "send_email",
+        tool_args={"agent_id": "x"} if platform else {"to": "customer@example.com"},
+        always_asks=platform,
+        platform_call=platform,
+    )
+
+
+async def settled_by(w: World, decider: str, *approvals: ToolApproval) -> None:
+    """`decider` approves each call in the console, as a setup step."""
+    ctx = await w.setup_ctx(decider)
+    for approval in approvals:
+        await ApprovalService(w.db).decide(ctx, approval.id, approved=True)
+
+
+class Continued:
+    """What the server's continuation did with the run: who it resumed it as, and under whom."""
+
+    def __init__(self) -> None:
+        self.contexts: list[AuthContext] = []
+        self.impersonators: list[uuid.UUID | None] = []
+
+
+async def continued_on_the_server(
+    w: World,
+    principal: str,
+    parked: ToolApproval,
+    *,
+    decider: str,
+    impersonator: str | None = None,
+) -> tuple[Outcome, Continued]:
+    """`decider` settled the run's last call elsewhere; the worker's job continues it.
+
+    The job opens a session of its own, so it is handed the world's, and the run's
+    resume is replaced by a recorder, so no model is reached. A refusal is silent
+    (the run stays parked), so it is read from the resume that did not happen and
+    reported as `filtered_out`.
+    """
+    w.acted_as.add(principal)
+    seen = Continued()
+
+    @asynccontextmanager
+    async def world_session() -> AsyncGenerator[AsyncSession]:
+        yield w.db
+
+    async def resume(
+        _runner: AgentRunnerService, ctx: AuthContext, _run_id: uuid.UUID, **_: object
+    ) -> None:
+        seen.contexts.append(ctx)
+        seen.impersonators.append(current_impersonator())
+
+    try:
+        with (
+            patch.object(web_chat_continuation, "get_db_context", world_session),
+            patch.object(AgentRunnerService, "resume", resume),
+        ):
+            await web_chat_continuation.continue_in_web_chat(
+                organization_id=w.org_a.id,
+                run_id=parked.run_id,
+                decider_user_id=w.users[decider].id,
+                impersonator_id=None if impersonator is None else w.users[impersonator].id,
+                approval_id=parked.id,
+            )
+    finally:
+        set_impersonator(None)
+    return ("allowed" if seen.contexts else "filtered_out"), seen
+
+
+async def continuation_jobs(w: World, parked: ToolApproval) -> list[BackgroundJob]:
+    rows = (
+        await w.db.execute(
+            select(BackgroundJob).where(BackgroundJob.kind == CONTINUE_WEB_CHAT.kind)
+        )
+    ).scalars()
+    return [job for job in rows if job.payload.get("approval_id") == str(parked.id)]

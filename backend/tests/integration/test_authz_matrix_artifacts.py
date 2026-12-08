@@ -34,7 +34,6 @@ from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.repositories import artifact_repo
-from app.schemas.api_key import ApiKeyCreate
 from app.schemas.artifact import (
     ArtifactAutoConsentUpdate,
     ArtifactConsentCreate,
@@ -43,11 +42,10 @@ from app.schemas.artifact import (
 )
 from app.services import artifact as artifact_service
 from app.services.access import ARTIFACT
-from app.services.api_key import ApiKeyService
 from app.services.artifact import ArtifactService
 from app.services.artifact_consent import AUTO_CONSENT_WORDING
 from tests.integration import authz_matrix
-from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
+from tests.integration.authz_world import FILTERED_OUT, Outcome, World, listed, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -161,11 +159,7 @@ async def _midrun(w: World, principal: str) -> User:
 
 async def _narrow_key(w: World) -> str:
     """P-KEY-OPERATOR-NARROW: P-OPERATOR's key holding `tables:view` and `artifacts:view` only."""
-    created = await ApiKeyService(w.db).create(
-        await w.setup_ctx("P-OPERATOR"),
-        ApiKeyCreate(name="narrow", scopes=[Perm.TABLES_VIEW, Perm.ARTIFACTS_VIEW]),
-    )
-    return created.key
+    return await w.issue_key("P-OPERATOR", [Perm.TABLES_VIEW, Perm.ARTIFACTS_VIEW], name="narrow")
 
 
 async def _listed(
@@ -179,16 +173,11 @@ async def _listed(
     """Whether `principal`'s page listing holds `target`; `control` must be in it either way."""
     ctx = await w.ctx(principal)
 
-    async def listing() -> object:
-        listed = await ArtifactService(w.db).list_readable(
-            ctx, include_archived=archived, limit=100
-        )
-        ids = {item.id for item in listed.items}
-        if control is not None:
-            assert control.id in ids, "the control page is not listed: the listing proves nothing"
-        return listed if target.id in ids else FILTERED_OUT
+    async def fetch() -> tuple[object, list[uuid.UUID]]:
+        page = await ArtifactService(w.db).list_readable(ctx, include_archived=archived, limit=100)
+        return page, [item.id for item in page.items]
 
-    return await outcome(listing)
+    return await listed(fetch, target.id, None if control is None else control.id)
 
 
 def _listed_in(response: httpx.Response, target: Artifact, control: Artifact) -> object:

@@ -1440,7 +1440,7 @@ entries:
       - R-240
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-082]
-    note: 'P-MEMBER holds secrets:edit, so the impersonation alone is the refusal (M-PLT-081 is the control); the message names Authorizing Dropbox, not the permission code. The context is built as test_authz_matrix_impersonation._impersonated_ctx does. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
+    note: 'P-MEMBER holds secrets:edit, so the impersonation alone is the refusal (M-PLT-081 is the control); the message names Authorizing Dropbox, not the permission code. The context is built as authz_world.World.impersonated_ctx does. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
     filled_by: agent:platform-newrules-filler
     status: verified
     verified_by: agent:platform-matrix-verifier

@@ -90,7 +90,7 @@ from app.services.routine_sources import (
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.worker.jobs import FireTrigger
 from tests.integration import authz_matrix
-from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome
+from tests.integration.authz_world import FILTERED_OUT, Outcome, World, outcome, refused_with
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -371,7 +371,7 @@ async def _give_consent(
         review_token=review.review_token,
         tools=[RoutineCapabilityToolSetting(**WRITE.model_dump(), setting="allow")],
     )
-    return await _refused_with(
+    return await refused_with(
         lambda: service.replace(ctx, trigger, data), "approvals:decide' and the organization"
     )
 
@@ -458,23 +458,10 @@ async def _review_as_key(w: World, principal: str) -> Outcome:
         key = w.keys[principal]
     caller = await ApiKeyService(w.db).authenticate(key)
     w.acted_as.add(principal)
-    return await _refused_with(
+    return await refused_with(
         lambda: AgentTriggerService(w.db).access(caller.context, agent.id, trigger.id),
         "owner can review its access",
     )
-
-
-async def _refused_with(call: Callable[[], Awaitable[object]], text: str) -> Outcome:
-    """`call`'s outcome; an authorization refusal has to carry `text`, so it is this rule's."""
-
-    async def named() -> object:
-        try:
-            return await call()
-        except AuthorizationError as refusal:
-            assert text in refusal.message, f"refused for another reason: {refusal.message}"
-            raise
-
-    return await outcome(named)
 
 
 async def _finding_for(
@@ -692,7 +679,7 @@ async def _(w: World) -> Outcome:
     ctx = await w.ctx("P-ADMIN")
     # `_human` refuses before the token is read, so any well-formed one will do.
     data = RoutineAccessUpdate(review_token="0" * 64, mode="trust_agent")
-    return await _refused_with(
+    return await refused_with(
         lambda: AgentTriggerService(w.db).set_access(ctx, agent.id, trigger.id, data),
         "owner can review its access",
     )

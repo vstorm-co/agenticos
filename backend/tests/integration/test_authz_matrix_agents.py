@@ -21,10 +21,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.core.audit import current_impersonator, set_impersonator
+from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, Perm
-from app.core.security import verify_token
 from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -48,16 +47,9 @@ from app.services.agent_trigger import AgentTriggerService
 from app.services.api_key import ApiKeyService
 from app.services.assistant import AssistantService
 from app.services.authoring import AuthoringService
-from app.services.impersonation import ImpersonationService
 from app.services.rag.vectorstore import BaseVectorStore
 from tests.integration import authz_matrix
-from tests.integration.authz_world import (
-    FILTERED_OUT,
-    Outcome,
-    World,
-    outcome,
-    session_context,
-)
+from tests.integration.authz_world import FILTERED_OUT, Outcome, World, listed, outcome
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -82,13 +74,11 @@ async def _listed(w: World, principal: str, agent_id: UUID) -> Outcome:
     ctx = await w.ctx(principal)
     control = await w.agent(principal, ORG)
 
-    async def listing() -> object:
+    async def fetch() -> tuple[object, list[UUID]]:
         items, _ = await AgentRegistryService(w.db).list_agents(ctx, limit=100)
-        listed = {item.id for item in items}
-        assert control.id in listed, "the listing left out its control row"
-        return items if agent_id in listed else FILTERED_OUT
+        return items, [item.id for item in items]
 
-    return await outcome(listing)
+    return await listed(fetch, agent_id, control.id)
 
 
 async def _configuration(w: World, principal: str, agent_id: UUID) -> Outcome:
@@ -547,27 +537,10 @@ async def _(w: World) -> Outcome:
     )
 
 
-async def _impersonated_ctx(w: World) -> AuthContext:
-    """P-IMPERSONATED's context, with the impersonation bound as a request binds it.
-
-    The token's verification sets `current_impersonator()` for the rest of the
-    task, as `get_current_user` does for a request; the context itself is the
-    target's session context over their rows. The case ends it with `set_impersonator(None)`.
-    """
-    token = await w.impersonate()
-    payload = verify_token(token)
-    assert payload is not None
-    member = w.users["P-MEMBER"]
-    await ImpersonationService(w.db).verify(payload=payload, token=token, subject=str(member.id))
-    w.acted_as.add("P-IMPERSONATED")
-    assert current_impersonator() is not None
-    return await session_context(w.db, member, w.org_a)
-
-
 @case("M-AGT-051")
 async def _(w: World) -> Outcome:
     agent_id, trigger = await _granted_member_routine(w)
-    ctx = await _impersonated_ctx(w)
+    ctx = await w.impersonated_ctx()
     try:
         return await _consent_after(
             w, trigger, lambda: AgentRegistryService(w.db).publish(ctx, agent_id)
@@ -609,7 +582,7 @@ async def _(w: World) -> Outcome:
 @case("M-AGT-053")
 async def _(w: World) -> Outcome:
     agent = await w.agent("P-MEMBER", PRIVATE)
-    ctx = await _impersonated_ctx(w)
+    ctx = await w.impersonated_ctx()
     try:
         return await _conversation_environment(w, ctx, agent.id)
     finally:
@@ -830,7 +803,7 @@ async def _resume_with_personal_key(w: World, ctx: AuthContext) -> Outcome:
 
 @case("M-AGT-068")
 async def _(w: World) -> Outcome:
-    ctx = await _impersonated_ctx(w)
+    ctx = await w.impersonated_ctx()
     try:
         return await _resume_with_personal_key(w, ctx)
     finally:
