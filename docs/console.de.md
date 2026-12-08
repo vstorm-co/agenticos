@@ -1,5 +1,5 @@
 ---
-source_sha: "495578812ab1"
+source_sha: "8608a5215a74"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1308,6 +1308,8 @@ Nach der Anmeldung erscheinen an die Konto-E-Mail adressierte Einladungen auch i
 Der Posteingang erfordert einen Nachweis der E-Mail-Adresse in der aktuellen Sitzung: eine neue OAuth-Anmeldung mit verifizierter Adresse oder einen an die Adresse gebundenen E-Mail-Anmeldelink. Der Nachweis gilt weder für andere Sitzungen noch für eine geänderte Adresse. Ein Passwort beweist nichts darüber, wer die Post liest, deshalb sieht eine reine Passwort- oder ältere Sitzung keine Liste. Über den ursprünglichen Link kann jeder weiterhin annehmen, auch bei Installationen ohne E-Mail-Anbieter. **Weitere Einladungen anzeigen** lädt weitere Seiten; der Logoabruf prüft die konkrete Einladung unabhängig von deren Listenseite.
 
 Damit die Liste nicht stillschweigend leer bleibt, zeigt das Onboarding einer solchen Sitzung an ihrer Stelle **Email me a sign-in link**. Das sendet den gewöhnlichen E-Mail-Anmeldelink an die Adresse des Kontos; sein Öffnen weist das Postfach nach und kehrt zur selben Seite zurück. Das Angebot erscheint nur, wo das Deployment die lokale Anmeldung erlaubt, zu der E-Mail-Anmeldelinks gehören - sonst verweigert der Server den Link. Der kontoweite Einladungshinweis bleibt still, statt auf jeder Seite nachzufragen.
+
+Das Onboarding bietet die Liste und den Link nur einem Konto ohne Unternehmen an: Wen die Registrierung ins Unternehmen gesetzt hat, wer über eine Einladung beigetreten ist oder wer das Deployment verwaltet, wird nicht mitten in der Einrichtung gebeten, ein Postfach nachzuweisen.
 
 Bernsteinfarbene Punkte markieren Organisationstabs und die zugehörigen Karten für Sprache, nächtliche Vorschläge, Gedächtnispflege und Architect bei unvollständiger Konfiguration oder ausgeschalteten Vorschlägen. Hover oder Tastaturfokus zeigt die Erklärung; Klicken oder Tippen hält sie geöffnet. Die Hinweise verwenden gespeicherte Einstellungen, verschwinden nach der Einrichtung und beachten Bearbeitungsrechte. Ausgeschaltete Vorschläge gelten als optionale Einrichtung, nicht als Fehler. Auch die iPhone-Push-Karte markiert einen fehlenden Apple-Schlüssel. Bei reduzierter Bewegung entfällt das Pulsieren.
 

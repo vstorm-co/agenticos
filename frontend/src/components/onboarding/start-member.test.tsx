@@ -357,7 +357,14 @@ it("skips the first task and opens the configured agent without sending a prompt
 });
 
 it("asks who the person is, what they work on and when, while the profile does not say", async () => {
-  const blank = { ...ACCOUNT, job_title: null, about: null, time_zone: null, working_hours: null };
+  const blank = {
+    ...ACCOUNT,
+    full_name: "Ada Lovelace",
+    job_title: null,
+    about: null,
+    time_zone: null,
+    working_hours: null,
+  };
   useAuthStore.setState({ user: blank });
   env.patch.mockImplementation(async (_path: string, changes: Partial<User>) => ({
     ...useAuthStore.getState().user!,

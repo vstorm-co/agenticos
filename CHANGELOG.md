@@ -27,6 +27,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Opening the setup conversation no longer flashes another screen while it loads: the loading state now has the conversation's layout, from the sign-in check onward.
 
+- Somebody whom sign-up placed in the company is no longer asked, at the top of their setup conversation, to prove their mailbox to see invitations. The setup's last turn mentions invitation-only sign-up only when it switched sign-up to that, and names only the Finish setup items the person will find.
+
 - **Stop generating** can cancel your active chat run after a reload. The composer waits for confirmation and reports failed or unconfirmed requests. When you watch another person's reply, **Stop following** closes the live stream while their run continues (#3843, #3844).
 
 - The chat sidebar clears a completed run as soon as the chat hears it ended, including after reconnecting. Other active runs in the same chat still show as working (#3845).

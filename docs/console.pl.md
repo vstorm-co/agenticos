@@ -1,5 +1,5 @@
 ---
-source_sha: "495578812ab1"
+source_sha: "8608a5215a74"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1227,6 +1227,8 @@ Po zalogowaniu zaproszenia wysłane na e-mail konta pojawiają się także w kon
 Skrzynka wymaga potwierdzenia adresu w bieżącej sesji: świeżego logowania przez OAuth ze zweryfikowanym e-mailem lub linku do logowania wysłanego na konkretny adres. Potwierdzenie nie przechodzi do innej sesji ani na zmieniony adres. Hasło nie dowodzi, kto czyta pocztę, więc sesja po zalogowaniu samym hasłem lub starsza sesja nie widzi listy. Każdy nadal może przyjąć zaproszenie przez oryginalny link, także we wdrożeniu bez dostawcy poczty. Lista ma stronicowanie przez **Pokaż kolejne zaproszenia**, a dostęp do logo sprawdza konkretne zaproszenie niezależnie od strony listy.
 
 Żeby lista nie była po cichu pusta, onboarding pokazuje takiej sesji w jej miejscu **Wyślij mi link do logowania** (Email me a sign-in link). Przycisk wysyła zwykły link do logowania na adres konta; jego otwarcie potwierdza skrzynkę i wraca na tę samą stronę. Propozycja pojawia się tylko tam, gdzie wdrożenie pozwala na logowanie lokalne, które obejmuje linki do logowania wysyłane e-mailem - w przeciwnym razie serwer odmawia wysłania linku. Powiadomienie o zaproszeniach widoczne w całym koncie milczy, zamiast pytać na każdej stronie.
+
+Onboarding pokazuje listę i link tylko kontu, które nie ma jeszcze firmy: kogo rejestracja umieściła w firmie, kto dołączył z zaproszenia albo kto administruje wdrożeniem, tego nie prosi o potwierdzenie skrzynki w trakcie konfiguracji.
 
 Bursztynowe kropki oznaczają zakładki organizacji i odpowiadające im karty głosu, nocnych sugestii, utrzymania pamięci oraz Architecta, gdy brakuje konfiguracji lub sugestie są wyłączone. Najedź na kropkę lub ustaw na niej fokus, aby przeczytać wyjaśnienie; kliknij lub dotknij, aby je otworzyć. Wskaźniki korzystają z zapisanych ustawień, znikają po uzupełnieniu konfiguracji i respektują uprawnienia do jej zmiany. Wyłączone sugestie są opcją do uruchomienia, a nie błędem. Karta powiadomień iPhone oznacza też brak klucza Apple. Ograniczenie ruchu wyłącza pulsowanie.
 

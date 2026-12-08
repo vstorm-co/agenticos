@@ -17,6 +17,7 @@ const env = vi.hoisted(() => ({
   pending: false,
   orgPending: false,
   noOrg: false,
+  inCompany: false,
   failed: false,
   replace: vi.fn(),
 }));
@@ -46,7 +47,10 @@ vi.mock("@/hooks/use-start", () => ({
   }),
 }));
 vi.mock("@/hooks/use-organizations", () => ({
-  useOrganizationList: () => ({ isPending: env.orgPending, data: env.noOrg ? [] : [{}] }),
+  useOrganizationList: () => ({
+    isPending: env.orgPending,
+    data: env.noOrg ? [] : [{ is_personal: !env.inCompany }],
+  }),
 }));
 vi.mock("./start-hub", () => ({
   StartHub: ({ invitation }: { invitation?: ReactNode }) => (
@@ -82,6 +86,7 @@ beforeEach(() => {
     pending: false,
     orgPending: false,
     noOrg: false,
+    inCompany: false,
     failed: false,
   });
   env.replace.mockReset();
@@ -151,6 +156,14 @@ it("offers received invitations inline when no staged flow exists", () => {
 
 it("does not ask somebody who has just joined from an invitation to prove a mailbox", () => {
   env.entry = "joined";
+  render(<StartEntry />);
+  expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
+  expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();
+});
+
+it("does not ask somebody whom sign-up placed in the company to prove a mailbox", () => {
+  env.entry = "account";
+  env.inCompany = true;
   render(<StartEntry />);
   expect(screen.getByRole("heading", { name: "Workspace setup" })).toBeVisible();
   expect(screen.queryByText("Received invitations inline")).not.toBeInTheDocument();

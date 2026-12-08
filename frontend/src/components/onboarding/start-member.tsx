@@ -182,7 +182,8 @@ function useTurns(data: Onboarding) {
   const t = useTranslations("start.member");
   // Who the person is and when they work is asked as the owner is asked it.
   const quick = useTranslations("start.quick");
-  const name = useAuthStore((store) => store.user?.full_name?.trim() || null);
+  // Greeted by the first name, as the owner's conversation greets.
+  const name = useAuthStore((store) => store.user?.full_name?.trim().split(/\s+/)[0] || null);
   const workspace = data.organization_name;
   const answerable = data.agents.length > 0 || data.member_starter_ready === true;
   return {
