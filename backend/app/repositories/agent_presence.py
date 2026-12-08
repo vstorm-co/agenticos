@@ -62,6 +62,7 @@ def _own_agent_runs(organization_id: UUID, user_id: UUID) -> list[ColumnElement[
     return [
         AgentRun.organization_id == organization_id,
         AgentRun.user_id == user_id,
+        AgentRun.initiated_by_publisher_fallback.is_(False),
         AgentRun.is_test.is_(False),
         AgentRun.surface != RunSurface.EVAL.value,
         AgentRun.agent_id.in_(

@@ -416,7 +416,6 @@ async def list_agent_presence(service: AgentPresenceSvc, ctx: Auth) -> Any:
     status_code=status.HTTP_204_NO_CONTENT,
     openapi_extra=INTERNAL,
     response_model=None,
-    dependencies=[Depends(require(Perm.AGENTS_VIEW))],
 )
 async def pin_agent(
     agent_id: UUID, body: AgentPinUpdate, service: AgentPresenceSvc, ctx: Auth

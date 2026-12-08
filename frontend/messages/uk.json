@@ -3077,7 +3077,7 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
-      "showAll": "Ще агентів: {count}",
+      "showAll": "{count, plural, one {Ще # агент} few {Ще # агенти} many {Ще # агентів} other {Ще # агента}}",
       "showFewer": "Показати менше",
       "pin": "Закріпити {name}",
       "unpin": "Відкріпити {name}",

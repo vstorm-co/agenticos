@@ -2031,7 +2031,7 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
-      "showAll": "Więcej agentów: {count}",
+      "showAll": "{count, plural, one {Jeszcze # agent} few {Jeszcze # agentów} other {Jeszcze # agentów}}",
       "showFewer": "Pokaż mniej",
       "pin": "Przypnij {name}",
       "unpin": "Odepnij {name}",

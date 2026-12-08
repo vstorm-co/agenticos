@@ -3077,7 +3077,7 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
-      "showAll": "Thêm {count} tác tử",
+      "showAll": "{count, plural, other {Thêm # tác tử}}",
       "showFewer": "Thu gọn",
       "pin": "Ghim {name}",
       "unpin": "Bỏ ghim {name}",

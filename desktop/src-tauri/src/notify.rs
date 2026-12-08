@@ -250,6 +250,8 @@ mod mac {
     #[link(name = "UserNotifications", kind = "framework")]
     extern "C" {}
 
+    /// `UNNotificationActionOptionAuthenticationRequired`.
+    const AUTHENTICATION_REQUIRED: usize = 1 << 0;
     /// `UNNotificationActionOptionDestructive`.
     const DESTRUCTIVE: usize = 1 << 1;
     /// `UNNotificationPresentationOptionBanner | List | Sound`: shown while the
@@ -404,11 +406,11 @@ mod mac {
                     let approve: *mut AnyObject = msg_send![class!(UNNotificationAction),
                         actionWithIdentifier: ns_string(APPROVE),
                         title: ns_string(&bounded(approve_label)),
-                        options: 0usize];
+                        options: AUTHENTICATION_REQUIRED];
                     let reject: *mut AnyObject = msg_send![class!(UNNotificationAction),
                         actionWithIdentifier: ns_string(REJECT),
                         title: ns_string(&bounded(reject_label)),
-                        options: DESTRUCTIVE];
+                        options: AUTHENTICATION_REQUIRED | DESTRUCTIVE];
                     let actions = [approve, reject];
                     let actions: *mut AnyObject =
                         msg_send![class!(NSArray), arrayWithObjects: actions.as_ptr(), count: actions.len()];

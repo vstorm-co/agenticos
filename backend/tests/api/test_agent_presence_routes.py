@@ -88,7 +88,9 @@ async def test_a_pin_is_set_for_the_caller(service: MagicMock) -> None:
     assert service.set_pin.await_args.kwargs == {"pinned": False}
 
 
-async def test_a_caller_without_agents_view_is_refused(service: MagicMock) -> None:
+async def test_presence_requires_agents_view_but_pinning_uses_resource_access(
+    service: MagicMock,
+) -> None:
     app.dependency_overrides[deps.get_auth_context] = lambda: _context("nobody")
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -97,6 +99,9 @@ async def test_a_caller_without_agents_view_is_refused(service: MagicMock) -> No
             f"{settings.API_V1_STR}/agents/{AGENT}/pin", json={"pinned": True}
         )
 
-    assert (listed.status_code, pinned.status_code) == (403, 403)
+    assert (listed.status_code, pinned.status_code) == (403, 204)
     service.for_person.assert_not_awaited()
-    service.set_pin.assert_not_awaited()
+    ctx, agent_id = service.set_pin.await_args.args
+    assert ctx.role == "nobody"
+    assert agent_id == AGENT
+    assert service.set_pin.await_args.kwargs == {"pinned": True}

@@ -13,14 +13,18 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentKind
 from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.conversation import Conversation, Message
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
+from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
 from app.repositories import agent_presence_repo, agent_run_repo
+from app.services.agent_presence import AgentPresenceService
 
 pytestmark = pytest.mark.anyio
 
@@ -83,6 +87,7 @@ async def _run(
     chat: Conversation | None = None,
     surface: RunSurface = RunSurface.WEB,
     is_test: bool = False,
+    publisher_fallback: bool = False,
     parent: AgentRun | None = None,
     age: timedelta = timedelta(minutes=5),
 ) -> AgentRun:
@@ -95,6 +100,7 @@ async def _run(
         status=status.value,
         surface=surface.value,
         is_test=is_test,
+        initiated_by_publisher_fallback=publisher_fallback,
         conversation_id=None if chat is None else chat.id,
         parent_run_id=None if parent is None else parent.id,
         started_at=now - age,
@@ -124,12 +130,23 @@ async def test_only_the_persons_own_runs_worth_showing_come_back(db: AsyncSessio
     chat = await _chat(db, org, person)
 
     running = await _run(db, org, agent, person, status=RunStatus.RUNNING, chat=chat)
-    parked = await _run(db, org, agent, person, status=RunStatus.AWAITING_APPROVAL)
+    parked = await _run(
+        db, org, agent, person, status=RunStatus.AWAITING_APPROVAL, surface=RunSurface.SCHEDULE
+    )
     finished = await _run(
         db, org, agent, person, status=RunStatus.COMPLETED, ended_ago=timedelta(hours=2), chat=chat
     )
     # Each of these is somebody else's errand, or no errand at all.
     await _run(db, org, agent, other, status=RunStatus.RUNNING)
+    await _run(
+        db,
+        org,
+        agent,
+        person,
+        status=RunStatus.RUNNING,
+        surface=RunSurface.EMBED,
+        publisher_fallback=True,
+    )
     await _run(db, org, agent, person, status=RunStatus.RUNNING, is_test=True)
     await _run(db, org, agent, person, status=RunStatus.RUNNING, surface=RunSurface.EVAL)
     await _run(db, org, judge, person, status=RunStatus.RUNNING)
@@ -262,6 +279,16 @@ async def test_recent_agents_are_the_persons_latest_top_level_runs(db: AsyncSess
     # Older than the window.
     stale = await _agent(db, org)
     await _run(db, org, stale, person, status=RunStatus.COMPLETED, age=timedelta(days=30))
+    guest_agent = await _agent(db, org)
+    await _run(
+        db,
+        org,
+        guest_agent,
+        person,
+        status=RunStatus.COMPLETED,
+        surface=RunSurface.EMBED,
+        publisher_fallback=True,
+    )
 
     recent = await agent_presence_repo.recent_agent_ids(
         db,
@@ -272,6 +299,34 @@ async def test_recent_agents_are_the_persons_latest_top_level_runs(db: AsyncSess
     )
 
     assert recent == [newer.id, older.id]
+
+
+async def test_an_explicit_grant_allows_a_pin_without_org_wide_agent_view(db: AsyncSession) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    shared, private = await _agent(db, org), await _agent(db, org)
+    grant = ResourceGrant(
+        organization_id=org.id,
+        resource_type="agent",
+        resource_id=shared.id,
+        subject_user_id=person.id,
+        level="read",
+    )
+    db.add(grant)
+    await db.flush()
+    ctx = AuthContext(user_id=person.id, organization_id=org.id, role="no-agent-view")
+    assert not ctx.has(Perm.AGENTS_VIEW)
+    service = AgentPresenceService(db)
+
+    await service.set_pin(ctx, shared.id, pinned=True)
+    with pytest.raises(NotFoundError):
+        await service.set_pin(ctx, private.id, pinned=True)
+    assert await agent_presence_repo.pinned_agent_ids(db, user_id=person.id) == [shared.id]
+
+    await db.delete(grant)
+    await db.flush()
+    await service.set_pin(ctx, shared.id, pinned=False)
+    assert await agent_presence_repo.pinned_agent_ids(db, user_id=person.id) == []
 
 
 async def test_a_pin_is_one_row_however_often_it_is_set(db: AsyncSession) -> None:

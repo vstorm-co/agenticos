@@ -26,7 +26,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -41,7 +41,7 @@ from app.schemas.agent_presence import (
     PresenceState,
 )
 from app.services import live_browse
-from app.services.access import AGENT, visible_resource_ids
+from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.agent_runner import AgentRunnerService
 
 ACTIVE = (
@@ -289,9 +289,18 @@ class AgentPresenceService:
         return run
 
     async def set_pin(self, ctx: AuthContext, agent_id: UUID, *, pinned: bool) -> None:
-        """Pin or unpin an agent the caller may see; any other id is not found."""
-        if pinned and agent_id not in await self._visible(ctx, [agent_id]):
-            raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
+        """Pin a visible agent or remove the caller's own pin, even after losing access."""
+        if not ctx.key_allows(Perm.AGENTS_VIEW):
+            raise AuthorizationError(
+                message="Insufficient permissions",
+                details={"required": [Perm.AGENTS_VIEW.value], "org_id": ctx.organization_id},
+            )
+        if pinned:
+            agent = (await self._visible(ctx, [agent_id])).get(agent_id)
+            if agent is None or not await resolve_access(
+                self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
+            ):
+                raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         await agent_presence_repo.set_pin(
             self.db, user_id=ctx.subject_id, agent_id=agent_id, pinned=pinned
         )

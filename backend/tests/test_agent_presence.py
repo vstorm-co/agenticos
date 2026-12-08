@@ -6,6 +6,7 @@ of the rows: each run's state and place, which ended runs still count, the order
 and that an agent the person cannot see is never shown.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -15,7 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.agents.ask_user import QuestionItem
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories.agent_presence import PresenceRunRow
@@ -87,6 +88,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         agents={},
         hidden=set(),
         set_pin=AsyncMock(),
+        resolve_access=AsyncMock(return_value=True),
         heads={},
         head_runs=[],
         parked={},
@@ -146,6 +148,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module.conversation_repo, "read_times", read_times)
     monkeypatch.setattr(module.agent_repo, "list_visible", list_visible)
     monkeypatch.setattr(module, "visible_resource_ids", visible_ids)
+    monkeypatch.setattr(module, "resolve_access", fakes.resolve_access)
     monkeypatch.setattr(module.agent_presence_repo, "answer_heads", answer_heads)
     monkeypatch.setattr(module, "AgentRunnerService", Runner)
     monkeypatch.setattr(module.live_browse, "latest_view", latest_view)
@@ -435,7 +438,7 @@ async def test_pinning_needs_an_agent_the_person_can_see(repos: SimpleNamespace)
 
 
 async def test_pinning_a_visible_agent_and_unpinning_any(repos: SimpleNamespace) -> None:
-    """Unpinning is never refused: it only takes away the caller's own row."""
+    """Unpinning only takes away the caller's own row."""
     ctx = _ctx()
     visible, gone = _agent("Visible"), uuid4()
     _known(repos, visible)
@@ -448,3 +451,22 @@ async def test_pinning_a_visible_agent_and_unpinning_any(repos: SimpleNamespace)
         {"user_id": ctx.subject_id, "agent_id": visible.id, "pinned": True},
         {"user_id": ctx.subject_id, "agent_id": gone, "pinned": False},
     ]
+
+
+async def test_pinning_rechecks_the_agents_resource_access(repos: SimpleNamespace) -> None:
+    agent = _agent("Revoked access")
+    _known(repos, agent)
+    repos.resolve_access.return_value = False
+
+    with pytest.raises(NotFoundError):
+        await AgentPresenceService(AsyncMock()).set_pin(_ctx(), agent.id, pinned=True)
+    repos.set_pin.assert_not_awaited()
+
+
+@pytest.mark.parametrize("pinned", [True, False])
+async def test_pin_changes_need_the_api_key_scope(repos: SimpleNamespace, pinned: bool) -> None:
+    ctx = replace(_ctx(), key_scopes=frozenset())
+
+    with pytest.raises(AuthorizationError):
+        await AgentPresenceService(AsyncMock()).set_pin(ctx, uuid4(), pinned=pinned)
+    repos.set_pin.assert_not_awaited()

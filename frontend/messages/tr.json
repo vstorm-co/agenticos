@@ -12072,7 +12072,7 @@
       "statusVia": "{status} · {via}",
       "statusFor": "{status} · {elapsed}",
       "more": "+{count}",
-      "showAll": "{count} ajan daha",
+      "showAll": "{count, plural, other {# ajan daha}}",
       "showFewer": "Daha az göster",
       "pin": "{name} sabitle",
       "unpin": "{name} sabitlemeyi kaldır",
