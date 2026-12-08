@@ -1,5 +1,5 @@
 ---
-source_sha: "1eb1a97098c1"
+source_sha: "ae66d5b0f6cd"
 ---
 
 # Governance { #governance }
@@ -2951,6 +2951,19 @@ Heute entstehen diese Vorschläge:
 - Ein Agent, der angelegt wurde, bevor dieses Deployment Nutzungen aufzeichnete,
   wird nie zum Löschen vorgeschlagen, weder archiviert noch als Entwurf: Ob er
   genutzt wurde, ist nicht bekannt.
+- **Archivieren** eines veröffentlichten Workflows, den innerhalb der
+  Workflow-Schwelle nichts gestartet hat, frühestens ab seiner ersten
+  Veröffentlichung gezählt. Ein Testlauf aus dem Editor zählt nicht; ein
+  fehlgeschlagener Lauf zählt, ebenso ein Lauf, den die Aufbewahrung entfernt,
+  dessen Kosten sie aber behalten hat. Ein Workflow, dessen Aufbewahrung
+  innerhalb der Schwelle einen Lauf entfernt haben kann, wird nicht bewertet, da
+  sie von einem kostenlosen Lauf keine Spur behält. Es gibt keinen Betrag: Ein
+  Workflow, der nicht lief, hat nichts ausgegeben. Sein Archivieren pausiert
+  seine Trigger.
+- **Löschen** eines Workflow-Entwurfs, der nie veröffentlicht wurde und nie lief,
+  auch nicht als Test, sobald er älter als die Workflow-Schwelle ist. Ein
+  Entwurf, dessen Einstellungen der Aufbewahrung das Entfernen von Läufen
+  erlauben, wird nicht vorgeschlagen.
 - **Pausieren oder archivieren** einer laufenden Routine oder Beobachtung,
   deren Ergebnisse niemand innerhalb der Routinen-Schwelle gelesen hat.
 - **Archivieren** einer Routine oder Beobachtung, die länger als ihre Schwelle
@@ -3047,6 +3060,13 @@ Vorschlag, und der Verbindungsdialog eines Servers sagt, wann ein Agent ihn
 zuletzt aufgerufen hat. Auf der Seite **Kanäle** grenzt **Zu prüfen** die
 Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
 sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
+
+Auf der Seite **Workflows** zeigt **Zu prüfen** die Workflows mit einem
+Vorschlag, und das Löschen eines davon über sein Menü **Prüfen** fragt nach
+seinem Namen. Die **Einstellungen** eines Workflows sagen, wann er zuletzt lief,
+wie viele Läufe er in 30 Tagen hatte, was den letzten gestartet hat und welche
+Agents und Tabellen seine veröffentlichte Version nutzt; genannt werden nur
+die, die du sehen darfst.
 
 Auf der Seite **Eval-Runs** zeigt **Zu prüfen** die Suites mit einem Vorschlag,
 jede mit einem Link auf den Evals-Tab ihres Agents; dort trägt die Zeile der

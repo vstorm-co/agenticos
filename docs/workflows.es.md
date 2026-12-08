@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bc842d043b"
+source_sha: "1bf2ea1c02bc"
 ---
 
 # Workflows { #workflows }
@@ -118,6 +118,18 @@ workflow. El menú **...** de una tarjeta archiva un workflow, lo que también p
 disparador. Uno archivado se puede restaurar, todavía en pausa, o eliminar con sus
 versiones, ejecuciones y permisos compartidos; uno cuyas ejecuciones no han terminado se
 rechaza con `WORKFLOW_IN_USE`.
+
+La [limpieza](governance.md#housekeeping) sugiere archivar un workflow publicado que
+nada ha iniciado durante el umbral de workflows, 60 días por defecto, y eliminar un
+borrador que nunca se publicó ni se ejecutó. Una ejecución de prueba desde el editor no
+cuenta como uso. Un aviso sobre la lista los cuenta, y **To review** en el filtro de
+estado reduce la lista a ellos. La tarjeta de un workflow sugerido tiene una insignia y
+un menú **Review** con **Archive** o **Delete…**, y eliminar desde él pide el nombre del
+workflow.
+
+**Settings** empieza por el uso del workflow: cuándo se ejecutó por última vez, cuántas
+ejecuciones tuvo en 30 días, qué inició la última y qué agents y tablas usa su versión
+publicada.
 
 Los pasos de agentes conservan conversaciones privadas para el historial del modelo y los espacios de trabajo vinculados a la conversación. Los turnos del chat reutilizan el contexto del paso; el chat visible recibe el resultado del flujo y las preguntas del agent. Los chats de prueba tienen sesiones aisladas y un nuevo chat de prueba reinicia el contexto. Las conversaciones internas no aparecen en la lista de chats y se eliminan junto con su flujo o chat de origen.
 
