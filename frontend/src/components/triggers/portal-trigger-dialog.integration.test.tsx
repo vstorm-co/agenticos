@@ -119,7 +119,7 @@ beforeEach(() => {
 });
 
 describe("PortalTriggerDialog", () => {
-  it("includes selected payload fields for an existing provider preset", async () => {
+  it("inserts a sample field into the message for an existing provider preset", async () => {
     const user = userEvent.setup();
     serve();
     vi.mocked(apiClient.post).mockResolvedValue({});
@@ -130,14 +130,14 @@ describe("PortalTriggerDialog", () => {
     const dialog = within(await screen.findByRole("dialog"));
     await user.click(dialog.getByRole("button", { name: /Any new message/ }));
     await user.click(dialog.getByRole("button", { name: "Continue" }));
-    await user.type(dialog.getByLabelText("Message"), "Summarize this message");
-    await user.click(dialog.getByText("Event payload fields"));
+    await user.type(dialog.getByLabelText("Message"), "Summarize ");
+    await user.click(dialog.getByText("Event fields"));
     await user.click(dialog.getByText("Or paste example JSON"));
     fireEvent.change(dialog.getByLabelText("Example JSON object"), {
       target: { value: JSON.stringify({ subject: "Review tomorrow", sender: "example" }) },
     });
     await user.click(dialog.getByRole("button", { name: "Use example" }));
-    await user.click(dialog.getByRole("checkbox", { name: /\/subject/ }));
+    await user.click(dialog.getByRole("button", { name: "Insert subject" }));
     await user.click(dialog.getByRole("button", { name: "Create" }));
 
     expect(apiClient.post).toHaveBeenCalledWith(
@@ -145,8 +145,8 @@ describe("PortalTriggerDialog", () => {
       expect.objectContaining({
         portal_key: "google",
         preset_key: "any_message",
-        prompt: "Summarize this message",
-        event_payload_fields: ["/subject"],
+        prompt: "Summarize {{ subject }}",
+        event_prompt_template: true,
       }),
     );
   });

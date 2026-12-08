@@ -262,79 +262,87 @@ describe("TriggerFormDialog custom-webhook event form", () => {
       if (agentId === "run-only") expect(picker).toBeDisabled();
       else expect(picker).toBeEnabled();
       vi.mocked(apiClient.post).mockResolvedValue({ listener_id: "token", expires_at: "later" });
-      await userEvent.click(screen.getByText("Event payload fields"));
+      await userEvent.click(screen.getByText("Event fields"));
       await userEvent.click(await screen.findByRole("button", { name: "Listen for event" }));
       expect(apiClient.post).toHaveBeenCalledWith("/event-sources/shared-source/listen", {});
-      const field = await screen.findByRole("checkbox", { name: /\/issue\/title.*New request/ });
+      const field = await screen.findByRole("button", { name: "Insert issue.title" });
       await userEvent.click(field);
-      expect(field).toBeChecked();
+      expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
+        "Triage it{{ issue.title }}",
+      );
     },
   );
 
-  it("shows saved paths without making them editable if source use is revoked", async () => {
+  it("keeps the saved message visible while blocking field controls after source use is revoked", async () => {
     serveSharedSource("webhook", false);
     render(
       <TriggerFormDialog
         agentId={AGENT_ID}
         open
-        trigger={trigger({ source_id: "shared-source", event_payload_fields: ["/issue/title"] })}
+        trigger={trigger({
+          source_id: "shared-source",
+          prompt: "Triage {{ issue.title }}",
+          event_prompt_template: true,
+        })}
         onOpenChange={vi.fn()}
       />,
       { wrapper },
     );
-    const field = await screen.findByRole("checkbox", { name: "/issue/title" });
+    const field = await screen.findByRole("checkbox", { name: "Use inline event fields" });
     expect(field).toBeChecked();
     expect(field).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
+      "Triage {{ issue.title }}",
+    );
     expect(screen.queryByText("Or paste example JSON")).not.toBeInTheDocument();
   });
 
-  it.each([false, true])(
-    "saves only fields chosen after switching sources (%s)",
-    async (reselect) => {
-      serveSharedSource("webhook");
-      const user = userEvent.setup();
-      const pointer = "/issue/title ";
-      render(
-        <TriggerFormDialog
-          agentId={AGENT_ID}
-          open
-          trigger={trigger({
-            event_source: "webhook",
-            source_id: "shared-source",
-            event_payload_fields: [pointer],
-          })}
-          onOpenChange={vi.fn()}
-        />,
-        { wrapper },
-      );
-      const oldField = await screen.findByRole("checkbox", { name: "/issue/title" });
-      expect(oldField).toBeChecked();
+  it("discards the old sample and preview on a source change but saves the authored message", async () => {
+    serveSharedSource("webhook");
+    const user = userEvent.setup();
+    const prompt = 'Read {{ issue["title "] }} here';
+    vi.mocked(apiClient.post).mockResolvedValue({ rendered_prompt: "Read OLD SAMPLE here" });
+    render(
+      <TriggerFormDialog
+        agentId={AGENT_ID}
+        open
+        trigger={trigger({
+          event_source: "webhook",
+          source_id: "shared-source",
+          prompt,
+          event_prompt_template: true,
+        })}
+        onOpenChange={vi.fn()}
+      />,
+      { wrapper },
+    );
+    await user.click(await screen.findByText("Or paste example JSON"));
+    fireEvent.change(screen.getByLabelText("Example JSON object"), {
+      target: { value: JSON.stringify({ issue: { "title ": "OLD SAMPLE" } }) },
+    });
+    await user.click(screen.getByRole("button", { name: "Use example" }));
+    await user.click(screen.getByRole("button", { name: "Preview with sample" }));
+    const oldPreview = await screen.findByRole("region", { name: "Composed prompt" });
+    expect(oldPreview).toHaveTextContent("Read OLD SAMPLE here");
 
-      await user.click(await screen.findByRole("combobox", { name: "Event source" }));
-      await user.click(await screen.findByRole("option", { name: "Replacement incoming" }));
-      expect(oldField).not.toBeInTheDocument();
-      if (reselect) {
-        await user.click(screen.getByText("Event payload fields"));
-        await user.click(await screen.findByText("Or paste example JSON"));
-        fireEvent.change(screen.getByLabelText("Example JSON object"), {
-          target: { value: JSON.stringify({ issue: { "title ": "New source" } }) },
-        });
-        await user.click(screen.getByRole("button", { name: "Use example" }));
-        const field = await screen.findByRole("checkbox", { name: /\/issue\/title.*New source/ });
-        expect(field).not.toBeChecked();
-        await user.click(field);
-      }
+    await user.click(await screen.findByRole("combobox", { name: "Event source" }));
+    await user.click(await screen.findByRole("option", { name: "Replacement incoming" }));
+    expect(oldPreview).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Preview with sample" })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(prompt);
+    expect(screen.getByRole("checkbox", { name: "Use inline event fields" })).toBeChecked();
 
-      await user.click(screen.getByRole("button", { name: "Save" }));
-      expect(apiClient.patch).toHaveBeenCalledWith(
-        `/agents/${AGENT_ID}/triggers/t1`,
-        expect.objectContaining({
-          source_id: "replacement-source",
-          event_payload_fields: reselect ? [pointer] : [],
-        }),
-      );
-    },
-  );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      `/agents/${AGENT_ID}/triggers/t1`,
+      expect.objectContaining({
+        source_id: "replacement-source",
+      }),
+    );
+    expect(vi.mocked(apiClient.patch).mock.calls[0]?.[1]).not.toHaveProperty(
+      "event_prompt_template",
+    );
+  });
 
   it.each([
     {
@@ -415,6 +423,7 @@ describe("TriggerFormDialog custom-webhook event form", () => {
       .mocked(apiClient.post)
       .mock.calls.find(([path]) => path === `/agents/${AGENT_ID}/triggers`)?.[1];
     expect(request).not.toHaveProperty("event_secret");
+    expect(request).not.toHaveProperty("event_prompt_template");
     expect(request).not.toHaveProperty("source_mode");
     expect(request).not.toHaveProperty("review_before_activation");
     const confirmation = within(await screen.findByRole("dialog", { name: "Trigger created" }));
@@ -574,65 +583,119 @@ describe("TriggerFormDialog custom-webhook event form", () => {
     });
   });
 
-  it("creates an event routine with selected sample paths and the original message", async () => {
+  it("inserts sample references at the cursor and previews before persisting the authored text", async () => {
     const user = userEvent.setup();
-    vi.mocked(apiClient.post).mockResolvedValue(trigger());
+    const previewUrl = `/agents/${AGENT_ID}/triggers/preview-event-prompt`;
+    const rendered =
+      'Summarize <event_content>true</event_content>! in <event_content>"West"</event_content>. Repeat <event_content>"West"</event_content>.';
+    vi.mocked(apiClient.post).mockImplementation(async (path) =>
+      path === previewUrl ? { rendered_prompt: rendered } : trigger(),
+    );
     const dialog = await openEvent();
 
     await user.type(dialog.getByLabelText("Signing secret"), "example-signing-secret");
     await user.click(dialog.getByRole("button", { name: "Continue" }));
     await user.click(dialog.getByRole("button", { name: "Continue" }));
-    await user.type(dialog.getByLabelText("Message"), "Summarize the request");
-    await user.click(dialog.getByText("Event payload fields"));
+    const message = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+    await user.type(message, "Summarize TEAM in . Repeat .");
+    const team = message.value.indexOf("TEAM");
+    message.setSelectionRange(team, team + "TEAM".length);
+    await user.click(dialog.getByText("Event fields"));
     await user.click(dialog.getByText("Or paste example JSON"));
+    const sample = {
+      "team/name": { "~active": true },
+      rows: [{ region: "West" }],
+      untouched: "sample only",
+    };
     fireEvent.change(dialog.getByLabelText("Example JSON object"), {
-      target: {
-        value: JSON.stringify({
-          "team/name": { "~active": true },
-          rows: [{ region: "West" }],
-          untouched: "sample only",
-        }),
-      },
+      target: { value: JSON.stringify(sample) },
     });
     await user.click(dialog.getByRole("button", { name: "Use example" }));
     expect(dialog.getByText('"West"')).toBeVisible();
-    await user.click(dialog.getByRole("checkbox", { name: /\/team~1name\/~0active/ }));
-    await user.click(dialog.getByRole("checkbox", { name: /\/rows\/0\/region/ }));
+    const token = '{{ ["team/name"]["~active"] }}';
+    await user.click(dialog.getByRole("button", { name: 'Insert ["team/name"]["~active"]' }));
+    expect(message).toHaveValue(`Summarize ${token} in . Repeat .`);
+    expect(message).toHaveFocus();
+    expect(message.selectionStart).toBe(team + token.length);
+    expect(message.selectionEnd).toBe(team + token.length);
+    await user.keyboard("!");
+    const region = dialog.getByRole("button", { name: "Insert rows[0].region" });
+    const firstPeriod = message.value.indexOf(".");
+    message.setSelectionRange(firstPeriod, firstPeriod);
+    await user.click(region);
+    message.setSelectionRange(message.value.length - 1, message.value.length - 1);
+    await user.click(region);
+    const prompt = `Summarize ${token}! in {{ rows[0].region }}. Repeat {{ rows[0].region }}.`;
+    expect(message).toHaveValue(prompt);
+    expect(dialog.getByRole("checkbox", { name: "Use inline event fields" })).toBeChecked();
+    expect(apiClient.post).not.toHaveBeenCalled();
+
+    await user.click(dialog.getByRole("button", { name: "Preview with sample" }));
+    expect(apiClient.post).toHaveBeenCalledWith(previewUrl, { prompt, sample });
+    const preview = await dialog.findByRole("region", { name: "Composed prompt" });
+    expect(preview).toHaveTextContent(rendered);
+    expect(preview.querySelector("event_content")).toBeNull();
+    fireEvent.change(message, { target: { value: `${prompt}!` } });
+    expect(preview).not.toBeInTheDocument();
+    fireEvent.change(message, { target: { value: prompt } });
     await user.click(dialog.getByRole("button", { name: "Create" }));
 
     expect(apiClient.post).toHaveBeenCalledWith(
       `/agents/${AGENT_ID}/triggers`,
       expect.objectContaining({
-        prompt: "Summarize the request",
-        event_payload_fields: ["/team~1name/~0active", "/rows/0/region"],
+        prompt,
+        event_prompt_template: true,
       }),
     );
-    expect(JSON.stringify(vi.mocked(apiClient.post).mock.calls[0]?.[1])).not.toContain(
-      "sample only",
-    );
+    const save = vi.mocked(apiClient.post).mock.calls.find(([path]) => path !== previewUrl)?.[1];
+    expect(JSON.stringify(save)).not.toContain("sample only");
   });
 
-  it("shows saved paths without a sample and clears the selection explicitly", async () => {
+  it("opens a saved inline prompt without a sample and can restore literal rendering", async () => {
     const user = userEvent.setup();
+    const prompt = "Read {{ issue.title }} and {{ issue.title }}";
     render(
       <TriggerFormDialog
         agentId={AGENT_ID}
         open
-        trigger={trigger({ event_payload_fields: ["/issue/title"] })}
+        trigger={trigger({ prompt, event_prompt_template: true })}
         onOpenChange={vi.fn()}
       />,
       { wrapper },
     );
-    const picked = await screen.findByRole("checkbox", { name: "/issue/title" });
-    expect(picked).toBeChecked();
-    await user.click(picked);
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(prompt);
+    const inline = await screen.findByRole("checkbox", { name: "Use inline event fields" });
+    expect(inline).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Preview with sample" })).not.toBeInTheDocument();
+    await user.click(inline);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(apiClient.patch).toHaveBeenCalledWith(
       `/agents/${AGENT_ID}/triggers/t1`,
-      expect.objectContaining({ event_payload_fields: [] }),
+      expect.objectContaining({ event_prompt_template: false }),
     );
     expect(vi.mocked(apiClient.patch).mock.calls[0]?.[1]).not.toHaveProperty("prompt");
+  });
+
+  it("lets an author type an inline reference without a sample", async () => {
+    const user = userEvent.setup();
+    render(
+      <TriggerFormDialog agentId={AGENT_ID} open trigger={trigger()} onOpenChange={vi.fn()} />,
+      {
+        wrapper,
+      },
+    );
+    await user.click(screen.getByText("Event fields"));
+    await user.click(screen.getByRole("checkbox", { name: "Use inline event fields" }));
+    const prompt = "Triage {{ issue.title }}";
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
+      target: { value: prompt },
+    });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      `/agents/${AGENT_ID}/triggers/t1`,
+      expect.objectContaining({ event_prompt_template: true, prompt }),
+    );
   });
 
   it("reveals the webhook url to paste after creating an event trigger", async () => {

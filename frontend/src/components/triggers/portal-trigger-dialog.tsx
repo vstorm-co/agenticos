@@ -17,7 +17,6 @@ import {
   FormField,
   Input,
   Label,
-  MarkdownEditor,
   Select,
   SelectContent,
   SelectItem,
@@ -26,7 +25,7 @@ import {
   WizardNav,
 } from "@/components/ui";
 import { EventOptions, eventOptionsValid } from "./event-options";
-import { EventPayloadFields } from "./event-payload-fields";
+import { RoutinePromptField } from "./routine-prompt-field";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useAgentEnvironments, useAgents } from "@/hooks";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -148,7 +147,7 @@ export function PortalTriggerDialog({
   const [step, setStep] = useState<"preset" | "configure" | "message">("preset");
   const [presetKey, setPresetKey] = useState<string>("");
   const [prompt, setPrompt] = useState("");
-  const [eventPayloadFields, setEventPayloadFields] = useState<string[]>([]);
+  const [eventPromptTemplate, setEventPromptTemplate] = useState(false);
   const [name, setName] = useState("");
   const [environmentId, setEnvironmentId] = useState(DEFAULT_ENV);
   const [target, setTarget] = useState("");
@@ -175,7 +174,6 @@ export function PortalTriggerDialog({
   );
 
   function choosePreset(key: string) {
-    if (key !== presetKey) setEventPayloadFields([]);
     setPresetKey(key);
     setExtraConfig(portal.presets.find((entry) => entry.key === key)?.event_config ?? {});
     setStep("configure");
@@ -190,7 +188,7 @@ export function PortalTriggerDialog({
       trigger_type: "event",
       portal_key: portal.key,
       preset_key: preset.key,
-      ...(eventPayloadFields.length > 0 ? { event_payload_fields: eventPayloadFields } : {}),
+      ...(eventPromptTemplate ? { event_prompt_template: true } : {}),
       environment_id: environmentId === DEFAULT_ENV ? null : environmentId,
       ...(impersonating ? { runs_as_creator: false } : {}),
       ...(connectionId ? { connection_id: connectionId } : {}),
@@ -484,25 +482,17 @@ export function PortalTriggerDialog({
                 setPrompt("");
               }}
             />
-            <div className="space-y-1.5">
-              <MarkdownEditor
-                id="portal-prompt"
-                toolbar={<Label htmlFor="portal-prompt">{tt("prompt")}</Label>}
-                label={tt("prompt")}
-                value={prompt}
-                onChange={setPrompt}
-                placeholder={tt("promptPlaceholder")}
-                rows={8}
-                describedBy="portal-prompt-desc"
-              />
-              <p id="portal-prompt-desc" className="text-muted-foreground text-xs leading-relaxed">
-                {tt("promptHelp")}
-              </p>
-            </div>
-            <EventPayloadFields
-              paths={eventPayloadFields}
-              onChange={setEventPayloadFields}
+            <RoutinePromptField
+              value={prompt}
+              onChange={setPrompt}
+              rows={8}
               disabled={create.isPending}
+              event={{
+                agentId: effectiveAgentId || null,
+                sampleKey: `${presetKey}/${connectionId}`,
+                enabled: eventPromptTemplate,
+                onEnabledChange: setEventPromptTemplate,
+              }}
             />
           </div>
         )}

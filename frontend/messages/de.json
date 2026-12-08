@@ -6498,9 +6498,9 @@
         "title": "Zwei Arten von Gedächtnis",
         "body": "Erinnerungen enthält Fakten, Präferenzen und Entscheidungen. Notizen enthält längere Dateien und Checklisten. Durchsuchen Sie den gesamten Bestand und öffnen Sie einen Eintrag für Quelle und Verwendung."
       },
-      "routine-event-payload-fields": {
-        "title": "Felder der Ereignisdaten",
-        "body": "Wählen Sie, welche Ereignisfelder der Agent mit dem Prompt erhält."
+      "routine-event-prompt": {
+        "title": "Ereignisfelder",
+        "body": "Fügen Sie Beispielfelder an den Stellen in der Nachricht ein, an denen die Ereigniswerte erscheinen sollen."
       },
       "routine-advanced": {
         "title": "Standards behalten oder anpassen",
@@ -11155,12 +11155,17 @@
     "editDescriptionSchedule": "Nachricht, Takt oder Umgebung ändern.",
     "editDescriptionEvent": "Nachricht, Filter oder Umgebung ändern. Um auf eine andere Quelle zu zeigen, löschen Sie diesen und legen einen neuen an.",
     "prompt": "Nachricht",
-    "eventPayload": {
-      "title": "Felder der Ereignisdaten",
-      "help": "Wählen Sie bis zu {count} Felder aus einem Beispiel. Diese Felder werden als Ereignisdaten mit Ihrem Prompt gesendet. Leeren Sie die Auswahl, um den üblichen Ereigniskontext zu verwenden.",
+    "eventPrompt": {
+      "title": "Ereignisfelder",
+      "enable": "Ereignisfelder in der Nachricht verwenden",
+      "help": "Fügen Sie ein Feld an der Cursorposition ein oder geben Sie eine Referenz wie {example} ein.",
       "search": "Ereignisfelder suchen",
-      "noFields": "Keine auswählbaren Felder gefunden.",
-      "more": "Weitere Felder anzeigen"
+      "noFields": "Keine passenden Ereignisfelder.",
+      "more": "Weitere Felder anzeigen",
+      "insert": "{reference} einfügen",
+      "preview": "Vorschau mit Beispieldaten",
+      "previewResult": "Zusammengesetzter Prompt",
+      "previewFailed": "Die Vorschau konnte nicht erstellt werden. Prüfen Sie Ihre Feldreferenzen und versuchen Sie es erneut."
     },
     "promptHelp": "Was dem Agent bei jedem Auslösen gesagt wird.",
     "promptPlaceholder": "Fasse zusammen, was sich seit gestern geändert hat.",

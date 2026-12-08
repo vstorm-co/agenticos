@@ -6569,9 +6569,9 @@
         "title": "Những gì được ghi về bạn",
         "body": "Bên cạnh ghi chú, các agent ghi lại sự kiện, sở thích và quyết định cùng nguồn gốc của từng mục. Sửa một mục bằng lời của bạn, kể từ một ngày, và bản cũ vẫn nằm trong lịch sử; hoặc ngừng sử dụng nó."
       },
-      "routine-event-payload-fields": {
-        "title": "Trường dữ liệu sự kiện",
-        "body": "Chọn các trường sự kiện mà agent nhận cùng với prompt."
+      "routine-event-prompt": {
+        "title": "Trường sự kiện",
+        "body": "Chèn trường từ mẫu vào vị trí bạn muốn giá trị sự kiện xuất hiện trong tin nhắn."
       },
       "routine-access": {
         "title": "Xem xét quyền truy cập của tác vụ định kỳ",
@@ -11318,12 +11318,17 @@
     "editDescriptionSchedule": "Đổi tin nhắn, tần suất hoặc môi trường.",
     "editDescriptionEvent": "Đổi tin nhắn, bộ lọc hoặc môi trường. Để trỏ đến nguồn khác, hãy xoá mục này và tạo mục mới.",
     "prompt": "Tin nhắn",
-    "eventPayload": {
-      "title": "Trường dữ liệu sự kiện",
-      "help": "Chọn tối đa {count} trường từ một mẫu. Các trường này được gửi cùng prompt dưới dạng dữ liệu sự kiện. Bỏ chọn tất cả để dùng ngữ cảnh sự kiện thông thường.",
+    "eventPrompt": {
+      "title": "Trường sự kiện",
+      "enable": "Dùng trường sự kiện trong tin nhắn",
+      "help": "Chèn trường tại vị trí con trỏ hoặc nhập tham chiếu như {example}.",
       "search": "Tìm trường sự kiện",
-      "noFields": "Không có trường phù hợp để chọn.",
-      "more": "Hiện thêm trường"
+      "noFields": "Không có trường sự kiện phù hợp.",
+      "more": "Hiện thêm trường",
+      "insert": "Chèn {reference}",
+      "preview": "Xem trước với mẫu",
+      "previewResult": "Prompt đã ghép",
+      "previewFailed": "Không thể xem trước prompt. Hãy kiểm tra các tham chiếu trường rồi thử lại."
     },
     "promptHelp": "Nội dung agent được nhận mỗi lần kích hoạt.",
     "promptPlaceholder": "Tóm tắt những gì đã thay đổi từ hôm qua.",

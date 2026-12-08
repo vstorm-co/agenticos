@@ -1790,9 +1790,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 
   {
-    id: "routine-event-payload-fields",
+    id: "routine-event-prompt",
     page: ROUTES.ROUTINES,
-    target: "routine-event-payload-fields",
+    target: "routine-event-prompt",
     permission: Perm.agentsRun,
     optional: true,
   },

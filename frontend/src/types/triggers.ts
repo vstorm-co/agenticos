@@ -120,8 +120,8 @@ export interface Trigger {
   event_source: EventSource | null;
   /** The per-source filter (which actions, which sender); `{}` on a schedule. */
   event_config: Record<string, unknown>;
-  /** Selected JSON pointers for the event data sent with the prompt. */
-  event_payload_fields?: string[];
+  /** Resolve inline event field references in the authored prompt on event deliveries. */
+  event_prompt_template?: boolean;
   source_id?: string | null;
   prompt: string;
   /** Null on an event trigger, which has no scheduled next fire. */
@@ -204,7 +204,7 @@ export interface TriggerCreate {
   overlap?: TriggerOverlap;
   event_source?: EventSource | null;
   event_config?: Record<string, unknown> | null;
-  event_payload_fields?: string[];
+  event_prompt_template?: boolean;
   event_secret?: string | null;
   /**
    * The portal preset path. `portal_key` and `preset_key` name a ready-made event;
@@ -266,7 +266,7 @@ export interface TriggerUpdate {
   runs_as_creator?: boolean;
   local_target?: LocalTarget | null;
   event_config?: Record<string, unknown>;
-  event_payload_fields?: string[];
+  event_prompt_template?: boolean;
 }
 
 /** An activation that stopped before creating an agent run; no model cost. */

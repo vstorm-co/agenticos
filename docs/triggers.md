@@ -271,28 +271,34 @@ has passed, subject to its signature freshness check. It is counted only once th
 the secret can use it up, and it is what stops a leaked secret or a relay stuck in
 a loop from spending the budget in an afternoon.
 
-**What arrived is data, never instructions.** The run's message is your prompt,
-then the event inside an `<event_content>` block that tells the model to read it
-as data. An issue, an email or a file name is written by whoever sent it, and a
-sentence in it that sounds like an order is still part of the event.
+**Event values are treated as data.** By default, the run's message
+contains your prompt followed by the event in an `<event_content>` block. An
+issue, an email or a file name comes from whoever sent it. A sentence in it
+that sounds like an order is part of the event.
 
-Open **Event payload fields** below the prompt when creating or editing an
-event routine. Use **Or paste example JSON**, or choose **Listen for event**
-when the routine uses a reusable webhook source. For a polled event, use a
-sample of the event data that the routine receives from its connector. Choose
-up to 20 text, number, boolean or null fields. The sample shows the available
-fields for selection, and the routine saves just their paths. Changing the
-selection on a reusable webhook requires permission to use that source.
+Open **Event fields** below **Message** when creating or editing an event
+routine. Choose **Or paste example JSON** or use **Listen for event** with a
+reusable webhook source. For a polled event, use a sample of the data that the
+connector delivers to the routine. Place the cursor in the message or select
+text to replace, then choose a field. The editor inserts a reference such as
+`{{ issue.title }}` and enables **Use inline event fields**.
 
-The prompt is sent with those selected fields as event data. The event data
-marks a field as unavailable if it is missing, holds an object or array, or
-exceeds the remaining size limit for selected values. Clear all
-selections to use the usual event context. **Run now** uses the base prompt.
-To exercise the field selection, send a real delivery.
+To type references directly, enable **Use inline event fields**. Use an index
+for an array, as in `{{ items[0].name }}`, and quotes for literal keys, as in
+`{{ issue["short title"] }}`. A message can use up to 20 references, including
+repeated fields. Clear **Use inline event fields** to keep double braces as
+written.
 
-The trigger API stores the selected paths in `event_payload_fields` as JSON
-Pointers relative to the event body, for example `/issue/title` or
-`/items/0/name`.
+**Preview with sample** composes the prompt using only the supplied sample.
+A live delivery fills the same references
+with text, numbers, booleans or null, each marked as event data. Missing
+fields, objects, arrays and values that exceed the size limit appear as
+unavailable. The routine saves the message and its inline setting. On a source
+change, add a sample from the new source to check your references. **Run now**
+uses the message as written.
+
+The trigger API enables inline references with `event_prompt_template: true`.
+Routines with this setting disabled continue to use their message as written.
 
 ## Rotating the secret, and editing the filter
 
