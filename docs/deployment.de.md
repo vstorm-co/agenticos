@@ -1,5 +1,5 @@
 ---
-source_sha: "762675566014"
+source_sha: "77718165767e"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -50,6 +50,17 @@ Ein Betreiber, der die Seite nie geöffnet hat, hat überhaupt keine Zeile. Die
 Konsole löst eine Null gegen `APP_NAME` und `SITE` in `frontend/src/lib/` auf;
 das Backend löst sie gegen `settings.PROJECT_NAME` für die Mail auf, die es
 selbst versendet.
+
+Der Name erreicht auch, was das Backend nach dem Produkt benennt. Jede dieser
+Stellen behält den Produktnamen `AgenticOS`, bis einer gesetzt ist:
+
+| Wo | Wann eine Umbenennung dort ankommt |
+|---|---|
+| Der Start-Agent, den jede neue Organisation bekommt, und sein Eintrag im Vorlagenkatalog. Sein Handle bleibt `@agenticos` | Danach angelegte Organisationen. Ein bereits installierter Agent behält seinen Namen; benennen Sie ihn im Builder um |
+| Die Freigabeanfrage eines Kanals für ein Plattform-Tool („create routine in …“) | Die nächste Anfrage |
+| Eine Frage, die die eigenen Tools der Plattform über eine Coding-Laufzeit stellen | Die nächste Frage |
+| Der MCP-Server der Plattform, wie Claude oder Cursor ihn auflistet | Der nächste Neustart von API und Worker |
+| `{{platform_name}}` in den Anweisungen eines Agents und die Web-Konsole, wie `{{channel}}` sie nennt | Der nächste Run |
 
 Zwei Konstanten für einen Produktnamen können auseinanderlaufen, deshalb hält
 `backend/tests/test_deployment_settings.py` sie gleich. Der Test liest die

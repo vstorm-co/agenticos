@@ -1,5 +1,5 @@
 ---
-source_sha: "d0e86ed88ccf"
+source_sha: "1ca44ed70f14"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -1132,6 +1132,25 @@ Un navegador alojado (`hosted_url`)
 se conecta en cambio por `wss://` a un servicio de navegador - Browserbase, Steel o
 uno propio - con el secreto del binding como clave, añadida a la query de la
 dirección bajo `hosted_key_param` (`apiKey` por defecto).
+
+Algunos servicios entregan una dirección completa con la clave ya dentro, como
+`wss://browser.example.com/connect/br_123?token=…`, bajo un parámetro de query propio.
+Hay que separarla antes de guardar: la dirección sin la clave va en `hosted_url`, el
+nombre del parámetro en `hosted_key_param` y el valor de la clave en el vault,
+guardada para esa dirección - una clave añadida desde el formulario del binding lo
+está. La navegación vuelve a unirlas al conectar. Una dirección que aún lleva su
+parámetro de clave se rechaza al publicar, porque si no la clave quedaría en la spec,
+en su exportación YAML y en cada una de sus versiones.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # el token, guardado para la dirección de abajo
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
 
 Un navegador alojado nunca
 empieza con los inicios de sesión guardados de una persona: su dirección la elige
@@ -2387,9 +2406,12 @@ publicación, la exportación a YAML y el modelo de permisos.
 | `max_fanout` | 3 | 1–10 |
 | `max_result_chars` | 2000 | 200–20000 |
 | `allow_any_agent` | false | Usar otros agentes accesibles |
+| `delegate_without_asking` | false | Delegar trabajo rutinario sin preguntar |
 | `share_with_delegates` | ninguna | ids de capability a las que este agent está vinculado, salvo `subagents` |
 
-`allow_any_agent` resuelve opcionalmente otros agentes publicados de esta organización que la persona puede ejecutar, al inicio de cada ejecución interactiva, con nombres `agent-<slug>`. Conserva las fijaciones explícitas, excluye ancestros y respeta permisos use y límites de claves API. No amplía ejecuciones anónimas ni desatendidas. Está desactivado por defecto; los catálogos grandes aumentan preparación y contexto.
+`allow_any_agent` resuelve opcionalmente otros agentes publicados de esta organización que la persona puede ejecutar, al inicio de cada ejecución, con nombres `agent-<slug>`. Conserva las fijaciones explícitas, excluye ancestros y respeta permisos use y límites de claves API. Las rutinas y vigilancias usan los delegados incluidos en su revisión de acceso. Las ejecuciones anónimas y en nombre del publicador no reciben catálogo. Está desactivado por defecto; los catálogos grandes aumentan preparación y contexto.
+
+`delegate_without_asking` permite al agente pasar trabajo rutinario a un delegado adecuado sin preguntar antes a la persona; su respuesta dice quién hizo qué. Las decisiones que corresponden a la persona siguen volviendo a ella, y una acción que necesita aprobación sigue esperándola. El agente AgenticOS integrado viene con esta opción activada, lo que lo convierte en un jefe de gabinete; desactívala en su tarjeta de Delegación para que pregunte antes de cada traspaso.
 
 **El modo es decisión del autor, no del modelo.**
 

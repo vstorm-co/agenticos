@@ -97,6 +97,7 @@ class _Patched:
         bot: MagicMock,
         prompt: MagicMock | None,
         role: str | None,
+        app_name: str | None = None,
         adapter_hooks: dict[str, Any] | None = None,
     ) -> None:
         self.adapter = MagicMock(**(adapter_hooks or {}))
@@ -115,7 +116,12 @@ class _Patched:
             self.answered.append(value)
             return prompt
 
+        branding = MagicMock(app_name=app_name) if app_name is not None else None
         self.patches = [
+            patch(
+                "app.services.deployment_settings.deployment_settings_repo.get",
+                new=AsyncMock(return_value=branding),
+            ),
             patch(f"{_MODULE}.get_adapter", return_value=self.adapter),
             patch(f"{_MODULE}.unseal_bot_token", return_value="xoxb"),
             patch(f"{_MODULE}.channel_bot_repo.get_for_inbound", new=AsyncMock(return_value=bot)),
@@ -469,6 +475,38 @@ class TestOffering:
         delete.assert_awaited_once_with(service.db, rows)
         assert [choice.label for choice in second.choices] == ["B", "Done", SKIP]
 
+    async def test_a_platform_call_is_asked_for_in_the_deployments_own_name(self):
+        """An operator who renamed the deployment does not see the product's name in chat."""
+        bot = _bot()
+        call = ParkedCall(
+            id=uuid.uuid4(),
+            tool_call_id="c1",
+            tool_name="agenticos_create_routine",
+            tool_args={"name": "Weekly digest"},
+        )
+        service = ChannelPrompts(_session())
+
+        async def create(db: Any, **fields: Any) -> MagicMock:
+            return MagicMock(id=uuid.uuid4(), **{"multi_select": False, **fields})
+
+        with _Patched(bot=bot, prompt=None, role="member", app_name="Acme AI") as env:
+            with (
+                patch(
+                    f"{_MODULE}.agent_run_repo.get_run",
+                    new=AsyncMock(
+                        return_value=MagicMock(id=RUN, user_id=USER, runs_as_agent=False)
+                    ),
+                ),
+                patch(f"{_MODULE}.channel_prompt_repo.for_run", new=AsyncMock(return_value=[])),
+                patch(f"{_MODULE}.channel_prompt_repo.create", new=create),
+                patch.object(service.runner, "parked_calls", new=AsyncMock(return_value=[call])),
+                patch.object(service.runner, "parked_questions", new=AsyncMock(return_value=[])),
+            ):
+                await service.offer(bot, platform="slack", platform_chat_id="C1", run_id=RUN)
+            sent = env.adapter.send_prompt.await_args_list[0].args[1]
+
+        assert sent.text == "I need your approval to *create routine in Acme AI*: `Weekly digest`"
+
     @pytest.mark.security
     async def test_an_approval_sent_before_a_later_failure_keeps_its_row_and_the_session(self):
         """`offer` never raises, so the caller's session commits: the buttons already sent stay valid."""
@@ -685,6 +723,12 @@ class TestTheApprovalReadsAsARequest:
 
     def test_the_platform_server_is_named_as_the_product_is(self):
         assert call_action("agenticos_create_routine") == "create routine in AgenticOS"
+
+    def test_the_platform_server_takes_the_name_it_is_given(self):
+        assert (
+            call_action("agenticos_create_routine", product="Acme AI")
+            == "create routine in Acme AI"
+        )
 
     def test_a_catalog_server_is_named_as_its_catalog_entry(self):
         assert call_action("github_create_issue") == "create issue in GitHub"

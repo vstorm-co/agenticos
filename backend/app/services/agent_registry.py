@@ -611,7 +611,7 @@ def _variable_problems(spec: AgentSpec) -> _SpecProblems:
         refuse("instructions", f"The instructions use {{{{{name}}}}}, which is not a variable")
     seen: set[str] = set()
     for index, variable in enumerate(spec.variables):
-        if variable.name in prompt_variables.SYSTEM_NAMES:
+        if variable.name in prompt_variables.RESERVED_NAMES:
             refuse(
                 f"variables.{index}.name",
                 f"'{variable.name}' is a system variable and cannot be redefined",
@@ -1671,8 +1671,13 @@ class AgentRegistryService:
     async def accessible_delegates(
         self, ctx: AuthContext, *, exclude: frozenset[UUID]
     ) -> list[SubagentRef]:
-        """Current published pins for a caller-opted-in interactive delegation catalog."""
-        if ctx.user_id is None or ctx.subject_is_publisher_fallback:
+        """Current published pins for a caller-opted-in delegation catalog.
+
+        A person's own agents to run, or a routine author's: a fired routine
+        offers what its creator may run now, and nothing for a publisher
+        standing in for a visitor.
+        """
+        if not ctx.runs_for_member:
             return []
         grants = await visible_resource_ids(self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_RUN)
         cursor: UUID | None = None
@@ -1838,7 +1843,13 @@ class AgentRegistryService:
             if profile_ids
             else {}
         )
-        windows = await self._context_windows(version_ids, profile_ids, profiles)
+        compaction_windows = await agent_repo.published_compaction_windows(
+            self.db, version_ids=version_ids
+        )
+        windows = {
+            version_id: _window_of(profiles.get(profile_id))
+            for version_id, profile_id in profile_ids.items()
+        } | compaction_windows
         published_models = _published_models(profile_ids, profiles)
         # Which of these the caller may run, in one grant query for the page - the
         # floor for offering "new trigger" on a card. A grant widens it per row, so
@@ -1907,6 +1918,11 @@ class AgentRegistryService:
                 context_window_tokens=(
                     windows.get(agent.current_version_id) if agent.current_version_id else None
                 ),
+                compaction_window_override=(
+                    compaction_windows.get(agent.current_version_id)
+                    if agent.current_version_id
+                    else None
+                ),
                 published_capabilities=[
                     capability
                     for capability in published_capabilities.get(agent.current_version_id, [])
@@ -1954,54 +1970,31 @@ class AgentRegistryService:
         ]
         return rows, total
 
-    async def _context_windows(
-        self,
-        version_ids: list[UUID],
-        profile_ids: dict[UUID, UUID],
-        profiles: dict[UUID, ModelProfile],
-    ) -> dict[UUID, int | None]:
-        """How many tokens each published version's model accepts, by version id.
+    async def _installed_name(self, template: agent_templates.AgentTemplate) -> str:
+        """The name a template installs under: the deployment's own for the starter.
 
-        Resolved for the listing rather than per run, because the *share* of a
-        window is drawn where the model is known: the chat lets somebody switch
-        model between turns, and a share carried forward from another model reads
-        "50%" for a history that is really at 390% of the new one.
-
-        Three sources, in this order. The `compaction` binding's own
-        `context_window` first: an author sets it precisely because the resolved
-        number is wrong for them, and it is what the compaction *trigger* already
-        uses - a gauge dividing by something else would describe a different
-        ceiling than the one the agent acts on. Then the profile's
-        `context_length`, which is what its provider published when the model was
-        added, and which beats the pricing registry - that records 1,000,000 for
-        `anthropic:claude-sonnet-4-5` against a real 200,000. The registry is the
-        fallback for a profile older than that column.
-
-        `None` where neither can say, and a surface then draws no share at all
-        rather than one against a conservative guess.
-
-        `profile_ids` (version to its published profile) and `profiles` (profile
-        to its row) are loaded once by the caller, because the published-model
-        summary the listing also carries is read off the same two lookups.
+        The starter is the organization's general assistant, so it carries the name
+        an operator gave this deployment rather than the product's. Every other
+        template keeps the name it ships with.
         """
-        overrides = await agent_repo.published_compaction_windows(self.db, version_ids=version_ids)
-        return {
-            version_id: overrides.get(version_id) or _window_of(profiles.get(profile_id))
-            for version_id, profile_id in profile_ids.items()
-        } | {
-            version_id: window
-            for version_id, window in overrides.items()
-            if version_id not in profile_ids
-        }
+        if template.key != agent_templates.STARTER_TEMPLATE:
+            return template.name
+        return await DeploymentSettingsService(self.db).app_name_or(template.name)
 
     async def templates(self, ctx: AuthContext) -> AgentTemplateCatalog:
         """The shipped agent templates, with what this organization already has.
 
         `installed` is a slug match, because the slug is what an install would
         collide on - two agents cannot share one, since a slug is how an agent is
-        mentioned in a channel.
+        mentioned in a channel. The starter is listed under the name it installs
+        with, and keeps the template's own slug whatever that name is.
         """
         taken = await agent_repo.list_slugs(self.db, organization_id=ctx.organization_id)
+        names = {
+            template.key: await self._installed_name(template)
+            for industry in agent_templates.catalog()
+            for template in industry.templates
+        }
         return AgentTemplateCatalog(
             industries=[
                 TemplateIndustryRead(
@@ -2009,7 +2002,7 @@ class AgentRegistryService:
                     templates=[
                         AgentTemplateRead(
                             key=template.key,
-                            name=template.name,
+                            name=names[template.key],
                             slug=slugify(template.name),
                             avatar_url=(
                                 "data:image/png;base64,"
@@ -2166,7 +2159,7 @@ class AgentRegistryService:
         rows = await self.template_skills(ctx, template)
 
         spec = AgentSpec(
-            name=template.name,
+            name=await self._installed_name(template),
             description=template.description,
             instructions=template.instructions,
             capabilities=agent_templates.for_this_deployment(
@@ -2184,7 +2177,7 @@ class AgentRegistryService:
             ),
             starters=list(template.starters),
         )
-        agent = await self.create(ctx, spec, visibility=visibility)
+        agent = await self.create(ctx, spec, visibility=visibility, slug=slugify(template.name))
         if key in ("general/agenticos", "general/platform-assistant"):
             from app.services.agent_defaults import baseline
 
@@ -2230,6 +2223,7 @@ class AgentRegistryService:
         choose_model: bool = True,
         pipeline_kind: AgentKind | None = None,
         preserve_monetary_terms: bool = False,
+        slug: str | None = None,
     ) -> Agent:
         """Create an agent in draft.
 
@@ -2246,6 +2240,10 @@ class AgentRegistryService:
         `choose_model=False` leaves it empty for a caller that picks the model
         itself: the organization assistant, which reads a model in its draft as
         one somebody chose for it.
+
+        `slug` is the handle when it should not follow the name: a template
+        installed under the deployment's own name keeps the handle it ships
+        with, which is what fixed lookups of the starter find it by.
 
         Raises:
             AlreadyExistsError: If the derived slug is taken. Slugs are how agents are
@@ -2271,7 +2269,7 @@ class AgentRegistryService:
         if choose_model and spec.model_profile_id is None:
             spec = spec.model_copy(update={"model_profile_id": await self._only_model(ctx)})
 
-        slug = slugify(spec.name)
+        slug = slug or slugify(spec.name)
         if await agent_repo.get_by_slug(self.db, slug, organization_id=ctx.organization_id):
             raise AlreadyExistsError(
                 message=(

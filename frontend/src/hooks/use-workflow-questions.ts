@@ -47,6 +47,7 @@ export function useWorkflowRunQuestions(runId: string) {
   const refresh = () => {
     void client.invalidateQueries({ queryKey: qk.workflows.run(runId) });
     void client.invalidateQueries({ queryKey: qk.workflows.runQuestions(runId) });
+    void client.invalidateQueries({ queryKey: qk.workflows.waitingQuestions() });
   };
   const answer = useMutation({
     mutationFn: ({

@@ -29,6 +29,8 @@ interface Workspace {
   shared: boolean;
   activePanel: WorkspacePanel | null;
   lastPanel: WorkspacePanel | null;
+  /** The workspace opened from closed, rather than moved between its panels. */
+  arriving: boolean;
   environment: WorkspaceEnvironment | null;
   environmentPanels: readonly WorkspaceEnvironment[];
   openEnvironment: (kind: WorkspaceEnvironment, from?: HTMLElement | null) => void;
@@ -100,6 +102,14 @@ export function ChatWorkspaceProvider({
     browserId ? "browser" : null,
   );
   const [lastPanel, setLastPanel] = useState<WorkspacePanel | null>(null);
+  // Opening from closed slides the panel in; a switch between its tabs, and a
+  // panel already open when the chat loads, do not.
+  const [shownPanel, setShownPanel] = useState(activePanel);
+  const [arriving, setArriving] = useState(false);
+  if (shownPanel !== activePanel) {
+    setShownPanel(activePanel);
+    setArriving(shownPanel === null && activePanel !== null);
+  }
   const close = useCallback(() => {
     setActivePanel(null);
     requestAnimationFrame(() => {
@@ -191,6 +201,7 @@ export function ChatWorkspaceProvider({
         shared,
         activePanel,
         lastPanel,
+        arriving,
         environment,
         environmentPanels,
         openEnvironment,

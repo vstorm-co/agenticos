@@ -1,5 +1,5 @@
 ---
-source_sha: "d0e86ed88ccf"
+source_sha: "1ca44ed70f14"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -1171,6 +1171,26 @@ gehosteter Browser (`hosted_url`) verbindet sich stattdessen über `wss://` mit 
 Browser-Dienst - Browserbase, Steel oder einem eigenen - mit dem Secret des Bindings
 als Schlüssel, an die Query der Adresse unter `hosted_key_param` angehängt
 (standardmäßig `apiKey`).
+
+Manche Dienste geben eine vollständige Adresse aus, in der der Schlüssel schon steckt,
+etwa `wss://browser.example.com/connect/br_123?token=…`, unter einem eigenen
+Query-Parameter. Vor dem Speichern wird sie aufgeteilt: die Adresse ohne Schlüssel in
+`hosted_url`, der Name des Parameters in `hosted_key_param` und der Wert des
+Schlüssels in den Vault, für genau diese Adresse gespeichert - ein Schlüssel, der aus
+dem Formular des Bindings angelegt wird, ist das. Das Browsen setzt die Adresse beim
+Verbinden wieder zusammen. Eine Adresse, die ihren Schlüsselparameter noch enthält,
+wird beim Veröffentlichen abgelehnt, weil der Schlüssel sonst in der Spec, ihrem
+YAML-Export und jeder ihrer Versionen stünde.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # der Token, für die Adresse unten gespeichert
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
 
 Ein gehosteter Browser startet nie mit den
 gespeicherten Anmeldungen einer Person: Seine Adresse wählt der Autor des Agents,
@@ -2479,9 +2499,12 @@ Berechtigungsmodell es alle sehen können.
 | `max_fanout` | 3 | 1–10 |
 | `max_result_chars` | 2000 | 200–20000 |
 | `allow_any_agent` | false | Andere zugängliche Agenten verwenden |
+| `delegate_without_asking` | false | Routinearbeit ohne Rückfrage delegieren |
 | `share_with_delegates` | keine | Capability-ids, an die dieser Agent selbst gebunden ist, außer `subagents` |
 
-`allow_any_agent` löst optional zu Beginn interaktiver Läufe weitere veröffentlichte Agenten dieser Organisation auf, die die Person ausführen darf, unter `agent-<slug>`. Explizite Pins bleiben erhalten, Vorfahren werden ausgeschlossen, use-Freigaben und API-Key-Grenzen gelten weiter. Anonyme und unbeaufsichtigte Läufe werden nicht erweitert. Standardmäßig ausgeschaltet; große Kataloge erhöhen Vorbereitung und Kontext.
+`allow_any_agent` löst optional zu Beginn jedes Laufs weitere veröffentlichte Agenten dieser Organisation auf, die die Person ausführen darf, unter `agent-<slug>`. Explizite Pins bleiben erhalten, Vorfahren werden ausgeschlossen, use-Freigaben und API-Key-Grenzen gelten weiter. Routinen und Beobachtungen verwenden die Delegierten aus ihrer Zugriffsprüfung. Anonyme Läufe und Läufe im Namen des Herausgebers erhalten keinen Katalog. Standardmäßig ausgeschaltet; große Kataloge erhöhen Vorbereitung und Kontext.
+
+`delegate_without_asking` lässt den Agenten Routinearbeit an einen passenden Delegierten übergeben, ohne die Person vorher zu fragen; seine Antwort sagt, wer was getan hat. Entscheidungen, die der Person zustehen, gehen weiterhin an sie zurück, und eine Aktion, die eine Freigabe braucht, wartet weiterhin darauf. Der eingebaute AgenticOS-Agent wird damit eingeschaltet ausgeliefert, was ihn zum Stabschef macht; schalte es auf seiner Delegationskarte aus, damit er vor jeder Übergabe fragt.
 
 **Der Modus ist die Entscheidung des Autors, nicht die des Modells.**
 

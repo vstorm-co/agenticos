@@ -1,5 +1,5 @@
 ---
-source_sha: "179f9522bb95"
+source_sha: "e5aae7c5c296"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -548,13 +548,13 @@ flow. Consulta
 **Cada flow construye su propio engine para el almacén de vectores, y lo
 descarta junto con el trabajo del flow.**
 
-**Un solo bucle es dueño de los pools del proceso, y todo lo demás construye su
-propio engine.** El lifespan de la API los reclama al arrancar: atiende cada
+**Un solo bucle es dueño de los pools del proceso, y todo lo demás se conecta
+sin pool.** El lifespan de la API los reclama al arrancar: atiende cada
 petición y los descarta al apagarse, así que es el único bucle cuyas conexiones
 pueden cachear. El worker los reclama igual para su único bucle, y cada proceso
 hijo de ingesta para el suyo. Fuera del bucle dueño `get_db_context` se comporta
-como `get_worker_db_context` — un engine con `NullPool` para la llamada,
-descartado al final — porque se llega a él desde los bucles de canal y desde el
+como `get_worker_db_context` — el `worker_engine` sin pool del proceso, una
+conexión propia por sesión, cerrada al final — porque se llega a él desde los bucles de canal y desde el
 resolvedor de embeddings de un agent, cada uno en un bucle propio
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
 

@@ -8,6 +8,8 @@ import { stripLocale } from "@/lib/active-route";
 interface ChatShellLayout {
   collapseConversations: boolean;
   collapseNavigation: boolean;
+  /** The chat's default: navigation as icons, unless somebody widened it there. */
+  preferNavigationRail: boolean;
   setWorkspaceOpen: (open: boolean) => void;
 }
 
@@ -33,8 +35,14 @@ export function ResponsiveChatShell({ children }: { children: ReactNode }) {
   const content = workspaceOpen ? 900 : 600;
   const collapseConversations = chat && width !== null && width < content + 320 + 240 + 10;
   const collapseNavigation = chat && width !== null && width < content + 48 + 240 + 10;
+  // The chat has its own column of conversations beside the navigation; the
+  // full navigation would repeat in words what its icons already say, at the
+  // transcript's expense, so the chat starts it on the rail at every width.
+  const preferNavigationRail = chat && width !== null;
   return (
-    <Context.Provider value={{ collapseConversations, collapseNavigation, setWorkspaceOpen }}>
+    <Context.Provider
+      value={{ collapseConversations, collapseNavigation, preferNavigationRail, setWorkspaceOpen }}
+    >
       <div ref={setShell} className="bg-sidebar flex min-h-0 flex-1" data-chat-shell>
         {children}
       </div>

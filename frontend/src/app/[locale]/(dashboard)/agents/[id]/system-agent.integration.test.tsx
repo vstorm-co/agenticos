@@ -331,6 +331,7 @@ describe("a regular agent's tabs", () => {
       "MCP servers",
       "Limits",
       "Availability",
+      "Background",
       "Evals",
       "Knowledge gaps",
       "History",

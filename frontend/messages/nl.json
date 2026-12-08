@@ -2031,6 +2031,7 @@
       "workedFor": "{duration} gewerkt · {count, plural, =1 {1 stap} other {# stappen}}",
       "elapsedSeconds": "{seconds}s",
       "elapsedMinutes": "{minutes}m{seconds, plural, =0 {} other { #s}}",
+      "elapsedHours": "{hours}u{minutes, plural, =0 {} other { #m}}",
       "stopped": "Gestopt{count, plural, =0 {} =1 { · 1 stap} other { · # stappen}}",
       "stoppedAfter": "Gestopt na {duration}{count, plural, =0 {} =1 { · 1 stap} other { · # stappen}}",
       "activityCount": "{count, plural, one {# actie} other {# acties}}",
@@ -2131,7 +2132,6 @@
       "messageDelegate": "Bericht aan gedelegeerde",
       "moreEntries": "en {count, plural, =1 {nog 1} other {nog #}} - open de ruwe weergave voor alles",
       "noArguments": "Geen argumenten",
-      "technicalDetails": "Technische details",
       "noContext": "Er zijn geen contextbestanden aan deze agent gekoppeld.",
       "noSkills": "Er zijn geen skills aan deze agent gekoppeld.",
       "noRelevantDocuments": "Geen relevante documenten gevonden",
@@ -2152,6 +2152,15 @@
       "removeStep": "Stap verwijderen",
       "removingStep": "Een stap verwijderen",
       "result": "Resultaat",
+      "showRaw": "Ruwe gegevens tonen",
+      "showFormatted": "Opgemaakt tonen",
+      "input": "Invoer",
+      "showMore": "Meer tonen",
+      "showLess": "Minder tonen",
+      "showMoreCount": "Nog {count} tonen",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "fieldCount": "{count, plural, one {# veld} other {# velden}}",
+      "rowDetails": "Rijdetails",
       "errorResult": "Fout",
       "runPython": "Python uitvoeren",
       "running": "Uitvoeren…",
@@ -2385,6 +2394,8 @@
       "transferredProjectFile": "Projectbestand overgedragen",
       "previewingVisual": "Een visual bekijken",
       "previewVisual": "Een visual bekijken",
+      "passingTheTurn": "Geeft het woord door",
+      "passedTheTurn": "Gaf het woord door",
       "presentingFile": "Bestand tonen…",
       "presentedFile": "Bestand getoond"
     },
@@ -2511,11 +2522,12 @@
       "kind": {
         "mcp": "MCP-servers",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Specialisten aan wie hij delegeert",
         "collection": "Kennisbanken",
         "skill": "Skills",
         "context": "Contextbestanden",
         "member": "Personen",
+        "participant": "Bij deze chat halen",
         "project": "Projecten",
         "conversation": "Chats"
       },
@@ -3080,7 +3092,60 @@
       "shared": "Met je gedeeld"
     },
     "runFailedNoAnswer": "De agent heeft niet geantwoord.",
-    "viewRun": "Run bekijken"
+    "viewRun": "Run bekijken",
+    "presence": {
+      "heading": "Agents",
+      "thinking": "Denkt na",
+      "waitingApproval": "Wacht op je goedkeuring",
+      "waitingAnswer": "Heeft een vraag voor je",
+      "stopped": "Gestopt",
+      "done": "Antwoord klaar",
+      "forAgent": "Voor {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, one {Nog # agent} other {Nog # agents}}",
+      "showFewer": "Minder tonen",
+      "pin": "{name} vastzetten",
+      "unpin": "{name} losmaken",
+      "runsOf": "Runs van {name}",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Kanaal",
+        "delegation": "Gedelegeerd",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Inactief",
+        "thinking": "Denkt na",
+        "working": "Aan het werk",
+        "waiting": "Wacht op jou",
+        "stopped": "Gestopt",
+        "done": "Antwoord klaar"
+      },
+      "newChatWith": "Nieuwe chat met {name}",
+      "approveAction": "Goedkeuren: {action}",
+      "approveVia": "{action} · gevraagd door {name}",
+      "moreApprovals": "{count, plural, one {Hierna wacht nog # aanroep} other {Hierna wachten nog # aanroepen}}",
+      "approve": "Goedkeuren",
+      "reject": "Afwijzen",
+      "answerInChat": "Antwoorden in de chat",
+      "answerPlaceholder": "Je antwoord",
+      "answerLabel": "{name} antwoorden",
+      "send": "Versturen",
+      "answerSent": "Verstuurd. {name} gaat verder.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Browser of scherm staat open",
+      "watchScreen": "Scherm van {name} bekijken",
+      "watch": "Scherm bekijken"
+    },
+    "markdown": {
+      "drawing": "Tekenen…",
+      "diagram": "Diagram",
+      "showSource": "Bron tonen",
+      "openSource": "Openen in bronnen"
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Al goedgekeurd: {action}",
@@ -5473,6 +5538,10 @@
         "title": "Zet hem aan het werk",
         "body": "Bij Beschikbaarheid gaat een gepubliceerde agent live - een webchat, een embed op je site, Slack of Telegram - en daar beslis je met wie je hem deelt."
       },
+      "agent-background": {
+        "title": "Werk dat hij zelf doet",
+        "body": "Achtergrond toont de routines en watches van de agent, wat ze het laatst deden en wat is gestopt of blijft mislukken - het werk dat hij doet als niemand achter het toetsenbord zit."
+      },
       "agent-history": {
         "title": "Elke versie, bewaard",
         "body": "Elke publicatie bevriest de spec als een versie die je kunt promoveren naar een omgeving, waarnaar je kunt terugdraaien, of waartegen je de rungeschiedenis kunt lezen."
@@ -6330,6 +6399,10 @@
         "title": "Vragen die op jou wachten",
         "body": "Vind vragen waarop een agent wacht tot jij ze beantwoordt. Open de chat om te antwoorden."
       },
+      "inbox-workflow-questions": {
+        "title": "Vragen uit workflows",
+        "body": "Kies Beantwoorden om op de runpagina het formulier van de wachtende stap te openen."
+      },
       "inbox-filters": {
         "title": "Wat vanzelf bij je binnenkwam",
         "body": "Bevindingen van je bewakingen en de nachtelijke suggesties, dringende eerst. Filter op waar ze vandaan kwamen, of open Klaar om er een terug te halen die je hebt afgewezen."
@@ -6553,6 +6626,10 @@
       "memory-views": {
         "title": "Twee manieren waarop agents onthouden",
         "body": "Herinneringen bevat feiten, voorkeuren en beslissingen. Notities bevat langere bestanden en checklists. Doorzoek de hele opslag en open dan een vermelding om de bron te zien en het gebruik te beheren."
+      },
+      "routine-event-prompt": {
+        "title": "Gebeurtenisvelden",
+        "body": "Voeg voorbeeldvelden in op de plekken in het bericht waar de gebeurteniswaarden moeten komen."
       },
       "routine-advanced": {
         "title": "Houd de standaarden of stem ze fijn af",
@@ -7951,7 +8028,8 @@
       "draftDiscarded": "Concept teruggezet naar de laatst gepubliceerde versie.",
       "discardVersionChanged": "Er is een nieuwere versie gepubliceerd. Bekijk die voordat je het concept verwerpt.",
       "speechUseOrganizationDefaults": "Standaarden van de organisatie gebruiken",
-      "speechOrganizationDefaultsHint": "Neem de provider, het model, de stem en de sleutel van de organisatie samen over. Schakel uit om de eigen stem van deze agent in te stellen."
+      "speechOrganizationDefaultsHint": "Neem de provider, het model, de stem en de sleutel van de organisatie samen over. Schakel uit om de eigen stem van deze agent in te stellen.",
+      "background": "Achtergrond"
     },
     "auth": {
       "backSign": "Terug naar inloggen",
@@ -8799,6 +8877,7 @@
       "stepApprovalsCounted": "{count, plural, one {# wacht} other {# wachten}}",
       "stepApprovalExpires": "verloopt {at}",
       "stepApprovalNamed": "{count, plural, one {# genoemde goedkeurder} other {# genoemde goedkeurders}}",
+      "stepApprovalReview": "Voorstel beoordelen",
       "stepApprovalProposal": "Voorstel",
       "stepApprovalRestore": "Origineel herstellen",
       "stepApprovalShowChanges": "Wijzigingen tonen",
@@ -10852,6 +10931,12 @@
       },
       "starterAgentMissing": "Deze rol doet nu niets: de AgenticOS-starteragent waaronder hij is vastgelegd, ontbreekt, is niet gepubliceerd of is hernoemd. Publiceer hem opnieuw onder de handle agenticos."
     },
+    "agentsPerChat": "Agents in één chat",
+    "agentsPerChatDescription": "Hoeveel agents mensen met @ bij één chat kunnen halen, de eerste meegerekend. Elke agent antwoordt als zichzelf en leest wat de anderen zeiden.",
+    "agentsPerChatOne": "1 · alleen de agent waarmee hij begon",
+    "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
+    "agentsPerChatSaved": "Eén chat kan nu tot {count} agents hebben",
+    "agentsPerChatFailed": "Kon het aantal agents per chat niet wijzigen",
     "routineTrust": "Routines mogen hun agent vertrouwen",
     "routineTrustDescription": "Of een routine toekomstige tools en bronnen van haar agent mag gebruiken zonder dat haar maker ze opnieuw controleert.",
     "routineTrustHint": "Als dit aan staat, kan iemand die over goedkeuringen mag beslissen een geplande routine haar agent laten volgen: organisatieaccounts, tools en bronnen die de agent later krijgt, worden zonder nieuwe controle gebruikt. Persoonlijke accounts moeten nog steeds gecontroleerd worden, en de maker krijgt een melding als de toegang groeit. Standaard uit.",
@@ -11242,6 +11327,18 @@
     "editDescriptionSchedule": "Wijzig het bericht, het ritme of de omgeving.",
     "editDescriptionEvent": "Wijzig het bericht, het filter of de omgeving. Om een andere bron te gebruiken, verwijder je deze en maak je een nieuwe.",
     "prompt": "Bericht",
+    "eventPrompt": {
+      "title": "Gebeurtenisvelden",
+      "enable": "Gebeurtenisvelden in het bericht gebruiken",
+      "help": "Voeg een veld in op de cursorpositie of typ een verwijzing zoals {example}.",
+      "search": "Gebeurtenisvelden zoeken",
+      "noFields": "Geen overeenkomende gebeurtenisvelden.",
+      "more": "Meer velden tonen",
+      "insert": "{reference} invoegen",
+      "preview": "Voorbeeld met voorbeeldgegevens",
+      "previewResult": "Samengestelde prompt",
+      "previewFailed": "De prompt kon niet worden weergegeven. Controleer je veldverwijzingen en probeer het opnieuw."
+    },
     "promptHelp": "Wat de agent te horen krijgt elke keer dat hij afgaat.",
     "promptPlaceholder": "Vat samen wat er sinds gisteren is veranderd.",
     "nameLabel": "Naam",
@@ -15574,6 +15671,10 @@
         "title": "Gedelegeerden vragen laten stellen",
         "description": "Laat een gedelegeerde de wachtende persoon een vraag stellen in plaats van te gokken. Werkt alleen bij een sync-delegatie, en alleen voor de specialisten die deze agent heeft gekregen. Een vraag is geen goedkeuring en kan er geen verlenen."
       },
+      "delegate_without_asking": {
+        "title": "Routinewerk delegeren zonder te vragen",
+        "description": "Laat deze agent routinewerk aan een passende gedelegeerde geven zonder eerst te vragen, en in zijn antwoord zeggen wie wat deed. Beslissingen van de persoon vraagt hij nog steeds, en acties die goedkeuring nodig hebben wachten daar nog steeds op."
+      },
       "allow_dynamic": {
         "title": "De agent specialisten laten aanmaken",
         "description": "Laat deze agent tijdens het draaien zijn eigen specialisten schrijven. Elke specialist bestaat uit instructies en een van je modellen, zonder tools of kennis, geeft uit van het budget van deze run en is na het antwoord weg. Zet `create_agent` achter goedkeuring om ze eerst te zien."
@@ -15596,7 +15697,7 @@
       },
       "allow_any_agent": {
         "title": "Andere toegankelijke agents gebruiken",
-        "description": "Bied de huidige gepubliceerde versies aan van andere agents die deze persoon in deze organisatie mag uitvoeren, onder slug-handles met agent-prefix. Expliciet vastgezette versies blijven behouden. De catalogus wordt bepaald aan het begin van elke interactieve run; werk zonder toezicht blijft beperkt tot gecontroleerde vastgezette versies. Grote catalogi verlengen de opstarttijd en vergroten de context."
+        "description": "Bied de huidige gepubliceerde versies aan van andere agents die deze persoon in deze organisatie mag uitvoeren, onder slug-handles met agent-prefix. Expliciet vastgezette versies blijven behouden. De catalogus wordt samengesteld voor interactieve uitvoeringen door leden. Routines gebruiken de agents die bij de toegangscontrole zijn goedgekeurd. Grote catalogi verlengen de opstarttijd en vergroten de context."
       }
     },
     "system_reminders": {
@@ -17185,6 +17286,14 @@
     "openWorkingChat": "Gesprek openen",
     "preferences": "Inboxvoorkeuren",
     "preferencesDescription": "Kies welke automatische suggesties je Inbox bereiken.",
+    "workflowQuestions": {
+      "title": "Workflowvragen die op je wachten",
+      "failed": "De workflowvragen konden niet worden geladen.",
+      "open": "Beantwoord een vraag in {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agentstap",
+      "answer": "Beantwoorden"
+    },
     "questions": {
       "title": "Vragen die op jou wachten",
       "open": "Chat openen: {conversation}, vraag van {agent}",
@@ -30437,5 +30546,23 @@
     "reviewSources": "Kijk de bronnen van deze routine na voordat ze weer kan draaien. <link>Routine openen</link>",
     "resumed": "Weer aangezet",
     "deleted": "Verwijderd"
+  },
+  "agentBackground": {
+    "issuesTitle": "Heeft aandacht nodig",
+    "unnamedRoutine": "Naamloze routine",
+    "recentTitle": "Recente achtergrondruns",
+    "recentEmpty": "Er is nog niets vanzelf gedraaid",
+    "recentEmptyHint": "Runs van de routines en watches van deze agent verschijnen hier.",
+    "routineRun": "Routinerun",
+    "watchRun": "Watchcontrole",
+    "issue": {
+      "routineStopped": "{name} is na herhaalde fouten zelf gestopt",
+      "routineSetup": "{name} moet worden ingesteld voordat hij kan draaien",
+      "routineBudget": "{name} heeft zijn maandbudget opgemaakt",
+      "routineFailing": "{name} is bij de laatste run mislukt",
+      "watchStopped": "Watch {name} is gestopt",
+      "watchFailing": "Watch {name} is bij de laatste controle mislukt",
+      "runsFailed": "{count, plural, one {# routinerun eindigde} other {# routineruns eindigden}} deze week met een probleem"
+    }
   }
 }

@@ -111,7 +111,7 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
         </Link>
       )}
       {items.length > 0 && (
-        <ol className="ms-6 grid gap-1.5 border-s ps-2.5 @max-sm:ms-3">
+        <ol className="ms-6 grid grid-cols-1 gap-1.5 border-s ps-2.5 @max-sm:ms-3">
           {items.map((item) => (
             <li key={item.id}>
               <button
@@ -124,7 +124,10 @@ export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => vo
                   className="size-8 [&>img]:size-5 [&>svg]:size-5"
                 />
                 <span className="min-w-0 flex-1 leading-snug">
-                  <span className="block text-sm font-medium [overflow-wrap:anywhere]">
+                  <span
+                    data-chat-home-inbox-title
+                    className="block text-sm font-medium [overflow-wrap:anywhere]"
+                  >
                     {item.title}
                   </span>
                   <span className="text-muted-foreground block text-xs">

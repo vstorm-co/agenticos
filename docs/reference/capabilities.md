@@ -1065,6 +1065,25 @@ A hosted browser
 Steel or one of your own - with the binding's secret as its key, added to the
 address's query under `hosted_key_param` (`apiKey` by default).
 
+Some services hand out one complete address with the key already in it, such as
+`wss://browser.example.com/connect/br_123?token=…`, under a query parameter of their
+own. Split it before saving: the address without the key goes in `hosted_url`, the
+parameter's name in `hosted_key_param`, and the key's value in the vault, stored for
+that address - a key added from the binding's form is. The browse puts it back
+together when it connects. An address that still carries its key parameter is
+refused at publish, because the key would otherwise sit in the spec, its YAML export
+and every version of it.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # the token, stored for the address below
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
+
 A hosted browser never
 starts with a person's kept sign-ins: its address is the agent's author's choice,
 not an operator's. Each browse gets a browser context of its own there too, and a
@@ -2247,9 +2266,12 @@ the YAML export and the permission model can all see it.
 | `max_fanout` | 3 | 1–10 |
 | `max_result_chars` | 2000 | 200–20000 |
 | `allow_any_agent` | false | Use other accessible agents |
+| `delegate_without_asking` | false | Delegate routine work without asking |
 | `share_with_delegates` | none | capability ids this agent is itself bound to, except `subagents` |
 
-`allow_any_agent` optionally resolves other runnable published agents in this organization at interactive-run start, using `agent-<slug>` handles. It preserves explicit pins, excludes ancestors, honors use grants and API-key ceilings, and does not widen anonymous or unattended runs. It is off by default; large catalogs increase setup work and context.
+`allow_any_agent` optionally resolves other runnable published agents in this organization at the start of each run, using `agent-<slug>` handles. It preserves explicit pins, excludes ancestors, and honors use grants and API-key ceilings. Routines and watches use their reviewed delegates. Anonymous and publisher-fallback runs get no catalog. It is off by default; large catalogs increase setup work and context.
+
+`delegate_without_asking` lets the agent hand routine work to a fitting delegate without asking the person first; its reply says who did what. Decisions that are the person's still come back to them, and an action that needs approval still waits for it. The built-in AgenticOS agent ships with it on, which is what makes it a chief of staff; turn it off on its Delegation card to have it ask before every hand-off.
 
 **The mode is the author's decision, not the model's.**
 

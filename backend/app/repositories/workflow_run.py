@@ -31,15 +31,17 @@ from sqlalchemy import (
     or_,
     select,
     true,
+    type_coerce,
 )
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
 
+from app.core.permissions import Scope
 from app.db.locks import LockScope, hold_subject
-from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
+from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.background_task_kind import BackgroundTaskKind
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.db.models.workflow_file import WorkflowFile
@@ -56,10 +58,12 @@ from app.db.models.workflow_run import (
     WorkflowNodeSpend,
     WorkflowRetainedSpend,
     WorkflowRun,
+    WorkflowRunMode,
     WorkflowRunStatus,
 )
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_file as workflow_file_repo
+from app.repositories._visibility import reached_by_scope
 from app.schemas.workflow_run import WorkflowRunFilters
 from app.worker.jobs import WORKFLOW_DISPATCH_NODE
 
@@ -1067,6 +1071,173 @@ async def list_question_waits(db: AsyncSession, *, workflow_run_id: UUID) -> lis
         .order_by(NodeRun.created_at, NodeRun.id)
     )
     return list(result.scalars().all())
+
+
+type WorkflowScope = tuple[Scope, Sequence[UUID]]
+
+
+class WaitingQuestionStep(NamedTuple):
+    workflow_id: UUID
+    workflow_run_id: UUID
+    node_run_id: UUID
+    workflow_name: str
+    asked_at: datetime
+    node_label: str | None
+    definition_id: str | None
+    definition_version: int | None
+
+
+def _reaches_workflow(user_id: UUID, access: WorkflowScope) -> ColumnElement[bool]:
+    scope, granted_ids = access
+    return reached_by_scope(
+        Workflow.owner_user_id,
+        Workflow.visibility,
+        Workflow.id,
+        scope=scope,
+        user_id=user_id,
+        granted_ids=granted_ids,
+    )
+
+
+async def waiting_question_steps(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    view: WorkflowScope,
+    run: WorkflowScope,
+    edit: WorkflowScope,
+    task_reader: TaskWorkReader,
+    now: datetime,
+    asked_since: datetime,
+    skip: int,
+    limit: int,
+) -> tuple[list[WaitingQuestionStep], int]:
+    """Page answerable steps and count them under the same visibility predicates."""
+    terminal = [status.value for status in WorkflowRunStatus if status.is_terminal]
+    permitted = (
+        select(
+            Workflow.id,
+            Workflow.name,
+            _reaches_workflow(user_id, view).label("can_view"),
+            _reaches_workflow(user_id, edit).label("can_edit"),
+        )
+        .where(Workflow.organization_id == organization_id, _reaches_workflow(user_id, run))
+        .cte("question_workflows")
+    )
+    state = AgentRun.paused_state
+    waiting = (
+        select(
+            WorkflowRun.id.label("workflow_run_id"),
+            WorkflowRun.parent_node_run_id,
+            WorkflowRun.workflow_id,
+            permitted.c.name.label("workflow_name"),
+            NodeRun.id.label("node_run_id"),
+            NodeRun.node_instance_id,
+            AgentRun.ended_at.label("asked_at"),
+        )
+        .select_from(NodeRun)
+        .join(WorkflowRun, WorkflowRun.id == NodeRun.workflow_run_id)
+        .join(AgentRun, AgentRun.id == NodeRun.waiting_agent_run_id)
+        .join(permitted, permitted.c.id == WorkflowRun.workflow_id)
+        .where(
+            permitted.c.can_view,
+            or_(WorkflowRun.mode != WorkflowRunMode.TEST.value, permitted.c.can_edit),
+            NodeRun.organization_id == organization_id,
+            WorkflowRun.organization_id == organization_id,
+            AgentRun.organization_id == organization_id,
+            WorkflowRun.execution_principal_user_id == user_id,
+            WorkflowRun.public_origin.is_(False),
+            WorkflowRun.status.not_in(terminal),
+            or_(WorkflowRun.deadline_at.is_(None), WorkflowRun.deadline_at > now),
+            or_(
+                WorkflowRun.budget_limit.is_(None),
+                WorkflowRun.spent_cost + WorkflowRun.child_cost < WorkflowRun.budget_limit,
+            ),
+            task_reader.readable(),
+            NodeRun.status == NodeRunStatus.WAITING.value,
+            NodeRun.waiting_reason == WaitingReason.QUESTION.value,
+            AgentRun.user_id == user_id,
+            AgentRun.surface == RunSurface.WORKFLOW.value,
+            AgentRun.status == RunStatus.AWAITING_ANSWER.value,
+            AgentRun.ended_at > asked_since,
+            func.jsonb_typeof(state["questions"]) == "array",
+            state["questions"] != [],
+            or_(state["question_results"].astext.is_(None), state["question_results"] == {}),
+            func.jsonb_path_exists(
+                state,
+                cast(
+                    literal(
+                        '$.messages[*].parts[*] ? (@.part_kind == "tool-call"'
+                        " && @.tool_call_id == $asked[*])"
+                    ),
+                    JSONPATH,
+                ),
+                func.jsonb_build_object("asked", state["questions"]),
+            ),
+        )
+        .cte("waiting_question_steps")
+    )
+    # A synchronously called run also needs its caller chain to be runnable.
+    # The dispatcher also allows a detached child to outlive a settled parent,
+    # except when the parent was cancelled or ran out of budget.
+    ancestry = (
+        select(waiting.c.workflow_run_id, waiting.c.parent_node_run_id)
+        .distinct()
+        .cte("waiting_question_ancestry", recursive=True)
+    )
+    parent = aliased(WorkflowRun)
+    ancestry = ancestry.union(
+        select(ancestry.c.workflow_run_id, parent.parent_node_run_id)
+        .select_from(ancestry)
+        .join(NodeRun, NodeRun.id == ancestry.c.parent_node_run_id)
+        .join(parent, parent.id == NodeRun.workflow_run_id)
+        .join(permitted, permitted.c.id == parent.workflow_id)
+        .where(
+            NodeRun.organization_id == organization_id,
+            parent.organization_id == organization_id,
+            parent.status.not_in(
+                (WorkflowRunStatus.CANCELLED.value, WorkflowRunStatus.BUDGET_EXCEEDED.value)
+            ),
+            or_(parent.mode != WorkflowRunMode.TEST.value, permitted.c.can_edit),
+        )
+    )
+    reachable = select(ancestry.c.workflow_run_id).where(ancestry.c.parent_node_run_id.is_(None))
+    query = select(waiting).where(waiting.c.workflow_run_id.in_(reachable))
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    if total <= skip:
+        return [], total
+    page = (
+        query.order_by(waiting.c.asked_at, waiting.c.node_run_id)
+        .offset(skip)
+        .limit(limit)
+        .subquery()
+    )
+    node = type_coerce(
+        func.jsonb_path_query_first(
+            func.coalesce(WorkflowVersion.graph, WorkflowRun.draft_graph_snapshot),
+            cast(literal("$.nodes[*] ? (@.id == $node_id)"), JSONPATH),
+            func.jsonb_build_object("node_id", cast(page.c.node_instance_id, String)),
+        ),
+        JSONB,
+    )
+    result = await db.execute(
+        select(
+            page.c.workflow_id,
+            page.c.workflow_run_id,
+            page.c.node_run_id,
+            page.c.workflow_name,
+            page.c.asked_at,
+            node["label"].astext,
+            node["definition_id"].astext,
+            node["definition_version"].as_integer(),
+        )
+        .select_from(page)
+        .join(WorkflowRun, WorkflowRun.id == page.c.workflow_run_id)
+        .outerjoin(WorkflowVersion, WorkflowVersion.id == WorkflowRun.workflow_version_id)
+        .order_by(page.c.asked_at, page.c.node_run_id)
+    )
+    return [WaitingQuestionStep(*row) for row in result], total
 
 
 async def list_waited_child_runs(

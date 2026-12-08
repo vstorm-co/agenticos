@@ -46,6 +46,7 @@ from app.repositories import (
     organization_repo,
     voice_call_repo,
 )
+from app.repositories import background_job as job_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.agent_run import ApprovalFilters, ApprovalRow
 from app.schemas.agent_run import ToolConsentRead
@@ -60,12 +61,17 @@ from app.services.channels.handback_jobs import queue_notices
 from app.services.outcome import OutcomeService
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
+from app.worker.jobs import CONTINUE_WEB_CHAT
 
 logger = logging.getLogger(__name__)
 
 # A run decided on a channel surface is continued within seconds of the decision.
 # One still parked this long afterwards was never continued, and nothing else will.
 STRANDED_AFTER: Final = timedelta(hours=1)
+# A web chat's continuation is a queued job with a second attempt for a worker that
+# died under the first, and a person is usually watching the chat: a run still
+# parked this long after the decision is ended, and the chat says so.
+STRANDED_WEB_AFTER: Final = timedelta(minutes=15)
 # Past this the chat is not told: a decision this old predates the safety net, and
 # announcing it would be noise nobody can act on.
 STRANDED_NOTICE_WITHIN: Final = timedelta(days=7)
@@ -217,8 +223,9 @@ def _notice(run: AgentRun, destination: ChannelDestination, text: str) -> ChatNo
     )
 
 
-def _hours(span: timedelta) -> str:
-    return f"{int(span.total_seconds() // 3600)}h"
+def _waited(span: timedelta) -> str:
+    minutes = int(span.total_seconds() // 60)
+    return f"{minutes // 60}h" if minutes % 60 == 0 else f"{minutes}min"
 
 
 def withhold(
@@ -908,8 +915,32 @@ class ApprovalService:
             logger.info("Question sweep: ended %d unanswered run(s)", ended)
         return ended
 
+    async def _continuation_outstanding(self, run: AgentRun) -> bool:
+        """Whether a web run's continuation may still move it, so the sweep leaves it.
+
+        A web run is stranded only once the `continue-web-chat` job its current
+        park's decision queued has finished and left it parked. One still queued may
+        be waiting behind long runs in the agent pool, and a park no such job was
+        queued for - decided through the API, which resumes it itself - was never
+        this sweep's to end, even when a job continued an earlier park of the run.
+        Rechecked on the claimed row: the listing read it before the claim.
+        """
+        state = run.paused_state or {}
+        queued = state.get("chat_continuation_approval_id")
+        calls = state.get("tool_call_ids")
+        if not isinstance(queued, str) or not isinstance(calls, dict) or queued not in calls:
+            return True
+        active = await job_repo.payload_job_active(
+            self.db,
+            kind=CONTINUE_WEB_CHAT.kind,
+            organization_id=run.organization_id,
+            payload_key="approval_id",
+            payload_value=UUID(queued),
+        )
+        return active is not False
+
     async def end_stranded(self) -> int:
-        """End the channel runs a decision was recorded on and nothing continued (#2656).
+        """End the chat runs a decision was recorded on and nothing continued (#2656).
 
         A decision made outside the chat continues the run in the background, best
         effort: a restart between the decision and the continuation loses it, and a
@@ -919,18 +950,27 @@ class ApprovalService:
         chat was already told this park could not continue, or the decision is old
         enough to predate this check.
 
-        Only channel surfaces: a web, API or workflow run is waited on by something
-        else, and a voice run is the call's.
+        Channel runs, and web chat runs, whose continuation is a queued job that may
+        have run out of attempts with the run still parked. An API or workflow run is
+        waited on by its caller, and a voice run is the call's.
 
         Returns:
             How many runs were ended.
         """
         now = datetime.now(UTC)
-        listed = await agent_run_repo.list_stranded_runs(
-            self.db,
-            decided_before=now - STRANDED_AFTER,
-            surfaces=[surface.value for surface in CHANNEL_SURFACES],
-        )
+        listed = [
+            *await agent_run_repo.list_stranded_runs(
+                self.db,
+                decided_before=now - STRANDED_AFTER,
+                surfaces=[surface.value for surface in CHANNEL_SURFACES],
+            ),
+            *await agent_run_repo.list_stranded_runs(
+                self.db,
+                decided_before=now - STRANDED_WEB_AFTER,
+                surfaces=[RunSurface.WEB.value],
+                continued_by=CONTINUE_WEB_CHAT.kind,
+            ),
+        ]
         claimed = [
             await agent_run_repo.claim_parked_run(self.db, run_id, organization_id=organization_id)
             for run_id, organization_id in sorted(
@@ -948,22 +988,28 @@ class ApprovalService:
             )
             if any(approval.status == ApprovalStatus.PENDING.value for approval in approvals):
                 continue
+            if run.surface == RunSurface.WEB.value and await self._continuation_outstanding(run):
+                continue
             last_decided = max(
                 (approval.decided_at for approval in approvals if approval.decided_at is not None),
                 default=None,
             )
             # The run may have resumed and parked again since the candidate listing.
-            if last_decided is None or last_decided >= now - STRANDED_AFTER:
+            in_web_chat = run.surface == RunSurface.WEB.value and run.conversation_id is not None
+            waited = STRANDED_WEB_AFTER if run.surface == RunSurface.WEB.value else STRANDED_AFTER
+            if last_decided is None or last_decided >= now - waited:
                 continue
             destination = chat_destination(run)
             already_told = run.chat_notice_sent_at is not None
             recent = now - last_decided < STRANDED_NOTICE_WITHIN
             if destination is not None:
                 await channel_prompt_repo.settle_open(self.db, run_id=run.id, by="ended")
+            # A web chat has no channel to post a notice to, so the notice is the
+            # run's answer in the conversation, where the person who decided looks.
             await TranscriptService(self.db).record(
                 run,
                 prompt=None,
-                answer="",
+                answer=STRANDED_NOTICE if in_web_chat and recent else "",
                 settled=dict.fromkeys(
                     [*_parked_tool_call_ids(run), *(run.paused_state or {}).get("questions", [])],
                     "Not performed: the decision was recorded, but the run did not continue.",
@@ -979,7 +1025,7 @@ class ApprovalService:
                 cost_is_partial=run.cost_is_partial,
                 ended_at=now,
                 error=(
-                    f"Decided, but nothing continued the run within {_hours(STRANDED_AFTER)}"
+                    f"Decided, but nothing continued the run within {_waited(waited)}"
                     if recent
                     else f"Decided over {STRANDED_NOTICE_WITHIN.days} days before this check "
                     "and never continued; the chat was not told"

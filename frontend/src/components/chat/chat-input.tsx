@@ -254,6 +254,11 @@ interface ChatInputProps {
    */
   people?: Mentionable[];
   /**
+   * Other agents `@` can bring into the chat: the first one named answers the
+   * message instead of the picked agent, and the others after it.
+   */
+  participants?: Mentionable[];
+  /**
    * Asked before a message naming people goes out. Answers the mentions to send,
    * with the shares the author chose for whoever cannot open the chat, or null to
    * keep the message in the box unsent.
@@ -312,6 +317,7 @@ export function ChatInput({
   composerDraft,
   projects,
   people,
+  participants,
   confirmMentions,
   onPickProject,
 }: ChatInputProps) {
@@ -334,7 +340,6 @@ export function ChatInput({
   useEffect(() => {
     composerDraft?.consume();
   }, [composerDraft]);
-  const [editing, setEditing] = useState(false);
   const [confirmingMentions, setConfirmingMentions] = useState(false);
   const pendingMentionSubmission = useRef(false);
   const drafting = message.length > 0;
@@ -484,16 +489,19 @@ export function ChatInput({
   const [mentionIndex, setMentionIndex] = useState(0);
   const mentionOpen = mentionQuery !== null && agentId !== null && !showPalette;
   const offered = useMentionables(agentId, mentionsFromDraft);
-  const mentionOffer = useMemo(
-    () =>
-      mentionOpen && mentionQuery
-        ? shortlisted(
-            [...offered.items, ...(people ?? []), ...(projects ?? [])],
-            mentionQuery.query,
-          )
-        : { items: [], more: {} },
-    [mentionOpen, mentionQuery, offered.items, people, projects],
-  );
+  const mentionOffer = useMemo(() => {
+    if (!mentionOpen || !mentionQuery) return { items: [], more: {} };
+    // An agent the person can bring in is offered once, as somebody to answer:
+    // naming it hands it the message rather than a task.
+    const joining = new Set((participants ?? []).map((agent) => agent.id));
+    const reachable = offered.items.filter(
+      (item) => item.kind !== "agent" || !joining.has(item.id),
+    );
+    return shortlisted(
+      [...reachable, ...(participants ?? []), ...(people ?? []), ...(projects ?? [])],
+      mentionQuery.query,
+    );
+  }, [mentionOpen, mentionQuery, offered.items, participants, people, projects]);
   const mentionMatches = mentionOffer.items;
   if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionIndex(0);
   // Another agent's servers and knowledge are not this one's, so a switch drops
@@ -1031,22 +1039,7 @@ export function ChatInput({
       }}
       className="chat-input-form relative"
       data-main-composer={mainChat || undefined}
-      data-editing={editing || undefined}
       data-drafting={drafting || undefined}
-      onFocusCapture={(event) => {
-        if (
-          event.target instanceof HTMLElement &&
-          event.target.getAttribute("contenteditable") === "true"
-        )
-          setEditing(true);
-      }}
-      onBlurCapture={(event) => {
-        if (
-          !(event.relatedTarget instanceof Node) ||
-          !event.currentTarget.contains(event.relatedTarget)
-        )
-          setEditing(false);
-      }}
     >
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}

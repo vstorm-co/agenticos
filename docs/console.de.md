@@ -1,5 +1,5 @@
 ---
-source_sha: "c27087a36584"
+source_sha: "b2bc8a678ea4"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -43,6 +43,8 @@ Browser, Desktop und Dateien teilen sich eine Workspace-Breite: anfangs 55%, ver
 Zur Symbolleiste eingeklappt, behält die Navigation unten die Glocke, die Einstellungen und deinen Avatar und überlässt die Konsolenversion der vollen Spalte; ein Update zeigt sich weiterhin als grüner Pfeil. Eine eingeklappte Gruppe ist ein einzelnes ⋯, das sie öffnet, eine offene eine schlichte Linie.
 
 Die Gesprächsliste in /chat startet auf ihre Leiste eingeklappt, oben mit Aufklappsteuerung, neuem Chat und Suche. Das Aufklappen wird für Ihr Konto in diesem Browser gespeichert, bis Sie sie wieder einklappen. Wenn das Fenster schmaler wird, klappt zuerst die Gesprächsliste ein, danach die Anwendungsnavigation. Eine automatisch eingeklappte Seitenleiste öffnet sich als Schublade, damit Chat und Workspace Platz behalten. Ein breiteres Fenster stellt das Layout wieder her, ohne gespeicherte Einstellungen zu ändern.
+
+/chat startet auch die Anwendungsnavigation als Symbole, bei jeder Fensterbreite, und überlässt die Breite dem Gespräch. Wird sie dort aufgeklappt, gilt das nur für den Chat; andere Seiten behalten ihre eigene Einstellung.
 
 Workspace bleibt deaktiviert, bis das Gespräch eine Nachricht enthält; das Öffnen erstellt kein leeres Gespräch. Danach öffnet oder schließt die Ordnerschaltfläche das Panel und stellt den letzten Tab wieder her. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Computer-use-Screenshot dieses Desktop-Panel.
 
@@ -176,7 +178,7 @@ Sekundäre Schaltflächen und Filter teilen eine deutlichere Füllfläche, kontr
 
 Persönliche Einstellungen verwenden am Desktop horizontale Tabs und am Telefon ein Abschnittsmenü. Erläuterungen öffnen sich über Informationsschaltflächen; Feldanforderungen, Validierungsfehler und Warnungen vor Löschaktionen bleiben sichtbar. Konto enthält Passwortänderungen und aktive Sitzungen.
 
-Gesprächstitel stehen in der Chatliste zuerst, Agentennamen und Aktivität darunter. Suche, Filter und Neuer Chat teilen sich die Kopfzeile. Kopfzeilenfilter öffnen sich unter ihrer Schaltfläche, Filter der eingeklappten Leiste daneben. Die Begrüßung im Hauptchat zeigt den aktiven Agenten.
+Gesprächstitel stehen in der Chatliste zuerst, Agentennamen und Aktivität darunter. Suche, Filter, das Board und Neuer Chat teilen sich die Kopfzeile. Die Aktionen einer Zeile erscheinen über ihrem Ende, solange der Zeiger darauf liegt oder sie den Fokus hat, sodass der Titel sonst die ganze Breite hat. Kopfzeilenfilter öffnen sich unter ihrer Schaltfläche, Filter der eingeklappten Leiste daneben. Die Begrüßung im Hauptchat zeigt den aktiven Agenten.
 
 Wenn die Gesprächsliste freien Platz hat, öffnet sie ältere Datumsgruppen, bis der Bereich gefüllt ist. Projektgruppen beachten ebenfalls die gespeicherten manuellen Entscheidungen: Eine eingeklappte Gruppe bleibt geschlossen, bis du sie wieder öffnest, auch beim Wechsel des aktiven Gesprächs.
 
@@ -366,6 +368,36 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
     aufgelöst wurde, ganz gleich ob es aus der Voreinstellung oder aus Ihrer
     eigenen gespeicherten Anordnung stammt.
 
+## Ihre Agents in der Seitenleiste { #agents-sidebar }
+
+Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
+
+Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
+
+Ein Punkt an der Ecke jedes Gesichts zeigt den Zustand: grün, während der Agent denkt oder ein Werkzeug ausführt, bernsteinfarben, während er auf Ihre Freigabe oder Antwort wartet, rot, wenn er angehalten hat, und schwarz, solange eine fertige Antwort ungeöffnet ist. Nichts dreht sich; die Zeile eines denkenden Agenten endet mit drei bewegten Punkten. Zur Leiste eingeklappt, behält die Chatliste diese Gesichter mit ihren Punkten über den Chats: Beim Zeigen nennt ein Gesicht den Agenten und was er tut, und ein Klick öffnet dasselbe wie seine Zeile. Die Zeile unter dem Namen sagt, worum der Run Sie bittet oder was dabei herauskam:
+
+| Zustand | Die Zeile sagt |
+|---|---|
+| Arbeitet | Den Schritt, an dem er ist, und wie lange schon |
+| Wartet auf eine Freigabe | Die Aktion, zum Beispiel **Freigeben: Send email** |
+| Wartet auf eine Antwort | Seine Frage |
+| Antwort bereit | Die erste Zeile der Antwort |
+| Angehalten | Die erste Zeile des Grundes |
+
+Ein Run in einem Projekt-Chat nennt das Projekt. Ein Monitorsymbol neben dem Namen bedeutet, dass ein Run seinen Browser oder Desktop offen hat.
+
+Ein Klick auf eine Zeile öffnet, wo die Arbeit ist: die Unterhaltung des dringendsten Runs, den Run selbst, wenn er keine Unterhaltung hat, oder einen neuen Chat mit einem untätigen Agent. Lassen Sie den Zeiger auf einer Zeile ruhen oder drücken Sie darauf die Pfeiltaste nach rechts, um jeden Run dahinter zu sehen. In dieser Liste können Sie:
+
+- Den Aufruf, auf dem ein Run wartet, **Freigeben** oder **Ablehnen**, nach denselben Regeln wie in der Freigabe-Warteschlange. Ist sein letzter Aufruf entschieden, setzt der Run in seinem Chat fort.
+- Die Frage eines Runs beantworten: eine der Auswahlen wählen oder eine Antwort eintippen und **Senden**. Ein Run mit mehreren Fragen oder mehreren Auswahlen bietet stattdessen **Im Chat antworten**.
+- Den **Bildschirm ansehen** eines Runs mit offenem Browser oder Desktop. In der Live-Ansicht kann die Person, für die der Run handelt, übernehmen.
+
+Jede Zeile beginnt außerdem einen **Neuen Chat** mit ihrem Agent und hat eine Stecknadel. Anheftungen gelten pro Person. Das Öffnen einer fertigen Antwort nimmt sie aus der Liste, und ein beendeter Run verschwindet nach sieben Tagen.
+
+### Der Tab Hintergrund eines Agents { #background-tab }
+
+Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohne jemanden an der Tastatur erledigt: seine Routinen und Beobachtungen und seine letzten unbeaufsichtigten Runs, jeweils mit der Routine, die sie gestartet hat. **Braucht Aufmerksamkeit** oben listet, was anzusehen ist: eine Routine, die sich selbst angehalten hat, eingerichtet werden muss, ihr Monatsbudget ausgegeben hat oder beim letzten Run gescheitert ist; eine Beobachtung, die angehalten hat oder immer wieder scheitert; und Routine-Runs, die diese Woche mit einem Problem endeten.
+
 ## Routinen und Beobachtungen { #routines-and-watches }
 
 Das Erstellen einer Routine prüft ihren Zugriff sofort: Lesende Tools laufen, ändernde Tools laufen nur ohne Rückfrage, wenn Sie das erlauben dürfen, und alles andere fragt. Der Schild in der Zeile einer Routine öffnet **Routine access**: einen Tab **Tools** mit **Ohne Rückfrage**, **Erst fragen** oder **Off** für jedes Tool und einer Zeile für Delegaten, und einen Tab **Sources** mit dem, was die Routine erreichen darf.
@@ -417,6 +449,12 @@ wartet. Er liest sich wie ein Postfach: eine Zeile je Eintrag, Dringendes
 zuerst, woher und wann, und die Antworten in der Zeile.
 
 **Offene Fragen an Sie** erscheint unter **Alle** und **Dringend**, wenn ein Agent im Webchat auf Ihre Antwort wartet. Der Eintrag zeigt den Chat, den Agenten und den Ablaufzeitpunkt. Öffnen Sie den Eintrag, um im ursprünglichen Chat zu antworten; durch das Öffnen allein verschwindet er nicht. Die Frage zählt als offen, bis der Lauf fortgesetzt oder abgebrochen wird oder die Frage abläuft. Nur die gefragte Person sieht den Eintrag im Posteingang, unabhängig von ihren Freigaberechten.
+
+**Workflow-Fragen, die auf Ihre Antwort warten** erscheint unter **Alle** und
+**Dringend**, wenn ein Agent in einem Workflow Ihre Antwort braucht. Jeder Eintrag
+nennt den Workflow und den Schritt. Wählen Sie **Antworten**, um das Formular des
+Schritts auf der Seite des Runs zu öffnen. Der Eintrag bleibt im Posteingang und
+in den Zählern, bis Sie antworten, die Frage abläuft oder der Run endet.
 
 Filtern Sie nach Herkunft, oder öffnen Sie **Erledigt** für das, was Sie schon
 angenommen oder abgelehnt haben, und holen Sie Abgelehntes zurück. **Was sie
@@ -737,8 +775,9 @@ er Arbeit übergibt (wenn die Delegations-Capability an ist), seine Capabilities
 Kontextdateien. Die Auswahl bleibt als `@Name` in Ihrem Text, mit ihrem Logo
 markiert, und der Agent wird angewiesen, sie zu nutzen - die Werkzeuge eines
 Servers oder einer Capability, die Suche einer Wissensbasis, einen Skill -, ohne
-dass ihr Inhalt eingefügt wird. Einen Agent zu nennen übergibt ihm die Arbeit; wer
-antwortet, ändert es nie. Löschen Sie `@Name`, und die Auswahl ist weg. Ein
+dass ihr Inhalt eingefügt wird. Einen Agent zu nennen, an den er
+delegiert, übergibt ihm die Arbeit und ändert nicht, wer antwortet; ein Agent unter
+**In diesen Chat holen** tut es - siehe [Mehrere Agents in einem Chat](#several-agents). Löschen Sie `@Name`, und die Auswahl ist weg. Ein
 eingefügter Link zeigt das Symbol seiner Website über dem Feld und in der
 gesendeten Nachricht. Eine Erwähnung erweitert nie, was der Agent erreicht: Der
 Server prüft jede erneut als Sie, gegen das, was der Agent bereits hat. Im
@@ -762,7 +801,7 @@ Snapshots für Rücknahmen sind auf 2 MiB pro Datei und insgesamt 16 MiB für di
 
 Der Chat verwendet live und im Verlauf dieselbe chronologische Zeitleiste. Normale Werkzeugaufrufe und Überlegungen bleiben hinter eingeklappten Arbeitsübersichten. Fortschrittsmeldungen, Antworten, Fragezusammenfassungen und visuelle Ergebnisse behalten nach Ende eines Laufs ihren Platz. Das Aufklappen zeigt einzelne Aufrufe, ohne deren Argumente automatisch zu öffnen. Fragen und Freigaben behalten ihren Wartestatus bis zur Entscheidung.
 
-Aufgeklappte Werkzeugschritte zeigen die rohen Argumente und Ergebnisse. Diagramme, erzeugte Medien, erstellte Dateien und Berichte über Codeänderungen erscheinen einmal im Gespräch, außerhalb der Arbeitsdetails. Vorschauen verwenden dieselbe authentifizierte oder eingebettete Zugriffsgrenze wie das Gespräch.
+Ein aufgeklappter Werkzeugschritt zeigt sein Ergebnis lesbar: Eine Web- oder Wissenssuche zeigt ihre Quellen und Passagen, jedes andere Werkzeug, auch das eines MCP-Servers, zeigt Eingabe und Ausgabe als Felder, Tabellen, Links und Text, mit gerendertem Markdown. **Rohdaten anzeigen** neben dem Schritt zeigt die genauen Argumente und die Ausgabe. Diagramme, erzeugte Medien, erstellte Dateien und Berichte über Codeänderungen erscheinen einmal im Gespräch, außerhalb der Arbeitsdetails. Vorschauen verwenden dieselbe authentifizierte oder eingebettete Zugriffsgrenze wie das Gespräch.
 
 Fragen erscheinen innerhalb der Unterhaltung, außerhalb des Eingabebereichs. Beim Senden bleiben die Auswahlmöglichkeiten sichtbar und gesperrt, bis der Server die Antworten bestätigt. Danach wird die Frage zur kompakten Antwortübersicht; einmaliges Aufklappen zeigt alle Fragen und Antworten. Eine Schaltfläche über der Eingabe führt zur offenen Frage. Beim Lesen älterer Nachrichten bleibt die Position erhalten; neue Fragen übernehmen nicht den Fokus.
 
@@ -962,6 +1001,24 @@ ausstehende Aufrufe, ohne das Modell fortzusetzen, und erhält die bereits erfas
 Kosten. Sie können eigene Läufe stoppen; Genehmigungsberechtigte können außerdem Läufe
 stoppen, die auf eine Genehmigung warten. Verhindert ein vorübergehender Fehler das
 Stoppen, bleibt die Karte für einen erneuten Versuch verfügbar.
+
+### Was eine Antwort zeigen kann { #answer-rendering }
+
+Eine Antwort ist Markdown, und einige seiner Elemente werden gezeichnet statt
+ausgegeben:
+
+- **Diagramme.** Ein Codeblock `mermaid` wird zum Diagramm. Auf einem schmalen
+  Bildschirm behält er eine lesbare Größe und scrollt seitlich. Die Sandbox erlaubt nur eingebettete Bilder.
+  Lehnt der Renderer ein Diagramm ab, bleibt sein Quelltext verfügbar.
+- **Formeln.** `$$ ... $$` wird als abgesetzte Formel gesetzt. Ein einzelnes `$` bleibt
+  Text, damit Preise Preise bleiben.
+- **Änderungen.** Ein Block `diff` zeigt entfernte Zeilen rot und hinzugefügte grün,
+  wie ein Änderungsentwurf.
+- **Tabellen** sortieren nach der angeklickten Spaltenüberschrift: aufsteigend,
+  absteigend, dann wieder in der Reihenfolge, in der der Agent sie geschrieben hat.
+- **Quellenangaben.** Beim Überfahren einer Quellennummer erscheint eine Vorschau der
+  Quelle; ein Klick öffnet **Quellen** an dieser Stelle. Auf dem Telefon öffnet ein
+  Tippen **Quellen** direkt.
 
 ### Diktieren { #dictation }
 
@@ -1191,6 +1248,18 @@ Das ist ausdrückliche Delegation, getrennt von Gedächtnis, Überwachungen und 
 ### Auf ein anderes Gespräch verweisen { #conversation-references }
 
 Ein Agent mit **Frühere Gespräche** bietet im `@`-Menü die dreißig jüngsten zugänglichen Gespräche an. Wähle eines und stelle eine konkrete Frage dazu. Die Erwähnung benennt das Thema, kopiert aber kein Protokoll und wechselt den antwortenden Agenten nicht. Der Agent liest passende Ausschnitte mit dem bestehenden Gesprächswerkzeug und dessen Zugriffs- und Empfängerprüfung. Einschränkungen für Gruppenchats bleiben bestehen. Für ältere Themen füge Link oder ID ein und bitte den Agenten, sie zu lesen.
+
+### Mehrere Agents in einem Chat { #several-agents }
+
+Jeder Chat in der Konsole kann mehr als einen Agent haben. Tippen Sie `@` und wählen Sie einen Agent unter **In diesen Chat holen**: Dieser Agent beantwortet Ihre Nachricht und nimmt von da an am Chat teil. Nennen Sie ihn erneut oder einen anderen teilnehmenden Agent, um zu wählen, wer als Nächstes antwortet. Nennt eine Nachricht mehrere, antwortet der erste, und die anderen folgen in der Reihenfolge, in der Sie sie genannt haben.
+
+Jeder Agent antwortet als er selbst, mit seinen eigenen Anweisungen, seinem Modell, seinen Werkzeugen, seinem Wissen und seinem Gedächtnis. Er liest den ganzen Verlauf: Ihre Nachrichten und die Antworten der anderen Agents, jede mit dem Agent gekennzeichnet, der sie gegeben hat. Ihre Werkzeugaufrufe sieht er nicht, und ihre Werkzeuge nutzt er nicht.
+
+Ein Agent, der erkennt, dass eine Anfrage oder ein Teil davon zu einem anderen Agent im Chat gehört, kann ihm den Zug übergeben. Die Übergabe ist ein Werkzeugaufruf, `pass_turn`, im Transkript als Übergabe mit der Notiz des Agents gezeigt, und die Antwort des nächsten Agents erscheint als eigene Nachricht. Agents können den Zug pro Nachricht bis zu dreimal übergeben. Die Antworten der ausdrücklich genannten Agents zählen separat. Eine Antwort, die für eine Freigabe oder eine Frage anhält, beendet die Kette.
+
+Einen Agent in den Chat zu holen erfordert die Berechtigung, ihn auszuführen. System-Agents können nicht hinzugeholt werden, und ein Testlauf im Builder hat nur den getesteten Entwurf. Jede Antwort ist ein eigener Run ihres Agents und wird diesem Agent gemessen und budgetiert. Slack, Telegram und die anderen Kanäle behalten einen Agent pro Unterhaltung.
+
+Die Organisation begrenzt, wie viele Agents an einem Chat teilnehmen können: **Agenten in einem Chat** im Tab **Budget und Freigaben** der Organisation, für jemanden mit `org:settings`, von 1 bis 20, standardmäßig 6. Ein Agent zählt, sobald er im Chat geantwortet hat. Ist ein Chat an der Grenze, wird ein neu genannter Agent abgelehnt, mit dem Vorschlag, einen neuen Chat zu beginnen.
 
 ### Eine Person aus dem Team erwähnen { #mention-people }
 
@@ -1589,7 +1658,7 @@ Der Agenteneditor hebt Test, Im Chat öffnen und Veröffentlichen hervor; Im Cha
 
 Am Desktop benennen Tabs die Ziele. Am Telefon beschreibt das Abschnittsmenü jedes Ziel vor dem Öffnen. Einstellungsabschnitte sind gerahmte Karten; destruktive Aktionen behalten ihren Warnrahmen. Im Chat steht der Projektkontext über dem Eingabefeld, die Nutzung findest du in den Chat-Einstellungen. Navigation erhält das gemeinsame Layout ohne Ausblenden der Inhalte.
 
-Gruppen der Seitenleiste öffnen und schließen sich fließend. Verborgene Ziele erhalten keinen Fokus; beim Einklappen bleibt das aktuelle Ziel sichtbar. Animationen beachten deine Darstellungseinstellungen; bei reduzierter Bewegung bleiben diese Bedienelemente statisch.
+Gruppen der Seitenleiste öffnen und schließen sich fließend, ebenso die Gruppen der Chatliste und ihr Bereich Agenten. Wird die Navigation oder die Chatliste ein- oder ausgeklappt, gleitet sie auf ihre neue Breite, und das Datei-, Browser- oder Computer-Panel eines Chats gleitet beim Öffnen herein. Verborgene Ziele erhalten keinen Fokus; beim Einklappen bleibt das aktuelle Ziel sichtbar. Animationen beachten deine Darstellungseinstellungen; bei reduzierter Bewegung bleiben diese Bedienelemente statisch.
 
 **API & MCP** öffnet über den Haupttab die API-Schlüssel. Bestehende MCP-Links führen weiterhin zu den MCP-Clients. Die mobile Einrichtung ist unter **Konto und Sicherheit** verlinkt. Unter **Admin → Benutzer** zeigt die **Übersicht** Organisationen, Sitzungen und letzte Unterhaltungen. Unter **Kontoaktionen** stehen das Zurücksetzen des Passworts und Zugriffsänderungen mit einer Erklärung der Folgen. Das Profil ist eine Spalte von Karten - Identität, Agentenkontext, Erscheinungsbild, Chat-Startseite, Chat- und Coding-Konten, persönliche Modellschlüssel und das Vergessen Ihres Gedächtnisses -, deren Formulare eine Speicherleiste teilen. Listen füllen die verfügbare Höhe. Organisationen und Gruppen öffnen über **Organisationen verwalten** im Workspace-Wechsler statt über doppelte Sidebar-Einträge. Leere Seiten, Listen und Tabellen teilen dieselbe Illustration. Directory wartet auf Berechtigungen und Daten, bevor es eine einzelne Aktion zum Erstellen einer Zuordnung zeigt.
 

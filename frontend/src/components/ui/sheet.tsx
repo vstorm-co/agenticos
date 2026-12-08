@@ -24,6 +24,8 @@ interface SheetContentProps {
   /** A replacement dialog owns focus while this sheet closes. */
   restoreFocus?: boolean;
   onEscapeKeyDown?: React.ComponentProps<typeof DialogPrimitive.Content>["onEscapeKeyDown"];
+  /** Follows the finger of `useEdgeSwipe` while it pulls this sheet out or pushes it back. */
+  edgeDrawer?: boolean;
 }
 
 export function Sheet({ open, onOpenChange, children }: SheetProps) {
@@ -42,14 +44,19 @@ export function SheetContent({
   initialFocusRef,
   restoreFocus = true,
   onEscapeKeyDown,
+  edgeDrawer = false,
 }: SheetContentProps) {
   const opener = React.useRef<HTMLElement | null>(null);
   const content = React.useRef<HTMLDivElement>(null);
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-black/40" />
+      <DialogPrimitive.Overlay
+        data-edge-drawer-overlay={edgeDrawer || undefined}
+        className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-black/40"
+      />
       <DialogPrimitive.Content
         ref={content}
+        data-edge-drawer-panel={edgeDrawer || undefined}
         tabIndex={-1}
         aria-describedby={undefined}
         onEscapeKeyDown={(event) => {
@@ -92,8 +99,11 @@ export function SheetContent({
           side === "bottom"
             ? "inset-x-0 bottom-[max(0px,calc(100dvh-var(--app-height,100dvh)))] max-h-[calc(var(--app-height,100dvh)-var(--shell-inset-top,0px)-1rem)] rounded-t-2xl pb-[var(--safe-bottom)]"
             : "top-0 h-[var(--app-height,100dvh)] w-72",
-          side === "left" && "left-0",
-          side === "right" && "right-0",
+          // A side panel slides in from its own edge, as the finger pulls it.
+          side === "left" &&
+            "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left left-0",
+          side === "right" &&
+            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right right-0",
           className,
         )}
       >

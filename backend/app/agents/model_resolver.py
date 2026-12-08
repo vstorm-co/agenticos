@@ -50,6 +50,7 @@ second run.
 """
 
 import hashlib
+import importlib
 import json
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
@@ -1029,6 +1030,30 @@ def is_bedrock_anthropic(model: str) -> bool:
             return False
         model = identifier
     return model.startswith("anthropic.") or model.partition(".")[2].startswith("anthropic.")
+
+
+# The model classes `_build_model` imports where it builds one. Anthropic's SDK
+# alone is a second of import on an idle machine and was 16-26s on a busy host,
+# long enough for the event-loop watchdog to kill the worker in the middle of a
+# run continuing after an approval.
+_RUN_MODEL_MODULES = (
+    "pydantic_ai.models.anthropic",
+    "pydantic_ai.models.openai",
+    "pydantic_ai.models.google",
+)
+
+
+def preload_model_modules() -> None:
+    """Import the model classes a run builds, before the server serves anything.
+
+    `_build_model` imports them where it needs them, so that importing this module
+    stays cheap for the processes that never build a model. In a serving process
+    that first import ran on the event loop, inside the first run that needed it.
+    Called from the startup the watchdog does not watch, it costs that time once,
+    where nothing is waiting on the loop.
+    """
+    for name in _RUN_MODEL_MODULES:
+        importlib.import_module(name)
 
 
 def build_model(credential: ResolvedCredential, model: str, session: str | None = None) -> Model:
