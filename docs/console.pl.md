@@ -1,5 +1,5 @@
 ---
-source_sha: "7b35498deb13"
+source_sha: "598743757d49"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -951,7 +951,8 @@ pozostaje dostępna do ponownej próby.
 Odpowiedź to Markdown, a kilka jego elementów jest rysowanych, a nie wypisywanych:
 
 - **Diagramy.** Blok kodu `mermaid` staje się diagramem. Na wąskim ekranie zachowuje
-  czytelny rozmiar i przewija się w bok.
+  czytelny rozmiar i przewija się w bok. Diagram renderuje się w izolowanej ramce, która dopuszcza tylko osadzone obrazy.
+  Gdy renderer odrzuci diagram, można przeczytać jego źródło.
 - **Wzory.** `$$ ... $$` jest składane jako wzór. Pojedynczy `$` zostaje tekstem, więc
   ceny pozostają cenami.
 - **Zmiany.** Blok `diff` pokazuje usunięte wiersze na czerwono, a dodane na zielono,

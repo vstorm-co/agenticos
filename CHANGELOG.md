@@ -29,7 +29,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Migration `0418_agent_presence` adds `agent_runs.current_step` and `current_step_at`, which the run heartbeat writes while a tool runs, and the `agent_pins` table.
 
-- Migration `0419_max_agents_per_chat` adds `organizations.max_agents_per_chat`, 6 for every existing organization.
+- Migration `0419_max_agents_per_chat` adds `organizations.max_agents_per_chat`, 6 for every existing organization, and records the agent seats reserved by console prompts.
 
 ### Added
 

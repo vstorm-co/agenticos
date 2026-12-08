@@ -6,7 +6,8 @@ pass the turn to it. Each answers as itself - its own instructions, tools and
 memory - reading what the others said as theirs (`ConversationService._voices`).
 
 The organization caps how many agents take part in one chat. The cap counts the
-agents that have answered in it, so an agent brought in once stays in.
+agents invited by committed prompts and those that already answered. Replies
+can run concurrently once their agents have been admitted.
 """
 
 from collections.abc import Sequence
@@ -41,17 +42,14 @@ class ChatParticipantService:
         *,
         user_id: UUID,
         organization_id: UUID,
-        conversation_id: UUID | None,
         agent_ids: Sequence[UUID],
     ) -> list[Agent]:
-        """The agents about to answer in a chat, checked, in the order given.
+        """The agents this member may run, checked in the order given.
 
         Raises:
             AuthorizationError: If the person is no longer a member.
             NotFoundError: If the person may not run one of them.
             SystemAgentRestrictedError: If one is an agent only the platform runs.
-            BadRequestError: If the ones new to the chat would take it past the
-                organization's `max_agents_per_chat`.
         """
         ctx = await self._context(user_id, organization_id)
         registry = AgentRegistryService(self.db)
@@ -61,15 +59,28 @@ class ChatParticipantService:
         ]
         for agent in agents:
             refuse_system_agent(agent, action="a chat")
-        taking_part = (
-            []
-            if conversation_id is None
-            else await conversation_repo.answering_agents(self.db, conversation_id)
+        return agents
+
+    async def reserve(
+        self, *, conversation_id: UUID, organization_id: UUID, agent_ids: Sequence[UUID]
+    ) -> None:
+        """Reserve seats for authorized agents in the prompt's transaction.
+
+        The caller has already authorized the agents and the prompt. A refusal
+        rolls back the prompt and leaves existing participants untouched.
+        """
+        conversation = await conversation_repo.lock_for_agent_admission(
+            self.db, conversation_id=conversation_id, organization_id=organization_id
         )
-        joining = [agent for agent in agents if agent.id not in taking_part]
+        if conversation is None:
+            raise NotFoundError(message="Conversation not found")
+        taking_part = set(conversation.admitted_agent_ids)
+        taking_part.update(await conversation_repo.answering_agents(self.db, conversation_id))
+        joining = set(agent_ids) - taking_part
         if not joining:
-            return agents
-        organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
+            return
+
+        organization = await organization_repo.get_by_id(self.db, organization_id)
         limit = 6 if organization is None else organization.max_agents_per_chat
         if len(taking_part) + len(joining) > limit:
             raise BadRequestError(
@@ -79,7 +90,8 @@ class ChatParticipantService:
                 ),
                 details={"max_agents_per_chat": limit, "taking_part": len(taking_part)},
             )
-        return agents
+        conversation.admitted_agent_ids = sorted(taking_part | joining)
+        await self.db.flush()
 
     async def others(
         self, *, user_id: UUID, organization_id: UUID, conversation_id: UUID, answering: UUID

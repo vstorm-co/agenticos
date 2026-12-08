@@ -23,17 +23,16 @@ names no author is in the evidence column below.
 
 | Licence | Backend | Frontend |
 |---|---:|---:|
-| MIT | 105 | 325 |
-| Apache-2.0 | 71 | 30 |
-| ISC | 3 | 54 |
-| BSD-3-Clause | 22 | 10 |
+| MIT | 105 | 272 |
+| Apache-2.0 | 71 | 24 |
+| BSD-3-Clause | 22 | 4 |
+| ISC | 3 | 22 |
 | BSD-2-Clause | 7 | 1 |
 | MPL-2.0 | 5 | 0 |
 | Apache-2.0 AND MIT | 1 | 2 |
 | LGPL-3.0-or-later | 1 | 2 |
 | PSF-2.0 | 3 | 0 |
 | 0BSD | 1 | 1 |
-| Unlicense | 1 | 1 |
 | AGPL-3.0-only | 1 | 0 |
 | Apache-2.0 AND CNRI-Python | 1 | 0 |
 | Apache-2.0 OR BSD-2-Clause | 1 | 0 |
@@ -42,7 +41,6 @@ names no author is in the evidence column below.
 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 1 | 0 |
 | CC-BY-4.0 | 0 | 1 |
 | CC0-1.0 | 0 | 1 |
-| EPL-2.0 OR GPL-3.0-or-later | 0 | 1 |
 | LGPL-2.1-or-later | 1 | 0 |
 | LGPL-3.0-only | 1 | 0 |
 | MIT AND ISC | 0 | 1 |
@@ -51,7 +49,7 @@ names no author is in the evidence column below.
 | MIT-0 | 1 | 0 |
 | MIT-CMU | 1 | 0 |
 | MPL-2.0 AND (Apache-2.0 OR MIT) | 1 | 0 |
-| MPL-2.0 OR Apache-2.0 | 0 | 1 |
+| Unlicense | 1 | 0 |
 
 ## Backend image (Python)
 
@@ -117,14 +115,14 @@ names no author is in the evidence column below.
 | eval-type-backport | 0.4.0 | MIT | https://github.com/alexmojaki/eval_type_backport | License field |
 | exceptiongroup | 1.3.2 | MIT | https://github.com/agronholm/exceptiongroup | classifier |
 | executing | 2.3.0 | MIT | https://github.com/alexmojaki/executing | License field |
-| fastapi | 0.165.1 | MIT | https://github.com/fastapi/fastapi | License-Expression |
+| fastapi | 0.165.1 | MIT | https://github.com/fastapi/fastapi | License-Expression; no licence file, attributed to Sebastián Ramírez |
 | fastavro | 1.13.1 | MIT | https://github.com/fastavro/fastavro | License field |
 | fastmcp | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression |
 | fastmcp-slim | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression; no licence file, attributed to Jeremiah Lowin, Nate Nowack |
 | filelock | 4.3.1 | MIT | https://github.com/tox-dev/filelock | License-Expression |
 | frozenlist | 1.8.0 | Apache-2.0 | https://github.com/aio-libs/frozenlist | License field |
 | fsspec | 2026.9.0 | BSD-3-Clause | https://github.com/fsspec/filesystem_spec | License-Expression |
-| genai-prices | 0.3.0 | MIT | https://github.com/pydantic/genai-prices | License-Expression |
+| genai-prices | 0.3.0 | MIT | https://github.com/pydantic/genai-prices | License-Expression; no licence file, attributed to Samuel Colvin |
 | google-auth | 2.63.1 | Apache-2.0 | https://github.com/googleapis/google-cloud-python/tree/main/packages/google-auth | License field |
 | google-genai | 2.34.0 | Apache-2.0 | https://github.com/googleapis/python-genai | License-Expression |
 | googleapis-common-protos | 1.76.0 | Apache-2.0 | https://github.com/googleapis/google-cloud-python/tree/main/packages/googleapis-common-protos | License-Expression |
@@ -161,10 +159,10 @@ names no author is in the evidence column below.
 | limits | 5.8.0 | MIT | https://github.com/alisaifee/limits | License-Expression |
 | liteparse | 2.21.5 | Apache-2.0 | https://github.com/run-llama/liteparse | License-Expression; no licence file, attributed to Logan Markewich |
 | llama-cloud | 2.20.0 | MIT | https://github.com/run-llama/llama-parse-py | License field |
-| logfire | 6.1.0 | MIT | https://github.com/pydantic/logfire | License-Expression |
+| logfire | 6.1.0 | MIT | https://github.com/pydantic/logfire | License-Expression; no licence file, attributed to Pydantic Team, Samuel Colvin, Hasan Ramezani, Adrian Garcia Badaracco, David Montague, Marcelo Trylesinski, David Hewitt, Alex Hall, Jiri Kuncar |
 | logfire-api | 6.0.1 | MIT | https://pypi.org/project/logfire-api/6.0.1/ | License-Expression |
 | logfire-cli | 0.1.21 | MIT | https://github.com/pydantic/logfire-cli | License-Expression |
-| logfire-sdk | 6.1.0 | MIT | https://github.com/pydantic/logfire | License-Expression |
+| logfire-sdk | 6.1.0 | MIT | https://github.com/pydantic/logfire | License-Expression; no licence file, attributed to Pydantic Team, Samuel Colvin, Hasan Ramezani, Adrian Garcia Badaracco, David Montague, Marcelo Trylesinski, David Hewitt, Alex Hall, Jiri Kuncar |
 | lxml | 6.1.3 | BSD-3-Clause | https://github.com/lxml/lxml | License field |
 | magic-filter | 1.0.12 | MIT | https://github.com/aiogram/magic-filter | License-Expression |
 | mako | 1.4.3 | MIT | https://www.makotemplates.org/ | License-Expression |
@@ -221,11 +219,11 @@ names no author is in the evidence column below.
 | pycparser | 3.12 | BSD-3-Clause | https://github.com/eliben/pycparser | License-Expression |
 | pydantic | 2.14.4 | MIT | https://github.com/pydantic/pydantic | License-Expression |
 | pydantic-ai-backend | 0.3.0 | MIT | https://github.com/vstorm-co/pydantic-ai-backend | License-Expression |
-| pydantic-ai-harness | 0.77.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression |
-| pydantic-ai-skills | 2.1.3 | MIT | https://github.com/dougtrajano/pydantic-ai-skills | License-Expression |
-| pydantic-ai-slim | 2.77.0 | MIT | https://github.com/pydantic/pydantic-ai/tree/main/pydantic_ai_slim | License-Expression |
+| pydantic-ai-harness | 0.77.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression; no licence file, attributed to Douwe Maan, David SF, Aditya Vardhan |
+| pydantic-ai-skills | 2.1.3 | MIT | https://github.com/dougtrajano/pydantic-ai-skills | License-Expression; no licence file, attributed to Douglas Trajano |
+| pydantic-ai-slim | 2.77.0 | MIT | https://github.com/pydantic/pydantic-ai/tree/main/pydantic_ai_slim | License-Expression; no licence file, attributed to Douwe Maan, David Sanchez, Aditya Vardhan, David Montague, Marcelo Trylesinski, Alex Hall, Samuel Colvin |
 | pydantic-core | 2.50.5 | MIT | https://github.com/pydantic/pydantic/tree/main/pydantic-core | License-Expression |
-| pydantic-graph | 2.77.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression |
+| pydantic-graph | 2.77.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression; no licence file, attributed to Samuel Colvin, Marcelo Trylesinski, David Montague, Alex Hall, Douwe Maan |
 | pydantic-monty | 1.7.0 | MIT | https://github.com/pydantic/monty | License-Expression; no licence file, attributed to Pydantic Services Inc. |
 | pydantic-monty-client | 1.7.0 | MIT | https://github.com/pydantic/monty | License field; no licence file, attributed to Pydantic Services Inc. |
 | pydantic-monty-runtime | 1.7.0 | MIT AND Python-2.0.1 AND Apache-2.0 | https://github.com/pydantic/monty | License-Expression |
@@ -295,18 +293,11 @@ names no author is in the evidence column below.
 
 ## Frontend image (npm)
 
-431 distributions.
+331 distributions.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
-| @antfu/install-pkg | 2.1.0 | MIT | https://github.com/antfu-collective/install-pkg | package.json license |
 | @blobatar/react | 2.7.0 | MIT | https://github.com/Alain00/blobatar | package.json license |
-| @braintree/sanitize-url | 7.1.2 | MIT | https://github.com/braintree/sanitize-url | package.json license |
-| @chevrotain/cst-dts-gen | 13.2.0 | Apache-2.0 | https://github.com/Chevrotain/chevrotain | package.json license |
-| @chevrotain/gast | 13.2.0 | Apache-2.0 | https://github.com/Chevrotain/chevrotain | package.json license |
-| @chevrotain/regexp-to-ast | 13.2.0 | Apache-2.0 | https://github.com/Chevrotain/chevrotain | package.json license |
-| @chevrotain/types | 13.2.0 | Apache-2.0 | https://github.com/Chevrotain/chevrotain | package.json license |
-| @chevrotain/utils | 13.2.0 | Apache-2.0 | https://github.com/Chevrotain/chevrotain | package.json license |
 | @eloqnt/config | 0.1.0 | MIT | https://cli.eloqnt.dev/docs/configuration | package.json license |
 | @eloqnt/format-json | 0.1.0 | MIT | https://cli.eloqnt.dev/docs/configuration | package.json license |
 | @eloqnt/format-po | 0.1.0 | MIT | https://cli.eloqnt.dev/docs/formats/po | package.json license |
@@ -318,14 +309,11 @@ names no author is in the evidence column below.
 | @formatjs/icu-messageformat-parser | 3.5.16 | MIT | https://github.com/formatjs/formatjs | package.json license |
 | @formatjs/icu-skeleton-parser | 2.1.11 | MIT | https://github.com/formatjs/formatjs | package.json license |
 | @formatjs/intl-localematcher | 0.8.13 | MIT | https://github.com/formatjs/formatjs | package.json license |
-| @iconify/types | 2.0.0 | MIT | https://github.com/iconify/iconify | package.json license |
-| @iconify/utils | 3.1.8 | MIT | https://github.com/iconify/iconify | package.json license |
 | @img/colour | 1.1.0 | MIT | https://github.com/lovell/colour | package.json license |
 | @img/sharp-libvips-linux-arm64 | 1.3.4 | LGPL-3.0-or-later | https://github.com/lovell/sharp-libvips | package.json license; review accepted |
 | @img/sharp-libvips-linux-x64 | 1.3.4 | LGPL-3.0-or-later | https://github.com/lovell/sharp-libvips | package.json license; review accepted |
 | @img/sharp-linux-arm64 | 0.35.5 | Apache-2.0 | https://github.com/lovell/sharp | package.json license |
 | @img/sharp-linux-x64 | 0.35.5 | Apache-2.0 | https://github.com/lovell/sharp | package.json license |
-| @mermaid-js/parser | 2.0.1 | MIT | https://github.com/mermaid-js/mermaid | package.json license |
 | @next/env | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license; no licence file, attributed to Next.js Team <support@vercel.com> |
 | @next/swc-linux-arm64-gnu | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license |
 | @next/swc-linux-x64-gnu | 16.4.6 | MIT | https://github.com/vercel/next.js | package.json license |
@@ -396,53 +384,32 @@ names no author is in the evidence column below.
 | @swc/types | 0.1.28 | Apache-2.0 | https://github.com/swc-project/swc | package.json license |
 | @tanstack/query-core | 5.102.8 | MIT | https://github.com/TanStack/query | package.json license |
 | @tanstack/react-query | 5.102.8 | MIT | https://github.com/TanStack/query | package.json license |
-| @types/d3 | 7.4.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-array | 3.2.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-axis | 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-brush | 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-chord | 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-color | 3.1.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-contour | 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-delaunay | 6.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-dispatch | 3.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-drag | 3.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-dsv | 3.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-ease | 3.0.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-fetch | 3.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-force | 3.0.10 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-format | 3.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-geo | 3.1.1 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-hierarchy | 3.1.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-interpolate | 3.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-path | 3.1.1 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-polygon | 3.0.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-quadtree | 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-random | 3.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-scale | 4.0.9 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-scale-chromatic | 3.1.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-selection | 3.0.12 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-shape | 3.1.8 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-time | 3.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/d3-time-format | 4.0.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-timer | 3.0.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-transition | 3.0.9 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/d3-zoom | 3.0.8 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/debug | 4.1.13 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/estree | 1.0.9 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/estree-jsx | 1.0.5 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/geojson | 7946.0.16 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/hast | 3.0.5 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/katex | 0.16.8 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/mdast | 4.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/ms | 2.1.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/react | 19.3.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/react-dom | 19.3.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
-| @types/trusted-types | 2.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/unist | 2.0.11 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/unist | 3.0.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @types/use-sync-external-store | 0.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | package.json license |
 | @ungap/structured-clone | 1.3.3 | ISC | https://github.com/ungap/structured-clone | package.json license |
-| @upsetjs/venn.js | 2.0.0 | MIT | https://github.com/upsetjs/venn.js | package.json license |
 | @vercel/otel | 2.1.3 | MIT | https://github.com/vercel/otel | package.json license |
 | @xyflow/react | 12.11.6 | MIT | https://github.com/xyflow/xyflow | package.json license |
 | @xyflow/system | 0.0.82 | MIT | https://github.com/xyflow/xyflow | package.json license |
@@ -457,7 +424,6 @@ names no author is in the evidence column below.
 | character-entities-html4 | 2.1.0 | MIT | https://github.com/wooorm/character-entities-html4 | package.json license |
 | character-entities-legacy | 3.0.0 | MIT | https://github.com/wooorm/character-entities-legacy | package.json license |
 | character-reference-invalid | 2.0.1 | MIT | https://github.com/wooorm/character-reference-invalid | package.json license |
-| chevrotain | 13.2.0 | Apache-2.0 | https://github.com/Chevrotain/chevrotain | package.json license |
 | cjs-module-lexer | 2.2.0 | MIT | https://github.com/nodejs/cjs-module-lexer | package.json license |
 | class-variance-authority | 0.7.1 | Apache-2.0 | https://github.com/joe-bell/cva | package.json license |
 | classcat | 5.0.5 | MIT | https://github.com/jorgebucaran/classcat | package.json license |
@@ -466,80 +432,34 @@ names no author is in the evidence column below.
 | cmdk | 1.1.1 | MIT | https://github.com/pacocoursey/cmdk | package.json license |
 | comma-separated-tokens | 2.0.3 | MIT | https://github.com/wooorm/comma-separated-tokens | package.json license |
 | commander | 15.1.0 | MIT | https://github.com/tj/commander.js | package.json license |
-| commander | 7.2.0 | MIT | https://github.com/tj/commander.js | package.json license |
 | commander | 8.3.0 | MIT | https://github.com/tj/commander.js | package.json license |
-| cose-base | 1.0.3 | MIT | https://github.com/iVis-at-Bilkent/cose-base | package.json license |
-| cose-base | 2.2.0 | MIT | https://github.com/iVis-at-Bilkent/cose-base | package.json license |
 | css-tree | 3.2.1 | MIT | https://github.com/csstree/csstree | package.json license |
 | csstype | 3.2.3 | MIT | https://github.com/frenic/csstype | package.json license |
-| cytoscape | 3.35.0 | MIT | https://github.com/cytoscape/cytoscape.js | package.json license |
-| cytoscape-cose-bilkent | 4.1.0 | MIT | https://github.com/cytoscape/cytoscape.js-cose-bilkent | package.json license |
-| cytoscape-fcose | 2.2.0 | MIT | https://github.com/iVis-at-Bilkent/cytoscape.js-fcose | package.json license |
-| d3 | 7.9.2 | ISC | https://github.com/d3/d3 | package.json license |
-| d3-array | 2.12.1 | BSD-3-Clause | https://github.com/d3/d3-array | package.json license |
 | d3-array | 3.2.4 | ISC | https://github.com/d3/d3-array | package.json license |
-| d3-array | 3.2.5 | ISC | https://github.com/d3/d3-array | package.json license |
-| d3-axis | 3.0.1 | ISC | https://github.com/d3/d3-axis | package.json license |
-| d3-brush | 3.0.1 | ISC | https://github.com/d3/d3-brush | package.json license |
-| d3-chord | 3.0.2 | ISC | https://github.com/d3/d3-chord | package.json license |
 | d3-color | 3.1.0 | ISC | https://github.com/d3/d3-color | package.json license |
-| d3-color | 3.1.1 | ISC | https://github.com/d3/d3-color | package.json license |
-| d3-contour | 4.0.3 | ISC | https://github.com/d3/d3-contour | package.json license |
-| d3-delaunay | 6.0.6 | ISC | https://github.com/d3/d3-delaunay | package.json license |
 | d3-dispatch | 3.0.1 | ISC | https://github.com/d3/d3-dispatch | package.json license |
-| d3-dispatch | 3.0.2 | ISC | https://github.com/d3/d3-dispatch | package.json license |
 | d3-drag | 3.0.0 | ISC | https://github.com/d3/d3-drag | package.json license |
-| d3-drag | 3.0.1 | ISC | https://github.com/d3/d3-drag | package.json license |
-| d3-dsv | 3.0.2 | ISC | https://github.com/d3/d3-dsv | package.json license |
 | d3-ease | 3.0.1 | BSD-3-Clause | https://github.com/d3/d3-ease | package.json license |
-| d3-ease | 3.0.2 | BSD-3-Clause | https://github.com/d3/d3-ease | package.json license |
-| d3-fetch | 3.0.2 | ISC | https://github.com/d3/d3-fetch | package.json license |
-| d3-force | 3.0.1 | ISC | https://github.com/d3/d3-force | package.json license |
 | d3-format | 3.1.2 | ISC | https://github.com/d3/d3-format | package.json license |
-| d3-format | 3.1.3 | ISC | https://github.com/d3/d3-format | package.json license |
-| d3-geo | 3.1.2 | ISC | https://github.com/d3/d3-geo | package.json license |
-| d3-hierarchy | 3.1.3 | ISC | https://github.com/d3/d3-hierarchy | package.json license |
 | d3-interpolate | 3.0.1 | ISC | https://github.com/d3/d3-interpolate | package.json license |
-| d3-interpolate | 3.0.2 | ISC | https://github.com/d3/d3-interpolate | package.json license |
-| d3-path | 1.0.9 | BSD-3-Clause | https://github.com/d3/d3-path | package.json license |
 | d3-path | 3.1.0 | ISC | https://github.com/d3/d3-path | package.json license |
-| d3-path | 3.1.1 | ISC | https://github.com/d3/d3-path | package.json license |
-| d3-polygon | 3.0.2 | ISC | https://github.com/d3/d3-polygon | package.json license |
-| d3-quadtree | 3.0.2 | ISC | https://github.com/d3/d3-quadtree | package.json license |
-| d3-random | 3.0.2 | ISC | https://github.com/d3/d3-random | package.json license |
-| d3-sankey | 0.12.3 | BSD-3-Clause | https://github.com/d3/d3-sankey | package.json license |
 | d3-scale | 4.0.2 | ISC | https://github.com/d3/d3-scale | package.json license |
-| d3-scale | 4.0.3 | ISC | https://github.com/d3/d3-scale | package.json license |
-| d3-scale-chromatic | 3.1.1 | ISC | https://github.com/d3/d3-scale-chromatic | package.json license |
 | d3-selection | 3.0.0 | ISC | https://github.com/d3/d3-selection | package.json license |
-| d3-selection | 3.0.1 | ISC | https://github.com/d3/d3-selection | package.json license |
-| d3-shape | 1.3.7 | BSD-3-Clause | https://github.com/d3/d3-shape | package.json license |
 | d3-shape | 3.2.0 | ISC | https://github.com/d3/d3-shape | package.json license |
-| d3-shape | 3.2.1 | ISC | https://github.com/d3/d3-shape | package.json license |
 | d3-time | 3.1.0 | ISC | https://github.com/d3/d3-time | package.json license |
-| d3-time | 3.1.1 | ISC | https://github.com/d3/d3-time | package.json license |
 | d3-time-format | 4.1.0 | ISC | https://github.com/d3/d3-time-format | package.json license |
-| d3-time-format | 4.1.1 | ISC | https://github.com/d3/d3-time-format | package.json license |
 | d3-timer | 3.0.1 | ISC | https://github.com/d3/d3-timer | package.json license |
-| d3-timer | 3.0.2 | ISC | https://github.com/d3/d3-timer | package.json license |
 | d3-transition | 3.0.1 | ISC | https://github.com/d3/d3-transition | package.json license |
-| d3-transition | 3.0.2 | ISC | https://github.com/d3/d3-transition | package.json license |
 | d3-zoom | 3.0.0 | ISC | https://github.com/d3/d3-zoom | package.json license |
-| d3-zoom | 3.0.1 | ISC | https://github.com/d3/d3-zoom | package.json license |
-| dagre-d3-es | 7.0.14 | MIT | https://github.com/tbo47/dagre-es | package.json license |
-| dayjs | 1.11.23 | MIT | https://github.com/iamkun/dayjs | package.json license |
 | debug | 4.4.3 | MIT | https://github.com/debug-js/debug | package.json license |
 | decimal.js | 10.6.0 | MIT | https://github.com/MikeMcl/decimal.js | package.json license |
 | decimal.js-light | 2.5.1 | MIT | https://github.com/MikeMcl/decimal.js-light | package.json license |
 | decode-named-character-reference | 1.3.0 | MIT | https://github.com/wooorm/decode-named-character-reference | package.json license |
-| delaunator | 5.1.0 | ISC | https://github.com/mapbox/delaunator | package.json license |
 | dequal | 2.0.3 | MIT | https://github.com/lukeed/dequal | package.json license |
 | detect-libc | 2.1.2 | Apache-2.0 | https://github.com/lovell/detect-libc | package.json license |
 | detect-node-es | 1.1.0 | MIT | https://github.com/thekashey/detect-node | package.json license |
 | devlop | 1.1.0 | MIT | https://github.com/wooorm/devlop | package.json license |
-| dompurify | 3.5.1 | MPL-2.0 OR Apache-2.0 | https://github.com/cure53/DOMPurify | package.json license |
 | driver.js | 1.8.0 | MIT | https://github.com/nilbuild/driver.js | package.json license |
-| elkjs | 0.12.2 | EPL-2.0 OR GPL-3.0-or-later | https://github.com/kieler/elkjs | package.json license; review accepted |
 | entities | 8.0.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
 | es-module-lexer | 2.3.1 | MIT | https://github.com/guybedford/es-module-lexer | package.json license |
 | es-toolkit | 1.50.0 | MIT | https://github.com/toss/es-toolkit | package.json license |
@@ -549,7 +469,6 @@ names no author is in the evidence column below.
 | extend | 3.0.2 | MIT | https://github.com/justmoon/node-extend | package.json license |
 | framer-motion | 13.4.0 | MIT | https://github.com/motiondivision/motion/ | package.json license |
 | get-nonce | 1.0.1 | MIT | https://github.com/theKashey/get-nonce | package.json license |
-| hachure-fill | 0.5.2 | MIT | https://github.com/pshihn/hachure-fill | package.json license |
 | hast-util-from-dom | 5.0.1 | ISC | https://github.com/syntax-tree/hast-util-from-dom | package.json license |
 | hast-util-from-html | 2.1.0 | MIT | https://github.com/syntax-tree/hast-util-from-html | package.json license |
 | hast-util-from-html-isomorphic | 2.0.0 | MIT | https://github.com/syntax-tree/hast-util-from-html-isomorphic | package.json license |
@@ -562,14 +481,11 @@ names no author is in the evidence column below.
 | hastscript | 9.0.3 | MIT | https://github.com/syntax-tree/hastscript | package.json license |
 | highlight.js | 11.11.1 | BSD-3-Clause | https://github.com/highlightjs/highlight.js | package.json license |
 | html-url-attributes | 3.0.1 | MIT | https://github.com/rehypejs/rehype-minify/tree/main/packages/html-url-attributes | package.json license |
-| iconv-lite | 0.6.3 | MIT | https://github.com/ashtuchkin/iconv-lite | package.json license |
 | icu-minify | 4.14.5 | MIT | https://github.com/amannn/next-intl | package.json license |
 | img-fx | 0.5.1 | MIT | https://github.com/Jakubantalik/img-fx | package.json license |
 | immer | 11.1.15 | MIT | https://github.com/immerjs/immer | package.json license |
 | import-in-the-middle | 3.3.3 | Apache-2.0 | https://github.com/nodejs/import-in-the-middle | package.json license |
-| import-meta-resolve | 4.2.0 | MIT | https://github.com/wooorm/import-meta-resolve | package.json license |
 | inline-style-parser | 0.2.7 | MIT | https://github.com/remarkablemark/inline-style-parser | package.json license |
-| internmap | 1.0.1 | ISC | https://github.com/mbostock/internmap | package.json license |
 | internmap | 2.0.3 | ISC | https://github.com/mbostock/internmap | package.json license |
 | intl-messageformat | 11.2.13 | BSD-3-Clause | https://github.com/formatjs/formatjs | package.json license |
 | is-alphabetical | 2.0.1 | MIT | https://github.com/wooorm/is-alphabetical | package.json license |
@@ -580,17 +496,11 @@ names no author is in the evidence column below.
 | is-hexadecimal | 2.0.1 | MIT | https://github.com/wooorm/is-hexadecimal | package.json license |
 | is-plain-obj | 4.1.0 | MIT | https://github.com/sindresorhus/is-plain-obj | package.json license |
 | katex | 0.16.47 | MIT | https://github.com/KaTeX/KaTeX | package.json license |
-| katex | 0.18.11 | MIT | https://github.com/KaTeX/KaTeX | package.json license |
 | katex | 0.19.1 | MIT | https://github.com/KaTeX/KaTeX | package.json license |
-| khroma | 2.1.0 | MIT | github:fabiospampinato/khroma | licence file text |
-| layout-base | 1.0.2 | MIT | https://github.com/iVis-at-Bilkent/layout-base | package.json license |
-| layout-base | 2.0.1 | MIT | https://github.com/iVis-at-Bilkent/layout-base | package.json license |
-| lodash-es | 4.18.1 | MIT | https://github.com/lodash/lodash | package.json license |
 | longest-streak | 3.1.0 | MIT | https://github.com/wooorm/longest-streak | package.json license |
 | lowlight | 3.3.0 | MIT | https://github.com/wooorm/lowlight | package.json license |
 | lucide-react | 1.46.0 | ISC | https://github.com/lucide-icons/lucide | package.json license |
 | markdown-table | 3.0.4 | MIT | https://github.com/wooorm/markdown-table | package.json license |
-| marked | 16.4.2 | MIT | https://github.com/markedjs/marked | package.json license |
 | mdast-util-find-and-replace | 3.0.2 | MIT | https://github.com/syntax-tree/mdast-util-find-and-replace | package.json license |
 | mdast-util-from-markdown | 2.0.3 | MIT | https://github.com/syntax-tree/mdast-util-from-markdown | package.json license |
 | mdast-util-gfm | 3.1.0 | MIT | https://github.com/syntax-tree/mdast-util-gfm | package.json license |
@@ -608,7 +518,6 @@ names no author is in the evidence column below.
 | mdast-util-to-markdown | 2.1.2 | MIT | https://github.com/syntax-tree/mdast-util-to-markdown | package.json license |
 | mdast-util-to-string | 4.0.0 | MIT | https://github.com/syntax-tree/mdast-util-to-string | package.json license |
 | mdn-data | 2.27.1 | CC0-1.0 | https://github.com/mdn/data | package.json license |
-| mermaid | 12.4.1 | MIT | https://github.com/mermaid-js/mermaid | package.json license |
 | micromark | 4.0.2 | MIT | https://github.com/micromark/micromark/tree/main/packages/micromark | package.json license |
 | micromark-core-commonmark | 2.0.3 | MIT | https://github.com/micromark/micromark/tree/main/packages/micromark-core-commonmark | package.json license |
 | micromark-extension-gfm | 3.0.0 | MIT | https://github.com/micromark/micromark-extension-gfm | package.json license |
@@ -649,17 +558,13 @@ names no author is in the evidence column below.
 | next-intl | 4.14.5 | MIT | https://github.com/amannn/next-intl | package.json license |
 | next-intl-swc-plugin-extractor | 4.14.5 | MIT | https://github.com/amannn/next-intl | package.json license |
 | node-addon-api | 7.1.1 | MIT | https://github.com/nodejs/node-addon-api | package.json license |
-| package-manager-detector | 1.8.0 | MIT | https://github.com/antfu-collective/package-manager-detector | package.json license |
 | parse-entities | 4.0.2 | MIT | https://github.com/wooorm/parse-entities | package.json license |
 | parse5 | 8.0.1 | MIT | https://github.com/inikulin/parse5 | package.json license |
-| path-data-parser | 0.1.0 | MIT | https://github.com/pshihn/path-data-parser | package.json license |
 | picocolors | 1.1.1 | ISC | https://github.com/alexeyraspopov/picocolors | package.json license |
 | picomatch | 4.0.5 | MIT | https://github.com/micromatch/picomatch | package.json license |
 | playwright | 1.63.0 | Apache-2.0 | https://github.com/microsoft/playwright | package.json license |
 | playwright-core | 1.63.0 | Apache-2.0 | https://github.com/microsoft/playwright | package.json license |
 | po-parser | 2.2.0 | MIT | https://github.com/amannn/po-parser | package.json license |
-| points-on-curve | 0.2.0 | MIT | https://github.com/pshihn/bezier-points | package.json license |
-| points-on-path | 0.2.1 | MIT | https://github.com/pshihn/points-on-path | package.json license |
 | postcss | 8.5.23 | MIT | https://github.com/postcss/postcss | package.json license |
 | property-information | 7.2.0 | MIT | https://github.com/wooorm/property-information | package.json license |
 | react | 19.3.0 | MIT | https://github.com/react/react | package.json license |
@@ -682,10 +587,6 @@ names no author is in the evidence column below.
 | remark-stringify | 11.0.0 | MIT | https://github.com/remarkjs/remark/tree/main/packages/remark-stringify | package.json license |
 | require-in-the-middle | 8.0.1 | MIT | https://github.com/nodejs/require-in-the-middle | package.json license |
 | reselect | 5.2.0 | MIT | https://github.com/reduxjs/reselect | package.json license |
-| robust-predicates | 3.0.3 | Unlicense | https://github.com/mourner/robust-predicates | package.json license |
-| roughjs | 4.6.6 | MIT | https://github.com/pshihn/rough | package.json license |
-| rw | 1.3.3 | BSD-3-Clause | http://github.com/mbostock/rw | package.json license |
-| safer-buffer | 2.1.2 | MIT | https://github.com/ChALkeR/safer-buffer | package.json license |
 | scheduler | 0.28.0 | MIT | https://github.com/react/react | package.json license |
 | semver | 7.8.5 | ISC | https://github.com/npm/node-semver | package.json license |
 | sharp | 0.35.5 | Apache-2.0 | https://github.com/lovell/sharp | package.json license |
@@ -696,15 +597,12 @@ names no author is in the evidence column below.
 | style-to-js | 1.1.21 | MIT | https://github.com/remarkablemark/style-to-js | package.json license |
 | style-to-object | 1.0.14 | MIT | https://github.com/remarkablemark/style-to-object | package.json license |
 | styled-jsx | 5.1.6 | MIT | https://github.com/vercel/styled-jsx | package.json license |
-| stylis | 4.4.0 | MIT | https://github.com/thysultan/stylis.js | package.json license |
 | tailwind-merge | 3.7.0 | MIT | https://github.com/dcastil/tailwind-merge | package.json license |
 | thinking-orbs | 0.3.1 | MIT | https://github.com/Jakubantalik/thinking-orbs | package.json license |
 | three | 0.186.0 | MIT | https://github.com/mrdoob/three.js | package.json license |
 | tiny-invariant | 1.3.3 | MIT | https://github.com/alexreardon/tiny-invariant | package.json license |
-| tinyexec | 1.3.1 | MIT | https://github.com/tinylibs/tinyexec | package.json license |
 | trim-lines | 3.0.1 | MIT | https://github.com/wooorm/trim-lines | package.json license |
 | trough | 2.2.0 | MIT | https://github.com/wooorm/trough | package.json license |
-| ts-dedent | 2.3.0 | MIT | https://github.com/tamino-martinius/node-ts-dedent | package.json license |
 | tslib | 2.8.1 | 0BSD | https://github.com/Microsoft/tslib | package.json license |
 | unified | 11.0.5 | MIT | https://github.com/unifiedjs/unified | package.json license |
 | unist-util-find-after | 5.0.0 | MIT | https://github.com/syntax-tree/unist-util-find-after | package.json license |

@@ -932,7 +932,8 @@ prevents stopping, the card stays available for retry.
 An answer is Markdown, and a few kinds of it are drawn rather than printed:
 
 - **Diagrams.** A fenced `mermaid` block becomes a diagram. On a narrow screen it
-  keeps a readable size and scrolls sideways.
+  keeps a readable size and scrolls sideways. The diagram renders in a sandbox with inline images only.
+  If the renderer refuses it, the source is available.
 - **Math.** `$$ ... $$` is set as display math. A single `$` stays text, so prices
   read as prices.
 - **Changes.** A fenced `diff` block shows removed lines in red and added lines in

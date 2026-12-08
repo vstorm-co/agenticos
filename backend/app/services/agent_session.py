@@ -284,19 +284,6 @@ def _participant_id(ref: MentionRequest) -> UUID:
         ) from exc
 
 
-def _chat_id(data: dict[str, Any], current: str | None) -> UUID | None:
-    """The conversation a frame continues, or `None` for one it starts."""
-    if "conversation_id" in data and data["conversation_id"] is None:
-        return None
-    raw = data.get("conversation_id", current)
-    if not isinstance(raw, str):
-        return None
-    try:
-        return UUID(raw)
-    except ValueError:
-        return None
-
-
 def _participant(agent: Agent) -> Participant:
     return Participant(
         agent_id=agent.id, name=agent.name, slug=agent.slug, description=agent.description
@@ -1242,6 +1229,7 @@ class AgentSession:
             mentioned: list[Mentionable] = []
             mention_note: str | None = None
             also_named: list[Participant] = []
+            participant_agent_ids: list[UUID] = []
             if named_ids and (setup_agent is not None or requested_testing(data).test):
                 raise BadRequestError(
                     message="Other agents can be brought into a chat, not into a test run",
@@ -1254,10 +1242,10 @@ class AgentSession:
                     admitted = await ChatParticipantService(db).admit(
                         user_id=self.user.id,
                         organization_id=self.organization_id,
-                        conversation_id=_chat_id(data, self.current_conversation_id),
                         agent_ids=[agent_id, *named_ids],
                     )
                 by_id = {agent.id: agent for agent in admitted}
+                participant_agent_ids = list(by_id)
                 mentioned = [_participant_chip(by_id[named]) for named in named_ids]
                 also_named = [_participant(by_id[named]) for named in named_ids[1:]]
             if agent_refs and setup_agent is None:
@@ -1324,6 +1312,7 @@ class AgentSession:
                 # The message this turn answers, where the person replied to one.
                 reply_to=_wire_text(data.get("reply_to")),
                 mentions=mentioned,
+                participant_agent_ids=participant_agent_ids,
             )
         except AppException as e:
             # Every refusal the write can raise, not only the cross-org one:

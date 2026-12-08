@@ -121,6 +121,8 @@ class TestChatParticipantService:
         *,
         taking_part: list[UUID],
         limit: int = 6,
+        admitted: list[UUID] | None = None,
+        conversation_exists: bool = True,
         member: bool = True,
         refused: set[UUID] = frozenset(),
         system: set[UUID] = frozenset(),
@@ -137,6 +139,16 @@ class TestChatParticipantService:
         self._patches = [
             patch("app.services.chat_participants.AgentRegistryService", return_value=registry),
             patch(
+                "app.services.chat_participants.conversation_repo.lock_for_agent_admission",
+                AsyncMock(
+                    return_value=(
+                        SimpleNamespace(admitted_agent_ids=list(admitted or []))
+                        if conversation_exists
+                        else None
+                    )
+                ),
+            ),
+            patch(
                 "app.services.chat_participants.conversation_repo.answering_agents",
                 AsyncMock(return_value=taking_part),
             ),
@@ -151,56 +163,70 @@ class TestChatParticipantService:
         ]
         for one in self._patches:
             one.start()
-        return ChatParticipantService(MagicMock()), registry
+        return ChatParticipantService(AsyncMock()), registry
 
     def teardown_method(self) -> None:
         for one in getattr(self, "_patches", []):
             one.stop()
 
+    async def test_authorizes_each_selected_agent_once_in_message_order(self) -> None:
+        service, registry = self._service(taking_part=[])
+        first, second = uuid4(), uuid4()
+
+        agents = await service.admit(
+            user_id=uuid4(), organization_id=uuid4(), agent_ids=[first, second, first]
+        )
+
+        assert [agent.id for agent in agents] == [first, second]
+        assert registry.get.await_count == 2
+
     async def test_agents_already_in_the_chat_are_admitted_past_the_limit(self) -> None:
         here = [uuid4(), uuid4()]
-        service, _ = self._service(taking_part=here, limit=1)
+        service, _ = self._service(taking_part=[here[0]], admitted=[here[1]], limit=1)
 
-        agents = await service.admit(
-            user_id=uuid4(), organization_id=uuid4(), conversation_id=uuid4(), agent_ids=here
-        )
+        await service.reserve(conversation_id=uuid4(), organization_id=uuid4(), agent_ids=here)
 
-        assert [agent.id for agent in agents] == here
+        service.db.flush.assert_not_awaited()
 
-    async def test_a_new_agent_fits_while_the_chat_has_room(self) -> None:
-        here, joining = [uuid4()], uuid4()
-        service, _ = self._service(taking_part=here, limit=2)
+    async def test_a_new_agent_is_reserved_before_it_answers(self) -> None:
+        here, joining = uuid4(), uuid4()
+        service, _ = self._service(taking_part=[here], limit=2)
+        conversation = SimpleNamespace(admitted_agent_ids=[])
+        with patch(
+            "app.services.chat_participants.conversation_repo.lock_for_agent_admission",
+            AsyncMock(return_value=conversation),
+        ):
+            await service.reserve(
+                conversation_id=uuid4(), organization_id=uuid4(), agent_ids=[joining, joining]
+            )
 
-        agents = await service.admit(
-            user_id=uuid4(),
-            organization_id=uuid4(),
-            conversation_id=uuid4(),
-            agent_ids=[joining, joining],
-        )
+        assert set(conversation.admitted_agent_ids) == {here, joining}
+        service.db.flush.assert_awaited_once()
 
-        assert [agent.id for agent in agents] == [joining]
-
-    async def test_a_new_agent_past_the_limit_is_refused(self) -> None:
-        service, _ = self._service(taking_part=[uuid4(), uuid4()], limit=2)
+    async def test_a_reserved_seat_counts_before_an_answer_exists(self) -> None:
+        service, _ = self._service(taking_part=[uuid4()], admitted=[uuid4()], limit=2)
 
         with pytest.raises(BadRequestError, match="2 agents at most") as refused:
-            await service.admit(
-                user_id=uuid4(),
-                organization_id=uuid4(),
-                conversation_id=uuid4(),
-                agent_ids=[uuid4()],
+            await service.reserve(
+                organization_id=uuid4(), conversation_id=uuid4(), agent_ids=[uuid4()]
             )
         assert refused.value.details == {"max_agents_per_chat": 2, "taking_part": 2}
+        service.db.flush.assert_not_awaited()
+
+    async def test_cannot_reserve_on_a_missing_or_foreign_conversation(self) -> None:
+        service, _ = self._service(taking_part=[], conversation_exists=False)
+
+        with pytest.raises(NotFoundError):
+            await service.reserve(
+                organization_id=uuid4(), conversation_id=uuid4(), agent_ids=[uuid4()]
+            )
 
     async def test_a_new_chat_counts_only_who_the_message_names(self) -> None:
         service, _ = self._service(taking_part=[], limit=1)
 
         with pytest.raises(BadRequestError):
-            await service.admit(
-                user_id=uuid4(),
-                organization_id=uuid4(),
-                conversation_id=None,
-                agent_ids=[uuid4(), uuid4()],
+            await service.reserve(
+                organization_id=uuid4(), conversation_id=uuid4(), agent_ids=[uuid4(), uuid4()]
             )
 
     async def test_an_agent_the_person_may_not_run_is_refused(self) -> None:
@@ -208,26 +234,20 @@ class TestChatParticipantService:
         service, _ = self._service(taking_part=[], refused={hidden})
 
         with pytest.raises(NotFoundError):
-            await service.admit(
-                user_id=uuid4(), organization_id=uuid4(), conversation_id=None, agent_ids=[hidden]
-            )
+            await service.admit(user_id=uuid4(), organization_id=uuid4(), agent_ids=[hidden])
 
     async def test_a_system_agent_is_never_brought_in(self) -> None:
         judge = uuid4()
         service, _ = self._service(taking_part=[], system={judge})
 
         with pytest.raises(SystemAgentRestrictedError):
-            await service.admit(
-                user_id=uuid4(), organization_id=uuid4(), conversation_id=None, agent_ids=[judge]
-            )
+            await service.admit(user_id=uuid4(), organization_id=uuid4(), agent_ids=[judge])
 
     async def test_a_former_member_brings_nobody_in(self) -> None:
         service, registry = self._service(taking_part=[], member=False)
 
         with pytest.raises(AuthorizationError):
-            await service.admit(
-                user_id=uuid4(), organization_id=uuid4(), conversation_id=None, agent_ids=[uuid4()]
-            )
+            await service.admit(user_id=uuid4(), organization_id=uuid4(), agent_ids=[uuid4()])
         registry.get.assert_not_awaited()
 
     async def test_the_others_are_those_taking_part_that_the_person_may_still_run(self) -> None:

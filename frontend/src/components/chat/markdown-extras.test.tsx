@@ -1,17 +1,6 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-
-const mermaid = vi.hoisted(() => ({
-  initialize: vi.fn(),
-  render: vi.fn(async () => ({
-    svg:
-      '<svg viewBox="0 0 100 50"><image href="https://tracker.example/pixel.png"></image>' +
-      '<g style="fill: url(https://tracker.example/fill)"><text>Plan</text></g>' +
-      '<image href="data:image/png;base64,AA"></image></svg>',
-  })),
-}));
-vi.mock("mermaid", () => ({ default: mermaid }));
 
 import { AnswerContext } from "./answer-context";
 import { MarkdownContent } from "./markdown-content.impl";
@@ -63,26 +52,49 @@ describe("markdown an agent writes", () => {
     expect(header).not.toHaveAttribute("aria-sort");
   });
 
-  it("draws a diagram once the answer stops streaming", async () => {
-    const content = fence("mermaid", "graph TD; Plan-->Ship");
+  it("sends a complete diagram only to the isolated renderer", () => {
+    const source = "graph TD; Plan-->Ship";
+    const content = fence("mermaid", source);
     const { container, rerender } = render(<MarkdownContent content={content} streaming />);
-    expect(container.querySelector("figure svg")).toBeNull();
-    expect(mermaid.render).not.toHaveBeenCalled();
+    expect(container.querySelector("iframe")).toBeNull();
 
     rerender(<MarkdownContent content={content} streaming={false} />);
 
-    await waitFor(() => expect(container.querySelector("figure svg")).not.toBeNull());
+    const frame = container.querySelector("iframe")!;
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
+    expect(frame.src).toMatch(/artifact-content\/visual-frame\?diagram=true$/);
+    expect(container.querySelector("figure svg")).toBeNull();
+    const post = vi.spyOn(frame.contentWindow!, "postMessage");
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "agenticos:visual-ready" },
+          source: frame.contentWindow,
+        }),
+      );
+    });
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ phase: "final", kind: "mermaid", content: `${source}\n` }),
+      "*",
+    );
   });
 
-  it("keeps a diagram from loading anything from another server", async () => {
-    const { container } = render(
-      <MarkdownContent content={fence("mermaid", "graph TD; Plan-->Ship")} />,
-    );
-    await waitFor(() => expect(container.querySelector("figure svg")).not.toBeNull());
-    const svg = container.querySelector("figure svg")!;
-    expect(svg.outerHTML).not.toContain("tracker.example");
-    expect(svg.querySelectorAll("image")).toHaveLength(1);
-    expect(svg.querySelector("text")?.textContent).toBe("Plan");
+  it("offers the diagram source if the isolated renderer refuses it", async () => {
+    const source = "invalid diagram source";
+    const { container } = render(<MarkdownContent content={fence("mermaid", source)} />);
+    const frame = container.querySelector("iframe")!;
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "agenticos:visual-error", message: "Invalid source" },
+          source: frame.contentWindow,
+        }),
+      );
+    });
+    expect(container.querySelector("iframe")).toBeNull();
+    await userEvent.click(screen.getByText("mermaid"));
+    expect(screen.getByText(source)).toBeInTheDocument();
   });
 
   it("marks a citation in prose, and leaves one in code as written", async () => {

@@ -1,5 +1,5 @@
 ---
-source_sha: "7b35498deb13"
+source_sha: "598743757d49"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -994,7 +994,8 @@ Una respuesta es Markdown, y algunos de sus elementos se dibujan en lugar de
 imprimirse:
 
 - **Diagramas.** Un bloque de código `mermaid` se convierte en un diagrama. En una
-  pantalla estrecha conserva un tamaño legible y se desplaza en horizontal.
+  pantalla estrecha conserva un tamaño legible y se desplaza en horizontal. El entorno aislado solo permite imágenes incrustadas.
+  Si el renderizador rechaza el diagrama, se puede leer su código fuente.
 - **Fórmulas.** `$$ ... $$` se compone como fórmula destacada. Un `$` suelto sigue
   siendo texto, de modo que los precios se leen como precios.
 - **Cambios.** Un bloque `diff` muestra las líneas eliminadas en rojo y las añadidas en

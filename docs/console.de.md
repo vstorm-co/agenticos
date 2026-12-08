@@ -1,5 +1,5 @@
 ---
-source_sha: "7b35498deb13"
+source_sha: "598743757d49"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1008,7 +1008,8 @@ Eine Antwort ist Markdown, und einige seiner Elemente werden gezeichnet statt
 ausgegeben:
 
 - **Diagramme.** Ein Codeblock `mermaid` wird zum Diagramm. Auf einem schmalen
-  Bildschirm behält er eine lesbare Größe und scrollt seitlich.
+  Bildschirm behält er eine lesbare Größe und scrollt seitlich. Die Sandbox erlaubt nur eingebettete Bilder.
+  Lehnt der Renderer ein Diagramm ab, bleibt sein Quelltext verfügbar.
 - **Formeln.** `$$ ... $$` wird als abgesetzte Formel gesetzt. Ein einzelnes `$` bleibt
   Text, damit Preise Preise bleiben.
 - **Änderungen.** Ein Block `diff` zeigt entfernte Zeilen rot und hinzugefügte grün,

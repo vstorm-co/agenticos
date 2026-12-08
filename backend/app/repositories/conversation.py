@@ -241,6 +241,21 @@ async def count_by_agent(
     return {agent_id: count for agent_id, count in result.all() if agent_id is not None}
 
 
+async def lock_for_agent_admission(
+    db: AsyncSession, *, conversation_id: UUID, organization_id: UUID
+) -> Conversation | None:
+    """Serialize reservations against other prompts and assistant message writes."""
+    return await db.scalar(
+        select(Conversation)
+        .where(
+            Conversation.id == conversation_id,
+            Conversation.organization_id == organization_id,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
 async def answering_agents(db: AsyncSession, conversation_id: UUID) -> list[UUID]:
     """The agents that have answered in a conversation, in the order each first did.
 

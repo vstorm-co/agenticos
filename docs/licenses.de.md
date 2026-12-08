@@ -1,5 +1,5 @@
 ---
-source_sha: "7c175c5fcfa2"
+source_sha: "66361fa2c773"
 ---
 
 # Lizenzen und Drittanbieter-Hinweise { #licences-and-third-party-notices }
@@ -127,7 +127,6 @@ Notices-Datei ist die aktuelle Zahl.
 | LGPL-3.0-or-later (`psycopg2-binary`, `@img/sharp-libvips-linux-*`) | 3 | Lizenztext, Verfügbarkeit des Quellcodes und die Möglichkeit, die Bibliothek zu ersetzen | Beide sind separat installierte Binaries, dynamisch geladen, unverändert, durch Neuinstallation ersetzbar; die Quellen sind in den Notices verlinkt. Die libvips-Pakete veröffentlichen keine Lizenzdatei, deshalb legt das Image den LGPL-Text daneben |
 | LGPL-3.0-only (`ldap3`) | 1 | Lizenztext, Verfügbarkeit des Quellcodes und die Möglichkeit, die Bibliothek zu ersetzen | Der LDAP-Client der Verzeichnisanmeldung, ein reines Python-Wheel, unverändert importiert und durch Neuinstallation ersetzbar; seine Lizenzdateien liegen in seiner dist-info, und sein Quellcode ist in den Notices verlinkt |
 | Artistic-1.0-Perl oder GPL-2.0-or-later (`text-unidecode`) | 1 | Dual; unter der Artistic License genommen: Hinweis und Text | Die Lizenzdatei des Wheels wird ausgeliefert |
-| EPL-2.0 oder GPL-3.0-or-later (`elkjs`) | 1 | Dual; unter EPL-2.0 genommen: Copyleft auf Modulebene, der erfasste Code behält seine Lizenz und seine Quelle ist verfügbar | Die Layout-Engine von Mermaid in der Konsole, unverändert genutzt; ihre Lizenzdatei wird mitgeliefert und die Notices verlinken die Quelle |
 | CC-BY-4.0 (`caniuse-lite`) | 1 | Namensnennung und ein Link auf die Quelle | In den Notices mit seiner Quelle genannt |
 | AGPL-3.0-only (`pymupdf`) | 1 | Netzwerk-Copyleft: Das Image wird unter AGPL-3.0-Bedingungen weitergegeben, und ein verändertes Deployment schuldet seinen Nutzern den veränderten Quellcode (Abschnitt 13) | Bewusst behalten, Bedingungen benannt: [der Abschnitt unten](#the-agpl-component) und das `COPYING` des Wheels im Image |
 | OFL-1.1 (Inter, Bricolage Grotesque, Geist Mono) | 3 Familien | Lizenztext und Copyright-Hinweise bei den Fonts; kein Verkauf der Fonts für sich allein; keine Wiederverwendung der reservierten Namen für veränderte Fonts | `frontend/src/app/fonts/OFL.txt` trägt alle drei Hinweise; die Fonts werden unverändert ausgeliefert |

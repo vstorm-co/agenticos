@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { FileText, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -19,9 +10,11 @@ import { cn } from "@/lib/utils";
 import { CollapsibleBlock } from "./collapsible-block";
 import { LinkFavicon } from "./link-favicon";
 
-/** The width a diagram is drawn at before it shrinks: its own, up to a page's. */
-function readableWidth(svg: string | null): number {
-  const width = svg === null ? NaN : Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]);
+import { VisualFrame } from "./visual-frame";
+
+/** Give wide diagrams room to scroll without shrinking their labels. */
+function readableWidth(svg: string): number {
+  const width = Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]);
   return Number.isFinite(width) ? Math.min(Math.round(width), 520) : 0;
 }
 
@@ -32,67 +25,15 @@ function readableWidth(svg: string | null): number {
  */
 export const MarkdownStreaming = createContext(false);
 
-/** Is this URL something the page already holds, rather than a request out? */
-const inline = (url: string | null) => url === null || /^(data|blob):/i.test(url.trim());
-
-/**
- * The SVG with every image that would load from elsewhere taken out, and any
- * style that would fetch a URL. Mermaid's strict level sanitises scripts, not
- * requests: a diagram from a tool result could otherwise tell a server who is
- * reading it, which an answer's own images are kept from doing too.
- */
-export function withoutRemoteImages(svg: string): string {
-  const template = document.createElement("template");
-  template.innerHTML = svg;
-  for (const element of template.content.querySelectorAll("img, image, use")) {
-    const urls = ["src", "href", "xlink:href", "srcset"].map((name) => element.getAttribute(name));
-    if (!urls.every(inline)) element.remove();
-  }
-  for (const element of template.content.querySelectorAll("[style]")) {
-    if (/url\(/i.test(element.getAttribute("style") ?? "")) element.removeAttribute("style");
-  }
-  return template.innerHTML;
-}
-
-/**
- * A Mermaid diagram, drawn from the fenced source the agent wrote.
- *
- * Mermaid is loaded only when an answer has a diagram, and draws with
- * `securityLevel: "strict"`, which sanitises the SVG it returns - the source is
- * the model's text and is treated like any other untrusted markup. A diagram
- * that does not parse falls back to its source, the way an unknown language does.
+/** Render complete diagrams in the visual sandbox, including while Mermaid is
+ * constructing the SVG. A refused or invalid diagram can still be read as source.
  */
 export function MermaidDiagram({ source }: { source: string }) {
   const t = useTranslations("chat.markdown");
   const streaming = useContext(MarkdownStreaming);
-  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const [svg, setSvg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [minimumWidth, setMinimumWidth] = useState(0);
   const [showSource, setShowSource] = useState(false);
-
-  useEffect(() => {
-    if (streaming) return;
-    let cancelled = false;
-    void (async () => {
-      const { default: mermaid } = await import("mermaid");
-      const dark = document.documentElement.classList.contains("dark");
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        theme: dark ? "dark" : "neutral",
-        fontFamily: "inherit",
-      });
-      try {
-        const drawn = await mermaid.render(`mermaid-${id}`, source);
-        if (!cancelled) setSvg(withoutRemoteImages(drawn.svg));
-      } catch {
-        if (!cancelled) setFailed(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [id, source, streaming]);
 
   if (failed || showSource) {
     return (
@@ -104,22 +45,27 @@ export function MermaidDiagram({ source }: { source: string }) {
   }
   return (
     <figure className="group/diagram my-4">
-      <div
-        className={cn(
-          "flex min-h-24 overflow-x-auto overscroll-x-contain py-2 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full [&_svg]:min-w-[var(--diagram-min)]",
-          svg === null && "bg-muted/40 items-center justify-center rounded-xl",
-        )}
-        // A wide diagram keeps a readable size and scrolls sideways on a phone,
-        // instead of shrinking its labels to the width of the screen.
-        style={{ "--diagram-min": `${readableWidth(svg)}px` } as CSSProperties}
-        // Mermaid's own output, sanitised by it under securityLevel "strict",
-        // with nothing left that loads from another server.
-        dangerouslySetInnerHTML={svg === null ? undefined : { __html: svg }}
-      >
-        {svg === null ? (
+      {streaming ? (
+        <div className="bg-muted/40 flex min-h-24 items-center justify-center rounded-xl">
           <span className="text-muted-foreground shimmer-text text-xs">{t("drawing")}</span>
-        ) : undefined}
-      </div>
+        </div>
+      ) : (
+        <div className="overflow-x-auto overscroll-x-contain">
+          <div style={{ minWidth: minimumWidth }}>
+            <VisualFrame
+              key={source}
+              kind="mermaid"
+              title={t("diagram")}
+              content={source}
+              done
+              height={180}
+              onSvg={(svg) => setMinimumWidth(readableWidth(svg))}
+              onError={() => setFailed(true)}
+              onStall={() => setFailed(true)}
+            />
+          </div>
+        </div>
+      )}
       <figcaption className="text-muted-foreground flex items-center gap-3 text-xs">
         <span>{t("diagram")}</span>
         <span className="flex-1" />

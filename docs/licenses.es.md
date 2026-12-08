@@ -1,5 +1,5 @@
 ---
-source_sha: "7c175c5fcfa2"
+source_sha: "66361fa2c773"
 ---
 
 # Licencias y avisos de terceros { #licences-and-third-party-notices }
@@ -125,7 +125,6 @@ cifra actual es la del propio archivo de avisos.
 | LGPL-3.0-or-later (`psycopg2-binary`, `@img/sharp-libvips-linux-*`) | 3 | Texto de la licencia, disponibilidad del código fuente y la posibilidad de sustituir la biblioteca | Ambos son binarios instalados por separado y cargados dinámicamente, sin modificar, sustituibles reinstalándolos; el código fuente va enlazado en los avisos. Los paquetes de libvips no publican archivo de licencia, así que la imagen coloca el texto de la LGPL junto a ellos |
 | LGPL-3.0-only (`ldap3`) | 1 | Texto de la licencia, disponibilidad del código fuente y la posibilidad de sustituir la biblioteca | El cliente LDAP del inicio de sesión con el directorio, un wheel de Python puro importado sin modificar y sustituible reinstalándolo; sus archivos de licencia van en su dist-info y su código fuente va enlazado en los avisos |
 | Artistic-1.0-Perl o GPL-2.0-or-later (`text-unidecode`) | 1 | Dual; se toma bajo la Artistic License: aviso y texto | El archivo de licencia del wheel viaja con él |
-| EPL-2.0 o GPL-3.0-or-later (`elkjs`) | 1 | Doble; adoptada bajo EPL-2.0: copyleft a nivel de módulo, el código cubierto conserva su licencia y su fuente está disponible | El motor de diseño de Mermaid en la consola, usado sin modificar; su archivo de licencia se incluye y los avisos enlazan la fuente |
 | CC-BY-4.0 (`caniuse-lite`) | 1 | Atribución y un enlace al código fuente | Aparece nombrado con su fuente en los avisos |
 | AGPL-3.0-only (`pymupdf`) | 1 | Copyleft de red: la imagen se transmite bajo los términos de la AGPL-3.0 y un despliegue modificado les debe a sus usuarios el código fuente modificado (art. 13) | Se mantiene deliberadamente y los términos se declaran: [la sección de abajo](#the-agpl-component) y el `COPYING` del wheel dentro de la imagen |
 | OFL-1.1 (Inter, Bricolage Grotesque, Geist Mono) | 3 familias | Texto de la licencia y avisos de copyright junto con las tipografías; no vender las tipografías por sí solas; no reutilizar los nombres reservados para tipografías modificadas | `frontend/src/app/fonts/OFL.txt` lleva los tres avisos; las tipografías se sirven sin modificar |

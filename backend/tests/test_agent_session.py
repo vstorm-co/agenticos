@@ -134,7 +134,7 @@ from app.services.agent_runner import (
     PreparedRun,
     _classify_output,
 )
-from app.services.agent_session import AgentSession, _chat_id, _wire_text
+from app.services.agent_session import AgentSession, _wire_text
 from app.services.chat_timeline import TurnTimeline
 from app.services.conversation_mentions import MentionDelivery
 from app.services.mentions import ResolvedMentions
@@ -4408,7 +4408,7 @@ class TestSeveralAgentsInOneChat:
         run.assert_awaited_once()
         assert run.await_args.kwargs["agent_id"] == finance
         assert one_agent_per_chat.admit.await_args.kwargs["agent_ids"] == [finance, finance]
-        assert one_agent_per_chat.admit.await_args.kwargs["conversation_id"] == UUID(_CONVERSATION)
+        assert chat.prompt.await_args.kwargs["participant_agent_ids"] == [finance]
         (chip,) = chat.prompt.await_args.kwargs["mentions"]
         assert (chip.kind, chip.id) == ("participant", str(finance))
         # Bringing an agent in is not something the agent is told to use.
@@ -4728,37 +4728,22 @@ class TestSeveralAgentsInOneChat:
         assert _sent_events(session) == [("error", {"message": "That agent could not be found"})]
         chat.prompt.assert_not_awaited()
 
-    async def test_an_agent_past_the_limit_is_refused_before_anything_is_written(
-        self, one_agent_per_chat: MagicMock
-    ):
+    async def test_a_prompt_without_participant_seats_starts_no_run(self) -> None:
         session = _session()
-        one_agent_per_chat.admit.side_effect = BadRequestError(
-            message="This chat can have 6 agents at most. Start a new chat to bring in another."
-        )
         run = AsyncMock()
+        chosen = uuid4()
 
         with _chat(run) as chat:
+            chat.prompt.side_effect = BadRequestError(
+                message="This chat can have 6 agents at most."
+            )
             await session.process_message(
-                _message(mentions=[{"kind": "participant", "id": str(uuid4())}])
+                _message(mentions=[{"kind": "participant", "id": str(chosen)}])
             )
 
         assert _frame_types(session) == ["error"]
-        chat.prompt.assert_not_awaited()
+        assert chat.prompt.await_args.kwargs["participant_agent_ids"] == [chosen]
         run.assert_not_awaited()
-
-    @pytest.mark.parametrize(
-        ("frame", "expected"),
-        [
-            ({"conversation_id": None}, None),
-            ({"conversation_id": "not-an-id"}, None),
-            ({"conversation_id": 7}, None),
-        ],
-    )
-    def test_the_chat_a_frame_continues(self, frame: dict[str, Any], expected: UUID | None) -> None:
-        assert _chat_id(frame, _CONVERSATION) == expected
-
-    def test_a_frame_without_a_chat_continues_the_open_one(self) -> None:
-        assert _chat_id({}, _CONVERSATION) == UUID(_CONVERSATION)
 
 
 class TestPeopleMentions:
