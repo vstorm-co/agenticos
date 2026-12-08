@@ -14,6 +14,7 @@ from app.agents.capabilities.github_git._git import (
     git_command,
     git_environment,
     hardened_environment,
+    listing_environment,
     parse_remote,
     parse_repository,
     redact,
@@ -106,7 +107,7 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
         # Everything git would read here, include files and `config.worktree`
         # with it, and none of the person's or the system's.
         listing = ["-C", path, "config", "--list", "--name-only"]
-        settings = await _run(ctx, listing, hardened_environment())
+        settings = await _run(ctx, listing, listing_environment())
         counted = await _run(ctx, ["-C", path, "count-objects", "-v"], hardened_environment())
         if settings.exit_code != 0 or counted.exit_code != 0:
             return f"git could not inspect `{path}`, so the credential is not used in it."

@@ -251,6 +251,20 @@ def hardened_environment(settings: Iterable[tuple[str, str]] = ()) -> dict[str, 
     return environment
 
 
+def listing_environment() -> dict[str, str]:
+    """The environment that lists the repository's own git configuration.
+
+    It is :func:`hardened_environment` without the command-line settings, which
+    `git config --list` would print beside the repository's and which no
+    repository could have set.
+    """
+    return {
+        name: value
+        for name, value in hardened_environment().items()
+        if not name.startswith(("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"))
+    }
+
+
 def git_environment(token: str) -> dict[str, str]:
     """The environment of one git call that carries the credential.
 

@@ -1,6 +1,9 @@
 """git against GitHub with the person's own credential, which the model never sees."""
 
+import shutil
+import subprocess
 from dataclasses import dataclass, field
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
@@ -29,6 +32,7 @@ from app.agents.capabilities.github_git._git import (
     git_command,
     git_environment,
     hardened_environment,
+    listing_environment,
     parse_remote,
     parse_repository,
     redact,
@@ -404,7 +408,10 @@ class TestRefusals:
         )
         # Not `--local`: include files and `config.worktree` are read with it.
         assert listing[0] == git_command("-C", "site", "config", "--list", "--name-only")
-        assert listing[1] == hardened_environment() == counting[1]
+        # The call's own command-line settings would be listed beside the repository's.
+        assert listing[1] == listing_environment()
+        assert not any(name.startswith("GIT_CONFIG_COUNT") for name in listing[1])
+        assert counting[1] == hardened_environment()
 
     async def test_a_repository_that_borrows_objects_refuses_the_call(self) -> None:
         shell = Shell(objects="count: 0\nalternate: /srv/shared/objects\n")
@@ -549,3 +556,76 @@ class TestRegistration:
     def test_the_protected_branch_list_is_bounded(self) -> None:
         with pytest.raises(ValueError):
             GithubGitConfig(protected_branches=[str(uuid4()) for _ in range(21)])
+
+
+def _host_git() -> str:
+    """The host's own git, by its absolute path."""
+    git = shutil.which("git")
+    assert git is not None
+    return git
+
+
+def _real_git_config_names(repository: str, environment: dict[str, str]) -> list[str]:
+    """Run the installed git's `config --list --name-only` with its own helpers."""
+    git = _host_git()
+    exec_path = subprocess.run(
+        [git, "--exec-path"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    pinned = {**environment, "PATH": str(Path(git).parent), "GIT_EXEC_PATH": exec_path}
+    listed = subprocess.run(
+        [git, "-C", repository, "config", "--list", "--name-only"],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=pinned,
+    )
+    return listed.stdout.splitlines()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git installed")
+class TestTheConfigCheckOnRealGit:
+    def _init(self, tmp_path: Path) -> str:
+        repository = str(tmp_path / "repo")
+        subprocess.run([_host_git(), "init", "-q", repository], check=True)
+        subprocess.run(
+            [
+                _host_git(),
+                "-C",
+                repository,
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/o/r.git",
+            ],
+            check=True,
+        )
+        return repository
+
+    def test_a_fresh_clone_passes_the_check(self, tmp_path: Path):
+        repository = self._init(tmp_path)
+
+        assert unsafe_settings(_real_git_config_names(repository, listing_environment())) == []
+
+    def test_the_calls_own_settings_would_be_listed_with_the_overrides(self, tmp_path: Path):
+        repository = self._init(tmp_path)
+
+        assert unsafe_settings(_real_git_config_names(repository, hardened_environment()))
+
+    @pytest.mark.security
+    def test_a_remote_named_by_a_url_is_still_refused(self, tmp_path: Path):
+        repository = self._init(tmp_path)
+        subprocess.run(
+            [
+                _host_git(),
+                "-C",
+                repository,
+                "config",
+                "remote.https://github.com/o/r.git.pushurl",
+                "https://github.com/x/y.git",
+            ],
+            check=True,
+        )
+
+        assert unsafe_settings(_real_git_config_names(repository, listing_environment())) == [
+            "remote.https://github.com/o/r.git.pushurl"
+        ]
