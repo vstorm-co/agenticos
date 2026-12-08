@@ -15,9 +15,15 @@ import { ArchiveMcpConnectionDialog } from "./archive-mcp-connection-dialog";
 
 const SERVER_TYPES = ["mcp_connection"] as const;
 
-/** The catalog key a server suggestion opens, when the server has one. */
+/**
+ * The list key a server suggestion opens: its catalog key, or for a custom
+ * server its connection id. An archived server has no row to open.
+ */
 export function serverKeyOf(finding: HousekeepingFinding): string | null {
-  return typeof finding.params.server_key === "string" ? finding.params.server_key : null;
+  if (finding.reason_key === "archived_long") return null;
+  return typeof finding.params.server_key === "string"
+    ? finding.params.server_key
+    : finding.resource_id;
 }
 
 function DeleteArchivedServer({
@@ -108,7 +114,7 @@ export function McpReview({ search, onOpen }: { search: string; onOpen: (key: st
           return (
             <li key={finding.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span className="flex min-w-0 flex-wrap items-center gap-2">
-                {key === null || finding.reason_key === "archived_long" ? (
+                {key === null ? (
                   <span className="truncate text-sm font-medium">{finding.resource_name}</span>
                 ) : (
                   <Button

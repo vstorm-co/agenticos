@@ -1993,6 +1993,19 @@ describe("the servers to review", () => {
     expect(new URL(window.location.href).searchParams.get("server")).toBe("github");
   });
 
+  it("clears and hides the category and sign-in filters while reviewing", async () => {
+    await mount({ org: [connection()] });
+    await filterBy("Sign-in", "OAuth");
+
+    await filterBy("Connection state", "To review");
+
+    expect(await screen.findByText("Not called in 61 days")).toBeVisible();
+    expect(screen.queryByLabelText("Category")).toBeNull();
+    expect(screen.queryByLabelText("Sign-in")).toBeNull();
+    await filterBy("Connection state", "Any state");
+    expect(screen.getByLabelText("Sign-in")).toHaveTextContent("Any sign-in");
+  });
+
   it("arrives on the view the address names, and drops the parameter for All", async () => {
     window.history.replaceState({}, "", "/mcp-servers?show=review");
     serve([connection()], []);

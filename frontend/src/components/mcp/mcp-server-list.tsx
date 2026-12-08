@@ -67,7 +67,7 @@ import {
   slugForPrefix,
 } from "@/lib/mcp-servers";
 import type { McpServerRow } from "@/lib/mcp-servers";
-import { setUrlParam } from "@/lib/utils";
+import { cn, setUrlParam } from "@/lib/utils";
 import type { McpAuthKind, McpServerStateFilter } from "@/types/mcp";
 import type { AudiencePayload } from "@/types/sharing";
 import { useTranslations } from "next-intl";
@@ -228,6 +228,11 @@ export function McpServerList({
   );
   const setState = (next: ListState) => {
     setShownState(next);
+    // Suggestions carry no category or auth kind, so the review takes neither filter.
+    if (next === "review") {
+      setCategory("all");
+      setAuth("all");
+    }
     if (persistSelection) setUrlParam(SHOW_PARAM, next === "all" ? null : next);
   };
   const archivedView = state === "archived";
@@ -776,39 +781,43 @@ export function McpServerList({
                     Number(category !== "all") + Number(auth !== "all") + Number(state !== "all")
                   }
                 >
-                  <div className="order-2 grid w-full gap-2 sm:grid-cols-3">
-                    <Select value={category} onValueChange={narrow}>
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("allCategories")}</SelectItem>
-                        {categories.map((entry) => (
-                          <SelectItem key={entry} value={entry}>
-                            {categoryLabel(entry)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      value={auth}
-                      onValueChange={(value) => {
-                        setAuth(value as McpAuthKind | "all");
-                        setPage(0);
-                      }}
-                    >
-                      <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("anyAuth")}</SelectItem>
-                        {(["oauth", "token", "none"] as const).map((kind) => (
-                          <SelectItem key={kind} value={kind}>
-                            {t(MCP_AUTH_LABEL[kind])}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className={cn("order-2 grid w-full gap-2", !reviewView && "sm:grid-cols-3")}>
+                    {!reviewView && (
+                      <>
+                        <Select value={category} onValueChange={narrow}>
+                          <SelectTrigger className="w-full min-w-0" aria-label={t("category")}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">{t("allCategories")}</SelectItem>
+                            {categories.map((entry) => (
+                              <SelectItem key={entry} value={entry}>
+                                {categoryLabel(entry)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Select
+                          value={auth}
+                          onValueChange={(value) => {
+                            setAuth(value as McpAuthKind | "all");
+                            setPage(0);
+                          }}
+                        >
+                          <SelectTrigger className="w-full min-w-0" aria-label={t("authFilter")}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">{t("anyAuth")}</SelectItem>
+                            {(["oauth", "token", "none"] as const).map((kind) => (
+                              <SelectItem key={kind} value={kind}>
+                                {t(MCP_AUTH_LABEL[kind])}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </>
+                    )}
                     <Select
                       value={state}
                       onValueChange={(value) => {
