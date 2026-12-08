@@ -27,6 +27,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - macOS notifications from the desktop app were all refused by macOS, because the app mixed the modern and legacy notification APIs: it asked for permission through UserNotifications and delivered through the legacy `NSUserNotificationCenter`. They now go through the modern one, with the same click, Approve and Reject behaviour.
 
+- The desktop app notifies a new approval and a new inbox item while its window is closed to the tray. The hidden console stopped checking the approval queue and the unread count until the window was shown again, so nothing was notified until the person had already opened the app.
+
 ## [1.113.0] - 2026-12-08
 
 ### Changed

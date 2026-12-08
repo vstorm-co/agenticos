@@ -32,12 +32,18 @@ const MAX_SWEEPS = 10;
  * has to stay live while the popover is closed, and the list only has to be
  * current once it is open.
  */
-export function useUnreadNotificationCount(enabled = true): UnreadCount {
+/**
+ * The unread count, polled. `inBackground` keeps polling while the page is
+ * hidden: the desktop app's console window closes to the tray hidden, and its
+ * notifications and badge follow this count.
+ */
+export function useUnreadNotificationCount(enabled = true, inBackground = false): UnreadCount {
   const { data } = useQuery({
     queryKey: qk.notifications.unreadCount(),
     queryFn: getUnreadNotificationCount,
     enabled,
     refetchInterval: UNREAD_COUNT_POLL_MS,
+    refetchIntervalInBackground: inBackground,
   });
   return data ?? EMPTY_UNREAD;
 }
