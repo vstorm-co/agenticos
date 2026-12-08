@@ -43,12 +43,13 @@ class _PubSub:
     def __init__(self, bus: _Bus) -> None:
         self.bus = bus
         self.send, self.receive = anyio.create_memory_object_stream[str](16)
-        self.channel = ""
+        self.channels: tuple[str, ...] = ()
         self.closed = False
 
-    async def subscribe(self, channel: str) -> None:
-        self.channel = channel
-        self.bus.subscribers.setdefault(channel, []).append(self)
+    async def subscribe(self, *channels: str) -> None:
+        self.channels = channels
+        for channel in channels:
+            self.bus.subscribers.setdefault(channel, []).append(self)
         self.bus.listening.set()
 
     async def listen(self) -> AsyncIterator[dict[str, Any]]:
@@ -61,7 +62,8 @@ class _PubSub:
         await self.send.aclose()
 
     async def aclose(self) -> None:
-        self.bus.subscribers[self.channel].remove(self)
+        for channel in self.channels:
+            self.bus.subscribers[channel].remove(self)
         self.closed = True
 
 
@@ -76,7 +78,10 @@ class _Bus:
 
     async def publish(self, channel: str, data: str) -> None:
         event = ChangeEvent.model_validate_json(data)
-        assert channel == f"changes:{event.organization_id}"
+        # Presence has a channel of its own: a replica from before it existed
+        # listens on `changes:` alone and cannot parse the resource (#3902).
+        prefix = "presence-events" if event.resource == "presence" else "changes"
+        assert channel == f"{prefix}:{event.organization_id}"
         self.published.append(event)
         for pubsub in self.subscribers.get(channel, []):
             await pubsub.send.send(data)
@@ -839,6 +844,30 @@ class TestStream:
             bus.listening = anyio.Event()
 
         assert beats == [(organization.id, viewer.id)]
+
+    async def test_a_console_hears_an_arrival_on_the_presence_channel(
+        self, db: AsyncSession, bus: _Bus
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        viewer = await _join(db, organization, OrgRoleName.VIEWER)
+        await db.commit()
+        socket = _Socket()
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, socket, organization, create_access_token(str(viewer.id)))
+            await _settled(bus.listening)
+            await change_feed.publish(change_feed.presence_event(organization.id, owner.id))
+            await _settled(socket.heard)
+            await socket.frame({"type": "websocket.disconnect"})
+
+        assert [(frame["resource"], frame["id"]) for frame in socket.sent] == [
+            ("presence", str(owner.id))
+        ]
+        assert bus.subscribers == {
+            f"changes:{organization.id}": [],
+            f"presence-events:{organization.id}": [],
+        }
 
 
 class TestDatasetVisibility:

@@ -772,6 +772,25 @@ class TestPresence:
         ]
         assert events[0].organization_id == org
 
+    async def test_presence_travels_apart_from_the_changes_an_older_replica_reads(
+        self, redis: Any
+    ) -> None:
+        """During a rolling upgrade an older replica still listens on `changes:`,
+        and an event naming a resource it does not know would end its sockets."""
+        org, person = uuid.uuid4(), uuid.uuid4()
+
+        await change_feed.publish(change_feed.presence_event(org, person))
+        await change_feed.publish(
+            change_feed.conversation_event(
+                organization_id=org, conversation_id=uuid.uuid4(), actor_user_id=person
+            )
+        )
+
+        assert [call.args[0] for call in redis.raw.publish.await_args_list] == [
+            f"presence-events:{org}",
+            f"changes:{org}",
+        ]
+
     @pytest.mark.security
     async def test_presence_is_heard_only_with_the_member_directory(self) -> None:
         org, person = uuid.uuid4(), uuid.uuid4()

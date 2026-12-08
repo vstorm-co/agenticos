@@ -267,6 +267,14 @@ def _channel(organization_id: UUID) -> str:
     return f"changes:{organization_id}"
 
 
+def _presence_channel(organization_id: UUID) -> str:
+    """Presence travels apart from `changes:`. A replica older than the
+    `presence` resource listens on `changes:` alone, and an event it cannot
+    parse would end every socket it holds - during a rolling upgrade, on each
+    arrival (#3902)."""
+    return f"presence-events:{organization_id}"
+
+
 def _template(path: str, path_params: dict[str, Any]) -> str:
     """The route's path with each parameter's value put back as its name.
 
@@ -484,7 +492,8 @@ async def publish(event: ChangeEvent) -> None:
     if _redis is None:
         return
     try:
-        await _redis.raw.publish(_channel(event.organization_id), event.model_dump_json())
+        channel = _presence_channel if event.resource == "presence" else _channel
+        await _redis.raw.publish(channel(event.organization_id), event.model_dump_json())
     except Exception:
         logger.exception("change_feed_publish_failed", extra={"resource": event.resource})
 
@@ -701,7 +710,7 @@ async def _console_user(auth_token: str, organization_id: UUID) -> UUID | None:
 @contextlib.asynccontextmanager
 async def _subscription(redis: RedisClient, organization_id: UUID) -> AsyncGenerator[PubSub]:
     pubsub = redis.raw.pubsub(ignore_subscribe_messages=True)
-    await pubsub.subscribe(_channel(organization_id))
+    await pubsub.subscribe(_channel(organization_id), _presence_channel(organization_id))
     try:
         yield pubsub
     finally:
