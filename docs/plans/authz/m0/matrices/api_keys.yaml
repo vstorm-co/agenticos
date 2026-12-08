@@ -814,24 +814,24 @@ entries:
     resource: published private agent owned by P-MEMBER; run started with an app admin's agents:run key (no deployment:admin)
     action: call the discovered delegate
     entry_point: agent_runner._catalog_delegate_access check
-    expected: authorization_error
+    expected: not_found
     source:
       - R-083
       - F-210
-    pinned_as: suspicious
-    finding_ids:
-      - F-210
+    pinned_as: current
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-041]
-    note: Nothing changed since the run started; the refusal is 'Delegation authority changed'. Without the flag comparison the check would pass (app admin reaches the agent).
+    note: "changed_by: agent:main-merge-fixer. Was authorization_error ('Delegation authority changed'). 7ca7d2a7a5 (#3797) made the check refuse only a loss of authority and then replace the member context's is_app_admin with the run's own, so the key run (no app admin flag) is no longer refused for a flag difference. It now reaches the agent lookup with the run's own authority, which does not include app admin, and a private agent of another member answers not_found. F-210 appears fixed by that commit: nothing changed since the run started and the run is no longer refused for it; what it may reach is what the key holds. Pinned current, finding_ids dropped; F-210 stays in source so the finding remains covered."
     filled_by: agent:api_keys-matrix-filler-2
-    status: verified
-    verified_by: agent:api_keys-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: backend/app/services/agent_runner.py:3469
-        shows: The run's is_app_admin (false, from the key) differs from member_context's (true, the user row), so it refuses.
-      - ref: backend/app/services/access.py:351
-        shows: member_context reads is_app_admin from the user row.
-      - ref: backend/app/services/api_key.py:481
+      - ref: backend/app/services/agent_runner.py:3663
+        shows: Only a loss refuses; the run's is_app_admin false does not differ in a way that loses authority.
+      - ref: backend/app/services/agent_runner.py:3667
+        shows: The member context is given the run's own is_app_admin, so the delegate lookup runs without the user row's flag.
+      - ref: backend/app/services/agent_runner.py:3672
+        shows: The agent lookup refuses a private agent of another member the key's authority does not reach, as not found.
+      - ref: backend/app/services/api_key.py:486
         shows: The key context is app admin only with an OAuth deployment:admin grant.
   - id: M-KEY-042
     principal: P-KEY-READONLY

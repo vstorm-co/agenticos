@@ -356,21 +356,24 @@ entries:
   - id: M-RTN-018
     principal: P-ADMIN
     resource: "schedule routine P-MEMBER created"
-    action: "change the routine's tool approval policy (action_mode)"
-    entry_point: "AgentTriggerService.update"
+    action: "change the routine's tool approval settings (the access review, replace)"
+    entry_point: "AgentTriggerService.set_access"
     expected: authorization_error
     source:
       - "R-022"
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-018]
+    note: "changed_by: agent:main-merge-fixer. Rewritten against the new entry point: the per-routine action_mode field was removed from TriggerUpdate by the 1.112.0 routine access rework (#3488, 90fe5e921a), so an update carrying it is now a no-op that is allowed. The same rule, only the routine's creator in person may change its tool approval policy, now lives in the access review: RoutineAccessService._human refuses an org admin (the test asserts the refusal carries its message, and sends a well-formed token because the owner check runs before the token is read). R-022 itself no longer exists at its anchor; step B re-pins the inventory."
     filled_by: agent:routines-matrix-filler
-    status: verified
-    verified_by: agent:routines-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1466
-        shows: "An action_mode change needs the routine's creator, in person."
-      - ref: backend/app/services/agent_trigger.py:1467
-        shows: "Anyone else is refused with AuthorizationError, whatever their role."
+      - ref: backend/app/services/agent_trigger.py:1836
+        shows: "set_access hands the owned routine to RoutineAccessService.replace."
+      - ref: backend/app/services/routine_access.py:569
+        shows: "replace checks _human first, whatever the caller's role."
+      - ref: backend/app/services/routine_access.py:376
+        shows: "_human refuses anyone but the routine's creator acting in person."
   - id: M-RTN-019
     principal: P-BUILDER
     resource: "schedule routine P-MEMBER created on an org-visible agent of P-OWNER"
@@ -1281,9 +1284,9 @@ entries:
         shows: "_actor_in refuses when there is no active member (the test asserts the refusal came from here)."
   - id: M-RTN-057
     principal: P-APP-ADMIN-BUILDER
-    resource: "schedule routine P-APP-ADMIN-BUILDER created (a Builder who is a deployment app admin) on an agent whose spec has a tool that asks first; chat_may_waive_approvals on"
-    action: "give standing consent to the tool (RoutineActionService.replace)"
-    entry_point: "RoutineActionService.replace"
+    resource: "schedule routine P-APP-ADMIN-BUILDER created (a Builder who is a deployment app admin) on an agent whose spec has a tool that changes something (sandbox execute); chat_may_waive_approvals on"
+    action: "let the tool run without asking (RoutineAccessService.replace, setting allow)"
+    entry_point: "RoutineAccessService.replace"
     expected: allowed
     source:
       - "R-024"
@@ -1292,23 +1295,23 @@ entries:
     finding_ids:
       - F-204
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-057]
-    note: "Accepted, and the review shows can_waive true (the test asserts both). M-RTN-058 shows the consent then does nothing; M-RTN-059 is the same request from a plain Builder. New principal P-APP-ADMIN-BUILDER (not in principals.yaml)."
+    note: "changed_by: agent:main-merge-fixer. Same rule, new entry point: the separate action consent review (RoutineActionService.replace) was merged into one access review in 1.112.0 (#3488, 90fe5e921a); standing consent is now an allow setting on the tool, checked by allow_blocked with ctx.has(approvals:decide). Accepted, and the review shows can_allow true (the test asserts both). M-RTN-058 shows the setting then does nothing; M-RTN-059 is the same request from a plain Builder. New principal P-APP-ADMIN-BUILDER (not in principals.yaml). R-024 no longer exists at its anchor; step B re-pins it."
     filled_by: agent:routines-matrix-filler-2
-    status: verified
-    verified_by: agent:routines-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: "backend/app/services/routine_actions.py:371"
-        shows: "Non-empty consent is checked with ctx.has(APPROVALS_DECIDE) on the request context."
-      - ref: "backend/app/services/routine_actions.py:343"
-        shows: "The review reports can_waive from the same check."
-      - ref: "backend/app/services/routine_actions.py:269"
-        shows: "Only the routine's creator may give it, and this is the creator."
-      - ref: "backend/app/core/permissions.py:747"
+      - ref: backend/app/services/routine_access.py:352
+        shows: "allow_blocked reads ctx.has(APPROVALS_DECIDE) on the request context."
+      - ref: backend/app/services/routine_access.py:634
+        shows: "replace refuses an allow on an effectful tool only when allow_blocked says so."
+      - ref: backend/app/services/routine_access.py:376
+        shows: "Only the routine's creator may save the review, and this is the creator."
+      - ref: backend/app/core/permissions.py:776
         shows: "The app admin context holds every permission, approvals:decide included, although a Builder role does not."
   - id: M-RTN-058
     principal: P-APP-ADMIN-BUILDER
-    resource: "the consent of M-RTN-057, on a fire of the routine that reached the run"
-    action: "the run's approval check of the consented tool (RoutineAuthority.action_policy)"
+    resource: "the allow setting of M-RTN-057, on a fire of the routine that reached the run"
+    action: "the run's approval check of the tool (RoutineAuthority.action_policy)"
     entry_point: "RoutineAuthority.action_policy"
     expected: filtered_out
     source:
@@ -1318,123 +1321,121 @@ entries:
     finding_ids:
       - F-204
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-058]
-    note: "filtered_out here: the stored consent is left out of the decision, the call still asks for approval (decision.required true, consented_by None). The control is M-RTN-060."
+    note: "changed_by: agent:main-merge-fixer. Same behaviour, new mechanism (#3488, 90fe5e921a): the stored consent is now the allow setting in the routine's access review, and action_policy honours it through allow_holds, which rebuilds the creator's context from member.role with no is_app_admin. filtered_out here: the setting is left out of the decision, the call still asks for approval (decision.required true, consented_by None). The test asserts the run captured the allow setting. The control is M-RTN-060. F-204 still holds, with the same two halves."
     filled_by: agent:routines-matrix-filler-2
-    status: verified
-    verified_by: agent:routines-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: "backend/app/services/routine_authority.py:791"
-        shows: "_consent_in rebuilds the person from member.role with no is_app_admin."
-      - ref: "backend/app/services/routine_authority.py:793"
-        shows: "Without approvals:decide on that context the consent is ignored (returns None)."
-      - ref: "backend/app/services/routine_actions.py:371"
-        shows: "The consent was accepted at the console on the app admin's own permissions."
+      - ref: backend/app/services/routine_access.py:365
+        shows: "allow_holds rebuilds the person from member.role with no is_app_admin."
+      - ref: backend/app/services/routine_access.py:366
+        shows: "Without approvals:decide on that context the allow is not honoured."
+      - ref: backend/app/services/routine_authority.py:633
+        shows: "action_policy answers ask (no consented_by) when allow_holds is false."
+      - ref: backend/app/services/routine_access.py:352
+        shows: "The review accepted the allow at the console on the app admin's own permissions."
   - id: M-RTN-059
     principal: P-BUILDER
-    resource: "schedule routine P-BUILDER created on an agent whose spec has a tool that asks first; chat_may_waive_approvals on"
-    action: "give standing consent to the tool (RoutineActionService.replace)"
-    entry_point: "RoutineActionService.replace"
+    resource: "schedule routine P-BUILDER created on an agent whose spec has a tool that changes something (sandbox execute); chat_may_waive_approvals on"
+    action: "let the tool run without asking (RoutineAccessService.replace, setting allow)"
+    entry_point: "RoutineAccessService.replace"
     expected: authorization_error
     source:
       - "R-024"
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-059]
-    note: "Control for M-RTN-057: the same request without the app admin flag is refused; the test asserts the refusal is this rule's."
+    note: "changed_by: agent:main-merge-fixer. Same rule, new entry point (#3488, 90fe5e921a): control for M-RTN-057, the same request without the app admin flag is refused with the permission reason; the test asserts the refusal is this rule's message."
     filled_by: agent:routines-matrix-filler-2
-    status: verified
-    verified_by: agent:routines-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: "backend/app/services/routine_actions.py:371"
-        shows: "Non-empty consent is checked with ctx.has(APPROVALS_DECIDE) on the request context."
-      - ref: "backend/app/services/routine_actions.py:343"
-        shows: "The review reports can_waive from the same check."
-      - ref: "backend/app/core/permissions.py:336"
+      - ref: backend/app/services/routine_access.py:352
+        shows: "allow_blocked refuses a caller without approvals:decide."
+      - ref: backend/app/services/routine_access.py:634
+        shows: "replace raises AuthorizationError for an allow on an effectful tool when allow_blocked refuses."
+      - ref: backend/app/core/permissions.py:336
         shows: "The Builder role holds no approvals:decide."
   - id: M-RTN-060
     principal: P-OPERATOR
-    resource: "schedule routine P-OPERATOR created on an agent whose spec has a tool that asks first; chat_may_waive_approvals on; the consent given"
-    action: "the run's approval check of the consented tool (RoutineAuthority.action_policy)"
+    resource: "schedule routine P-OPERATOR created on an agent whose spec has a tool that changes something (sandbox execute); chat_may_waive_approvals on; the allow setting given"
+    action: "the run's approval check of the tool (RoutineAuthority.action_policy)"
     entry_point: "RoutineAuthority.action_policy"
     expected: allowed
     source:
       - "R-025"
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-060]
-    note: "Control for M-RTN-058: with a role that holds approvals:decide the same consent waives the approval."
+    note: "changed_by: agent:main-merge-fixer. Same rule, new mechanism (#3488, 90fe5e921a): control for M-RTN-058, with a role that holds approvals:decide the same allow setting waives the approval (consented_by the creator)."
     filled_by: agent:routines-matrix-filler-2
-    status: verified
-    verified_by: agent:routines-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: "backend/app/services/routine_authority.py:793"
-        shows: "The Operator role holds approvals:decide, so the stored consent is honoured."
-      - ref: "backend/app/services/routine_authority.py:810"
-        shows: "The consent is given by the same person, for this version, intent and instructions."
-      - ref: "backend/app/services/routine_authority.py:811"
+      - ref: backend/app/services/routine_access.py:366
+        shows: "The Operator role holds approvals:decide, so allow_holds is true."
+      - ref: backend/app/services/routine_authority.py:633
+        shows: "allow_holds true and the outcome consent fall through to the waiver."
+      - ref: backend/app/services/routine_authority.py:637
         shows: "The decision carries consented_by: the call is waived."
   - id: M-RTN-061
     principal: P-KEY-CONSENT
     resource: "schedule routine P-MEMBER created; the key is P-MEMBER's own, issued with personal:consent, agents:view and agents:run"
-    action: "read the routine's source review with the key's context (ApiKeyService.authenticate)"
-    entry_point: "AgentTriggerService.source_options"
+    action: "read the routine's access review (sources and tool settings) with the key's context (ApiKeyService.authenticate)"
+    entry_point: "AgentTriggerService.access"
     expected: allowed
     source:
       - "R-031"
       - "F-205"
-    pinned_as: suspicious
-    finding_ids:
-      - F-205
+    pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-061]
-    note: "New principal P-KEY-CONSENT (not in principals.yaml): P-MEMBER's key with personal:consent, its context from ApiKeyService.authenticate. Asked at the service: both review routes are console-only and refuse every key at the route gate (deps.py:628), so the difference below is reachable today only through the services. M-RTN-062 is the other review, same key; M-RTN-063 is the refusal partner (a key without personal:consent)."
+    note: "changed_by: agent:main-merge-fixer. The source review and the action consent review were merged into one access review in 1.112.0 (#3488, 90fe5e921a); the old entry point AgentTriggerService.source_options is gone. F-205 (the two reviews admitted different credentials) appears fixed by that merge: one owner check, RoutineAccessService._human, admits a key issued for personal:consent. Pinned current, finding_ids dropped; F-205 stays in source so the finding remains covered. Asked at the service: the review route is console-only, so a key reaches it only through the service. M-RTN-062 is the other half of the old pair, M-RTN-063 the refusal partner."
     filled_by: agent:routines-matrix-filler-2
-    status: verified
-    verified_by: agent:routines-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: "backend/app/services/routine_sources.py:447"
-        shows: "The source review needs only acts_in_person."
-      - ref: "backend/app/core/permissions.py:652"
+      - ref: backend/app/services/routine_access.py:382
+        shows: "The access review needs only acts_in_person."
+      - ref: backend/app/core/permissions.py:672
         shows: "acts_in_person admits a key issued for personal:consent."
-      - ref: "backend/app/services/oauth_server.py:381"
-        shows: "An MCP OAuth access token is an API key too, so the same applies to an MCP token."
+      - ref: backend/app/services/agent_trigger.py:1830
+        shows: "access hands the owned routine to RoutineAccessService.review."
   - id: M-RTN-062
     principal: P-KEY-CONSENT
     resource: "schedule routine P-MEMBER created; the key is P-MEMBER's own, issued with personal:consent, agents:view and agents:run"
-    action: "read the routine's action consent review with the key's context (ApiKeyService.authenticate)"
-    entry_point: "AgentTriggerService.action_options"
-    expected: authorization_error
+    action: "read the routine's action consent (tool settings) in the access review with the key's context (ApiKeyService.authenticate)"
+    entry_point: "AgentTriggerService.access"
+    expected: allowed
     source:
       - "R-023"
       - "F-205"
-    pinned_as: suspicious
-    finding_ids:
-      - F-205
+    pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-062]
-    note: "The test asserts the refusal carries the action-consent review's own message (not the route gate's)."
+    note: "changed_by: agent:main-merge-fixer. Was authorization_error from RoutineActionService._human, which refused every API key. That review no longer exists: its tool settings are part of the single access review (#3488, 90fe5e921a), whose owner check admits a personal:consent key, so the old refusal is replaced by the same answer M-RTN-061 gives. F-205 appears fixed by that merge. Pinned current, finding_ids dropped; F-205 stays in source so the finding remains covered. Both cases ask the same service call; the one review carries both halves."
     filled_by: agent:routines-matrix-filler-2
-    status: verified
-    verified_by: agent:routines-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: "backend/app/services/routine_actions.py:270"
-        shows: "The action consent review refuses any ctx.api_key_id, whatever its scopes."
-      - ref: "backend/app/services/routine_sources.py:447"
-        shows: "The source review of the same routine, same key, passes (M-RTN-061)."
+      - ref: backend/app/services/routine_access.py:376
+        shows: "The only owner check of the access review is _human, which has no api_key_id refusal."
+      - ref: backend/app/services/routine_access.py:382
+        shows: "acts_in_person is the credential test, as for the sources."
   - id: M-RTN-063
     principal: P-KEY-FULL
     resource: "schedule routine P-MEMBER created; the key is P-MEMBER's own, full_access preset (no personal:consent)"
-    action: "read the routine's source review with the key's context (ApiKeyService.authenticate)"
-    entry_point: "AgentTriggerService.source_options"
+    action: "read the routine's access review with the key's context (ApiKeyService.authenticate)"
+    entry_point: "AgentTriggerService.access"
     expected: authorization_error
     source:
       - "R-031"
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_routines.py::test_routines_matrix[M-RTN-063]
-    note: "Refusal partner for M-RTN-061: the same review, the same owner's key, but without personal:consent, so acts_in_person is false. Asked at the service for the reason M-RTN-061 gives. The test asserts the refusal is the source review's own message."
+    note: "changed_by: agent:main-merge-fixer. Refusal partner for M-RTN-061 and 062: the same review, the same owner's key, but without personal:consent, so acts_in_person is false. Entry point moved from source_options to access when the reviews merged (#3488, 90fe5e921a). The test asserts the refusal is the access review's own message."
     filled_by: agent:routines-matrix-verifier
-    status: verified
-    verified_by: agent:routines-matrix-round2-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: backend/app/services/routine_sources.py:447
-        shows: "The source review needs acts_in_person."
-      - ref: backend/app/core/permissions.py:676
+      - ref: backend/app/services/routine_access.py:382
+        shows: "The access review needs acts_in_person."
+      - ref: backend/app/core/permissions.py:693
         shows: "A key acts in person only when it holds personal:consent."
       - ref: backend/app/services/api_key.py:168
         shows: "The full_access preset holds every grantable permission but personal consent."

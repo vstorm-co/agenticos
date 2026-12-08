@@ -65,6 +65,7 @@ from app.services.portability.transfers import PortableTransferService
 from app.services.resource_usage import groups_sharing
 from app.services.sandbox_workspace import SandboxWorkspaceService
 from app.services.session import SessionService
+from app.services.shipped_agents import ShippedAgentService
 from app.services.skill_versions import SkillVersionService
 from app.services.stats import StatsService
 from tests.integration import authz_matrix
@@ -653,6 +654,9 @@ async def _(w: World) -> Outcome:
 
 @case("M-PLT-048")
 async def _(w: World) -> Outcome:
+    # Every organization has AgenticOS as a draft before anyone prepares it; installing it
+    # creates a platform skill, which only an administrator who edits shipped assistants may.
+    await ShippedAgentService(w.db).starter(await w.setup_ctx("P-OWNER"))
     return await _prepare(w, "P-BUILDER")
 
 

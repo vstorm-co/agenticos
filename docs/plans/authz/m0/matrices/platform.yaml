@@ -837,7 +837,7 @@ entries:
         shows: Needs agents:edit and agents:publish; a member lacks publish.
   - id: M-PLT-048
     principal: P-BUILDER
-    resource: starter agent on org A model
+    resource: starter agent on org A model; AgenticOS already installed as a draft by an administrator
     action: prepare starter
     entry_point: OnboardingService.prepare
     expected: allowed
@@ -845,12 +845,17 @@ entries:
       - R-328
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-048]
+    note: "changed_by: agent:main-merge-fixer. Still allowed, but the setup changed: prepare no longer creates a second starter agent, it publishes the organization's AgenticOS through ShippedAgentService.starter (00529a7033, #3842). Where AgenticOS is not installed yet, starter installs it, and that creates a platform skill which only a caller with agents:edit at scope ALL may create, so a Builder (agents:edit at SHARED) got authorization_error from an uninstalled org. The test installs AgenticOS as the owner first, as every organization has it before the first task. Not pinned as a case: a Builder preparing the starter before it is installed is refused (platform_skill_write_allowed); the finding for it, if any, is the maintainer's call."
     filled_by: agent:platform-matrix-filler-2
-    status: verified
-    verified_by: agent:platform-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
-      - ref: backend/app/services/onboarding.py:388
-        shows: A builder holds both at any scope.
+      - ref: backend/app/services/onboarding.py:442
+        shows: A builder holds both agents:edit and agents:publish at some scope, so the gate passes.
+      - ref: backend/app/services/onboarding.py:459
+        shows: prepare takes the installed AgenticOS from ShippedAgentService.starter and publishes it.
+      - ref: backend/app/services/access.py:159
+        shows: Installing the starter needs agents:edit at scope ALL for its bundled skills, which a Builder lacks.
   - id: M-PLT-049
     principal: P-OWNER
     resource: organization setup progress

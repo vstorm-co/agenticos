@@ -67,8 +67,9 @@ from app.db.models.user import User
 from app.repositories import agent_run_repo, agent_trigger_repo, resource_grant_repo
 from app.schemas.agent_trigger import TriggerCreate, TriggerUpdate
 from app.schemas.api_key import ApiKeyCreate
-from app.schemas.routine_actions import RoutineActionKey, RoutineActions
+from app.schemas.routine_access import RoutineAccessUpdate
 from app.schemas.routine_notifications import RoutineFinding
+from app.schemas.routine_tool_keys import RoutineCapabilityToolKey, RoutineCapabilityToolSetting
 from app.schemas.table_view import TableViewCreate, TableViewUpdate
 from app.schemas.virtual_table import TableCreate
 from app.services import memory as memory_store
@@ -76,7 +77,7 @@ from app.services import routine_authority as routine_authority_module
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
 from app.services.api_key import ApiKeyService
-from app.services.routine_actions import RoutineActionService
+from app.services.routine_access import RoutineAccessService
 from app.services.routine_authority import RoutineAuthority
 from app.services.routine_delivery import RoutineFindingService
 from app.services.routine_sources import RoutineSourceService, read_policy
@@ -329,7 +330,7 @@ def _body(data: TriggerCreate) -> dict[str, object]:
     return data.model_dump(mode="json", exclude_unset=True)
 
 
-WRITE = RoutineActionKey(capability_id="sandbox", tool_id="execute")
+WRITE = RoutineCapabilityToolKey(capability_id="sandbox", tool_id="execute")
 
 
 async def _consent_routine(
@@ -355,21 +356,24 @@ async def _consent_routine(
 async def _give_consent(
     w: World, ctx: AuthContext, trigger: AgentTrigger, *, check_review: bool = False
 ) -> Outcome:
-    """The owner of `trigger` gives standing consent to the sandbox's execute, as the console does."""
-    service = RoutineActionService(w.db)
-    review = await service.options(ctx, trigger)
+    """The owner of `trigger` lets the sandbox's execute run without asking, as the console does."""
+    service = RoutineAccessService(w.db)
+    review = await service.review(ctx, trigger)
     if check_review:
-        assert review.can_waive and review.waive_blocked_reason is None
-    data = RoutineActions(actions=[WRITE], review_token=review.review_token)
+        assert review.can_allow and review.allow_blocked_reason is None
+    data = RoutineAccessUpdate(
+        review_token=review.review_token,
+        tools=[RoutineCapabilityToolSetting(**WRITE.model_dump(), setting="allow")],
+    )
     return await _refused_with(
-        lambda: service.replace(ctx, trigger, data), "approval permissions must allow standing"
+        lambda: service.replace(ctx, trigger, data), "approvals:decide' and the organization"
     )
 
 
 async def _consent_at_fire(
     w: World, principal: str, agent: Agent, trigger: AgentTrigger, spec: AgentSpec
 ) -> Outcome:
-    """What the run's approval check does with the consent given: waived, or still asks.
+    """What the run's approval check does with the allow given: waived, or still asks.
 
     The fire is stopped where the run would begin; the authority the run captures from its
     context answers `action_policy`, on the test's own session. `filtered_out` is the consent
@@ -384,8 +388,8 @@ async def _consent_at_fire(
         version_id=agent.current_version_id,
         run=None,
     )
-    assert authority is not None and authority.action_consents, (
-        "the routine's consent was not captured for the run"
+    assert authority is not None and authority.tool_settings.get(WRITE) == "allow", (
+        "the routine's allow was not captured for the run"
     )
 
     @asynccontextmanager
@@ -424,32 +428,33 @@ async def _app_admin_builder(w: World) -> None:
     w.users["P-APP-ADMIN-BUILDER"] = user
 
 
-async def _review_as_key(w: World, review: str) -> Outcome:
-    """P-MEMBER's own key, issued with personal:consent, reads one owner-only review of P-MEMBER's routine.
+async def _review_as_key(w: World, principal: str) -> Outcome:
+    """The routine's access review, read with P-MEMBER's own key as a request would carry it.
 
-    `review` is `sources` or `action-consents`. The key is minted through
-    `ApiKeyService.create` with the scopes the review's rules ask of it, and its context
-    is what `ApiKeyService.authenticate` makes of it, as a request would carry it. Both
-    review routes are console-only (the route gate refuses every key), so the services
-    are asked directly: what differs between the two reviews is only in them.
+    The key is P-KEY-CONSENT (issued with personal:consent) or P-KEY-FULL (the full_access
+    preset, without it); its context is what `ApiKeyService.authenticate` makes of it. The
+    review route is console-only (the route gate refuses every key), so the service is asked
+    directly: the owner check inside it is what differs between the two keys.
     """
     agent = await w.agent("P-OWNER", ORG)
     trigger = await _routine(w, "P-MEMBER", agent)
-    issuer = await w.setup_ctx("P-MEMBER")
-    created = await ApiKeyService(w.db).create(
-        issuer,
-        ApiKeyCreate(
-            name="P-KEY-CONSENT", scopes=[Perm.PERSONAL_CONSENT, Perm.AGENTS_VIEW, Perm.AGENTS_RUN]
-        ),
-    )
-    caller = await ApiKeyService(w.db).authenticate(created.key)
-    w.acted_as.add("P-KEY-CONSENT")
-    service = AgentTriggerService(w.db)
-    if review == "sources":
-        return await outcome(lambda: service.source_options(caller.context, agent.id, trigger.id))
+    if principal == "P-KEY-CONSENT":
+        issuer = await w.setup_ctx("P-MEMBER")
+        created = await ApiKeyService(w.db).create(
+            issuer,
+            ApiKeyCreate(
+                name="P-KEY-CONSENT",
+                scopes=[Perm.PERSONAL_CONSENT, Perm.AGENTS_VIEW, Perm.AGENTS_RUN],
+            ),
+        )
+        key = created.key
+    else:
+        key = w.keys[principal]
+    caller = await ApiKeyService(w.db).authenticate(key)
+    w.acted_as.add(principal)
     return await _refused_with(
-        lambda: service.action_options(caller.context, agent.id, trigger.id),
-        "owner can review its action consent",
+        lambda: AgentTriggerService(w.db).access(caller.context, agent.id, trigger.id),
+        "owner can review its access",
     )
 
 
@@ -678,7 +683,13 @@ async def _(w: World) -> Outcome:
 async def _(w: World) -> Outcome:
     agent = await w.agent("P-OWNER", ORG)
     trigger = await _routine(w, "P-MEMBER", agent)
-    return await _update(w, "P-ADMIN", trigger, TriggerUpdate(action_mode="agent"))
+    ctx = await w.ctx("P-ADMIN")
+    # `_human` refuses before the token is read, so any well-formed one will do.
+    data = RoutineAccessUpdate(review_token="0" * 64, mode="trust_agent")
+    return await _refused_with(
+        lambda: AgentTriggerService(w.db).set_access(ctx, agent.id, trigger.id, data),
+        "owner can review its access",
+    )
 
 
 @case("M-RTN-019")
@@ -1060,24 +1071,17 @@ async def _(w: World) -> Outcome:
 
 @case("M-RTN-061")
 async def _(w: World) -> Outcome:
-    return await _review_as_key(w, "sources")
+    return await _review_as_key(w, "P-KEY-CONSENT")
 
 
 @case("M-RTN-062")
 async def _(w: World) -> Outcome:
-    return await _review_as_key(w, "action-consents")
+    return await _review_as_key(w, "P-KEY-CONSENT")
 
 
 @case("M-RTN-063")
 async def _(w: World) -> Outcome:
-    agent = await w.agent("P-OWNER", ORG)
-    trigger = await _routine(w, "P-MEMBER", agent)
-    caller = await ApiKeyService(w.db).authenticate(w.keys["P-KEY-FULL"])
-    w.acted_as.add("P-KEY-FULL")
-    return await _refused_with(
-        lambda: AgentTriggerService(w.db).source_options(caller.context, agent.id, trigger.id),
-        "owner can review its sources",
-    )
+    return await _review_as_key(w, "P-KEY-FULL")
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

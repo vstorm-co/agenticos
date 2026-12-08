@@ -20,7 +20,7 @@ probes it.
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -310,18 +310,29 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: w.call(TARGET, "DELETE", f"/me/watches/{uuid.uuid4()}"))
 
 
+async def _owner_checked(request: Awaitable[httpx.Response]) -> httpx.Response:
+    """The response, once its refusal is shown to be the access review's own owner check."""
+    response = await request
+    assert "owner can review its access" in response.text, (
+        f"refused for another reason: {response.status_code} {response.text}"
+    )
+    return response
+
+
 @case("M-IMP-030")
 async def _(w: World) -> Outcome:
     trigger = await _member_routine(w)
-    path = f"/agents/{trigger.agent_id}/triggers/{trigger.id}/action-consents"
-    return await outcome(lambda: _as_impersonated(w, "GET", path))
+    path = f"/agents/{trigger.agent_id}/triggers/{trigger.id}/access"
+    return await outcome(lambda: _owner_checked(_as_impersonated(w, "GET", path)))
 
 
 @case("M-IMP-031")
 async def _(w: World) -> Outcome:
     trigger = await _member_routine(w)
-    path = f"/agents/{trigger.agent_id}/triggers/{trigger.id}/sources"
-    return await outcome(lambda: _as_impersonated(w, "GET", path))
+    path = f"/agents/{trigger.agent_id}/triggers/{trigger.id}/access"
+    # The owner check runs before the review token is read, so any well-formed one will do.
+    body = {"review_token": "0" * 64}
+    return await outcome(lambda: _owner_checked(_as_impersonated(w, "PUT", path, json=body)))
 
 
 @case("M-IMP-032")

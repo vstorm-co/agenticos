@@ -493,7 +493,7 @@ async def _(w: World) -> Outcome:
     agent = await w.agent("P-MEMBER", PRIVATE)
     raw, _ = await _issue(w, "P-APP-ADMIN-MEMBER", Perm.AGENTS_RUN)
     ctx = await _key_ctx(w, "P-KEY-APP-ADMIN", raw)
-    return await _delegate_check(w, ctx, agent.id, "authority changed")
+    return await _delegate_check(w, ctx, agent.id)
 
 
 @case("M-KEY-042")

@@ -629,50 +629,48 @@ entries:
   - id: M-IMP-030
     principal: P-IMPERSONATED
     resource: a routine P-MEMBER created on their own agent
-    action: review its action consents
-    entry_point: GET /api/v1/agents/{agent_id}/triggers/{trigger_id}/action-consents
+    action: review its access (tool settings, the former action consents)
+    entry_point: GET /api/v1/agents/{agent_id}/triggers/{trigger_id}/access
     expected: authorization_error
     source:
       - R-023
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-030]
+    note: "changed_by: agent:main-merge-fixer. The /action-consents and /sources routes were removed when the two reviews became one access review (#3488, 90fe5e921a), so the old paths now answer a plain not_found. Rewritten against GET /access: RoutineAccessService._human still refuses while current_impersonator() is set. The test asserts the refusal carries the access review's own message. M-IMP-031 is the write."
     filled_by: agent:impersonation-matrix-filler
-    status: verified
-    verified_by: agent:impersonation-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
       - *id001
       - *id002
       - *id003
-      - ref: backend/app/services/agent_trigger.py:4339
-        shows: '_owned passes: the context''s subject is the routine''s creator.'
-      - ref: backend/app/services/agent_trigger.py:1764
-        shows: action_options hands the routine to RoutineActionService.options.
-      - ref: backend/app/services/routine_actions.py:292
-        shows: options checks _human first.
-      - ref: backend/app/services/routine_actions.py:274
+      - ref: backend/app/services/routine_access.py:383
         shows: _human refuses while current_impersonator() is set.
+      - ref: backend/app/services/agent_trigger.py:1830
+        shows: access hands the owned routine to RoutineAccessService.review, which checks _human first.
   - id: M-IMP-031
     principal: P-IMPERSONATED
     resource: a routine P-MEMBER created on their own agent
-    action: review its approved sources
-    entry_point: GET /api/v1/agents/{agent_id}/triggers/{trigger_id}/sources
+    action: save its access review (the approved sources and tool settings)
+    entry_point: PUT /api/v1/agents/{agent_id}/triggers/{trigger_id}/access
     expected: authorization_error
     source:
       - R-031
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-031]
+    note: "changed_by: agent:main-merge-fixer. Was a read of GET /sources, which no longer exists (#3488, 90fe5e921a); a read of the one access review is M-IMP-030, so this case now asks the write that approves the sources. Same principal and routine, same owner-only rule (RoutineAccessService._human, refused while impersonating). The test sends a well-formed token because the owner check runs before it is read, and asserts the refusal carries the review's own message."
     filled_by: agent:impersonation-matrix-filler
-    status: verified
-    verified_by: agent:impersonation-matrix-verifier
+    status: draft
+    verified_by: null
     evidence:
       - *id001
       - *id002
       - *id003
-      - ref: backend/app/services/agent_trigger.py:1753
-        shows: source_options passes the owned routine to RoutineSourceService.options.
-      - ref: backend/app/services/routine_sources.py:1065
-        shows: The snapshot behind options checks _human first.
-      - ref: backend/app/services/routine_sources.py:448
+      - ref: backend/app/services/agent_trigger.py:1836
+        shows: set_access hands the owned routine to RoutineAccessService.replace.
+      - ref: backend/app/services/routine_access.py:569
+        shows: replace checks _human first.
+      - ref: backend/app/services/routine_access.py:383
         shows: _human refuses while current_impersonator() is set.
   - id: M-IMP-032
     principal: P-MEMBER
