@@ -581,13 +581,3 @@ export function hintOf<T extends string>(
   const key = choices.find((choice) => choice.value === value)?.hintKey;
   return key === undefined ? "" : t(key);
 }
-
-/** A choice's label, or the raw value for one this build does not know. */
-export function labelOf<T extends string>(
-  choices: readonly Choice<T>[],
-  value: string,
-  t: Translate,
-): string {
-  const key = choices.find((choice) => choice.value === value)?.labelKey;
-  return key === undefined ? value : t(key);
-}
