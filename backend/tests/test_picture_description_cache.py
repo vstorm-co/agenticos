@@ -388,7 +388,7 @@ class TestTheWorkersCacheForOneDocument:
     async def test_loading_reads_through_the_service(self) -> None:
         documents = MagicMock(cached_image_descriptions=AsyncMock(return_value={"x": "Kept."}))
         with (
-            patch.object(rag_tasks, "get_worker_db_context", lambda: _Session()),
+            patch.object(rag_tasks, "get_worker_db_context", _Session),
             patch("app.services.rag_document.RAGDocumentService", return_value=documents),
         ):
             kept = await rag_tasks._DocumentDescriptionCache(self.DOCUMENT).load(KEY, ["x"])
@@ -399,7 +399,7 @@ class TestTheWorkersCacheForOneDocument:
     async def test_saving_writes_through_the_service(self) -> None:
         documents = MagicMock(remember_image_descriptions=AsyncMock())
         with (
-            patch.object(rag_tasks, "get_worker_db_context", lambda: _Session()),
+            patch.object(rag_tasks, "get_worker_db_context", _Session),
             patch("app.services.rag_document.RAGDocumentService", return_value=documents),
         ):
             await rag_tasks._DocumentDescriptionCache(self.DOCUMENT).save(KEY, {"x": "T"}, ["x"])
@@ -435,7 +435,7 @@ class TestTheWorkersCacheForOneDocument:
     async def test_any_other_failure_is_not_swallowed(self) -> None:
         documents = MagicMock(remember_image_descriptions=AsyncMock(side_effect=RuntimeError("x")))
         with (
-            patch.object(rag_tasks, "get_worker_db_context", lambda: _Session()),
+            patch.object(rag_tasks, "get_worker_db_context", _Session),
             patch("app.services.rag_document.RAGDocumentService", return_value=documents),
             pytest.raises(RuntimeError),
         ):
@@ -451,7 +451,7 @@ class TestTheWorkersCacheForOneDocument:
             )
         )
         with (
-            patch.object(rag_tasks, "get_worker_db_context", lambda: _Session()),
+            patch.object(rag_tasks, "get_worker_db_context", _Session),
             patch("app.services.rag_document.RAGDocumentService", return_value=documents),
             caplog.at_level(logging.INFO, logger="app.worker.tasks.rag_tasks"),
         ):
@@ -469,7 +469,7 @@ class TestTheWorkersCacheForOneDocument:
             )
         )
         with (
-            patch.object(rag_tasks, "get_worker_db_context", lambda: _Session()),
+            patch.object(rag_tasks, "get_worker_db_context", _Session),
             patch("app.services.rag_document.RAGDocumentService", return_value=documents),
             caplog.at_level(logging.INFO, logger="app.worker.tasks.rag_tasks"),
         ):

@@ -269,7 +269,7 @@ class TestTheWorkersPictureStore:
     async def test_keeping_stores_through_the_service(self) -> None:
         documents = MagicMock(keep_picture=AsyncMock(return_value=str(PICTURE)))
         with (
-            patch.object(rag_tasks, "get_worker_db_context", lambda: _Session()),
+            patch.object(rag_tasks, "get_worker_db_context", _Session),
             patch(f"{SERVICE}.RAGDocumentService", return_value=documents),
         ):
             kept = await rag_tasks._DocumentPictures(str(DOC)).keep(SHA, b"png", "image/png", 4)
@@ -301,7 +301,7 @@ class TestTheWorkersPictureStore:
         """Not a cache: a picture the text names and nothing stores would be a dead id."""
         documents = MagicMock(keep_picture=AsyncMock(side_effect=OSError("disk full")))
         with (
-            patch.object(rag_tasks, "get_worker_db_context", lambda: _Session()),
+            patch.object(rag_tasks, "get_worker_db_context", _Session),
             patch(f"{SERVICE}.RAGDocumentService", return_value=documents),
             pytest.raises(OSError),
         ):
