@@ -11011,7 +11011,7 @@
         "routine_unchanged": "Routine, die immer dieselbe Antwort gibt",
         "kb_sync_cadence": "Wissensdatenbank, die öfter synchronisiert als durchsucht wird",
         "kb_noop_sync": "Wissensdatenbank, deren geplante Syncs nichts ändern",
-        "api_key_auto_revoke": "API-Schlüssel widerrufen, die so lange ungenutzt sind; der Eigentümer wird eine Woche vorher gewarnt"
+        "key_auto_revoke_policy": "API-Schlüssel widerrufen, die so lange ungenutzt sind; der Eigentümer wird eine Woche vorher gewarnt"
       }
     },
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",

@@ -143,7 +143,7 @@ class HousekeepingService:
             )
             details: dict[str, JsonValue] = {"fields": list(changed)}
             if AUTO_REVOKE_KEY in changed:
-                details[AUTO_REVOKE_KEY] = resolved.api_key_auto_revoke.model_dump()
+                details[AUTO_REVOKE_KEY] = resolved.key_auto_revoke_policy.model_dump()
             await record_audit(
                 self.db,
                 actor_user_id=ctx.subject_id,

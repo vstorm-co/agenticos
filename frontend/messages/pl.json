@@ -7111,7 +7111,7 @@
         "routine_unchanged": "Rutyna, która ciągle daje tę samą odpowiedź",
         "kb_sync_cadence": "Baza wiedzy synchronizowana częściej, niż ktoś ją przeszukuje",
         "kb_noop_sync": "Baza wiedzy, której zaplanowane synchronizacje nic nie zmieniają",
-        "api_key_auto_revoke": "Unieważnij klucz API nieużywany tak długo; jego właściciel dostaje ostrzeżenie tydzień wcześniej"
+        "key_auto_revoke_policy": "Unieważnij klucz API nieużywany tak długo; jego właściciel dostaje ostrzeżenie tydzień wcześniej"
       }
     },
     "routineTrust": "Rutyny mogą ufać swojemu agentowi",

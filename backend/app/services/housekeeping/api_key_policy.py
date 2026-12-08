@@ -42,7 +42,7 @@ class ApiKeyRevocationPolicy:
         organization = await organization_repo.get_by_id(self.db, organization_id)
         if organization is None:
             return RevocationResult(warned=0, revoked=0)
-        policy = resolve_settings(organization.housekeeping_settings).api_key_auto_revoke
+        policy = resolve_settings(organization.housekeeping_settings).key_auto_revoke_policy
         kept = {
             keep.resource_id
             for keep in await housekeeping_repo.active_keeps(

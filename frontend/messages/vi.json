@@ -11172,7 +11172,7 @@
         "routine_unchanged": "Tác vụ định kỳ luôn cho cùng một câu trả lời",
         "kb_sync_cadence": "Kho tri thức đồng bộ nhiều hơn được tìm kiếm",
         "kb_noop_sync": "Kho tri thức có các lần đồng bộ theo lịch không thay đổi gì",
-        "api_key_auto_revoke": "Thu hồi khóa API không dùng lâu như vậy; chủ sở hữu được cảnh báo trước một tuần"
+        "key_auto_revoke_policy": "Thu hồi khóa API không dùng lâu như vậy; chủ sở hữu được cảnh báo trước một tuần"
       }
     },
     "routineTrust": "Routine có thể tin cậy agent của mình",

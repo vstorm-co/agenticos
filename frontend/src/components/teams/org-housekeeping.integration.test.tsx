@@ -46,7 +46,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     channel_bot: rule(60),
     api_access_unused: rule(90),
     api_access_never_used: rule(30),
-    api_key_auto_revoke: { enabled: false, days: 90 },
+    key_auto_revoke_policy: { enabled: false, days: 90 },
     delete_after_archived: rule(180),
     routine_cadence: { enabled: true },
     routine_unchanged: { enabled: true },
@@ -185,7 +185,7 @@ describe("the housekeeping thresholds card", () => {
 
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
-        api_key_auto_revoke: { enabled: true, days: 60 },
+        key_auto_revoke_policy: { enabled: true, days: 60 },
       }),
     );
   });

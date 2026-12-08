@@ -10633,7 +10633,7 @@
         "routine_unchanged": "Routine qui donne toujours la même réponse",
         "kb_sync_cadence": "Base de connaissances synchronisée plus souvent que consultée",
         "kb_noop_sync": "Base de connaissances dont les synchronisations planifiées ne changent rien",
-        "api_key_auto_revoke": "Révoquer une clé API inutilisée aussi longtemps ; son propriétaire est averti une semaine avant"
+        "key_auto_revoke_policy": "Révoquer une clé API inutilisée aussi longtemps ; son propriétaire est averti une semaine avant"
       }
     },
     "routineTrust": "Les routines peuvent faire confiance à leur agent",

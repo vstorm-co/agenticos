@@ -11211,7 +11211,7 @@
         "routine_unchanged": "Routine that keeps giving the same answer",
         "kb_sync_cadence": "Knowledge base synced more often than it is searched",
         "kb_noop_sync": "Knowledge base whose scheduled syncs change nothing",
-        "api_key_auto_revoke": "Revoke an API key unused this long; its owner is warned a week before"
+        "key_auto_revoke_policy": "Revoke an API key unused this long; its owner is warned a week before"
       }
     },
     "routineTrust": "Routines may trust their agent",

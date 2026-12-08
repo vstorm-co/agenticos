@@ -19,7 +19,7 @@ async def test_a_key_revoked_before_its_row_is_locked_is_left_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     organization = SimpleNamespace(
-        housekeeping_settings={"api_key_auto_revoke": {"enabled": True, "days": 30}}
+        housekeeping_settings={"key_auto_revoke_policy": {"enabled": True, "days": 30}}
     )
     listed = SimpleNamespace(
         id=uuid4(),

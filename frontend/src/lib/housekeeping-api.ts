@@ -25,7 +25,7 @@ export const HOUSEKEEPING_RULES = [
   "channel_bot",
   "api_access_unused",
   "api_access_never_used",
-  "api_key_auto_revoke",
+  "key_auto_revoke_policy",
   "delete_after_archived",
 ] as const;
 
@@ -68,7 +68,7 @@ export type HousekeepingSettingsUpdate = Partial<
 /** The smallest and largest threshold a type accepts, as the server checks it. */
 export function dayBounds(key: HousekeepingRuleKey): { min: number; max: number } {
   if (key === "delete_after_archived") return { min: 90, max: 1095 };
-  if (key === "api_key_auto_revoke") return { min: 30, max: 365 };
+  if (key === "key_auto_revoke_policy") return { min: 30, max: 365 };
   return { min: 7, max: 730 };
 }
 

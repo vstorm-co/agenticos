@@ -11095,7 +11095,7 @@
         "routine_unchanged": "Rotina que sempre dá a mesma resposta",
         "kb_sync_cadence": "Base de conhecimento sincronizada mais do que pesquisada",
         "kb_noop_sync": "Base de conhecimento cujas sincronizações agendadas não mudam nada",
-        "api_key_auto_revoke": "Revogar uma chave de API sem uso durante este tempo; o dono é avisado uma semana antes"
+        "key_auto_revoke_policy": "Revogar uma chave de API sem uso durante este tempo; o dono é avisado uma semana antes"
       }
     },
     "routineTrust": "Rotinas podem confiar no agente delas",

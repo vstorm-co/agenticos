@@ -104,6 +104,7 @@ from app.schemas.event_source import EventSourceUpdate
 from app.schemas.group import GroupLeadUpdate, GroupUpdate
 from app.schemas.housekeeping import (
     HousekeepingSettingsUpdate,
+    _AutoRevokeUpdate,
     _DeleteAfterUpdate,
     _RuleUpdate,
     _SwitchUpdate,
@@ -195,6 +196,7 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     HousekeepingSettingsUpdate: None,
     _RuleUpdate: None,
     _DeleteAfterUpdate: None,
+    _AutoRevokeUpdate: None,
     _SwitchUpdate: None,
     ConversationUpdate: Conversation,
     # Sets `permission` on one share (`conversation_share.change_permission`).
@@ -373,6 +375,7 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "HousekeepingSettingsUpdate",
             "_RuleUpdate",
             "_DeleteAfterUpdate",
+            "_AutoRevokeUpdate",
             "_SwitchUpdate",
             "RoutineAccessUpdate",
         }

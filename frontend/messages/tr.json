@@ -13517,7 +13517,7 @@
         "routine_unchanged": "Hep aynı yanıtı veren rutin",
         "kb_sync_cadence": "Arandığından sık eşitlenen bilgi tabanı",
         "kb_noop_sync": "Zamanlanmış eşitlemeleri hiçbir şey değiştirmeyen bilgi tabanı",
-        "api_key_auto_revoke": "Bu kadar süredir kullanılmayan API anahtarını iptal et; sahibi bir hafta önce uyarılır"
+        "key_auto_revoke_policy": "Bu kadar süredir kullanılmayan API anahtarını iptal et; sahibi bir hafta önce uyarılır"
       }
     },
     "routineTrust": "Rutinler agent'larına güvenebilir",

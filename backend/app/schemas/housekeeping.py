@@ -20,7 +20,7 @@ DELETE_AFTER_DAYS_MIN = 90
 DELETE_AFTER_DAYS_MAX = 1095
 AUTO_REVOKE_DAYS_MIN = 30
 AUTO_REVOKE_DAYS_MAX = 365
-AUTO_REVOKE_KEY = "api_key_auto_revoke"
+AUTO_REVOKE_KEY = "key_auto_revoke_policy"
 AUTO_REVOKE_DEFAULT = 90
 
 HousekeepingResourceType = Literal[
@@ -91,7 +91,7 @@ class HousekeepingSettingsRead(BaseModel):
     """A knowledge base synced on a schedule more often than it is searched."""
     kb_noop_sync: HousekeepingSwitch
     """A knowledge base whose scheduled syncs nearly all change nothing."""
-    api_key_auto_revoke: HousekeepingRule
+    key_auto_revoke_policy: HousekeepingRule
     """A security policy, off unless switched on: revoke keys unused this long, after a warning."""
 
 
@@ -205,7 +205,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     routine_unchanged: _SwitchUpdate | None = None
     kb_sync_cadence: _SwitchUpdate | None = None
     kb_noop_sync: _SwitchUpdate | None = None
-    api_key_auto_revoke: _AutoRevokeUpdate | None = None
+    key_auto_revoke_policy: _AutoRevokeUpdate | None = None
 
 
 class HousekeepingFindingRead(BaseModel):

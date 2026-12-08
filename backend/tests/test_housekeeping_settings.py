@@ -26,22 +26,22 @@ def test_an_organization_that_never_changed_anything_follows_every_default() -> 
     assert resolved.agent.days == 60
     assert resolved.api_access_never_used.days == 30
     assert resolved.delete_after_archived.days == 180
-    assert resolved.api_key_auto_revoke.model_dump() == {"enabled": False, "days": 90}
+    assert resolved.key_auto_revoke_policy.model_dump() == {"enabled": False, "days": 90}
 
 
 @pytest.mark.parametrize(
     ("stored", "expected"),
     [
-        ({"api_key_auto_revoke": {"enabled": True, "days": 30}}, (True, 30)),
-        ({"api_key_auto_revoke": {"enabled": True, "days": 365}}, (True, 365)),
-        ({"api_key_auto_revoke": {"enabled": True, "days": 29}}, (True, 90)),
-        ({"api_key_auto_revoke": {"days": 366}}, (False, 90)),
+        ({"key_auto_revoke_policy": {"enabled": True, "days": 30}}, (True, 30)),
+        ({"key_auto_revoke_policy": {"enabled": True, "days": 365}}, (True, 365)),
+        ({"key_auto_revoke_policy": {"enabled": True, "days": 29}}, (True, 90)),
+        ({"key_auto_revoke_policy": {"days": 366}}, (False, 90)),
     ],
 )
 def test_the_key_revocation_policy_is_held_to_30_to_365_days(
     stored: dict[str, JsonValue], expected: tuple[bool, int]
 ) -> None:
-    policy = resolve_settings(stored).api_key_auto_revoke
+    policy = resolve_settings(stored).key_auto_revoke_policy
 
     assert (policy.enabled, policy.days) == expected
 
@@ -113,10 +113,10 @@ def test_a_type_this_version_does_not_know_is_ignored() -> None:
         ({"routine_cadence": {"enabled": False}}, True),
         ({"routine_unchanged": {"enabled": True}}, True),
         ({"routine_cadence": {"days": 30}}, False),
-        ({"api_key_auto_revoke": {"enabled": True, "days": 30}}, True),
-        ({"api_key_auto_revoke": {"days": 365}}, True),
-        ({"api_key_auto_revoke": {"days": 29}}, False),
-        ({"api_key_auto_revoke": {"days": 366}}, False),
+        ({"key_auto_revoke_policy": {"enabled": True, "days": 30}}, True),
+        ({"key_auto_revoke_policy": {"days": 365}}, True),
+        ({"key_auto_revoke_policy": {"days": 29}}, False),
+        ({"key_auto_revoke_policy": {"days": 366}}, False),
     ],
 )
 def test_an_update_is_held_to_each_types_bounds(body: dict[str, object], valid: bool) -> None:

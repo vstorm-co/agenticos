@@ -86,7 +86,7 @@ async def test_a_threshold_out_of_bounds_names_the_field() -> None:
 
 
 async def test_the_key_revocation_policy_needs_org_settings_and_its_own_bounds() -> None:
-    body: dict[str, JsonValue] = {"api_key_auto_revoke": {"enabled": True, "days": 120}}
+    body: dict[str, JsonValue] = {"key_auto_revoke_policy": {"enabled": True, "days": 120}}
     updated = AsyncMock(return_value=resolve_settings(body))
     with patch(f"{SERVICE}.update_settings", new=updated):
         async with _client() as client:
@@ -95,11 +95,11 @@ async def test_the_key_revocation_policy_needs_org_settings_and_its_own_bounds()
             refused = await client.patch(f"{BASE}/settings", json=body)
         async with _client() as client:
             too_short = await client.patch(
-                f"{BASE}/settings", json={"api_key_auto_revoke": {"days": 29}}
+                f"{BASE}/settings", json={"key_auto_revoke_policy": {"days": 29}}
             )
 
     assert allowed.status_code == 200
-    assert allowed.json()["api_key_auto_revoke"] == {"enabled": True, "days": 120}
+    assert allowed.json()["key_auto_revoke_policy"] == {"enabled": True, "days": 120}
     assert refused.status_code == 403
     assert too_short.status_code == 422
     updated.assert_awaited_once()

@@ -11095,7 +11095,7 @@
         "routine_unchanged": "Routine die steeds hetzelfde antwoord geeft",
         "kb_sync_cadence": "Kennisbank die vaker synchroniseert dan hij doorzocht wordt",
         "kb_noop_sync": "Kennisbank waarvan de geplande synchronisaties niets veranderen",
-        "api_key_auto_revoke": "Trek een API-sleutel in die zo lang ongebruikt is; de eigenaar krijgt een week eerder een waarschuwing"
+        "key_auto_revoke_policy": "Trek een API-sleutel in die zo lang ongebruikt is; de eigenaar krijgt een week eerder een waarschuwing"
       }
     },
     "routineTrust": "Routines mogen hun agent vertrouwen",

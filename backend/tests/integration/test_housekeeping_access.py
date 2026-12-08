@@ -101,7 +101,7 @@ async def _policy(tenant: Tenant, *, days: int = 90, enabled: bool = True) -> No
     await HousekeepingService(tenant.db).update_settings(
         tenant.owner,
         HousekeepingSettingsUpdate.model_validate(
-            {"api_key_auto_revoke": {"enabled": enabled, "days": days}}
+            {"key_auto_revoke_policy": {"enabled": enabled, "days": days}}
         ),
     )
 
@@ -290,7 +290,7 @@ class TestRevocationPolicy:
         assert audit is not None
         assert audit.actor_user_id is None
         assert audit.details is not None
-        assert audit.details["policy"] == "housekeeping.api_key_auto_revoke"
+        assert audit.details["policy"] == "housekeeping.key_auto_revoke_policy"
         assert audit.details["unused_days"] == 90
 
     async def test_a_key_past_the_limit_still_gets_a_full_week(
@@ -401,7 +401,7 @@ class TestRevocationPolicy:
         assert entry is not None
         assert entry.actor_user_id == tenant.owner.user_id
         assert entry.details is not None
-        assert entry.details["api_key_auto_revoke"] == {"enabled": True, "days": 120}
+        assert entry.details["key_auto_revoke_policy"] == {"enabled": True, "days": 120}
 
 
 def _secret_columns() -> set[tuple[str, str]]:
@@ -423,6 +423,7 @@ def _counted(columns: tuple[InstrumentedAttribute[uuid.UUID | None], ...]) -> se
     return counted
 
 
+@pytest.mark.security
 class TestUnreferencedSecrets:
     def test_every_column_referring_to_a_secret_is_counted(self) -> None:
         """A new foreign key to a secret must be added to the bindings or the history."""

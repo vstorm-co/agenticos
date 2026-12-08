@@ -374,7 +374,7 @@ class ApiKeyService:
         return await self._revoke(
             key,
             actor_user_id=None,
-            policy={"policy": "housekeeping.api_key_auto_revoke", "unused_days": days},
+            policy={"policy": "housekeeping.key_auto_revoke_policy", "unused_days": days},
         )
 
     async def _revoke(
