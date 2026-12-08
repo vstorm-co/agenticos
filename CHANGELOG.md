@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- A **Git for GitHub** capability (`github_git`) gives an agent `git_clone`, `git_fetch` and `git_push` in its sandbox, as the person talking to it, through the GitHub connection they made for themselves on the MCP servers page. A whole branch moves in one call and the code never passes through the model, instead of the model repeating every file through the GitHub tools. The token reaches git only through the call's environment, scoped to `https://github.com/`, and never in a shared workspace. `push_approval: protected_branches` lets pushes of ordinary branches go ahead while protected branches and force pushes still ask.
+- A **Git for GitHub** capability (`github_git`) gives an agent `git_clone`, `git_fetch` and `git_push` in its sandbox, as the person talking to it, through the GitHub connection they made for themselves on the MCP servers page. A whole branch moves in one call and the code never passes through the model, instead of the model repeating every file through the GitHub tools. The token reaches git only through the call's environment, scoped to `https://github.com/`, never in a shared workspace and never in a routine, scheduled or triggered. It is inside the sandbox while git runs, so give the connection a fine-grained token limited to the repositories involved. `push_approval: protected_branches` lets pushes of ordinary branches go ahead while protected branches and force pushes still ask.
 
 ## [1.113.0] - 2026-12-08
 

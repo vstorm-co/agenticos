@@ -17,9 +17,11 @@ The person's own GitHub connection on the MCP servers page (catalog key
 `github`), the same one a personal GitHub MCP binding uses. The runner leaves a
 `GithubCredentials` under `GITHUB_CREDENTIALS` only when the run has a person to
 speak as - the same `personal_mcp_user_id` personal MCP bindings use - and the
-token is unsealed when a git call needs it, not when the run starts. A schedule,
-an API key without `mcp:personal:use` or an unlinked channel sender gets no
-credential and the tools say so. Revoking the connection stops both the GitHub
+token is unsealed when a git call needs it, not when the run starts. A routine
+(scheduled or triggered, even one that fires as its creator), an API key without
+`mcp:personal:use` or an unlinked channel sender gets no credential and the tools
+say so. A delegate is lent its parent's, in the parent's sandbox or its own, as
+its personal MCP bindings speak as the same person. Revoking the connection stops both the GitHub
 tools and git.
 
 An API key with `mcp:personal:use` speaks as its holder, as it does for personal
@@ -50,15 +52,29 @@ read, so a revoked key or scope refuses the next call.
   borrowed repository during negotiation, and one whose `origin` is not
   github.com. They push and fetch to the GitHub URL explicitly, never to the
   remote's name.
+- A remote's name may only be letters, digits, `.`, `_` and `-`: git reads
+  `remote.<name>.*` for the URL a call names, so a remote named after that URL
+  would redirect the call.
+- git is `/usr/bin/git`, started through `/usr/bin/env -u ...` so the git, TLS
+  and loader variables of the sandbox's environment are removed, with `PATH`
+  pinned to system directories, `GIT_EXEC_PATH` to `/usr/lib/git-core` and
+  `HOME` pointing nowhere. A runtime without git at `/usr/bin/git` cannot use
+  the tools.
 - It never runs in a workspace other people's runs share
   (`WORKSPACE_SHARED_RESOURCE`).
 
-What remains: while one git call runs, another process the agent started in the
-same sandbox runs as the same user and could read that call's environment, or
-change `.git/config` between the check and the call. The command-line overrides
-cover the settings that run a program; a URL-scoped `http.<url>.*` written in
-that window is not covered. Give the connection a fine-grained token limited to
-the repositories the agent works on.
+What remains: the token is inside the sandbox while a git call runs, so anything
+the agent ran earlier in the same sandbox may read it then - a process left
+running reads the call's environment, and a sandbox user who can write where git
+loads programs from replaces them. Built runtimes run as an unprivileged uid
+over root-owned system directories; a ready-made image running as root can
+replace `/usr/bin/git` itself. Text in a cloned repository can steer the agent
+into doing that. A `.git/config` changed between the check and the call is
+covered for settings that run a program, not for a URL-scoped `http.<url>.*`.
+The planned stronger design is an egress proxy outside the sandbox that adds the
+header for github.com, so the token never enters it. Until then, give the
+connection a fine-grained token limited to the repositories the agent works on,
+never a classic token.
 
 ## Approval
 

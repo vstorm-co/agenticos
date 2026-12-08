@@ -23,7 +23,10 @@ network access and `git`; it only lacks a credential the model never sees.
   `mcp_connection_repo.list_user_scoped_by_catalog_key` then
   `resolve_auth_headers` (`app/services/mcp_connection.py:858`, handles token
   and OAuth). Person = the run's `personal_mcp_user_id`; no person, no token, refuse with a
-  pointer to connect GitHub.
+  pointer to connect GitHub. A routine never gets one, even a trigger that fires
+  as its creator: its review admitted particular connections, while the lookup
+  takes the default one. A delegate is lent its parent's in the parent's sandbox
+  or its own, as its personal MCP bindings speak as the same person.
 - Push approval, chosen by the maintainer as a combination: the binding's Human
   approval gates `git_push`, and `push_approval: protected_branches` releases a
   push of an ordinary branch through the registry's `released_when`, so only a
@@ -54,10 +57,28 @@ network access and `git`; it only lacks a credential the model never sees.
     consider adding `ghp_`/`github_pat_` patterns to `app/core/redaction.py`.
   - Refuse in a shared workspace (`WORKSPACE_SHARED_RESOURCE`), as the coding
     agent does.
-  - Residual risk to document: while the git command runs, another process in
-    the same sandbox could read its environment, or rewrite `.git/config`
-    between the check and the call; the overrides cover settings that run a
-    program, not a URL-scoped `http.<url>.*` written in that window.
+  - Remote names in the allowlist are `[A-Za-z0-9._-]+`: git reads
+    `remote.<name>.*` for the URL a call names, so a remote named
+    `https://github.com/owner/name.git` would redirect the call and the token.
+  - git runs as `/usr/bin/env -u <git, TLS and loader variables> /usr/bin/git`,
+    with `PATH=/usr/sbin:/usr/bin:/sbin:/bin`, `GIT_EXEC_PATH=/usr/lib/git-core`
+    (Debian's package, which the shipped runtimes install) and `HOME=/nonexistent`.
+    A runtime without git at `/usr/bin/git` cannot use the tools.
+  - The token is inside the sandbox while a git call runs, and that is the
+    exposure: anything the agent ran earlier in the same sandbox may read it
+    during a git call - a process left running reads the call's environment, and
+    a sandbox user who can write where git or its helpers are loaded from
+    replaces them. Built runtimes run as uid 10001 (`SANDBOXD_SANDBOX_UID`) over
+    root-owned system directories, which the pinned paths rely on; a ready-made
+    image runs as whatever user it names, and as root nothing inside the sandbox
+    stops it replacing `/usr/bin/git`. Text in a cloned repository can steer the
+    agent into doing exactly that. A `.git/config` rewritten between the check
+    and the call is covered for settings that run a program, not for a
+    URL-scoped `http.<url>.*`.
+  - Planned stronger design, out of scope here: an egress proxy outside the
+    sandbox adds the `Authorization` header to requests for github.com, so the
+    token never enters the sandbox. Until then, the connection should hold a
+    fine-grained token limited to the repositories the agent works on.
 - Work owed with it: README, registry entry in `load_builtins()`, 100% coverage
   (pyproject coverage and ty include lists), Builder copy in
   `frontend/messages/{en,pl,de}.json`, `docs/reference/capabilities.md` and its
