@@ -265,8 +265,9 @@ class EvalSuiteResult(Base):
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # A scheduled result only: whether what the suite checks changed since its
-    # previous run started. Null when there was no previous run to compare with.
+    # A scheduled result only: whether the suite's previous run checked another
+    # version, or what it checks changed after that run started. Null with no
+    # previous run to compare with.
     after_change: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     __table_args__ = (

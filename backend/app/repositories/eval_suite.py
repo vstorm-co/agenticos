@@ -161,6 +161,29 @@ async def last_started_at(
     )
 
 
+async def last_checked(
+    db: AsyncSession, suite_id: UUID, *, organization_id: UUID
+) -> tuple[datetime, UUID | None] | None:
+    """When this suite's latest started run started, and the version it checked."""
+    row = (
+        await db.execute(
+            select(EvalSuiteResult.started_at, EvalSuiteResult.agent_version_id)
+            .where(
+                EvalSuiteResult.organization_id == organization_id,
+                EvalSuiteResult.suite_id == suite_id,
+                EvalSuiteResult.started_at.is_not(None),
+            )
+            .order_by(EvalSuiteResult.started_at.desc())
+            .limit(1)
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    started_at, version_id = row
+    assert started_at is not None
+    return started_at, version_id
+
+
 async def update(db: AsyncSession, *, suite: EvalSuite, values: dict[str, Any]) -> EvalSuite:
     for field, value in values.items():
         setattr(suite, field, value)

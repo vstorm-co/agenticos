@@ -2234,6 +2234,52 @@ async def test_a_scheduled_run_records_whether_it_followed_a_change(db) -> None:
     ]
 
 
+async def test_a_promotion_while_a_run_waits_is_a_change_for_the_next_run(db) -> None:
+    ctx = await _owner(db)
+    agent, version = await _agent(db, ctx)
+    newer = AgentVersion(
+        id=uuid.uuid4(),
+        agent_id=agent.id,
+        organization_id=ctx.organization_id,
+        version=2,
+        spec={"name": "Clerk"},
+    )
+    db.add(newer)
+    await db.flush()
+    environments = AgentEnvironmentService(db)
+    staging = await environments.create(
+        ctx, agent.id, EnvironmentCreate(name="staging", version_id=version.id)
+    )
+    dataset = await _dataset(db, ctx)
+    service = EvalSuiteService(db)
+    created = await service.create(
+        ctx,
+        agent.id,
+        _suite_data(
+            dataset, environment_id=staging.id, schedule=EvalSuiteSchedule(cron="0 6 * * *")
+        ),
+    )
+    suite = await db.get(EvalSuite, created.id)
+    assert suite is not None
+    model = Model(db)
+
+    async def fire(at: datetime) -> None:
+        assert suite is not None
+        await eval_suite_repo.update(db, suite=suite, values={"next_fire_at": at})
+        await _sweep(db, model, now=at)
+
+    await fire(datetime.now(UTC) - timedelta(days=2))
+    await environments.update(ctx, agent.id, staging.id, EnvironmentUpdate(version_id=newer.id))
+    [waited] = await _results(db, suite.id)
+    waited.started_at = datetime.now(UTC) + timedelta(minutes=1)
+    await db.flush()
+
+    await fire(datetime.now(UTC) + timedelta(minutes=2))
+
+    results = await _results(db, suite.id)
+    assert [(r.version_number, r.after_change) for r in results] == [(1, None), (2, True)]
+
+
 async def test_run_on_change_only_stops_the_schedule(db) -> None:
     ctx = await _owner(db)
     agent, _ = await _agent(db, ctx)

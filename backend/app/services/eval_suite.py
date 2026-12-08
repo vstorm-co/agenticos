@@ -1427,6 +1427,23 @@ class EvalSuiteService:
                 found.append((suite, version))
         return found
 
+    async def _after_change(self, suite: EvalSuite, version: AgentVersion) -> bool | None:
+        """Whether a run of `version` checks something the suite's previous run did not.
+
+        A queued run checks the version frozen when it was queued, so a promotion
+        while it waited is not something it saw: the versions are compared, and
+        `changed_at` against the start covers what the version reads.
+        """
+        previous = await eval_suite_repo.last_checked(
+            self.db, suite.id, organization_id=suite.organization_id
+        )
+        if previous is None:
+            return None
+        started_at, checked_version_id = previous
+        return checked_version_id != version.id or (
+            suite.changed_at is not None and suite.changed_at > started_at
+        )
+
     async def _mark_changed(
         self, suites: list[EvalSuite], *, organization_id: UUID, at: datetime
     ) -> None:
@@ -1558,17 +1575,12 @@ class EvalSuiteService:
                     now=now,
                 )
                 continue
-            previous = await eval_suite_repo.last_started_at(
-                self.db, suite.id, organization_id=suite.organization_id
-            )
             await self._enqueue(
                 suite,
                 trigger=EvalSuiteTrigger.SCHEDULE,
                 version=version,
                 due_at=now,
-                after_change=None
-                if previous is None
-                else suite.changed_at is not None and suite.changed_at > previous,
+                after_change=await self._after_change(suite, version),
             )
             fired += 1
         return fired
