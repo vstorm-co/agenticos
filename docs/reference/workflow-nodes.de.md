@@ -1,5 +1,5 @@
 ---
-source_sha: "e173fa3fca9f"
+source_sha: "2072e15f3de9"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -53,7 +53,7 @@ hat, und nennt die Oberfläche in `triggered_by`.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Seine **Eingabefelder** machen die Eingabe zu einem Vertrag. Ein Feld hat einen
-Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum oder Auswahl - und ob
+Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum, Auswahl, Datei oder Dateien - und ob
 es Pflicht ist. Ohne Felder und ohne Schema nimmt ein Run jedes JSON-Objekt. Mit Feldern fragt
 **Start a run** jedes beim Namen ab, ein Run, dessen Eingabe eines fehlt, eines vom
 falschen Typ oder ein nicht deklariertes sendet, wird vor dem Start mit
@@ -71,6 +71,18 @@ Das Formular entfernt Leerraum an beiden Enden jeder Zeile und überspringt leer
 Eine leere Pflichtliste benötigt einen Eintrag; eine leere optionale Liste wird weggelassen. API-Werte
 bleiben exakt erhalten, einschließlich Leerraum und leerer Zeichenfolgen. Derselbe Feldtyp
 ist bei den Triggern Manual, Form und Called by a workflow verfügbar.
+
+**Datei** (`file`) und **Dateien** (`files`, bis zu 20) nehmen Dateien an, die eine
+[App-Aufgabe](../artifacts.md#app-tasks) liefert, oder Dateien, die beim Start des Runs
+hochgeladen werden: **Start a run** und **Test draft** fragen sie von der Festplatte ab,
+und die API nimmt sie über
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow) an. Spätere
+Schritte lesen jede als Dateiverweis - `{kind, file_id, content_type, byte_size}` -, den
+Datei- und Agent-Schritte öffnen. Eine hochgeladene Datei wird eine der eigenen Dateien
+des Runs, sodass die Run-Aufbewahrung sie entfernt. Ein von Hand in die Eingabe
+geschriebener Verweis wird mit `file_not_supplied` abgewiesen, bevor der Run existiert.
+Eine Wiederholung und ein Workflow, den der Run aufruft, bekommen dieselben Dateien. Ein
+Form-Trigger kann sie nicht deklarieren.
 
 ::: app.workflows.contracts.fields.InputField
 

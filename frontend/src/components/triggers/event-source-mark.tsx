@@ -1,4 +1,4 @@
-import { Webhook } from "lucide-react";
+import { Mail, Webhook } from "lucide-react";
 
 import { BrandIcon, type BrandName } from "@/components/icons/brand-icon";
 import type { EventSource } from "@/types/triggers";
@@ -8,37 +8,31 @@ import type { EventSource } from "@/types/triggers";
  * on" picker and every trigger row read this so a GitHub trigger never wears two
  * faces across the surfaces.
  *
- * GitHub, Gmail and Outlook get their brand marks (bundled Simple Icons, monochrome
- * `currentColor`, no external fetch); the API source stands for nobody's brand -
- * it is your own code posting signed JSON - and takes a plain lucide glyph. The mark is decorative - a label always sits
- * beside it - so it is `aria-hidden` and adds no second announcement.
+ * Products get their bundled marks. IMAP and the API are protocols, so they use
+ * mail and webhook glyphs. The text beside the mark names the source.
  */
-const BRAND_SOURCES: Partial<Record<EventSource, BrandName>> = {
+const BRAND_SOURCES: Partial<Record<string, BrandName>> = {
   github: "github",
   gmail: "gmail",
-  // The bundled sets carry no Outlook mark; Microsoft's is the one the portal
-  // card draws too.
-  outlook: "microsoft",
+  outlook: "outlook",
   hubspot: "hubspot",
   linear: "linear",
   zendesk: "zendesk",
   google_drive: "gdrive",
   google_calendar: "googlecalendar",
-  microsoft_files: "sharepoint",
-  outlook_calendar: "microsoft",
-};
+  microsoft_files: "onedrive",
+  outlook_calendar: "outlookcalendar",
+  slack: "slack",
+  teams: "microsoftteams",
+  google_sheets: "gsheets",
+  odoo: "odoo",
+} satisfies Partial<Record<EventSource, BrandName>>;
 
-export function EventSourceMark({
-  source,
-  className,
-}: {
-  source: EventSource;
-  className?: string;
-}) {
-  const brand = BRAND_SOURCES[source];
+export function EventSourceMark({ source, className }: { source: string; className?: string }) {
+  const brand = Object.hasOwn(BRAND_SOURCES, source) ? BRAND_SOURCES[source] : null;
   if (brand) {
     return <BrandIcon name={brand} aria-hidden className={className} />;
   }
-  const Glyph = Webhook;
+  const Glyph = source === "imap_mail" ? Mail : Webhook;
   return <Glyph aria-hidden className={className} />;
 }

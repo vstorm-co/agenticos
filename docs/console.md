@@ -216,7 +216,7 @@ Conversation search checks both titles and indexed message text, including archi
 
 Deployment administrators choose availability in **account menu → Admin → Deployment → Identity**. Organization administrators set starting defaults in the organization’s **AI & services** settings. Each member can override those defaults in **Settings → Profile**, for the current workspace only. **Inbox preview**, **Prompt suggestions**, **Welcome greeting** and **Feature hints** are independent choices. A deployment-disabled element stays unavailable; a member can override an organization default. Theme, style and language remain account-wide.
 
-Hiding the Inbox preview leaves the full Inbox and approval queue available. Greeting and suggestion slots retain their space, so changing visibility does not reposition the composer. Feature hints control generic discovery copy and the `/` and `@` composer hint; essential field labels and tooltips stay available. These choices change presentation, not resource permissions or agent behavior.
+Hiding the Inbox preview leaves the full Inbox and approval queue available. Feature hints control generic discovery copy and the `/` and `@` composer hint; essential field labels and tooltips stay available. These choices change presentation, not resource permissions or agent behavior.
 
 **Setup reminders** follow the same hierarchy: deployment availability, organization defaults, then personal choices. Choose whether they appear and whether dismissal lasts 1, 3 or 7 days. The default is one day. The server calculates the return time for this membership; no notification schedule or successful task is created. Turning reminders off leaves the manual setup link in Profile.
 
@@ -227,6 +227,8 @@ Administration is reached from the account menu. Its settings use the shared tab
 ### Navigation and product prompts { #console-presentation }
 
 Under **Admin → Deployment → Identity → Console availability**, an operator chooses which navigation entries and optional product prompts organizations may offer. Organizations configure **Console for each role** in **AI & services**: select a built-in role, draft its navigation, review the preview and save. **Simple assistant** selects Chat, Inbox, Projects and Documents; it is an optional preset, not a new default for existing accounts.
+
+In that role editor, **Search → Settings** controls whether personal settings pages appear in command search. **Simple assistant** leaves this choice off. Members can still open Settings from their account menu.
 
 Members can narrow that selection under **Settings → Profile → My navigation**. Its editor puts **Use**, **Build** and **Administer** in one choice above the list - the roles the onboarding role step asks about, producing the same navigation. **Use** keeps Overview, Chat, Inbox, Projects, Apps and Documents. **Build** is the organization's default: the inherited selection, which follows the organization and deployment as they change. **Administer**, offered to people who hold the organization's settings, saves every page the organization offers as the person's own list.
 
@@ -345,9 +347,11 @@ snapshot you meant to keep.
 
 ## Routines and watches
 
-New routines automatically use the agent's available configuration at creation, within an approved access and behavior ceiling. No initial access review is required; missing optional MCP accounts do not block unrelated work. Later source or tool expansions and changes to instructions, skills, context or delegates require the creator's review before running. Model-only updates and safe removals stay within the ceiling. Agent approvals, mandatory platform approvals and native folder consent still apply. The access dialog can instead keep a reviewed snapshot; existing restricted routines retain that policy until the owner changes it.
+Creating a routine reviews its access at once: reads run, tools that change something run freely only when you may allow them, and everything else asks. The shield on a routine's row opens **Routine access**: a **Tools** tab with **Run freely**, **Ask first** or **Off** for each tool and one row for delegate agents, and a **Sources** tab with what the routine may reach.
 
-New routines default to eligible tools running automatically under the agent's approval rules, with runs collected in one read-only chat. Choose a separate chat per run to continue the conversation directly, or fork the shared history. In **Routine tools**, **Follow agent**, **Ask every time** and **Off** retain or tighten the agent's rules; required approvals still apply. Saving restrictions on an older routine explicitly removes its previous standing approvals, as the dialog warns. See [Routine tools](governance.md#routine-action-consent).
+Growth beyond the reviewed sources, a changed binding or a changed prompt blocks the routine until you review it; removals and instruction or model changes do not. Agent approvals, mandatory platform approvals and native folder consent still apply. Where allowed, **Trust the agent** lets a schedule follow its agent and shows a **Trusts agent** badge. See [Routine access](governance.md#routine-access).
+
+Runs of a new routine are collected in one read-only chat. Choose a separate chat per run to continue the conversation directly, or fork the shared history.
 
 If **Skip this run** prevents an overlapping occurrence, history records the reason without starting or charging another run. You can stop a waiting run directly in this history when the server permits it. Stopping preserves its spend and lets the next scheduled occurrence proceed. Repeated skips behind the same unfinished run share one history entry.
 
@@ -377,9 +381,9 @@ Before the first message, Files and context usage remain visible but disabled. T
 
 Attachments stay inside the composer on one scrolling row. Safe images show a local thumbnail while uploading; pending uploads show an indeterminate spinner rather than an invented percentage. Tab underlines and segmented selections glide between choices, with immediate selection when motion is reduced.
 
-New chats show up to four opening prompts from the active agent below the composer, in two columns when space permits. Selecting one adds it to an editable draft. Typing hides these prompts without moving the composer; clearing the draft restores them. Focusing the empty field keeps its static `/` command and `@` resource hint visible. IME confirmation does not send a message.
+New chats show up to four opening prompts from the active agent below the composer, or two above it on a phone. Selecting one adds it to an editable draft. Typing hides these prompts without moving the composer; clearing the draft restores them. Focusing the empty field keeps its static `/` command and `@` resource hint visible. IME confirmation does not send a message.
 
-The timeline previews up to two Inbox entries, including any pending-approval link, and links to the full Inbox. Loading reserves space for the preview. Inbox and approval reads reuse cached data immediately across navigation, treat reads as fresh for 30 seconds and retain unused entries for 30 minutes. Refresh failures keep cached items visible with a warning. Account and organization switches retain the existing cache-clearing behavior.
+The Inbox journal appears under the welcome greeting when there are items to review. It shows the next pending approval and up to three Inbox topics, with their sources and relative times. Selecting a topic fills an editable draft. **Open inbox** leads to the full list. People who can decide only their own platform calls reach those approvals through Inbox. Inbox and approval reads reuse cached data immediately across navigation, treat reads as fresh for 30 seconds and retain unused entries for 30 minutes. Refresh failures keep cached items visible with a warning. Account and organization switches retain the existing cache-clearing behavior.
 
 Shared console fields, menu rows, pickers, tabs and settings sections use the same compact presentation. An open select with nothing to choose says **Nothing to choose from yet**, and a vault key picker with no keys says **No keys yet**, instead of opening as an empty panel. Folding an optional form preserves its draft; a required invalid field can reopen its section. Native disclosures share trigger spacing and animate where intrinsic sizing is supported, with ordinary native opening elsewhere. Reduced motion and larger touch targets remain available.
 
@@ -396,9 +400,7 @@ reads like a mailbox: one row each, urgent ones first, where it came from and
 when, and the answers in the row. Filter by where they came from, or open
 **Done** for what you already took or declined, and bring a declined one back.
 **What they found** on the Watches card under Routines opens it narrowed to
-watches. Shorter rows head your dashboard as **Briefing**, and the empty chat
-with the starter agent offers the first of them as a card, with a link to the
-rest.
+watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox journal links to the full list.
 
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
 
@@ -1271,7 +1273,7 @@ quiet one.
 - A page showing "nothing yet" may be **a failed request**, not an empty
   resource.
 
-The sidebar footer shows the console build version beside search and notifications, including in the collapsed rail and mobile menu. It comes from the frontend package version embedded in that build, so checking it needs no network request. The tooltip identifies it as the console version; an API process upgraded separately can run another version.
+Deployment administrators see the console build version in the sidebar footer and mobile menu. On the collapsed rail, an available update appears as a green arrow. It comes from the frontend package version embedded in that build, so checking it needs no network request. The tooltip identifies it as the console version; an API process upgraded separately can run another version.
 
 A newer stable AgenticOS release highlights that version with a green dot. Click it to see the running and available versions and open the official release. A background check runs when the console opens, every 30 minutes while active, and when stale data is revisited after focus or connectivity returns. The server shares public release checks for five minutes and sends no account, organization or deployment data to GitHub. Network failures leave the running version visible without claiming it is current. The notice never reloads the page or installs an update automatically.
 
@@ -1460,7 +1462,9 @@ The model picker applies selections directly without a success notification. Use
 
 The deployment and organization stages have three layouts, compared at `/onboarding?variant=conversation`, `?variant=studio` and `?variant=launchpad`. They share the same forms, permissions and saves: a conversational column, a studio with a side journey, and a wide launchpad. The administrator's first run and the member's start are conversations whatever the parameter says. The design switch keeps the current step and mounted form drafts. Scripted guide messages reveal progressively, with a complete accessible message and static reduced-motion view.
 
-The setup conversation and these layouts connect a model through the normal provider catalog, existing Vault keys and inline connection forms, followed by the existing MCP catalog with personal and shared account scopes. Model selections are remembered for the person’s new chats; they do not change a shared agent’s published model. Connecting MCP does not bind its tools to every agent.
+The setup conversation and these layouts connect a model through the normal provider catalog, existing Vault keys and inline connection forms, followed by the existing MCP catalog with personal and shared account scopes. Members without permission to manage connections use the model published with the agent. A model-independent starter can still use the person's saved model. Connecting MCP does not bind its tools to every agent.
+
+Under **AI & services → Member setup**, organization administrators can hide **Models** and **First task** for invited members and select a published shared agent to open when they finish. Members see it when they have access. The member flow already skips tool configuration. With **Models** hidden, the selected default chat model is used for the AgenticOS starter when it has no published model.
 
 Administrators can continue to team and deployment setup or go straight to the installed AgenticOS and Architect. Opening either agent sends no AI request; unavailable agents retain their setup guidance.
 

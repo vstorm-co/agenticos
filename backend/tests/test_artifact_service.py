@@ -593,14 +593,23 @@ class TestDelete:
             patch(f"{PATH}.resource_grant_repo.delete_for_resource", new=AsyncMock()) as grants,
             patch(f"{PATH}.artifact_repo.lock_for_delete", new=AsyncMock()),
             patch(f"{PATH}.artifact_repo.delete_artifact", new=AsyncMock()) as delete,
+            patch(f"{PATH}.app_task_repo.task_ids_of", new=AsyncMock(return_value=[uuid.uuid4()])),
+            patch(
+                f"{PATH}.app_task_repo.storage_paths",
+                new=AsyncMock(return_value=["app-tasks/o/t/f"]),
+            ),
             patch(f"{PATH}.record_audit", new=AsyncMock()),
             patch(f"{PATH}.spawn_after_commit") as after_commit,
         ):
             await _service().delete(ctx, artifact.id)
         assert grants.await_args.kwargs["resource_type"] == "artifact"
         delete.assert_awaited_once()
-        after_commit.call_args.args[1].close()
-        assert after_commit.call_args.kwargs["name"] == "artifact-delete"
+        for call in after_commit.call_args_list:
+            call.args[1].close()
+        assert [call.kwargs["name"] for call in after_commit.call_args_list] == [
+            "app-task-files",
+            "artifact-delete",
+        ]
 
     async def test_unrelated_database_errors_in_the_lock_phase_remain_errors(self) -> None:
         ctx = _ctx()

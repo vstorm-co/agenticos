@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_TABS } from "@/app/[locale]/(dashboard)/admin/admin-tabs";
 import { SETTINGS_TABS } from "@/app/[locale]/(dashboard)/settings/settings-tabs";
+import { ConsolePresentationContext } from "@/components/settings/console-experience-provider";
 import { nav } from "@/../messages/en.json";
 import { NAV_GROUPS } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
@@ -44,8 +45,8 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 /** Mounted closed, then opened the way the sidebar button opens it. */
-async function openPalette() {
-  render(<CommandPalette />, { wrapper });
+async function openPalette(palette = <CommandPalette />) {
+  render(palette, { wrapper });
   act(() => window.dispatchEvent(new CustomEvent("command-palette:open")));
   await screen.findByRole("dialog", { name: "commandPalette" });
 }
@@ -113,6 +114,48 @@ describe("the palette's destinations", () => {
 
     expect(await screen.findAllByRole("option", { name: "adminOverview" })).toHaveLength(1);
     expect(screen.getAllByRole("option", { name: "profile" })).toHaveLength(1);
+  });
+
+  it("omits Settings when the role's search navigation hides them", async () => {
+    await openPalette(
+      <ConsolePresentationContext.Provider
+        value={{
+          dashboardDefault: null,
+          pending: false,
+          navigation: ["chat", "inbox", "allProjects", "documents"],
+          settingsInSearch: false,
+          desktopInstallPrompt: true,
+          productNotices: true,
+          problem: false,
+        }}
+      >
+        <CommandPalette />
+      </ConsolePresentationContext.Provider>,
+    );
+
+    expect(screen.getByRole("option", { name: "chat" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "settingsSection" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "accountSecurity" })).toBeNull();
+  });
+
+  it("shows desktop Settings only in the desktop app", async () => {
+    await openPalette();
+    expect(screen.getByRole("option", { name: "accountSecurity" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "desktopApp" })).toBeNull();
+    cleanup();
+
+    vi.stubGlobal("__AGENTICOS_SHELL__", {
+      platform: "macos",
+      version: "1.0.0",
+      window: "main",
+      vibrancy: false,
+    });
+    try {
+      await openPalette();
+      expect(screen.getByRole("option", { name: "desktopApp" })).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("lists recent chats before the pages, and API docs outside quick actions", async () => {

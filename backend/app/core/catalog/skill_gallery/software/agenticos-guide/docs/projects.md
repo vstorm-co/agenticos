@@ -237,8 +237,9 @@ here; a path outside the project is refused before anything is written.
 
 A project opens on **Files**. Files can also be dropped anywhere on the tab, and
 each one shows its progress as it goes up; an empty project is one place to drop
-the first ones. **Chats** is a table of the project's chats, and **Apps** the
-apps a run in one of them published - those the reader may open.
+the first ones. **Chats** is a table of the project's chats, **Apps** the
+apps a run in one of them published - those the reader may open - and
+[**Workflow runs**](#workflow-runs) the work done through an App for this project.
 **Instructions** edits them in Markdown with Source and Preview, as the Agent
 Builder does an agent's, above the project's name, description and default agent.
 
@@ -247,6 +248,28 @@ Drop external files onto a folder to upload into it, or elsewhere on the Files t
 The desktop console passes file drags to the same drop targets as the web app. Drop
 onto a file to use its containing folder, or onto empty space in either pane to use
 the project root. Blobby and the Dock keep their separate drop-to-chat behavior.
+
+## Workflow runs { #workflow-runs }
+
+Work done through an App in a task kept in the project - an
+[App task](https://vstorm-co.github.io/agenticos/artifacts/#app-tasks) - is listed on **Workflow runs**, newest
+activity first, with the App, who started the task and its status. Narrow it by
+status, by workflow and by the days the task was active.
+
+Open a task to see each of its runs with its workflow, status, who started it and
+when, a retry marked as one, and the first line of an error.
+
+A run whose results could
+not be saved says why, and **Save again** saves them as whoever presses it, if they may
+use the project. Below are the files
+it was given, how many answers the page saved, and what the runs delivered, each
+opened as the project's own file. **Open in** goes back to the App with the task
+open. Its creator, or whoever may edit the project, can delete it: its history and
+answers go, while the files in the project folder stay.
+
+Only tasks kept in this project are listed: never a member's personal task, nor
+work for another project that used the same App or workflow. Whoever may view the
+project reads the tab.
 
 ## Graph view
 
@@ -381,7 +404,7 @@ was deleted, which only the project still reached and which goes with it.
 
 Choose **Keep project on track** on a project's page. Select a published agent you can edit, review its resources and connected accounts, name the new agent and task table, choose a cadence, and explicitly approve **Publish and start**. This creates a private copy of that agent, a task table (private unless you choose organization visibility), saved All tasks, Board, Open tasks and Blocked views, and a routine pinned to the new version. The original agent is unchanged.
 
-The routine runs as you inside that project and reports in its project conversation. It reads task state, verifies progress from the reviewed sources, updates next actions and flags blockers and deadlines. Sending an external follow-up still needs the usual authorization. New sources, account consent or a workspace replacement require a new source review. Losing project access stops subsequent tools; queued project notifications recheck the recipient's current project access. An identical setup retry reuses its existing resources. Manage its cadence and source review under Routines; open its table from the project page.
+The routine runs as you inside that project and reports in its project conversation. It reads task state, verifies progress from the reviewed sources, updates next actions and flags blockers and deadlines. Sending an external follow-up still needs the usual authorization. New sources, account consent or a workspace replacement require a new access review. Losing project access stops subsequent tools; queued project notifications recheck the recipient's current project access. An identical setup retry reuses its existing resources. Manage its cadence and access review under Routines; open its table from the project page.
 
 An ownerless scheduled conversation in a project can be renamed, archived or deleted by someone with permission to edit that project. Chats started by another person remain under that person’s management.
 

@@ -194,6 +194,24 @@ class TestTheBindingsSettings:
                 True,
                 "Take token out of the hosted browser's address",
             ),
+            (
+                {"connection": "hosted", "hosted_url": "wss://[h.example.com"},
+                True,
+                "Use a valid address with a host",
+            ),
+            (
+                {"connection": "hosted", "hosted_url": "wss://h.example.com/" + "a" * 8192},
+                True,
+                "address is too long",
+            ),
+            (
+                {
+                    "connection": "hosted",
+                    "hosted_url": "wss://h.example.com/?" + "&".join(["region=eu"] * 129),
+                },
+                True,
+                "address has too many query parameters",
+            ),
             ({"timezone": "Mars/Olympus"}, False, "not an IANA time zone"),
         ],
     )

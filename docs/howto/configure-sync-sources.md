@@ -1,8 +1,8 @@
 # Configure sync sources
 
 Sync sources pull documents from external services (Google Drive, S3/MinIO, a
-public website, a Git repository, a SharePoint site or a OneDrive) into knowledge
-collections on their own. Each source stores a
+public website, a Git repository, a SharePoint site, a OneDrive or Dropbox folders)
+into knowledge collections on their own. Each source stores a
 connector type, a target collection, connector-specific settings, a sync mode, an
 optional schedule, and the id of the [vault secret](../secrets.md) that
 authenticates it - a website needs none.
@@ -94,6 +94,23 @@ uv run agenticos cmd rag-source-add \
 `--secret-id` is the Microsoft Entra app in the organization's Vault — see
 [SharePoint and OneDrive setup](#sharepoint-and-onedrive-setup).
 
+### Add a Dropbox source -- two folders, every 2 hours
+
+```bash
+uv run agenticos cmd rag-source-add \
+  --name "Handbook" \
+  --type dropbox \
+  --org 0c8f2b1e-... \
+  --collection handbook \
+  --secret-id <vault-secret-id> \
+  --config '{"folders": ["/Handbook", "/Policies"], "space": "personal"}' \
+  --sync-mode new_only \
+  --schedule 120
+```
+
+`--secret-id` is the Dropbox app credential in the organization's Vault — see
+[Dropbox setup](#dropbox-setup).
+
 ### Trigger sync manually
 
 ```bash
@@ -118,14 +135,17 @@ in the `rag-sources` listing.
 1. Navigate to **Knowledge Base** and open the **Sync** tab.
 2. Click **"+ Add Source"**.
 3. Select a connector type (Google Drive, S3, Website, Git
-   repository, SharePoint & OneDrive). The form fields are
+   repository, SharePoint & OneDrive, Dropbox). The form fields are
    generated from the JSON Schema of the connector's `CONFIG_MODEL`. A website
    has no credential step.
 4. Fill in the connector-specific config fields (e.g. folder ID, bucket
-   name).
-5. Choose a target collection, sync mode, and schedule interval.
-6. Click **"Create Source"**.
-7. Use the **"Sync Now"** button to trigger an immediate sync, or wait
+   name). A list field, such as Dropbox's folders, takes one entry per line.
+5. Choose the credential. For SharePoint and Dropbox, click **Test connection**
+   to check that the credential can reach the configured folders before you
+   save. The test stores nothing, and it gives up after 20 seconds.
+6. Choose a target collection, sync mode, and schedule interval.
+7. Click **"Create Source"**.
+8. Use the **"Sync Now"** button to trigger an immediate sync, or wait
    for the schedule to fire automatically.
 
 To change a source later, click the pencil on its row. The same wizard opens
@@ -138,17 +158,22 @@ in the UI you can also do with `curl` or any HTTP client.
 
 ## Sync modes
 
-| Mode | Behavior |
-|------|----------|
-| `full` | Re-sync everything. All files are (re-)ingested, existing documents replaced. |
-| `new_only` | Add new files + update changed files. Uses SHA-256 hash to detect changes — unchanged files are skipped. |
-| `update_only` | Only update files already in the collection. New files are skipped. Uses SHA-256 hash to skip unchanged files. |
+The wizard names each mode for what it does. The API and the CLI use the value in
+the first column.
 
-!!! tip "`new_only` for most workflows"
+| Value | In the wizard | Behavior |
+|-------|---------------|----------|
+| `full` | **Full** | Re-index every file on every run, changed or not. Existing documents are replaced, so after the first run every file counts as `updated`. |
+| `new_only` | **New and changed** (the default) | Add new files and re-index changed ones. Unchanged files are skipped. |
+| `update_only` | **Changed only** | Re-index changed files that are already in the knowledge base. New files are skipped, without a download. |
 
-    It adds new files and updates modified ones while skipping unchanged files,
-    which is the fastest incremental sync. `update_only` refreshes existing
-    documents without adding new ones; `full` is a clean re-import every time.
+!!! tip "**New and changed** for most workflows"
+
+    It adds new files and re-indexes changed ones while skipping unchanged
+    files, which is the fastest incremental sync. **Changed only** refreshes
+    existing documents without adding new ones. **Full** re-embeds everything
+    every run, so use it for one run when you want a clean re-import, not as a
+    schedule.
 
 ### What a sync removes
 
@@ -171,16 +196,26 @@ one collection list the same document, it stays until both stop listing it. A
 document ingested before its source recorded this (September 2026) is kept until
 a sync of the source lists it again.
 
+Two files with the same content are two documents. A sync replaces only the
+document at a file's own address, never another file's document with the same
+bytes.
+
 ### What a second sync does
 
 A sync after the first one does as little as the source lets it:
 
 - **An unchanged file costs a download, not an embedding.** Its SHA-256 matches
   the stored document's, so it is counted as `skipped` and never parsed or
-  embedded again.
+  embedded again. A Dropbox file costs less: Dropbox reports a content hash in
+  the listing, and a file whose hash is the one stored is skipped without a
+  download.
+- **A renamed file shows its new name.** A file the sync skips as unchanged
+  takes the name the source reports now, in the knowledge base and in search
+  results, without being indexed again.
 - **An unchanged source costs one request.** A connector that can say what its
   whole content is at — a Git branch's head commit, a SharePoint library's change
-  feed — records that after every run that finished with nothing failed. The next `new_only` or `update_only` run that
+  feed, a Dropbox folder's change cursor — records that after every run that
+  finished with nothing failed. The next `new_only` or `update_only` run that
   finds the same value, under the same configuration, stops before it lists
   anything: its log shows no files processed, and it removes nothing. Changing the
   configuration, the collection or the mode makes the next run read everything
@@ -192,6 +227,17 @@ A sync after the first one does as little as the source lets it:
 
 A run with a failed file records no state, so the next run reads the source in
 full and retries it.
+
+### Cancelling a sync
+
+The console has no cancel button. Cancel a running sync through the API with
+`DELETE /api/v1/rag/sync/{sync_id}`, where `sync_id` is the id of the run's sync
+log. A sync that is not running is refused.
+
+The run stops before its next file, and its log stays `cancelled`. What it
+ingested before the cancel stays in the collection, and it removes nothing,
+because it did not reach the rest of the source. The source keeps the result of
+its last finished run, and the next sync reads the source as usual.
 
 ## Schedule
 
@@ -542,8 +588,8 @@ vault secret. Every source that uses it picks up the new value on its next sync.
 
 Each file is a document whose address is `sharepoint://<drive-id>/<item-id>`.
 The address follows the file, not its path, so a file that is renamed or moved
-inside the library keeps its document. The document keeps the file name it was
-ingested with until the file's content changes.
+inside the library keeps its document. The next sync that lists the file shows
+its new name.
 
 OneNote notebooks and files of other types are not ingested.
 
@@ -580,6 +626,225 @@ source's editor types becomes an address the worker connects to: the site URL is
 only a name Graph looks up. Microsoft's national clouds, such as US Government and
 China, use other hosts and are not supported.
 
+## Dropbox setup
+
+A `dropbox` source reads one or more folders of one Dropbox account through the
+Dropbox API. It signs in as a Dropbox app that an organization admin creates once,
+with the authorization that one Dropbox account gave the app. It reads that
+account's own Dropbox (**Personal**) or, for a member of a Dropbox team, the
+team's shared folders (**Team space**).
+
+### 1. Create a Dropbox app
+
+1. Open the [Dropbox App Console](https://www.dropbox.com/developers/apps) and
+   click **Create app**.
+2. Choose **Scoped access**.
+3. Choose the type of access the app needs:
+    - **App folder**: the app sees only its own folder, `Apps/<app name>` in the
+      account. Use it when you can put the documents there.
+    - **Full Dropbox**: the app sees everything the authorizing account can open,
+      including shared folders. A Team space source needs this type.
+4. Name the app and click **Create app**.
+
+You cannot change the type of access after the app is created.
+
+!!! danger "The app's reach is the source's reach"
+
+    Everything the source ingests becomes searchable by everyone who can read the
+    collection it feeds. A Full Dropbox app reads everything the authorizing
+    account can open, and whoever edits the source chooses the folders. Use App
+    folder access when you can. Otherwise, authorize with an account that can
+    open only what the collection should hold. See [who ends up able to read what
+    a source ingested](../file-processing.md#who-ends-up-able-to-read-what-a-source-ingested).
+
+### 2. Give it three permissions
+
+On the app's **Permissions** tab, tick these three permissions, then click
+**Submit**:
+
+| Permission | What the source uses it for |
+|---|---|
+| `files.metadata.read` | List folders and files |
+| `files.content.read` | Download files and export Paper documents |
+| `account_info.read` | Find the team space, and the name of the account's own folder |
+
+The Vault asks Dropbox for all three when you authorize, so tick all three before
+you authorize. A permission ticked later is not part of an earlier authorization:
+authorize the credential again from the Vault.
+
+### 3. Register the redirect URI
+
+In the Vault, click **Add a key** and choose the **Dropbox app** kind. The dialog shows
+a **Redirect URI**, `<FRONTEND_URL>/api/secrets/dropbox/callback`. On the app's
+**Settings** tab, add it under **OAuth 2 → Redirect URIs**, exactly as the Vault
+shows it. Dropbox sends the browser back only to an address registered there.
+
+Dropbox accepts an `http` address only for `localhost`. A deployment served over
+plain `http` on another host cannot authorize from the Vault. Serve it over
+`https`, or paste a refresh token instead, as described in
+[Authorizing a Dropbox app](../secrets.md#authorizing-a-dropbox-app).
+
+### 4. Let more accounts authorize it
+
+A new app is in development status, and Dropbox lets only a small number of
+accounts authorize it. After that, each new account gets *This app has reached its
+user limit* at Dropbox. On the app's **Settings** tab, click **Enable additional
+users** next to **Development users** before other members authorize it.
+
+### 5. Authorize it from the Vault
+
+1. In the Vault dialog, enter a name for the credential, and the **App key** and
+   **App secret** from the app's **Settings** tab.
+2. Click **Authorize with Dropbox**. Sign in at Dropbox as the account the source
+   reads, and allow the app.
+3. Back in the Vault, the dialog says **Authorized with Dropbox**. Check the name
+   and click **Save**.
+
+The credential exists only after you click **Save**.
+[Authorizing a Dropbox app](../secrets.md#authorizing-a-dropbox-app) tells what
+**Cancel**, a closed tab and a failed authorization do, and how to authorize a
+credential again.
+
+Then create the source and choose this credential on its credential step. Click
+**Test connection** to check the folders before you save.
+
+### 6. Dropbox connector config fields
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `folders` | list of strings | Yes | -- | The folders to read, one per line in the wizard, each starting with `/`, e.g. `/Handbook`. `/` is the whole space. At most 20. |
+| `space` | `personal` or `team` | No | `personal` | **Personal** reads the account's own Dropbox. **Team space** reads the team's shared folders. |
+| `include_subfolders` | boolean | No | `true` | Also read the folders inside each folder, at any depth. |
+| `include` | list of strings | No | `*.pdf`, `*.docx`, `*.md`, `*.txt`, `*.paper` | Which files to read. See [Include and exclude patterns](#include-and-exclude-patterns). |
+| `exclude` | list of strings | No | -- | Which files to leave out, and which folders not to enter. |
+
+### Folders and paths
+
+Type each folder as a path that starts with `/`. Case is ignored, so a folder
+listed twice in two cases is refused. Dropbox ids and namespaces (`id:`, `ns:`)
+are refused too: name folders by path.
+
+`/` is the whole space. For an app with App folder access, `/` is the app's own
+folder, which holds nothing until you put files in it.
+
+In **Personal**, type paths as Dropbox shows them. On a team account, Dropbox
+shows your own folder under your name, so a path can start with it, e.g.
+`/Jane Doe/Handbook`. The source tries the path as you typed it first. When
+Dropbox has no folder at that path, the source looks up the account's own folder
+and tries the path without its name, e.g. `/Handbook`. That lookup needs
+`account_info.read`. Without it, only the path as typed is tried.
+
+When two configured folders overlap, e.g. `/Policies` and `/Policies/HR`, the
+sync walks the shared folders twice. Each file is still read once, and a path
+pattern matches it relative to the configured folder that listed it first.
+
+### Personal and Team space
+
+**Personal** reads the account's own Dropbox, including the files at its top.
+
+**Team space** reads the team's shared folders and any files at the top of the
+team space. `/` is the top of the team space, e.g. `/Marketing` is a team folder.
+The account's own folder is listed there too, and Team space leaves it out,
+whatever it is named. A configured folder that is the account's own folder, or is
+inside it, is refused. Read it with a Personal source and the same path.
+
+On a team that has no separate team space, where team folders sit inside each
+member's own folder, Team space reads the same as Personal.
+
+Both spaces read with the authorizing account's access:
+
+- A source sees only what that account can open. A folder the account cannot
+  open is skipped.
+- At Dropbox, the authorization ends when the member leaves the team or is
+  suspended, or when a team admin disconnects the app. The source then stops
+  reading.
+- Content that is shared with the account but not added to its Dropbox is not
+  read.
+
+A Team space source needs:
+
+- An app with **Full Dropbox** access.
+- An authorization that includes `account_info.read`. A credential authorized
+  without it, such as a refresh token pasted from an app that lacked the
+  permission, fails with a message that names the permission. Tick it on the
+  app's **Permissions** tab, submit, and authorize the credential again.
+
+A file belongs to the space whose listing returns it. When you change a source's
+**Space**, the next sync reads the source again. A file listed in both spaces
+keeps its document. A document that the new space does not list is removed, but
+only after a complete listing.
+
+!!! note "Not supported"
+
+    A team-linked app, one that an admin connects for the whole team with team
+    permissions, is not supported. A source always reads as one member, never
+    the whole team as an admin.
+
+### Include and exclude patterns
+
+Each list takes one pattern per line. Case is ignored.
+
+- A pattern **without** `/` matches a file's or folder's name at any depth:
+  `*.pdf` matches every PDF, and `Archive` matches every folder named Archive.
+- A pattern **with** `/` matches the path below the configured folder:
+  `Policies/**/*.md` matches the Markdown files anywhere under `Policies`.
+
+A file that matches an exclude pattern is not read. A folder that matches an
+exclude pattern is not entered, so nothing below it is listed:
+
+| Exclude pattern | Effect |
+|---|---|
+| `Archive` | Every folder named `Archive`, at any depth, is not entered. |
+| `Archive/**` | The files under the `Archive` folder at the top of the configured folder are not read, and its subfolders are not entered, but the sync still lists the `Archive` folder itself. To skip it entirely, use `Archive`, which also skips deeper folders of that name. |
+| `*.tmp` | Files ending in `.tmp` are not read. |
+
+A pattern cannot start with `!` or `#`. A list holds at most 100 patterns, each at
+most 200 characters, with no `..` segments. Add a type to `include` only if the
+collection's parser reads it: a file the parser cannot read fails on every sync.
+
+### What a sync reads and transfers
+
+Each file is a document whose address is `dropbox://<file id>`. The id follows the
+file, so a file that is renamed or moved keeps its document and shows its new
+name.
+
+Every sync starts with Dropbox's change feed, one cursor per configured folder.
+When no folder has changed since the last clean run, the sync stops there: one
+request per folder, and one more in Team space to find the team space. When
+something has changed, the sync lists the folders. A file whose content hash is
+unchanged is skipped without a download.
+
+**Dropbox Paper** documents are read as Markdown and stored as `<name>.md`. Paper
+saves an edit to its file some time after you stop typing, so an edit can reach
+the sync one run later. A Paper document is read only when it is a `.paper` file
+in Dropbox. In a team space, this needs the team to store Paper documents as files.
+
+Other documents that open only in the browser, such as Google Docs or Office
+files created in Dropbox, cannot be downloaded. When your include patterns select
+one, it fails on its own and the sync log names it. Leave it out with an exclude
+pattern.
+
+Also:
+
+- Symbolic links are not followed.
+- A file over the knowledge base's document cap (`MAX_UPLOAD_SIZE_MB`, 50 MB by
+  default) is not downloaded and counts as a failed file.
+- A file whose name is longer than 255 bytes fails on its own. A letter outside
+  ASCII takes two to four bytes, so such a name can be shorter than 255 letters.
+- A request that Dropbox throttles (HTTP 429), or that fails with a 5xx or a
+  network error, is tried four times in all. The sync waits as long as Dropbox
+  asks, up to five minutes.
+- A folder below a configured folder that cannot be listed is named in the sync
+  log, and that sync removes nothing. A configured folder that cannot be listed
+  fails the sync.
+
+### Network
+
+The worker needs outbound HTTPS to `api.dropboxapi.com` and
+`content.dropboxapi.com`. The browser of the person who authorizes the app goes to
+`www.dropbox.com`. Nothing a source's editor types becomes an address the worker
+connects to, and redirects are not followed.
+
 ## API reference
 
 All sync source endpoints live under `/api/v1/rag/sync/`. Listing takes
@@ -610,6 +875,13 @@ Sync history retains the initiating organization and target base after a source 
 |--------|----------|-------------|
 | `GET` | `/api/v1/rag/sync/connectors` | List available connector types with config schemas |
 | `GET` | `/api/v1/rag/sync/logs` | List sync history (filterable by `collection_name`) |
+| `DELETE` | `/api/v1/rag/sync/{sync_id}` | Cancel a running sync (see [Cancelling a sync](#cancelling-a-sync)) |
+| `POST` | `/api/v1/kb/{kb_id}/sync-sources/check` | Test a connection before saving a source on a knowledge base; needs write access to the base. Stores nothing |
+| `POST` | `/api/v1/org/integrations/check` | The same test for an integration, with `connections:manage` |
+
+A connection test takes `connector_type`, `config` and `secret_id`, and answers
+`ok` and `findings`, the sentences that say what failed. SharePoint and Dropbox
+can be tested; the connector listing says which with `can_check`.
 
 ### Example: create a source via API
 
@@ -698,7 +970,7 @@ Every sync creates a `SyncLog` entry with the following fields:
 |-------|-------------|
 | `source` | Connector type or `"local"` for CLI ingestion |
 | `collection_name` | Target collection |
-| `status` | `running`, `done`, or `error` |
+| `status` | `running`, `done`, `error`, or `cancelled` |
 | `mode` | `full`, `new_only`, or `update_only` |
 | `total_files` | Number of files discovered |
 | `ingested` | Successfully ingested (new) |
@@ -717,9 +989,21 @@ curl http://localhost:8000/api/v1/rag/sync/logs?collection_name=legal&limit=5 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+### A source's row in the knowledge base
+
+A source's row on the knowledge base's **Sync** tab shows its newest run: running
+while a sync is under way, then how it ended. An error shows that run's reason.
+The row's sync history updates while a run is under way, without reloading the
+page.
+
+When the service refuses the source's credential, the row also says *The
+credential was refused on <date>. Fix it in the Vault.*, with a link to the
+Vault. SharePoint and Dropbox sources report this. The line stays until a sync
+signs in again, or until you choose another credential for the source.
+
 ## Adding custom connectors
 
-To add a new connector type (e.g. Notion, Confluence, Dropbox), see
+To add a new connector type (e.g. Notion, Confluence), see
 [Add a sync connector](./add-sync-connector.md).
 
 The short version:
@@ -751,6 +1035,8 @@ Google Drive (`gdrive`) is available.
 S3 (`s3`) is available.
 Website (`web`) is available.
 Git (`git`) is available.
+SharePoint and OneDrive (`sharepoint`) is available.
+Dropbox (`dropbox`) is available.
 
 ### Google Drive: "this source has no credential"
 
@@ -817,7 +1103,7 @@ seen.
 ### "The source could not be listed completely, so documents it may no longer hold were kept"
 
 The listing stopped short: a crawl reached `max_pages`, some pages could not be
-read, or a SharePoint folder could not be listed. What was found was ingested,
+read, or a SharePoint or Dropbox folder could not be listed. What was found was ingested,
 and nothing was removed. For a website, raise `max_pages`, or narrow the crawl
 with `path_prefix`, until a run finishes without this message. For SharePoint,
 see the entry for that folder below.
@@ -946,6 +1232,67 @@ Vault as a **Microsoft Entra app** and choose that one.
 Nothing in the library changed since the last clean run under the same
 configuration, so there was nothing to do. Switch the source to `full` for one run
 to read everything again regardless.
+
+### Dropbox: "This app has reached its user limit"
+
+Dropbox shows this while you authorize. The app is in development status and has
+as many accounts as Dropbox allows. On the app's **Settings** tab, click **Enable
+additional users**, then authorize again. See [step 4](#4-let-more-accounts-authorize-it).
+
+### Dropbox: "There is no folder … in this Dropbox, or the app cannot see it"
+
+Type the path as Dropbox shows it, with your own folder's name if Dropbox shows
+one. An app with App folder access sees only its own folder, as `/`, so a path
+outside it is not found.
+
+### Dropbox: "There is no folder … among your team's shared folders"
+
+A Team space source names folders from the top of the team space, e.g.
+`/Marketing`. Dropbox answers this way too for a team folder the account cannot
+open. Your own folder is read by a Personal source.
+
+### Dropbox: "… is your own Dropbox folder or inside it, which Team space leaves out"
+
+Create a Personal source with the same path for that folder.
+
+### Dropbox: "The Dropbox app is missing the … permission"
+
+Tick that permission on the app's **Permissions** tab, click **Submit**, then
+authorize the credential again from the Vault. A permission added to the app does
+not reach an earlier authorization.
+
+### Dropbox: "Dropbox no longer accepts the refresh token … (invalid_grant)"
+
+The authorization has ended, for example because the account disconnected the app
+or the credential was revoked. Authorize the credential again from the Vault.
+Every source that uses it picks up the new authorization on its next sync.
+
+### Dropbox: "Dropbox refused the app key or the app secret (invalid_client)"
+
+Check both against the app's **Settings** tab in the Dropbox App Console, and
+replace them in the Vault.
+
+### Dropbox: "… is a Dropbox cloud document that opens only in the browser"
+
+The include patterns selected a document Dropbox cannot download, such as a
+Google Doc. Only Paper documents are read among those. Leave it out with an
+exclude pattern, or keep a downloadable copy in Dropbox.
+
+### Dropbox: "The Dropbox account's team space changed while this source was read"
+
+The account moved to another team, or its team space was changed, during the
+sync. Nothing was removed, and the next sync reads the space again.
+
+### Dropbox: "A Dropbox source needs a Dropbox app credential"
+
+The source names a secret of another kind. Add a **Dropbox app** to the Vault and
+choose that one.
+
+### Dropbox: a sync finished with no files processed
+
+No configured folder changed since the last clean run under the same
+configuration, so there was nothing to do. Switch the source to **Full** for one
+run to read everything again regardless.
 
 ### Scheduled syncs are not running
 

@@ -91,6 +91,7 @@ from app.repositories import (
     user_repo,
     virtual_table_repo,
 )
+from app.repositories import app_task as app_task_repo
 from app.schemas.artifact import (
     ActionDisclosure,
     ActionRequest,
@@ -137,6 +138,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.app_task import AppTaskService
 from app.services.artifact_bindings import (
     KEPT,
     BindingRows,
@@ -202,7 +204,7 @@ from app.services.artifact_requests import (
     void_all,
     widens,
 )
-from app.services.file_storage import get_file_storage
+from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.notifications import NotificationService
 from app.services.project import ProjectService
 from app.services.resource_usage import groups_sharing, shared_with_group
@@ -3181,7 +3183,12 @@ class ArtifactService:
             resource_id=artifact.id,
         )
         prefix = _prefix(artifact.organization_id, artifact.id)
+        # Its App tasks go with it, and with them the copies they keep; Project files stay.
+        task_files = await app_task_repo.storage_paths(
+            self.db, await app_task_repo.task_ids_of(self.db, artifact_id=artifact.id)
+        )
         await artifact_repo.delete_artifact(self.db, artifact)
+        spawn_after_commit(self.db, delete_files_best_effort(task_files), name="app-task-files")
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -3727,6 +3734,16 @@ class ArtifactService:
             raise NotFoundError(
                 message="This version of the app is not the one being served",
                 details={"artifact_id": str(artifact_id), "version_id": str(version_id)},
+            )
+        if data.task_id is not None:
+            return await AppTaskService(self.db).submit(
+                ctx,
+                artifact,
+                view.version,
+                workflow_id,
+                data.input,
+                task_id=data.task_id,
+                idempotency_key=data.idempotency_key,
             )
         return await artifact_actions.start_action(
             self.db, ctx, artifact, view.version, workflow_id, data.input

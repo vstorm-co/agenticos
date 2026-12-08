@@ -1,6 +1,6 @@
 "use client";
 
-import { History, ShieldCheck } from "lucide-react";
+import { History } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui";
@@ -64,23 +64,28 @@ export function SecurityActivitySection() {
   );
 }
 
-/** What happened to the accounts of an organization's members. The caller gates it on Owners. */
-export function MemberAccountActivitySection({ organizationId }: { organizationId: string }) {
+/** Recent activity for the organization, or for the member whose details are open. */
+export function MemberAccountActivitySection({
+  organizationId,
+  memberId,
+}: {
+  organizationId: string;
+  memberId?: string;
+}) {
   const t = useTranslations("accountActivity");
-  const activity = useMemberAccountActivity(organizationId);
+  const activity = useMemberAccountActivity(organizationId, memberId);
   return (
     <SectionCard
-      icon={ShieldCheck}
-      title={t("membersTitle")}
-      description={t("membersDescription")}
-      className="shrink-0"
+      icon={History}
+      title={t(memberId ? "title" : "membersTitle")}
+      description={memberId ? undefined : t("membersDescription")}
     >
       {activity.isError ? (
         <p role="alert" className="text-destructive text-sm">
           {t("failedLoad")}
         </p>
       ) : activity.data ? (
-        <AccountActivityRows items={activity.data.items} showPerson />
+        <AccountActivityRows items={activity.data.items} showPerson={!memberId} />
       ) : null}
     </SectionCard>
   );

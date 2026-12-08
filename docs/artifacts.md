@@ -616,8 +616,7 @@ time the page is opened and again when a run starts.
 When the console opens a page, it lists the actions the **served version** declares
 that this viewer may run now: each with the workflow's real name, the page's label and
 the fields its trigger asks for. One the viewer may not run is left out. The viewer's
-strip shows **This page can run: ...**, naming the workflows, each a link to that
-workflow's runs. Without any, nothing is shown.
+strip has a **Workflows** menu, with links to each workflow’s runs.
 
 A page gets no actions, and its `run` call is rejected at once, when it is shown:
 
@@ -681,6 +680,7 @@ its own copy:
 | `not_found`, `unavailable` | The action is gone, no longer startable by hand or archived, or the page cannot run actions here at all (a public link, an embed, a preview, history, a viewer with no runnable action) |
 | `failed` | The run could not be started or followed |
 | `page_changed` | The page was replaced while the question was open |
+| `no_task` | The input names a file, and no [task](#app-tasks) the person may continue is open |
 
 ### What the run is
 
@@ -695,7 +695,9 @@ the workflow's [run history](workflows.md#running-a-workflow), and the viewer sh
 The page is never handed the whole run. It reads a projection: the status, the answer
 text, the structured answer with file references removed, the first line of an error
 (at most 200 characters), and, while the run waits on someone, the path to it in the
-console. Only the person who started the run can read it, and only through the page
+console. A run in a [task](#app-tasks) also carries its `task_id`, the files it
+delivered by name and id, never their bytes or where they are kept, and `delivering`
+while they are still being saved. Only the person who started the run can read it, and only through the page
 that started it.
 
 The console reads the run with a growing delay and posts each change to the page.
@@ -703,6 +705,86 @@ A run that waits on someone is read for ten minutes of the tab being visible. Af
 that the page's promise settles with the last state, `paused: true` and no `finished`,
 and the page hears nothing more; the line in the viewer is the way to the run. A page
 that is reloaded or closed is told nothing.
+
+### Working in a task { #app-tasks }
+
+A run started from a page ends, and the next one remembers nothing. When the work takes
+files or more than one sitting - a contract to review, a batch of invoices - the person
+works in an **App task**: one piece of work through one App, with its answers, the files
+it was given, its runs and what they delivered.
+
+The bar above a page with actions names the open task. Its picker lists the most
+recently active tasks, each with its status, and finds any other by name. **New task** asks for its name and
+where its files are kept, and nothing is assumed:
+
+- **In a Project.** Its files go to a folder of a Project the person may use, by
+  default `<App>/<task>`: the originals to `inputs/`, what the runs deliver to
+  `results/`, never over an existing file. Whoever may view the Project reads the task;
+  whoever may use it continues it, each as themselves. The Project lists it on its
+  [Workflow runs tab](projects.md#workflow-runs).
+- **Personal.** The task keeps its files itself, and only its creator sees it.
+
+**Results** shows the delivered files and where the task keeps them.
+
+The task is in the address (`?task=`), so a reload or a link from the Project opens the
+same one. Sharing the App or its workflow grants nothing over a task.
+
+A task's runs are read as an agent's runs are. A run done for a task, a retry of it and
+a workflow it calls are read by anyone holding `runs:view` (Builders, Operators, Admins
+and Owners by default), and by whoever may view the task: anyone who may view the
+Project, or for a personal task the person who started it. A member who may only view
+the workflow reads none of them, nor the lines their
+[Quick Logs](workflows.md#the-logs-page) wrote. The runs stay that way after the task is
+deleted.
+
+The page works with the task through the console, under the same nonce as a run, and
+never holds a path, a storage key or a credential:
+
+| Call (`AO.` in the kit) | What it does |
+|---|---|
+| `agenticos.onTask(fn)` | Calls `fn` with the open task, or `null` with none, now and on every change: its title, status, destination, saved answers, `can_continue`, its current inputs by field and the files its runs delivered, each by name and id |
+| `agenticos.saveTask(state, {confirmed})` | Saves the page's answers (an object, at most 64 KB) against the version last read; a newer save by someone else is `conflict`, never overwritten |
+| `agenticos.chooseFiles(field, {multiple})` | Asks the person for files for a `file` or `files` field the page's actions declare, from their computer or the task's Project, and resolves with the files added |
+| `agenticos.removeFile(id)` | Takes a current input out of the task |
+| `agenticos.openFile(id, {download})` | Opens an input or a result in the console's viewer, or downloads it |
+
+Each rejects with a code: `no_task`, `read_only` (the person may only read this task),
+`cancelled`, `busy`, `unknown_file`, `conflict`, `too_large`, `invalid` or `failed`.
+
+A workflow takes files through **file** and **files** input fields on its Manual or API
+trigger. In `agenticos.run`, such a field's value is the id of one of the task's
+current inputs, or an array of 1 to 20 distinct ids; anything else, or a file with no
+task open, is refused before the run exists. The console shows each file's name in the
+confirmation dialog, with where the task keeps its files, and starts the run in the
+task under one key, so a double click starts one run.
+
+The run gets its own copy of each
+file, so run retention never takes the task's; a retry and a workflow it calls get the
+same files.
+
+When the run succeeds, a background job delivers its output files as the run's own
+principal: into the Project folder, or into the personal task. A principal who may no
+longer write there delivers nothing, and the task's history says so. So does a
+delivery the background job gives up on after its last attempt, whatever ended it. The
+page's promise settles once delivery has finished, with the files in the result or the
+reason none came.
+
+A delivery that fails is shown on the task's results and on the Project's runs tab, with
+the reason. **Save again** saves the run's files again as the person who presses it, if
+they may continue the task; the run does not run again, and this works while the run's
+files are kept. A delivery repeated after a crash finds the file it already wrote, byte
+for byte, and writes no second copy.
+
+A personal task's results open in the console's viewer side by side, so an HTML result
+that loads a stylesheet or an image by a relative address finds the file the same run
+delivered under that name.
+
+Answers, history, delivered files and the task's own copies of its inputs stay until the
+task is deleted. An operator who wants idle copies removed sets `APP_TASK_SCRATCH_DAYS`:
+the copies of a task nobody touched for that many days are then removed, and adding a
+file again continues it. Deleting a task removes its history and
+its own copies, never the Project's files. Deleting the Project or the App deletes its
+tasks.
 
 ### Limits and audit
 
@@ -792,7 +874,7 @@ keeps working if the deployment later moves its content to another origin:
 | `lib/d3-7.9.0.min.js` | d3 7.9.0, as `window.d3` |
 | `lib/lucide-1.46.0.min.js` | Lucide 1.46.0 icons, as `window.lucide` - the console's own icon set |
 | `lib/agenticos-3.css` | The page kit: the console's look for pages, light and dark, and the `ao-` components a page is built from |
-| `lib/agenticos-3.js` | `window.AO`: Chart.js in the console's style, number formatting in the page's language, icons, tabs, `AO.onData`, `AO.records`, and `AO.run` and `AO.onRun` for [actions](#actions) |
+| `lib/agenticos-3.js` | `window.AO`: Chart.js in the console's style, number formatting in the page's language, icons, tabs, `AO.onData`, `AO.records`, `AO.run` and `AO.onRun` for [actions](#actions), and `AO.onTask`, `AO.saveTask`, `AO.chooseFiles`, `AO.removeFile` and `AO.openFile` for [tasks](#app-tasks) |
 | `lib/agenticos-2.css`, `lib/agenticos-2.js` | The previous version of the kit, kept for the pages published against it |
 | `lib/agenticos-1.css` | The first version of the look, kept for the pages published against it |
 | `lib/three-0.186.0/three.module.js` | three.js 0.186.0 as an ES module, with `addons/controls/OrbitControls.js` beside it - map `three` and `three/addons/` to them with an import map |
@@ -850,7 +932,7 @@ one line for each problem found. The page is published either way. The checks:
   page loads does not define and its own `<style>` does not either;
 - a table without `<thead>`, or without the `ao-table` class;
 - `data-lucide` icons without `lib/lucide-1.46.0.min.js`;
-- `AO.onData`, `AO.records`, `AO.run` or `AO.onRun` on a page that does not load `lib/agenticos-3.js`;
+- `AO.onData`, `AO.records`, `AO.run`, `AO.onRun` or one of the [task](#app-tasks) calls on a page that does not load `lib/agenticos-3.js`;
 - a bound page whose script never calls `agenticos.onData` or reads
   `agenticos.data`, so it shows no records.
 

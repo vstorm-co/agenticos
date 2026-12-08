@@ -33,6 +33,7 @@ from pydantic import BaseModel, Field, model_validator
 from pydantic_ai import ModelRetry
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.ask_user import native_question_exchanges
 from app.agents.audience import RunAudience
 from app.agents.memory_scope import claim_write_scope
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
@@ -278,33 +279,10 @@ def answered_question_turns(calls: Iterable[ToolCall]) -> list[tuple[str, str]]:
     """
     turns: list[tuple[str, str]] = []
     for call in calls:
-        if (
-            call.tool_id != "ask_user_question"
-            or call.presentation_kind is not None
-            or call.mcp_connection_id is not None
-            or call.status != "completed"
-            or not call.result
-        ):
-            continue
-        try:
-            answers = json.loads(call.result)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(answers, dict):
-            continue
-        questions = call.args.get("questions")
-        if not isinstance(questions, list):
-            continue
-        for question in questions:
-            if not isinstance(question, dict):
-                continue
-            header, text = question.get("header"), question.get("question")
-            values = answers.get(header) if isinstance(header, str) else None
-            if not isinstance(text, str) or not isinstance(values, list):
-                continue
-            submitted = [value for value in values if isinstance(value, str) and value.strip()]
-            if submitted and len(submitted) == len(values):
-                turns.extend([("assistant", text), ("user", "\n".join(submitted))])
+        for exchange in native_question_exchanges(call):
+            submitted = [value for value in exchange.answers if value.strip()]
+            if submitted and len(submitted) == len(exchange.answers):
+                turns.extend([("assistant", exchange.question), ("user", "\n".join(submitted))])
     return turns
 
 

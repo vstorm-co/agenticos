@@ -51,6 +51,7 @@ from app.agents.approval import (
     refusal,
     released_call,
 )
+from app.agents.audience import acting_decider
 from app.agents.capabilities._registry import (
     FRAMEWORK_TOOL_NAMES,
     LOAD_CAPABILITY,
@@ -400,23 +401,30 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         # Any others are JSON from the row, so they are validated as a model call would
         # be before they run: raw JSON never reaches a tool.
         approved = decision.tool_args
-        if approved == asked:
+        if approved != asked:
+            stale = "the approved arguments are no longer valid; call it again"
+            manager = ctx.tool_manager
+            validated = None
+            if manager is not None:
+                try:
+                    validated = await manager.validate_tool_call(
+                        replace(call, args=approved),
+                        approved=ctx.tool_call_approved,
+                        metadata=ctx.tool_call_metadata,
+                        wrap_validation_errors=False,
+                    )
+                except ValidationError, ModelRetry, ToolFailed:
+                    validated = None
+            if (
+                validated is None
+                or validated.deferral is not None
+                or validated.validated_args is None
+            ):
+                if active_code.get() == call.tool_call_id:
+                    raise RuntimeError("The approved arguments are no longer valid")
+                return refusal(tool_def.name, stale)
+            args = validated.validated_args
+        # Only an agent run acts as the person who approved, and only for this call.
+        decider = decision.decided_by if ctx.deps.acts_as_agent else None
+        with acting_decider(call.tool_call_id, decider):
             return await handler(args)
-        stale = "the approved arguments are no longer valid; call it again"
-        manager = ctx.tool_manager
-        validated = None
-        if manager is not None:
-            try:
-                validated = await manager.validate_tool_call(
-                    replace(call, args=approved),
-                    approved=ctx.tool_call_approved,
-                    metadata=ctx.tool_call_metadata,
-                    wrap_validation_errors=False,
-                )
-            except ValidationError, ModelRetry, ToolFailed:
-                validated = None
-        if validated is None or validated.deferral is not None or validated.validated_args is None:
-            if active_code.get() == call.tool_call_id:
-                raise RuntimeError("The approved arguments are no longer valid")
-            return refusal(tool_def.name, stale)
-        return await handler(validated.validated_args)
