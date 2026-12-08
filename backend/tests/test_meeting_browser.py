@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
+from pydantic import BaseModel, ValidationError
 from pydantic_ai_backends.browser import BrowserError
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
@@ -153,8 +154,12 @@ def sandbox(monkeypatch):
         def __init__(self, service_url: str, session_id: str, token: str) -> None:
             started["opened"] = (service_url, session_id, token)
 
-        async def start(self, **options: object) -> None:
+        async def start(self, **options: object) -> SimpleNamespace:
             started.update(options)
+            # sandboxd's monotonic clock, and its own cap on an interactive browser.
+            lifetime = options["lifetime_seconds"]
+            assert isinstance(lifetime, int)
+            return SimpleNamespace(created_at=500.5, expires_at=500.5 + min(lifetime, 3600))
 
         async def connect(self) -> FakeConnection:
             return FakeConnection()
@@ -184,9 +189,11 @@ class TestSession:
     ):
         async with meet_page(
             TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=200_000
-        ) as tab:
+        ) as opened:
+            tab = opened.page
             assert isinstance(tab, CdpMeetPage)
             assert tab.session_id == "tab-session"
+            assert opened.lifetime_seconds == 3600
             assert sandbox.provider.destroyed == []
 
         assert sandbox.started["opened"] == ("http://sandboxd:8080", "sess", "sess-token")
@@ -210,8 +217,10 @@ class TestSession:
 
         async with meet_page(
             TARGET, organization_id=ORG, meeting_id=MEETING, lifetime_seconds=60
-        ) as tab:
-            assert tab.session_id == "tab-session"
+        ) as opened:
+            assert isinstance(opened.page, CdpMeetPage)
+            assert opened.page.session_id == "tab-session"
+            assert opened.lifetime_seconds == 60
 
     async def test_a_tab_that_will_not_attach_fails_and_still_destroys_the_session(self, sandbox):
         sandbox.transport.replies["Target.attachToTarget"] = {}
@@ -248,3 +257,20 @@ async def test_destroy_names_the_session_on_its_provider():
 
     [ref] = provider.destroyed
     assert (ref.provider, ref.id) == ("sandboxd", f"meeting-{meeting.hex}")
+
+
+def test_a_refused_answer_is_logged_by_its_type_and_never_its_content(caplog):
+    class Answer(BaseModel):
+        count: int
+
+    try:
+        Answer.model_validate({"count": "session-token-123"})
+    except ValidationError as error:
+        _browser.log_failure("meeting_bot_failed", MEETING, error)
+    unreachable = RuntimeError("sandboxd unreachable")
+    _browser.log_failure("meeting_reap_failed", MEETING, unreachable)
+
+    refused, failed = caplog.records
+    assert refused.exc_info is None and "session-token-123" not in caplog.text
+    assert refused.error_type == "ValidationError"
+    assert failed.exc_info is not None and failed.exc_info[1] is unreachable

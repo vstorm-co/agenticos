@@ -16,11 +16,16 @@ from app.db.models.meeting import (
 from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig
 from app.services.background_jobs import enqueue
-from app.services.meetings.google_meet import is_meet_url
+from app.services.meetings.google_meet import meet_url
 from app.services.sandbox_connection import SandboxConnectionService
 from app.worker.jobs import RUN_MEETING_BOT, RunMeetingBot
 
 GOOGLE_MEET = "google_meet"
+
+
+def bot_job_key(meeting_id: UUID) -> str:
+    """The dedupe key of the job that attends `meeting_id`."""
+    return f"meeting:{meeting_id}"
 
 
 def _member(ctx: AuthContext) -> UUID:
@@ -49,6 +54,8 @@ class MeetingService:
     ) -> Meeting:
         """Record the meeting and queue its bot, in the caller's transaction.
 
+        Sends are serialized for the rest of that transaction, so two at once
+        cannot both pass a limit or both create a meeting for one request key.
         The same request key returns the meeting it made, and the member's bot
         already in this call is returned rather than a second one sent. The stay
         is the shortest of what was asked, the agent's configuration and the
@@ -57,10 +64,11 @@ class MeetingService:
         Raises:
             BadRequestError: The link is not a Google Meet meeting, or there is
                 no sandbox browser to send the bot from.
-            ConflictError: The organization already has its limit of bots in calls,
-                or the request key belongs to another member's meeting.
+            ConflictError: The organization or the deployment already has its limit
+                of bots in calls, or the request key belongs to another member's meeting.
         """
         user_id = _member(ctx)
+        await meeting_repo.lock_admission(self.db)
         existing = await meeting_repo.get_by_request_key(self.db, request_key)
         if existing is not None:
             if existing.organization_id != ctx.organization_id or existing.user_id != user_id:
@@ -70,13 +78,13 @@ class MeetingService:
             raise BadRequestError(
                 message="Meeting bots need the sandbox browser, which this deployment has not enabled"
             )
-        url = url.strip()
-        if not is_meet_url(url):
+        link = meet_url(url)
+        if link is None:
             raise BadRequestError(
                 message="That is not a Google Meet meeting link, such as https://meet.google.com/abc-defg-hij"
             )
         same_call = await meeting_repo.active_for_url(
-            self.db, organization_id=ctx.organization_id, user_id=user_id, url=url
+            self.db, organization_id=ctx.organization_id, user_id=user_id, url=link
         )
         if same_call is not None:
             return same_call
@@ -85,6 +93,11 @@ class MeetingService:
             raise ConflictError(
                 message="This organization already has as many meeting bots in calls as it may",
                 details={"limit": limit},
+            )
+        if await meeting_repo.count_active(self.db) >= settings.MEETINGS_MAX_ACTIVE:
+            raise ConflictError(
+                message="This deployment already has as many meeting bots in calls as it can run; try again later",
+                details={"limit": settings.MEETINGS_MAX_ACTIVE},
             )
         try:
             connection = await SandboxConnectionService(self.db).resolve(
@@ -113,7 +126,7 @@ class MeetingService:
             request_key=request_key,
             sandbox_connection_id=connection.row.id,
             platform=GOOGLE_MEET,
-            url=url,
+            url=link,
             guest_name=config.guest_name,
             caption_language=config.caption_language,
             max_seconds=minutes * 60,
@@ -125,7 +138,7 @@ class MeetingService:
             RUN_MEETING_BOT,
             RunMeetingBot(organization_id=ctx.organization_id, meeting_id=meeting.id),
             organization_id=ctx.organization_id,
-            dedupe_key=f"meeting:{meeting.id}",
+            dedupe_key=bot_job_key(meeting.id),
         )
         return meeting
 

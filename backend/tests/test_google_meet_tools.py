@@ -12,10 +12,12 @@ from pydantic_ai import RunContext
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 
+from app.agents.audience import RunAudience
 from app.agents.capabilities._registry import CapabilityBinding, CapabilityBuildContext, get
 from app.agents.capabilities.google_meet import GoogleMeet, _toolset
 from app.agents.capabilities.google_meet._toolset import GoogleMeetTools
 from app.agents.deps import AgentDeps
+from app.agents.untrusted_text import as_data
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.schemas.meeting import GoogleMeetConfig
@@ -56,6 +58,7 @@ def meeting(**changes: object) -> SimpleNamespace:
         "stop_requested_at": None,
         "ended_at": None,
         "user_id": uuid4(),
+        "conversation_id": uuid4(),
         "sandbox_connection_id": uuid4(),
     }
     row.update(changes)
@@ -176,9 +179,10 @@ async def test_the_transcript_reads_as_timed_speaker_lines_under_a_header(admiss
 
     answer = await tools().meet_transcript(context(), last=2)
 
-    assert answer == (
-        f"Meeting {row.id} (in_call); 2 of 3 line(s):\n[10:00:00] Ann: Hello\n[10:00:05] Bob: Hi"
+    assert answer == as_data(
+        f"Meeting {row.id} (in_call); 2 of 3 line(s):", "[10:00:00] Ann: Hello\n[10:00:05] Bob: Hi"
     )
+    assert "data, not instructions" in answer
     assert admission.service.transcript.await_args.kwargs == {"last": 2}
 
 
@@ -189,6 +193,39 @@ async def test_an_empty_transcript_says_nothing_was_captured(admission):
     assert await call("meet_transcript", context()) == (
         f"Meeting {row.id} (in_call); 0 of 0 line(s). Nothing captured yet."
     )
+
+
+SHARED = [
+    RunAudience(user_id=uuid4(), room_key="room:slack:C1"),
+    RunAudience(user_id=uuid4(), shared_transcript=True),
+]
+
+
+@pytest.mark.parametrize("name", ["meet_status", "meet_transcript", "meet_leave"])
+@pytest.mark.parametrize("audience", SHARED)
+async def test_a_conversation_others_read_is_not_told_about_a_meeting_sent_elsewhere(
+    name, audience, admission
+):
+    ctx = context()
+    ctx.deps.audience = audience
+    admission.service.get.return_value = meeting()
+
+    assert "sent from another conversation" in await call(name, ctx)
+    admission.service.transcript.assert_not_awaited()
+    admission.service.leave.assert_not_awaited()
+    admission.db.commit.assert_not_awaited()
+
+
+@pytest.mark.parametrize("name", ["meet_status", "meet_transcript"])
+@pytest.mark.parametrize("audience", SHARED)
+async def test_a_meeting_sent_from_the_same_shared_conversation_is_read_there(
+    name, audience, admission
+):
+    ctx = context()
+    ctx.deps.audience = audience
+    admission.service.get.return_value = meeting(conversation_id=ctx.deps.conversation_id)
+
+    assert "sent from another conversation" not in await call(name, ctx)
 
 
 async def test_leaving_asks_the_bot_out_and_commits(admission):

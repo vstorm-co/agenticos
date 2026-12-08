@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 import anyio
+from pydantic import ValidationError
 from pydantic_ai.workspaces import Workspace, WorkspaceRef
 from pydantic_ai_backends.browser import BrowserError, CDPTransport, SandboxdBrowser
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
@@ -25,6 +26,9 @@ IDLE_SECONDS = 300
 """The bot evaluates on the page every second, which renews idle; five quiet minutes
 mean the job is gone."""
 
+MAX_LIFETIME_SECONDS = 86400
+"""The longest a sandboxd browser may be asked to live."""
+
 _CTRL = 2
 _MEET_ORIGIN = "https://meet.google.com"
 
@@ -33,10 +37,29 @@ def session_name(meeting_id: UUID) -> str:
     return f"meeting-{meeting_id.hex}"
 
 
+def log_failure(event: str, meeting_id: UUID, error: Exception) -> None:
+    """Log a failure of the bot or its sandbox, never a credential with it.
+
+    A validation error's text repeats the input it refused, and the input here can
+    be sandboxd's answer carrying a session token, so only its type is logged.
+    Anything else keeps its traceback.
+    """
+    extra = {"meeting_id": str(meeting_id), "error_type": type(error).__name__}
+    trace = None if isinstance(error, ValidationError) else error
+    logger.error(event, extra=extra, exc_info=trace)
+
+
 @dataclass(frozen=True)
 class SandboxTarget:
     service_url: str
     token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class OpenedPage:
+    page: MeetPage
+    lifetime_seconds: int
+    """How long sandboxd will keep this browser, which may be less than was asked for."""
 
 
 @dataclass
@@ -121,8 +144,12 @@ async def _deny_devices(transport: CDPTransport, context_id: str) -> None:
 @asynccontextmanager
 async def meet_page(
     target: SandboxTarget, *, organization_id: UUID, meeting_id: UUID, lifetime_seconds: int
-) -> AsyncGenerator[MeetPage]:
-    """Open the meeting's own browser, yield a blank tab in it, and end it all on exit."""
+) -> AsyncGenerator[OpenedPage]:
+    """Open the meeting's own browser, yield a blank tab in it, and end it all on exit.
+
+    sandboxd caps a browser's lifetime at its own limit, so what it granted is
+    yielded with the tab for the bot to leave before then.
+    """
     name = session_name(meeting_id)
     provider = workspace(target, organization_id=organization_id, meeting_id=meeting_id)
     async with provider:
@@ -131,9 +158,9 @@ async def meet_page(
             await Workspace(backend).working_dir()
             access = backend.session_access()
             browser = SandboxdBrowser(target.service_url, access.session_id, access.token)
-            await browser.start(
+            state = await browser.start(
                 idle_seconds=IDLE_SECONDS,
-                lifetime_seconds=min(lifetime_seconds, 86400),
+                lifetime_seconds=min(lifetime_seconds, MAX_LIFETIME_SECONDS),
                 width=WIDTH,
                 height=HEIGHT,
             )
@@ -147,15 +174,16 @@ async def meet_page(
                 session_id = attached.get("sessionId")
                 if not isinstance(session_id, str):
                     raise BrowserError("The browser did not attach to the meeting tab")
-                yield CdpMeetPage(connection.transport, session_id)
+                granted = int(state.expires_at - state.created_at)
+                yield OpenedPage(CdpMeetPage(connection.transport, session_id), granted)
         finally:
             with anyio.CancelScope(shield=True):
                 try:
                     await destroy(provider, name)
-                except Exception:
+                except Exception as error:
                     # The meeting is over either way. A session left behind ends on
                     # its idle limit, and the outcome the job records is the meeting's.
-                    logger.exception("meeting_sandbox_destroy_failed")
+                    log_failure("meeting_sandbox_destroy_failed", meeting_id, error)
 
 
 def workspace(

@@ -13,8 +13,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
+import anyio
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
@@ -33,6 +34,7 @@ from app.db.models.user import User
 from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig
 from app.services.meetings import MeetingService, reap, run_meeting, runner
+from app.services.meetings._browser import OpenedPage
 from app.services.meetings.google_meet import BotOutcome, CaptionLine
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
@@ -66,6 +68,7 @@ class World:
 async def world(db: AsyncSession, monkeypatch) -> World:
     monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", True)
     monkeypatch.setattr(settings, "MEETINGS_MAX_ACTIVE_PER_ORG", 2)
+    monkeypatch.setattr(settings, "MEETINGS_MAX_ACTIVE", 10)
     monkeypatch.setattr(settings, "MEETING_BOT_MAX_MINUTES", 240)
     user, org = await seed_member(db, role="member")
     connection = SandboxConnection(
@@ -167,8 +170,49 @@ class TestSending:
 
         assert refused.value.details == {"limit": 2}
 
+    async def test_the_deployments_limit_of_bots_in_calls_is_enforced(self, db, world, monkeypatch):
+        monkeypatch.setattr(settings, "MEETINGS_MAX_ACTIVE", 1)
+        await join(db, world.ctx, url=LINK)
+
+        with pytest.raises(ConflictError, match="deployment") as refused:
+            await join(db, world.ctx, url="https://meet.google.com/bbb-cccc-ddd")
+
+        assert refused.value.details == {"limit": 1}
+
+    async def test_two_sends_at_once_cannot_both_pass_a_limit_or_share_a_key(
+        self, db, world, monkeypatch
+    ):
+        """Each send waits for the other's transaction, so neither reads a count it is about to change."""
+        monkeypatch.setattr(settings, "MEETINGS_MAX_ACTIVE_PER_ORG", 1)
+        await db.commit()
+        open_session = sessions(db)
+        key = uuid.uuid4()
+        sent: list[uuid.UUID | str] = []
+
+        async def send(url: str, request_key: uuid.UUID) -> None:
+            try:
+                async with open_session() as session:
+                    sent.append((await join(session, world.ctx, url=url, key=request_key)).id)
+            except ConflictError:
+                sent.append("refused")
+
+        async with anyio.create_task_group() as group:
+            group.start_soon(send, LINK, key)
+            group.start_soon(send, "https://meet.google.com/bbb-cccc-ddd", uuid.uuid4())
+            group.start_soon(send, LINK, key)
+
+        assert sent.count("refused") == 1
+        meetings = {item for item in sent if item != "refused"}
+        assert len(meetings) == 1
+        assert await meeting_repo.count_active(db, organization_id=world.ctx.organization_id) == 1
+
     @pytest.mark.parametrize(
-        "url", ["https://meet.google.com/new", "https://example.com/abc-defg-hij"]
+        "url",
+        [
+            "https://meet.google.com/new",
+            "https://example.com/abc-defg-hij",
+            "https://meet.google.com/abc-defg-hij/../landing",
+        ],
     )
     async def test_a_link_that_is_not_a_meeting_is_refused(self, db, world, url):
         with pytest.raises(BadRequestError):
@@ -297,13 +341,13 @@ class ScriptedBot:
         return self.outcome
 
 
-def opener(opened: list[dict[str, object]], *, fails: bool = False):
+def opener(opened: list[dict[str, object]], *, fails: bool = False, granted: int | None = None):
     @asynccontextmanager
     async def open_page(target, **kwargs):
         opened.append({"target": target, **kwargs})
         if fails:
             raise RuntimeError("sandboxd at 10.0.0.5 refused")
-        yield SimpleNamespace()
+        yield OpenedPage(SimpleNamespace(), granted or kwargs["lifetime_seconds"])
 
     return open_page
 
@@ -349,6 +393,8 @@ class TestAttending:
 
     async def test_a_leave_request_is_read_on_the_next_heartbeat(self, db, world, monkeypatch):
         meeting = await committed(db, world)
+        # The member is re-checked on this beat too, and is still an active one.
+        monkeypatch.setattr(runner, "MEMBER_CHECK_SECONDS", 0.0)
 
         async def asked_to_leave() -> None:
             async with sessions(db)() as other:
@@ -393,6 +439,112 @@ class TestAttending:
         )
 
         assert bot.stop_seen == [True]
+        assert (await reread(db, meeting)).leave_reason == "reaped"
+
+    async def test_a_stay_longer_than_the_browser_is_granted_ends_before_it_and_says_so(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world)
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.DURATION))
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener([], granted=1800),
+        )
+
+        assert bot.settings.max_seconds == 1800 - runner.LIFETIME_MARGIN_SECONDS
+        meeting = await reread(db, meeting)
+        assert (meeting.status, meeting.leave_reason) == ("ended", "duration")
+        assert (
+            "30 minutes" in meeting.error and "SANDBOXD_INTERACTIVE_MAX_LIFETIME" in meeting.error
+        )
+
+    async def test_a_stay_the_browser_outlasts_is_left_as_asked(self, db, world, monkeypatch):
+        meeting = await committed(db, world)
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.DURATION))
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener([]),
+        )
+
+        assert bot.settings.max_seconds == 3600
+        assert (await reread(db, meeting)).error is None
+
+    async def test_a_job_cancelled_in_the_call_still_closes_its_row(self, db, world, monkeypatch):
+        meeting = await committed(db, world)
+
+        class Stuck(ScriptedBot):
+            async def run(self) -> BotOutcome:
+                await anyio.sleep_forever()
+                raise AssertionError
+
+        monkeypatch.setattr(runner, "GoogleMeetBot", Stuck(BotOutcome(MeetingLeaveReason.DURATION)))
+
+        with anyio.move_on_after(0.2):
+            await run_meeting(
+                RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+                sessions=sessions(db),
+                open_page=opener([]),
+            )
+
+        meeting = await reread(db, meeting)
+        assert (meeting.status, meeting.leave_reason) == ("failed", "error")
+        assert meeting.error == runner.CANCELLED_ERROR
+
+    async def test_a_member_deactivated_during_the_call_takes_the_bot_out(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world)
+        monkeypatch.setattr(runner, "MEMBER_CHECK_SECONDS", 0.0)
+
+        async def deactivated() -> None:
+            async with sessions(db)() as other:
+                await other.execute(
+                    update(User).where(User.id == world.ctx.user_id).values(is_active=False)
+                )
+
+        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.REQUESTED), before_beat=deactivated)
+        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener([]),
+        )
+
+        assert bot.stop_seen == [True]
+        meeting = await reread(db, meeting)
+        assert (meeting.status, meeting.leave_reason) == ("failed", "member_inactive")
+
+    async def test_a_row_the_sweep_closed_before_the_claim_opens_no_browser(
+        self, db, world, monkeypatch
+    ):
+        meeting = await committed(db, world)
+        real = meeting_repo.heartbeat
+
+        async def reaped_first(session, meeting_id, *, at):
+            await session.execute(
+                update(Meeting)
+                .where(Meeting.id == meeting_id)
+                .values(status=MeetingStatus.FAILED.value, leave_reason="reaped")
+            )
+            return await real(session, meeting_id, at=at)
+
+        monkeypatch.setattr(runner.meeting_repo, "heartbeat", reaped_first)
+        opened: list[dict[str, object]] = []
+
+        await run_meeting(
+            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            sessions=sessions(db),
+            open_page=opener(opened),
+        )
+
+        assert opened == []
         assert (await reread(db, meeting)).leave_reason == "reaped"
 
     async def test_a_sandbox_failure_is_recorded_without_its_cause(self, db, world, caplog):
@@ -509,11 +661,58 @@ class TestSweep:
         monkeypatch.setattr(SandboxConnectionService, "resolve_for_teardown", resolve_for_teardown)
         return provider
 
-    async def _stale(self, db: AsyncSession, meeting: Meeting, minutes: int = 10) -> datetime:
+    async def _stale(
+        self, db: AsyncSession, meeting: Meeting, minutes: int = 10, *, picked_up: bool = True
+    ) -> datetime:
         at = datetime.now(UTC) - timedelta(minutes=minutes)
         await db.execute(update(Meeting).where(Meeting.id == meeting.id).values(heartbeat_at=at))
+        if picked_up:
+            await db.execute(
+                delete(BackgroundJob).where(BackgroundJob.dedupe_key == f"meeting:{meeting.id}")
+            )
         await db.commit()
         return at
+
+    async def test_a_meeting_whose_job_is_still_queued_is_left_until_it_is_too_late(
+        self, db, world, sandbox
+    ):
+        meeting = await committed(db, world)
+        await self._stale(db, meeting, picked_up=False)
+
+        assert await reap(sessions=sessions(db)) == 0
+        assert (await reread(db, meeting)).status == "joining"
+
+        await db.execute(
+            update(Meeting)
+            .where(Meeting.id == meeting.id)
+            .values(created_at=datetime.now(UTC) - runner.QUEUED_UP_TO - timedelta(minutes=1))
+        )
+        await db.commit()
+
+        assert await reap(sessions=sessions(db)) == 1
+        assert (await reread(db, meeting)).leave_reason == "reaped"
+
+    async def test_a_bot_that_beats_while_the_sweep_closes_keeps_its_row_and_sandbox(
+        self, db, world, sandbox, monkeypatch
+    ):
+        """The sweep read a silent row; the bot beat before the close landed."""
+        meeting = await committed(db, world)
+        await self._stale(db, meeting)
+        real = meeting_repo.close_stale
+
+        async def beat_first(session, meeting_id, **kwargs):
+            async with sessions(db)() as bot_session:
+                assert (
+                    await meeting_repo.heartbeat(bot_session, meeting_id, at=datetime.now(UTC))
+                    is not None
+                )
+            return await real(session, meeting_id, **kwargs)
+
+        monkeypatch.setattr(runner.meeting_repo, "close_stale", beat_first)
+
+        assert await reap(sessions=sessions(db)) == 0
+        assert (await reread(db, meeting)).status == "joining"
+        assert sandbox.destroyed == []
 
     async def test_a_silent_bot_is_closed_at_its_last_heartbeat_and_its_session_destroyed(
         self, db, world, sandbox

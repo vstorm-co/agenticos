@@ -1,5 +1,5 @@
 ---
-source_sha: "82a98ae638c4"
+source_sha: "67fab94a6fde"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2216,20 +2216,28 @@ einlassen.
 
 Der Gast läuft im [Sandbox-Browser](../sandbox.md) auf der Standard-Sandbox-Verbindung
 der Organisation, die ein sandboxd-Host sein muss. Eine Organisation hat höchstens
-`MEETINGS_MAX_ACTIVE_PER_ORG` Gäste gleichzeitig in Anrufen (standardmäßig 3).
-Jeder Gast belegt, solange er teilnimmt, einen Platz im Agent-Worker-Pool.
+`MEETINGS_MAX_ACTIVE_PER_ORG` Gäste gleichzeitig in Anrufen (standardmäßig 3), die
+ganze Installation höchstens `MEETINGS_MAX_ACTIVE` (standardmäßig 4). Jeder Gast
+belegt, solange er teilnimmt, einen Platz im Agent-Worker-Pool, also sollte
+`MEETINGS_MAX_ACTIVE` deutlich unter der Größe dieses Pools liegen.
 
 Ein Meeting und sein Transkript gehören dem Mitglied, das den Gast geschickt hat.
-Kein anderes Mitglied liest oder beendet sie. Das Transkript ist Meets eigene
+Kein anderes Mitglied liest oder beendet sie. In einem Gruppenchat, einem
+Projektchat oder einem zum Bearbeiten geteilten Chat nennen die Werkzeuge nur ein
+Meeting, das aus derselben Unterhaltung geschickt wurde; andere Meetings des
+Mitglieds liest man in einem privaten Chat. Der Gast geht, wenn sein Mitglied
+nicht mehr aktiv ist. Das Transkript ist Meets eigene
 Spracherkennung, also können Namen und Wörter falsch sein, und nichts, was vor dem
-Einlass des Gastes gesagt wurde, ist darin.
+Einlass des Gastes gesagt wurde, ist darin. Der Agent liest es als Daten, nicht
+als Anweisungen.
 
 Grenzen:
 
 - Der Sandbox-Browser sperrt UDP, also muss Meet Medien über TCP senden.
 - sandboxd beendet einen Browser nach `SANDBOXD_INTERACTIVE_MAX_LIFETIME`,
-  standardmäßig nach einer Stunde. Ein längerer Aufenthalt braucht einen höheren
-  Wert auf dem Sandbox-Host.
+  standardmäßig nach einer Stunde. Der Gast geht eine Minute vorher, und sein
+  Meeting nennt den Grund; ein längerer Aufenthalt braucht einen höheren Wert auf
+  dem Sandbox-Host.
 - Der Gast liest Meets englische Oberfläche. Eine Änderung an Meet zeigt sich
   zuerst als `lobby_timeout` oder als leeres Transkript.
 

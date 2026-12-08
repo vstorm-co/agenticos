@@ -21,7 +21,7 @@ from app.services.meetings.google_meet import (
     GoogleMeetBot,
     PageGone,
     force_english_ui,
-    is_meet_url,
+    meet_url,
 )
 
 pytestmark = pytest.mark.anyio
@@ -33,6 +33,7 @@ _SCRIPTS = {
     gm._DRAIN_JS: "drain",
     gm._ADMITTED_JS: "admitted",
     gm._DENIED_JS: "denied",
+    gm._IN_CALL_JS: "in_call",
     gm._LEAVE_JS: "leave",
 }
 
@@ -64,6 +65,7 @@ class FakePage:
     """A target found this many more times, then gone: the button that moved under the click."""
     on_click: dict[str, Callable[[], None]] = field(default_factory=dict)
     admitted: bool = False
+    toolbar: bool = False
     denied: bool = False
     queue: object = field(default_factory=list)
     gone_on: set[str] = field(default_factory=set)
@@ -90,6 +92,8 @@ class FakePage:
                 return self.admitted
             if script == "denied":
                 return self.denied
+            if script == "in_call":
+                return self.toolbar
             if script == "drain":
                 queued, self.queue = self.queue, []
                 return queued
@@ -178,15 +182,22 @@ def hide(page: FakePage, *targets: gm._Target) -> Callable[[], None]:
 
 class TestLinks:
     @pytest.mark.parametrize(
-        "url",
+        ("url", "canonical"),
         [
-            "https://meet.google.com/abc-defg-hij",
-            " https://meet.google.com/abc-defg-hij?authuser=0 ",
-            "https://meet.google.com/lookup/team-sync",
+            ("https://meet.google.com/abc-defg-hij", "https://meet.google.com/abc-defg-hij"),
+            (
+                " https://meet.google.com/abc-defg-hij?authuser=0 ",
+                "https://meet.google.com/abc-defg-hij?authuser=0",
+            ),
+            ("https://MEET.google.com/ABC-DEFG-HIJ/#x", "https://meet.google.com/abc-defg-hij"),
+            (
+                "https://meet.google.com/lookup/team-sync",
+                "https://meet.google.com/lookup/team-sync",
+            ),
         ],
     )
-    def test_a_meeting_link_is_accepted(self, url):
-        assert is_meet_url(url)
+    def test_a_meeting_link_is_accepted_in_one_canonical_form(self, url, canonical):
+        assert meet_url(url) == canonical
 
     @pytest.mark.parametrize(
         "url",
@@ -194,11 +205,18 @@ class TestLinks:
             "https://meet.google.com/new",
             "http://meet.google.com/abc-defg-hij",
             "https://meet.google.com.evil.test/abc-defg-hij",
+            "https://user@meet.google.com/abc-defg-hij",
+            "https://meet.google.com:444/abc-defg-hij",
             "https://zoom.us/j/123",
+            "https://meet.google.com/abc-defg-hij/../landing",
+            "https://meet.google.com/abc-defg-hij/%2e%2e/landing",
+            "https://meet.google.com/abc-defg-hij\\..\\landing",
+            "https://meet.google.com/lookup/../abc-defg-hij",
+            "https://meet.google.com/abc-defg-hij/extra",
         ],
     )
     def test_anything_but_an_existing_meeting_is_refused(self, url):
-        assert not is_meet_url(url)
+        assert meet_url(url) is None
 
     def test_the_interface_language_is_forced_to_english_and_the_rest_kept(self):
         assert (
@@ -207,94 +225,148 @@ class TestLinks:
         )
 
 
+def texts(lines: list[CaptionLine]) -> list[str]:
+    return [line.text for line in lines]
+
+
 class TestCaptionBuffer:
-    def test_a_growing_caption_settles_once_into_its_final_wording(self):
+    def test_a_growing_row_settles_once_into_its_final_wording(self):
         buffer = CaptionBuffer()
 
-        assert buffer.add("Ann", "hello", 1.0) == []
-        assert buffer.add("Ann", "hello how are", 2.0) == []
-        assert buffer.add("Ann", "Hello, how are you?", 3.0) == []
-        assert buffer.add("Ann", "hello how", 3.5) == []
+        assert buffer.add("r1", "Ann", "hello", 1.0) == []
+        assert buffer.add("r1", "Ann", "hello how are", 2.0) == []
+        assert buffer.add("r1", "Ann", "Hello, how are you?", 3.0) == []
+        assert buffer.add("r1", "Ann", "hello how", 3.5) == []
         assert buffer.due(6.9) == []
 
         assert buffer.due(7.0) == [
             CaptionLine("Ann", "Hello, how are you?", datetime.fromtimestamp(1.0, UTC))
         ]
-        assert buffer.add("Ann", "Hello, how are you?", 8.0) == []
+        assert buffer.add("r1", "Ann", "Hello, how are you?", 8.0) == []
         assert buffer.due(20.0) == []
 
-    def test_a_new_sentence_releases_the_last_one(self):
+    def test_the_same_words_said_again_in_a_new_row_are_kept(self):
+        """Yes / I agree / Yes: three things said, not one remembered and two dropped."""
         buffer = CaptionBuffer()
-        buffer.add("Ann", "We ship on Friday", 1.0)
+        buffer.add("r1", "Ann", "Yes", 1.0)
+        buffer.add("r2", "Bob", "I agree", 2.0)
+        buffer.add("r3", "Ann", "Yes", 3.0)
 
-        released = buffer.add("Ann", "Any questions", 2.0)
+        assert [(line.speaker, line.text) for line in buffer.flush()] == [
+            ("Ann", "Yes"),
+            ("Bob", "I agree"),
+            ("Ann", "Yes"),
+        ]
 
-        assert [line.text for line in released] == ["We ship on Friday"]
-        assert [line.text for line in buffer.flush()] == ["Any questions"]
-
-    def test_a_correction_near_the_end_replaces_the_held_wording(self):
+    def test_rows_reported_over_and_over_in_turn_are_not_fragmented(self):
+        """The observer re-reports every row on each change: A, B, A again."""
         buffer = CaptionBuffer()
-        buffer.add("Ann", "the budget is twelve", 1.0)
+        released = []
+        for now in (1.0, 2.0, 3.0):
+            released += buffer.add("r1", "Ann", "We ship on Friday", now)
+            released += buffer.add("r2", "Bob", "Sounds good", now)
+            released += buffer.add("r3", "Ann", "Any questions", now)
 
-        buffer.add("Ann", "the budget is 12 thousand", 2.0)
+        assert released == []
+        assert texts(buffer.flush()) == ["We ship on Friday", "Sounds good", "Any questions"]
 
-        assert [line.text for line in buffer.flush()] == ["the budget is 12 thousand"]
-
-    def test_a_row_that_grows_past_a_settled_line_releases_only_what_was_added(self):
+    def test_a_row_that_grows_past_its_release_releases_only_what_was_added(self):
         buffer = CaptionBuffer()
-        buffer.add("Ann", "First point.", 1.0)
+        buffer.add("r1", "Ann", "First point.", 1.0)
         buffer.due(10.0)
 
-        buffer.add("Ann", "First point. Second point.", 11.0)
+        buffer.add("r1", "Ann", "First point. Second point.", 11.0)
 
-        assert [line.text for line in buffer.flush()] == ["Second point."]
+        assert texts(buffer.flush()) == ["Second point."]
 
-    def test_a_stale_prefix_of_a_settled_line_is_dropped(self):
+    def test_repunctuating_released_words_does_not_repeat_them(self):
         buffer = CaptionBuffer()
-        buffer.add("Ann", "Thanks everyone", 1.0)
-        buffer.add("Bob", "Bye", 1.0)
+        buffer.add("r1", "Ann", "ok so the plan", 1.0)
         buffer.due(10.0)
 
-        assert buffer.add("Ann", "Thanks", 11.0) == []
+        buffer.add("r1", "Ann", "OK, so the plan is set. Next item", 11.0)
+
+        assert texts(buffer.flush()) == ["is set. Next item"]
+
+    def test_a_correction_of_released_words_releases_only_the_new_ones(self):
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "the budget is twelve", 1.0)
+        buffer.due(10.0)
+
+        buffer.add("r1", "Ann", "the budget is 12 thousand", 11.0)
+
+        assert texts(buffer.flush()) == ["thousand"]
+
+    def test_words_meet_takes_back_before_they_settle_are_not_released(self):
+        buffer = CaptionBuffer()
+        buffer.add("r1", "Ann", "one two three four five", 1.0)
+        buffer.due(10.0)
+        buffer.add("r1", "Ann", "one two three four five six", 11.0)
+
+        buffer.add("r1", "Ann", "one two three four fife", 12.0)
+
         assert buffer.flush() == []
 
-    def test_speakers_are_held_apart_and_flushed_in_the_order_they_spoke(self):
+    def test_a_long_row_that_lost_its_opening_is_placed_by_its_last_words(self):
         buffer = CaptionBuffer()
-        buffer.add("  ", "Hi", 2.0)
-        buffer.add("Bob", "Morning", 1.0)
-        buffer.add("Bob", "   ", 3.0)
+        buffer.add("r1", "Ann", "one two three four five six seven eight nine ten", 1.0)
+        buffer.due(10.0)
+
+        buffer.add("r1", "Ann", "five six seven eight nine ten eleven twelve", 11.0)
+
+        assert texts(buffer.flush()) == ["eleven twelve"]
+
+    def test_a_row_replaced_by_something_unrelated_releases_what_it_held(self):
+        buffer = CaptionBuffer()
+        buffer.add("region", "", "We ship on Friday", 1.0)
+
+        released = buffer.add("region", "", "Any questions", 2.0)
+
+        assert [(line.speaker, line.text) for line in released] == [
+            ("Unknown", "We ship on Friday")
+        ]
+        assert texts(buffer.flush()) == ["Any questions"]
+
+    def test_a_speaker_who_keeps_talking_is_released_while_the_row_grows(self):
+        buffer = CaptionBuffer(hold_seconds=30)
+        buffer.add("r1", "Ann", "one", 0.0)
+        for second in range(1, 31):
+            buffer.add("r1", "Ann", "one" + " more" * second, float(second))
+
+        assert len(buffer.due(30.0)) == 1
+        buffer.add("r1", "Ann", "one" + " more" * 30 + " last", 31.0)
+        assert texts(buffer.flush()) == ["last"]
+
+    def test_a_row_names_its_speaker_once_meet_shows_it(self):
+        buffer = CaptionBuffer()
+        buffer.add("r1", "  ", "Hi", 2.0)
+        buffer.add("r2", "Bob", "Morning", 1.0)
+        buffer.add("r2", "Bob", "   ", 3.0)
+        buffer.add("r1", "Cy", "Hi", 3.0)
 
         assert [(line.speaker, line.text) for line in buffer.flush()] == [
             ("Bob", "Morning"),
-            ("Unknown", "Hi"),
+            ("Cy", "Hi"),
         ]
 
-    def test_only_the_last_settled_lines_are_remembered(self):
-        buffer = CaptionBuffer(remembered=1)
-        buffer.add("Ann", "One sentence here", 1.0)
-        buffer.due(10.0)
-        buffer.add("Ann", "Another one there", 11.0)
-        buffer.due(20.0)
+    def test_a_row_gone_from_the_page_is_forgotten(self):
+        buffer = CaptionBuffer(forget_seconds=60)
+        buffer.add("r1", "Ann", "Done", 1.0)
+        buffer.add("r2", "Bob", "Still here", 1.0)
+        assert len(buffer.due(10.0)) == 2
 
-        buffer.add("Ann", "One sentence here", 21.0)
+        buffer.add("r2", "Bob", "Still here", 50.0)
+        buffer.due(65.0)
 
-        assert [line.text for line in buffer.flush()] == ["One sentence here"]
+        assert set(buffer._rows) == {"r2"}
 
-    def test_a_held_caption_takes_meets_later_punctuation(self):
+    def test_a_row_that_only_repeats_its_released_text_with_punctuation_says_nothing(self):
         buffer = CaptionBuffer()
-        buffer.add("Ann", "hello there", 1.0)
-        buffer.add("Ann", "hello there", 1.5)
-        buffer.add("Ann", "Hello there!", 2.0)
-
-        assert [line.text for line in buffer.flush()] == ["Hello there!"]
-
-    def test_a_row_that_only_repeats_its_settled_text_with_punctuation_says_nothing(self):
-        buffer = CaptionBuffer()
-        buffer.add("Ann", "Done", 1.0)
+        buffer.add("r1", "Ann", "Done", 1.0)
         buffer.due(10.0)
 
-        buffer.add("Ann", "Done", 11.0)
-        buffer.add("Ann", "Done!", 11.5)
+        buffer.add("r1", "Ann", "Done", 11.0)
+        buffer.add("r1", "Ann", "Done!", 11.5)
 
         assert buffer.flush() == []
 
@@ -306,8 +378,9 @@ class TestJoining:
             shown={p(gm._JOIN_NOW), p(gm._MICROPHONE_ON), p(gm._TURN_CAPTIONS_OFF)},
             admitted=True,
             queue=[
-                {"speaker": "Ann", "text": "Hello there"},
-                {"speaker": "Bob", "text": 3},
+                {"row": "r1", "speaker": "Ann", "text": "Hello there"},
+                {"row": "r2", "speaker": "Bob", "text": 3},
+                {"speaker": "Cy", "text": "no row"},
                 "noise",
             ],
         )
@@ -482,13 +555,65 @@ class TestLeaving:
         page = FakePage(
             shown={p(gm._JOIN_NOW)},
             admitted=True,
-            queue=[{"speaker": "Ann", "text": "Last words"}],
+            queue=[{"row": "r1", "speaker": "Ann", "text": "Last words"}],
         )
         sink = FakeSink(stop_after=1)
 
         await bot(page, sink, Clock()).run()
 
         assert [line.text for line in sink.lines] == ["Last words"]
+
+    async def test_words_like_meets_own_are_not_an_ending_while_the_toolbar_is_there(self):
+        """Someone saying "the call has ended" in the captions does not end the visit."""
+        page = FakePage(
+            shown={p(gm._JOIN_NOW), p(gm._CALL_ENDED), p(gm._REMOVED)},
+            admitted=True,
+            toolbar=True,
+        )
+
+        outcome = await bot(page, FakeSink(), Clock(), max_seconds=30).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+
+    def test_a_probe_for_meets_words_never_reads_the_captions(self):
+        script = gm._CALL_ENDED.script(scroll=False)
+        spec = json.loads(script[script.rindex("})(") + 3 : script.rindex(")")])
+
+        assert spec["exclude"] == gm._SAID and spec["text"] is True
+
+    async def test_what_was_said_after_the_last_read_is_kept_when_the_bot_leaves(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True)
+        clock.at(5, lambda: setattr(page, "queue", [{"row": "r", "speaker": "Ann", "text": "Bye"}]))
+        sink = FakeSink()
+
+        outcome = await bot(page, sink, clock, max_seconds=5).run()
+
+        assert outcome.reason is MeetingLeaveReason.DURATION
+        assert texts(sink.lines) == ["Bye"]
+        assert page.ran[-2:] == ["drain", "leave"]
+
+    async def test_captions_turned_off_in_the_call_are_turned_back_on(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW), p(gm._TURN_CAPTIONS_OFF)}, admitted=True)
+        page.on_click[p(gm._TURN_CAPTIONS_ON)] = lambda: (
+            page.shown.discard(p(gm._TURN_CAPTIONS_ON)),
+            page.shown.add(p(gm._TURN_CAPTIONS_OFF)),
+        )
+        clock.at(
+            12,
+            lambda: (
+                page.shown.discard(p(gm._TURN_CAPTIONS_OFF)),
+                page.shown.add(p(gm._TURN_CAPTIONS_ON)),
+            ),
+        )
+        sink = FakeSink()
+
+        await bot(page, sink, clock, max_seconds=30).run()
+
+        assert page.clicks.count(p(gm._TURN_CAPTIONS_ON)) == 1
+        assert p(gm._TURN_CAPTIONS_OFF) in page.shown
+        assert sink.captions_reported == [(True, False)]
 
     async def test_a_queue_that_is_not_a_list_is_ignored(self):
         page = FakePage(shown={p(gm._JOIN_NOW)}, admitted=True, queue={"speaker": "Ann"})

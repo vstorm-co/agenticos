@@ -6,13 +6,14 @@ database session while the bot is in the call: every report is its own short
 transaction, so a two-hour meeting never pins a connection.
 """
 
-import logging
+import time
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
@@ -24,6 +25,7 @@ from app.db.models.meeting import (
     MeetingStatus,
 )
 from app.db.session import get_worker_db_context
+from app.repositories import background_job as background_job_repo
 from app.repositories import meeting_repo
 from app.services.access import member_context
 from app.services.meetings import _browser
@@ -32,25 +34,35 @@ from app.services.meetings.google_meet import (
     BotSettings,
     CaptionLine,
     GoogleMeetBot,
-    MeetPage,
 )
+from app.services.meetings.service import bot_job_key
 from app.services.sandbox_connection import SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
 
-logger = logging.getLogger(__name__)
-
 type SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
-type PageOpener = Callable[..., AbstractAsyncContextManager[MeetPage]]
+type PageOpener = Callable[..., AbstractAsyncContextManager[_browser.OpenedPage]]
 
 STALE_AFTER = timedelta(minutes=5)
 """A running bot beats every few seconds, but opening a sandbox browser may take two
-minutes before the first beat, and a queued job has not beaten at all."""
+minutes before the first beat."""
+
+QUEUED_UP_TO = timedelta(minutes=15)
+"""How long the sweep leaves a meeting whose job is still queued - workers busy or
+restarting - before it gives up on the bot ever starting."""
+
+MEMBER_CHECK_SECONDS = 60.0
+"""How often a bot in a call re-checks that the member who sent it is still an active one."""
+
+LIFETIME_MARGIN_SECONDS = 60
+"""The bot leaves this long before the sandbox host would end its browser."""
 
 SANDBOX_MARGIN_SECONDS = 600
 """The browser outlives the longest stay and waiting room by this, so the bot leaves
 the call itself rather than having its browser ended under it."""
 
 REAPED_ERROR = "The meeting bot stopped responding, or never started; it is no longer in the call."
+CANCELLED_ERROR = "The meeting bot was stopped by its worker before it left the call."
+MEMBER_GONE_ERROR = "The member who sent the bot is no longer active in the organization."
 
 _FAILED = frozenset(
     {
@@ -82,11 +94,19 @@ async def _close(
 
 @dataclass
 class _Reports:
-    """The bot's :class:`MeetingSink`: each report one transaction on the meeting's row."""
+    """The bot's :class:`MeetingSink`: each report one transaction on the meeting's row.
+
+    A heartbeat also re-checks, once a minute, that the member who sent the bot is
+    still an active one; when they are not, the bot is told to leave and
+    :attr:`member_gone` says why.
+    """
 
     organization_id: UUID
     meeting_id: UUID
     sessions: SessionFactory
+    clock: Callable[[], float] = time.monotonic
+    member_gone: bool = False
+    _checked: float = field(default_factory=time.monotonic)
 
     async def _set(self, values: dict[str, object]) -> None:
         async with self.sessions() as db:
@@ -114,6 +134,15 @@ class _Reports:
             await meeting_repo.append_lines(
                 db, meeting, lines=[(line.speaker, line.text, line.spoken_at) for line in lines]
             )
+            now = self.clock()
+            if now - self._checked >= MEMBER_CHECK_SECONDS:
+                self._checked = now
+                actor = await member_context(
+                    db, organization_id=meeting.organization_id, user_id=meeting.user_id
+                )
+                if actor is None:
+                    self.member_gone = True
+                    return True
             return meeting.stop_requested_at is not None
 
 
@@ -131,10 +160,7 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
         db, organization_id=meeting.organization_id, user_id=meeting.user_id
     )
     if actor is None:
-        return BotOutcome(
-            MeetingLeaveReason.MEMBER_INACTIVE,
-            "The member who sent the bot is no longer active in the organization.",
-        )
+        return BotOutcome(MeetingLeaveReason.MEMBER_INACTIVE, MEMBER_GONE_ERROR)
     if meeting.sandbox_connection_id is None:
         return BotOutcome(
             MeetingLeaveReason.ERROR, "The sandbox host for this meeting was removed."
@@ -167,7 +193,12 @@ async def run_meeting(
     sessions: SessionFactory = get_worker_db_context,
     open_page: PageOpener = _browser.meet_page,
 ) -> None:
-    """Attend the meeting `payload` names and record why the bot left."""
+    """Attend the meeting `payload` names and record why the bot left.
+
+    The row is claimed with a heartbeat before the browser opens, so a sweep that
+    closed it first is seen here and nothing is opened. A job cancelled under the
+    bot - its worker stopping, or its time limit - still closes the row.
+    """
     async with sessions() as db:
         meeting = await meeting_repo.get(
             db, payload.meeting_id, organization_id=payload.organization_id
@@ -178,7 +209,8 @@ async def run_meeting(
         if isinstance(admitted, BotOutcome):
             await _close(db, meeting, admitted)
             return
-        await meeting_repo.heartbeat(db, meeting.id, at=datetime.now(UTC))
+        if await meeting_repo.heartbeat(db, meeting.id, at=datetime.now(UTC)) is None:
+            return
     reports = _Reports(payload.organization_id, payload.meeting_id, sessions)
     lifetime = (
         admitted.settings.max_seconds
@@ -191,13 +223,38 @@ async def run_meeting(
             organization_id=payload.organization_id,
             meeting_id=payload.meeting_id,
             lifetime_seconds=lifetime,
-        ) as page:
-            outcome = await GoogleMeetBot(page, admitted.settings, reports).run()
-    except Exception:
+        ) as opened:
+            settings, cut_short = _within(admitted.settings, opened.lifetime_seconds)
+            outcome = await GoogleMeetBot(opened.page, settings, reports).run()
+        if reports.member_gone:
+            outcome = BotOutcome(MeetingLeaveReason.MEMBER_INACTIVE, MEMBER_GONE_ERROR)
+        elif cut_short and outcome.reason is MeetingLeaveReason.DURATION:
+            outcome = BotOutcome(
+                MeetingLeaveReason.DURATION,
+                f"The sandbox host ends a browser after {opened.lifetime_seconds // 60} minutes, "
+                "so the bot left then; an administrator can raise SANDBOXD_INTERACTIVE_MAX_LIFETIME.",
+            )
+    except anyio.get_cancelled_exc_class():
+        with anyio.CancelScope(shield=True):
+            await _finish(payload, sessions, BotOutcome(MeetingLeaveReason.ERROR, CANCELLED_ERROR))
+        raise
+    except Exception as error:
         # Recorded on the row for the member, with the cause kept in the log only:
         # a browser or sandbox error can carry page text or a host's address.
-        logger.exception("meeting_bot_failed", extra={"meeting_id": str(payload.meeting_id)})
+        _browser.log_failure("meeting_bot_failed", payload.meeting_id, error)
         outcome = BotOutcome(MeetingLeaveReason.ERROR, "The meeting bot stopped unexpectedly.")
+    await _finish(payload, sessions, outcome)
+
+
+def _within(settings: BotSettings, lifetime_seconds: int) -> tuple[BotSettings, bool]:
+    """The stay shortened to end before the browser does, and whether it had to be."""
+    room = lifetime_seconds - LIFETIME_MARGIN_SECONDS
+    if settings.max_seconds <= room:
+        return settings, False
+    return replace(settings, max_seconds=max(room, 0)), True
+
+
+async def _finish(payload: RunMeetingBot, sessions: SessionFactory, outcome: BotOutcome) -> None:
     async with sessions() as db:
         meeting = await meeting_repo.get(
             db, payload.meeting_id, organization_id=payload.organization_id
@@ -235,8 +292,8 @@ async def reap(*, sessions: SessionFactory = get_worker_db_context) -> int:
     for organization_id, meeting_id in stale:
         try:
             closed += await _reap_one(organization_id, meeting_id, before=before, sessions=sessions)
-        except Exception:
-            logger.exception("meeting_reap_failed", extra={"meeting_id": str(meeting_id)})
+        except Exception as error:
+            _browser.log_failure("meeting_reap_failed", meeting_id, error)
     return closed
 
 
@@ -245,27 +302,34 @@ async def _reap_one(
 ) -> int:
     async with sessions() as db:
         meeting = await meeting_repo.get(db, meeting_id, organization_id=organization_id)
-        if (
-            meeting is None
-            or meeting.status not in ACTIVE_MEETING_STATUSES
-            or meeting.heartbeat_at is None
-            or meeting.heartbeat_at >= before
-        ):
+        if meeting is None or meeting.heartbeat_at is None:
             return 0
-        await _close(
+        if meeting.created_at > datetime.now(UTC) - QUEUED_UP_TO and (
+            await background_job_repo.queued_with_key(db, bot_job_key(meeting_id))
+        ):
+            # Not silent: its job has not been picked up yet.
+            return 0
+        outcome = BotOutcome(MeetingLeaveReason.REAPED, REAPED_ERROR)
+        closed = await meeting_repo.close_stale(
             db,
-            meeting,
-            BotOutcome(MeetingLeaveReason.REAPED, REAPED_ERROR),
-            at=meeting.heartbeat_at,
+            meeting_id,
+            before=before,
+            values={
+                "status": MeetingStatus.FAILED.value,
+                "leave_reason": outcome.reason.value,
+                "error": outcome.error,
+                "ended_at": meeting.heartbeat_at,
+            },
         )
-        connection_id = meeting.sandbox_connection_id
+        if closed is None:
+            # It beat, or closed, since it was listed; its bot still owns the sandbox.
+            return 0
+        connection_id = closed.sandbox_connection_id
     if connection_id is not None:
         try:
             async with sessions() as db:
                 await _teardown(organization_id, meeting_id, connection_id, db)
-        except Exception:
+        except Exception as error:
             # The row is closed; a session left behind still ends on its idle limit.
-            logger.exception(
-                "meeting_sandbox_teardown_failed", extra={"meeting_id": str(meeting_id)}
-            )
+            _browser.log_failure("meeting_sandbox_teardown_failed", meeting_id, error)
     return 1

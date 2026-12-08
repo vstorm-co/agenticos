@@ -1346,9 +1346,12 @@ class Settings(BaseSettings):
     BROWSER_SANDBOX_ENABLED: bool = False
     # Meeting bots (#2093) run in the browser sandbox above and each holds a slot
     # of the agent worker pool for as long as it stays in the call, so the number
-    # one organization may have in calls at once is bounded here, and so is how
-    # long any one stays whatever its agent's configuration says.
+    # in calls at once is bounded per organization and for the whole deployment,
+    # and so is how long any one stays whatever its agent's configuration says.
+    # Keep `MEETINGS_MAX_ACTIVE` well below `WORKER_AGENT_CONCURRENCY` times the
+    # workers serving `agent`, or bots in calls leave agent runs waiting.
     MEETINGS_MAX_ACTIVE_PER_ORG: int = Field(default=3, ge=1, le=100)
+    MEETINGS_MAX_ACTIVE: int = Field(default=4, ge=1, le=1000)
     MEETING_BOT_MAX_MINUTES: int = Field(default=240, ge=5, le=1440)
     CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS: int = Field(default=900, ge=60, le=86400)
     CONVERSATION_ENVIRONMENTS_PER_USER: int = Field(default=4, ge=1, le=100)

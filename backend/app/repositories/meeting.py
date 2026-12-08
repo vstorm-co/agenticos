@@ -67,6 +67,16 @@ async def create(
     return meeting
 
 
+async def lock_admission(db: AsyncSession) -> None:
+    """Serialize sending bots until the caller's transaction ends.
+
+    One lock for the whole deployment: a send is rare, and its checks - the request
+    key, the same call, the organization's and the deployment's limits - all read
+    rows another send may be about to write.
+    """
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended("meetings:join", 0))))
+
+
 async def get(db: AsyncSession, meeting_id: UUID, *, organization_id: UUID) -> Meeting | None:
     result = await db.execute(
         select(Meeting).where(Meeting.id == meeting_id, Meeting.organization_id == organization_id)
@@ -110,12 +120,12 @@ async def latest(
     return result.scalar_one_or_none()
 
 
-async def count_active(db: AsyncSession, *, organization_id: UUID) -> int:
-    result = await db.execute(
-        select(func.count())
-        .select_from(Meeting)
-        .where(Meeting.organization_id == organization_id, Meeting.status.in_(_ACTIVE))
-    )
+async def count_active(db: AsyncSession, *, organization_id: UUID | None = None) -> int:
+    """Bots in (or on their way into) calls: the organization's, or the deployment's with none."""
+    query = select(func.count()).select_from(Meeting).where(Meeting.status.in_(_ACTIVE))
+    if organization_id is not None:
+        query = query.where(Meeting.organization_id == organization_id)
+    result = await db.execute(query)
     return int(result.scalar_one())
 
 
@@ -148,6 +158,28 @@ async def heartbeat(db: AsyncSession, meeting_id: UUID, *, at: datetime) -> Meet
         .where(Meeting.id == meeting_id, Meeting.status.in_(_ACTIVE))
         .values(heartbeat_at=at)
         .returning(Meeting)
+    )
+    return result.scalar_one_or_none()
+
+
+async def close_stale(
+    db: AsyncSession, meeting_id: UUID, *, before: datetime, values: dict[str, object]
+) -> Meeting | None:
+    """Close the row only if it is still active and silent since before `before`. Reaper only.
+
+    One conditional statement, so a bot that beat after the reaper listed it keeps
+    its row: `None` then, and the reaper leaves its sandbox alone.
+    """
+    result = await db.execute(
+        sql_update(Meeting)
+        .where(
+            Meeting.id == meeting_id,
+            Meeting.status.in_(_ACTIVE),
+            Meeting.heartbeat_at < before,
+        )
+        .values(**values)
+        .returning(Meeting)
+        .execution_options(synchronize_session=False)
     )
     return result.scalar_one_or_none()
 

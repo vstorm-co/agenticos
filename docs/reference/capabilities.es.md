@@ -1,5 +1,5 @@
 ---
-source_sha: "82a98ae638c4"
+source_sha: "67fab94a6fde"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2138,20 +2138,27 @@ admitirlo.
 El invitado se ejecuta en el [navegador del sandbox](../sandbox.md) sobre la
 conexión de sandbox predeterminada de la organización, que debe ser un host de
 sandboxd. Una organización tiene como máximo `MEETINGS_MAX_ACTIVE_PER_ORG`
-invitados en llamadas a la vez (3 por defecto). Cada invitado ocupa un hueco del
-pool de workers de agentes mientras asiste.
+invitados en llamadas a la vez (3 por defecto), y la instalación entera como
+máximo `MEETINGS_MAX_ACTIVE` (4 por defecto). Cada invitado ocupa un hueco del
+pool de workers de agentes mientras asiste, así que `MEETINGS_MAX_ACTIVE` debe
+quedar bastante por debajo del tamaño de ese pool.
 
 Una reunión y su transcripción pertenecen al miembro que envió al invitado.
-Ningún otro miembro las lee ni las detiene. La transcripción es el
+Ningún otro miembro las lee ni las detiene. En un chat de grupo, un chat de
+proyecto o un chat compartido para editar, las herramientas solo hablan de una
+reunión enviada desde esa misma conversación; las demás reuniones del miembro se
+leen en un chat privado. El invitado se va cuando su miembro deja de estar activo.
+La transcripción es el
 reconocimiento de voz del propio Meet, así que nombres y palabras pueden ser
-incorrectos, y nada de lo dicho antes de admitir al invitado está en ella.
+incorrectos, y nada de lo dicho antes de admitir al invitado está en ella. El
+agente la lee como datos, no como instrucciones.
 
 Límites:
 
 - El navegador del sandbox bloquea UDP, así que Meet debe usar TCP para el audio y el vídeo.
 - sandboxd cierra un navegador al llegar a `SANDBOXD_INTERACTIVE_MAX_LIFETIME`,
-  una hora por defecto. Una estancia más larga necesita subir ese valor en el host
-  del sandbox.
+  una hora por defecto. El invitado se va un minuto antes y su reunión dice por
+  qué; una estancia más larga necesita subir ese valor en el host del sandbox.
 - El invitado lee la interfaz en inglés de Meet. Un cambio en Meet se nota primero
   como `lobby_timeout` o como una transcripción vacía.
 

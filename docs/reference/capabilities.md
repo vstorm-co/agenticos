@@ -2018,19 +2018,25 @@ link the member gave, and the host usually has to let it in.
 
 The guest runs in the [sandbox browser](../sandbox.md) on the organization's
 default sandbox connection, which must be a sandboxd host. An organization has
-at most `MEETINGS_MAX_ACTIVE_PER_ORG` guests in calls at once (3 by default).
-Each guest holds one slot of the agent worker pool while it attends.
+at most `MEETINGS_MAX_ACTIVE_PER_ORG` guests in calls at once (3 by default),
+and the deployment at most `MEETINGS_MAX_ACTIVE` (4 by default). Each guest
+holds one slot of the agent worker pool while it attends, so keep
+`MEETINGS_MAX_ACTIVE` well below the agent pool's size.
 
 A meeting and its transcript belong to the member who sent the guest. No other
-member reads or stops them. The transcript is Meet's own speech recognition, so
-names and words can be wrong, and nothing said before the guest was let in is
-there.
+member reads or stops them. In a group chat, a project chat or a chat shared to
+edit, the tools tell only about a meeting sent from that same conversation; any
+other meeting of the member's is read in a private chat. The guest leaves when
+its member stops being an active one. The transcript is Meet's own speech
+recognition, so names and words can be wrong, and nothing said before the guest
+was let in is there. The agent reads it as data, not as instructions.
 
 Limits:
 
 - The sandbox browser blocks UDP, so Meet must use TCP for media.
 - sandboxd ends a browser at `SANDBOXD_INTERACTIVE_MAX_LIFETIME`, one hour by
-  default. A longer stay needs that raised on the sandbox host.
+  default. The guest leaves a minute before that and its meeting says why; a
+  longer stay needs the limit raised on the sandbox host.
 - The guest reads Meet's English interface. A change to Meet shows first as
   `lobby_timeout` or as an empty transcript.
 

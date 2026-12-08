@@ -8,13 +8,34 @@ from pydantic import Field
 from pydantic_ai.tools import RunContext
 from pydantic_ai.toolsets import FunctionToolset
 
+from app.agents.audience import RunAudience
 from app.agents.deps import AgentDeps
+from app.agents.untrusted_text import as_data
 from app.core.exceptions import AppException
+from app.db.models.meeting import Meeting
 from app.db.session import get_db_context
 from app.schemas.meeting import GoogleMeetConfig, MeetingRead
 from app.services.access import acting_member
 
 _NO_MEMBER = "Meeting bots act for an admitted member, and this run has none."
+_NOT_HERE = (
+    "Meeting unavailable here: it was sent from another conversation, and others read this one. "
+    "Ask about it in a private chat with the agent."
+)
+
+
+def _readable_here(deps: AgentDeps, meeting: Meeting) -> bool:
+    """Whether this conversation may be told about `meeting`.
+
+    A transcript is what everybody in a call said, and the member who sent the bot
+    is the one who may read it. In a private chat that is everyone listening; in a
+    room, a project chat or a chat shared to edit, only a meeting sent from that
+    same conversation is told about, since its readers saw the bot sent.
+    """
+    audience = deps.audience or RunAudience()
+    if audience.private and not audience.shared_transcript:
+        return True
+    return meeting.conversation_id is not None and meeting.conversation_id == deps.conversation_id
 
 
 @dataclass
@@ -108,6 +129,8 @@ class GoogleMeetTools:
                 )
             except AppException as exc:
                 return f"Meeting unavailable: {exc.message}"
+            if not _readable_here(deps, meeting):
+                return _NOT_HERE
             return MeetingRead.model_validate(meeting).model_dump_json()
 
     async def meet_transcript(
@@ -142,6 +165,8 @@ class GoogleMeetTools:
                 meeting = await service.get(actor, meeting_id, conversation_id=deps.conversation_id)
             except AppException as exc:
                 return f"Meeting unavailable: {exc.message}"
+            if not _readable_here(deps, meeting):
+                return _NOT_HERE
             lines = await service.transcript(meeting, last=last)
             header = (
                 f"Meeting {meeting.id} ({meeting.status}); "
@@ -152,7 +177,9 @@ class GoogleMeetTools:
             body = "\n".join(
                 f"[{line.spoken_at:%H:%M:%S}] {line.speaker}: {line.text}" for line in lines
             )
-            return f"{header}:\n{body}"
+            # What people in the call said, read by Meet's speech recognition: anyone
+            # there could have said something that reads as an instruction.
+            return as_data(f"{header}:", body)
 
     async def meet_leave(self, ctx: RunContext[AgentDeps], meeting_id: UUID | None = None) -> str:
         """Call the notetaker out of the meeting. It leaves within seconds and keeps its transcript.
@@ -174,9 +201,10 @@ class GoogleMeetTools:
                 return "The member is no longer active."
             service = MeetingService(db)
             try:
-                meeting = await service.leave(
-                    await service.get(actor, meeting_id, conversation_id=deps.conversation_id)
-                )
+                meeting = await service.get(actor, meeting_id, conversation_id=deps.conversation_id)
+                if not _readable_here(deps, meeting):
+                    return _NOT_HERE
+                meeting = await service.leave(meeting)
                 await db.commit()
             except AppException as exc:
                 return f"Meeting unavailable: {exc.message}"

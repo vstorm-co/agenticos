@@ -23,12 +23,15 @@ The domain is `app/services/meetings/`:
 
 ## How it attends
 
-1. `meet_join` checks the link, the organization's limit of bots in calls
-   (`MEETINGS_MAX_ACTIVE_PER_ORG`) and the default sandbox connection. It then
-   writes a `meetings` row and queues `run-meeting-bot` in the same transaction.
+1. `meet_join` checks the link, the organization's and the deployment's limits of
+   bots in calls (`MEETINGS_MAX_ACTIVE_PER_ORG`, `MEETINGS_MAX_ACTIVE`) and the
+   default sandbox connection. One advisory lock admits sends one at a time. It
+   then writes a `meetings` row and queues `run-meeting-bot` in the same
+   transaction.
 2. The job runs on the agent pool. It checks again that the member is active, then
    opens a sandboxd `browser` session named `meeting-<id>`. Meet is told that there
-   is no camera and no microphone.
+   is no camera and no microphone. The stay is cut to a minute less than the
+   lifetime sandboxd granted the browser.
 3. The bot opens the link with `hl=en`, because every probe reads Meet's English UI.
    It types the guest name and presses *Join now*, *Ask to join* or *Join here too*.
    It never presses *Switch here*.
@@ -37,7 +40,8 @@ The domain is `app/services/meetings/`:
    `MutationObserver` then reports caption rows. `CaptionBuffer` merges Meet's
    growing and corrected partial captions into settled lines.
 5. Every few seconds the bot writes the settled lines and its heartbeat, and reads
-   `stop_requested_at`, which `meet_leave` sets.
+   `stop_requested_at`, which `meet_leave` sets. Every minute it checks that its
+   member is still active. If Meet turns captions off, the bot turns them on again.
 6. The bot leaves for one of these reasons:
    - a leave request
    - the longest stay ends
@@ -50,17 +54,25 @@ The domain is `app/services/meetings/`:
    It presses *Leave call*, and the sandbox session is destroyed.
 
 `reap-meetings` closes a row whose heartbeat is more than five minutes old as
-`reaped`, and destroys its sandbox session.
+`reaped`, and destroys its sandbox session. It leaves a row whose job is still
+queued for up to fifteen minutes, and it closes with a conditional update, so a
+bot that beats in the meantime keeps its row.
+
+In a group chat, a project chat or a chat shared to edit, the tools tell only
+about a meeting sent from that conversation. The transcript reaches the model
+fenced as data.
 
 ## Limits to know
 
 - The sandbox Chromium blocks UDP, so Meet must fall back to TCP media. If a
   deployment's network blocks that too, the guest never connects.
 - sandboxd clamps a browser's lifetime to `SANDBOXD_INTERACTIVE_MAX_LIFETIME`,
-  which is one hour by default. A longer meeting needs that raised on the sandbox host.
+  which is one hour by default. The bot leaves before then and says why; a longer
+  meeting needs that raised on the sandbox host.
 - Meet's selectors and English labels are what the probes read. A Meet redesign
   shows up first as `lobby_timeout` or as an empty transcript.
-- Each bot holds one slot of the agent worker pool while it is in the call.
+- Each bot holds one slot of the agent worker pool while it is in the call, so
+  keep `MEETINGS_MAX_ACTIVE` well below the agent pool's size.
 
 ## Origin
 

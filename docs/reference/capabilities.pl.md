@@ -1,5 +1,5 @@
 ---
-source_sha: "82a98ae638c4"
+source_sha: "67fab94a6fde"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2088,20 +2088,25 @@ członka, a gospodarz zwykle musi go wpuścić.
 
 Gość działa w [przeglądarce piaskownicy](../sandbox.md) na domyślnym połączeniu
 piaskownicy organizacji, które musi być hostem sandboxd. Organizacja ma naraz
-najwyżej `MEETINGS_MAX_ACTIVE_PER_ORG` gości na spotkaniach (domyślnie 3).
-Każdy gość zajmuje jedno miejsce w puli workerów agentów, dopóki jest na
-spotkaniu.
+najwyżej `MEETINGS_MAX_ACTIVE_PER_ORG` gości na spotkaniach (domyślnie 3), a cała
+instalacja najwyżej `MEETINGS_MAX_ACTIVE` (domyślnie 4). Każdy gość zajmuje jedno
+miejsce w puli workerów agentów, dopóki jest na spotkaniu, więc
+`MEETINGS_MAX_ACTIVE` powinno być wyraźnie mniejsze niż ta pula.
 
 Spotkanie i jego transkrypcja należą do członka, który wysłał gościa. Żaden inny
-członek ich nie czyta ani nie zatrzymuje. Transkrypcja to rozpoznawanie mowy
+członek ich nie czyta ani nie zatrzymuje. W czacie grupowym, czacie projektu lub
+czacie udostępnionym do edycji narzędzia mówią tylko o spotkaniu wysłanym z tej
+samej rozmowy; inne spotkania członka czyta się w prywatnym czacie. Gość wychodzi,
+gdy jego członek przestaje być aktywny. Transkrypcja to rozpoznawanie mowy
 samego Meet, więc imiona i słowa mogą być błędne, a niczego, co padło przed
-wpuszczeniem gościa, w niej nie ma.
+wpuszczeniem gościa, w niej nie ma. Agent czyta ją jako dane, nie jako polecenia.
 
 Ograniczenia:
 
 - Przeglądarka piaskownicy blokuje UDP, więc Meet musi przesyłać media przez TCP.
 - sandboxd kończy przeglądarkę po `SANDBOXD_INTERACTIVE_MAX_LIFETIME`, domyślnie
-  po godzinie. Dłuższy pobyt wymaga podniesienia tej wartości na hoście piaskownicy.
+  po godzinie. Gość wychodzi minutę wcześniej, a jego spotkanie podaje powód;
+  dłuższy pobyt wymaga podniesienia tej wartości na hoście piaskownicy.
 - Gość czyta angielski interfejs Meet. Zmiana w Meet objawia się najpierw jako
   `lobby_timeout` albo pusta transkrypcja.
 

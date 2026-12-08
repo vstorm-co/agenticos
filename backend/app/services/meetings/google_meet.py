@@ -42,7 +42,6 @@ import json
 import re
 import time
 import unicodedata
-from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -53,17 +52,34 @@ import anyio
 
 from app.db.models.meeting import MeetingLeaveReason
 
-MEET_URL_RE = re.compile(
-    r"^https://meet\.google\.com/"
-    r"([a-z0-9]{3,}-[a-z0-9]{3,}-[a-z0-9]{3,}|lookup/[^/?#]+)"
-    r"(?:[/?#].*)?$"
+_MEET_HOST = "meet.google.com"
+_MEET_PATH = re.compile(
+    r"/([a-z0-9]{3,}-[a-z0-9]{3,}-[a-z0-9]{3,})/?|/lookup/([a-z0-9_-]{1,128})/?", re.I
 )
-"""A meeting link: a code like `abc-defg-hij` or a `lookup/` alias. `new` is refused,
-because it would start a call nobody else is in."""
+"""A meeting code like `abc-defg-hij`, or a `lookup/` alias, and nothing else in the path.
+`new` is refused, because it would start a call nobody else is in."""
 
 
-def is_meet_url(url: str) -> bool:
-    return MEET_URL_RE.match(url.strip()) is not None
+def meet_url(url: str) -> str | None:
+    """The meeting link in one canonical form, or `None` when `url` is not one.
+
+    The path is matched whole after parsing, so a dot segment, an escape or a
+    backslash - which a browser would resolve to another page of the host - is
+    refused rather than read past. The code is lower-cased, the query kept and
+    the fragment dropped, so the same call sent twice is recognized as one.
+    """
+    raw = url.strip()
+    if "\\" in raw or "%" in raw.split("?", 1)[0]:
+        return None
+    parts = urlsplit(raw)
+    if parts.scheme != "https" or parts.netloc.lower() != _MEET_HOST:
+        return None
+    match = _MEET_PATH.fullmatch(parts.path)
+    if match is None:
+        return None
+    code, alias = match.groups()
+    path = f"/{code.lower()}" if code else f"/lookup/{alias}"
+    return urlunsplit(("https", _MEET_HOST, path, parts.query, ""))
 
 
 def force_english_ui(url: str) -> str:
@@ -140,10 +156,18 @@ _OBSERVER_JS = r"""
   window.__agenticosMeetInstalled = true;
   window.__agenticosMeetQueue = [];
   const captionSelector = '[role="region"][aria-label*="aption" i], div[jsname="YSxPC"], div[jsname="tgaKEf"]';
-  function push(speaker, text) {
+  const install = Math.random().toString(36).slice(2);
+  const rowIds = new WeakMap();
+  const reported = new WeakMap();
+  let rows = 0;
+  function push(row, speaker, text) {
     if (!text || !text.trim()) return;
+    const said = (speaker || '').trim() + '\n' + text.trim();
+    if (reported.get(row) === said) return;
+    reported.set(row, said);
+    if (!rowIds.has(row)) rowIds.set(row, install + ':' + (++rows));
     if (window.__agenticosMeetQueue.length > 2000) window.__agenticosMeetQueue.shift();
-    window.__agenticosMeetQueue.push({speaker: (speaker || '').trim(), text: text.trim()});
+    window.__agenticosMeetQueue.push({row: rowIds.get(row), speaker: (speaker || '').trim(), text: text.trim()});
   }
   function scan(root) {
     if (!root) return;
@@ -152,11 +176,11 @@ _OBSERVER_JS = r"""
       rows.forEach((row) => {
         const who = row.querySelector('div.KcIKyf, div.zs7s8d, span[jsname="YSxPC"]');
         const said = row.querySelector('div.bh44bd, span[jsname="tgaKEf"], div.iTTPOb');
-        push(who ? who.innerText : '', said ? said.innerText : row.innerText);
+        push(row, who ? who.innerText : '', said ? said.innerText : row.innerText);
       });
       return;
     }
-    push('', (root.innerText || '').split('\n').filter(Boolean).pop());
+    push(root, '', (root.innerText || '').split('\n').filter(Boolean).pop());
   }
   let region;
   const observer = new MutationObserver(() => scan(region));
@@ -190,6 +214,9 @@ _ADMITTED_JS = r"""
 })()
 """
 
+_IN_CALL_JS = "!!document.querySelector('button[aria-label*=\"eave call\" i]')"
+"""Whether the in-call toolbar is there, hidden or not: while it is, the bot is in the call."""
+
 _DENIED_JS = r"""
 (() => {
   const text = document.body ? document.body.innerText || '' : '';
@@ -215,7 +242,9 @@ _FIND_JS = r"""
   if (spec.text) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (re.test(node.nodeValue || '') && node.parentElement && shown(node.parentElement)) {
+      const parent = node.parentElement;
+      if (parent && parent.closest(spec.exclude)) continue;
+      if (re.test(node.nodeValue || '') && parent && shown(parent)) {
         found = node.parentElement;
         break;
       }
@@ -234,6 +263,9 @@ _FIND_JS = r"""
 """
 
 _BUTTON = 'button, [role="button"]'
+_SAID = '[role="region"][aria-label*="aption" i], div[jsname="YSxPC"], div[jsname="tgaKEf"]'
+"""What people said - the caption region - which a probe for Meet's own words never reads:
+someone saying "you left the meeting" must not end the bot's visit."""
 
 
 @dataclass(frozen=True)
@@ -243,7 +275,13 @@ class _Target:
     text: bool = False
 
     def script(self, *, scroll: bool) -> str:
-        spec = {"css": self.css, "pattern": self.pattern, "text": self.text, "scroll": scroll}
+        spec = {
+            "css": self.css,
+            "pattern": self.pattern,
+            "text": self.text,
+            "exclude": _SAID,
+            "scroll": scroll,
+        }
         return _FIND_JS % json.dumps(spec)
 
 
@@ -294,116 +332,142 @@ _JOIN_SECONDS = 30.0
 _LANGUAGE_ATTEMPTS = 4
 
 
-def _normalized(text: str) -> str:
+def _words(text: str) -> list[str]:
     folded = unicodedata.normalize("NFKC", text).casefold()
-    return " ".join("".join(ch if ch.isalnum() else " " for ch in folded).split())
+    return "".join(ch if ch.isalnum() else " " for ch in folded).split()
 
 
-@dataclass
-class _Pending:
-    text: str
-    key: str
-    first_seen: float
-    changed: float
-    base: str = ""
-    """The settled text this one grows out of: a speaker who paused and went on in the same row."""
+def _after_words(text: str, count: int) -> str:
+    """`text` from its `count`+1-th word on, as Meet wrote it; empty when it has no more."""
+    seen, in_word = 0, False
+    for at, char in enumerate(text):
+        alnum = any(part.isalnum() for part in unicodedata.normalize("NFKC", char))
+        if alnum and not in_word:
+            if seen == count:
+                return text[at:]
+            seen += 1
+        in_word = alnum
+    return ""
 
 
-@dataclass(frozen=True)
-class _Settled:
-    speaker: str
-    key: str
-    text: str
+_OVERLAP_WORDS = 3
+"""The fewest words a scrolled row must still share with what it said before."""
 
 
-@dataclass
-class CaptionBuffer:
-    """Turns the caption observer's stream of snapshots into settled lines.
+def _cut(before: list[str], after: list[str]) -> int:
+    """How many of `after`'s words were already in `before`; 0 when `after` is something new.
 
-    Meet rewrites a speaker's caption as it hears more - `hello` becomes `hello
-    how are you`, then `Hello, how are you?` - and the observer reports every
-    visible row on every change. A line is held per speaker while it keeps
-    growing or being corrected and is released when that speaker starts a
-    different sentence, when it has not changed for `settle_seconds`, or on
-    :meth:`flush`. A row reported again after it settled is dropped, and a row
-    that grows past a settled line releases only what was added to it.
+    `after` grown from `before` keeps all of them. One corrected near its end - Meet
+    rewrites its last words as it hears more - keeps most of its opening and counts
+    as all of `before`. One that lost its opening, as a long row scrolls, is placed
+    by the end of `before` it now starts with.
     """
-
-    settle_seconds: float = 4.0
-    remembered: int = 200
-    _pending: dict[str, _Pending] = field(default_factory=dict)
-    _settled: deque[_Settled] = field(default_factory=deque)
-
-    def add(self, speaker: str, text: str, now: float) -> list[CaptionLine]:
-        speaker = speaker.strip()[:200] or "Unknown"
-        text = text.strip()
-        key = _normalized(text)
-        if not key:
-            return []
-        held = self._pending.get(speaker)
-        if held is None:
-            return self._start(speaker, text, key, now)
-        if key == held.key:
-            if text != held.text:
-                held.text, held.changed = text, now
-            return []
-        if held.key.startswith(key):
-            return []
-        if _continues(held.key, key):
-            held.text, held.key, held.changed = text, key, now
-            return []
-        released = self._settle(speaker, self._pending.pop(speaker))
-        return released + self._start(speaker, text, key, now)
-
-    def due(self, now: float) -> list[CaptionLine]:
-        """Lines whose speaker has not changed them for `settle_seconds`."""
-        quiet = [
-            speaker
-            for speaker, held in self._pending.items()
-            if now - held.changed >= self.settle_seconds
-        ]
-        return [
-            line for speaker in quiet for line in self._settle(speaker, self._pending.pop(speaker))
-        ]
-
-    def flush(self) -> list[CaptionLine]:
-        held = sorted(self._pending.items(), key=lambda item: item[1].first_seen)
-        self._pending.clear()
-        return [line for speaker, pending in held for line in self._settle(speaker, pending)]
-
-    def _start(self, speaker: str, text: str, key: str, now: float) -> list[CaptionLine]:
-        base = ""
-        for settled in reversed(self._settled):
-            if settled.speaker != speaker:
-                continue
-            if settled.key.startswith(key):
-                return []
-            if key.startswith(settled.key):
-                base = settled.text
-                break
-        self._pending[speaker] = _Pending(text, key, now, now, base)
-        return []
-
-    def _settle(self, speaker: str, held: _Pending) -> list[CaptionLine]:
-        self._settled.append(_Settled(speaker, held.key, held.text))
-        while len(self._settled) > self.remembered:
-            self._settled.popleft()
-        said = held.text
-        if held.base and said.startswith(held.base):
-            # Not empty: `_start` takes a base only for a row whose words go past it.
-            said = said[len(held.base) :].lstrip(" ,;:")
-        return [CaptionLine(speaker, said, datetime.fromtimestamp(held.first_seen, UTC))]
-
-
-def _continues(before: str, after: str) -> bool:
-    """`after` is `before` grown, or corrected near its end, rather than a new sentence."""
-    if after.startswith(before):
-        return True
+    if not before:
+        return 0
+    if after[: len(before)] == before:
+        return len(before)
     shared = next(
         (at for at, (left, right) in enumerate(zip(before, after, strict=False)) if left != right),
         min(len(before), len(after)),
     )
-    return shared >= 8 and shared >= 0.6 * len(before)
+    if shared >= 2 and shared >= 0.6 * len(before):
+        return min(len(before), len(after))
+    for overlap in range(min(len(before), len(after)), _OVERLAP_WORDS - 1, -1):
+        if before[-overlap:] == after[:overlap]:
+            return overlap
+    return 0
+
+
+@dataclass
+class _Row:
+    """One caption row on the page, and how much of it is already in the transcript."""
+
+    speaker: str
+    text: str = ""
+    words: list[str] = field(default_factory=list)
+    released: list[str] = field(default_factory=list)
+    since: float | None = None
+    """When the words not yet released first showed; `None` while there are none."""
+    changed: float = 0.0
+    seen: float = 0.0
+
+
+@dataclass
+class CaptionBuffer:
+    """Turns the caption observer's reports into settled transcript lines.
+
+    The observer names each caption row it reports, and Meet rewrites a row as it
+    hears more: `hello` becomes `hello how are you`, then `Hello, how are you?`,
+    and a speaker who goes on grows the same row. A row's new words are held
+    until it has not changed for `settle_seconds`, or has held them for
+    `hold_seconds` while its speaker kept talking, or until :meth:`flush`; only
+    words past what the row already released are released again. Rows are kept
+    apart, so two people taking turns, or one person saying the same thing
+    twice, each make their own lines.
+    """
+
+    settle_seconds: float = 4.0
+    hold_seconds: float = 30.0
+    forget_seconds: float = 600.0
+    """A row that has released everything and not been reported for this long is gone from the page."""
+    _rows: dict[str, _Row] = field(default_factory=dict)
+
+    def add(self, row: str, speaker: str, text: str, now: float) -> list[CaptionLine]:
+        text = text.strip()
+        words = _words(text)
+        if not words:
+            return []
+        speaker = speaker.strip()[:200]
+        held = self._rows.get(row)
+        if held is None:
+            held = self._rows[row] = _Row(speaker or "Unknown")
+        held.seen = now
+        if held.words[: len(words)] == words and len(words) < len(held.words):
+            # An older, shorter snapshot of the row reported late.
+            return []
+        released: list[CaptionLine] = []
+        if held.since is not None and _cut(held.words, words) == 0:
+            # The row now says something unrelated: what it held was a sentence of its own.
+            released = self._release([held])
+            held.released = []
+        if speaker:
+            held.speaker = speaker
+        if text != held.text:
+            held.text, held.words, held.changed = text, words, now
+        if held.since is None and _cut(held.released, words) < len(words):
+            held.since = now
+        return released
+
+    def due(self, now: float) -> list[CaptionLine]:
+        """Lines whose row went quiet, or has been holding them long enough."""
+        ready = [
+            held
+            for held in self._rows.values()
+            if held.since is not None
+            and (now - held.changed >= self.settle_seconds or now - held.since >= self.hold_seconds)
+        ]
+        lines = self._release(ready)
+        for key in [
+            key
+            for key, held in self._rows.items()
+            if held.since is None and now - held.seen >= self.forget_seconds
+        ]:
+            del self._rows[key]
+        return lines
+
+    def flush(self) -> list[CaptionLine]:
+        return self._release([held for held in self._rows.values() if held.since is not None])
+
+    def _release(self, rows: list[_Row]) -> list[CaptionLine]:
+        lines = []
+        for held in sorted(rows, key=lambda row: row.since or 0.0):
+            cut = _cut(held.released, held.words)
+            said = _after_words(held.text, cut).strip() if cut else held.text
+            if said:
+                spoken = datetime.fromtimestamp(held.since or held.changed, UTC)
+                lines.append(CaptionLine(held.speaker, said, spoken))
+            held.released, held.since = held.words, None
+        return lines
 
 
 @dataclass
@@ -430,11 +494,13 @@ class GoogleMeetBot:
             outcome = await self._attend(started)
         except PageGone:
             outcome = BotOutcome(MeetingLeaveReason.PAGE_CLOSED)
-        self._unsent.extend(self.buffer.flush())
         if outcome.reason is not MeetingLeaveReason.PAGE_CLOSED:
-            # Leaving is a courtesy to the others in the call; the browser ends either way.
             with contextlib.suppress(PageGone):
+                # What was said since the last read, then leave: a courtesy to the
+                # others in the call, since the browser ends either way.
+                await self._read_captions(self.clock())
                 await self.page.evaluate(_LEAVE_JS)
+        self._unsent.extend(self.buffer.flush())
         await self.sink.beat(self._take_unsent())
         return outcome
 
@@ -549,15 +615,15 @@ class GoogleMeetBot:
                         MeetingLeaveReason.DENIED,
                         "Meet refused the join: the host denied it, or Google turned the guest away.",
                     )
-            if (
-                in_call
-                and (not captions_on or language)
-                and now - last_captions >= _CAPTIONS_SECONDS
-            ):
+            if in_call and now - last_captions >= _CAPTIONS_SECONDS:
                 last_captions = now
-                captions_on, language, language_attempts = await self._captions(
-                    language, language_attempts
-                )
+                if not captions_on or language:
+                    captions_on, language, language_attempts = await self._captions(
+                        language, language_attempts
+                    )
+                elif await self._shown(_TURN_CAPTIONS_ON):
+                    # Turned off in the call; nothing is transcribed until they are back.
+                    await self._press(_TURN_CAPTIONS_ON)
             await self._read_captions(now)
             if now - last_beat >= _BEAT_SECONDS:
                 last_beat = now
@@ -614,6 +680,8 @@ class GoogleMeetBot:
             await self.sleep(0.25)
 
     async def _out_of_call(self) -> MeetingLeaveReason | None:
+        if await self.page.evaluate(_IN_CALL_JS) is True:
+            return None
         if await self._shown(_REMOVED):
             return MeetingLeaveReason.REMOVED
         if await self._shown(_CALL_ENDED) or await self._shown(_RETURN_HOME):
@@ -624,9 +692,9 @@ class GoogleMeetBot:
         queued = await self.page.evaluate(_DRAIN_JS)
         for entry in queued if isinstance(queued, list) else ():
             if isinstance(entry, dict):
-                speaker, text = entry.get("speaker"), entry.get("text")
-                if isinstance(speaker, str) and isinstance(text, str):
-                    self._unsent.extend(self.buffer.add(speaker, text, now))
+                row, speaker, text = entry.get("row"), entry.get("speaker"), entry.get("text")
+                if isinstance(row, str) and isinstance(speaker, str) and isinstance(text, str):
+                    self._unsent.extend(self.buffer.add(row, speaker, text, now))
         self._unsent.extend(self.buffer.due(now))
 
     def _take_unsent(self) -> list[CaptionLine]:
