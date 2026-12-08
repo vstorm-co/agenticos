@@ -34,6 +34,15 @@ the `SHARE` lock before finding the name taken and hold it to the commit. An
 invalid one (a failed concurrent build) is dropped and rebuilt, and so is an
 `ix_agent_runs_org_started` whose `INCLUDE` list differs from the one above.
 
+**A build still running stops the upgrade.** An invalid index is either a
+concurrent build that failed or one still running, and the catalog cannot tell
+them apart. Dropping a running one would wait behind the build and then
+deadlock with it, and so would building beside it: `CREATE INDEX CONCURRENTLY`
+waits for every older transaction, this upgrade's included. So before touching
+anything the upgrade looks for another session building an index on any table
+it changes, as `0252_index_rag_parent_doc_id` does, and refuses with the tables
+named; the build finishes, and the upgrade is run again.
+
 **Not `CONCURRENTLY`**, for the reason `0252_index_rag_parent_doc_id` gives: every
 pending revision runs in one transaction. A build takes a `SHARE` lock, so
 writes to the table being indexed wait until the upgrade commits.
@@ -94,6 +103,26 @@ def _existing_index(conn: Connection, index: str) -> tuple[bool, str] | None:
     return None if row is None else (bool(row[0]), str(row[1]))
 
 
+def _index_build_running(conn: Connection, table: str) -> bool:
+    """Whether another session is building an index on `table` right now.
+
+    `pg_stat_progress_create_index` hides the table of another role's build, but
+    not its pid; that build holds a lock on the table for its whole run, and
+    `pg_locks` shows every session's locks.
+    """
+    return bool(
+        conn.execute(
+            sa.text(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_progress_create_index p "
+                "JOIN pg_locks l ON l.pid = p.pid "
+                "WHERE p.pid <> pg_backend_pid() AND l.locktype = 'relation' "
+                "AND l.relation = CAST(:table AS regclass))"
+            ),
+            {"table": table},
+        ).scalar()
+    )
+
+
 def _lz4_available(conn: Connection) -> bool:
     return bool(
         conn.execute(
@@ -107,6 +136,16 @@ def _lz4_available(conn: Connection) -> bool:
 
 def upgrade() -> None:
     conn = op.get_bind()
+    tables = dict.fromkeys(
+        [table for table, _ in _FOREIGN_KEYS] + [table for table, _ in _COMPRESSED]
+    )
+    building = [table for table in tables if _index_build_running(conn, table)]
+    if building:
+        raise RuntimeError(
+            f"An index is being built concurrently on {', '.join(building)}. "
+            "Let it finish, then run the upgrade again."
+        )
+
     for table, column in _FOREIGN_KEYS:
         name = f"ix_{table}_{column}"
         existing = _existing_index(conn, name)

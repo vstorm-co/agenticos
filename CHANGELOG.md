@@ -25,7 +25,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Migration `backend/alembic/versions/0418_retention_fk_indexes.py` builds 13 partial indexes on `agent_runs`, `workflow_runs` and eight other tables and rebuilds `ix_agent_runs_org_started` with included columns, in the upgrade's transaction. Writes to each table wait while its index builds; the build is proportional to the table's rows. An index that already exists under the same name and is valid is kept, so a deployment can build them beforehand with `CREATE INDEX CONCURRENTLY` (the definitions are in the migration).
+- Migration `backend/alembic/versions/0418_retention_fk_indexes.py` builds 13 partial indexes on `agent_runs`, `workflow_runs` and eight other tables and rebuilds `ix_agent_runs_org_started` with included columns, in the upgrade's transaction. Writes to each table wait while its index builds; the build is proportional to the table's rows. An index that already exists under the same name and is valid is kept, so a deployment can build them beforehand with `CREATE INDEX CONCURRENTLY` (the definitions are in the migration). Let those builds finish first: while one is still running on a table the migration changes, the upgrade stops with the table named instead of dropping the unfinished index, and can be run again once it completes.
 
 ## [1.113.0] - 2026-12-08
 

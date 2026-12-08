@@ -8,6 +8,8 @@ older shape up to date, and be safe to run twice.
 
 import importlib.util
 import os
+import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -16,6 +18,7 @@ import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.exc import OperationalError
 
 from app.core.config import settings
 
@@ -178,7 +181,7 @@ _FOREIGN_KEY_INDEXES = {
 _COVERING = "INCLUDE (cost_usd, agent_id, parent_run_id, id)"
 
 
-def test_upgrade_indexes_the_foreign_keys_and_covers_the_budget_sum(tables: Engine) -> None:
+def test_upgrade_indexes_the_foreign_keys_and_covers_the_monthly_spend_sum(tables: Engine) -> None:
     _run(tables, "upgrade")
 
     indexes = _indexes(tables)
@@ -226,4 +229,63 @@ def test_upgrade_keeps_an_index_already_there_and_runs_twice(tables: Engine) -> 
     assert _index_oid(tables, "ix_workflow_runs_retry_of_run_id") == kept
     assert _index_oid(tables, "ix_agent_runs_org_started") == covering
 
+    _run(tables, "downgrade")
+
+
+def _invalid_index_present(engine: Engine, name: str) -> bool:
+    with engine.begin() as connection:
+        return bool(
+            connection.execute(
+                text(
+                    "SELECT EXISTS (SELECT 1 FROM pg_index i JOIN pg_class c "
+                    "ON c.oid = i.indexrelid WHERE c.relname = :name AND NOT i.indisvalid)"
+                ),
+                {"name": name},
+            ).scalar()
+        )
+
+
+def test_upgrade_stops_while_a_concurrent_build_is_still_running(tables: Engine) -> None:
+    # An operator's `CREATE INDEX CONCURRENTLY` that has not finished is an
+    # invalid index in the catalog, like a failed one. Dropping it, or building
+    # beside it, would deadlock with the build; the upgrade refuses instead.
+    name = "ix_agent_runs_conversation_id"
+    writer = tables.connect()
+    writer_transaction = writer.begin()
+    # An open write on the table holds the concurrent build in its first wait,
+    # after it has recorded the index as invalid.
+    writer.execute(text("INSERT INTO agent_runs (id) VALUES (gen_random_uuid())"))
+    builder = create_engine(tables.url, isolation_level="AUTOCOMMIT")
+    errors: list[BaseException] = []
+
+    def build() -> None:
+        try:
+            with builder.connect() as connection:
+                connection.exec_driver_sql(
+                    f"CREATE INDEX CONCURRENTLY {name} ON agent_runs (conversation_id) "
+                    "WHERE conversation_id IS NOT NULL"
+                )
+        except OperationalError as exc:
+            errors.append(exc)
+
+    thread = threading.Thread(target=build)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 10
+        while not _invalid_index_present(tables, name):
+            assert time.monotonic() < deadline, "the concurrent build never started"
+            time.sleep(0.05)
+
+        with pytest.raises(RuntimeError, match="being built concurrently on agent_runs"):
+            _run(tables, "upgrade")
+        assert _indexes(tables).keys() == {name, "ix_agent_runs_org_started"}
+    finally:
+        writer_transaction.commit()
+        writer.close()
+        thread.join(timeout=30)
+        builder.dispose()
+    assert errors == []
+
+    _run(tables, "upgrade")
+    assert _indexes(tables).keys() == _FOREIGN_KEY_INDEXES | {"ix_agent_runs_org_started"}
     _run(tables, "downgrade")
