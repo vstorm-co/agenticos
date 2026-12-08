@@ -1397,6 +1397,8 @@ def routine_intent(trigger: AgentTrigger) -> str:
     # Omitted when unset so reviews saved before reusable event sources keep their hash.
     if trigger.source_id is not None:
         content["source_id"] = trigger.source_id
+    if trigger.event_payload_fields:
+        content["event_payload_fields"] = trigger.event_payload_fields
     if trigger.result_mode == "inbox":
         content["result_mode"] = "inbox"
     if trigger.project_id is not None:

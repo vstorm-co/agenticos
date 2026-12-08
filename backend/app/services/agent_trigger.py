@@ -251,6 +251,25 @@ class EventFireDecision:
     """The trigger's own organization, which the queued job carries: a job without
     one is deployment-wide, so a fire that kept killing its worker would pause
     `fire-trigger` for every tenant rather than for this one."""
+    event_fields_key: str | None = None
+
+    @classmethod
+    def from_payload(
+        cls, trigger: AgentTrigger, *, payload: Mapping[str, object], source_policy_id: UUID
+    ) -> EventFireDecision:
+        assert trigger.event_source is not None
+        fields = trigger.event_payload_fields
+        return cls(
+            trigger_id=trigger.id,
+            source_policy_id=source_policy_id,
+            event_context=(
+                trigger_events.render_selected_fields(payload, fields)
+                if fields
+                else trigger_events.render_context(trigger.event_source, payload=payload)
+            ),
+            organization_id=trigger.organization_id,
+            event_fields_key=trigger_events.event_field_selection_key(fields) if fields else None,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -359,6 +378,7 @@ def _acts_as_themselves(ctx: AuthContext, person: UUID | None) -> bool:
 
 _WHAT_IT_DOES = (
     "prompt",
+    "event_payload_fields",
     "source_id",
     "environment_id",
     "pinned_version_id",
@@ -1181,6 +1201,7 @@ class AgentTriggerService:
             project_id=data.project_id,
             created_by_user_id=ctx.subject_id,
             prompt=data.prompt,
+            event_payload_fields=data.event_payload_fields,
             source_id=data.source_id,
             name=data.name,
             trigger_type=data.trigger_type,
@@ -1503,6 +1524,20 @@ class AgentTriggerService:
         """
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
         changes = writable(data, over=AgentTrigger)
+        if changes.get("event_payload_fields") == trigger.event_payload_fields:
+            changes.pop("event_payload_fields", None)
+        if changes.get("event_payload_fields") and trigger.trigger_type != TriggerType.EVENT.value:
+            raise refused_field(
+                "event_payload_fields", "Choose payload fields for an event routine"
+            )
+        if (
+            "event_payload_fields" in changes
+            and "source_id" not in changes
+            and trigger.source_id is not None
+        ):
+            from app.services.event_sources import EventSourceService
+
+            await EventSourceService(self.db).require_use(ctx, trigger.source_id, lock=True)
         if "monthly_budget_usd" in data.model_fields_set or data.monetary_inputs:
             terms = await MonetaryService(self.db).terms(
                 ctx.organization_id,
@@ -1549,6 +1584,7 @@ class AgentTriggerService:
             if source.id != trigger.source_id:
                 # Moving back to a former source must not revive its earlier consent.
                 changes["is_active"] = False
+                changes.setdefault("event_payload_fields", [])
                 if not trigger.setup_required:
                     # The creator's `off` and `ask` survive the move; only `allow` is consent.
                     changes["approved_sources"] = pending_review(trigger.approved_sources)
@@ -2316,12 +2352,10 @@ class AgentTriggerService:
                 message="This trigger has fired too often this minute",
                 details={"retry_after_seconds": allowance.retry_after_seconds},
             )
-        context = trigger_events.render_context(source, payload=payload)
-        return EventFireDecision(
-            trigger_id=trigger.id,
+        return EventFireDecision.from_payload(
+            trigger,
             source_policy_id=read_policy(trigger.approved_sources).id,
-            event_context=context,
-            organization_id=trigger.organization_id,
+            payload=payload,
         )
 
     async def prepare_app_fires(
@@ -2423,13 +2457,10 @@ class AgentTriggerService:
                 )
                 continue
             decisions.append(
-                EventFireDecision(
-                    trigger_id=trigger.id,
+                EventFireDecision.from_payload(
+                    trigger,
                     source_policy_id=read_policy(trigger.approved_sources).id,
-                    event_context=trigger_events.render_context(
-                        EventSource.GITHUB.value, payload=payload
-                    ),
-                    organization_id=trigger.organization_id,
+                    payload=payload,
                 )
             )
         return decisions
@@ -2615,13 +2646,10 @@ class AgentTriggerService:
                 if file_key is not None and announced is not None:
                     announced[file_key] = datetime.now(UTC).isoformat()
                 decisions.append(
-                    EventFireDecision(
-                        trigger_id=trigger.id,
+                    EventFireDecision.from_payload(
+                        trigger,
                         source_policy_id=read_policy(trigger.approved_sources).id,
-                        event_context=trigger_events.render_context(
-                            event_source, payload=event.payload
-                        ),
-                        organization_id=trigger.organization_id,
+                        payload=event.payload,
                     )
                 )
                 seen.add(receipt)
@@ -2811,6 +2839,7 @@ class AgentTriggerService:
         organization_id: UUID | None,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
+        event_fields_key: str | None = None,
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
@@ -2863,6 +2892,14 @@ class AgentTriggerService:
                     self.db, trigger_id=trigger_id, claimed_at=claimed_at
                 )
             return None
+        if event_context is not None and (
+            event_fields_key
+            != trigger_events.event_field_selection_key(trigger.event_payload_fields)
+        ):
+            await self._record_attempt(
+                trigger, activation_id, stage="source_review", reason="source_review_required"
+            )
+            return None
         native: LocalTarget | None = None
         if trigger is not None and trigger.local_target is not None:
             try:
@@ -2905,6 +2942,7 @@ class AgentTriggerService:
             dedupe_key = f"routine-device:{activation_id}"
             event_context = None  # The owner-bound wait, not a second job copy, holds it.
             event_source_id = None
+            event_fields_key = None
         job_id = await enqueue(
             self.db,
             FIRE_TRIGGER,
@@ -2914,6 +2952,7 @@ class AgentTriggerService:
                 activation_id=activation_id,
                 event_context=event_context,
                 event_source_id=event_source_id,
+                event_fields_key=event_fields_key,
                 claimed_at=claimed_at,
             ),
             organization_id=organization_id,
@@ -2929,6 +2968,24 @@ class AgentTriggerService:
                 await device_wait_repo.record_job(self.db, wait=wait, job_id=job_id)
         return job_id
 
+    async def queue_matched_event(
+        self,
+        decision: EventFireDecision,
+        *,
+        event_source_id: UUID | None = None,
+        activation_id: UUID | None = None,
+    ) -> UUID | None:
+        """Queue already matched event data using its receipt's authority and field selection."""
+        return await self.queue_fire(
+            decision.trigger_id,
+            organization_id=decision.organization_id,
+            event_context=decision.event_context,
+            event_source_id=event_source_id,
+            event_fields_key=decision.event_fields_key,
+            activation_id=activation_id,
+            source_policy_id=decision.source_policy_id,
+        )
+
     async def queue_event_fire(
         self, source: str, trigger_id: UUID, *, body: bytes, headers: Mapping[str, str]
     ) -> bool:
@@ -2941,12 +2998,7 @@ class AgentTriggerService:
         decision = await self.prepare_event_fire(source, trigger_id, body=body, headers=headers)
         if decision is None:
             return False
-        await self.queue_fire(
-            decision.trigger_id,
-            organization_id=decision.organization_id,
-            event_context=decision.event_context,
-            source_policy_id=decision.source_policy_id,
-        )
+        await self.queue_matched_event(decision)
         return True
 
     async def fire_source_delivery(
@@ -3000,25 +3052,19 @@ class AgentTriggerService:
                 message="This trigger has fired too often this minute",
                 details={"retry_after_seconds": allowance.retry_after_seconds},
             )
-        return await self.queue_fire(
-            trigger.id,
-            organization_id=organization_id,
-            event_context=trigger_events.render_context(trigger.event_source, payload=body),
+        return await self.queue_matched_event(
+            EventFireDecision.from_payload(
+                trigger, payload=body, source_policy_id=source_policy_id
+            ),
             event_source_id=source_id,
             activation_id=activation_id,
-            source_policy_id=source_policy_id,
         )
 
     async def queue_app_fires(self, *, body: bytes, headers: Mapping[str, str]) -> int:
         """Authenticate a GitHub App delivery and queue a fire for every trigger it matches."""
         decisions = await self.prepare_app_fires(body=body, headers=headers)
         for decision in decisions:
-            await self.queue_fire(
-                decision.trigger_id,
-                organization_id=decision.organization_id,
-                event_context=decision.event_context,
-                source_policy_id=decision.source_policy_id,
-            )
+            await self.queue_matched_event(decision)
         return len(decisions)
 
     async def claim_and_advance(self, *, now: datetime, limit: int = 100) -> list[AgentTrigger]:
@@ -3129,6 +3175,7 @@ class AgentTriggerService:
             payload.trigger_id,
             event_context=payload.event_context,
             event_source_id=payload.event_source_id,
+            event_fields_key=payload.event_fields_key,
             claimed_at=payload.claimed_at,
             activation_id=activation_id,
             source_policy_id=payload.source_policy_id,
@@ -3151,6 +3198,7 @@ class AgentTriggerService:
         *,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
+        event_fields_key: str | None = None,
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
@@ -3233,6 +3281,7 @@ class AgentTriggerService:
                 trigger,
                 event_context=event_context,
                 event_source_id=event_source_id,
+                event_fields_key=event_fields_key,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
             )
@@ -3250,6 +3299,7 @@ class AgentTriggerService:
                 trigger,
                 event_context=event_context,
                 event_source_id=event_source_id,
+                event_fields_key=event_fields_key,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
             )
@@ -3333,6 +3383,7 @@ class AgentTriggerService:
         activation_id: UUID,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
+        event_fields_key: str | None = None,
         source_policy_id: UUID | None = None,
     ) -> None:
         """The fire itself, once the row is loaded - split out so `fire` can clear the
@@ -3344,6 +3395,14 @@ class AgentTriggerService:
             # "Until Friday" was said when it was set up: the first fire after it stops
             # the routine, the way a creator who left does, with the reason on record.
             await self._disable(trigger, reason="ended")
+            return
+        if event_context is not None and (
+            event_fields_key
+            != trigger_events.event_field_selection_key(trigger.event_payload_fields)
+        ):
+            await self._record_attempt(
+                trigger, activation_id, stage="source_review", reason="source_review_required"
+            )
             return
         if await self._stop_for_monthly_budget(trigger):
             logger.info("trigger_fire_skipped_budget", extra={"trigger_id": str(trigger.id)})
@@ -3450,6 +3509,7 @@ class AgentTriggerService:
                         organization_id=trigger.organization_id,
                         event_context=event_context,
                         event_source_id=event_source_id,
+                        event_fields_key=event_fields_key,
                     )
                     return
                 await local_device_ready(self.db, ctx, local)

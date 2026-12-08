@@ -30,8 +30,9 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from email.utils import parseaddr
 from typing import Any
@@ -65,6 +66,7 @@ TIMESTAMP_TOLERANCE_SECONDS = 300
 # somebody's text to know what arrived, and an unbounded paste would spend the
 # run's budget on reading it.
 _CONTEXT_LIMIT = 2000
+_MISSING_FIELD = object()
 
 # GitHub names the webhook in a header, not the body, so a delivery of another
 # event than the trigger's is refused before its action is ever considered.
@@ -362,6 +364,53 @@ def render_context(source: str, *, payload: Mapping[str, Any]) -> str:
     if source in _CALENDARS:
         return _calendar_context(_CALENDARS[source], payload)
     return _webhook_context(payload)
+
+
+def event_field_selection_key(fields: Sequence[str] | None) -> str | None:
+    """Bind a queued event to the selection used to render its context."""
+    return hashlib.sha256(json.dumps(fields).encode()).hexdigest() if fields else None
+
+
+def render_selected_fields(payload: Mapping[str, object], fields: Sequence[str]) -> str:
+    """Project configured leaf values within a shared budget for their JSON representations."""
+    selected: dict[str, str | int | float | bool | None] = {}
+    unavailable: list[str] = []
+    remaining = _CONTEXT_LIMIT
+    for path in fields:
+        value = _payload_field(payload, path)
+        if (
+            not isinstance(value, (str, int, float, bool, type(None)))
+            or (isinstance(value, float) and not math.isfinite(value))
+            or (isinstance(value, str) and len(value) > remaining)
+        ):
+            unavailable.append(path)
+            continue
+        size = len(json.dumps(value))
+        if size > remaining:
+            unavailable.append(path)
+            continue
+        selected[path] = value
+        remaining -= size
+    return json.dumps({"fields": selected, "unavailable": unavailable})
+
+
+def _payload_field(payload: Mapping[str, object], path: str) -> object:
+    current: object = payload
+    for encoded in path[1:].split("/"):
+        segment = encoded.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, Mapping):
+            current = current.get(segment, _MISSING_FIELD)
+        elif (
+            isinstance(current, list)
+            and segment.isascii()
+            and segment.isdecimal()
+            and (segment == "0" or not segment.startswith("0"))
+            and (index := int(segment)) < len(current)
+        ):
+            current = current[index]
+        else:
+            return _MISSING_FIELD
+    return current
 
 
 def polled_place(source: str, config: Mapping[str, Any]) -> str | None:

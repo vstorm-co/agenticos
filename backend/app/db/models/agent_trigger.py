@@ -43,6 +43,7 @@ from typing import Any
 
 from pydantic import JsonValue
 from sqlalchemy import (
+    ARRAY,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -351,6 +352,9 @@ class AgentTrigger(Base, TimestampMixin):
     )
 
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    event_payload_fields: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, default=list, server_default=text("'{}'::text[]")
+    )
     source_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
 
     # When a *schedule* is next due. The heartbeat's claim query is
@@ -528,6 +532,11 @@ class AgentTrigger(Base, TimestampMixin):
             "('github', 'gmail', 'google_calendar', 'google_drive', 'hubspot', "
             "'linear', 'microsoft_files', 'outlook', 'outlook_calendar', 'webhook', 'zendesk', 'slack', 'teams', 'google_sheets', 'imap_mail', 'odoo')",
             name="ck_trigger_event_source",
+        ),
+        CheckConstraint(
+            "cardinality(event_payload_fields) <= 20 "
+            "AND (trigger_type = 'event' OR cardinality(event_payload_fields) = 0)",
+            name="ck_trigger_event_payload_fields",
         ),
         # The discriminator across both concepts, in one constraint so a row can
         # never be a half-schedule-half-event. A schedule carries a next fire, one

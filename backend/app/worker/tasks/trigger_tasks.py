@@ -135,12 +135,7 @@ async def _poll_one_grant(db: AsyncSession, grant: McpConnection, source: str) -
     )
     read.cursor["trigger_announced"] = announced
     for decision in batch.decisions:
-        await triggers.queue_fire(
-            decision.trigger_id,
-            organization_id=grant.organization_id,
-            event_context=decision.event_context,
-            source_policy_id=decision.source_policy_id,
-        )
+        await triggers.queue_matched_event(decision)
     # The workflows listening to this mailbox, in the same transaction as the fires
     # and the cursor: a run is admitted and its message recorded, or neither, and a
     # run the organization had no room for keeps the cursor where it was.

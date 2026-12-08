@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.services.agent_trigger import PolledFireBatch
+from app.services.agent_trigger import EventFireDecision, PolledFireBatch
 from app.services.portals import PolledEvent, PolledEvents, PortalUnreachable
 
 pytestmark = pytest.mark.anyio
@@ -134,14 +134,12 @@ def _workflows(
 def _queueing(triggers: MagicMock, recorder: _Recorder, dispatch=None) -> None:
     """Record each fire the trigger service queues, as the poll asks for it."""
 
-    async def queue_fire(
-        trigger_id, *, organization_id, event_context=None, claimed_at=None, source_policy_id=None
-    ):
-        recorder.steps.append(f"fire:{trigger_id}")
+    async def queue_matched_event(decision: EventFireDecision):
+        recorder.steps.append(f"fire:{decision.trigger_id}")
         if dispatch is not None:
             await dispatch()
 
-    triggers.queue_fire = queue_fire
+    triggers.queue_matched_event = queue_matched_event
 
 
 async def _run(
@@ -620,7 +618,11 @@ class TestMatchingAPollAgainstTriggers:
             spec_hash="b" * 64,
         )
         return MagicMock(
-            id=uuid.uuid4(), event_config=config, approved_sources=policy.model_dump(mode="json")
+            id=uuid.uuid4(),
+            event_source="gmail",
+            event_config=config,
+            event_payload_fields=[],
+            approved_sources=policy.model_dump(mode="json"),
         )
 
     async def test_one_message_can_fire_several_triggers(self):

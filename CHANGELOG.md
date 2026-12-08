@@ -29,7 +29,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Finish paused code executions before upgrading. A code execution that is waiting for an approval was saved by harness 0.76 and is rejected after the upgrade: the approved call does not run, completed calls are not repeated, and the agent is told that the execution cannot continue.
 
+- Upgrade the API and workers before using selected event payload fields in routines. Before downgrading, pause affected routines, finish or cancel their queued activations, and clear their selections.
+
 ### Added
+
+- Event routines can send selected fields from a JSON payload to the agent. Choose fields from a live or pasted sample in the routine editor. The agent receives the selected values alongside the routine's instructions.
 
 - Organization administrators can hide Models and First task for invited members, choose their starting agent, and set a default model for the model-independent AgenticOS starter (#3835). Web chat uses an agent’s published model for members without permission to manage connections, including when a browser sends a model it saved during setup (#3836).
 
