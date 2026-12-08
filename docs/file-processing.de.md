@@ -1,5 +1,5 @@
 ---
-source_sha: "179f9522bb95"
+source_sha: "e5aae7c5c296"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -570,13 +570,14 @@ Dasselbe gilt für einen Sync: die `SyncLog`-Zeile existiert vor ihrem Flow. Sie
 **Jeder Flow baut seine eigene Engine für den Vektorspeicher und verwirft sie mit
 der Arbeit des Flows.**
 
-**Ein Loop besitzt die Pools des Prozesses, und alles andere baut seine eigene
-Engine.** Die Lifespan der API beansprucht sie beim Start: sie bedient jede
+**Ein Loop besitzt die Pools des Prozesses, und alles andere verbindet sich ohne
+Pool.** Die Lifespan der API beansprucht sie beim Start: sie bedient jede
 Anfrage und verwirft sie beim Herunterfahren, sie ist also der eine Loop, dessen
 Verbindungen sie zwischenspeichern dürfen. Der Worker beansprucht sie ebenso für
 seinen einen Loop, und jeder Ingestion-Kindprozess für seinen eigenen. Außerhalb
 des besitzenden Loops verhält sich `get_db_context` wie `get_worker_db_context` —
-eine `NullPool`-Engine für den Aufruf, am Ende verworfen — denn es wird aus den
+die poollose `worker_engine` des Prozesses, eine eigene Verbindung je Session,
+am Ende geschlossen — denn es wird aus den
 Kanal-Loops und aus dem Embedding-Resolver eines Agents erreicht, jeweils auf
 einem eigenen Loop
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).

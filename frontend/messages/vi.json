@@ -1734,6 +1734,7 @@
     "failedLoadCommands": "Không thể tải các lệnh",
     "failedRenameConversation": "Không thể đổi tên hội thoại",
     "failedRestoreConversation": "Không thể khôi phục hội thoại",
+    "failedStopTurn": "Không thể dừng lượt này. Thử lại nếu lượt vẫn đang chạy.",
     "failedToGenerateLink": "Không thể tạo liên kết",
     "failedToRevoke": "Không thể thu hồi quyền truy cập",
     "failedToShare": "Không thể chia sẻ hội thoại",
@@ -1814,6 +1815,8 @@
         }
       },
       "stopGenerating": "Dừng tạo",
+      "stopFollowing": "Dừng theo dõi",
+      "stopping": "Đang dừng…",
       "stopRecording": "Dừng ghi âm",
       "uploadFailed": "Tải lên thất bại",
       "voiceInput": "Nhập bằng giọng nói",
@@ -2001,15 +2004,19 @@
       "workedFor": "Đã làm việc {duration} · {count, plural, =1 {1 bước} other {# bước}}",
       "elapsedSeconds": "{seconds} giây",
       "elapsedMinutes": "{minutes} phút{seconds, plural, =0 {} other { # giây}}",
+      "elapsedHours": "{hours} giờ{minutes, plural, =0 {} other { # phút}}",
       "stopped": "Đã dừng{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}",
       "stoppedAfter": "Đã dừng sau {duration}{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}",
       "activityCount": "{count, plural, other {# hành động}}",
       "failedAfter": "Thất bại sau {duration}{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}",
       "failedWork": "Thất bại{count, plural, =0 {} =1 { · 1 bước} other { · # bước}}"
     },
-    "turnInterrupted": "Kết nối bị ngắt giữa chừng khi đang trả lời. Agent sẽ hoàn tất lượt này và lưu vào hội thoại.",
+    "stopNotSent": "Không thể gửi yêu cầu dừng. Kết nối đã đóng.",
+    "stopUnconfirmed": "Yêu cầu dừng chưa được xác nhận. Hãy kiểm tra trạng thái run trong cuộc trò chuyện.",
+    "stopFollowingNotSent": "Không thể gửi yêu cầu ngừng theo dõi. Kết nối đã đóng.",
+    "turnInterrupted": "Kết nối bị ngắt khi đang trả lời. Hãy xem trạng thái run và phản hồi đã lưu, nếu có, trong cuộc trò chuyện này.",
     "turnInterruptedRecheck": "Kiểm tra",
-    "turnStillArriving": "Câu trả lời trước vẫn đang được viết. Nó sẽ xuất hiện trong hội thoại khi hoàn tất, bên dưới câu hỏi bạn vừa gửi.",
+    "turnStillArriving": "Câu trả lời trước đó có thể xuất hiện bên dưới câu hỏi bạn vừa đặt.",
     "turnLeftRunning": "Agent vẫn đang trả lời khi bạn rời đi. Nó sẽ hoàn tất lượt này và lưu tại đây.",
     "thankYouFeedback": "Cảm ơn phản hồi của bạn!",
     "thinking": "Đang suy nghĩ...",
@@ -2098,7 +2105,6 @@
       "messageDelegate": "Nhắn cho delegate",
       "moreEntries": "và {count, plural, =1 {1 mục nữa} other {# mục nữa}} - mở chế độ xem thô để xem tất cả",
       "noArguments": "Không có đối số",
-      "technicalDetails": "Chi tiết kỹ thuật",
       "noContext": "Agent này chưa được đính kèm tệp ngữ cảnh nào.",
       "noSkills": "Agent này chưa được đính kèm skill nào.",
       "noRelevantDocuments": "Không tìm thấy tài liệu liên quan",
@@ -2119,6 +2125,15 @@
       "removeStep": "Gỡ bước",
       "removingStep": "Đang gỡ một bước",
       "result": "Kết quả",
+      "showRaw": "Hiện dữ liệu thô",
+      "showFormatted": "Hiện bản định dạng",
+      "input": "Đầu vào",
+      "showMore": "Hiện thêm",
+      "showLess": "Ẩn bớt",
+      "showMoreCount": "Hiện thêm {count}",
+      "itemCount": "{count, plural, other {# mục}}",
+      "fieldCount": "{count, plural, other {# trường}}",
+      "rowDetails": "Chi tiết hàng",
       "errorResult": "Lỗi",
       "runPython": "Chạy Python",
       "running": "Đang chạy…",
@@ -2352,6 +2367,8 @@
       "selectedExecutionTarget": "Đã chọn đích thực thi lệnh",
       "transferringProjectFile": "Đang chuyển tệp dự án…",
       "transferredProjectFile": "Đã chuyển tệp dự án",
+      "passingTheTurn": "Đang chuyển lượt",
+      "passedTheTurn": "Đã chuyển lượt",
       "presentingFile": "Đang hiển thị tệp…",
       "presentedFile": "Đã hiển thị tệp"
     },
@@ -2477,11 +2494,12 @@
       "kind": {
         "mcp": "Máy chủ MCP",
         "capability": "Capability",
-        "agent": "Agent",
+        "agent": "Chuyên gia mà nó giao việc",
         "collection": "Kho tri thức",
         "skill": "Skill",
         "context": "Tệp ngữ cảnh",
         "member": "Mọi người",
+        "participant": "Mời vào cuộc trò chuyện",
         "project": "Dự án",
         "conversation": "Trò chuyện"
       },
@@ -3047,7 +3065,60 @@
       "shared": "Được chia sẻ với bạn"
     },
     "runFailedNoAnswer": "Agent không trả lời.",
-    "viewRun": "Xem run"
+    "viewRun": "Xem run",
+    "presence": {
+      "heading": "Tác tử",
+      "thinking": "Đang suy nghĩ",
+      "waitingApproval": "Cần bạn phê duyệt",
+      "waitingAnswer": "Có câu hỏi cho bạn",
+      "stopped": "Đã dừng",
+      "done": "Đã có câu trả lời",
+      "forAgent": "Cho {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, other {Thêm # tác tử}}",
+      "showFewer": "Thu gọn",
+      "pin": "Ghim {name}",
+      "unpin": "Bỏ ghim {name}",
+      "runsOf": "Lượt chạy của {name}",
+      "place": {
+        "chat": "Trò chuyện",
+        "routine": "Quy trình",
+        "channel": "Kênh",
+        "delegation": "Được giao",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Rảnh",
+        "thinking": "Đang suy nghĩ",
+        "working": "Đang làm việc",
+        "waiting": "Đang chờ bạn",
+        "stopped": "Đã dừng",
+        "done": "Đã có câu trả lời"
+      },
+      "newChatWith": "Cuộc trò chuyện mới với {name}",
+      "approveAction": "Cần duyệt: {action}",
+      "approveVia": "{action} · do {name} yêu cầu",
+      "moreApprovals": "{count, plural, other {Còn # lệnh gọi nữa đang chờ sau lệnh này}}",
+      "approve": "Duyệt",
+      "reject": "Từ chối",
+      "answerInChat": "Trả lời trong chat",
+      "answerPlaceholder": "Câu trả lời của bạn",
+      "answerLabel": "Trả lời {name}",
+      "send": "Gửi",
+      "answerSent": "Đã gửi. {name} tiếp tục.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Trình duyệt hoặc màn hình đang mở",
+      "watchScreen": "Xem màn hình của {name}",
+      "watch": "Xem màn hình"
+    },
+    "markdown": {
+      "drawing": "Đang vẽ…",
+      "diagram": "Sơ đồ",
+      "showSource": "Hiện mã nguồn",
+      "openSource": "Mở trong nguồn"
+    }
   },
   "common": {
     "archiveNamedConfirm": "Lưu trữ {name}?",
@@ -5544,6 +5615,10 @@
         "title": "Đưa vào hoạt động",
         "body": "Khả dụng là nơi một agent đã xuất bản đi vào hoạt động - hội thoại web, embed trên trang web của bạn, Slack hoặc Telegram - và là nơi bạn quyết định chia sẻ với ai."
       },
+      "agent-background": {
+        "title": "Việc nó tự làm",
+        "body": "Chạy nền liệt kê các quy trình và mục theo dõi của tác tử, việc chúng làm gần nhất và những gì đã dừng hoặc liên tục thất bại - công việc nó làm khi không ai ngồi trước bàn phím."
+      },
       "agent-history": {
         "title": "Mọi phiên bản đều được giữ lại",
         "body": "Mỗi lần xuất bản đóng băng spec thành một phiên bản mà bạn có thể đưa lên một môi trường, quay lại, hoặc đọc lịch sử run theo phiên bản đó."
@@ -6389,6 +6464,10 @@
         "title": "Câu hỏi đang chờ bạn",
         "body": "Tìm các câu hỏi mà agent đang chờ bạn trả lời. Mở cuộc trò chuyện để phản hồi."
       },
+      "inbox-workflow-questions": {
+        "title": "Câu hỏi từ quy trình",
+        "body": "Chọn Trả lời để mở biểu mẫu của bước đang chờ trên trang run."
+      },
       "inbox-filters": {
         "title": "Những gì tự đến với bạn",
         "body": "Phát hiện từ các trình theo dõi và gợi ý hằng đêm, việc khẩn cấp trước. Lọc theo nguồn, hoặc mở Hoàn tất để lấy lại việc bạn đã từ chối."
@@ -6568,6 +6647,10 @@
       "my-claims": {
         "title": "Những gì được ghi về bạn",
         "body": "Bên cạnh ghi chú, các agent ghi lại sự kiện, sở thích và quyết định cùng nguồn gốc của từng mục. Sửa một mục bằng lời của bạn, kể từ một ngày, và bản cũ vẫn nằm trong lịch sử; hoặc ngừng sử dụng nó."
+      },
+      "routine-event-prompt": {
+        "title": "Trường sự kiện",
+        "body": "Chèn trường từ mẫu vào vị trí bạn muốn giá trị sự kiện xuất hiện trong tin nhắn."
       },
       "routine-access": {
         "title": "Xem xét quyền truy cập của tác vụ định kỳ",
@@ -8022,7 +8105,8 @@
       "draftDiscarded": "Đã đặt lại bản nháp về phiên bản đã xuất bản mới nhất.",
       "discardVersionChanged": "Một phiên bản mới hơn đã được xuất bản. Hãy xem xét nó trước khi bỏ bản nháp.",
       "speechUseOrganizationDefaults": "Dùng mặc định của tổ chức",
-      "speechOrganizationDefaultsHint": "Kế thừa provider, mô hình, giọng nói và khoá của tổ chức cùng nhau. Tắt để cấu hình giọng nói riêng của agent này."
+      "speechOrganizationDefaultsHint": "Kế thừa provider, mô hình, giọng nói và khoá của tổ chức cùng nhau. Tắt để cấu hình giọng nói riêng của agent này.",
+      "background": "Chạy nền"
     },
     "auth": {
       "backSign": "Quay lại đăng nhập",
@@ -8862,6 +8946,7 @@
       "stepApprovalsCounted": "{count, plural, other {# đang chờ}}",
       "stepApprovalExpires": "hết hạn {at}",
       "stepApprovalNamed": "{count, plural, other {# người phê duyệt được chỉ định}}",
+      "stepApprovalReview": "Xem đề xuất",
       "stepApprovalProposal": "Đề xuất",
       "stepApprovalRestore": "Khôi phục bản gốc",
       "stepApprovalShowChanges": "Hiện thay đổi",
@@ -10923,6 +11008,12 @@
       },
       "starterAgentMissing": "Vai trò này hiện không làm gì: agent khởi đầu AgenticOS mà nó được ghi nhận bên dưới đã bị thiếu, chưa xuất bản hoặc bị đổi tên. Hãy xuất bản lại dưới handle agenticos."
     },
+    "agentsPerChat": "Số tác tử trong một cuộc trò chuyện",
+    "agentsPerChatDescription": "Mọi người có thể mời bao nhiêu tác tử vào một cuộc trò chuyện bằng @, tính cả tác tử ban đầu. Mỗi tác tử trả lời với tư cách của chính nó và đọc những gì các tác tử khác đã nói.",
+    "agentsPerChatOne": "1 · chỉ tác tử ban đầu",
+    "agentsPerChatCount": "{count, plural, other {# tác tử}}",
+    "agentsPerChatSaved": "Một cuộc trò chuyện giờ có thể có tối đa {count} tác tử",
+    "agentsPerChatFailed": "Không thể thay đổi số tác tử trong một cuộc trò chuyện",
     "routineTrust": "Routine có thể tin cậy agent của mình",
     "routineTrustDescription": "Một routine có được dùng các công cụ và nguồn mà agent của nó có thêm sau này mà không cần người tạo xem xét lại hay không.",
     "routineTrustHint": "Khi bật, người có quyền quyết định phê duyệt có thể cho một routine theo lịch đi theo agent của nó: các tài khoản tổ chức, công cụ và nguồn mà agent có thêm sau này được dùng mà không cần xem xét lại. Tài khoản cá nhân của họ vẫn cần được xem xét, và họ được thông báo khi quyền truy cập mở rộng. Mặc định tắt.",
@@ -11314,6 +11405,18 @@
     "editDescriptionSchedule": "Đổi tin nhắn, tần suất hoặc môi trường.",
     "editDescriptionEvent": "Đổi tin nhắn, bộ lọc hoặc môi trường. Để trỏ đến nguồn khác, hãy xoá mục này và tạo mục mới.",
     "prompt": "Tin nhắn",
+    "eventPrompt": {
+      "title": "Trường sự kiện",
+      "enable": "Dùng trường sự kiện trong tin nhắn",
+      "help": "Chèn trường tại vị trí con trỏ hoặc nhập tham chiếu như {example}.",
+      "search": "Tìm trường sự kiện",
+      "noFields": "Không có trường sự kiện phù hợp.",
+      "more": "Hiện thêm trường",
+      "insert": "Chèn {reference}",
+      "preview": "Xem trước với mẫu",
+      "previewResult": "Prompt đã ghép",
+      "previewFailed": "Không thể xem trước prompt. Hãy kiểm tra các tham chiếu trường rồi thử lại."
+    },
     "promptHelp": "Nội dung agent được nhận mỗi lần kích hoạt.",
     "promptPlaceholder": "Tóm tắt những gì đã thay đổi từ hôm qua.",
     "nameLabel": "Tên",
@@ -15645,6 +15748,10 @@
         "title": "Cho phép bên được uỷ quyền đặt câu hỏi",
         "description": "Cho phép bên được uỷ quyền hỏi người đang chờ thay vì đoán. Chỉ hoạt động với uỷ quyền sync, và chỉ với các chuyên gia mà agent này được cấp. Một câu hỏi không phải là phê duyệt và không thể cấp phê duyệt."
       },
+      "delegate_without_asking": {
+        "title": "Giao việc thường lệ mà không cần hỏi",
+        "description": "Cho phép tác tử giao việc thường lệ cho một tác tử phù hợp mà không cần hỏi trước, và nói trong câu trả lời ai đã làm gì. Nó vẫn hỏi về những quyết định thuộc về người dùng, và hành động cần phê duyệt vẫn chờ phê duyệt."
+      },
       "allow_dynamic": {
         "title": "Cho agent tạo chuyên gia",
         "description": "Cho phép agent này tự viết các chuyên gia của mình khi đang chạy. Mỗi chuyên gia là hướng dẫn cộng một trong các mô hình của bạn, không có công cụ hay kiến thức, tiêu tốn budget của run này và biến mất sau câu trả lời. Hãy chặn `create_agent` để xem từng cái trước."
@@ -15667,7 +15774,7 @@
       },
       "allow_any_agent": {
         "title": "Dùng các agent khác có thể truy cập",
-        "description": "Đưa ra các phiên bản đã xuất bản hiện tại của những agent khác mà người này được chạy trong tổ chức, dưới các handle slug có tiền tố agent. Các ghim tường minh giữ phiên bản đã chọn. Danh mục được xác định khi bắt đầu mỗi run tương tác; công việc không giám sát chỉ giới hạn ở các ghim đã được xem xét. Danh mục lớn làm tăng thời gian thiết lập và ngữ cảnh."
+        "description": "Đưa ra các phiên bản đã xuất bản hiện tại của những agent khác mà người này được chạy trong tổ chức, dưới các handle slug có tiền tố agent. Các ghim tường minh giữ phiên bản đã chọn. Danh mục được xác định cho các lượt chạy tương tác của thành viên. Các quy trình sử dụng những tác tử đã được phê duyệt khi xem xét quyền truy cập. Danh mục lớn làm tăng thời gian thiết lập và ngữ cảnh."
       }
     },
     "system_reminders": {
@@ -17256,6 +17363,14 @@
     "openWorkingChat": "Mở hội thoại",
     "preferences": "Tuỳ chọn hộp thư",
     "preferencesDescription": "Chọn những gợi ý tự động nào được đưa vào Hộp thư của bạn.",
+    "workflowQuestions": {
+      "title": "Câu hỏi từ quy trình đang chờ bạn trả lời",
+      "failed": "Không thể tải câu hỏi từ quy trình.",
+      "open": "Trả lời câu hỏi trong {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Bước của agent",
+      "answer": "Trả lời"
+    },
     "questions": {
       "title": "Câu hỏi đang chờ bạn",
       "open": "Mở cuộc trò chuyện: {conversation}, câu hỏi từ {agent}",
@@ -30498,5 +30613,23 @@
     "reviewSources": "Hãy xem lại nguồn của tác vụ định kỳ này trước khi nó có thể chạy lại. <link>Mở tác vụ định kỳ</link>",
     "resumed": "Đã bật lại",
     "deleted": "Đã xoá"
+  },
+  "agentBackground": {
+    "issuesTitle": "Cần chú ý",
+    "unnamedRoutine": "Quy trình chưa đặt tên",
+    "recentTitle": "Lượt chạy nền gần đây",
+    "recentEmpty": "Chưa có gì tự chạy",
+    "recentEmptyHint": "Các lượt chạy từ quy trình và mục theo dõi của tác tử này hiển thị ở đây.",
+    "routineRun": "Lượt chạy quy trình",
+    "watchRun": "Lượt kiểm tra theo dõi",
+    "issue": {
+      "routineStopped": "{name} đã tự dừng sau nhiều lần lỗi",
+      "routineSetup": "{name} cần được thiết lập trước khi chạy",
+      "routineBudget": "{name} đã dùng hết ngân sách tháng",
+      "routineFailing": "{name} thất bại ở lượt chạy gần nhất",
+      "watchStopped": "Mục theo dõi {name} đã dừng",
+      "watchFailing": "Mục theo dõi {name} thất bại ở lần kiểm tra gần nhất",
+      "runsFailed": "{count, plural, other {# lượt chạy quy trình}} kết thúc với sự cố trong tuần này"
+    }
   }
 }

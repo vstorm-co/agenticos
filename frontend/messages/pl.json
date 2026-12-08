@@ -689,6 +689,7 @@
     "failedLoadCommands": "Nie udało się wczytać komend",
     "failedRenameConversation": "Nie udało się zmienić nazwy rozmowy",
     "failedRestoreConversation": "Nie udało się przywrócić rozmowy",
+    "failedStopTurn": "Nie udało się zatrzymać tury. Spróbuj ponownie, jeśli nadal trwa.",
     "failedToGenerateLink": "Nie udało się wygenerować linku",
     "failedToRevoke": "Nie udało się cofnąć dostępu",
     "failedToShare": "Nie udało się udostępnić konwersacji",
@@ -769,6 +770,8 @@
         }
       },
       "stopGenerating": "Zatrzymaj generowanie",
+      "stopFollowing": "Przestań obserwować",
+      "stopping": "Zatrzymywanie…",
       "stopRecording": "Zatrzymaj nagrywanie",
       "uploadFailed": "Wgrywanie nie powiodło się",
       "voiceInput": "Wprowadzanie głosem",
@@ -955,15 +958,19 @@
       "workedFor": "Pracował {duration} · {count, plural, one {1 krok} few {# kroki} many {# kroków} other {# kroku}}",
       "elapsedSeconds": "{seconds} s",
       "elapsedMinutes": "{minutes} min{seconds, plural, =0 {} other { # s}}",
+      "elapsedHours": "{hours} godz.{minutes, plural, =0 {} other { # min}}",
       "stopped": "Zatrzymano{count, plural, =0 {} one { · 1 krok} few { · # kroki} many { · # kroków} other { · # kroku}}",
       "stoppedAfter": "Zatrzymano po {duration}{count, plural, =0 {} one { · 1 krok} few { · # kroki} many { · # kroków} other { · # kroku}}",
       "activityCount": "{count, plural, one {# działanie} few {# działania} many {# działań} other {# działania}}",
       "failedAfter": "Błąd po {duration}{count, plural, =0 {} =1 { · 1 krok} few { · # kroki} other { · # kroków}}",
       "failedWork": "Błąd{count, plural, =0 {} =1 { · 1 krok} few { · # kroki} other { · # kroków}}"
     },
-    "turnInterrupted": "Połączenie zerwało się w trakcie odpowiedzi. Agent kończy turę i zapisuje ją w tej rozmowie.",
+    "stopNotSent": "Nie udało się wysłać żądania zatrzymania. Połączenie jest zamknięte.",
+    "stopUnconfirmed": "Żądanie zatrzymania nie zostało potwierdzone. Sprawdź stan runu w czacie.",
+    "stopFollowingNotSent": "Nie udało się wysłać żądania zakończenia obserwowania. Połączenie jest zamknięte.",
+    "turnInterrupted": "Połączenie zerwało się w trakcie odpowiedzi. Sprawdź w czacie stan runu i ewentualną zapisaną odpowiedź.",
     "turnInterruptedRecheck": "Sprawdź",
-    "turnStillArriving": "Wcześniejsza odpowiedź wciąż się pisze. Pojawi się w tej rozmowie po zakończeniu, pod pytaniem, które właśnie zadałeś.",
+    "turnStillArriving": "Wcześniejsza odpowiedź może pojawić się pod pytaniem, które właśnie zadajesz.",
     "turnLeftRunning": "Agent wciąż odpowiadał, gdy rozmowa została opuszczona. Dokończy turę i zapisze ją tutaj.",
     "thankYouFeedback": "Dziękujemy za opinię!",
     "thinking": "Myślę...",
@@ -994,6 +1001,15 @@
       "removeStep": "Usuń krok",
       "removingStep": "Usuwa krok",
       "result": "Wynik",
+      "showRaw": "Pokaż surowe dane",
+      "showFormatted": "Pokaż sformatowane",
+      "input": "Dane wejściowe",
+      "showMore": "Pokaż więcej",
+      "showLess": "Pokaż mniej",
+      "showMoreCount": "Pokaż jeszcze {count}",
+      "itemCount": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",
+      "fieldCount": "{count, plural, one {# pole} few {# pola} many {# pól} other {# pola}}",
+      "rowDetails": "Szczegóły wiersza",
       "errorResult": "Błąd",
       "runPython": "Uruchom Python",
       "running": "Działa…",
@@ -1187,7 +1203,6 @@
       "messageDelegate": "Wiadomość do delegata",
       "moreEntries": "i {count, plural, one {1 więcej} few {# więcej} many {# więcej} other {# więcej}} - otwórz surowy widok, aby zobaczyć wszystkie",
       "noArguments": "Brak argumentów",
-      "technicalDetails": "Szczegóły techniczne",
       "noContext": "Do tego agenta nie są dołączone pliki kontekstu.",
       "noSkills": "Do tego agenta nie są dołączone skille.",
       "noRelevantDocuments": "Nie znaleziono pasujących dokumentów",
@@ -1306,6 +1321,8 @@
       "selectedExecutionTarget": "Wybrano miejsce wykonania poleceń",
       "transferringProjectFile": "Przesyłanie pliku projektu…",
       "transferredProjectFile": "Plik projektu przesłany",
+      "passingTheTurn": "Przekazuje turę",
+      "passedTheTurn": "Przekazał turę",
       "presentingFile": "Pokazywanie pliku…",
       "presentedFile": "Pokazano plik"
     },
@@ -1432,11 +1449,12 @@
       "kind": {
         "mcp": "Serwery MCP",
         "capability": "Capabilities",
-        "agent": "Agenci",
+        "agent": "Specjaliści, którym deleguje",
         "collection": "Bazy wiedzy",
         "skill": "Skille",
         "context": "Pliki kontekstu",
         "member": "Osoby",
+        "participant": "Dołącz do czatu",
         "project": "Projekty",
         "conversation": "Czaty"
       },
@@ -2001,7 +2019,60 @@
       "shared": "Udostępniony tobie"
     },
     "runFailedNoAnswer": "Agent nie odpowiedział.",
-    "viewRun": "Zobacz run"
+    "viewRun": "Zobacz run",
+    "presence": {
+      "heading": "Agenci",
+      "thinking": "Myśli",
+      "waitingApproval": "Czeka na Twoją zgodę",
+      "waitingAnswer": "Ma do Ciebie pytanie",
+      "stopped": "Zatrzymany",
+      "done": "Odpowiedź gotowa",
+      "forAgent": "Dla {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, one {Jeszcze # agent} few {Jeszcze # agentów} other {Jeszcze # agentów}}",
+      "showFewer": "Pokaż mniej",
+      "pin": "Przypnij {name}",
+      "unpin": "Odepnij {name}",
+      "runsOf": "Uruchomienia: {name}",
+      "place": {
+        "chat": "Czat",
+        "routine": "Rutyna",
+        "channel": "Kanał",
+        "delegation": "Zlecone",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Bezczynny",
+        "thinking": "Myśli",
+        "working": "Pracuje",
+        "waiting": "Czeka na Ciebie",
+        "stopped": "Zatrzymany",
+        "done": "Odpowiedź gotowa"
+      },
+      "newChatWith": "Nowy czat z {name}",
+      "approveAction": "Do akceptacji: {action}",
+      "approveVia": "{action} · prosi {name}",
+      "moreApprovals": "{count, plural, one {Po tym czeka jeszcze # wywołanie} few {Po tym czekają jeszcze # wywołania} many {Po tym czeka jeszcze # wywołań} other {Po tym czeka jeszcze # wywołania}}",
+      "approve": "Zatwierdź",
+      "reject": "Odrzuć",
+      "answerInChat": "Odpowiedz w czacie",
+      "answerPlaceholder": "Twoja odpowiedź",
+      "answerLabel": "Odpowiedz agentowi {name}",
+      "send": "Wyślij",
+      "answerSent": "Wysłano. {name} działa dalej.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Ma otwartą przeglądarkę lub ekran",
+      "watchScreen": "Podejrzyj ekran: {name}",
+      "watch": "Podejrzyj ekran"
+    },
+    "markdown": {
+      "drawing": "Rysuję…",
+      "diagram": "Diagram",
+      "showSource": "Pokaż źródło",
+      "openSource": "Otwórz w źródłach"
+    }
   },
   "errors": {
     "authorizationFailed": "Autoryzacja nie powiodła się",
@@ -3025,7 +3096,8 @@
       "personalModelKey": "Każdy użytkownik podłącza własny klucz",
       "personalModelLimits": "Model i endpoint pozostają stałe. Tylko czat zalogowanego użytkownika. Przed publikacją wyłącz aktywne kanały, widgety, strony publiczne i rutyny. Uruchomienia przez HTTP API, tematy w tle, głos, recenzenci, osobne modele kroków i modele zapasowe nie są obsługiwane. W czacie zalogowanego użytkownika delegowanie korzysta z klucza osoby, która rozpoczęła run, dla każdego agenta w trybie osobistym.",
       "speechUseOrganizationDefaults": "Użyj ustawień organizacji",
-      "speechOrganizationDefaultsHint": "Dziedzicz wspólnie dostawcę, model, głos i klucz organizacji. Wyłącz, aby skonfigurować własny głos agenta."
+      "speechOrganizationDefaultsHint": "Dziedzicz wspólnie dostawcę, model, głos i klucz organizacji. Wyłącz, aby skonfigurować własny głos agenta.",
+      "background": "W tle"
     },
     "auth": {
       "backSign": "Wróć do logowania",
@@ -3871,6 +3943,7 @@
       "stepApprovalsCounted": "{count, plural, one {# czeka} few {# czekają} many {# czeka} other {# czeka}}",
       "stepApprovalExpires": "wygasa {at}",
       "stepApprovalNamed": "{count, plural, one {# wskazany zatwierdzający} few {# wskazanych zatwierdzających} many {# wskazanych zatwierdzających} other {# wskazanych zatwierdzających}}",
+      "stepApprovalReview": "Sprawdź propozycję",
       "stepApprovalProposal": "Propozycja",
       "stepApprovalRestore": "Przywróć oryginał",
       "stepApprovalShowChanges": "Pokaż zmiany",
@@ -7013,6 +7086,12 @@
       },
       "starterAgentMissing": "Ta rola teraz nic nie robi: agent startowy AgenticOS, pod którym jest zapisywana, nie istnieje, nie jest opublikowany albo zmieniono jego nazwę. Opublikuj go ponownie pod uchwytem agenticos."
     },
+    "agentsPerChat": "Agenci w jednym czacie",
+    "agentsPerChatDescription": "Ilu agentów można dołączyć do jednego czatu przez @, licząc tego, od którego się zaczął. Każdy odpowiada jako on sam i czyta, co powiedzieli pozostali.",
+    "agentsPerChatOne": "1 · tylko agent, od którego się zaczął",
+    "agentsPerChatCount": "{count, plural, one {# agent} few {# agentów} many {# agentów} other {# agenta}}",
+    "agentsPerChatSaved": "Jeden czat może mieć teraz do {count} agentów",
+    "agentsPerChatFailed": "Nie udało się zmienić liczby agentów w jednym czacie",
     "routineTrust": "Rutyny mogą ufać swojemu agentowi",
     "routineTrustDescription": "Czy rutyna może używać przyszłych narzędzi i źródeł swojego agenta bez ponownego przeglądu przez jej twórcę.",
     "routineTrustHint": "Gdy to jest włączone, ktoś, kto może decydować o zatwierdzeniach, może pozwolić rutynie harmonogramu podążać za agentem: konta organizacji, narzędzia i źródła, które agent zyska później, są używane bez nowego przeglądu. Konta osobiste nadal wymagają przeglądu, a twórca dostaje powiadomienie o rozszerzeniu dostępu. Domyślnie wyłączone.",
@@ -7423,6 +7502,10 @@
       "agent-availability": {
         "title": "Zaprzęgnij go do pracy",
         "body": "Dostępność to miejsce, gdzie opublikowany agent wchodzi na żywo - czat na stronie, osadzenie w Twojej witrynie, Slack czy Telegram - i gdzie decydujesz, komu go udostępnić."
+      },
+      "agent-background": {
+        "title": "Praca, którą wykonuje sam",
+        "body": "Zakładka W tle pokazuje rutyny i obserwacje agenta, co ostatnio zrobiły oraz to, co się zatrzymało albo wciąż się nie udaje - pracę, którą wykonuje, gdy nikt nie siedzi przy klawiaturze."
       },
       "agent-history": {
         "title": "Każda wersja zachowana",
@@ -8293,6 +8376,10 @@
         "title": "Pytania czekające na odpowiedź",
         "body": "Tutaj znajdziesz pytania agentów, które czekają na Twoją odpowiedź. Otwórz czat, aby odpowiedzieć."
       },
+      "inbox-workflow-questions": {
+        "title": "Pytania z workflow",
+        "body": "Wybierz Odpowiedz, aby otworzyć formularz oczekującego kroku na stronie runu."
+      },
       "inbox-filters": {
         "title": "Co przyszło do ciebie samo",
         "body": "Znaleziska twoich obserwacji i nocne sugestie, pilne najpierw. Filtruj po źródle albo otwórz Załatwione, żeby przywrócić coś, co odrzuciłeś."
@@ -8524,6 +8611,10 @@
       "memory-views": {
         "title": "Dwa rodzaje pamięci",
         "body": "Wspomnienia to fakty, preferencje i decyzje. Notatki to dłuższe pliki i checklisty. Przeszukaj cały zbiór i otwórz wpis, aby sprawdzić źródło lub zmienić jego używanie."
+      },
+      "routine-event-prompt": {
+        "title": "Pola zdarzenia",
+        "body": "Wstaw pola z próbki w miejscach wiadomości, w których mają się pojawić wartości zdarzenia."
       },
       "routine-advanced": {
         "title": "Zostaw domyślne lub dostosuj",
@@ -9955,6 +10046,18 @@
     "editDescriptionSchedule": "Zmień wiadomość, kadencję lub środowisko.",
     "editDescriptionEvent": "Zmień wiadomość, filtr lub środowisko. Aby wskazać inne źródło, usuń ten i utwórz nowy.",
     "prompt": "Wiadomość",
+    "eventPrompt": {
+      "title": "Pola zdarzenia",
+      "enable": "Użyj pól zdarzenia w wiadomości",
+      "help": "Wstaw pole w miejscu kursora lub wpisz odwołanie takie jak {example}.",
+      "search": "Szukaj pól zdarzenia",
+      "noFields": "Brak pasujących pól zdarzenia.",
+      "more": "Pokaż więcej pól",
+      "insert": "Wstaw {reference}",
+      "preview": "Podgląd z próbką",
+      "previewResult": "Złożony prompt",
+      "previewFailed": "Nie udało się wyświetlić podglądu promptu. Sprawdź odwołania do pól i spróbuj ponownie."
+    },
     "promptHelp": "Co agent dostaje przy każdym uruchomieniu.",
     "promptPlaceholder": "Podsumuj, co zmieniło się od wczoraj.",
     "nameLabel": "Nazwa",
@@ -11874,6 +11977,10 @@
         "title": "Pozwól delegatom zadawać pytania",
         "description": "Pozwala delegatowi zadać pytanie osobie, która czeka, zamiast zgadywać. Działa tylko przy delegowaniu sync i tylko dla specjalistów nadanych temu agentowi. Pytanie nie jest zatwierdzeniem i go nie zastępuje."
       },
+      "delegate_without_asking": {
+        "title": "Zlecaj rutynową pracę bez pytania",
+        "description": "Pozwala agentowi przekazać rutynową pracę pasującemu delegatowi bez pytania, mówiąc w odpowiedzi, kto co zrobił. Nadal pyta o decyzje należące do osoby, a działania wymagające zgody nadal na nią czekają."
+      },
       "allow_dynamic": {
         "title": "Pozwól agentowi tworzyć specjalistów",
         "description": "Pozwala temu agentowi tworzyć własnych specjalistów w trakcie runu. Każdy to instrukcje i jeden z waszych modeli, bez narzędzi i wiedzy, wydaje z budżetu tego runu i znika po odpowiedzi. Objęcie bramką `create_agent` pozwala zobaczyć każdego z nich najpierw."
@@ -11896,7 +12003,7 @@
       },
       "allow_any_agent": {
         "title": "Korzystaj z innych dostępnych agentów",
-        "description": "Udostępnia bieżące opublikowane wersje innych agentów, których ta osoba może uruchomić w tej organizacji, pod nazwami ze slugiem poprzedzonym agent-. Jawne przypięcia zachowują wybrane wersje. Katalog jest rozwiązywany na początku każdego interaktywnego runa; praca bez nadzoru korzysta wyłącznie z przejrzanych przypięć. Duży katalog wydłuża przygotowanie i zwiększa kontekst."
+        "description": "Udostępnia bieżące opublikowane wersje innych agentów, których ta osoba może uruchomić w tej organizacji, pod nazwami ze slugiem poprzedzonym agent-. Jawne przypięcia zachowują wybrane wersje. System dobiera agentów z katalogu podczas interaktywnych uruchomień przez członków organizacji. Rutyny korzystają z agentów zatwierdzonych podczas przeglądu dostępu. Duży katalog wydłuża przygotowanie i zwiększa kontekst."
       }
     },
     "system_reminders": {
@@ -16419,6 +16526,14 @@
     "openWorkingChat": "Otwórz rozmowę",
     "preferences": "Ustawienia Inbox",
     "preferencesDescription": "Wybierz, jakie automatyczne sugestie trafiają do Twojego Inbox.",
+    "workflowQuestions": {
+      "title": "Pytania z workflow czekające na odpowiedź",
+      "failed": "Nie udało się wczytać pytań z workflow.",
+      "open": "Odpowiedz na pytanie w workflow {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Krok agenta",
+      "answer": "Odpowiedz"
+    },
     "questions": {
       "title": "Pytania czekające na odpowiedź",
       "open": "Otwórz czat: {conversation}, pytanie od agenta {agent}",
@@ -30265,5 +30380,23 @@
     "reviewSources": "Przejrzyj źródła tej rutyny, zanim będzie mogła znów działać. <link>Otwórz rutynę</link>",
     "resumed": "Włączono ponownie",
     "deleted": "Usunięto"
+  },
+  "agentBackground": {
+    "issuesTitle": "Wymaga uwagi",
+    "unnamedRoutine": "Rutyna bez nazwy",
+    "recentTitle": "Ostatnie uruchomienia w tle",
+    "recentEmpty": "Nic jeszcze nie uruchomiło się samo",
+    "recentEmptyHint": "Tu pojawiają się uruchomienia z rutyn i obserwacji tego agenta.",
+    "routineRun": "Uruchomienie rutyny",
+    "watchRun": "Sprawdzenie obserwacji",
+    "issue": {
+      "routineStopped": "{name} zatrzymała się po powtarzających się błędach",
+      "routineSetup": "{name} wymaga konfiguracji, zanim się uruchomi",
+      "routineBudget": "{name} wykorzystała miesięczny budżet",
+      "routineFailing": "{name} nie powiodła się przy ostatnim uruchomieniu",
+      "watchStopped": "Obserwacja {name} jest zatrzymana",
+      "watchFailing": "Obserwacja {name} nie powiodła się przy ostatnim sprawdzeniu",
+      "runsFailed": "{count, plural, one {# uruchomienie rutyny zakończyło się} few {# uruchomienia rutyn zakończyły się} many {# uruchomień rutyn zakończyło się} other {# uruchomienia rutyn zakończyło się}} problemem w tym tygodniu"
+    }
   }
 }

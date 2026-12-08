@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,6 +12,12 @@ from app.db.base import Base, TimestampMixin
 class RoutineDelivery(Base, TimestampMixin):
     __tablename__ = "routine_deliveries"
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_routine_deliveries_conversation_id",
+            "conversation_id",
+            postgresql_where=text("conversation_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "status IN ('pending', 'delivered', 'unavailable', 'run_log', 'no_answer')",
             name="ck_routine_delivery_status",

@@ -5,7 +5,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { getErrorMessage } from "@/lib/api-error";
+import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { apiClient } from "@/lib/api-client";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
@@ -158,6 +158,9 @@ function listParams(query: ConversationQuery): string {
   if (query.workStatus) params.set("work_status", query.workStatus);
   return params.toString();
 }
+
+/** What a transcript read answers when the conversation is gone, not the caller's, or no id at all. */
+const UNREADABLE: ReadonlySet<number> = new Set([403, 404, 422]);
 
 export function useConversations(query: Partial<ConversationQuery> = {}, enabled = true) {
   const tErrors = useTranslations("errors");
@@ -391,11 +394,18 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
             setCurrentConversationId(urlId);
             const page = transcriptPage(msgs);
             setCurrentMessages(page.items, msgs.cost, page.hasEarlier);
-          } catch {
+          } catch (error) {
             // The failure belongs to whoever asked. A refusal answering after
             // somebody else has signed in says nothing about the conversation they
             // are looking at, and clearing the id would close it under them.
             if (!stillCurrent() || !stillAddressed() || !stillSelected()) return;
+            // Only a refusal says the conversation is gone or not theirs. A request
+            // that failed or timed out says nothing about it: dropping the address
+            // then lost the link somebody followed and left them on an empty chat.
+            if (!(error instanceof ApiError && UNREADABLE.has(error.status))) {
+              setError(getErrorMessage(error, tErrors, t("failedFetchMessages")));
+              return;
+            }
             // The rejected address must not keep the page in its opening state.
             const address = new URL(window.location.href);
             address.searchParams.delete("id");
@@ -418,6 +428,9 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       scoped,
       tenant,
       stillSameTenant,
+      setError,
+      t,
+      tErrors,
     ],
   );
 

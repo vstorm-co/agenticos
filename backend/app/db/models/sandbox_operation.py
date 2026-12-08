@@ -22,7 +22,7 @@ the sandbox.
 
 import uuid
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,6 +34,12 @@ class SandboxOperation(Base, TimestampMixin):
 
     __tablename__ = "sandbox_operations"
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_sandbox_operations_run_id",
+            "run_id",
+            postgresql_where=text("run_id IS NOT NULL"),
+        ),
         # The read is always "this organization's, newest first", usually narrowed
         # to one session. Both orderings are covered by the same index because the
         # organization is the leading column either way - and it is not optional:

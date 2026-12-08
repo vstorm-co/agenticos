@@ -1757,6 +1757,7 @@
     "failedLoadCommands": "Befehle konnten nicht geladen werden",
     "failedRenameConversation": "Unterhaltung konnte nicht umbenannt werden",
     "failedRestoreConversation": "Unterhaltung konnte nicht wiederhergestellt werden",
+    "failedStopTurn": "Der Turn konnte nicht gestoppt werden. Versuchen Sie es erneut, wenn er noch läuft.",
     "failedToGenerateLink": "Link konnte nicht erzeugt werden",
     "failedToRevoke": "Zugriff konnte nicht widerrufen werden",
     "failedToShare": "Unterhaltung konnte nicht geteilt werden",
@@ -1837,6 +1838,8 @@
         }
       },
       "stopGenerating": "Erzeugen stoppen",
+      "stopFollowing": "Nicht mehr folgen",
+      "stopping": "Wird gestoppt…",
       "stopRecording": "Aufnahme stoppen",
       "uploadFailed": "Upload fehlgeschlagen",
       "voiceInput": "Spracheingabe",
@@ -2024,15 +2027,19 @@
       "workedFor": "{duration} gearbeitet · {count, plural, =1 {1 Schritt} other {# Schritte}}",
       "elapsedSeconds": "{seconds} s",
       "elapsedMinutes": "{minutes} min{seconds, plural, =0 {} other { # s}}",
+      "elapsedHours": "{hours} Std.{minutes, plural, =0 {} other { # min}}",
       "stopped": "Gestoppt{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
       "stoppedAfter": "Nach {duration} gestoppt{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
       "activityCount": "{count, plural, one {# Aktion} other {# Aktionen}}",
       "failedAfter": "Fehlgeschlagen nach {duration}{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}",
       "failedWork": "Fehlgeschlagen{count, plural, =0 {} =1 { · 1 Schritt} other { · # Schritte}}"
     },
-    "turnInterrupted": "Die Verbindung ist mitten in der Antwort abgerissen. Der Agent beendet den Zug und speichert ihn in dieser Unterhaltung.",
+    "stopNotSent": "Die Stoppanfrage konnte nicht gesendet werden. Die Verbindung ist geschlossen.",
+    "stopUnconfirmed": "Die Stoppanfrage ist unbestätigt. Prüfen Sie den Status des Runs im Chat.",
+    "stopFollowingNotSent": "Die Anfrage zum Beenden der Live-Ansicht konnte nicht gesendet werden. Die Verbindung ist geschlossen.",
+    "turnInterrupted": "Die Verbindung ist während der Antwort abgebrochen. Prüfen Sie in diesem Chat den Status des Runs und ob eine Antwort gespeichert wurde.",
     "turnInterruptedRecheck": "Danach sehen",
-    "turnStillArriving": "Die frühere Antwort wird noch geschrieben. Sie landet in dieser Unterhaltung, sobald sie fertig ist - unter der Frage, die Sie gerade gestellt haben.",
+    "turnStillArriving": "Eine frühere Antwort kann unter der gerade gestellten Frage erscheinen.",
     "turnLeftRunning": "Der Agent hat noch geantwortet, als Sie die Unterhaltung verlassen haben. Er beendet den Zug und speichert ihn hier.",
     "thankYouFeedback": "Danke für Ihre Rückmeldung!",
     "thinking": "Denkt nach …",
@@ -2121,7 +2128,6 @@
       "messageDelegate": "Delegat anschreiben",
       "moreEntries": "und {count, plural, =1 {1 weiterer} other {# weitere}} - öffnen Sie die Rohansicht für alle",
       "noArguments": "Keine Argumente",
-      "technicalDetails": "Technische Details",
       "noContext": "An diesen Agent sind keine Kontextdateien angehängt.",
       "noSkills": "An diesen Agent sind keine Skills angehängt.",
       "noRelevantDocuments": "Keine passenden Dokumente gefunden",
@@ -2142,6 +2148,15 @@
       "removeStep": "Schritt entfernen",
       "removingStep": "Entfernt einen Schritt",
       "result": "Ergebnis",
+      "showRaw": "Rohdaten anzeigen",
+      "showFormatted": "Formatiert anzeigen",
+      "input": "Eingabe",
+      "showMore": "Mehr anzeigen",
+      "showLess": "Weniger anzeigen",
+      "showMoreCount": "{count} weitere anzeigen",
+      "itemCount": "{count, plural, one {# Eintrag} other {# Einträge}}",
+      "fieldCount": "{count, plural, one {# Feld} other {# Felder}}",
+      "rowDetails": "Zeilendetails",
       "errorResult": "Fehler",
       "runPython": "Python ausführen",
       "running": "Läuft …",
@@ -2375,6 +2390,8 @@
       "selectedExecutionTarget": "Ausführungsziel ausgewählt",
       "transferringProjectFile": "Projektdatei wird übertragen…",
       "transferredProjectFile": "Projektdatei übertragen",
+      "passingTheTurn": "Gibt das Wort weiter",
+      "passedTheTurn": "Hat das Wort weitergegeben",
       "presentingFile": "Datei wird angezeigt…",
       "presentedFile": "Datei angezeigt"
     },
@@ -2501,11 +2518,12 @@
       "kind": {
         "mcp": "MCP-Server",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Spezialisten, an die er delegiert",
         "collection": "Wissensbasen",
         "skill": "Skills",
         "context": "Kontextdateien",
         "member": "Personen",
+        "participant": "In diesen Chat holen",
         "project": "Projekte",
         "conversation": "Chats"
       },
@@ -3060,7 +3078,54 @@
       "shared": "Mit Ihnen geteilt"
     },
     "runFailedNoAnswer": "Der Agent hat nicht geantwortet.",
-    "viewRun": "Run ansehen"
+    "viewRun": "Run ansehen",
+    "presence": {
+      "heading": "Agenten",
+      "thinking": "Denkt nach",
+      "waitingApproval": "Braucht deine Freigabe",
+      "waitingAnswer": "Hat eine Frage an dich",
+      "stopped": "Angehalten",
+      "done": "Antwort bereit",
+      "forAgent": "Für {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, one {# weiterer Agent} other {# weitere Agenten}}",
+      "showFewer": "Weniger anzeigen",
+      "pin": "{name} anheften",
+      "unpin": "{name} lösen",
+      "runsOf": "Läufe von {name}",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Kanal",
+        "delegation": "Delegiert",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Untätig",
+        "thinking": "Denkt nach",
+        "working": "Arbeitet",
+        "waiting": "Wartet auf dich",
+        "stopped": "Angehalten",
+        "done": "Antwort bereit"
+      },
+      "newChatWith": "Neuer Chat mit {name}",
+      "approveAction": "Freigeben: {action}",
+      "approveVia": "{action} · angefragt von {name}",
+      "moreApprovals": "{count, plural, one {Danach wartet noch # Aufruf} other {Danach warten noch # Aufrufe}}",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "answerInChat": "Im Chat antworten",
+      "answerPlaceholder": "Ihre Antwort",
+      "answerLabel": "{name} antworten",
+      "send": "Senden",
+      "answerSent": "Gesendet. {name} macht weiter.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Sein Browser oder Bildschirm ist offen",
+      "watchScreen": "Bildschirm von {name} ansehen",
+      "watch": "Bildschirm ansehen"
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Bereits genehmigt: {action}",
@@ -5397,6 +5462,10 @@
         "title": "Bringen Sie ihn an die Arbeit",
         "body": "Verfügbarkeit ist der Ort, an dem ein veröffentlichter Agent live geht - ein Web-Chat, ein Embed auf Ihrer Website, Slack oder Telegram - und an dem Sie entscheiden, mit wem Sie ihn teilen."
       },
+      "agent-background": {
+        "title": "Was er von selbst erledigt",
+        "body": "Hintergrund zeigt die Routinen und Beobachtungen des Agenten, was sie zuletzt getan haben und was angehalten hat oder immer wieder fehlschlägt - die Arbeit, die er erledigt, wenn niemand an der Tastatur sitzt."
+      },
       "agent-history": {
         "title": "Jede Version, aufbewahrt",
         "body": "Jede Veröffentlichung friert den Spec als Version ein, die Sie in eine Umgebung heben, auf die Sie zurückrollen oder gegen die Sie die Run-Historie lesen können."
@@ -6266,6 +6335,10 @@
         "title": "Offene Fragen an Sie",
         "body": "Hier finden Sie Fragen, die ein Agent Ihnen gestellt hat. Öffnen Sie zum Antworten den Chat."
       },
+      "inbox-workflow-questions": {
+        "title": "Fragen aus Workflows",
+        "body": "Wählen Sie Antworten, um das Formular des wartenden Schritts auf der Seite des Runs zu öffnen."
+      },
       "inbox-filters": {
         "title": "Was von selbst zu Ihnen kam",
         "body": "Funde Ihrer Beobachtungen und die nächtlichen Vorschläge, Dringendes zuerst. Nach Herkunft filtern oder unter Erledigt einen abgelehnten zurückholen."
@@ -6497,6 +6570,10 @@
       "memory-views": {
         "title": "Zwei Arten von Gedächtnis",
         "body": "Erinnerungen enthält Fakten, Präferenzen und Entscheidungen. Notizen enthält längere Dateien und Checklisten. Durchsuchen Sie den gesamten Bestand und öffnen Sie einen Eintrag für Quelle und Verwendung."
+      },
+      "routine-event-prompt": {
+        "title": "Ereignisfelder",
+        "body": "Fügen Sie Beispielfelder an den Stellen in der Nachricht ein, an denen die Ereigniswerte erscheinen sollen."
       },
       "routine-advanced": {
         "title": "Standards behalten oder anpassen",
@@ -7260,7 +7337,8 @@
       "discardVersionChanged": "Eine neuere Version wurde veröffentlicht. Prüfe sie, bevor du den Entwurf verwirfst.",
       "reloadDraft": "Neuesten Entwurf laden",
       "speechUseOrganizationDefaults": "Organisationsvorgaben verwenden",
-      "speechOrganizationDefaultsHint": "Anbieter, Modell, Stimme und Schlüssel der Organisation gemeinsam übernehmen. Ausschalten, um die eigene Stimme dieses Agents zu konfigurieren."
+      "speechOrganizationDefaultsHint": "Anbieter, Modell, Stimme und Schlüssel der Organisation gemeinsam übernehmen. Ausschalten, um die eigene Stimme dieses Agents zu konfigurieren.",
+      "background": "Hintergrund"
     },
     "auth": {
       "backSign": "Zurück zur Anmeldung",
@@ -8106,6 +8184,7 @@
       "stepApprovalsCounted": "{count, plural, one {# wartet} other {# warten}}",
       "stepApprovalExpires": "läuft ab {at}",
       "stepApprovalNamed": "{count, plural, one {# benannte Freigabe} other {# benannte Freigaben}}",
+      "stepApprovalReview": "Vorschlag prüfen",
       "stepApprovalProposal": "Vorschlag",
       "stepApprovalRestore": "Original wiederherstellen",
       "stepApprovalShowChanges": "Änderungen anzeigen",
@@ -10762,6 +10841,12 @@
       },
       "starterAgentMissing": "Diese Rolle tut gerade nichts: Der AgenticOS-Starter-Agent, unter dem sie aufgezeichnet wird, fehlt, ist nicht veröffentlicht oder umbenannt. Veröffentlichen Sie ihn erneut unter dem Handle agenticos."
     },
+    "agentsPerChat": "Agenten in einem Chat",
+    "agentsPerChatDescription": "Wie viele Agenten mit @ in einen Chat geholt werden können, einschließlich des ersten. Jeder antwortet als er selbst und liest, was die anderen gesagt haben.",
+    "agentsPerChatOne": "1 · nur der Agent, mit dem er begann",
+    "agentsPerChatCount": "{count, plural, one {# Agent} other {# Agenten}}",
+    "agentsPerChatSaved": "Ein Chat kann jetzt bis zu {count} Agenten haben",
+    "agentsPerChatFailed": "Die Zahl der Agenten pro Chat konnte nicht geändert werden",
     "routineTrust": "Routinen dürfen ihrem Agenten vertrauen",
     "routineTrustDescription": "Ob eine Routine künftige Tools und Quellen ihres Agenten nutzen darf, ohne dass ihr Ersteller sie erneut prüft.",
     "routineTrustHint": "Ist dies aktiv, kann jemand, der über Freigaben entscheiden darf, eine geplante Routine ihrem Agenten folgen lassen: Organisationskonten, Tools und Quellen, die der Agent später erhält, werden ohne neue Prüfung genutzt. Persönliche Konten müssen weiterhin geprüft werden, und der Ersteller wird benachrichtigt, wenn der Zugriff wächst. Standardmäßig aus.",
@@ -11151,6 +11236,18 @@
     "editDescriptionSchedule": "Nachricht, Takt oder Umgebung ändern.",
     "editDescriptionEvent": "Nachricht, Filter oder Umgebung ändern. Um auf eine andere Quelle zu zeigen, löschen Sie diesen und legen einen neuen an.",
     "prompt": "Nachricht",
+    "eventPrompt": {
+      "title": "Ereignisfelder",
+      "enable": "Ereignisfelder in der Nachricht verwenden",
+      "help": "Fügen Sie ein Feld an der Cursorposition ein oder geben Sie eine Referenz wie {example} ein.",
+      "search": "Ereignisfelder suchen",
+      "noFields": "Keine passenden Ereignisfelder.",
+      "more": "Weitere Felder anzeigen",
+      "insert": "{reference} einfügen",
+      "preview": "Vorschau mit Beispieldaten",
+      "previewResult": "Zusammengesetzter Prompt",
+      "previewFailed": "Die Vorschau konnte nicht erstellt werden. Prüfen Sie Ihre Feldreferenzen und versuchen Sie es erneut."
+    },
     "promptHelp": "Was dem Agent bei jedem Auslösen gesagt wird.",
     "promptPlaceholder": "Fasse zusammen, was sich seit gestern geändert hat.",
     "nameLabel": "Name",
@@ -15290,6 +15387,10 @@
         "title": "Delegierte dürfen Fragen stellen",
         "description": "Erlaubt einem Delegierten, der wartenden Person eine Frage zu stellen, statt zu raten. Gilt nur für eine sync-Delegation und nur für die Spezialisten, die dieser Agent bekommen hat. Eine Frage ist keine Freigabe und ersetzt keine."
       },
+      "delegate_without_asking": {
+        "title": "Routinearbeit ohne Rückfrage delegieren",
+        "description": "Lässt diesen Agenten Routinearbeit ohne Rückfrage an einen passenden Delegierten übergeben und in seiner Antwort sagen, wer was getan hat. Entscheidungen der Person erfragt er weiterhin, und freigabepflichtige Aktionen warten weiterhin auf die Freigabe."
+      },
       "allow_dynamic": {
         "title": "Agent darf Spezialisten erstellen",
         "description": "Erlaubt diesem Agent, während des Runs eigene Spezialisten zu schreiben. Jeder besteht aus Anweisungen und einem Ihrer Modelle, ohne Werkzeuge oder Wissen, verbraucht das Budget dieses Runs und ist nach der Antwort weg. Stellen Sie `create_agent` hinter ein Gate, um jeden zuerst zu sehen."
@@ -15312,7 +15413,7 @@
       },
       "allow_any_agent": {
         "title": "Andere zugängliche Agenten verwenden",
-        "description": "Bietet die aktuellen veröffentlichten Versionen anderer Agenten an, die diese Person in dieser Organisation ausführen darf, unter Slug-Namen mit dem Präfix agent-. Explizite Pins behalten ihre gewählten Versionen. Der Katalog wird zu Beginn jedes interaktiven Laufs aufgelöst; unbeaufsichtigte Arbeit bleibt auf geprüfte Pins begrenzt. Große Kataloge erhöhen Vorbereitungszeit und Kontext."
+        "description": "Bietet die aktuellen veröffentlichten Versionen anderer Agenten an, die diese Person in dieser Organisation ausführen darf, unter Slug-Namen mit dem Präfix agent-. Explizite Pins behalten ihre gewählten Versionen. Der Katalog wird für interaktive Läufe von Mitgliedern aufgelöst. Routinen verwenden die Agenten, die bei der Zugriffsprüfung freigegeben wurden. Große Kataloge erhöhen Vorbereitungszeit und Kontext."
       }
     },
     "system_reminders": {
@@ -16895,6 +16996,14 @@
     "openWorkingChat": "Gespräch öffnen",
     "preferences": "Inbox-Einstellungen",
     "preferencesDescription": "Wähle, welche automatischen Vorschläge deinen Inbox erreichen.",
+    "workflowQuestions": {
+      "title": "Workflow-Fragen, die auf Ihre Antwort warten",
+      "failed": "Die Workflow-Fragen konnten nicht geladen werden.",
+      "open": "Frage in {workflow} beantworten. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent-Schritt",
+      "answer": "Antworten"
+    },
     "questions": {
       "title": "Offene Fragen an Sie",
       "open": "Chat öffnen: {conversation}, Frage von {agent}",
@@ -29884,5 +29993,23 @@
     "reviewSources": "Prüfen Sie die Quellen dieser Routine, bevor sie wieder laufen kann. <link>Routine öffnen</link>",
     "resumed": "Wieder eingeschaltet",
     "deleted": "Gelöscht"
+  },
+  "agentBackground": {
+    "issuesTitle": "Braucht Aufmerksamkeit",
+    "unnamedRoutine": "Unbenannte Routine",
+    "recentTitle": "Letzte Hintergrundläufe",
+    "recentEmpty": "Noch nichts ist von selbst gelaufen",
+    "recentEmptyHint": "Läufe aus den Routinen und Beobachtungen dieses Agenten erscheinen hier.",
+    "routineRun": "Routinelauf",
+    "watchRun": "Beobachtungsprüfung",
+    "issue": {
+      "routineStopped": "{name} hat sich nach wiederholten Fehlern selbst angehalten",
+      "routineSetup": "{name} muss eingerichtet werden, bevor sie laufen kann",
+      "routineBudget": "{name} hat ihr Monatsbudget aufgebraucht",
+      "routineFailing": "{name} ist beim letzten Lauf fehlgeschlagen",
+      "watchStopped": "Beobachtung {name} ist angehalten",
+      "watchFailing": "Beobachtung {name} ist bei der letzten Prüfung fehlgeschlagen",
+      "runsFailed": "{count, plural, one {# Routinelauf endete} other {# Routineläufe endeten}} diese Woche mit einem Problem"
+    }
   }
 }

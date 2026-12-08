@@ -1761,6 +1761,7 @@
     "failedLoadCommands": "Failed to load commands",
     "failedRenameConversation": "Failed to rename conversation",
     "failedRestoreConversation": "Failed to restore conversation",
+    "failedStopTurn": "Couldn't stop this turn. Try again if it is still running.",
     "failedToGenerateLink": "Failed to generate link",
     "failedToRevoke": "Failed to revoke access",
     "failedToShare": "Failed to share conversation",
@@ -1841,6 +1842,8 @@
         }
       },
       "stopGenerating": "Stop generating",
+      "stopFollowing": "Stop following",
+      "stopping": "Stopping…",
       "stopRecording": "Stop recording",
       "uploadFailed": "Upload failed",
       "voiceInput": "Voice input",
@@ -2028,15 +2031,19 @@
       "workedFor": "Worked for {duration} · {count, plural, =1 {1 step} other {# steps}}",
       "elapsedSeconds": "{seconds}s",
       "elapsedMinutes": "{minutes}m{seconds, plural, =0 {} other { #s}}",
+      "elapsedHours": "{hours}h{minutes, plural, =0 {} other { #m}}",
       "stopped": "Stopped{count, plural, =0 {} =1 { · 1 step} other { · # steps}}",
       "stoppedAfter": "Stopped after {duration}{count, plural, =0 {} =1 { · 1 step} other { · # steps}}",
       "activityCount": "{count, plural, one {# action} other {# actions}}",
       "failedAfter": "Failed after {duration}{count, plural, =0 {} =1 { · 1 step} other { · # steps}}",
       "failedWork": "Failed{count, plural, =0 {} =1 { · 1 step} other { · # steps}}"
     },
-    "turnInterrupted": "The connection dropped mid-answer. The agent finishes the turn and saves it to this conversation.",
+    "stopNotSent": "Could not send the stop request. The connection is closed.",
+    "stopUnconfirmed": "The stop request is unconfirmed. Check the chat for the run's status.",
+    "stopFollowingNotSent": "Could not send the request to stop following. The connection is closed.",
+    "turnInterrupted": "The connection dropped mid-answer. Check this chat for the run's status and any saved reply.",
     "turnInterruptedRecheck": "Check for it",
-    "turnStillArriving": "The earlier answer is still being written. It lands in this conversation when it finishes, below the question you have just asked.",
+    "turnStillArriving": "An earlier answer may arrive below the question you just asked.",
     "turnLeftRunning": "The agent was still answering when you left. It finishes the turn and saves it here.",
     "thankYouFeedback": "Thanks for your feedback!",
     "thinking": "Thinking...",
@@ -2125,7 +2132,6 @@
       "messageDelegate": "Message Delegate",
       "moreEntries": "and {count, plural, =1 {1 more} other {# more}} - open the raw view for all of them",
       "noArguments": "No arguments",
-      "technicalDetails": "Technical details",
       "noContext": "No context files are attached to this agent.",
       "noSkills": "No skills are attached to this agent.",
       "noRelevantDocuments": "No relevant documents found",
@@ -2146,6 +2152,15 @@
       "removeStep": "Remove Step",
       "removingStep": "Removing a step",
       "result": "Result",
+      "showRaw": "Show raw",
+      "showFormatted": "Show formatted",
+      "input": "Input",
+      "showMore": "Show more",
+      "showLess": "Show less",
+      "showMoreCount": "Show {count} more",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "fieldCount": "{count, plural, one {# field} other {# fields}}",
+      "rowDetails": "Row details",
       "errorResult": "Error",
       "runPython": "Run Python",
       "running": "Running…",
@@ -2379,6 +2394,8 @@
       "selectedExecutionTarget": "Command target selected",
       "transferringProjectFile": "Transferring project file…",
       "transferredProjectFile": "Project file transferred",
+      "passingTheTurn": "Passing the turn",
+      "passedTheTurn": "Passed the turn",
       "presentingFile": "Showing file…",
       "presentedFile": "File shown"
     },
@@ -2505,11 +2522,12 @@
       "kind": {
         "mcp": "MCP servers",
         "capability": "Capabilities",
-        "agent": "Agents",
+        "agent": "Specialists it delegates to",
         "collection": "Knowledge bases",
         "skill": "Skills",
         "context": "Context files",
         "member": "People",
+        "participant": "Bring into this chat",
         "project": "Projects",
         "conversation": "Chats"
       },
@@ -3074,7 +3092,60 @@
       "shared": "Shared with you"
     },
     "runFailedNoAnswer": "The agent did not answer.",
-    "viewRun": "View run"
+    "viewRun": "View run",
+    "presence": {
+      "heading": "Agents",
+      "thinking": "Thinking",
+      "waitingApproval": "Needs your approval",
+      "waitingAnswer": "Has a question for you",
+      "stopped": "Stopped",
+      "done": "Answer ready",
+      "forAgent": "For {name}",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, one {# more agent} other {# more agents}}",
+      "showFewer": "Show fewer",
+      "pin": "Pin {name}",
+      "unpin": "Unpin {name}",
+      "runsOf": "{name}'s runs",
+      "place": {
+        "chat": "Chat",
+        "routine": "Routine",
+        "channel": "Channel",
+        "delegation": "Delegated",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Idle",
+        "thinking": "Thinking",
+        "working": "Working",
+        "waiting": "Waiting for you",
+        "stopped": "Stopped",
+        "done": "Answer ready"
+      },
+      "newChatWith": "New chat with {name}",
+      "approveAction": "Approve: {action}",
+      "approveVia": "{action} · asked by {name}",
+      "moreApprovals": "{count, plural, one {# more call waits after this one} other {# more calls wait after this one}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "answerInChat": "Answer in chat",
+      "answerPlaceholder": "Your answer",
+      "answerLabel": "Answer {name}",
+      "send": "Send",
+      "answerSent": "Sent. {name} carries on.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Its browser or screen is open",
+      "watchScreen": "Watch {name}'s screen",
+      "watch": "Watch the screen"
+    },
+    "markdown": {
+      "drawing": "Drawing…",
+      "diagram": "Diagram",
+      "showSource": "Show source",
+      "openSource": "Open in sources"
+    }
   },
   "approvalFeedback": {
     "savedApproval": "Already approved: {action}",
@@ -5583,6 +5654,10 @@
         "title": "Put it to work",
         "body": "Availability is where a published agent goes live - a web chat, an embed on your site, Slack or Telegram - and where you decide who to share it with."
       },
+      "agent-background": {
+        "title": "Work it does on its own",
+        "body": "Background lists the agent's routines and watches, what they last did, and anything that stopped or keeps failing - the work it does with nobody at the keyboard."
+      },
       "agent-history": {
         "title": "Every version, kept",
         "body": "Each publish freezes the spec as a version you can promote to an environment, roll back to, or read the run history against."
@@ -6452,6 +6527,10 @@
         "title": "Questions waiting for you",
         "body": "Find questions an agent is waiting for you to answer. Open the chat to reply."
       },
+      "inbox-workflow-questions": {
+        "title": "Questions from workflows",
+        "body": "Choose Answer to open the waiting step’s form on its run page."
+      },
       "inbox-filters": {
         "title": "What came to you on its own",
         "body": "Findings from your watches and the nightly suggestions, urgent first. Filter by where they came from, or open Done to bring back one you declined."
@@ -6683,6 +6762,10 @@
       "memory-views": {
         "title": "Two ways agents remember",
         "body": "Memories holds facts, preferences and decisions. Notes holds longer files and checklists. Search the whole store, then open an entry to see its source and manage its use."
+      },
+      "routine-event-prompt": {
+        "title": "Event fields",
+        "body": "Insert sample fields in the message where you want the event values to appear."
       },
       "routine-advanced": {
         "title": "Keep the defaults or fine-tune",
@@ -8061,7 +8144,8 @@
       "draftDiscarded": "Draft reset to the latest published version.",
       "discardVersionChanged": "A newer version was published. Review it before discarding the draft.",
       "speechUseOrganizationDefaults": "Use organization defaults",
-      "speechOrganizationDefaultsHint": "Inherit the organization’s provider, model, voice and key together. Turn off to configure this agent’s own voice."
+      "speechOrganizationDefaultsHint": "Inherit the organization’s provider, model, voice and key together. Turn off to configure this agent’s own voice.",
+      "background": "Background"
     },
     "auth": {
       "backSign": "Back to sign in",
@@ -8909,6 +8993,7 @@
       "stepApprovalsCounted": "{count, plural, one {# waiting} other {# waiting}}",
       "stepApprovalExpires": "expires {at}",
       "stepApprovalNamed": "{count, plural, one {# named approver} other {# named approvers}}",
+      "stepApprovalReview": "Review proposal",
       "stepApprovalProposal": "Proposal",
       "stepApprovalRestore": "Restore original",
       "stepApprovalShowChanges": "Show changes",
@@ -10962,6 +11047,12 @@
       },
       "starterAgentMissing": "This role does nothing right now: the AgenticOS starter agent it is recorded under is missing, unpublished or renamed. Publish it again under the agenticos handle."
     },
+    "agentsPerChat": "Agents in one chat",
+    "agentsPerChatDescription": "How many agents people can bring into one chat with @, counting the one it started with. Each answers as itself and reads what the others said.",
+    "agentsPerChatOne": "1 · only the agent it started with",
+    "agentsPerChatCount": "{count, plural, one {# agent} other {# agents}}",
+    "agentsPerChatSaved": "One chat can now have up to {count} agents",
+    "agentsPerChatFailed": "Could not change how many agents one chat can have",
     "routineTrust": "Routines may trust their agent",
     "routineTrustDescription": "Whether a routine may use its agent's future tools and sources without its creator reviewing them again.",
     "routineTrustHint": "When this is on, someone who may decide approvals can let a schedule routine follow its agent: organization accounts, tools and sources the agent gains later are used without a new review. Their personal accounts still need review, and they are notified when access grows. Off by default.",
@@ -11353,6 +11444,18 @@
     "editDescriptionSchedule": "Change the message, cadence or environment.",
     "editDescriptionEvent": "Change the message, filter or environment. To point at a different source, delete this and create a new one.",
     "prompt": "Message",
+    "eventPrompt": {
+      "title": "Event fields",
+      "enable": "Use inline event fields",
+      "help": "Insert a field at the cursor or type a reference such as {example}.",
+      "search": "Search event fields",
+      "noFields": "No matching event fields.",
+      "more": "Show more fields",
+      "insert": "Insert {reference}",
+      "preview": "Preview with sample",
+      "previewResult": "Composed prompt",
+      "previewFailed": "Couldn't preview this prompt. Check your field references and try again."
+    },
     "promptHelp": "What the agent is told each time it fires.",
     "promptPlaceholder": "Summarise what changed since yesterday.",
     "nameLabel": "Name",
@@ -15690,6 +15793,10 @@
         "title": "Let delegates ask questions",
         "description": "Lets a delegate ask the person waiting a question instead of guessing. Works only for a sync delegation, and only for the specialists this agent was given. A question is not an approval and cannot grant one."
       },
+      "delegate_without_asking": {
+        "title": "Delegate routine work without asking",
+        "description": "Lets this agent hand routine work to a fitting delegate without asking first, saying in its reply who did what. It still asks for decisions that are the person's to make, and approval-gated actions still wait for approval."
+      },
       "allow_dynamic": {
         "title": "Let the agent create specialists",
         "description": "Lets this agent write its own specialists while it runs. Each is instructions and one of your models, with no tools or knowledge, spends from this run's budget and is gone after the reply. Gate `create_agent` to see each one first."
@@ -15712,7 +15819,7 @@
       },
       "allow_any_agent": {
         "title": "Use other accessible agents",
-        "description": "Offer the current published versions of other agents this person may run in this organization, under agent-prefixed slug handles. Explicit pins keep their selected versions. The catalog is resolved at the start of each interactive run; unattended work stays limited to reviewed pins. Large catalogs increase setup time and context."
+        "description": "Offer the current published versions of other agents this person may run in this organization, under agent-prefixed slug handles. Explicit pins keep their selected versions. The catalog is resolved for interactive member runs. Routines use their reviewed delegates. Large catalogs increase setup time and context."
       }
     },
     "system_reminders": {
@@ -17295,6 +17402,14 @@
     "openWorkingChat": "Open conversation",
     "preferences": "Inbox preferences",
     "preferencesDescription": "Choose which automatic suggestions reach your Inbox.",
+    "workflowQuestions": {
+      "title": "Workflow questions waiting for you",
+      "failed": "Workflow questions could not be loaded.",
+      "open": "Answer a question in {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent step",
+      "answer": "Answer"
+    },
     "questions": {
       "title": "Questions waiting for you",
       "open": "Open chat: {conversation}, question from {agent}",
@@ -30498,5 +30613,23 @@
     "reviewSources": "Review this routine's sources before it can run again. <link>Open the routine</link>",
     "resumed": "Turned back on",
     "deleted": "Deleted"
+  },
+  "agentBackground": {
+    "issuesTitle": "Needs attention",
+    "unnamedRoutine": "Unnamed routine",
+    "recentTitle": "Recent background runs",
+    "recentEmpty": "Nothing has run on its own yet",
+    "recentEmptyHint": "Runs from this agent's routines and watches show here.",
+    "routineRun": "Routine run",
+    "watchRun": "Watch check",
+    "issue": {
+      "routineStopped": "{name} stopped itself after repeated failures",
+      "routineSetup": "{name} needs setting up before it can run",
+      "routineBudget": "{name} has spent its monthly budget",
+      "routineFailing": "{name} failed on its last run",
+      "watchStopped": "Watch {name} has stopped",
+      "watchFailing": "Watch {name} failed on its last check",
+      "runsFailed": "{count, plural, one {# routine run} other {# routine runs}} ended on a problem this week"
+    }
   }
 }

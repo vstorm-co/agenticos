@@ -565,7 +565,9 @@ def tile_source() -> str:
     return f"{_content_origin()}{settings.API_V1_STR}/artifact-content/tiles/"
 
 
-def content_security_policy(*, embed_origins: Sequence[str] = (), modals: bool = True) -> str:
+def content_security_policy(
+    *, embed_origins: Sequence[str] = (), modals: bool = True, map_tiles: bool = True
+) -> str:
     """The policy every content response carries.
 
     Args:
@@ -576,12 +578,13 @@ def content_security_policy(*, embed_origins: Sequence[str] = (), modals: bool =
         modals: Whether the page may open native dialogs. Off for a third
             party's page: a `prompt()` is labelled with this deployment's content
             origin, so one asking for a password would look like it came from us.
+        map_tiles: Whether the deployment's tile proxy may serve images to the page.
     """
     frame_ancestors = [settings.FRONTEND_URL.rstrip("/")]
     if embed_origins:
         frame_ancestors = [*frame_ancestors, _content_origin(), *embed_origins]
     library = _library_source()
-    tiles = settings.map_tiles()
+    tiles = settings.map_tiles() if map_tiles else None
     return "; ".join(
         [
             # No `allow-same-origin`: the page gets an opaque origin, so it can read

@@ -340,8 +340,11 @@ export type WSEventType =
   // Following a turn another socket is writing - the reader came back to a
   // conversation whose agent was still answering (`app/services/live_turn.py`).
   | "turn_attached"
+  | "turn_stop_failed"
   | "background_task_turn"
   | "turn_prompt"
+  // Another agent answers the same message next (`agent_session._answer`).
+  | "turn_passed"
   | "presence"
   | "typing"
   | "turn_followed_to_end"

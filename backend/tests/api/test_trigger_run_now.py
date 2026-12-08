@@ -17,9 +17,11 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.main import app
 from app.schemas.agent_trigger import TriggerRead
+from app.services.agent_trigger import AgentTriggerService
 
 pytestmark = pytest.mark.anyio
 
@@ -28,7 +30,7 @@ _PREVIOUS_RUN_ID = uuid4()
 
 
 @asynccontextmanager
-async def _client(service: MagicMock) -> AsyncIterator[AsyncClient]:
+async def _client(service: MagicMock | AgentTriggerService) -> AsyncIterator[AsyncClient]:
     context = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_agent_trigger_service] = lambda: service
@@ -72,6 +74,30 @@ async def test_running_now_is_accepted_rather_than_answered_with_the_finished_ru
         )
     assert response.status_code == 202
     assert response.json()["activation_id"] == str(activation_id)
+
+
+@pytest.mark.security
+async def test_inline_preview_resolves_sample_only_after_agent_access():
+    service = AgentTriggerService(AsyncMock())
+    service.agents = MagicMock(get=AsyncMock())
+    route = f"/api/v1/agents/{_AGENT_ID}/triggers/preview-event-prompt"
+    payload = {"prompt": 'Summarize {{ ["status "] }}.', "sample": {"status ": " ready "}}
+    async with _client(service) as client:
+        response = await client.post(route, json=payload)
+        invalid = await client.post(route, json={**payload, "prompt": "{{ issue.title() }}"})
+        oversized = await client.post(route, json={**payload, "sample": {"too_big": "x" * 64000}})
+        service.agents.get.side_effect = NotFoundError(message="Agent not found")
+        denied = await client.post(route, json=payload)
+    assert response.status_code == 200
+    assert response.json()["rendered_prompt"].endswith(
+        'Summarize <event_content>" ready "</event_content>.'
+    )
+    assert invalid.status_code == oversized.status_code == 422
+    assert denied.status_code == 404
+    assert service.agents.get.await_args.args[1] == _AGENT_ID
+    assert service.agents.get.await_args.kwargs["perm"] == Perm.AGENTS_RUN
+    service.db.add.assert_not_called()
+    service.db.commit.assert_not_awaited()
 
 
 async def test_the_access_review_keeps_its_path_and_review_token():

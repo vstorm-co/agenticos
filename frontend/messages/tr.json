@@ -3777,7 +3777,8 @@
       "goToModel": "Modele git",
       "speechUseOrganizationDefaults": "Organizasyon varsayılanlarını kullan",
       "speechOrganizationDefaultsHint": "Organizasyonun sağlayıcı, model, ses ve anahtarını birlikte kullanın. Bu ajanın kendi sesini yapılandırmak için kapatın.",
-      "improveFromGaps": "İyileştir"
+      "improveFromGaps": "İyileştir",
+      "background": "Arka plan"
     },
     "tables": {
       "title": "Tablolar",
@@ -5229,6 +5230,7 @@
       "stepApprovalsCounted": "{count, plural, one {# bekliyor} other {# bekliyor}}",
       "stepApprovalExpires": "son kullanma: {at}",
       "stepApprovalNamed": "{count, plural, one {# belirlenmiş onaylayıcı} other {# belirlenmiş onaylayıcı}}",
+      "stepApprovalReview": "Öneriyi incele",
       "stepApprovalProposal": "Öneri",
       "stepApprovalRestore": "Özgün hâle döndür",
       "stepApprovalShowChanges": "Değişiklikleri göster",
@@ -5897,6 +5899,10 @@
       "allow_questions": {
         "title": "Delegate'lerin soru sormasına izin ver",
         "description": "Delegate'in tahmin yürütmek yerine bekleyen kişiye soru sormasını sağlar. Yalnızca sync delegation'da ve bu Agent'a verilmiş uzmanlarda çalışır. Soru onay değildir ve onay yetkisi veremez."
+      },
+      "delegate_without_asking": {
+        "title": "Rutin işleri sormadan devret",
+        "description": "Bu ajanın rutin işleri önce sormadan uygun bir temsilciye devretmesini ve yanıtında kimin ne yaptığını söylemesini sağlar. Kişiye ait kararları yine sorar; onay gerektiren işlemler yine onayı bekler."
       },
       "allow_dynamic": {
         "title": "Agent'ın uzman oluşturmasına izin ver",
@@ -9538,6 +9544,10 @@
         "title": "Kullanıma açın",
         "body": "Yayımlanmış bir agent’ı burada kullanıma açarsınız: web sohbeti, sitenize embed, Slack veya Telegram. Kimlerle paylaşılacağına da burada karar verirsiniz."
       },
+      "agent-background": {
+        "title": "Kendi başına yaptığı işler",
+        "body": "Arka plan, ajanın rutinlerini ve izlemelerini, en son ne yaptıklarını ve durmuş ya da başarısız olmaya devam eden her şeyi listeler - klavyede kimse yokken yaptığı işler."
+      },
       "agent-history": {
         "title": "Her sürüm saklanır",
         "body": "Her yayımlama spec’i bir sürüm olarak sabitler. Bu sürümü bir ortama taşıyabilir, önceki sürüme dönebilir veya run geçmişini bu sürümle karşılaştırabilirsiniz."
@@ -10258,6 +10268,10 @@
         "title": "Yanıtınızı bekleyen sorular",
         "body": "Agentın yanıtınızı beklediği soruları burada bulun. Yanıtlamak için sohbeti açın."
       },
+      "inbox-workflow-questions": {
+        "title": "İş akışlarından gelen sorular",
+        "body": "Bekleyen adımın formunu run sayfasında açmak için Yanıtla’yı seçin."
+      },
       "inbox-filters": {
         "title": "Kendiliğinden gelenler",
         "body": "Watch’larınızın buldukları ve gece önerileri burada, acil olanlar önce gelecek şekilde listelenir. Geldikleri kaynağa göre filtreleyin veya reddettiğiniz bir öğeyi geri getirmek için Tamamlandı’yı açın."
@@ -10417,6 +10431,10 @@
       "flow-project-tracker-create": {
         "title": "Proje takibini yapılandırın",
         "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından bu projenin görev tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
+      },
+      "routine-event-prompt": {
+        "title": "Olay alanları",
+        "body": "Olay değerlerinin görünmesini istediğiniz yerlere örnek alanları ekleyin."
       },
       "routine-access": {
         "title": "Rutin erişimi",
@@ -10757,6 +10775,7 @@
     "failedLoadCommands": "Komutlar yüklenemedi",
     "failedRenameConversation": "Konuşmanın adı değiştirilemedi",
     "failedRestoreConversation": "Konuşma geri yüklenemedi",
+    "failedStopTurn": "Tur durdurulamadı. Hâlâ devam ediyorsa tekrar deneyin.",
     "failedToGenerateLink": "Bağlantı oluşturulamadı",
     "failedToRevoke": "Erişim iptal edilemedi",
     "failedToShare": "Konuşma paylaşılamadı",
@@ -10837,6 +10856,8 @@
         }
       },
       "stopGenerating": "Oluşturmayı durdur",
+      "stopFollowing": "Takibi bırak",
+      "stopping": "Durduruluyor…",
       "stopRecording": "Kaydı durdur",
       "uploadFailed": "Yükleme başarısız oldu",
       "voiceInput": "Sesli giriş",
@@ -11015,15 +11036,19 @@
       "workedFor": "{duration} çalıştı · {count, plural, =1 {1 adım} other {# adım}}",
       "elapsedSeconds": "{seconds} sn.",
       "elapsedMinutes": "{minutes} dk.{seconds, plural, =0 {} other { # sn.}}",
+      "elapsedHours": "{hours} sa.{minutes, plural, =0 {} other { # dk.}}",
       "stopped": "Durduruldu{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "stoppedAfter": "{duration} sonra durduruldu{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "activityCount": "{count, plural, one {# işlem} other {# işlem}}",
       "failedWork": "Başarısız{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}",
       "failedAfter": "{duration} sonra başarısız{count, plural, =0 {} =1 { · 1 adım} other { · # adım}}"
     },
-    "turnInterrupted": "Yanıtın ortasında bağlantı kesildi. Agent turu tamamlayıp yanıtı bu konuşmaya kaydeder.",
+    "stopNotSent": "Durdurma isteği gönderilemedi. Bağlantı kapalı.",
+    "stopUnconfirmed": "Durdurma isteği onaylanmadı. Run durumunu sohbetten kontrol edin.",
+    "stopFollowingNotSent": "Takibi bırakma isteği gönderilemedi. Bağlantı kapalı.",
+    "turnInterrupted": "Yanıt sırasında bağlantı kesildi. Run durumunu ve varsa kaydedilen yanıtı bu sohbetten kontrol edin.",
     "turnInterruptedRecheck": "Yanıtı kontrol et",
-    "turnStillArriving": "Önceki yanıt hâlâ yazılıyor. Tamamlandığında bu konuşmada, az önce sorduğunuz sorunun altında görünür.",
+    "turnStillArriving": "Önceki bir yanıt az önce sorduğunuz sorunun altında görünebilir.",
     "turnLeftRunning": "Siz ayrıldığınızda Agent yanıt vermeyi sürdürüyordu. Turu tamamlayıp yanıtı buraya kaydeder.",
     "thankYouFeedback": "Geri bildiriminiz için teşekkürler!",
     "thinking": "Düşünüyor...",
@@ -11110,7 +11135,6 @@
       "messageDelegate": "Delegate'e mesaj gönder",
       "moreEntries": "ve {count, plural, =1 {1 öğe daha} other {# öğe daha}} - tümünü görmek için ham görünümü açın",
       "noArguments": "Argüman yok",
-      "technicalDetails": "Teknik ayrıntılar",
       "noContext": "Bu Agent'a context dosyası eklenmemiş.",
       "noSkills": "Bu Agent'a skill eklenmemiş.",
       "noRelevantDocuments": "İlgili belge bulunamadı",
@@ -11131,6 +11155,15 @@
       "removeStep": "Adımı kaldır",
       "removingStep": "Adım kaldırılıyor",
       "result": "Sonuç",
+      "showRaw": "Ham veriyi göster",
+      "showFormatted": "Biçimli göster",
+      "input": "Girdi",
+      "showMore": "Daha fazla göster",
+      "showLess": "Daha az göster",
+      "showMoreCount": "{count} tane daha göster",
+      "itemCount": "{count, plural, other {# öğe}}",
+      "fieldCount": "{count, plural, other {# alan}}",
+      "rowDetails": "Satır ayrıntıları",
       "errorResult": "Hata",
       "runPython": "Run Python",
       "running": "Çalışıyor…",
@@ -11345,6 +11378,8 @@
       "selectedExecutionTarget": "Komut hedefi seçildi",
       "transferringProjectFile": "Proje dosyası aktarılıyor…",
       "transferredProjectFile": "Proje dosyası aktarıldı",
+      "passingTheTurn": "Sırayı devrediyor",
+      "passedTheTurn": "Sırayı devretti",
       "presentingFile": "Dosya gösteriliyor…",
       "presentedFile": "Dosya gösterildi"
     },
@@ -11471,11 +11506,12 @@
       "kind": {
         "mcp": "MCP server'ları",
         "capability": "Capability'ler",
-        "agent": "Agent'lar",
+        "agent": "Görev devrettiği uzmanlar",
         "collection": "Bilgi tabanları",
         "skill": "Skill'ler",
         "context": "Context dosyaları",
         "member": "Kişiler",
+        "participant": "Bu sohbete dahil et",
         "project": "Project'ler",
         "conversation": "Chat'ler"
       },
@@ -12024,7 +12060,54 @@
       "shared": "Sizinle paylaşıldı"
     },
     "runFailedNoAnswer": "Agent yanıt vermedi.",
-    "viewRun": "Run'ı görüntüle"
+    "viewRun": "Run'ı görüntüle",
+    "presence": {
+      "heading": "Ajanlar",
+      "thinking": "Düşünüyor",
+      "waitingApproval": "Onayını bekliyor",
+      "waitingAnswer": "Sana bir sorusu var",
+      "stopped": "Durdu",
+      "done": "Yanıt hazır",
+      "forAgent": "{name} için",
+      "statusVia": "{status} · {via}",
+      "statusFor": "{status} · {elapsed}",
+      "more": "+{count}",
+      "showAll": "{count, plural, other {# ajan daha}}",
+      "showFewer": "Daha az göster",
+      "pin": "{name} sabitle",
+      "unpin": "{name} sabitlemeyi kaldır",
+      "runsOf": "{name} çalıştırmaları",
+      "place": {
+        "chat": "Sohbet",
+        "routine": "Rutin",
+        "channel": "Kanal",
+        "delegation": "Devredildi",
+        "api": "API"
+      },
+      "state": {
+        "idle": "Boşta",
+        "thinking": "Düşünüyor",
+        "working": "Çalışıyor",
+        "waiting": "Seni bekliyor",
+        "stopped": "Durdu",
+        "done": "Yanıt hazır"
+      },
+      "newChatWith": "{name} ile yeni sohbet",
+      "approveAction": "Onayla: {action}",
+      "approveVia": "{action} · isteyen {name}",
+      "moreApprovals": "{count, plural, one {Bundan sonra # çağrı daha bekliyor} other {Bundan sonra # çağrı daha bekliyor}}",
+      "approve": "Onayla",
+      "reject": "Reddet",
+      "answerInChat": "Sohbette yanıtla",
+      "answerPlaceholder": "Yanıtınız",
+      "answerLabel": "{name} adlı ajana yanıt ver",
+      "send": "Gönder",
+      "answerSent": "Gönderildi. {name} devam ediyor.",
+      "inProject": "{project} · {place}",
+      "screenOpen": "Tarayıcısı veya ekranı açık",
+      "watchScreen": "{name} ekranını izle",
+      "watch": "Ekranı izle"
+    }
   },
   "admin": {
     "accountActions": "Hesap işlemleri",
@@ -12779,6 +12862,18 @@
     "editDescriptionSchedule": "Mesajı, sıklığı veya ortamı değiştirin.",
     "editDescriptionEvent": "Mesajı, filtreyi veya ortamı değiştirin. Başka bir kaynağa yönlendirmek için bunu silip yenisini oluşturun.",
     "prompt": "Mesaj",
+    "eventPrompt": {
+      "title": "Olay alanları",
+      "enable": "Olay alanlarını iletide kullan",
+      "help": "İmlecin bulunduğu yere bir alan ekleyin veya {example} gibi bir başvuru yazın.",
+      "search": "Olay alanlarını ara",
+      "noFields": "Eşleşen olay alanı yok.",
+      "more": "Daha fazla alan göster",
+      "insert": "{reference} ekle",
+      "preview": "Örnekle önizle",
+      "previewResult": "Birleştirilmiş istem",
+      "previewFailed": "İstem önizlenemedi. Alan başvurularını kontrol edip tekrar deneyin."
+    },
     "promptHelp": "Her çalıştığında agent’a gönderilecek mesaj.",
     "promptPlaceholder": "Dünden beri nelerin değiştiğini özetle.",
     "nameLabel": "Ad",
@@ -13243,6 +13338,12 @@
       "runAttribution": "Öneriler ayrı bir model kullanır; izleme, seçilen temsilcinin modelini kullanır. Her iki özellik de üye başına aylık arka plan çalışma bütçesini paylaşır.",
       "summary": "Öneriler, izleme ve teslimat zamanları."
     },
+    "agentsPerChat": "Bir sohbetteki ajanlar",
+    "agentsPerChatDescription": "Kişilerin @ ile bir sohbete kaç ajan dahil edebileceği, başlangıçtaki dahil. Her biri kendisi olarak yanıt verir ve diğerlerinin söylediklerini okur.",
+    "agentsPerChatOne": "1 · yalnızca başlangıçtaki ajan",
+    "agentsPerChatCount": "{count, plural, other {# ajan}}",
+    "agentsPerChatSaved": "Bir sohbette artık en fazla {count} ajan olabilir",
+    "agentsPerChatFailed": "Bir sohbetteki ajan sayısı değiştirilemedi",
     "routineTrust": "Rutinler agent'larına güvenebilir",
     "routineTrustDescription": "Bir rutinin, oluşturan kişi yeniden incelemeden agent'ının gelecekteki araç ve kaynaklarını kullanıp kullanamayacağı.",
     "routineTrustHint": "Bu açıkken onay kararı verebilen biri, zamanlanmış bir rutinin agent'ını izlemesine izin verebilir: agent'ın daha sonra kazandığı organizasyon hesapları, araçlar ve kaynaklar yeni bir inceleme olmadan kullanılır. Kişisel hesaplar yine de inceleme gerektirir ve erişim genişlediğinde oluşturan kişiye bildirim gider. Varsayılan olarak kapalı.",
@@ -15222,6 +15323,14 @@
     "openWorkingChat": "Sohbeti aç",
     "preferences": "Gelen kutusu tercihleri",
     "preferencesDescription": "Gelen kutuna hangi otomatik önerilerin ulaşacağını seç.",
+    "workflowQuestions": {
+      "title": "Yanıtınızı bekleyen iş akışı soruları",
+      "failed": "İş akışı soruları yüklenemedi.",
+      "open": "{workflow} iş akışındaki soruyu yanıtla. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent adımı",
+      "answer": "Yanıtla"
+    },
     "questions": {
       "title": "Yanıtınızı bekleyen sorular",
       "open": "Sohbeti aç: {conversation}, {agent} tarafından sorulan soru",
@@ -27340,5 +27449,23 @@
   },
   "workspaceHome": {
     "backgroundEmpty": "Bir agent’tan arka planda çalışmasını isteyin ve buradan izleyin."
+  },
+  "agentBackground": {
+    "issuesTitle": "İlgilenilmesi gerekiyor",
+    "unnamedRoutine": "Adsız rutin",
+    "recentTitle": "Son arka plan çalıştırmaları",
+    "recentEmpty": "Henüz kendi başına hiçbir şey çalışmadı",
+    "recentEmptyHint": "Bu ajanın rutinlerinden ve izlemelerinden gelen çalıştırmalar burada görünür.",
+    "routineRun": "Rutin çalıştırması",
+    "watchRun": "İzleme kontrolü",
+    "issue": {
+      "routineStopped": "{name} tekrarlanan hatalardan sonra kendini durdurdu",
+      "routineSetup": "{name} çalışmadan önce kurulmalı",
+      "routineBudget": "{name} aylık bütçesini harcadı",
+      "routineFailing": "{name} son çalıştırmasında başarısız oldu",
+      "watchStopped": "{name} izlemesi durdu",
+      "watchFailing": "{name} izlemesi son kontrolünde başarısız oldu",
+      "runsFailed": "Bu hafta {count, plural, other {# rutin çalıştırması}} bir sorunla bitti"
+    }
   }
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "21cccb918213"
+source_sha: "dce8dce8df60"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -307,7 +307,8 @@ barra de menús. La barra de menús tiene File, Edit, View (Toggle Sidebar `⌃�
 
 Las
 notificaciones nativas llevan Approve y Reject para una aprobación pendiente, y el
-Dock o la barra de tareas muestra cuántas esperan. **Ajustes → App de escritorio**
+Dock o la barra de tareas muestra cuántas esperan. En macOS, ambas acciones
+requieren desbloquear el equipo si está bloqueado. **Ajustes → App de escritorio**
 abre la app al iniciar sesión, la mantiene con la ventana cerrada y activa o
 desactiva el contador.
 

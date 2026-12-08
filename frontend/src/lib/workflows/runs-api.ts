@@ -12,6 +12,7 @@ import type {
   ReplyExpectation,
   ReplyExpectationEdit,
   StepChoice,
+  WaitingWorkflowQuestion,
   WorkflowGraph,
   WorkflowNodeRunList,
   WorkflowRunFile,
@@ -156,6 +157,14 @@ export async function editReplyExpectation(
   return apiClient.put<ReplyExpectation>(
     `${ROOT}/${runId}/steps/${nodeRunId}/reply-expectation`,
     body,
+  );
+}
+
+/** Workflow steps that the signed-in reader can answer from their Inbox. */
+export function listWaitingWorkflowQuestions(skip: number, signal: AbortSignal) {
+  return apiClient.get<{ items: WaitingWorkflowQuestion[]; total: number }>(
+    `${ROOT}/waiting-questions`,
+    { params: { skip: String(skip) }, signal },
   );
 }
 

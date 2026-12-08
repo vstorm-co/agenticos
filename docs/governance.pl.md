@@ -1,5 +1,5 @@
 ---
-source_sha: "69bf3152e46f"
+source_sha: "cc4157af75ad"
 ---
 
 # Governance { #governance }
@@ -337,10 +337,12 @@ Historia o długości 500 000 tokenów to połowa modelu z kontekstem 1M i **390
 modelu ze 128K, a to drugie to żądanie, które provider odrzuca wprost. Udział
 zamrożony razem z odczytem dalej pokazywałby „50%”.
 
-Dlatego mianownik jest rozstrzygany tam, gdzie znany jest wybór modelu, z okna
-zapisanego w profilu modelu i ze stojącego za nim rejestru cen. Gdy żadne z nich
-nie potrafi tego powiedzieć, **udział nie jest rysowany w ogóle** — procent
-liczony względem założonego okna to zgadywanie podane jako pomiar.
+Konsola oblicza wykorzystanie na podstawie okna aktywnego modelu. Jawna wartość
+`context_window` w **Długich rozmowach** określa okno kompaktowania agenta.
+Po wybraniu innego profilu konsola stosuje mniejszą z dwóch wartości: tego
+ustawienia i okna zapisanego w profilu. Jeśli wybrany profil nie ma zapisanego
+okna, konsola pomija procent. Dla opublikowanego modelu brakującą wartość
+profilu może uzupełnić rejestr cen.
 
 Ta zmiana modelu jest też tym, do czego służy kompaktowanie. Jego progiem jest
 **ułamek rozstrzygany na każde żądanie** względem modelu, do którego to żądanie
@@ -1752,17 +1754,27 @@ Pięć właściwości, które warto znać:
   profil modelu, capability wyrzucona przy wdrożeniu, cofnięte współdzielenie
   połączenia MCP. Spec jest składany, zanim run opuści kolejkę zatwierdzeń, więc
   odmowa w tym miejscu odrzuca _próbę_: decyzja pozostaje w mocy, a wznawianie
-  znów działa, gdy zadziała spec. Run zadany na czacie, którego nikt nie kontynuował,
-  kończy siatka bezpieczeństwa około godziny po ostatniej decyzji.
+  znów działa, gdy zadziała spec. Run zadany na kanale, którego nikt nie kontynuował,
+  kończy siatka bezpieczeństwa około godziny po ostatniej decyzji, a run z czatu
+  webowego 15 minut po niej.
 - **Kto kontynuuje run zadany na czacie.** Decyzja osoby w konsoli, w czacie webowym
   albo przez API kontynuuje run na jego czacie, jako ona, i odpowiedź trafia tam;
   decyzja klucza jest zapisywana i niczego nie kontynuuje. Kontynuacja może zginąć
   albo zostać odrzucona, wtedy run czeka w `awaiting_approval` bez niczego
-  oczekującego. Cogodzinna siatka bezpieczeństwa kończy taki run kanałowy
+  oczekującego. Siatka bezpieczeństwa, co pięć minut, kończy taki run kanałowy
   `STRANDED_AFTER` (godzinę) po ostatniej decyzji i raz mówi o tym czatowi - nie,
-  gdy decyzja jest starsza niż 7 dni, ani gdy czat już o tym usłyszał. Obejmuje
-  tylko runy kanałowe. Zob.
+  gdy decyzja jest starsza niż 7 dni, ani gdy czat już o tym usłyszał. Zob.
   [Rozstrzygnięte poza czatem](channels.md#decided-outside-the-chat).
+- **Run z czatu webowego kontynuuje zadanie w kolejce.** Decyzja kolejkuje zadanie
+  `continue-web-chat` we własnej transakcji, z drugą próbą na wypadek, gdyby worker
+  zatrzymał się pod pierwszą, na przykład przy wdrożeniu. Druga próba rusza tylko
+  wtedy, gdy run nadal czeka na tę decyzję. Run z czatu webowego, który wciąż czeka
+  `STRANDED_WEB_AFTER` (15 minut) po ostatniej decyzji, gdy to zadanie już się
+  zakończyło i zostawiło go zaparkowanego, zostaje zakończony, a
+  rozmowa dostaje jako odpowiedź runu "A decision was recorded, but the run could
+  not continue.". Gdy kontynuowany run się kończy, osoba, która pytała, dostaje
+  powiadomienie w skrzynce i na kanałach włączonych dla ukończonych i nieudanych
+  runów, bo karta, w której podjęła decyzję, jest wtedy często zamknięta.
 - **Rozstrzygniętego zatwierdzenia nie da się rozstrzygnąć drugi raz.** Druga
   decyzja zostaje odrzucona — łącznie z decyzją przychodzącą sekundę po tym, jak
   wywołanie zabrało przemiatanie wygasających.
@@ -1933,7 +1945,7 @@ decyzja trafia do śladu audytowego jak każda inna.
 Zatwierdzenie czeka na człowieka, a niektóre czekają wiecznie: recenzent odszedł,
 o narzędzie poproszono w piątek, nikt nie wiedział, że to on ma rozstrzygnąć. Nic
 w ścieżce żądania nie może takiego zatwierdzenia zakończyć — całe założenie jest
-takie, że żadne żądanie nie nadchodzi — więc godzinne przemiatanie odrzuca przez
+takie, że żadne żądanie nie nadchodzi — więc przemiatanie co pięć minut odrzuca przez
 upływ czasu wszystko, co dalej jest oczekujące po `APPROVAL_EXPIRY_HOURS`
 (domyślnie trzy dni, co obejmuje weekend).
 

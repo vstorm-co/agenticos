@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -95,7 +95,9 @@ describe("a note on the canvas", () => {
   it("shows its markdown, and is written from its Edit button", async () => {
     seed([note()]);
     render(<WorkflowCanvas workflow={WORKFLOW} catalog={[ACT]} />);
-    expect(await screen.findByText("Why")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText("Why", { selector: "strong" })).toBeInTheDocument(),
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Note actions" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Edit note" }));

@@ -1,5 +1,5 @@
 ---
-source_sha: "fca52e1ce154"
+source_sha: "6f569f108f8c"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -296,11 +296,40 @@ erst, wenn die Signatur stimmt, niemand ohne das Secret kann das Kontingent also
 aufbrauchen - und es ist das, was ein geleaktes Secret oder ein Relay in einer
 Schleife davon abhält, das Budget an einem Nachmittag auszugeben.
 
-**Was ankam, sind Daten, nie Anweisungen.** Die Nachricht des Runs ist Ihr
-Prompt, danach das Ereignis in einem `<event_content>`-Block, der dem Modell sagt,
-es als Daten zu lesen. Ein Issue, eine E-Mail oder ein Dateiname stammt von dem,
-der sie geschickt hat, und ein Satz darin, der wie ein Befehl klingt, ist trotzdem
-Teil des Ereignisses.
+**Ereigniswerte werden als Daten behandelt.** Standardmäßig enthält die
+Nachricht des Runs Ihren Prompt und anschließend das Ereignis in einem
+`<event_content>`-Block. Ein Issue, eine E-Mail oder einen Dateinamen schreibt
+der Absender. Ein Satz darin, der wie ein Befehl klingt, bleibt Teil des
+Ereignisses.
+
+Öffnen Sie beim Erstellen oder Bearbeiten einer Ereignisroutine unter
+**Nachricht** den Abschnitt **Ereignisfelder**. Wählen Sie **Oder JSON-Beispiel
+einfügen** oder bei einer wiederverwendbaren Webhook-Quelle **Auf Ereignis
+warten**. Verwenden Sie bei abgefragten Ereignissen ein Beispiel für die Daten,
+die der Connector an die Routine liefert. Setzen Sie den Cursor in die
+Nachricht oder markieren Sie Text, den Sie ersetzen möchten. Wählen Sie dann
+ein Feld. Der Editor fügt eine Referenz wie `{{ issue.title }}` ein und
+aktiviert **Ereignisfelder in der Nachricht verwenden**.
+
+Aktivieren Sie **Ereignisfelder in der Nachricht verwenden**, um Referenzen
+direkt einzugeben. Verwenden Sie einen Index für Arrays, etwa
+`{{ items[0].name }}`, und Anführungszeichen für wörtliche Schlüssel, etwa
+`{{ issue["short title"] }}`. Eine Nachricht kann bis zu 20 Referenzen
+enthalten. Sie können dasselbe Feld mehrmals verwenden. Deaktivieren Sie
+**Ereignisfelder in der Nachricht verwenden**, um doppelte geschweifte
+Klammern wie geschrieben zu übernehmen.
+
+**Vorschau mit Beispieldaten** setzt den Prompt nur aus den gelieferten
+Beispieldaten und Ihrer Nachricht zusammen. Bei einer echten Zustellung
+werden Text, Zahlen, boolesche Werte und Nullwerte in die Nachricht eingefügt
+und als Ereignisdaten gekennzeichnet. Fehlende Felder, Objekte, Arrays und
+Werte über dem Größenlimit erscheinen als nicht verfügbar. Die Routine
+speichert die Nachricht und ihre Einstellung. Fügen Sie nach einem
+Quellenwechsel ein neues Beispiel hinzu, um Ihre Referenzen zu prüfen.
+**Jetzt ausführen** verwendet die Nachricht wie geschrieben.
+
+In der Trigger-API aktiviert `event_prompt_template: true` die Referenzen.
+Routinen mit deaktivierter Einstellung verwenden die Nachricht wie geschrieben.
 
 ## Das Secret rotieren und den Filter bearbeiten { #rotating-the-secret-and-editing-the-filter }
 

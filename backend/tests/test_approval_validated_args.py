@@ -44,6 +44,7 @@ from app.services.agent_runner import ApprovalChannel, ParkedApproval
 from app.services.approvals import ApprovalService
 from app.services.voice.approvals import VoiceApprovalBridge
 from tests.test_agent_session import _chat, _finished_turn, _message, _sent_events, _session
+from tests.test_agent_session import one_agent_per_chat as one_agent_per_chat
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 

@@ -8,6 +8,7 @@ the seam between the replayed trace and the live channel is tested as it runs.
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable, Iterator
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -16,9 +17,11 @@ import pytest
 
 from app.clients.redis import RedisClient
 from app.core.exceptions import AuthenticationError, NotFoundError
+from app.db.models.agent_run import RunStatus
 from app.schemas.conversation import MessageReplyRef
 from app.services import live_turn
 from app.services.agent import PersistedPrompt
+from app.services.agent_chat import OpenedRun
 from app.services.agent_session import AgentSession
 from tests.test_agent_session import (
     _CONVERSATION,
@@ -170,9 +173,33 @@ class _Store:
         return list(self.lists.get(key, []))
 
 
+@pytest.fixture(autouse=True)
+def one_agent_per_chat(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The turns here are one agent's: it is admitted and nobody else takes part."""
+    service = MagicMock()
+    service.admit = AsyncMock(
+        side_effect=lambda **kwargs: [
+            SimpleNamespace(
+                id=agent_id,
+                name="Agent",
+                slug="agent",
+                description=None,
+                has_avatar=False,
+                avatar_color=None,
+            )
+            for agent_id in dict.fromkeys(kwargs["agent_ids"])
+        ]
+    )
+    service.others = AsyncMock(return_value=[])
+    monkeypatch.setattr(
+        "app.services.agent_session.ChatParticipantService", MagicMock(return_value=service)
+    )
+
+
 @pytest.fixture
-def store() -> Iterator[_Store]:
+def store(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Store]:
     store = _Store()
+    monkeypatch.setattr(live_turn, "STOP_POLL_SECONDS", 0.005)
     client = MagicMock(spec=RedisClient)
     client.raw = store
     client.list_range = store.list_range
@@ -196,6 +223,61 @@ async def _followed(conversation: str = CONVERSATION) -> list[tuple[str, Any]]:
 
 
 class TestKeepingATurn:
+    @pytest.mark.parametrize("stop_read_fails", [False, True])
+    async def test_an_owned_trace_renews_its_marker_while_waiting_for_stop(
+        self, store: _Store, monkeypatch: pytest.MonkeyPatch, stop_read_fails: bool
+    ) -> None:
+        monkeypatch.setattr(live_turn, "ALIVE_EVERY_SECONDS", 0.005)
+        owner = live_turn.TurnOwner(uuid4(), uuid4())
+        turn = await live_turn.begin(CONVERSATION, owner=owner)
+        assert turn is not None
+        renewed = asyncio.Event()
+        set_value = store.set
+
+        async def observe_renewal(key: str, value: str, ex: int | None = None) -> None:
+            await set_value(key, value, ex=ex)
+            renewed.set()
+
+        monkeypatch.setattr(store, "set", observe_renewal)
+        if stop_read_fails:
+            read = store.get
+
+            async def fail_stop_read(key: str) -> str | None:
+                if key == turn.key("stop"):
+                    raise ConnectionError("Redis stop read failed")
+                return await read(key)
+
+            monkeypatch.setattr(store, "get", fail_stop_read)
+        try:
+            async with asyncio.timeout(1):
+                await renewed.wait()
+            assert await live_turn.may_stop(CONVERSATION, turn.token, owner)
+        finally:
+            await live_turn.end(turn)
+
+    @pytest.mark.parametrize("outcome", ["stopped", "parked", "unknown"])
+    async def test_condensed_saved_replay_keeps_only_known_outcome(
+        self, store: _Store, outcome: str
+    ) -> None:
+        turn = await _begin()
+        try:
+            await live_turn.publish(turn, "message_saved", {})
+            expected: dict[str, object] = {"conversation_id": CONVERSATION}
+            if outcome == "stopped":
+                await live_turn.end(turn, run_id="run-1", stopped=True)
+                expected.update(run_id="run-1", stopped=True)
+            elif outcome == "parked":
+                await live_turn.end(turn, parked=True)
+                expected["parked"] = True
+            else:
+                await live_turn.publish(turn, "complete", None)
+            frames = [frame async for frame in live_turn.follow(CONVERSATION, turn.token)]
+            assert [(frame["type"], frame["data"]) for frame in frames] == [
+                (live_turn.END, expected)
+            ]
+        finally:
+            await live_turn.end(turn)
+
     async def test_a_follower_gets_the_turn_from_its_start_to_its_end(self, store: _Store) -> None:
         turn = await _begin()
         await live_turn.publish(turn, "model_request_start", {})
@@ -368,9 +450,16 @@ class TestKeepingATurn:
             await live_turn.publish(turn, "model_request_start", {})
             await live_turn.publish(turn, "text_delta", {"content": "Already answered"})
             await live_turn.publish(turn, "message_saved", {"message_id": "saved"})
-            await live_turn.publish(turn, "complete", {"conversation_id": CONVERSATION})
-            assert [kind for kind, _ in await _followed()] == [live_turn.END]
+            run_id = str(uuid4())
+            data = {"conversation_id": CONVERSATION, "run_id": run_id}
+            await live_turn.publish(turn, "complete", data)
+            assert await _followed() == [(live_turn.END, data)]
             assert await live_turn.live_token(CONVERSATION) is None
+            await live_turn.end(turn, run_id=run_id)
+            assert [
+                (frame["type"], frame["data"])
+                async for frame in live_turn.follow(CONVERSATION, turn.token)
+            ] == [(live_turn.END, data)]
         finally:
             await live_turn.end(turn)
 
@@ -667,6 +756,198 @@ class TestFollowingFromAnotherSocket:
             (live_turn.END, {"conversation_id": CONVERSATION}),
         ]
 
+    @pytest.mark.parametrize(
+        "status,lost_redis_reply",
+        [
+            (RunStatus.CANCELLED, False),
+            (RunStatus.CANCELLED, True),
+            (RunStatus.COMPLETED, False),
+            (RunStatus.AWAITING_ANSWER, False),
+            (None, False),
+            ("unavailable", False),
+        ],
+    )
+    async def test_reloaded_owner_stops_the_original_socket_turn(
+        self,
+        store: _Store,
+        monkeypatch: pytest.MonkeyPatch,
+        status: RunStatus | str | None,
+        lost_redis_reply: bool,
+    ) -> None:
+        original = _session()
+        original.organization_id = uuid4()
+        reloaded = _session()
+        reloaded.user = original.user
+        reloaded.organization_id = original.organization_id
+        running = asyncio.Event()
+        attached = asyncio.Event()
+        read_more = asyncio.Event()
+        run_id = uuid4()
+
+        async def slow_model(**kwargs: Any) -> None:
+            kwargs["on_run_open"](OpenedRun(run_id, "model", uuid4()))
+            running.set()
+            await asyncio.Event().wait()
+
+        async def follow_live() -> None:
+            attached.set()
+            await read_more.wait()
+
+        if lost_redis_reply:
+            read_stop = store.get
+
+            async def read_then_disconnect(key: str) -> str | None:
+                value = await read_stop(key)
+                if key.endswith(":stop") and value is not None:
+                    monkeypatch.setattr(store, "get", read_stop)
+                    raise ConnectionError("Redis connection closed after reading the stop request")
+                return value
+
+            monkeypatch.setattr(store, "get", read_then_disconnect)
+
+        store.on_listen = follow_live
+        async with asyncio.timeout(3):
+            saved = AsyncMock(
+                return_value=MagicMock(status=status) if status is not None else None,
+                side_effect=RuntimeError("database unavailable")
+                if status == "unavailable"
+                else None,
+            )
+            with (
+                _chat(AsyncMock(side_effect=slow_model)),
+                patch("app.services.agent_session.agent_run_repo.get_run", saved),
+            ):
+                await original.handle_frame(_message())
+                await running.wait()
+                writer = original._turn_task
+                assert writer is not None
+                shutdown = asyncio.create_task(original.shutdown())
+                try:
+                    await reloaded.handle_frame(
+                        {"type": "attach", "conversation_id": _CONVERSATION}
+                    )
+                    await attached.wait()
+                    (payload,) = [
+                        data for kind, data in _sent_events(reloaded) if kind == "turn_attached"
+                    ]
+                    assert payload["conversation_id"] == _CONVERSATION
+                    assert payload["turn_id"] == await live_turn.live_token(_CONVERSATION)
+
+                    await reloaded.handle_frame({"type": "stop", **payload})
+                    await shutdown
+                    read_more.set()
+                    follower = reloaded._follower
+                    assert follower is not None
+                    await follower
+                finally:
+                    read_more.set()
+                    await reloaded.shutdown()
+                    if not shutdown.done():
+                        shutdown.cancel()
+                        await asyncio.gather(shutdown, return_exceptions=True)
+
+        assert writer.cancelled()
+        expected: dict[str, object] = {"conversation_id": _CONVERSATION}
+        if status in (RunStatus.COMPLETED, RunStatus.CANCELLED):
+            expected["run_id"] = str(run_id)
+        if status is RunStatus.CANCELLED:
+            expected.update(turn_id=payload["turn_id"], stopped=True)
+        assert _sent_events(reloaded)[-1] == (live_turn.END, expected)
+        assert await live_turn.live_token(_CONVERSATION) is None
+
+    async def test_malformed_targeted_stop_never_cancels_the_socket_writer(self) -> None:
+        session = _session()
+        writer = asyncio.get_running_loop().create_future()
+        session._turn_task = writer
+        await session.handle_frame(
+            {"type": "stop", "conversation_id": CONVERSATION, "turn_id": "invalid"}
+        )
+        assert not writer.done()
+        writer.cancel()
+
+    async def test_a_second_stop_does_not_interrupt_the_writers_cleanup(
+        self, store: _Store
+    ) -> None:
+        session = _session()
+        started = asyncio.Future[live_turn.Turn]()
+        cleaning = asyncio.Event()
+        finish = asyncio.Event()
+
+        async def write() -> None:
+            turn = await live_turn.begin(CONVERSATION, owner=session._turn_owner())
+            assert turn is not None
+            started.set_result(turn)
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cleaning.set()
+                try:
+                    await finish.wait()
+                finally:
+                    await live_turn.end(turn)
+
+        async with asyncio.TaskGroup() as group, asyncio.timeout(3):
+            writer = group.create_task(write())
+            session._turn_task = writer
+            turn = await started
+            first_stop = group.create_task(session.handle_frame({"type": "stop"}))
+            await cleaning.wait()
+            assert await live_turn.request_stop(CONVERSATION, turn.token, session._turn_owner())
+            beat = turn.beat
+            assert beat is not None
+            await beat
+            second_stop = group.create_task(session.handle_frame({"type": "stop"}))
+            await asyncio.sleep(0)
+            assert writer.cancelling() == 1
+            finish.set()
+            await first_stop
+            await second_stop
+
+    @pytest.mark.parametrize("failure", ["lookup", "enqueue"])
+    async def test_redis_failure_refuses_stop(self, store: _Store, failure: str) -> None:
+        owner = live_turn.TurnOwner(uuid4(), uuid4())
+        turn = await live_turn.begin(CONVERSATION, owner=owner)
+        assert turn is not None
+        error = ConnectionError("Redis went away")
+        try:
+            if failure == "lookup":
+                with patch.object(store, "get", AsyncMock(side_effect=error)):
+                    assert not await live_turn.request_stop(CONVERSATION, turn.token, owner)
+            else:
+                store.fail = True
+                assert not await live_turn.request_stop(CONVERSATION, turn.token, owner)
+            assert await store.get(turn.key("stop")) is None
+        finally:
+            store.fail = False
+            await live_turn.end(turn)
+
+    @pytest.mark.parametrize("denial", ["reader", "other_tenant", "revoked", "stale", "other_room"])
+    async def test_only_the_current_owner_can_stop_the_exact_turn(
+        self, store: _Store, denial: str
+    ) -> None:
+        writer = _session()
+        reader = _session()
+        if denial != "reader":
+            reader.user = writer.user
+        if denial != "other_tenant":
+            reader.organization_id = writer.organization_id
+        reader._room = _CONVERSATION if denial == "other_room" else CONVERSATION
+        turn = await live_turn.begin(CONVERSATION, owner=writer._turn_owner())
+        assert turn is not None
+        token = uuid4().hex if denial == "stale" else turn.token
+        try:
+            with patch.object(reader, "_still_reads", AsyncMock(return_value=denial != "revoked")):
+                await reader.handle_frame(
+                    {"type": "stop", "conversation_id": CONVERSATION, "turn_id": token}
+                )
+            assert _sent_events(reader) == [
+                ("turn_stop_failed", {"conversation_id": CONVERSATION, "turn_id": token})
+            ]
+            assert await store.get(turn.key("stop")) is None
+            assert turn.beat is not None and not turn.beat.done()
+        finally:
+            await live_turn.end(turn)
+
     @pytest.mark.parametrize("conversation", [None, "not-a-uuid", 7])
     async def test_nothing_to_follow_is_answered_with_nothing(
         self, store: _Store, conversation: object
@@ -827,7 +1108,8 @@ class TestFollowingFromAnotherSocket:
         self, store: _Store
     ) -> None:
         session = _session()
-        with _chat(AsyncMock(return_value=_finished_turn())):
+        turn = _finished_turn()
+        with _chat(AsyncMock(return_value=turn)):
             await session.process_message(_message())
 
         (trace,) = [
@@ -843,6 +1125,7 @@ class TestFollowingFromAnotherSocket:
         assert frames[0]["data"]["reply_to"] is None
         # The question first: a follower in the room has no other way to see it.
         assert kept == ["turn_prompt", "message_saved", "complete", live_turn.END]
+        assert frames[-1]["data"] == {"conversation_id": _CONVERSATION, "run_id": str(turn.run_id)}
         assert await live_turn.live_token(_CONVERSATION) is None
 
 
@@ -1084,13 +1367,20 @@ class TestTheRoom:
     ) -> None:
         session = _session()
         session._room = _CONVERSATION
-        follow = AsyncMock()
+
+        async def follow(conversation_id: str) -> None:
+            assert conversation_id == _CONVERSATION
+            assert [kind for kind, _ in _sent_events(session)[-2:]] == ["complete", "session_ready"]
+
         with (
-            patch.object(session, "_follow_if_running", follow),
+            patch.object(session, "_follow_if_running", AsyncMock(side_effect=follow)) as resume,
             _chat(AsyncMock(return_value=_finished_turn())),
         ):
-            await session.process_message(_message())
-        follow.assert_awaited_once_with(_CONVERSATION)
+            await session.handle_frame(_message())
+            task = session._turn_task
+            assert task is not None
+            await task
+        resume.assert_awaited_once_with(_CONVERSATION)
 
     async def test_moving_to_another_chat_or_none_leaves_the_room(self) -> None:
         session = _session()

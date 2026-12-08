@@ -255,6 +255,17 @@ export function useOrganizations() {
     [writeCache],
   );
 
+  const setMaxAgentsPerChat = useCallback(
+    async (id: string, limit: number): Promise<Organization> => {
+      const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
+        max_agents_per_chat: limit,
+      });
+      writeCache((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      return updated;
+    },
+    [writeCache],
+  );
+
   const setRoutinesMayTrustAgent = useCallback(
     async (id: string, allowed: boolean): Promise<Organization> => {
       const updated = await apiClient.patch<Organization>(`/orgs/${id}`, {
@@ -359,6 +370,7 @@ export function useOrganizations() {
     setProactivity,
     setWelcomeDm,
     setChatApprovalWaiver,
+    setMaxAgentsPerChat,
     setRoutinesMayTrustAgent,
     setPublicAttribution,
     setPublicLiveData,

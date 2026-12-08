@@ -1,5 +1,5 @@
 ---
-source_sha: "3540a91e5c3c"
+source_sha: "57b7ce7f4204"
 ---
 
 # API HTTP { #the-http-api }
@@ -366,9 +366,16 @@ serwer kontynuuje run jako ona i wysyła odpowiedź na czat. Decyzja klucza nie
 kontynuuje niczego: osoba musi wznowić ten run z konsoli w ciągu około godziny od
 ostatniej decyzji, inaczej zostanie zakończony.
 
+Run zadany na czacie webowym konsoli również kontynuuje serwer, gdy osoba
+rozstrzygnie jego ostatnie oczekujące zatwierdzenie, a jego postęp dociera na czat
+jako bieżąca tura. Gdy decyzja została zapisana, worker kontynuuje wykonanie
+również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji.
+
 Mówi o tym `continues_in_chat`: jest na `ApprovalRead`, na `AgentRunRead` (pojedynczy odczyt)
 i w wyniku wznowienia oraz odpowiedzi. Na `POST /agents/{id}/run` zawsze jest false,
-podobnie dla klucza API. Gdy jest true, nie wołaj `/resume`. `/resume`, które
+podobnie dla klucza API. Przy decyzji osoby w sprawie runa z czatu webowego jest true,
+a `AgentRunRead` tego runa nadal ma false: nie ma innego czatu, na który można by
+wysłać odpowiedź. Gdy jest true, nie wołaj `/resume`. `/resume`, które
 przyjdzie jako drugie, dostaje istniejące `400` ze `status` runa. Zob.
 [Rozstrzygnięte poza czatem](channels.md#decided-outside-the-chat).
 

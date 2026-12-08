@@ -316,10 +316,12 @@ A 500,000-token history is half of a 1M-context model and **390%** of a 128K one
 and the second is a request the provider refuses outright. A share frozen with the
 reading would still read "50%".
 
-So the denominator is resolved where the selection is known, from the model
-profile's own recorded window and the pricing registry behind it. Where neither can
-say, **no share is drawn at all** — a percentage against an assumed window is a
-guess presented as a measurement.
+The console calculates the share from the active model's window. An explicit
+`context_window` in **Long conversations** supplies the agent's compaction
+window. When a different profile is picked, the console uses the smaller of
+that explicit setting and the picked profile's recorded window. A picked
+profile with no recorded window shows no percentage. With the published model,
+the pricing registry can fill in a missing profile window.
 
 That switch is also what compaction is for. Its trigger is a **fraction resolved
 per request** against the model the request is going to, so a history that sat
@@ -1650,18 +1652,27 @@ Five properties worth knowing:
   a binding names deleted, a model profile removed, a capability dropped in a
   deploy, an MCP connection unshared. The spec is assembled before the run leaves
   the approval queue, so a refusal there refuses the _attempt_: the decision
-  stands and resuming works again once the spec does. A run asked in a chat that
-  nobody continued is ended by the safety net about an hour after its last
-  decision.
+  stands and resuming works again once the spec does. A run asked in a channel
+  that nobody continued is ended by the safety net about an hour after its last
+  decision, and a web chat run 15 minutes after it.
 - **Who continues a run asked in a chat.** A person's decision in the console, the
   web chat or over the API continues the run in its chat, as them, and the answer
   is posted there; a key's decision is recorded and continues nothing. A
   continuation can be lost or refused, and then the run waits in
-  `awaiting_approval` with nothing pending. The hourly safety net ends such a
-  channel run `STRANDED_AFTER` (one hour) after its last decision, and tells the
+  `awaiting_approval` with nothing pending. The safety net, every five minutes, ends
+  such a channel run `STRANDED_AFTER` (one hour) after its last decision, and tells the
   chat once - not when the decision is more than 7 days old, and not when the chat
-  was already told. It looks at channel runs only. See
+  was already told. See
   [Decided outside the chat](channels.md#decided-outside-the-chat).
+- **A web chat run is continued by a queued job.** The decision queues a
+  `continue-web-chat` job in its own transaction, with a second attempt for a
+  worker that stops under the first, such as a deploy. The second attempt goes
+  ahead only if the run still waits on that decision. A web chat run still waiting
+  `STRANDED_WEB_AFTER` (15 minutes) after its last decision, once that job has
+  finished and left it parked, is ended, and the conversation gets "A decision was recorded, but the run could not continue." as
+  the run's answer. When a continued run ends, the person who asked is told in
+  their inbox and on the channels they turned on for finished and failed runs,
+  because the tab they decided in is often closed by then.
 - **A decided approval cannot be decided twice.** The second decision is refused —
   including a decision arriving a second after the expiry sweep took the call.
 - **A parked call is denied by timeout once it passes `APPROVAL_EXPIRY_HOURS`**, and
@@ -1822,8 +1833,8 @@ reaches the audit trail like any other.
 
 An approval waits on a person, and some of them wait for ever: the reviewer left,
 the tool was asked for on a Friday, nobody knew it was theirs to decide. Nothing in
-a request path can end one — the whole premise is that no request is coming — so an
-hourly sweep denies by timeout anything still pending past `APPROVAL_EXPIRY_HOURS`
+a request path can end one — the whole premise is that no request is coming — so a
+sweep every five minutes denies by timeout anything still pending past `APPROVAL_EXPIRY_HOURS`
 (three days by default, which spans a weekend).
 
 !!! warning "It is the run that matters, not the row"
