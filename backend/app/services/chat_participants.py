@@ -20,7 +20,7 @@ from app.agents.system_agents import refuse_system_agent
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
-from app.repositories import conversation_repo, member_repo, organization_repo
+from app.repositories import agent_repo, conversation_repo, member_repo, organization_repo
 from app.services.agent_registry import AgentRegistryService
 
 
@@ -74,7 +74,9 @@ class ChatParticipantService:
         )
         if conversation is None:
             raise NotFoundError(message="Conversation not found")
-        taking_part = set(conversation.admitted_agent_ids)
+        taking_part = await agent_repo.existing_ids_locked(
+            self.db, conversation.admitted_agent_ids, organization_id=organization_id
+        )
         taking_part.update(await conversation_repo.answering_agents(self.db, conversation_id))
         joining = set(agent_ids) - taking_part
         if not joining:
