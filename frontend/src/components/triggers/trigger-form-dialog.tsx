@@ -670,13 +670,17 @@ export function TriggerFormDialog({
         if (maxFailures !== (trigger.max_failures === undefined ? 3 : trigger.max_failures))
           patch.max_failures = maxFailures;
         if (prompt !== trigger.prompt) patch.prompt = prompt;
+        const sourceChanged = sourceId !== (trigger.source_id ?? null);
+        // A replacement source has its own selection, even if the chosen paths match.
         if (
           type === "event" &&
-          JSON.stringify(eventPayloadFields) !== JSON.stringify(trigger.event_payload_fields ?? [])
+          (sourceChanged ||
+            JSON.stringify(eventPayloadFields) !==
+              JSON.stringify(trigger.event_payload_fields ?? []))
         ) {
           patch.event_payload_fields = eventPayloadFields;
         }
-        if (sourceId !== (trigger.source_id ?? null)) {
+        if (sourceChanged) {
           patch.source_id = sourceId;
           patch.event_config = {
             ...extraConfig,

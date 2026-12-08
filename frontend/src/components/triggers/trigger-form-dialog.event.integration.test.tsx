@@ -172,7 +172,11 @@ describe("TriggerFormDialog custom-webhook event form", () => {
           total: 2,
         };
       }
-      if (path === "/event-sources" || path === "/event-sources/shared-source") {
+      if (
+        path === "/event-sources" ||
+        path === "/event-sources/shared-source" ||
+        path === "/event-sources/replacement-source"
+      ) {
         const source = {
           id: "shared-source",
           name: "Shared incoming",
@@ -184,7 +188,14 @@ describe("TriggerFormDialog custom-webhook event form", () => {
           can_edit: false,
           webhook_url: "https://example.test/api/v1/webhooks/shared-source",
         };
-        return path === "/event-sources" ? { items: [source], total: 1 } : source;
+        const replacement = {
+          ...source,
+          id: "replacement-source",
+          name: "Replacement incoming",
+          webhook_url: "https://example.test/api/v1/webhooks/replacement-source",
+        };
+        if (path === "/event-sources") return { items: [source, replacement], total: 2 };
+        return path.endsWith(replacement.id) ? replacement : source;
       }
       return get(path, options);
     });
@@ -276,6 +287,54 @@ describe("TriggerFormDialog custom-webhook event form", () => {
     expect(field).toBeDisabled();
     expect(screen.queryByText("Or paste example JSON")).not.toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    "saves only fields chosen after switching sources (%s)",
+    async (reselect) => {
+      serveSharedSource("webhook");
+      const user = userEvent.setup();
+      const pointer = "/issue/title ";
+      render(
+        <TriggerFormDialog
+          agentId={AGENT_ID}
+          open
+          trigger={trigger({
+            event_source: "webhook",
+            source_id: "shared-source",
+            event_payload_fields: [pointer],
+          })}
+          onOpenChange={vi.fn()}
+        />,
+        { wrapper },
+      );
+      const oldField = await screen.findByRole("checkbox", { name: "/issue/title" });
+      expect(oldField).toBeChecked();
+
+      await user.click(await screen.findByRole("combobox", { name: "Event source" }));
+      await user.click(await screen.findByRole("option", { name: "Replacement incoming" }));
+      expect(oldField).not.toBeInTheDocument();
+      if (reselect) {
+        await user.click(screen.getByText("Event payload fields"));
+        await user.click(await screen.findByText("Or paste example JSON"));
+        fireEvent.change(screen.getByLabelText("Example JSON object"), {
+          target: { value: JSON.stringify({ issue: { "title ": "New source" } }) },
+        });
+        await user.click(screen.getByRole("button", { name: "Use example" }));
+        const field = await screen.findByRole("checkbox", { name: /\/issue\/title.*New source/ });
+        expect(field).not.toBeChecked();
+        await user.click(field);
+      }
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        `/agents/${AGENT_ID}/triggers/t1`,
+        expect.objectContaining({
+          source_id: "replacement-source",
+          event_payload_fields: reselect ? [pointer] : [],
+        }),
+      );
+    },
+  );
 
   it.each([
     {
