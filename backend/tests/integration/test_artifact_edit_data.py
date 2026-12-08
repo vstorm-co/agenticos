@@ -684,7 +684,7 @@ class TestAskingToShareFromARun:
 
         assert (shared.filed, shared.waiting_for) == (True, None)
 
-    async def test_a_deactivated_owner_s_run_is_refused_not_crashed(
+    async def test_a_deactivated_owner_s_run_no_longer_finds_the_page(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
         world = await _world(db)
@@ -694,7 +694,7 @@ class TestAskingToShareFromARun:
         olga.is_active = False
         await db.flush()
 
-        with pytest.raises(AuthorizationError):
+        with pytest.raises(NotFoundError):
             await _share(world, world.olga, visibility=Visibility.ORG)
         assert await _pending(world, ShareRequestKind.AUDIENCE) == []
 

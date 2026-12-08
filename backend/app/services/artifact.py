@@ -1434,18 +1434,19 @@ async def _served_to(
 ) -> Served:
     """The version a run's reader is served, as the console would serve them.
 
-    The owner by the shortcut :func:`_may` takes; anyone else with the role they hold
-    now. A `room` - a group chat everyone in it reads - is served what the page's
-    audience is.
+    Read from an active membership first, as :func:`_may` is: then the owner is
+    served the latest version, anyone else what the role they hold now allows. A
+    reader who is no longer an active member, owner or not, and a `room` - a group
+    chat everyone in it reads - are served what the page's audience is.
     """
     if room or user_id is None:
+        return await served(db, None, artifact, can_edit=False)
+    reader = await member_context(db, organization_id=artifact.organization_id, user_id=user_id)
+    if reader is None:
         return await served(db, None, artifact, can_edit=False)
     if user_id == artifact.owner_user_id:
         latest = await artifact_repo.latest_version(db, artifact.id)
         return Served(version=latest, data=latest is not None, latest=True)
-    reader = await member_context(db, organization_id=artifact.organization_id, user_id=user_id)
-    if reader is None:
-        return await served(db, None, artifact, can_edit=False)
     can_edit = await resolve_access(
         db, reader, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
     )
@@ -1723,8 +1724,8 @@ async def list_for_run_with(
 
     The console's listing rule, read with the reader's membership now: their own
     pages, organization-wide ones and those shared with them, or all of them for a
-    role that reaches every page. A reader who is no longer an active member keeps
-    only their own, as :func:`_may` lets them open. In a `room` only
+    role that reaches every page. A reader who is no longer an active member is
+    listed nothing, their own pages included, as :func:`_may` opens them none. In a `room` only
     organization-wide pages are listed - a list read into a group chat never
     holds a page the reader reaches through their role, their ownership or a
     grant made to them alone; see :func:`room_may_see`.
@@ -1738,8 +1739,10 @@ async def list_for_run_with(
         db, run_id=run_id, organization_id=organization_id, agent_id=agent_id
     )
     reader = await member_context(db, organization_id=organization_id, user_id=reader_user_id)
+    if reader is None:
+        return ArtifactListing(items=[], total=0)
     see_all, shared_ids = False, []
-    if reader is not None and not room:
+    if not room:
         shared = await visible_resource_ids(
             db, reader, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_VIEW
         )
@@ -1750,7 +1753,6 @@ async def list_for_run_with(
         agent_id=agent_id,
         environment_id=environment_id,
         reader_id=reader_user_id,
-        member=reader is not None,
         room=room,
         see_all=see_all,
         shared_ids=shared_ids,
@@ -1779,9 +1781,13 @@ async def list_for_run_with(
             public=item.public_key is not None,
             published_at=item.published_at,
             console_path=console_url_for(item.id, item.organization_id),
-            # The owner shortcut `_may` takes, before any role: a run for nobody
-            # still writes over a page nobody owns.
-            may_edit=item.owner_user_id == editor_user_id or item.id in editable,
+            # As `_may` decides: an active member owning the page, a run for
+            # nobody over a page nobody owns, or a role or grant.
+            may_edit=(
+                item.owner_user_id == editor_user_id
+                and (editor_user_id is None or editor is not None)
+            )
+            or item.id in editable,
         )
         for item in items
         if (version := current.get(item.id)) is not None
@@ -1938,7 +1944,7 @@ async def request_share_with(
             details={"name": name},
         )
     ctx = await member_context(db, organization_id=organization_id, user_id=run_person)
-    if ctx is None:  # `_may` lets a page's owner through by id, member or not
+    if ctx is None:  # `_may` passes a run for nobody over a page nobody owns
         raise AuthorizationError(
             message=f"This run's person is no longer a member, so cannot share {name!r}.",
             details={"name": name},
@@ -2032,18 +2038,18 @@ async def _may(db: AsyncSession, artifact: Artifact, user_id: UUID | None, perm:
     """Whether a run acting for `user_id` may do `perm` to `artifact`.
 
     Its owner may, and so may anybody `resolve_access` gives `perm` - the rule a
-    person managing it in the console is held to. The role is read from an active
-    membership, so a departed or deactivated member's run keeps no reach, and a
-    run with nobody behind it reaches only an artifact that has nobody behind it
-    either.
+    person managing it in the console is held to. Both are read from an active
+    membership first, so a departed or deactivated member's run keeps no reach,
+    their own pages included. A run with nobody behind it reaches only an
+    artifact that has nobody behind it either.
     """
-    if artifact.owner_user_id == user_id:
-        return True
     if user_id is None:
-        return False
+        return artifact.owner_user_id is None
     ctx = await member_context(db, organization_id=artifact.organization_id, user_id=user_id)
     if ctx is None:
         return False
+    if artifact.owner_user_id == user_id:
+        return True
     return await resolve_access(db, ctx, artifact, perm, resource_type=ARTIFACT)
 
 

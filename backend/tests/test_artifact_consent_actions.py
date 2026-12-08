@@ -772,6 +772,20 @@ class TestWhatARunReadsBack:
             served = await self._served_to(artifact, uuid.uuid4())
         assert served.version is None
 
+    @pytest.mark.security
+    async def test_an_owner_who_left_is_served_what_the_audience_is_not_the_latest(
+        self,
+    ) -> None:
+        """Owning the page lends nothing once the membership has ended (F-240)."""
+        owner = _ctx()
+        artifact = _artifact(owner)
+        with (
+            _stubs(artifact, latest=_version(artifact), owner=owner),
+            patch(f"{PATH}.member_context", new=AsyncMock(return_value=None)),
+        ):
+            served = await self._served_to(artifact, owner.user_id)
+        assert (served.version, served.data) == (None, False)
+
     async def test_an_editor_reads_the_latest_so_an_edit_lands_on_it(self) -> None:
         owner = _ctx()
         editor = _ctx(org=owner.organization_id)

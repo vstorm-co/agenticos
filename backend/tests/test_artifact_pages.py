@@ -360,7 +360,22 @@ class TestLoadingForSharing:
 class TestMay:
     async def test_the_owner_may(self) -> None:
         ctx = _ctx()
-        assert await artifacts._may(MagicMock(), _artifact(ctx), ctx.user_id, Perm.ARTIFACTS_VIEW)
+        with patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)):
+            assert await artifacts._may(
+                MagicMock(), _artifact(ctx), ctx.user_id, Perm.ARTIFACTS_EDIT
+            )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("perm", [Perm.ARTIFACTS_VIEW, Perm.ARTIFACTS_EDIT])
+    async def test_an_owner_who_left_or_was_deactivated_may_not(self, perm: Perm) -> None:
+        """`member_context` answers `None` for both; ownership lends nothing then (F-240)."""
+        ctx = _ctx()
+        with patch(f"{PATH}.member_context", new=AsyncMock(return_value=None)):
+            assert not await artifacts._may(MagicMock(), _artifact(ctx), ctx.user_id, perm)
+
+    async def test_a_run_for_nobody_reaches_a_page_nobody_owns(self) -> None:
+        page = _artifact(_ctx(), owner_user_id=None)
+        assert await artifacts._may(MagicMock(), page, None, Perm.ARTIFACTS_EDIT)
 
     @pytest.mark.security
     async def test_nobody_reaches_somebody_s_page(self) -> None:

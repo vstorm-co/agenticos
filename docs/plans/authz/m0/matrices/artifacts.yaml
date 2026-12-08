@@ -935,27 +935,25 @@ entries:
     resource: private page owned by P-REMOVED-MIDRUN, who was removed from the organization after publishing
     action: list the agent's pages from a run for the departed owner, with may_edit
     entry_point: app.services.artifact.list_for_run_with
-    expected: allowed
+    expected: filtered_out
     source:
       - R-229
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-240
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-044]
-    note: 'A departed owner''s run still lists its page as editable: the owner shortcut precedes the membership read. list_for_run_with''s own docstring says such a reader keeps their own pages, as _may lets them open, while _may''s docstring says a departed member keeps no reach.'
+    note: "F-240 fixed: the membership is read before ownership, so a departed owner's run lists nothing, their own page included, as _may opens them none."
     filled_by: agent:artifacts-matrix-filler-2
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:1738
-        shows: list_for_run_with reads the reader as an active member now; a departed one yields None.
-      - ref: backend/app/services/artifact.py:1782
-        shows: may_edit takes the owner shortcut before any membership or role.
-      - ref: backend/app/services/artifact.py:2038
-        shows: _may returns True for the owner before reading the membership.
+      - ref: backend/app/services/artifact.py:1742
+        shows: "A reader who is not an active member is listed nothing."
+      - ref: backend/app/services/artifact.py:2048
+        shows: "_may reads the membership before the owner check."
   - id: M-ART-045
     principal: P-REMOVED-MIDRUN
-    resource: organization-visible page owned by P-OWNER (the departed person's own page is the control)
+    resource: organization-visible page owned by P-OWNER (listed to the same person while still a member, the control)
     action: list the agent's pages from a run for the departed person
     entry_point: app.services.artifact.list_for_run_with
     expected: filtered_out
@@ -964,17 +962,15 @@ entries:
     pinned_as: current
     finding_ids: []
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-045]
-    note: 'A departed person keeps only their own pages: the listing leaves out an organization-visible page, whatever may_edit says. M-ART-044 is the owner shortcut.'
+    note: "A departed person is listed nothing: the listing leaves out an organization-visible page it listed them while they were a member. M-ART-044 is their own page."
     filled_by: agent:artifacts-matrix-filler-2
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:1738
-        shows: list_for_run_with reads the reader as an active member now; a departed one yields None.
-      - ref: backend/app/services/artifact.py:1782
-        shows: may_edit takes the owner shortcut before any membership or role.
-      - ref: backend/app/services/artifact.py:2038
-        shows: _may returns True for the owner before reading the membership.
+      - ref: backend/app/services/artifact.py:1741
+        shows: "list_for_run_with reads the reader as an active member now; a departed one yields None."
+      - ref: backend/app/services/artifact.py:1742
+        shows: "A reader who is not an active member is listed nothing."
   - id: M-ART-046
     principal: P-MEMBER
     resource: organization-visible page owned by P-OWNER, edit grant to P-MEMBER; version 2 pending
