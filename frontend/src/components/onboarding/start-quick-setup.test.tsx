@@ -481,6 +481,42 @@ it("ends on one way on, the chat with AgenticOS, even with no model connected", 
   expect(env.saveStart).toHaveBeenCalledWith({ completed: true });
 });
 
+it("says invitations only when the last turn closed an open sign-up", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.task";
+  const pending: Onboarding = {
+    ...taskData,
+    scopes: [{ scope: "deployment", applicable: true, completed: false }] as Onboarding["scopes"],
+  };
+  render(<StartQuickSetup data={pending} />, { wrapper });
+  expect(await screen.findByText(/New accounts join by invitation/)).toBeVisible();
+  expect(env.patchSettings).toHaveBeenCalledWith("/admin/settings", { signup_mode: "invite_only" });
+});
+
+it("leaves who may join alone once the administrator decided it", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.task";
+  render(<StartQuickSetup data={taskData} />, { wrapper });
+  expect(await screen.findByText(/Who can join, two-step verification/)).toBeVisible();
+  expect(screen.queryByText(/New accounts join by invitation/)).toBeNull();
+  expect(env.patchSettings).not.toHaveBeenCalled();
+});
+
+it("names only an organization's own leftovers to its administrator, and none in a personal one", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.task";
+  useAuthStore.setState({ user: { id: "admin", full_name: "Ada", is_app_admin: false } as User });
+  const { unmount } = render(<StartQuickSetup data={taskData} />, { wrapper });
+  expect(await screen.findByText(/^Two-step verification and the budget/)).toBeVisible();
+  expect(screen.queryByText(/Who can join/)).toBeNull();
+  unmount();
+
+  env.personal = true;
+  render(<StartQuickSetup data={taskData} />, { wrapper });
+  await screen.findByRole("button", { name: "Go to the chat" });
+  expect(screen.queryByText(/Finish setup/)).toBeNull();
+});
+
 it("waits for AgenticOS to be prepared before offering the chat", async () => {
   env.personal = false;
   env.search = "start-step=quick.task";

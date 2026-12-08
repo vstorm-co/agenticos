@@ -20700,7 +20700,9 @@
       },
       "task": {
         "hint": "Hỏi bất cứ điều gì, hoặc nói việc bạn muốn hoàn thành. Nó đã biết bạn là ai và làm việc khi nào.",
-        "later": "Ai được tham gia, xác minh hai bước, budget và nhận diện thương hiệu đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển. Tài khoản mới chỉ tham gia theo lời mời cho đến khi bạn thay đổi ở đó.",
+        "later": "Ai được tham gia, xác minh hai bước, budget và nhận diện thương hiệu đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển.",
+        "laterTeam": "Xác minh hai bước và budget đang chờ trong danh sách Hoàn tất thiết lập trên bảng điều khiển.",
+        "invitationOnly": "Tài khoản mới chỉ tham gia theo lời mời cho đến khi bạn thay đổi ở đó.",
         "preparing": "Đang chuẩn bị AgenticOS…",
         "noModel": "Còn thiếu một thứ: chưa có mô hình AI nào được kết nối, nên AgenticOS chưa thể trả lời. Khung chat sẽ chỉ cách kết nối: gói đăng ký của bạn, khóa nhà cung cấp hoặc mô hình cục bộ.",
         "ownModel": "Gói đăng ký {model} của bạn trả lời các cuộc chat của riêng bạn. Agent của đồng nghiệp cần một mô hình dùng chung; hãy thêm trong mục Hoàn tất thiết lập trên bảng điều khiển.",

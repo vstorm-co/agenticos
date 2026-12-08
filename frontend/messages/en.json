@@ -20780,7 +20780,9 @@
       },
       "task": {
         "hint": "Ask it anything, or tell it what you'd like to get done. It already knows who you are and when you work.",
-        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list. New accounts join by invitation until you change it there.",
+        "later": "Who can join, two-step verification, budget and branding wait on the dashboard’s Finish setup list.",
+        "laterTeam": "Two-step verification and the budget wait on the dashboard’s Finish setup list.",
+        "invitationOnly": "New accounts join by invitation until you change it there.",
         "preparing": "Preparing AgenticOS…",
         "noModel": "One thing is missing: no AI model is connected yet, so AgenticOS can't answer. The chat shows how to connect one: your own subscription, a provider key or a local model.",
         "ownModel": "Your {model} subscription answers your own chats. Teammates' agents need a shared model; add one from Finish setup on the dashboard.",

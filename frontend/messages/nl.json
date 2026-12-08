@@ -20664,7 +20664,9 @@
       },
       "task": {
         "hint": "Vraag wat je wilt, of zeg wat er gedaan moet worden. Het weet al wie je bent en wanneer je werkt.",
-        "later": "Wie lid kan worden, tweestapsverificatie, budget en huisstijl wachten in de lijst Instellen afronden op het dashboard. Nieuwe accounts worden alleen op uitnodiging lid, tot je dat daar wijzigt.",
+        "later": "Wie lid kan worden, tweestapsverificatie, budget en huisstijl wachten in de lijst Instellen afronden op het dashboard.",
+        "laterTeam": "Tweestapsverificatie en het budget wachten in de lijst Instellen afronden op het dashboard.",
+        "invitationOnly": "Nieuwe accounts worden alleen op uitnodiging lid, tot je dat daar wijzigt.",
         "preparing": "AgenticOS wordt voorbereid…",
         "noModel": "Er ontbreekt nog één ding: er is geen AI-model gekoppeld, dus AgenticOS kan niet antwoorden. De chat laat zien hoe je er een koppelt: je eigen abonnement, een providersleutel of een lokaal model.",
         "ownModel": "Je {model}-abonnement beantwoordt je eigen chats. De agents van je teamgenoten hebben een gedeeld model nodig; voeg er een toe via Instelling afronden op het dashboard.",

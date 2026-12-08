@@ -20547,7 +20547,9 @@
       },
       "task": {
         "hint": "Zapytaj o cokolwiek albo powiedz, co chcesz załatwić. Wie już, kim jesteś i kiedy pracujesz.",
-        "later": "Kto może dołączyć, weryfikacja dwuetapowa, budżet i branding czekają na liście „Dokończ konfigurację” na dashboardzie. Nowe konta dołączają przez zaproszenie, dopóki tego tam nie zmienisz.",
+        "later": "Kto może dołączyć, weryfikacja dwuetapowa, budżet i branding czekają na liście „Dokończ konfigurację” na dashboardzie.",
+        "laterTeam": "Weryfikacja dwuetapowa i budżet czekają na liście „Dokończ konfigurację” na dashboardzie.",
+        "invitationOnly": "Nowe konta dołączają przez zaproszenie, dopóki tego tam nie zmienisz.",
         "preparing": "Przygotowuję AgenticOS…",
         "noModel": "Brakuje jednego: nie ma jeszcze podłączonego modelu AI, więc AgenticOS nie może odpowiadać. Czat pokaże, jak go podłączyć: własną subskrypcją, kluczem dostawcy albo lokalnym modelem.",
         "ownModel": "Twoja subskrypcja {model} odpowiada w Twoich czatach. Agenty współpracowników potrzebują wspólnego modelu; dodasz go w sekcji Dokończ konfigurację na pulpicie.",

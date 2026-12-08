@@ -20664,7 +20664,9 @@
       },
       "task": {
         "hint": "Pergunte qualquer coisa ou diga o que você quer resolver. Ele já sabe quem você é e quando você trabalha.",
-        "later": "Quem pode entrar, verificação em duas etapas, orçamento e identidade visual ficam esperando na lista Concluir a configuração do painel. Novas contas entram somente por convite até você mudar isso lá.",
+        "later": "Quem pode entrar, verificação em duas etapas, orçamento e identidade visual ficam esperando na lista Concluir a configuração do painel.",
+        "laterTeam": "A verificação em duas etapas e o orçamento ficam esperando na lista Concluir a configuração do painel.",
+        "invitationOnly": "Novas contas entram somente por convite até você mudar isso lá.",
         "preparing": "Preparando o AgenticOS…",
         "noModel": "Falta uma coisa: ainda não há um modelo de IA conectado, então o AgenticOS não pode responder. O chat mostra como conectar um: sua própria assinatura, uma chave de provedor ou um modelo local.",
         "ownModel": "Sua assinatura {model} responde aos seus próprios chats. Os agentes dos colegas precisam de um modelo compartilhado; adicione um em Concluir configuração no painel.",

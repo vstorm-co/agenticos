@@ -655,8 +655,12 @@ function TaskStep({ data }: { data: Onboarding }) {
   const state = useStart();
   const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
   const deployment = useDeploymentSettings();
+  const { activeOrg } = useOrganizations();
   const [failure, setFailure] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  // Only when this turn closed an open sign-up does the note say so; an
+  // administrator who chose who may join has already decided.
+  const [closedSignup, setClosedSignup] = useState(false);
   const finished = useRef(false);
   const scopes = data.scopes ?? [];
   const pending = (scope: string) =>
@@ -690,8 +694,10 @@ function TaskStep({ data }: { data: Onboarding }) {
         if (deploymentPending) {
           // Quietly: the person chose nothing here, and a "Settings saved"
           // toast would claim they had.
-          if (deployment.settings?.signup_mode === "open")
+          if (deployment.settings?.signup_mode === "open") {
             await apiClient.patch("/admin/settings", { signup_mode: "invite_only" });
+            setClosedSignup(true);
+          }
           await state.saveScope.mutateAsync({ scope: "deployment", data: { completed: true } });
         }
         if (organizationPending)
@@ -732,10 +738,18 @@ function TaskStep({ data }: { data: Onboarding }) {
         </AgentTurn>
       )}
       <Dock>
-        <p className={styles.dockNote}>
-          <ShieldCheck className="size-4 shrink-0" aria-hidden />
-          {t("later")}
-        </p>
+        {/* Finish setup lists what is left only outside a personal
+            organization, and its deployment items only to an application
+            administrator. */}
+        {!activeOrg?.is_personal && (
+          <p className={styles.dockNote}>
+            <ShieldCheck className="size-4 shrink-0" aria-hidden />
+            <span>
+              {t(appAdmin ? "later" : "laterTeam")}
+              {closedSignup && ` ${t("invitationOnly")}`}
+            </span>
+          </p>
+        )}
         <Replies>
           <Button
             type="button"
