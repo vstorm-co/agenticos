@@ -89,6 +89,16 @@ def test_template_without_references_uses_only_its_authored_prompt():
     assert event_prompt.render("Just wait.", {"other": "payload"}) == "Just wait."
 
 
+def test_only_enabled_templates_bind_the_prepared_context_to_the_prompt() -> None:
+    prompt = "Review {{ issue.title }}."
+    key = event_prompt.fingerprint(prompt, enabled=True)
+
+    assert key is not None
+    assert event_prompt.fingerprint(prompt, enabled=True) == key
+    assert event_prompt.fingerprint("Review {{ issue.id }}.", enabled=True) != key
+    assert event_prompt.fingerprint(prompt, enabled=False) is None
+
+
 @pytest.mark.parametrize(
     ("prompt", "problem"),
     [

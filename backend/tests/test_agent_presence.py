@@ -311,6 +311,18 @@ async def test_a_stopped_run_with_no_answer_stays_until_opened_after_it_stopped(
     ]
 
 
+async def test_a_finished_run_without_a_chat_is_not_shown(repos: SimpleNamespace) -> None:
+    agent = _agent("Scheduler")
+    _known(repos, agent)
+    finished = _row(agent, RunStatus.FAILED)
+    finished.run.conversation_id = None
+    repos.rows = [finished]
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    assert result.items == []
+
+
 async def test_the_place_names_where_the_work_happens(repos: SimpleNamespace) -> None:
     coordinator, specialist = _agent("AgenticOS"), _agent("Legal Reviewer")
     _known(repos, coordinator, specialist)
