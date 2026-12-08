@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- With a picked model, the chat usage ring uses that profile's window and
+  applies any smaller window set explicitly in Long conversations (#3847).
+
 ## [1.113.0] - 2026-12-08
 
 ### Changed
@@ -44,11 +49,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Importing a cURL command keeps a short option whose value is attached to it, such as `-XPUT`, `-d'{...}'` or `-HAccept:...`. Before, these were skipped, so the imported request became a GET with no body or headers.
 
 - Signed-in playback of generated speech, images and video names the selected organization, so a member of several organizations can play the file instead of being refused with 400 (#3823).
-
-- The chat usage ring divides by the tighter of the selected agent's listed
-  context window and the picked model's length. A saved model pick used to
-  measure only the model's full window, so the ring stayed near empty while
-  long conversations compacted against the agent's ceiling (#3847).
 
 - A video job the call lost track of after the provider accepted it - a status read refused (a rotated key, a task the key can no longer see) or failed in a way not worth retrying (a proxy refusing) - is booked at its estimate and answered, instead of being steered into a second, billed attempt.
 
