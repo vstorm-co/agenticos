@@ -222,9 +222,9 @@ class StructuredSplitter:
                 return self._pack_parts(page, body, [], [], limit)
             case BlockKind.TABLE:
                 return self._pack_parts(page, body, [body.head] if body.head else [], [], limit)
-            case BlockKind.CODE if body.head is None:
-                return self._pack_parts(page, body, [], [], limit)
-            case BlockKind.CODE if body.head is not None:
+            case BlockKind.CODE:
+                if body.head is None:
+                    return self._pack_parts(page, body, [], [], limit)
                 return self._pack_parts(page, body, [body.head], [self._closing(page, body)], limit)
             case _:
                 return [

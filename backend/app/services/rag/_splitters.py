@@ -66,9 +66,10 @@ class Chunk:
 
 
 class TextSplitter(Protocol):
-    """What the ingestion pipeline asks of a splitter: a page in, chunks out."""
+    """What the ingestion pipeline asks of a splitter."""
 
-    def split_page(self, text: str, dialect: PageDialect) -> list[Chunk]: ...
+    def split_page(self, text: str, dialect: PageDialect) -> list[Chunk]:
+        """Cut one page, written in `dialect`, into chunks."""
 
 
 def _split_keeping_separator(text: str, separator: str) -> list[str]:
