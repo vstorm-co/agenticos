@@ -43,10 +43,13 @@ def test_parallel_calls_end_in_any_order() -> None:
 
 
 def test_a_failing_tool_still_ends_its_step() -> None:
+    def fail() -> None:
+        raise RuntimeError("boom")
+
     progress = RunProgress()
 
-    with pytest.raises(RuntimeError), progress.running("run_python"):
-        raise RuntimeError("boom")
+    with pytest.raises(RuntimeError, match="boom"), progress.running("run_python"):
+        fail()
 
     assert progress.step is None
 
