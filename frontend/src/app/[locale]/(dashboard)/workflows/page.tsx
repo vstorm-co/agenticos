@@ -121,7 +121,11 @@ export default function WorkflowsPage() {
   const findingOf = (workflow: WorkflowRead) => {
     const finding = suggestions.findingFor("workflow", workflow.id);
     return finding &&
-      stillApplies(finding, { active: true, archived: workflow.status === "archived" })
+      stillApplies(finding, {
+        active: true,
+        archived: workflow.status === "archived",
+        published: workflow.current_version_id !== null,
+      })
       ? finding
       : undefined;
   };

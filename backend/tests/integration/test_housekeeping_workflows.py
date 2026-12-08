@@ -219,6 +219,25 @@ class TestDraft:
         assert flagged.reason_key == "never_published"
         assert flagged.params["days"] == 61
 
+    async def test_a_draft_published_since_the_pass_is_no_longer_offered_for_deletion(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        draft = await _created(tenant, days=61)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        assert draft.id in {f.resource_id for f in (await service.findings(tenant.owner)).items}
+
+        version = WorkflowVersion(
+            workflow_id=draft.id, organization_id=tenant.org.id, version=1, graph={"nodes": []}
+        )
+        db.add(version)
+        await db.flush()
+        draft.current_version_id = version.id
+        draft.status = WorkflowStatus.PUBLISHED.value
+        await db.flush()
+
+        assert draft.id not in {f.resource_id for f in (await service.findings(tenant.owner)).items}
+
     async def test_a_draft_with_any_history_is_kept(self, db: AsyncSession, tenant: Tenant) -> None:
         tested = await _created(tenant, days=200)
         await _run(tenant, tested, days_ago=150, mode="test")

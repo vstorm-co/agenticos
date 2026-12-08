@@ -432,6 +432,11 @@ def put_away(row: HousekeepingResource) -> bool:
     return not isinstance(row, OrganizationSecret) and row.archived_at is not None
 
 
+def published(row: HousekeepingResource) -> bool:
+    """Whether the resource is an agent or a workflow that now has a published version."""
+    return isinstance(row, Agent | Workflow) and row.current_version_id is not None
+
+
 async def live_bots(db: AsyncSession, *, organization_id: UUID) -> list[ChannelBot]:
     """The organization's channel bots that are switched on."""
     rows = await db.execute(

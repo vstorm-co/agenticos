@@ -240,7 +240,12 @@ export default function WorkflowEditorPage({ params }: PageProps) {
 
   const finding = canEdit ? suggestions.findingFor("workflow", workflow.id) : undefined;
   const review =
-    finding && stillApplies(finding, { active: true, archived: workflow.status === "archived" })
+    finding &&
+    stillApplies(finding, {
+      active: true,
+      archived: workflow.status === "archived",
+      published: workflow.current_version_id !== null,
+    })
       ? finding
       : undefined;
   const statusBadge = (

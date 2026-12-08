@@ -297,6 +297,23 @@ class TestRules:
         assert finding.reason_key == "never_published"
         assert finding.params["days"] == 61
 
+    async def test_a_draft_published_since_the_pass_is_no_longer_offered_for_deletion(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        draft = await tenant.agent(created_days=61)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        assert draft.id in {f.resource_id for f in (await service.findings(tenant.owner)).items}
+
+        version = AgentVersion(agent_id=draft.id, organization_id=tenant.org.id, version=1, spec={})
+        db.add(version)
+        await db.flush()
+        draft.current_version_id = version.id
+        draft.status = AgentStatus.PUBLISHED.value
+        await db.flush()
+
+        assert draft.id not in {f.resource_id for f in (await service.findings(tenant.owner)).items}
+
     async def test_a_disabled_type_or_a_longer_threshold_raises_nothing(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

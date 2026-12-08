@@ -788,8 +788,9 @@ class HousekeepingService:
 
         Only the delete suggestion is about an archived resource, so it stops
         applying once the resource is restored; any other stops applying once its
-        resource is archived, for a key once it is revoked, and for a vault secret
-        once something refers to it. The next pass closes them.
+        resource is archived, for a key once it is revoked, for a vault secret
+        once something refers to it, and for a draft never published once it is
+        published. The next pass closes them.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
@@ -800,17 +801,24 @@ class HousekeepingService:
                 self.db, organization_id=ctx.organization_id, ids=by_type.pop("secret", [])
             )
         }
+        published: set[tuple[str, UUID]] = set()
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
                 self.db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
             ):
                 if housekeeping_repo.put_away(row):
                     ended.add((resource_type, row.id))
+                elif housekeeping_repo.published(row):
+                    published.add((resource_type, row.id))
         return [
             finding
             for finding in findings
             if ((finding.resource_type, finding.resource_id) in ended)
             == (finding.rule == ArchivedLong.key)
+            and not (
+                finding.reason_key == "never_published"
+                and (finding.resource_type, finding.resource_id) in published
+            )
         ]
 
     async def _visible_finding(self, ctx: AuthContext, finding_id: UUID) -> HousekeepingFinding:

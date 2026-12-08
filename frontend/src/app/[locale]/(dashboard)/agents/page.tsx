@@ -129,7 +129,12 @@ export default function AgentsPage() {
   // An agent is never paused, only archived.
   const findingOf = (agent: Agent) => {
     const finding = suggestions.findingFor("agent", agent.id);
-    return finding && stillApplies(finding, { active: true, archived: agent.status === "archived" })
+    return finding &&
+      stillApplies(finding, {
+        active: true,
+        archived: agent.status === "archived",
+        published: agent.current_version_id !== null,
+      })
       ? finding
       : undefined;
   };
