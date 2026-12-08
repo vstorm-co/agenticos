@@ -738,6 +738,7 @@ class TestAttaching:
         assert "2 delegations run at once" in instructions
         assert "background" in instructions
 
+    @pytest.mark.security
     def test_delegating_unasked_is_the_authors_choice_and_never_waives_approval(self):
         """Off, the agent's own instructions decide; on, it says what still waits."""
         asked = a_capability(a_runtime(a_delegate())).get_instructions()

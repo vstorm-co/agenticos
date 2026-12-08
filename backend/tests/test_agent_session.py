@@ -4438,7 +4438,7 @@ class TestSeveralAgentsInOneChat:
         assert tool == drive
         assert run.await_args.kwargs["agent_id"] == finance
 
-    async def test_explicit_recipients_do_not_use_the_agent_handover_budget(self) -> None:
+    async def test_explicit_recipients_all_answer_after_the_first_agent(self) -> None:
         session = _session()
         recipients = [uuid4() for _ in range(MAX_HANDOVERS + 2)]
         run = AsyncMock(return_value=_finished_turn())
