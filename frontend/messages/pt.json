@@ -6554,6 +6554,10 @@
         "title": "Duas formas de os agentes lembrarem",
         "body": "Memórias guarda fatos, preferências e decisões. Notas guarda arquivos mais longos e listas de verificação. Pesquise em todo o armazenamento e, depois, abra uma entrada para ver sua origem e gerenciar seu uso."
       },
+      "routine-event-prompt": {
+        "title": "Campos do evento",
+        "body": "Insira campos do exemplo nos pontos da mensagem onde os valores do evento devem aparecer."
+      },
       "routine-advanced": {
         "title": "Mantenha os padrões ou ajuste",
         "body": "Os formulários de rotina e de monitoramento começam com as configurações padrão de execução e notificação. Expanda Opções avançadas para escolher uma versão, um ambiente, um orçamento ou uma política de entrega."
@@ -11242,6 +11246,18 @@
     "editDescriptionSchedule": "Altere a mensagem, a frequência ou o ambiente.",
     "editDescriptionEvent": "Altere a mensagem, o filtro ou o ambiente. Para apontar para outra fonte, exclua este gatilho e crie um novo.",
     "prompt": "Mensagem",
+    "eventPrompt": {
+      "title": "Campos do evento",
+      "enable": "Usar campos do evento na mensagem",
+      "help": "Insira um campo na posição do cursor ou digite uma referência como {example}.",
+      "search": "Buscar campos do evento",
+      "noFields": "Nenhum campo do evento corresponde à busca.",
+      "more": "Mostrar mais campos",
+      "insert": "Inserir {reference}",
+      "preview": "Prévia com exemplo",
+      "previewResult": "Prompt composto",
+      "previewFailed": "Não foi possível visualizar o prompt. Verifique as referências aos campos e tente novamente."
+    },
     "promptHelp": "O que o agente recebe toda vez que o gatilho dispara.",
     "promptPlaceholder": "Resuma o que mudou desde ontem.",
     "nameLabel": "Nome",

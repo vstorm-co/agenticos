@@ -17,7 +17,6 @@ import {
   FormField,
   Input,
   Label,
-  MarkdownEditor,
   Select,
   SelectContent,
   SelectItem,
@@ -26,6 +25,7 @@ import {
   WizardNav,
 } from "@/components/ui";
 import { EventOptions, eventOptionsValid } from "./event-options";
+import { RoutinePromptField } from "./routine-prompt-field";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useAgentEnvironments, useAgents } from "@/hooks";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -147,6 +147,7 @@ export function PortalTriggerDialog({
   const [step, setStep] = useState<"preset" | "configure" | "message">("preset");
   const [presetKey, setPresetKey] = useState<string>("");
   const [prompt, setPrompt] = useState("");
+  const [eventPromptTemplate, setEventPromptTemplate] = useState(false);
   const [name, setName] = useState("");
   const [environmentId, setEnvironmentId] = useState(DEFAULT_ENV);
   const [target, setTarget] = useState("");
@@ -187,6 +188,7 @@ export function PortalTriggerDialog({
       trigger_type: "event",
       portal_key: portal.key,
       preset_key: preset.key,
+      ...(eventPromptTemplate ? { event_prompt_template: true } : {}),
       environment_id: environmentId === DEFAULT_ENV ? null : environmentId,
       ...(impersonating ? { runs_as_creator: false } : {}),
       ...(connectionId ? { connection_id: connectionId } : {}),
@@ -480,21 +482,18 @@ export function PortalTriggerDialog({
                 setPrompt("");
               }}
             />
-            <div className="space-y-1.5">
-              <MarkdownEditor
-                id="portal-prompt"
-                toolbar={<Label htmlFor="portal-prompt">{tt("prompt")}</Label>}
-                label={tt("prompt")}
-                value={prompt}
-                onChange={setPrompt}
-                placeholder={tt("promptPlaceholder")}
-                rows={8}
-                describedBy="portal-prompt-desc"
-              />
-              <p id="portal-prompt-desc" className="text-muted-foreground text-xs leading-relaxed">
-                {tt("promptHelp")}
-              </p>
-            </div>
+            <RoutinePromptField
+              value={prompt}
+              onChange={setPrompt}
+              rows={8}
+              disabled={create.isPending}
+              event={{
+                agentId: effectiveAgentId || null,
+                sampleKey: `${presetKey}/${connectionId}`,
+                enabled: eventPromptTemplate,
+                onEnabledChange: setEventPromptTemplate,
+              }}
+            />
           </div>
         )}
       </RoutineDialogFrame>

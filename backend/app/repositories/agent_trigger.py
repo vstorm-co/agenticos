@@ -409,6 +409,7 @@ async def create(
     is_active: bool = True,
     project_id: UUID | None = None,
     source_id: UUID | None = None,
+    event_prompt_template: bool = False,
 ) -> AgentTrigger:
     trigger = AgentTrigger(
         project_id=project_id,
@@ -419,6 +420,7 @@ async def create(
         agent_id=agent_id,
         created_by_user_id=created_by_user_id,
         prompt=prompt,
+        event_prompt_template=event_prompt_template,
         source_id=source_id,
         name=name,
         trigger_type=trigger_type,

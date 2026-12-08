@@ -6554,6 +6554,10 @@
         "title": "Twee manieren waarop agents onthouden",
         "body": "Herinneringen bevat feiten, voorkeuren en beslissingen. Notities bevat langere bestanden en checklists. Doorzoek de hele opslag en open dan een vermelding om de bron te zien en het gebruik te beheren."
       },
+      "routine-event-prompt": {
+        "title": "Gebeurtenisvelden",
+        "body": "Voeg voorbeeldvelden in op de plekken in het bericht waar de gebeurteniswaarden moeten komen."
+      },
       "routine-advanced": {
         "title": "Houd de standaarden of stem ze fijn af",
         "body": "Formulieren voor routines en bewakingen starten met standaardinstellingen voor uitvoering en meldingen. Klap Geavanceerde opties uit om een versie, omgeving, budget of bezorgbeleid te kiezen."
@@ -11242,6 +11246,18 @@
     "editDescriptionSchedule": "Wijzig het bericht, het ritme of de omgeving.",
     "editDescriptionEvent": "Wijzig het bericht, het filter of de omgeving. Om een andere bron te gebruiken, verwijder je deze en maak je een nieuwe.",
     "prompt": "Bericht",
+    "eventPrompt": {
+      "title": "Gebeurtenisvelden",
+      "enable": "Gebeurtenisvelden in het bericht gebruiken",
+      "help": "Voeg een veld in op de cursorpositie of typ een verwijzing zoals {example}.",
+      "search": "Gebeurtenisvelden zoeken",
+      "noFields": "Geen overeenkomende gebeurtenisvelden.",
+      "more": "Meer velden tonen",
+      "insert": "{reference} invoegen",
+      "preview": "Voorbeeld met voorbeeldgegevens",
+      "previewResult": "Samengestelde prompt",
+      "previewFailed": "De prompt kon niet worden weergegeven. Controleer je veldverwijzingen en probeer het opnieuw."
+    },
     "promptHelp": "Wat de agent te horen krijgt elke keer dat hij afgaat.",
     "promptPlaceholder": "Vat samen wat er sinds gisteren is veranderd.",
     "nameLabel": "Naam",

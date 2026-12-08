@@ -4669,6 +4669,70 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
         engine.dispose()
 
 
+def test_routine_payload_fields_keep_legacy_prompts_and_guard_downgrade() -> None:
+    from app.db.models.agent import Agent
+    from app.db.models.agent_trigger import AgentTrigger
+
+    previous = "0417_member_setup"
+    head = "0418_routine_payload_fields"
+    upgraded = _alembic("upgrade", "head")
+    assert upgraded.returncode == 0, upgraded.stderr
+    downgraded = _alembic("downgrade", previous)
+    assert downgraded.returncode == 0, downgraded.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    owner, org, routine = uuid4(), uuid4(), uuid4()
+    prompt = "Review {{event.action}}"
+    try:
+        with DatabaseSession(engine) as db:
+            db.execute(_HISTORICAL_USER_INSERT, {"id": owner, "email": f"{owner}@example.com"})
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {"id": org, "name": "Payload fields", "slug": f"payload-{org}", "owner": owner},
+            )
+            agent = Agent(organization_id=org, name="Worker", slug=f"worker-{uuid4()}")
+            db.add(agent)
+            db.flush()
+            db.execute(
+                text(
+                    "INSERT INTO agent_triggers"
+                    " (id, organization_id, agent_id, created_by_user_id, prompt, trigger_type, is_active, schedule_kind,"
+                    " event_source, event_config, event_secret_encrypted, secret_key_version)"
+                    " VALUES (:id, :org, :agent, :owner, :prompt, 'event', true, 'interval',"
+                    " 'webhook', '{}'::jsonb, 'legacy-envelope', 1)"
+                ),
+                {"id": routine, "org": org, "agent": agent.id, "owner": owner, "prompt": prompt},
+            )
+            db.commit()
+        upgraded = _alembic("upgrade", head)
+        assert upgraded.returncode == 0, upgraded.stderr
+        with DatabaseSession(engine) as db:
+            row = db.get(AgentTrigger, routine)
+            assert row is not None and row.prompt == prompt and not row.event_prompt_template
+            row.event_prompt_template = True
+            db.commit()
+        blocked = _alembic("downgrade", previous)
+        assert blocked.returncode != 0
+        assert "Disable every routine's event prompt template" in blocked.stderr
+        with DatabaseSession(engine) as db:
+            row = db.get(AgentTrigger, routine)
+            assert row is not None and row.event_prompt_template
+            row.event_prompt_template = False
+            db.commit()
+        downgraded = _alembic("downgrade", previous)
+        assert downgraded.returncode == 0, downgraded.stderr
+        with engine.connect() as db:
+            stored = db.scalar(
+                text("SELECT prompt FROM agent_triggers WHERE id = :id"), {"id": routine}
+            )
+            assert stored == prompt
+        restored = _alembic("upgrade", "head")
+        assert restored.returncode == 0, restored.stderr
+        drift = _alembic("check")
+        assert drift.returncode == 0, drift.stderr
+    finally:
+        engine.dispose()
+
+
 def test_totp_migration_preserves_existing_accounts_and_matches_models() -> None:
     previous = "0392_mcp_app_approvals"
     revision = "0394_user_totp"

@@ -305,6 +305,7 @@ class FireTrigger(Payload):
     event_source_id: UUID | None = Field(
         default=None, exclude_if=lambda source_id: source_id is None
     )
+    event_prompt_key: str | None = Field(default=None, exclude_if=lambda key: key is None)
     claimed_at: datetime | None = None
     """The `fire_in_flight_since` the scheduled claim stamped - its claim ticket."""
 

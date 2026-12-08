@@ -6690,6 +6690,10 @@
         "title": "Two ways agents remember",
         "body": "Memories holds facts, preferences and decisions. Notes holds longer files and checklists. Search the whole store, then open an entry to see its source and manage its use."
       },
+      "routine-event-prompt": {
+        "title": "Event fields",
+        "body": "Insert sample fields in the message where you want the event values to appear."
+      },
       "routine-advanced": {
         "title": "Keep the defaults or fine-tune",
         "body": "Routine and watch forms start with standard execution and notification settings. Expand Advanced options to choose a version, environment, budget or delivery policy."
@@ -11359,6 +11363,18 @@
     "editDescriptionSchedule": "Change the message, cadence or environment.",
     "editDescriptionEvent": "Change the message, filter or environment. To point at a different source, delete this and create a new one.",
     "prompt": "Message",
+    "eventPrompt": {
+      "title": "Event fields",
+      "enable": "Use inline event fields",
+      "help": "Insert a field at the cursor or type a reference such as {example}.",
+      "search": "Search event fields",
+      "noFields": "No matching event fields.",
+      "more": "Show more fields",
+      "insert": "Insert {reference}",
+      "preview": "Preview with sample",
+      "previewResult": "Composed prompt",
+      "previewFailed": "Couldn't preview this prompt. Check your field references and try again."
+    },
     "promptHelp": "What the agent is told each time it fires.",
     "promptPlaceholder": "Summarise what changed since yesterday.",
     "nameLabel": "Name",

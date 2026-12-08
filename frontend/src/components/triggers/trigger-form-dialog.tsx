@@ -16,6 +16,7 @@ import { RoutineAccessDialog } from "./routine-access-dialog";
 import type { RoutineResultMode } from "@/types/triggers";
 import { RoutineOptions } from "./routine-options";
 import { EventOptions, eventOptionsValid } from "./event-options";
+import { RoutinePromptField } from "./routine-prompt-field";
 import { WebhookSignatureFields, webhookSignatureValid } from "./webhook-signature-fields";
 import { FILTER_COPY } from "./portal-trigger-dialog";
 import { useEffect, useRef, useState } from "react";
@@ -40,9 +41,6 @@ import {
   FormField,
   Input,
   Label,
-  MarkdownEditor,
-  MarkdownModeToggle,
-  type MarkdownMode,
   Select,
   SelectContent,
   SelectItem,
@@ -265,6 +263,9 @@ export function TriggerFormDialog({
   // Schedules fit one panel; the event flow still has source-specific steps.
   const [step, setStep] = useState<WizardStepId>(type === "event" ? "event" : "configure");
   const [prompt, setPrompt] = useState(trigger?.prompt ?? "");
+  const [eventPromptTemplate, setEventPromptTemplate] = useState(
+    trigger?.event_prompt_template ?? false,
+  );
   const [name, setName] = useState(trigger?.name ?? "");
   const [environmentId, setEnvironmentId] = useState(trigger?.environment_id ?? DEFAULT_ENV);
   const [pinnedVersion, setPinnedVersion] = useState(trigger?.pinned_version_id ?? null);
@@ -374,6 +375,16 @@ export function TriggerFormDialog({
   // "Fires on: a GitHub issue" with a GitHub template picked under it, for
   // somebody who had just chosen the opposite. An edit reads the row.
   const [eventSource, setEventSource] = useState<EventSource>(trigger?.event_source ?? "webhook");
+  const eventPrompt =
+    type === "event"
+      ? {
+          agentId: effectiveAgentId,
+          sourceId,
+          sampleKey: sourceId ?? eventSource,
+          enabled: eventPromptTemplate,
+          onEnabledChange: setEventPromptTemplate,
+        }
+      : undefined;
   const [secret, setSecret] = useState("");
   // Two generic substring filters; what they mean is the source's business - a
   // subject and sender for email - so the keys are mapped in `buildCreate` and
@@ -585,6 +596,7 @@ export function TriggerFormDialog({
     return monetary.payload({
       ...base,
       event_source: eventSource,
+      ...(eventPromptTemplate ? { event_prompt_template: true } : {}),
       ...(sourceId ? { source_id: sourceId } : { event_secret: secret }),
       event_config: sourceId
         ? { ...extraConfig, ...eventFilterConfig(eventSource, [filterA, filterB]) }
@@ -666,6 +678,9 @@ export function TriggerFormDialog({
         if (maxFailures !== (trigger.max_failures === undefined ? 3 : trigger.max_failures))
           patch.max_failures = maxFailures;
         if (prompt !== trigger.prompt) patch.prompt = prompt;
+        if (type === "event" && eventPromptTemplate !== (trigger.event_prompt_template ?? false)) {
+          patch.event_prompt_template = eventPromptTemplate;
+        }
         if (sourceId !== (trigger.source_id ?? null)) {
           patch.source_id = sourceId;
           patch.event_config = {
@@ -988,8 +1003,12 @@ export function TriggerFormDialog({
                   disabled={pending}
                 />
               )}
-              {sourceId && <LiveSample key={sourceId} sourceId={sourceId} />}
-              <PromptField value={prompt} onChange={setPrompt} disabled={pending} />
+              <RoutinePromptField
+                value={prompt}
+                onChange={setPrompt}
+                disabled={pending}
+                event={eventPrompt}
+              />
 
               {scheduleFields}
 
@@ -1253,7 +1272,7 @@ export function TriggerFormDialog({
             <NameField value={name} onChange={setName} />
 
             {type === "schedule" && (
-              <PromptField value={prompt} onChange={setPrompt} rows={5} disabled={pending} />
+              <RoutinePromptField value={prompt} onChange={setPrompt} rows={5} disabled={pending} />
             )}
             {type === "schedule" && scheduleFields}
             {previewCadence?.schedule_kind && (
@@ -1369,7 +1388,13 @@ export function TriggerFormDialog({
 
             {/* The step is the message's own, so the editor gets the room a
                   long prompt needs. */}
-            <PromptField value={prompt} onChange={setPrompt} rows={8} disabled={pending} />
+            <RoutinePromptField
+              value={prompt}
+              onChange={setPrompt}
+              rows={8}
+              disabled={pending}
+              event={eventPrompt}
+            />
           </div>
         )}
 
@@ -1391,48 +1416,6 @@ function NameField({ value, onChange }: { value: string; onChange: (value: strin
         maxLength={120}
       />
     </FormField>
-  );
-}
-
-function PromptField({
-  value,
-  onChange,
-  rows = 6,
-  disabled = false,
-}: {
-  value: string;
-  disabled?: boolean;
-  onChange: (value: string) => void;
-  /** The wizard's message step passes more - a prompt is often long. */
-  rows?: number;
-}) {
-  const t = useTranslations("triggers");
-  const [mode, setMode] = useState<MarkdownMode>("source");
-  return (
-    <div className="space-y-1.5">
-      <MarkdownEditor
-        id="trigger-prompt"
-        disabled={disabled}
-        toolbar={
-          <>
-            <Label htmlFor="trigger-prompt" className="flex-1">
-              {t("prompt")}
-            </Label>
-            <MarkdownModeToggle mode={mode} onChange={setMode} />
-          </>
-        }
-        label={t("prompt")}
-        value={value}
-        onChange={onChange}
-        placeholder={t("promptPlaceholder")}
-        rows={rows}
-        describedBy="trigger-prompt-desc"
-        mode={mode}
-      />
-      <p id="trigger-prompt-desc" className="text-muted-foreground text-xs leading-relaxed">
-        {t("promptHelp")}
-      </p>
-    </div>
   );
 }
 

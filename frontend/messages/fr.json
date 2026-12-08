@@ -6368,6 +6368,10 @@
         "title": "Deux façons dont les agents se souviennent",
         "body": "Mémoires contient les faits, préférences et décisions. Notes contient les fichiers plus longs et les listes de contrôle. Recherchez dans tout le stock, puis ouvrez une entrée pour voir sa source et gérer son usage."
       },
+      "routine-event-prompt": {
+        "title": "Champs de l’événement",
+        "body": "Insérez les champs de l’exemple là où les valeurs de l’événement doivent apparaître dans le message."
+      },
       "routine-advanced": {
         "title": "Garder les valeurs par défaut ou affiner",
         "body": "Les formulaires de routine et de veille démarrent avec des paramètres standard d’exécution et de notification. Développez Options avancées pour choisir une version, un environnement, un budget ou une politique de livraison."
@@ -10758,6 +10762,18 @@
     "editDescriptionSchedule": "Modifiez le message, la cadence ou l’environnement.",
     "editDescriptionEvent": "Modifiez le message, le filtre ou l’environnement. Pour viser une autre source, supprimez celui-ci et créez-en un nouveau.",
     "prompt": "Message",
+    "eventPrompt": {
+      "title": "Champs de l’événement",
+      "enable": "Utiliser les champs d’événement dans le message",
+      "help": "Insérez un champ à la position du curseur ou saisissez une référence comme {example}.",
+      "search": "Rechercher des champs",
+      "noFields": "Aucun champ d’événement correspondant.",
+      "more": "Afficher plus de champs",
+      "insert": "Insérer {reference}",
+      "preview": "Aperçu avec l’exemple",
+      "previewResult": "Prompt composé",
+      "previewFailed": "Impossible d’afficher l’aperçu. Vérifiez les références des champs et réessayez."
+    },
     "promptHelp": "Ce qui est dit à l’agent à chaque déclenchement.",
     "promptPlaceholder": "Résume ce qui a changé depuis hier.",
     "nameLabel": "Nom",
