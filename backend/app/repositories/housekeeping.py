@@ -1,6 +1,6 @@
 """Housekeeping findings, keeps and snoozes, and the reads the rules are built on."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -11,19 +11,22 @@ from sqlalchemy import (
     ColumnElement,
     ScalarSelect,
     String,
+    Table,
     Text,
     and_,
     cast,
     delete,
     exists,
     func,
+    literal,
     or_,
     select,
+    text,
     true,
     tuple_,
     union_all,
 )
-from sqlalchemy.dialects.postgresql import JSONPATH, array, insert
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, array, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
@@ -34,7 +37,10 @@ from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_session import ChannelSession
-from app.db.models.eval_run import EvalRun, EvalRunCase
+from app.db.models.conversation_task import ConversationTask
+from app.db.models.credential import ModelProfile
+from app.db.models.dataset import Dataset
+from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase
 from app.db.models.eval_suite import EvalSuite, EvalSuiteResult, EvalSuiteTrigger
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
@@ -44,10 +50,12 @@ from app.db.models.housekeeping import (
     HousekeepingReadDay,
     HousekeepingSnooze,
 )
+from app.db.models.improvement import ImprovementIteration, ImprovementRun
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.notification import Notification, NotificationEventType
+from app.db.models.organization import Organization
 from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_last_use import TRACKING_STARTED, ResourceLastUse, UsageAggregation
@@ -55,11 +63,13 @@ from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillFork
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
+from app.db.models.system_agent_profile import SystemAgentProfile
 from app.db.models.virtual_table import VirtualTable
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun, WorkflowRunMode
 from app.repositories.eval_run import judge_costs
+from app.repositories.resource_last_use import COUNTED_RUN
 
 type HousekeepingResource = (
     Agent
@@ -74,6 +84,7 @@ type HousekeepingResource = (
     | ApiKey
     | OrganizationSecret
     | EvalSuite
+    | ModelProfile
 )
 
 RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
@@ -89,6 +100,7 @@ RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "api_key": ApiKey,
     "secret": OrganizationSecret,
     "eval_suite": EvalSuite,
+    "model_profile": ModelProfile,
 }
 
 
@@ -433,6 +445,8 @@ def put_away(row: HousekeepingResource) -> bool:
         return row.revoked_at is not None
     if isinstance(row, EvalSuite):
         return not row.is_active or row.schedule_cron is None
+    if isinstance(row, ModelProfile):
+        return False
     return not isinstance(row, OrganizationSecret) and row.archived_at is not None
 
 
@@ -492,6 +506,8 @@ def resource_name(row: HousekeepingResource) -> str:
         return row.title
     if isinstance(row, McpConnection):
         return row.label or row.name
+    if isinstance(row, ModelProfile):
+        return row.label
     return row.name or ""
 
 
@@ -1468,3 +1484,211 @@ async def suite_activity(
             scheduled += 1
             after_change += int(bool(changed))
     return SuiteActivity(run_ids=tuple(run_ids), scheduled=scheduled, after_change=after_change)
+
+
+PROFILE_CONFIG_TABLES: tuple[Table, ...] = tuple(
+    ModelProfile.metadata.tables[model.__tablename__]
+    for model in (
+        Agent,
+        AgentVersion,
+        AgentExposure,
+        AgentTrigger,
+        Workflow,
+        WorkflowVersion,
+        KnowledgeBase,
+        Dataset,
+        EvalSuite,
+        EvalRun,
+        EvalRunArm,
+        ImprovementRun,
+        ImprovementIteration,
+        SystemAgentProfile,
+        Organization,
+    )
+)
+"""The tables whose JSON settings can name a model profile, every JSON column of each read."""
+
+
+def _org_column(table: Table) -> ColumnElement[UUID]:
+    return table.c.id if table.name == Organization.__tablename__ else table.c.organization_id
+
+
+def _profile_references(organization_id: UUID) -> ColumnElement[bool]:
+    """Whether anything stored names `ModelProfile`, as a value at any depth or by foreign key.
+
+    A foreign key to a profile is found wherever the schema declares one; a JSON
+    value is found in the settings tables above. Neither proves a profile was
+    used, only that removing it could change what something runs on.
+    """
+    variables = func.jsonb_build_object("id", cast(ModelProfile.id, String))
+    path = cast(literal("$.** ? (@ == $id)"), JSONPATH)
+    named: list[ColumnElement[bool]] = []
+    for table in PROFILE_CONFIG_TABLES:
+        documents = [column for column in table.c if isinstance(column.type, JSONB)]
+        named.append(
+            exists().where(
+                _org_column(table) == organization_id,
+                or_(*(func.jsonb_path_exists(column, path, variables) for column in documents)),
+            )
+        )
+    for table in ModelProfile.metadata.tables.values():
+        for key in table.foreign_keys:
+            if key.column.table.name == ModelProfile.__tablename__:
+                named.append(
+                    exists().where(
+                        _org_column(table) == organization_id, key.parent == ModelProfile.id
+                    )
+                )
+    named.append(
+        exists().where(
+            ConversationTask.organization_id == organization_id,
+            ConversationTask.source_model_profile_id == ModelProfile.id,
+        )
+    )
+    return or_(*named)
+
+
+def _untraced(organization_id: UUID) -> ColumnElement[bool]:
+    """Whether `ModelProfile` has no trace of use.
+
+    No trace: nothing stored names it, no run since its creation carries its label,
+    and it was never renamed - a run records the label it ran under, so a renamed
+    profile's older runs no longer match it.
+    """
+    ran = exists().where(
+        AgentRun.organization_id == organization_id,
+        AgentRun.model_label == ModelProfile.label,
+        AgentRun.started_at >= ModelProfile.created_at,
+    )
+    renamed = exists().where(
+        AppAdminAuditLog.organization_id == organization_id,
+        AppAdminAuditLog.action == "model_profile.updated",
+        AppAdminAuditLog.target_id == cast(ModelProfile.id, String),
+        AppAdminAuditLog.details["fields"].contains(["label"]),
+    )
+    return and_(~_profile_references(organization_id), ~ran, ~renamed)
+
+
+async def never_used_model_profiles(
+    db: AsyncSession, *, organization_id: UUID, cutoff: datetime
+) -> list[tuple[UUID, datetime]]:
+    """Profiles created before `cutoff` with no trace of use, with when each was created."""
+    rows = await db.execute(
+        select(ModelProfile.id, ModelProfile.created_at)
+        .where(
+            ModelProfile.organization_id == organization_id,
+            ModelProfile.created_at <= cutoff,
+            _untraced(organization_id),
+        )
+        .order_by(ModelProfile.created_at)
+    )
+    return [(profile_id, created_at) for profile_id, created_at in rows.all()]
+
+
+async def still_untraced_profiles(
+    db: AsyncSession, *, organization_id: UUID, profile_ids: Sequence[UUID]
+) -> set[UUID]:
+    """Which of these profiles still have no trace of use."""
+    if not profile_ids:
+        return set()
+    rows = await db.execute(
+        select(ModelProfile.id).where(
+            ModelProfile.organization_id == organization_id,
+            ModelProfile.id.in_(list(profile_ids)),
+            _untraced(organization_id),
+        )
+    )
+    return set(rows.scalars().all())
+
+
+async def model_profiles(db: AsyncSession, *, organization_id: UUID) -> list[ModelProfile]:
+    """Every model profile of the organization, by label."""
+    rows = await db.execute(
+        select(ModelProfile)
+        .where(ModelProfile.organization_id == organization_id)
+        .order_by(ModelProfile.label)
+    )
+    return list(rows.scalars().all())
+
+
+@dataclass(frozen=True)
+class ServedModel:
+    """The model a live agent's served version runs on, and when the agent was first published."""
+
+    profile_id: UUID | None
+    first_published: datetime
+
+
+async def served_models(db: AsyncSession, *, organization_id: UUID) -> dict[UUID, ServedModel]:
+    """Per agent `live_agents` admits, the model profile its served version names as its own."""
+    first_published = await live_agents(db, organization_id=organization_id)
+    if not first_published:
+        return {}
+    rows = await db.execute(
+        select(Agent.id, AgentVersion.spec["model_profile_id"].astext)
+        .join(AgentVersion, AgentVersion.id == Agent.current_version_id)
+        .where(Agent.organization_id == organization_id, Agent.id.in_(list(first_published)))
+    )
+    served: dict[UUID, ServedModel] = {}
+    for agent_id, named in rows.all():
+        served[agent_id] = ServedModel(
+            profile_id=_uuid_or_none(named), first_published=first_published[agent_id]
+        )
+    return served
+
+
+def _uuid_or_none(value: str | None) -> UUID | None:
+    try:
+        return UUID(value) if value else None
+    except ValueError:
+        return None
+
+
+@dataclass(frozen=True)
+class RunTokens:
+    """What an agent's counted runs on one model used, summed."""
+
+    runs: int
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+
+
+async def labelled_run_tokens(
+    db: AsyncSession, *, organization_id: UUID, labels: Mapping[UUID, str], since: datetime
+) -> dict[UUID, RunTokens]:
+    """Per agent, its counted runs since `since` under the model label given for it.
+
+    Counted as the last-use copy counts a run; an agent with none is left out.
+    """
+    if not labels:
+        return {}
+    r = AgentRun.__table__.alias("r")
+    rows = await db.execute(
+        select(
+            r.c.agent_id,
+            func.count(),
+            func.coalesce(func.sum(r.c.input_tokens), 0),
+            func.coalesce(func.sum(r.c.output_tokens), 0),
+            func.coalesce(func.sum(r.c.cache_read_tokens), 0),
+            func.coalesce(func.sum(r.c.cache_write_tokens), 0),
+        )
+        .where(
+            r.c.organization_id == organization_id,
+            r.c.started_at >= since,
+            tuple_(r.c.agent_id, r.c.model_label).in_(list(labels.items())),
+            text(COUNTED_RUN),
+        )
+        .group_by(r.c.agent_id)
+    )
+    return {
+        agent_id: RunTokens(
+            runs=runs,
+            input_tokens=int(input_tokens),
+            output_tokens=int(output_tokens),
+            cache_read_tokens=int(cache_read),
+            cache_write_tokens=int(cache_write),
+        )
+        for agent_id, runs, input_tokens, output_tokens, cache_read, cache_write in rows.all()
+    }

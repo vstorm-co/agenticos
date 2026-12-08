@@ -36,6 +36,7 @@ HousekeepingResourceType = Literal[
     "api_key",
     "secret",
     "eval_suite",
+    "model_profile",
 ]
 """The resources the engine can show a finding about and record a Keep on."""
 
@@ -81,6 +82,8 @@ class HousekeepingSettingsRead(BaseModel):
     skill: HousekeepingRule
     mcp_connection: HousekeepingRule
     channel_bot: HousekeepingRule
+    model_profile: HousekeepingRule
+    """A model profile nothing has used, this long after it was created → suggest deleting."""
     api_access_unused: HousekeepingRule
     api_access_never_used: HousekeepingRule
     delete_after_archived: HousekeepingRule
@@ -97,6 +100,8 @@ class HousekeepingSettingsRead(BaseModel):
     """A security policy, off unless switched on: revoke keys unused this long, after a warning."""
     eval_schedule_unchanged: HousekeepingSwitch
     """A scheduled eval suite whose runs nearly all check nothing that changed."""
+    agent_expensive_model: HousekeepingSwitch
+    """A rarely used agent on one of the organization's most expensive models."""
 
 
 DEFAULT_DAYS: dict[str, int] = {
@@ -108,6 +113,7 @@ DEFAULT_DAYS: dict[str, int] = {
     "skill": 60,
     "mcp_connection": 60,
     "channel_bot": 60,
+    "model_profile": 30,
     "api_access_unused": 90,
     "api_access_never_used": 30,
     "delete_after_archived": 180,
@@ -120,6 +126,7 @@ SWITCH_KEYS: tuple[str, ...] = (
     "kb_sync_cadence",
     "kb_noop_sync",
     "eval_schedule_unchanged",
+    "agent_expensive_model",
 )
 """Suggestion types fixed by their own pattern, which an organization only switches on or off."""
 
@@ -203,6 +210,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     skill: _RuleUpdate | None = None
     mcp_connection: _RuleUpdate | None = None
     channel_bot: _RuleUpdate | None = None
+    model_profile: _RuleUpdate | None = None
     api_access_unused: _RuleUpdate | None = None
     api_access_never_used: _RuleUpdate | None = None
     delete_after_archived: _DeleteAfterUpdate | None = None
@@ -212,6 +220,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     kb_noop_sync: _SwitchUpdate | None = None
     key_auto_revoke_policy: _AutoRevokeUpdate | None = None
     eval_schedule_unchanged: _SwitchUpdate | None = None
+    agent_expensive_model: _SwitchUpdate | None = None
 
 
 class HousekeepingFindingRead(BaseModel):
