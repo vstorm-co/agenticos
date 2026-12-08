@@ -897,25 +897,25 @@ entries:
     resource: private project owned by P-MEMBER; run started with an app admin's projects:use key (the app admin is a Viewer; no deployment:admin)
     action: reach the project from a run's project tool
     entry_point: ProjectRunAuthority.project
-    expected: allowed
+    expected: not_found
     source:
       - R-112
       - F-209
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-209
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-045]
-    note: A Viewer holds no projects:use, so without the overwrite this would be not_found (compare M-KEY-044).
+    note: "F-209 fixed: actor keeps the key's is_app_admin and only narrows it, so a key without deployment:admin reaches what its issuer's Viewer role reaches (compare M-KEY-044)."
     filled_by: agent:api_keys-matrix-filler-2
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
       - ref: backend/app/services/run_project_workspace.py:88
-        shows: The re-read key context has is_app_admin false.
-      - ref: backend/app/services/run_project_workspace.py:101
-        shows: member.is_app_admin (true, the user row) replaces it, so the run acts as an app admin within the key's scopes.
+        shows: "The re-read key context has is_app_admin false."
+      - ref: backend/app/services/run_project_workspace.py:107
+        shows: "The rebuilt context keeps the flag only when both the run's context and the user row hold it."
       - ref: backend/app/services/project_workspace_guard.py:37
-        shows: An app admin resolves projects:use at Scope.ALL on someone else's private project.
+        shows: "A Viewer holds no projects:use on someone else's private project."
   - id: M-KEY-046
     principal: P-MEMBER
     resource: private project owned by P-MEMBER; P-MEMBER removed from org A after the run started
