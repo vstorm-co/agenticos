@@ -1,5 +1,5 @@
 ---
-source_sha: "0d6e610e3f3b"
+source_sha: "2a6171468922"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -760,6 +760,17 @@ Jede Kombination aus:
   richten ist eine Veröffentlichung -, und ein Provider, der das Modell dahinter
   austauscht, ist das, was der Zeitplan bemerkt.
 - **Jetzt ausführen** - von Hand, als die Person, die es drückt.
+
+Ein geplanter Run prüft nur dann etwas Neues, wenn sich die Version oder das,
+was sie liest, seit dem letzten Run der Suite geändert hat. Deshalb hält jede
+Suite fest, wann das zuletzt geschah - eine Veröffentlichung oder Promotion,
+die die geprüfte Version verschiebt, oder eine Änderung an einer Abhängigkeit,
+die diese Version liest, ob die Suite bei dieser Änderung läuft oder nicht -,
+und jedes geplante Ergebnis hält fest, ob es auf eine solche Änderung folgte.
+Das Aufräumen schlägt **Nur bei Änderung ausführen** für eine Suite vor, deren
+geplante Runs meist auf keine folgten; siehe
+[Aufräumen](governance.md#housekeeping). Die Ergebnisse der Suite zeigen, wie
+viele ihrer geplanten Runs in 30 Tagen auf eine Änderung folgten.
 
 Eine Suite, die darauf wartet, eine Version zu prüfen, nimmt den nächsten
 Trigger für dieselbe Version auf, sodass eine Veröffentlichung und die

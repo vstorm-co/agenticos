@@ -1,5 +1,5 @@
 ---
-source_sha: "20942875b8b5"
+source_sha: "5877db5bd227"
 ---
 
 # Governance { #governance }
@@ -2906,7 +2906,7 @@ abschalten.
 | API-Schlüssel widerrufen, die so lange ungenutzt sind (standardmäßig aus) | 90 Tage | 30–365 |
 | Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
 
-Zwei Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten:
+Die Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten:
 
 | Typ | Standard |
 |---|---|
@@ -2914,6 +2914,7 @@ Zwei Mustertypen haben feste Parameter und lassen sich nur ein- oder ausschalten
 | Routine, die jedes Mal dieselbe Antwort gibt | Ein |
 | Wissensdatenbank, die nach Zeitplan öfter synchronisiert als durchsucht wird | Ein |
 | Wissensdatenbank, deren geplante Syncs nichts ändern | Ein |
+| Geplante Eval-Suite, deren Runs nichts Geändertes prüfen | Ein |
 
 Heute entstehen diese Vorschläge:
 
@@ -3019,6 +3020,16 @@ Heute entstehen diese Vorschläge:
   Abstands zwischen den Syncs liegt, die etwas geändert haben, oder wöchentlich
   bei weniger als zwei solchen. Er wird nur vorgeschlagen, wenn er länger als
   der aktuelle Zeitplan ist.
+- **Nur bei Änderung ausführen** für eine Eval-Suite mit Zeitplan, die in 30
+  Tagen mindestens 4 geplante Runs hatte, von denen mindestens 75 % auf keine
+  Änderung an der geprüften Version oder an dem folgten, was diese Version
+  liest. Der Vorschlag lautet „N Runs, M nach einer Änderung“. Die Aktion
+  beendet den Zeitplan und lässt die Suite stattdessen laufen, wenn sich eine
+  Abhängigkeit ändert; **Pausieren** wird ebenfalls angeboten. Der Betrag ist,
+  was die Runs ohne vorherige Änderung gekostet haben. Ein geplanter Run zählt
+  nur, wenn die Suite schon vorher lief. Solange der Agent der Suite selbst zur
+  Prüfung vorgeschlagen ist, wartet die Suite hinter ihm. Siehe
+  [Wann eine Suite läuft](evals.md#when-a-suite-runs).
 
 Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
 ein Vorschlag auf der Seite Routinen erscheint, beschreibt
@@ -3034,6 +3045,11 @@ Vorschlag, und der Verbindungsdialog eines Servers sagt, wann ein Agent ihn
 zuletzt aufgerufen hat. Auf der Seite **Kanäle** grenzt **Zu prüfen** die
 Bot-Liste auf die Bots mit einem Vorschlag ein, und die Einstellungen eines Bots
 sagen, wann er zuletzt eine Nachricht bekam und in wie vielen Chats in 30 Tagen.
+
+Auf der Seite **Eval-Runs** zeigt **Zu prüfen** die Suites mit einem Vorschlag,
+jede mit einem Link auf den Evals-Tab ihres Agents; dort trägt die Zeile der
+Suite den Vorschlag, und ihre Ergebnisse sagen, wie viele ihrer geplanten Runs
+in 30 Tagen auf eine Änderung folgten.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
 öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
@@ -3123,7 +3139,11 @@ Skill oder einen seiner Forks ist es, wer den Skill bearbeiten darf:
 Für einen MCP-Server der
 Organisation ist es, wer `mcp:manage` hat und diesen Server verwalten darf, wie
 es die Seite MCP-Server erlaubt. Für einen Kanal-Bot ist es, wer
-`channels:manage` hat.
+`channels:manage` hat. Für eine Eval-Suite ist es, wer die Suite ändern darf:
+eine selbst angemeldete Person, kein API-Schlüssel und kein Administrator, der
+in ihrem Namen handelt, mit `runs:view` sowie `agents:edit` und `agents:run`
+für ihren Agent. Wer auf den Vorschlag reagiert, speichert die Suite und wird
+damit ihr Eigentümer.
 
 Geschätzte Beträge sehen nur Mitglieder mit `runs:view` oder
 `budgets:manage`; die anderen sehen den Vorschlag ohne sie.
@@ -3153,7 +3173,7 @@ der geänderten Arten auf. Die Routen liegen unter `/api/v1/housekeeping`.
 
 Die Karte **Aufräumen**, im Band Needs attention des Dashboards und für jedes
 Mitglied verfügbar, zählt die Vorschläge zu Agents, Workflows, Routinen,
-Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern und Kanal-Bots, die Sie sehen dürfen, nach Art, mit dem
+Beobachtungen, Wissensdatenbanken, Skills, Forks, MCP-Servern, Kanal-Bots und Eval-Suites, die Sie sehen dürfen, nach Art, mit dem
 monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt werden.
 Sie nennt die drei, die sich zuerst lohnen: einen je Ressource, die größte
 Ersparnis zuerst und den ältesten, wo Beträge verborgen oder gleich sind.
