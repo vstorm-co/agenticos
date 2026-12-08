@@ -4800,6 +4800,8 @@
     "pymupdfFormatMarkdownHint": "Tables, and text that cannot be misread as formatting.",
     "pymupdfFormatText": "Plain text",
     "pymupdfFormatTextHint": "Text only, as earlier versions produced it. For simple documents.",
+    "pymupdfRemoveHeadersFooters": "Remove headers and footers",
+    "pymupdfRemoveHeadersFootersHint": "Drops text repeated at the top or bottom of most pages, page numbers included.",
     "minimumPictureSize": "Minimum picture size",
     "minimumPictureSizeHint": "Pictures smaller than this share of the page are not described. Large pictures are described even when nearly empty, such as backgrounds, which costs model calls.",
     "minimumPictureSizeUnit": "% of the page",

@@ -347,6 +347,28 @@ class TestWhatTheDeploymentSeedsANewCollectionWith:
         assert settings.pdf_parser.pymupdf_output_format == "text"
         assert rag_settings_for(IngestionConfig()).pdf_parser.pymupdf_output_format == "markdown"
 
+    def test_pymupdf_removes_headers_and_footers_unless_switched_off(self) -> None:
+        stored = IngestionConfig().model_dump(
+            mode="json", exclude={"pymupdf_remove_headers_footers"}
+        )
+
+        assert IngestionConfig.model_validate(stored).pymupdf_remove_headers_footers is True
+        assert rag_settings_for(IngestionConfig()).pdf_parser.pymupdf_remove_headers_footers
+        off = IngestionConfig(pymupdf_remove_headers_footers=False)
+        assert not rag_settings_for(off).pdf_parser.pymupdf_remove_headers_footers
+
+    def test_an_override_can_keep_headers_and_footers_and_inherits_otherwise(self) -> None:
+        override = parse_override('{"pymupdf_remove_headers_footers": false}')
+
+        assert override is not None
+        assert not override.is_empty
+        assert override.applied_to(IngestionConfig()).pymupdf_remove_headers_footers is False
+        assert (
+            IngestionOverride(chunk_size=300)
+            .applied_to(IngestionConfig())
+            .pymupdf_remove_headers_footers
+        )
+
     def test_the_minimum_picture_size_defaults_to_half_a_percent(self) -> None:
         assert IngestionConfig().image_description.min_image_area_percent == 0.5
         assert rag_settings_for(IngestionConfig()).min_image_area_percent == 0.5

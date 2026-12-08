@@ -4800,6 +4800,8 @@
     "pymupdfFormatMarkdownHint": "Tabellen, en tekst die niet voor opmaak kan worden aangezien.",
     "pymupdfFormatText": "Platte tekst",
     "pymupdfFormatTextHint": "Alleen tekst, zoals eerdere versies die maakten. Voor eenvoudige documenten.",
+    "pymupdfRemoveHeadersFooters": "Kop- en voetteksten verwijderen",
+    "pymupdfRemoveHeadersFootersHint": "Laat tekst weg die boven- of onderaan de meeste pagina's terugkomt, ook met paginanummer.",
     "minimumPictureSize": "Minimale afbeeldingsgrootte",
     "minimumPictureSizeHint": "Afbeeldingen kleiner dan dit deel van de pagina worden niet beschreven. Grote afbeeldingen worden ook beschreven als ze bijna leeg zijn, zoals achtergronden; dat kost modelaanroepen.",
     "minimumPictureSizeUnit": "% van de pagina",

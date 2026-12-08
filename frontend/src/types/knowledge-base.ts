@@ -106,6 +106,8 @@ export interface IngestionConfig {
   ocr_language: string;
   liteparse_output_format: LiteParseOutputFormat;
   pymupdf_output_format: PyMuPDFOutputFormat;
+  /** Whether PyMuPDF drops running headers and footers, page numbers ignored when matching. */
+  pymupdf_remove_headers_footers: boolean;
   liteparse_dpi: number;
   /** Pages LiteParse or Docling reads before it stops - what actually bounds the cost. */
   max_pages: number;

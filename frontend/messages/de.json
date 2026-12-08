@@ -4735,6 +4735,8 @@
     "pymupdfFormatMarkdownHint": "Tabellen, und Text, der nicht als Formatierung missverstanden werden kann.",
     "pymupdfFormatText": "Nur Text",
     "pymupdfFormatTextHint": "Nur Text, wie ihn frühere Versionen erzeugt haben. Für einfache Dokumente.",
+    "pymupdfRemoveHeadersFooters": "Kopf- und Fußzeilen entfernen",
+    "pymupdfRemoveHeadersFootersHint": "Lässt Text weg, der oben oder unten auf den meisten Seiten wiederkehrt, auch mit Seitenzahl.",
     "minimumPictureSize": "Mindestgröße für Bilder",
     "minimumPictureSizeHint": "Bilder, die kleiner als dieser Anteil der Seite sind, werden nicht beschrieben. Große Bilder werden auch dann beschrieben, wenn sie fast leer sind, etwa Hintergründe – das kostet Modellaufrufe.",
     "minimumPictureSizeUnit": "% der Seite",

@@ -313,6 +313,14 @@ class IngestionConfig(BaseModel):
             "the page's text blocks as they are, with no table detection."
         ),
     )
+    pymupdf_remove_headers_footers: bool = Field(
+        default=True,
+        description=(
+            "Let PyMuPDF drop running headers and footers: text at the top or bottom "
+            "of at least 70% of the pages, its numbers ignored so a footer carrying "
+            "the page number counts. Turn this off to keep every line of a page."
+        ),
+    )
     liteparse_output_format: LiteParseOutputFormat = Field(
         default=LiteParseOutputFormat.MARKDOWN,
         description=(
@@ -458,6 +466,7 @@ class IngestionOverride(BaseModel):
     auto_ocr: bool | None = None
     ocr_language: str | None = Field(default=None, pattern=r"^[a-z]{3}(\+[a-z]{3})*$")
     pymupdf_output_format: PyMuPDFOutputFormat | None = None
+    pymupdf_remove_headers_footers: bool | None = None
     liteparse_output_format: LiteParseOutputFormat | None = None
     liteparse_dpi: float | None = Field(default=None, ge=72.0, le=600.0)
     max_pages: int | None = Field(default=None, ge=1, le=10000)
@@ -629,6 +638,7 @@ def rag_settings_for(
             liteparse_timeout_seconds=config.parse_timeout_seconds,
             liteparse_auto_ocr=config.auto_ocr,
             pymupdf_output_format=config.pymupdf_output_format.value,
+            pymupdf_remove_headers_footers=config.pymupdf_remove_headers_footers,
             liteparse_output_format=config.liteparse_output_format.value,
             liteparse_dpi=config.liteparse_dpi,
             liteparse_max_pages=config.max_pages,

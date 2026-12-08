@@ -369,6 +369,21 @@ describe("the OCR switch under a parser that ignores it", () => {
   });
 });
 
+describe("PyMuPDF header and footer removal", () => {
+  it("is on by default, as in the API", () => {
+    expect(DEFAULT_INGESTION_CONFIG.pymupdf_remove_headers_footers).toBe(true);
+  });
+
+  it("switched off, is a change an override carries", () => {
+    const off = config({ pymupdf_remove_headers_footers: false });
+
+    expect(ingestionOverride(DEFAULT_INGESTION_CONFIG, off)).toEqual({
+      pymupdf_remove_headers_footers: false,
+    });
+    expect(sameIngestion(DEFAULT_INGESTION_CONFIG, off)).toBe(false);
+  });
+});
+
 describe("PyMuPDF output format and minimum picture size", () => {
   it("starts with the API's defaults", () => {
     expect(DEFAULT_INGESTION_CONFIG.pymupdf_output_format).toBe("markdown");

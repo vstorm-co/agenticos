@@ -4642,6 +4642,8 @@
     "pymupdfFormatMarkdownHint": "Les tableaux, et un texte qui ne peut pas être pris pour de la mise en forme.",
     "pymupdfFormatText": "Texte brut",
     "pymupdfFormatTextHint": "Le texte seul, comme le produisaient les versions précédentes. Pour les documents simples.",
+    "pymupdfRemoveHeadersFooters": "Retirer les en-têtes et pieds de page",
+    "pymupdfRemoveHeadersFootersHint": "Ignore le texte répété en haut ou en bas de la plupart des pages, numéros de page compris.",
     "minimumPictureSize": "Taille minimale des images",
     "minimumPictureSizeHint": "Les images plus petites que cette part de la page ne sont pas décrites. Les grandes images sont décrites même presque vides, comme les arrière-plans, ce qui coûte des appels au modèle.",
     "minimumPictureSizeUnit": "% de la page",

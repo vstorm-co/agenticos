@@ -586,6 +586,17 @@ export function IngestionSettings({
         )}
 
         {value.pdf_parser === "pymupdf" && (
+          <Toggle
+            htmlFor={id("pymupdf-headers-footers")}
+            label={t("pymupdfRemoveHeadersFooters")}
+            description={t("pymupdfRemoveHeadersFootersHint")}
+            checked={value.pymupdf_remove_headers_footers}
+            disabled={disabled}
+            onChange={(next) => set("pymupdf_remove_headers_footers", next)}
+          />
+        )}
+
+        {value.pdf_parser === "pymupdf" && (
           <OptionalSetting
             htmlFor={id("pymupdf-output-format")}
             label={t("pymupdfOutputFormat")}

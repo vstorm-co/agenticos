@@ -2538,6 +2538,8 @@
     "pymupdfFormatMarkdownHint": "Tabele i tekst, którego nie da się omyłkowo odczytać jako formatowania.",
     "pymupdfFormatText": "Zwykły tekst",
     "pymupdfFormatTextHint": "Sam tekst, taki jak w poprzednich wersjach. Do prostych dokumentów.",
+    "pymupdfRemoveHeadersFooters": "Usuwaj nagłówki i stopki",
+    "pymupdfRemoveHeadersFootersHint": "Pomija tekst powtarzany u góry lub u dołu większości stron, także z numerem strony.",
     "minimumPictureSize": "Minimalny rozmiar obrazu",
     "minimumPictureSizeHint": "Obrazy mniejsze niż ta część strony nie są opisywane. Duże obrazy są opisywane nawet wtedy, gdy są prawie puste, np. tła – to kosztuje wywołania modelu.",
     "minimumPictureSizeUnit": "% strony",

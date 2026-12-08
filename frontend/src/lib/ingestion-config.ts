@@ -71,6 +71,7 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
   ocr_language: "eng",
   liteparse_output_format: "markdown",
   pymupdf_output_format: "markdown",
+  pymupdf_remove_headers_footers: true,
   liteparse_dpi: 150,
   max_pages: 1000,
   parse_timeout_seconds: 600,

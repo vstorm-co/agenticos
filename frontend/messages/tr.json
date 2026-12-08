@@ -11697,6 +11697,8 @@
     "pymupdfFormatMarkdownHint": "Tablolar ve biçimlendirme sanılamayacak metin.",
     "pymupdfFormatText": "Düz metin",
     "pymupdfFormatTextHint": "Yalnızca metin, önceki sürümlerin ürettiği gibi. Basit belgeler için.",
+    "pymupdfRemoveHeadersFooters": "Üst ve alt bilgileri kaldır",
+    "pymupdfRemoveHeadersFootersHint": "Sayfaların çoğunun üstünde veya altında tekrarlanan metni, sayfa numarası dahil, atlar.",
     "minimumPictureSize": "En küçük görsel boyutu",
     "minimumPictureSizeHint": "Sayfanın bu oranından küçük görseller açıklanmaz. Büyük görseller, arka planlar gibi neredeyse boş olsalar da açıklanır; bu model çağrısına mal olur.",
     "minimumPictureSizeUnit": "sayfanın %'si",
