@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Upgrading
+
+- Migration `backend/alembic/versions/0418_retention_fk_indexes.py` builds 13 partial indexes on `agent_runs`, `workflow_runs` and eight other tables and rebuilds `ix_agent_runs_org_started` with included columns, in the upgrade's transaction. Writes to each table wait while its index builds; the build is proportional to the table's rows. An index that already exists under the same name and is valid is kept, so a deployment can build them beforehand with `CREATE INDEX CONCURRENTLY` (the definitions are in the migration). Let those builds finish first: while one is still running on a table the migration changes, the upgrade stops with the table named instead of dropping the unfinished index, and can be run again once it completes.
+
 ### Added
 
 - **The name set under Admin → Settings → Identity now reaches the agents and the platform's own surfaces.** It names the starter agent new organizations get and its template catalog entry, channel approval prompts for platform tools ("create routine in …"), questions the platform's own tools ask through a coding runtime, and the platform MCP server as Claude or Cursor lists it. A new system variable, `{{platform_name}}`, carries it into agent instructions (an agent that already defined its own `platform_name` keeps that value); the general assistant and the Architect use it, and `{{channel}}` names the web console with it. A deployment that sets no name still reads "AgenticOS". The starter keeps its `@agenticos` handle, an agent already installed keeps its name, and the MCP server picks up a rename on the next restart.
@@ -26,6 +30,8 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - Listing runs no longer reads a parked run's saved history (`paused_state`, up to megabytes) or a test run's spec, which no listing shows. The desktop and phone apps poll the listing while they are open. An idle worker pool now looks for due jobs every 15 seconds instead of 5, so a job with a `run_after`, such as a workflow timer or a retry, may start up to 15 seconds late; enqueued jobs still start at once.
+
+- **Retention sweeps, budget checks and background sessions do less work.** Thirteen foreign keys the retention sweeps delete through are now indexed, so a sweep no longer reads a whole child table for every deleted conversation, run or workflow run; the one on `agent_runs.conversation_id` also serves every read of a conversation's runs. The budget check before each model request reads the month's spend from the index alone instead of fetching every run of the month. A parked run's state and a conversation's summary are stored with lz4 from now on, where Postgres supports it. Background sessions share one pool-less engine instead of building and initializing one per session; each session still has a connection of its own.
 
 ### Fixed
 

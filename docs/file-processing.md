@@ -509,12 +509,13 @@ The same applies to a sync: the `SyncLog` row exists before its flow does. See
 **Each flow builds its own engine for the vector store, and disposes it with the
 flow's work.**
 
-**One loop owns the process's pools, and everything else builds its own
-engine.** The API's lifespan claims them at startup: it serves every request and
+**One loop owns the process's pools, and everything else connects without a
+pool.** The API's lifespan claims them at startup: it serves every request and
 disposes them at shutdown, so it is the one loop whose connections they may
 cache. The worker claims them the same way for its one loop, and so does each
 ingestion child for its own. Off the owning loop `get_db_context` behaves like
-`get_worker_db_context` — a `NullPool` engine for the call, disposed at the end —
+`get_worker_db_context` — the process's pool-less `worker_engine`, a connection
+of its own per session, closed at the end —
 because it is reached from the channel loops and from an agent's embedding
 resolver, each on a loop of its own
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
