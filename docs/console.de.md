@@ -1,5 +1,5 @@
 ---
-source_sha: "114627b6eea7"
+source_sha: "77fca4d8afbf"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -417,6 +417,12 @@ wartet. Er liest sich wie ein Postfach: eine Zeile je Eintrag, Dringendes
 zuerst, woher und wann, und die Antworten in der Zeile.
 
 **Offene Fragen an Sie** erscheint unter **Alle** und **Dringend**, wenn ein Agent im Webchat auf Ihre Antwort wartet. Der Eintrag zeigt den Chat, den Agenten und den Ablaufzeitpunkt. Öffnen Sie den Eintrag, um im ursprünglichen Chat zu antworten; durch das Öffnen allein verschwindet er nicht. Die Frage zählt als offen, bis der Lauf fortgesetzt oder abgebrochen wird oder die Frage abläuft. Nur die gefragte Person sieht den Eintrag im Posteingang, unabhängig von ihren Freigaberechten.
+
+**Workflow-Fragen, die auf Ihre Antwort warten** erscheint unter **Alle** und
+**Dringend**, wenn ein Agent in einem Workflow Ihre Antwort braucht. Jeder Eintrag
+nennt den Workflow und den Schritt. Wählen Sie **Antworten**, um das Formular des
+Schritts auf der Seite des Runs zu öffnen. Der Eintrag bleibt im Posteingang und
+in den Zählern, bis Sie antworten, die Frage abläuft oder der Run endet.
 
 Filtern Sie nach Herkunft, oder öffnen Sie **Erledigt** für das, was Sie schon
 angenommen oder abgelehnt haben, und holen Sie Abgelehntes zurück. **Was sie

@@ -31,6 +31,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Event routine prompts can use inline references such as `{{ issue.title }}`. Choose fields from a live or pasted JSON sample, insert them at the cursor, and preview the prompt before saving.
 
+- Inbox shows questions from workflow runs waiting for your input. **Answer** opens the form for that specific step. The question contributes to the Inbox and Dashboard waiting counts until you answer, the question expires or the run ends.
+
 ### Changed
 
 - Listing runs no longer reads a parked run's saved history (`paused_state`, up to megabytes) or a test run's spec, which no listing shows. The desktop and phone apps poll the listing while they are open. An idle worker pool now looks for due jobs every 15 seconds instead of 5, so a job with a `run_after`, such as a workflow timer or a retry, may start up to 15 seconds late; enqueued jobs still start at once.

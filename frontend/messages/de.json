@@ -6272,6 +6272,10 @@
         "title": "Offene Fragen an Sie",
         "body": "Hier finden Sie Fragen, die ein Agent Ihnen gestellt hat. Öffnen Sie zum Antworten den Chat."
       },
+      "inbox-workflow-questions": {
+        "title": "Fragen aus Workflows",
+        "body": "Wählen Sie Antworten, um das Formular des wartenden Schritts auf der Seite des Runs zu öffnen."
+      },
       "inbox-filters": {
         "title": "Was von selbst zu Ihnen kam",
         "body": "Funde Ihrer Beobachtungen und die nächtlichen Vorschläge, Dringendes zuerst. Nach Herkunft filtern oder unter Erledigt einen abgelehnten zurückholen."
@@ -16917,6 +16921,14 @@
     "openWorkingChat": "Gespräch öffnen",
     "preferences": "Inbox-Einstellungen",
     "preferencesDescription": "Wähle, welche automatischen Vorschläge deinen Inbox erreichen.",
+    "workflowQuestions": {
+      "title": "Workflow-Fragen, die auf Ihre Antwort warten",
+      "failed": "Die Workflow-Fragen konnten nicht geladen werden.",
+      "open": "Frage in {workflow} beantworten. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent-Schritt",
+      "answer": "Antworten"
+    },
     "questions": {
       "title": "Offene Fragen an Sie",
       "open": "Chat öffnen: {conversation}, Frage von {agent}",

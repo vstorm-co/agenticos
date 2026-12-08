@@ -6458,6 +6458,10 @@
         "title": "Questions waiting for you",
         "body": "Find questions an agent is waiting for you to answer. Open the chat to reply."
       },
+      "inbox-workflow-questions": {
+        "title": "Questions from workflows",
+        "body": "Choose Answer to open the waiting step’s form on its run page."
+      },
       "inbox-filters": {
         "title": "What came to you on its own",
         "body": "Findings from your watches and the nightly suggestions, urgent first. Filter by where they came from, or open Done to bring back one you declined."
@@ -17317,6 +17321,14 @@
     "openWorkingChat": "Open conversation",
     "preferences": "Inbox preferences",
     "preferencesDescription": "Choose which automatic suggestions reach your Inbox.",
+    "workflowQuestions": {
+      "title": "Workflow questions waiting for you",
+      "failed": "Workflow questions could not be loaded.",
+      "open": "Answer a question in {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Agent step",
+      "answer": "Answer"
+    },
     "questions": {
       "title": "Questions waiting for you",
       "open": "Open chat: {conversation}, question from {agent}",

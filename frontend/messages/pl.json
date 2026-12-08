@@ -8299,6 +8299,10 @@
         "title": "Pytania czekające na odpowiedź",
         "body": "Tutaj znajdziesz pytania agentów, które czekają na Twoją odpowiedź. Otwórz czat, aby odpowiedzieć."
       },
+      "inbox-workflow-questions": {
+        "title": "Pytania z workflow",
+        "body": "Wybierz Odpowiedz, aby otworzyć formularz oczekującego kroku na stronie runu."
+      },
       "inbox-filters": {
         "title": "Co przyszło do ciebie samo",
         "body": "Znaleziska twoich obserwacji i nocne sugestie, pilne najpierw. Filtruj po źródle albo otwórz Załatwione, żeby przywrócić coś, co odrzuciłeś."
@@ -16441,6 +16445,14 @@
     "openWorkingChat": "Otwórz rozmowę",
     "preferences": "Ustawienia Inbox",
     "preferencesDescription": "Wybierz, jakie automatyczne sugestie trafiają do Twojego Inbox.",
+    "workflowQuestions": {
+      "title": "Pytania z workflow czekające na odpowiedź",
+      "failed": "Nie udało się wczytać pytań z workflow.",
+      "open": "Odpowiedz na pytanie w workflow {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Krok agenta",
+      "answer": "Odpowiedz"
+    },
     "questions": {
       "title": "Pytania czekające na odpowiedź",
       "open": "Otwórz czat: {conversation}, pytanie od agenta {agent}",

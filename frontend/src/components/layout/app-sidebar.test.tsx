@@ -39,6 +39,10 @@ const questions = vi.fn<() => number>(() => 0);
 vi.mock("@/hooks/use-waiting-chat-questions", () => ({
   useWaitingChatQuestions: () => ({ count: questions() }),
 }));
+const workflowQuestions = vi.fn<() => number>(() => 0);
+vi.mock("@/hooks/use-waiting-workflow-questions", () => ({
+  useWaitingWorkflowQuestions: () => ({ count: workflowQuestions() }),
+}));
 const sidebar = {
   openGroups: [] as string[],
   closedGroups: [] as string[],
@@ -53,6 +57,7 @@ beforeEach(() => {
   sidebar.closedGroups = [];
   approvals.mockReturnValue(0);
   questions.mockReturnValue(0);
+  workflowQuestions.mockReturnValue(0);
 });
 
 function renderNav() {
@@ -426,8 +431,9 @@ describe("the inbox count (#2301)", () => {
     waiting.mockReturnValue([{ id: "s1" }]);
     approvals.mockReturnValue(2);
     questions.mockReturnValue(1);
+    workflowQuestions.mockReturnValue(3);
     const { unmount } = render(<SidebarNav />);
-    expect(screen.getByLabelText("inboxCount")).toHaveTextContent("4");
+    expect(screen.getByLabelText("inboxCount")).toHaveTextContent("7");
     unmount();
 
     waiting.mockReturnValue([]);
