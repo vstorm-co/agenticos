@@ -6,7 +6,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 
 import { AddModel } from "@/components/agents/add-model";
-import { ModelFindingActions, useUnusedModels } from "@/components/agents/model-review";
+import { ModelFindingActions } from "@/components/agents/model-review";
 import { FindingBadge } from "@/components/housekeeping";
 import { CONTROL_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
 import { ModelIcon } from "@/components/icons/model-icon";
@@ -77,6 +77,11 @@ interface ModelProfilePickerProps {
    * the second - which is the whole reason this split exists.
    */
   allowRemove?: boolean;
+  /**
+   * What housekeeping suggests about the listed models. Only the panel that
+   * manages models passes them, so every other picker reads nothing extra.
+   */
+  findings?: readonly HousekeepingFinding[];
   disabled?: boolean;
 }
 
@@ -133,13 +138,13 @@ export function ModelProfilePicker({
   emptyLabel,
   allowAdd = false,
   allowRemove = false,
+  findings,
   disabled,
 }: ModelProfilePickerProps) {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
   const picker = useTranslations("chat.modelPicker");
   const { deleteProfile, refetchProfiles, isFetching } = useModelProviders();
-  const unused = useUnusedModels(allowRemove);
   // An icon beside what it refreshes rather than a labelled button alone on a row.
   const refresh = (
     <Button
@@ -213,7 +218,10 @@ export function ModelProfilePicker({
           selectable={usable(profile) || profile.id === value}
           disabled={disabled}
           onRemove={allowRemove ? () => deleteProfile.mutate(profile.id) : undefined}
-          finding={unused.findingFor("model_profile", profile.id)}
+          finding={findings?.find(
+            (finding) =>
+              finding.resource_type === "model_profile" && finding.resource_id === profile.id,
+          )}
         />
       ))}
     </div>
@@ -439,7 +447,7 @@ function ProfileRow({
   disabled?: boolean;
   /** Offered only where models are managed. */
   onRemove?: () => void;
-  /** What housekeeping suggests about the model, read only where models are managed. */
+  /** What housekeeping suggests about the model. */
   finding?: HousekeepingFinding;
 }) {
   const t = useTranslations("agents");

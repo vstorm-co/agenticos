@@ -622,24 +622,14 @@ describe("a model nothing used", () => {
 
   beforeEach(() => {
     useOrgStore.setState({ activeOrgId: "org-1" });
-    vi.mocked(apiClient.get).mockImplementation((path, options) => {
-      const params = options?.params;
-      const models = !Array.isArray(params) && params?.resource_type === "model_profile";
-      return Promise.resolve(
-        path === "/housekeeping/findings" && models
-          ? { items: [unused], total: 1 }
-          : { items: [], total: 0 },
-      );
-    });
   });
 
   afterEach(() => {
     useOrgStore.setState({ activeOrgId: null });
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
   });
 
   it("is badged where models are managed and deleted only after its name is typed", async () => {
-    mount({ allowAdd: true, allowRemove: true });
+    mount({ allowAdd: true, allowRemove: true, findings: [unused] });
 
     expect(await screen.findByText("Never used")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
@@ -662,7 +652,7 @@ describe("a model nothing used", () => {
   });
 
   it("closes the dialog without deleting when it is cancelled", async () => {
-    mount({ allowAdd: true, allowRemove: true });
+    mount({ allowAdd: true, allowRemove: true, findings: [unused] });
 
     await userEvent.click(await screen.findByRole("button", { name: "Review" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
@@ -674,8 +664,8 @@ describe("a model nothing used", () => {
     expect(deleteProfile.mutate).not.toHaveBeenCalled();
   });
 
-  it("is neither read nor shown where the panel only chooses", async () => {
-    mount({ allowAdd: true });
+  it("reads no suggestion itself, so a picker given none shows none", async () => {
+    mount({ allowAdd: true, allowRemove: true });
 
     await screen.findByRole("button", { name: "Add model" });
     expect(screen.queryByText("Never used")).toBeNull();
