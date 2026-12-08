@@ -21,6 +21,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.resource_last_use import (
     LAST_USE_AGGREGATION,
+    PERSONAL_MCP_TRACKING_STARTED,
     TRACKING_STARTED,
     ResourceLastUse,
     UsageAggregation,
@@ -239,10 +240,12 @@ async def aggregated_through(db: AsyncSession) -> datetime | None:
     )
 
 
-async def tracking_started(db: AsyncSession) -> datetime | None:
-    """When this deployment began recording uses; nothing older is known."""
+async def tracking_started(db: AsyncSession, *, personal_mcp: bool = False) -> datetime | None:
+    """When this deployment began recording uses, or calls on a person's own MCP
+    connection; nothing older is known."""
+    name = PERSONAL_MCP_TRACKING_STARTED if personal_mcp else TRACKING_STARTED
     return await db.scalar(
-        select(UsageAggregation.aggregated_through).where(UsageAggregation.name == TRACKING_STARTED)
+        select(UsageAggregation.aggregated_through).where(UsageAggregation.name == name)
     )
 
 
@@ -270,13 +273,14 @@ def _belongs(model: type[Resource], organization_id: UUID) -> ColumnElement[bool
 
 async def last_uses(
     db: AsyncSession, *, organization_id: UUID, resource_type: str, resource_ids: Sequence[UUID]
-) -> list[tuple[UUID, datetime, ResourceLastUse | None]]:
-    """Each resource of this organization with its creation time and its row, if any."""
+) -> list[tuple[UUID, datetime, bool, ResourceLastUse | None]]:
+    """Each resource of this organization with its creation time, whether it belongs to
+    no organization (a person's own MCP connection), and its row, if any."""
     model = RESOURCE_TABLES[resource_type]
     if not resource_ids:
         return []
     result = await db.execute(
-        select(model.id, model.created_at, ResourceLastUse)
+        select(model.id, model.created_at, model.organization_id.is_(None), ResourceLastUse)
         .outerjoin(
             ResourceLastUse,
             (ResourceLastUse.resource_id == model.id)
@@ -285,7 +289,7 @@ async def last_uses(
         )
         .where(model.id.in_(list(resource_ids)), _belongs(model, organization_id))
     )
-    return [(row[0], row[1], row[2]) for row in result.all()]
+    return [(row[0], row[1], row[2], row[3]) for row in result.all()]
 
 
 async def touch(

@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories import housekeeping_repo
 from app.schemas.housekeeping import HousekeepingSettingsRead
+from app.services.housekeeping.personal_mcp import judged_here
 from app.services.resource_usage import live_agents_binding_each, live_agents_binding_mcp_each
 from app.services.usage import UsageService
 
@@ -116,7 +117,9 @@ class ArchivedLong:
                 )
                 rows = [row for row in rows if row[0] not in bound]
             elif resource_type == "mcp_connection":
-                rows = await _unheld_connections(rule_input, rows)
+                rows = await _unheld_connections(rule_input, rows) + await _personal_archived(
+                    rule_input, cutoff
+                )
             found.extend(
                 Candidate(
                     resource_type=resource_type,
@@ -130,6 +133,28 @@ class ArchivedLong:
                 for resource_id, archived_at, owner in rows
             )
         return found
+
+
+async def _personal_archived(
+    rule_input: RuleInput, cutoff: datetime
+) -> list[tuple[UUID, datetime, UUID | None]]:
+    """The members' own connections archived before `cutoff` that this organization
+    judges and nothing still reads, each with its owner."""
+    archived = [
+        (judged, archived_at)
+        for judged in await judged_here(
+            rule_input.db, organization_id=rule_input.organization_id, archived=True
+        )
+        if (archived_at := judged.connection.archived_at) is not None and archived_at <= cutoff
+    ]
+    held = await housekeeping_repo.mcp_held_anywhere(
+        rule_input.db, connection_ids=[judged.connection.id for judged, _ in archived]
+    )
+    return [
+        (judged.connection.id, archived_at, judged.owner_id)
+        for judged, archived_at in archived
+        if judged.connection.id not in held
+    ]
 
 
 async def _unheld_connections(

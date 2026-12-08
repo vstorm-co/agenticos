@@ -334,6 +334,7 @@ TENANT_REQUIRED = [
     (housekeeping_repo, "served_models"),
     (housekeeping_repo, "labelled_run_tokens"),
     (housekeeping_repo, "routines_of_agent"),
+    (housekeeping_repo, "personal_mcp_connections"),
     (housekeeping_repo, "open_findings"),
     (housekeeping_repo, "get_open_finding"),
     (housekeeping_repo, "add_finding"),

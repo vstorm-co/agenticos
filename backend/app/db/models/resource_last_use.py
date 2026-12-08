@@ -78,8 +78,12 @@ TRACKING_STARTED = "resource_last_uses_tracking_started"
 """The `usage_aggregations` row holding when this deployment began recording uses.
 
 Nothing older is known, so "unused since" never reaches further back than this -
-for a resource the migration could not give a row of its own, such as a person's
-MCP connection, which belongs to no organization."""
+for a resource the migration could not give a row of its own."""
+
+PERSONAL_MCP_TRACKING_STARTED = "personal_mcp_calls_tracking_started"
+"""The `usage_aggregations` row holding when calls began to be recorded against a
+person's own MCP connection, which is later than `TRACKING_STARTED`: before it, a
+personal connection's calls named no connection at all."""
 
 
 class UsageAggregation(Base):

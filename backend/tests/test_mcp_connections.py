@@ -147,7 +147,10 @@ class _AnyIdMap(dict):
 
 
 def _unchecked(toolset: object) -> object:
-    """`toolset` without the per-call check that its connection is still usable."""
+    """`toolset` without the per-call check that its connection is still usable, nor
+    the wrapper noting which connection its tools came from."""
+    if isinstance(toolset, ToolOrigins):
+        toolset = toolset.wrapped
     return toolset.wrapped if isinstance(toolset, UsableChecked) else toolset
 
 
@@ -2087,18 +2090,19 @@ class TestEachPersonsOwnAccount:
         ]
 
     @pytest.mark.anyio
-    async def test_only_the_organization_server_notes_the_connection_its_calls_are_logged_under(
+    async def test_each_connection_notes_itself_as_what_its_calls_are_logged_under(
         self, monkeypatch
     ):
-        """A server's call log reads the connection recorded on each call (#2072),
-        so the organization's server notes its own, sharing one mapping per run,
-        and a person's own account notes nothing - its calls are not the server's."""
+        """A server's call log and the last-use copy read the connection recorded on
+        each call (#2072), so the organization's server and a person's own account
+        each note their own row, sharing one mapping per run."""
         self._capture(monkeypatch)
         shared = _connection(name="linear", url="https://org.example/mcp", scope="org")
         monkeypatch.setattr(
             mcp_connection_service.mcp_connection_repo, "get_org_scoped_by_ids", _batch(shared)
         )
-        self._owns(monkeypatch, [_connection(name="my-notion", catalog_key="notion")])
+        mine = _connection(name="my-notion", catalog_key="notion")
+        self._owns(monkeypatch, [mine])
 
         resolved = await mcp_connection_service.build_toolsets_for_agent(
             AsyncMock(),
@@ -2111,7 +2115,10 @@ class TestEachPersonsOwnAccount:
         assert isinstance(organization, ToolOrigins)
         assert organization.connection_id == shared.id
         assert organization.seen is resolved.origins
-        assert _unchecked(personal) == "notion"
+        assert isinstance(personal, ToolOrigins)
+        assert personal.connection_id == mine.id
+        assert personal.seen is resolved.origins
+        assert _unchecked(personal.wrapped) == "notion"
 
     @pytest.mark.anyio
     async def test_the_lookup_is_scoped_to_the_sender_and_the_service(self, monkeypatch):
@@ -2451,7 +2458,9 @@ class TestConnectingOneMidRun:
         person = uuid4()
 
         outcome = await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=person
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=person,
+            origins={},
         )
 
         assert _unchecked(outcome) == "notion"
@@ -2474,6 +2483,7 @@ class TestConnectingOneMidRun:
         outcome = await mcp_connection_service.connect_personal_toolset(
             PersonalMcpServerRef(account="personal", catalog_key="notion"),
             user_id=uuid4(),
+            origins={},
             taken_names=taken,
         )
 
@@ -2494,7 +2504,9 @@ class TestConnectingOneMidRun:
         seen = self._probe(monkeypatch, answers=True)
 
         await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins={},
         )
 
         assert [spec.include_instructions for spec in seen] == [True]
@@ -2518,7 +2530,9 @@ class TestConnectingOneMidRun:
         seen = self._probe(monkeypatch, answers=True)
 
         outcome = await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins={},
         )
 
         assert outcome == gap
@@ -2539,11 +2553,33 @@ class TestConnectingOneMidRun:
         seen = self._probe(monkeypatch, answers=True)
 
         outcome = await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins={},
         )
 
         assert _unchecked(outcome) == "notion"
         assert [spec.url for spec in seen] == ["https://work/mcp"]
+
+    @pytest.mark.anyio
+    async def test_its_calls_are_recorded_against_the_account_in_the_runs_own_mapping(
+        self, monkeypatch
+    ):
+        self._session(monkeypatch)
+        mine = _connection(catalog_key="notion")
+        self._owns(monkeypatch, [mine])
+        self._probe(monkeypatch, answers=True)
+        origins: dict = {}
+
+        outcome = await mcp_connection_service.connect_personal_toolset(
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins=origins,
+        )
+
+        assert isinstance(outcome, ToolOrigins)
+        assert outcome.connection_id == mine.id
+        assert outcome.seen is origins
 
     @pytest.mark.anyio
     async def test_a_server_that_does_not_answer_is_unreachable(self, monkeypatch):
@@ -2552,7 +2588,9 @@ class TestConnectingOneMidRun:
         self._probe(monkeypatch, answers=False)
 
         outcome = await mcp_connection_service.connect_personal_toolset(
-            PersonalMcpServerRef(account="personal", catalog_key="notion"), user_id=uuid4()
+            PersonalMcpServerRef(account="personal", catalog_key="notion"),
+            user_id=uuid4(),
+            origins={},
         )
 
         assert outcome == "unreachable"

@@ -11,7 +11,7 @@ from app.services.housekeeping.knowledge_rules import (
     KnowledgeSyncCadence,
     KnowledgeUnsearched,
 )
-from app.services.housekeeping.mcp_rules import McpUnused
+from app.services.housekeeping.mcp_rules import McpPersonalUnused, McpUnused
 from app.services.housekeeping.model_rules import AgentExpensiveModel, ModelProfileUnused
 from app.services.housekeeping.routine_rules import (
     RoutineCadence,
@@ -40,6 +40,7 @@ RULES: Sequence[Rule] = (
     SkillUnused(),
     ForkUnused(),
     McpUnused(),
+    McpPersonalUnused(),
     BotUnused(),
     ApiKeyUnused(),
     SecretUnreferenced(),
