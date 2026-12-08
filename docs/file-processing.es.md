@@ -1,5 +1,5 @@
 ---
-source_sha: "fe3ad6b8bb2f"
+source_sha: "d7dc0f09f0d3"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -607,7 +607,7 @@ de entorno. Se guarda en `knowledge_bases.ingestion_config`.
 
 | Parser | Mejor para |
 |--------|----------|
-| PyMuPDF (por defecto) | Procesamiento local rápido, documentos con mucho texto; el único que extrae imágenes incrustadas para describirlas |
+| PyMuPDF (por defecto) | Procesamiento local rápido, documentos con mucho texto |
 | LiteParse | Local, sin clave, consciente del diseño; lee formatos ofimáticos e imágenes; salida en markdown |
 | LlamaParse | Diseños complejos y PDF escaneados; en la nube, facturado por página |
 | Docling | Diseño, tablas y páginas conservados con fidelidad, con OCR, en un Docling Serve que ejecutas tú; lee también Word, Excel, PowerPoint, HTML e imágenes |
@@ -2128,22 +2128,94 @@ callejón sin salida. Lo que no ofrece es borrar un perfil: eso va donde se
 gestionan los modelos de una organización, y un perfil que usan agents no se
 puede borrar.
 
-PyMuPDF omite la extracción de imágenes incrustadas cuando su descripción está
-desactivada. Al activarla, las imágenes de una página son las que la página
-realmente dibuja, incluidas las imágenes en línea, no todas las que listan sus
-recursos - algunas exportaciones listan todas las imágenes del documento en cada
-página. Cada imagen se extrae una sola vez por documento y los bytes de imagen
-idénticos se describen una sola vez. Una página recibe una línea de descripción
-por cada imagen que dibuja, incluso si dibuja una dos veces, y los chunks
-contienen ese texto sin copiar las imágenes incrustadas de la página.
+Un parser extrae imágenes solo mientras la descripción de imágenes está activada.
+PyMuPDF toma las imágenes que una página realmente dibuja, incluidas las imágenes
+en línea, no todas las que listan sus recursos - algunas exportaciones listan todas
+las imágenes del documento en cada página. LiteParse y Docling entregan las
+imágenes que encontraron junto con su propio resultado. Los bytes de imagen
+idénticos se describen una sola vez por documento.
+
+#### Dónde va una descripción { #where-a-description-goes }
+
+Cada descripción se escribe **donde está su imagen**, como un párrafo propio:
+
+```text
+Cómo llegar
+
+[Image: Horario del autobús 12 - salidas 07:15, 07:45, 08:15 desde la estación]
+
+Precios
+```
+
+La línea es siempre una sola: la respuesta del modelo se junta en una línea, los
+caracteres que en ella se leerían como markdown (`\`, `[`, `]`, `|`) se escapan,
+los caracteres de formato invisibles se eliminan, y se acorta con `…` para que
+quepa en un chunk. La estrategia **Por estructura del documento** nunca la corta;
+las demás estrategias la mantienen entera siempre que quepa. Una imagen dibujada
+dos veces se describe en ambos lugares con una sola llamada al modelo. El
+`image_count` de un chunk es el número de descripciones que contiene.
+
+| Parser | Cómo se encuentra el lugar |
+|--------|----------------------------|
+| PyMuPDF | Desde el orden de lectura del propio PyMuPDF, en ambos formatos de salida. Una imagen dentro de una tabla va justo después de la tabla. |
+| LiteParse, `markdown` | Desde las referencias de LiteParse a imágenes (`![](img_p1_1.png)`). Una referencia dentro de un párrafo, una fila de tabla o un bloque de código pone la descripción después de ese bloque. Ninguna referencia llega a un chunk, con la descripción activada o no. |
+| LiteParse, `text` | Desde los bloques de figura de LiteParse, situados sobre las líneas que escribió. En una página con varias columnas la descripción va después de la franja de columnas, y una página que no se puede situar recibe sus descripciones al final. |
+| Docling | Desde las imágenes que llegan dentro del resultado de Docling. |
+
+Límites conocidos, cada uno de la salida del propio motor: LiteParse parte un
+párrafo donde cae el borde superior de una figura, en ambos formatos, así que una
+descripción puede quedar entre dos mitades de una frase; LiteParse no extrae
+imágenes anidadas en un objeto de formulario (form XObject); sus bytes de imagen se
+reescalan al tamaño con que la página las dibuja. Docling recorta las imágenes a
+144 ppp, puede fusionar imágenes que se tocan y no da posición en la página a una
+imagen de un documento de Word (se coloca en la página 1). En nuestras pruebas,
+Docling no detectó imágenes que un PDF solo coloca como imágenes simples.
+
+Docling envía las imágenes dentro de su resultado, así que una colección que
+describe imágenes transfiere y mantiene en memoria más: unos 90 MB para un
+documento de 40 páginas con 30 imágenes. El worker rechaza un resultado mayor que
+`DOCLING_MAX_RESULT_MB` (256 por defecto) y nombra el ajuste; consulta
+[Configuración](configuration.md).
+
+#### Cuando una imagen no se puede describir { #when-a-picture-cannot-be-described }
+
+| Qué falló | Qué ocurre |
+|-----------|------------|
+| El modelo rechazó esta imagen, no respondió nada útil, o el provider no estuvo disponible un momento (tras sus propios reintentos) | Esa imagen queda sin descripción; las demás se siguen describiendo |
+| El modelo no se puede usar en absoluto: una clave rechazada, un modelo que no existe, una cuota agotada | El documento falla con ese motivo y **no** se reintenta. Una sincronización se detiene en el primer documento así y su registro nombra la causa |
+| Un rechazo por presupuesto o un error de la propia plataforma | El documento falla, como con cualquier otro error |
+
+Un documento terminado cuyas imágenes no se describieron todas muestra **Pictures
+not described: 2 of 6** bajo su estado en la página de la base de conocimiento, y
+la API de documentos devuelve `ingestion_warnings.image_description` con `failed`
+y `total`. Un reintento lo borra. Una imagen que un parser nombra pero no pudo
+extraer cuenta como no descrita.
+
+#### Tamaño mínimo de imagen { #minimum-picture-size }
 
 `image_description.min_image_area_percent` (por defecto `0.5`, de `0` a `100`)
 omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa
 proporción de su página: viñetas, iconos y filetes. `0` describe todo. Una imagen
 grande se describe aunque esté casi vacía, como un fondo, lo que cuesta una
-llamada al modelo. El ajuste se aplica a PyMuPDF, el único parser que informa de
-dónde está una imagen; la consola muestra una página con imágenes conocidas
+llamada al modelo. El ajuste se aplica a PyMuPDF, LiteParse y Docling, que informan
+de dónde está una imagen; la consola muestra una página con imágenes conocidas
 marcadas como descritas u omitidas con el valor elegido.
+
+#### Recordar las descripciones de imágenes { #remember-picture-descriptions }
+
+`image_description.cache_descriptions` (desactivado por defecto) guarda lo que el
+modelo dijo de cada imagen de un documento, de modo que un reintento o una
+reindexación **del mismo documento** lo reutiliza en lugar de pagar otra vez por las
+mismas imágenes. Una respuesta se guarda bajo los bytes de la imagen, el modelo y el
+prompt y los ajustes del modelo, así que cambiar cualquiera de ellos vuelve a
+describir las imágenes. Las respuestas fallidas o vacías nunca se guardan.
+
+Una
+sincronización abre un documento nuevo en cada ejecución, así que los documentos
+sincronizados no se benefician. Las descripciones guardadas pertenecen a su
+documento y se borran con él, su base de conocimiento o su organización; contienen
+el mismo texto que ya llevan los chunks del documento. Puede activarlo cualquiera
+que pueda editar la base de conocimiento, para toda la base o para una sola subida.
 
 ## Desde un canal { #from-a-channel }
 

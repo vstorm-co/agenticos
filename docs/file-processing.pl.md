@@ -1,5 +1,5 @@
 ---
-source_sha: "fe3ad6b8bb2f"
+source_sha: "d7dc0f09f0d3"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -593,7 +593,7 @@ Per kolekcja, na `/rag`, z możliwością nadpisania per upload — nie przez zm
 
 | Parser | Najlepszy do |
 |--------|----------|
-| PyMuPDF (domyślny) | Szybkie przetwarzanie lokalne, dokumenty z dużą ilością tekstu; jedyny, który wyciąga osadzone obrazy do opisania |
+| PyMuPDF (domyślny) | Szybkie przetwarzanie lokalne, dokumenty z dużą ilością tekstu |
 | LiteParse | Lokalny, bez klucza, świadomy układu; czyta formaty biurowe i obrazy; wyjście w markdownie |
 | LlamaParse | Złożone układy i skanowane PDF-y; chmura, rozliczana za stronę |
 | Docling | Układ, tabele i strony zachowane wiernie, z OCR, na Docling Serve, który prowadzisz sam; czyta też Word, Excel, PowerPoint, HTML i obrazy |
@@ -2085,21 +2085,92 @@ wdrożenie bez żadnego profilu modelu nie jest ślepą uliczką. Czego nie ofer
 to usunięcie profilu: to należy tam, gdzie zarządza się modelami organizacji, a
 profilu, którego używają agenci, w ogóle nie da się usunąć.
 
-PyMuPDF pomija ekstrakcję osadzonych obrazów, gdy ich opisywanie jest wyłączone.
-Po włączeniu obrazami strony są te, które strona faktycznie rysuje, razem z
-obrazami wbudowanymi w treść, a nie wszystkie obrazy z jej zasobów - niektóre
-eksporty wymieniają na każdej stronie wszystkie obrazy dokumentu. Każdy obraz jest
-wyodrębniany raz na dokument, a identyczne bajty obrazu są opisywane raz. Strona
-dostaje jedną linię opisu na każdy rysowany obraz, nawet gdy rysuje jeden obraz
-dwa razy, a chunki przenoszą ten tekst bez kopiowania osadzonych obrazów strony.
+Parser wyciąga obrazy tylko wtedy, gdy opis obrazów jest włączony. PyMuPDF bierze
+obrazy, które strona faktycznie rysuje, razem z obrazami wbudowanymi w treść, a nie
+wszystkie obrazy z jej zasobów - niektóre eksporty wymieniają na każdej stronie
+wszystkie obrazy dokumentu. LiteParse i Docling przekazują obrazy, które znalazły,
+razem z własnym wynikiem. Identyczne bajty obrazu są opisywane raz na dokument.
+
+#### Gdzie trafia opis { #where-a-description-goes }
+
+Każdy opis jest zapisywany **tam, gdzie leży jego obraz**, jako osobny akapit:
+
+```text
+Dojazd
+
+[Image: Rozkład autobusu 12 - odjazdy 07:15, 07:45, 08:15 z dworca]
+
+Ceny
+```
+
+Opis to zawsze jedna linia: odpowiedź modelu jest sklejana w jedną linię, znaki,
+które czytałyby się w niej jak markdown (`\`, `[`, `]`, `|`), są poprzedzane
+backslashem, niewidoczne znaki formatujące są usuwane, a całość jest skracana z `…`,
+żeby zmieściła się w jednym chunku. Strategia **Według struktury dokumentu** nigdy
+jej nie tnie; pozostałe strategie zostawiają ją w całości, gdy tylko się mieści.
+Obraz narysowany dwa razy jest opisany w obu miejscach za jedno wywołanie modelu.
+`image_count` chunka to liczba opisów w tym chunku.
+
+| Parser | Jak znajdowane jest miejsce |
+|--------|-----------------------------|
+| PyMuPDF | Z kolejności czytania samego PyMuPDF, w obu formatach wyjścia. Obraz wewnątrz tabeli trafia zaraz za tabelę. |
+| LiteParse, `markdown` | Z odwołań LiteParse do obrazów (`![](img_p1_1.png)`). Odwołanie wewnątrz akapitu, wiersza tabeli lub bloku kodu stawia opis za tym blokiem. Żadne odwołanie nie trafia do chunka, przy opisie włączonym i wyłączonym. |
+| LiteParse, `text` | Z bloków rycin LiteParse dopasowanych do linii, które zapisał. Na stronie z kilkoma kolumnami opis trafia za pas kolumn, a strona, której nie da się dopasować, dostaje opisy na końcu. |
+| Docling | Z obrazów, które przychodzą w wyniku Doclinga. |
+
+Znane ograniczenia, każde wynika z wyjścia samego silnika: LiteParse dzieli akapit
+w miejscu, gdzie wypada górna krawędź ryciny, w obu formatach, więc opis może trafić
+między dwie połowy zdania; LiteParse nie wyciąga obrazów zagnieżdżonych w obiekcie
+formularza (form XObject); jego bajty obrazów są przeskalowane do rozmiaru, w jakim
+strona je rysuje. Docling przycina obrazy do 144 dpi, potrafi połączyć stykające się
+obrazy i nie podaje położenia na stronie dla obrazu w dokumencie Word (trafia on na
+stronę 1). W naszych testach Docling nie wykrył obrazów, które PDF tylko umieszcza
+jako zwykłe obrazy.
+
+Docling wysyła obrazy w swoim wyniku, więc kolekcja, która opisuje obrazy, przesyła
+i trzyma w pamięci więcej: około 90 MB dla 40-stronicowego dokumentu z 30 obrazami.
+Worker odrzuca wynik większy niż `DOCLING_MAX_RESULT_MB` (domyślnie 256) i podaje
+nazwę tego ustawienia; zobacz [Konfigurację](configuration.md).
+
+#### Gdy obrazu nie da się opisać { #when-a-picture-cannot-be-described }
+
+| Co poszło nie tak | Co się dzieje |
+|-------------------|---------------|
+| Model odrzucił ten obraz, nie odpowiedział niczym użytecznym albo provider był chwilowo niedostępny (po własnych ponowieniach) | Ten obraz zostaje bez opisu; pozostałe są nadal opisywane |
+| Modelu w ogóle nie da się użyć: odrzucony klucz, model, który nie istnieje, wyczerpany limit | Dokument kończy się błędem z tym powodem i **nie** jest ponawiany. Synchronizacja zatrzymuje się na pierwszym takim dokumencie, a jej log podaje przyczynę |
+| Odmowa budżetu albo błąd samej platformy | Dokument kończy się błędem, jak przy każdym innym błędzie |
+
+Ukończony dokument, którego obrazów nie udało się opisać w całości, pokazuje pod
+statusem na stronie bazy wiedzy **Nieopisane obrazy: 2 z 6**, a API dokumentów
+zwraca `ingestion_warnings.image_description` z polami `failed` i `total`. Ponowienie
+to czyści. Obraz, który parser wskazuje, ale nie zdołał go wyciągnąć, liczy się jako
+nieopisany.
+
+#### Minimalny rozmiar obrazu { #minimum-picture-size }
 
 `image_description.min_image_area_percent` (domyślnie `0.5`, od `0` do `100`)
 pomija obrazy narysowane mniejsze niż ten ułamek strony, zanim zostaną opisane:
 punktory, ikony i linie. `0` opisuje wszystko. Duży obraz jest opisywany nawet
 wtedy, gdy jest prawie pusty, jak tło, co kosztuje wywołanie modelu. Ustawienie
-dotyczy PyMuPDF, jedynego parsera, który podaje, gdzie leży obraz; konsola pokazuje
-stronę ze znajomymi obrazami oznaczonymi jako opisane albo pominięte przy wybranej
-wartości.
+dotyczy PyMuPDF, LiteParse i Doclinga, które podają, gdzie leży obraz; konsola
+pokazuje stronę ze znajomymi obrazami oznaczonymi jako opisane albo pominięte przy
+wybranej wartości.
+
+#### Zapamiętuj opisy obrazów { #remember-picture-descriptions }
+
+`image_description.cache_descriptions` (domyślnie wyłączone) przechowuje to, co
+model powiedział o każdym obrazie dokumentu, żeby ponowienie albo ponowne
+indeksowanie **tego samego dokumentu** użyło tego zamiast płacić za te same obrazy
+jeszcze raz. Odpowiedź jest zapisywana pod bajtami obrazu, modelem oraz promptem i
+ustawieniami modelu, więc zmiana któregokolwiek z nich opisuje obrazy od nowa.
+Nieudane i puste odpowiedzi nigdy nie są przechowywane.
+
+Synchronizacja przy każdym
+uruchomieniu tworzy nowy dokument, więc synchronizowane dokumenty na tym nie
+korzystają. Przechowane opisy należą do swojego dokumentu i są usuwane razem z nim,
+jego bazą wiedzy lub organizacją; zawierają ten sam tekst, który niosą już chunki
+dokumentu. Włączyć je może każdy, kto może edytować bazę wiedzy, dla całej bazy albo
+dla jednego przesłanego pliku.
 
 ## Z kanału { #from-a-channel }
 
