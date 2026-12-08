@@ -1162,7 +1162,7 @@ async def test_an_unusable_description_model_stops_the_source_and_names_it():
     async with _syncing(mode="full", listing=[], connector=connector) as (ingest, documents):
         ingest.return_value = refused
         with patch("app.services.rag_sync.RAGSyncService") as sync_service:
-            sync_service.return_value.complete_sync = AsyncMock(return_value=None)
+            sync_service.return_value.complete_sync = AsyncMock(return_value=MagicMock())
             answer = await rag_tasks._run_source_sync(
                 str(uuid.uuid4()), sync_log_id=str(uuid.uuid4())
             )

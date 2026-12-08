@@ -1,5 +1,5 @@
 ---
-source_sha: "d69139c158ed"
+source_sha: "4805e0b099a0"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2144,7 +2144,9 @@ strona prawie bez tekstu trafia do tego samego modelu co obraz, więc ten
 przełącznik stoi w tej samej sekcji i też wymaga modelu. Opisywanie obrazów
 pozostaje osobnym wyborem: kolekcja PyMuPDF może czytać swoje skany bez
 opisywania obrazów. LiteParse, Docling i LlamaParse czytają skany same, bez
-modelu.
+modelu. Nie ma domyślnego modelu organizacji: dopóki żaden nie jest wybrany,
+zapisanie takiej kolekcji oraz przesłanie, ponowienie lub synchronizacja do niej
+są odrzucane komunikatem wskazującym to ustawienie.
 
 Parser wyciąga obrazy tylko wtedy, gdy opis obrazów jest włączony. PyMuPDF bierze
 obrazy, które strona faktycznie rysuje, razem z obrazami wbudowanymi w treść, a nie

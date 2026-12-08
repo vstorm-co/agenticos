@@ -1,5 +1,5 @@
 ---
-source_sha: "d69139c158ed"
+source_sha: "4805e0b099a0"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2190,7 +2190,9 @@ página casi sin texto va al mismo modelo que una imagen, así que ese interrupt
 está en la misma sección y también pide el modelo. Describir imágenes sigue
 siendo una elección aparte: una colección PyMuPDF puede leer sus escaneos sin
 describir sus imágenes. LiteParse, Docling y LlamaParse leen los escaneos por su
-cuenta, sin modelo.
+cuenta, sin modelo. No hay un modelo predeterminado de la organización: mientras
+no se elija uno, guardar una colección así, y subir, reintentar o sincronizar en
+ella, se rechaza con un mensaje que nombra el ajuste.
 
 Un parser extrae imágenes solo mientras la descripción de imágenes está activada.
 PyMuPDF toma las imágenes que una página realmente dibuja, incluidas las imágenes

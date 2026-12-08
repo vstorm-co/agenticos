@@ -53,7 +53,7 @@ Two things are versioned separately from this file and worth knowing about:
 - The migration `0422_rag_picture_warn_cache` adds the `rag_documents.ingestion_warnings` column and the `rag_image_descriptions` table. It runs with the usual upgrade and changes no existing row.
 - The migration `0423_rag_document_parse_state` adds the nullable `rag_documents.parse_state` column. It runs with the usual upgrade and changes no existing row.
 - The migration `0424_rag_document_parse_pictures` adds the nullable `rag_documents.parse_pictures` column. It runs with the usual upgrade and changes no existing row.
-- A PyMuPDF collection with OCR on and picture description off now sends its scanned pages to the collection's image model (the one picked, or the organization's default), and each such page is a billed model call. Turn OCR off to keep such pages unread.
+- A PyMuPDF collection with OCR on now needs a model, picture description or not: its scanned pages go to the model chosen under **Read by a model**, each one a billed model call. Until one is chosen, uploads, retries and syncs into such a collection are refused with a message saying so. Choose a model in the collection's **Edit** dialog, or turn OCR off to keep such pages unread.
 
 ## [1.114.0] - 2026-12-08
 

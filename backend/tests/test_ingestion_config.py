@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
@@ -556,7 +556,7 @@ class TestResolvingTheModelThatReadsImages:
         follows, and for the same reason: a model nobody chose is one somebody
         else's change can swap underneath the collection.
         """
-        with pytest.raises(NotFoundError):
+        with pytest.raises(BadRequestError, match="no model chosen"):
             await IngestionConfigService(_db()).resolved_image_model(
                 ORG, IngestionConfig(describe_images=True)
             )
@@ -608,6 +608,31 @@ class TestAModelThatReadsScans:
         parser = processor.pdf_parser
         assert isinstance(parser, PyMuPDFParser)
         assert parser._pictures is True
+
+    @pytest.mark.parametrize(
+        ("config", "says"),
+        [
+            (IngestionConfig(ocr=True), "turn OCR off"),
+            (IngestionConfig(describe_images=True), "describes pictures"),
+        ],
+        ids=["pymupdf-ocr", "pictures"],
+    )
+    async def test_no_model_chosen_is_refused_as_the_collections_setting(
+        self, config: IngestionConfig, says: str
+    ) -> None:
+        """There is no organization default, and "this agent has no model" names
+        the wrong thing: the refusal says which setting asked for a model."""
+        service = IngestionConfigService(_db())
+
+        with pytest.raises(BadRequestError) as resolved:
+            await service.resolved_image_model(ORG, config)
+        with pytest.raises(BadRequestError) as built:
+            await service.build_describer(ORG, config)
+
+        assert says in resolved.value.message
+        assert "Read by a model" in resolved.value.message
+        assert resolved.value.details["fields"][0]["field"] == "model_profile_id"
+        assert built.value.message == resolved.value.message
 
 
 class TestTheEmbeddingModelACollectionWasBuiltWith:

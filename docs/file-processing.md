@@ -2022,7 +2022,10 @@ PyMuPDF has no OCR of its own: with **Read scanned pages (OCR)** on, a page with
 almost no text goes to the same model as a picture, so that switch sits in the
 same section and asks for the model too. Describing pictures stays a separate
 choice: a PyMuPDF collection can read its scans without describing its pictures.
-LiteParse, Docling and LlamaParse read scans themselves, with no model.
+LiteParse, Docling and LlamaParse read scans themselves, with no model. There is
+no organization-wide default model: until one is chosen, saving such a
+collection, and uploading, retrying or syncing into it, is refused with a
+message naming the setting.
 
 A parser extracts pictures only while image description is on. PyMuPDF takes the
 pictures a page actually draws, inline images included, not every picture its

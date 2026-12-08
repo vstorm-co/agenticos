@@ -664,6 +664,33 @@ def rag_settings_for(
     )
 
 
+def _chosen_reading_model(config: IngestionConfig) -> UUID:
+    """The model profile that reads this collection's pictures or scans.
+
+    There is no organization default to fall back on, and the model profile
+    service's own refusal speaks of an agent. A collection that switched OCR on
+    under PyMuPDF may not know that this asks for a model at all.
+
+    Raises:
+        BadRequestError: If no model profile is chosen.
+    """
+    chosen = config.image_description.model_profile_id
+    if chosen is not None:
+        return chosen
+    if config.describe_images:
+        message = (
+            "This knowledge base describes pictures and has no model chosen to describe "
+            "them. Choose one under Read by a model in its settings."
+        )
+    else:
+        message = (
+            "This knowledge base reads scanned pages with PyMuPDF, which sends them to a "
+            "model, and has no model chosen. Choose one under Read by a model in its "
+            "settings, or turn OCR off."
+        )
+    raise refused_field("model_profile_id", message)
+
+
 class IngestionConfigService:
     """Resolves a configuration into the things that actually run.
 
@@ -688,14 +715,14 @@ class IngestionConfigService:
         the transcript of what read a document should not change with it.
 
         Raises:
-            NotFoundError: If the named profile is not this organization's, or
-                image description is on and the organization has no default.
-            BadRequestError: If the profile is not a chat model or has no usable credential.
+            NotFoundError: If the named profile is not this organization's.
+            BadRequestError: If a model reads the documents and none is chosen,
+                or the profile is not a chat model or has no usable credential.
         """
         if not config.reads_with_model:
             return None
         spec = await ModelProfileService(self.db).resolve_for_organization(
-            organization_id, profile_id=config.image_description.model_profile_id
+            organization_id, profile_id=_chosen_reading_model(config)
         )
         return f"{spec.provider}:{spec.model}"
 
@@ -759,7 +786,7 @@ class IngestionConfigService:
                 details={"model_profile_id": str(config.image_description.model_profile_id)},
             )
         spec = await ModelProfileService(self.db).resolve_for_organization(
-            organization_id, profile_id=config.image_description.model_profile_id
+            organization_id, profile_id=_chosen_reading_model(config)
         )
         return PydanticAIImageDescriber(
             model=spec.build(),

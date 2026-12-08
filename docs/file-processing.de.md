@@ -1,5 +1,5 @@
 ---
-source_sha: "d69139c158ed"
+source_sha: "4805e0b099a0"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2287,9 +2287,12 @@ nicht löschen.
 PyMuPDF hat kein eigenes OCR: Mit **Gescannte Seiten lesen (OCR)** geht eine
 Seite mit kaum Text an dasselbe Modell wie ein Bild, deshalb steht dieser
 Schalter im selben Abschnitt und verlangt ebenfalls das Modell. Bilder zu
-beschreiben bleibt eine eigene Wahl: Eine PyMuPDF-Sammlung kann ihre Scans lesen,
-ohne ihre Bilder zu beschreiben. LiteParse, Docling und LlamaParse lesen Scans
-selbst, ohne Modell.
+beschreiben bleibt eine eigene Wahl: Eine PyMuPDF-Sammlung kann ihre Scans
+lesen, ohne ihre Bilder zu beschreiben. LiteParse, Docling und LlamaParse lesen
+Scans selbst, ohne Modell. Ein organisationsweites Standardmodell gibt es nicht:
+Solange keines gewählt ist, werden das Speichern einer solchen Sammlung sowie
+Uploads, Wiederholungen und Syncs in sie mit einer Meldung abgelehnt, die die
+Einstellung nennt.
 
 Ein Parser extrahiert Bilder nur, solange die Bildbeschreibung eingeschaltet ist.
 PyMuPDF nimmt die Bilder, die eine Seite tatsächlich zeichnet, Inline-Bilder
