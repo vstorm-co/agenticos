@@ -1,5 +1,5 @@
 ---
-source_sha: "5877db5bd227"
+source_sha: "1eb1a97098c1"
 ---
 
 # Governance { #governance }
@@ -2836,7 +2836,9 @@ Dziś pojawiają się te podpowiedzi:
   30 dni wykonała co najmniej 4 zaplanowane runy, a co najmniej 75 % z nich nie
   poprzedziła żadna zmiana sprawdzanej wersji ani tego, co ta wersja czyta.
   Podpowiedź brzmi „N runów, M po zmianie”. Działanie zatrzymuje harmonogram i
-  uruchamia suitę, gdy zmieni się zależność; do wyboru jest też **Wstrzymaj**.
+  uruchamia suitę, gdy zmieni się sprawdzana wersja (publikacja, za którą idzie
+  jej środowisko, albo promocja) lub zależność; do wyboru jest też
+  **Wstrzymaj**.
   Kwota to koszt runów, których nie poprzedziła zmiana. Zaplanowany run liczy
   się tylko wtedy, gdy suita działała już wcześniej. Dopóki sam agent suity
   czeka na przejrzenie, suita czeka za nim. Zobacz

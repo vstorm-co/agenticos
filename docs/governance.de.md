@@ -1,5 +1,5 @@
 ---
-source_sha: "5877db5bd227"
+source_sha: "1eb1a97098c1"
 ---
 
 # Governance { #governance }
@@ -3024,8 +3024,10 @@ Heute entstehen diese Vorschläge:
   Tagen mindestens 4 geplante Runs hatte, von denen mindestens 75 % auf keine
   Änderung an der geprüften Version oder an dem folgten, was diese Version
   liest. Der Vorschlag lautet „N Runs, M nach einer Änderung“. Die Aktion
-  beendet den Zeitplan und lässt die Suite stattdessen laufen, wenn sich eine
-  Abhängigkeit ändert; **Pausieren** wird ebenfalls angeboten. Der Betrag ist,
+  beendet den Zeitplan und lässt die Suite stattdessen laufen, wenn sich die
+  geprüfte Version (eine Veröffentlichung, der ihre Umgebung folgt, oder eine
+  Promotion) oder eine Abhängigkeit ändert; **Pausieren** wird ebenfalls
+  angeboten. Der Betrag ist,
   was die Runs ohne vorherige Änderung gekostet haben. Ein geplanter Run zählt
   nur, wenn die Suite schon vorher lief. Solange der Agent der Suite selbst zur
   Prüfung vorgeschlagen ist, wartet die Suite hinter ihm. Siehe

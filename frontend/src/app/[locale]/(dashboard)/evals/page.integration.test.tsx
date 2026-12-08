@@ -185,6 +185,7 @@ describe("the eval runs page", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Run on change only" }));
     expect(patch).toHaveBeenCalledWith("/agents/agent-1/eval-suites/suite-1", {
       schedule: null,
+      on_promotion: true,
       on_dependency_change: true,
     });
   });

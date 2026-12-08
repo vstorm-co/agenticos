@@ -2689,7 +2689,8 @@ These suggestions are raised today:
   scheduled runs in 30 days, at least 75 % of which followed no change to the
   version it checks or to what that version reads. The suggestion reads "Ran N
   times, M after a change". The action stops the schedule and runs the suite
-  when a dependency changes instead; **Pause** is offered too. The amount is
+  instead when the version it checks moves (a publish its environment follows,
+  or a promotion) or a dependency changes; **Pause** is offered too. The amount is
   what the runs that followed no change cost. A scheduled run counts only when
   the suite ran before it. While the suite's agent is itself suggested, the suite waits behind it. See
   [When a suite runs](evals.md#when-a-suite-runs).

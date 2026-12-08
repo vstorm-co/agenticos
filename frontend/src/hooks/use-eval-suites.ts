@@ -168,7 +168,8 @@ export function useVisibleEvalSuites({ enabled = true }: { enabled?: boolean } =
 
 /**
  * What a housekeeping suggestion about a suite offers: stop its schedule and run
- * it when the agent or what it reads changes, or pause it. Each sends only the
+ * it when the version it checks moves (a publish its environment follows, or a
+ * promotion) or what that version reads changes, or pause it. Each sends only the
  * fields it changes, and the suggestion closes as soon as the suite no longer runs
  * on a schedule.
  */
@@ -189,7 +190,11 @@ export function useSuiteReview() {
 
   const runOnChange = useMutation({
     mutationFn: (target: { agentId: string; suiteId: string }) =>
-      apiClient.patch<EvalSuite>(path(target), { schedule: null, on_dependency_change: true }),
+      apiClient.patch<EvalSuite>(path(target), {
+        schedule: null,
+        on_promotion: true,
+        on_dependency_change: true,
+      }),
     onSuccess: () => settle(t("onChangeOnlyToast")),
     onError: failed,
   });

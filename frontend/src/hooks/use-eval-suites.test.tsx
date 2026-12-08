@@ -233,6 +233,7 @@ describe("useSuiteReview", () => {
 
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/agent-1/eval-suites/suite-1", {
       schedule: null,
+      on_promotion: true,
       on_dependency_change: true,
     });
     expect(apiClient.patch).toHaveBeenCalledWith("/agents/agent-1/eval-suites/suite-1", {

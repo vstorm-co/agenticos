@@ -2247,9 +2247,20 @@ async def test_run_on_change_only_stops_the_schedule(db) -> None:
         ctx,
         agent.id,
         created.id,
-        EvalSuiteUpdate.model_validate({"schedule": None, "on_dependency_change": True}),
+        EvalSuiteUpdate.model_validate(
+            {"schedule": None, "on_promotion": True, "on_dependency_change": True}
+        ),
     )
     await _sweep(db, Model(db), now=datetime.now(UTC) + timedelta(days=3))
 
-    assert (changed.schedule, changed.on_dependency_change) == (None, True)
+    assert (changed.schedule, changed.on_promotion, changed.on_dependency_change) == (
+        None,
+        True,
+        True,
+    )
     assert await _results(db, created.id) == []
+
+    await _default_follows_publishes(db, agent.id)
+    await AgentRegistryService(db).publish(ctx, agent.id)
+
+    assert [r.trigger for r in await _results(db, created.id)] == ["promotion"]

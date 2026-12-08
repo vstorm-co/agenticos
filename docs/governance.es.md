@@ -1,5 +1,5 @@
 ---
-source_sha: "5877db5bd227"
+source_sha: "1eb1a97098c1"
 ---
 
 # Governance { #governance }
@@ -2860,7 +2860,8 @@ Hoy se generan estas sugerencias:
   evaluación con horario que hizo al menos 4 runs programados en 30 días, de
   los que al menos el 75 % no siguió a ningún cambio en la versión que
   comprueba ni en lo que esa versión lee. La sugerencia dice «Ran N times, M after a change». La acción detiene el horario
-  y ejecuta la suite cuando cambia una dependencia; también se ofrece
+  y ejecuta la suite cuando cambia la versión que comprueba (una publicación
+  que sigue su entorno, o una promoción) o una dependencia; también se ofrece
   **Pause**. El importe es lo que costaron los runs que no siguieron a ningún
   cambio. Un run programado solo cuenta si la suite ya se había ejecutado
   antes. Mientras el agent de la suite tenga su propia sugerencia, la suite
