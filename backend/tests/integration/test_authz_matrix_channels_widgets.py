@@ -1697,6 +1697,11 @@ async def _(w: World) -> Outcome:
     return await _admit(w, "P-MEMBER", agent)
 
 
+@case("M-CHN-099")
+async def _(w: World) -> Outcome:
+    return await _admit(w, "P-DEACTIVATED", await w.agent("P-BUILDER", ORG))
+
+
 @case("M-CHN-096")
 async def _(w: World) -> Outcome:
     return await _admit(w, "P-VIEWER", await w.agent("P-BUILDER", ORG))

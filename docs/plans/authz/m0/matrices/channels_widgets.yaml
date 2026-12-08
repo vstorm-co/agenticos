@@ -2213,3 +2213,25 @@ entries:
         shows: "The sender's own context is read with get_active, which joins User.is_active."
       - ref: backend/app/services/channels/mentions.py:871
         shows: "Without a membership context the turn runs as the agent."
+  - id: M-CHN-099
+    principal: P-DEACTIVATED
+    resource: "an org-visible agent; P-DEACTIVATED's membership row is still there"
+    action: "bring the agent into a console chat"
+    entry_point: ChatParticipantService.admit
+    expected: authorization_error
+    source:
+      - R-257
+      - CS-071
+      - F-103
+      - "plan §M0 characterization tests (widgets/channels)"
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-099]
+    note: "The deactivated twin of M-CHN-092: a removed member has no row, so only a deactivated account exercises the active check. F-103 fixed: the membership is read with get_active, which also covers others during a run."
+    filled_by: agent:fix-now
+    status: draft
+    disagreements: []
+    evidence:
+      - ref: backend/app/services/chat_participants.py:37
+        shows: "The membership is read with member_repo.get_active, which joins User.is_active."
+      - ref: backend/app/services/chat_participants.py:41
+        shows: "No active membership refuses the person with an AuthorizationError."
