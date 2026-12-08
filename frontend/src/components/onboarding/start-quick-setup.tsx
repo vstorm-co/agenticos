@@ -786,7 +786,9 @@ function TaskStep({ data }: { data: Onboarding }) {
   function open() {
     setOpening(true);
     if (ownOnly && own) saved.update({ modelProfileId: own.id });
-    router.push(firstChat());
+    // An agent that can answer already - AgenticOS first among them - keeps
+    // the chat; AgenticOS is prepared on the shared model only when none can.
+    router.push(firstChat(agent?.id));
   }
   if (!loaded) return null;
   // The way on sits under the last message, as wide as it, so nobody has to

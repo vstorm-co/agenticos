@@ -1,5 +1,5 @@
 ---
-source_sha: "8668a9cf1e16"
+source_sha: "bb27ce4f16a9"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1541,7 +1541,8 @@ Kapiteln nach Rolle. Die Leiste nennt Kapitel und Frage, etwa
   Arbeit lassen sich überspringen. Der Schwerpunkt - Agents nutzen, Agents bauen
   oder die Plattform betreiben - legt die Seitenleiste fest, so weit die
   Berechtigungen reichen. Die letzte Runde hat eine Schaltfläche, **Go to the
-  chat**, die einen neuen Chat mit AgenticOS öffnet.
+  chat**, die einen neuen Chat mit AgenticOS öffnet, oder mit einem anderen
+  veröffentlichten Agent, der antworten kann, solange AgenticOS es noch nicht kann.
 
 Das Öffnen der letzten Runde speichert jede noch offene Phase als
 abgeschlossen. War die Deployment-Phase noch offen und durfte sich jeder

@@ -1,5 +1,5 @@
 ---
-source_sha: "8668a9cf1e16"
+source_sha: "bb27ce4f16a9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1452,7 +1452,8 @@ zależnych od roli. Pasek pokazuje rozdział i pytanie, na przykład
   korzystanie z agentów, budowanie agentów albo prowadzenie platformy - ustawia
   sidebar w zakresie, na jaki pozwalają uprawnienia. Ostatnia tura ma jeden
   przycisk, **Przejdź do czatu** (Go to the chat), który otwiera nowy czat z
-  AgenticOS.
+  AgenticOS albo z innym opublikowanym agentem, który może odpowiedzieć, gdy
+  AgenticOS jeszcze nie może.
 
 Otwarcie ostatniej tury zapisuje każdy wciąż otwarty etap jako ukończony. Jeśli
 etap wdrożenia był jeszcze otwarty, a rejestracja była otwarta dla wszystkich,

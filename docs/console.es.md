@@ -1,5 +1,5 @@
 ---
-source_sha: "8668a9cf1e16"
+source_sha: "bb27ce4f16a9"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1513,7 +1513,8 @@ ejemplo **Deployment · Sign-up**.
   pueden omitir. El enfoque - usar agentes, crear agentes o gestionar la
   plataforma - define la barra lateral, hasta donde llegan sus permisos. La
   última intervención tiene un solo botón, **Go to the chat**, que abre un chat
-  nuevo con AgenticOS.
+  nuevo con AgenticOS, o con otro agente publicado que pueda responder mientras
+  AgenticOS todavía no puede.
 
 Abrir la última intervención registra como terminada cualquier etapa que siga
 abierta. Si la etapa de despliegue seguía abierta y cualquiera podía

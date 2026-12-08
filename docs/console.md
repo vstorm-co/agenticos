@@ -1425,7 +1425,8 @@ chapters by role. The bar names the chapter and the question, such as
   calls *What your agents know about you*; the role and the work can be
   skipped. Focus - use agents, build agents or run the platform - sets the
   sidebar, offered as far as their permissions reach. The last turn has one
-  button, **Go to the chat**, which opens a new chat with AgenticOS.
+  button, **Go to the chat**, which opens a new chat with AgenticOS, or
+  with another published agent that can answer while AgenticOS cannot yet.
 
 Opening the last turn records any stage still open as finished. If the
 deployment stage was still open and anyone could register, registration

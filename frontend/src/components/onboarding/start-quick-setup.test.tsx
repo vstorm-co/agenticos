@@ -551,6 +551,23 @@ it("opens the chat on the subscription model the person picked", async () => {
   expect(env.saveControls).toHaveBeenCalledWith({ modelProfileId: "sonnet" });
 });
 
+it("keeps the chat on an agent that can answer instead of a draft AgenticOS", async () => {
+  env.personal = false;
+  env.search = "start-step=quick.task";
+  env.profiles = [{ id: "shared", label: "GPT-5", fallback_profile_ids: [] }];
+  const user = userEvent.setup();
+  render(
+    <StartQuickSetup data={{ ...taskData, agents: [{ id: "sales-agent", name: "Sales" }] }} />,
+    { wrapper },
+  );
+  await user.click(await within(thread()).findByRole("button", { name: "Go to the chat" }));
+  const [[href]] = env.push.mock.calls as [[string]];
+  const opened = new URL(href, "http://console");
+  expect(opened.searchParams.get("with")).toBe("sales-agent");
+  expect(opened.searchParams.get("answerer")).toBeNull();
+  expect(env.prepare).not.toHaveBeenCalled();
+});
+
 it("ends on one way on, the chat with AgenticOS, even with no model connected", async () => {
   env.personal = false;
   env.search = "start-step=quick.task";
@@ -769,6 +786,30 @@ it("changes one answer alone and calls back instead of moving on", async () => {
   await user.click(await screen.findByRole("button", { name: /Nobody new for now/ }));
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   expect(env.patchSettings).toHaveBeenCalledWith("/admin/settings", { signup_mode: "closed" });
+});
+
+it("opens a changed week on the saved hours and keeps an edit across Back", async () => {
+  env.personal = false;
+  useAuthStore.setState({
+    user: {
+      ...(useAuthStore.getState().user as User),
+      time_zone: "Europe/Warsaw",
+      working_hours: { days: [2, 4], start: "10:00", end: "16:00" },
+    },
+  });
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} change={{ step: "hours", onDone: vi.fn() }} />, {
+    wrapper,
+  });
+  await user.click(await screen.findByRole("button", { name: /Set my own days and hours/ }));
+  expect(screen.getByRole("button", { name: "Tue" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Mon" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByLabelText("Starts at")).toHaveValue("10:00");
+
+  await user.click(screen.getByRole("button", { name: "Fri" }));
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  await user.click(screen.getByRole("button", { name: /Set my own days and hours/ }));
+  expect(screen.getByRole("button", { name: "Fri" })).toHaveAttribute("aria-pressed", "true");
 });
 
 it("sums a finished setup up by chapter and changes one answer in the conversation", async () => {
