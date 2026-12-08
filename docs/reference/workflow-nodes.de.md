@@ -1,5 +1,5 @@
 ---
-source_sha: "2072e15f3de9"
+source_sha: "2ec01340279a"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -875,8 +875,17 @@ Ein Agent mit eigenem Antwortformat gibt sein Objekt als `structured` weiter.
 mit diesem Schema, und eine Antwort, die es verletzt, geht zum Korrigieren an das
 Modell zurück. Das Objekt wird noch einmal geprüft, bevor irgendetwas danach läuft.
 Ein Agent, der nie ein passendes liefert, lässt den Schritt mit `AGENT_RUN_FAILED`
-fehlschlagen, und eine Antwort ohne Objekt, wo eines verlangt war, mit
-`STRUCTURED_OUTPUT_MISMATCH`.
+fehlschlagen, und die Fehlermeldung nennt die Regel, die die letzte Antwort
+verletzt hat, oder sagt, dass das Modell weiter in einer anderen Form antwortete.
+Sie zitiert die Antwort nie. Eine Antwort ohne Objekt, wo eines verlangt war, lässt
+den Schritt mit `STRUCTURED_OUTPUT_MISMATCH` fehlschlagen.
+
+Ein Modell, das sich beim Denken nicht zu einem Tool-Aufruf zwingen lässt, etwa
+Claude, das ab der 5er-Familie standardmäßig denkt, bekommt das Schema über die
+native JSON-Schema-Ausgabe seines Anbieters statt über ein `answer`-Tool. Ein
+Schema, das eine strikte Grammatik nicht ausdrücken kann, etwa mit einem freien
+JSON-Wert oder numerischen Grenzen, geht immer als nicht striktes Tool. Ein
+solches Modell kann es mit Text beantworten und wird dann erneut gefragt.
 
 | Wie der Agent-Run endete | Ergebnis des Schritts |
 |---|---|
@@ -885,7 +894,7 @@ fehlschlagen, und eine Antwort ohne Objekt, wo eines verlangt war, mit
 | Wartet auf Antwort | Wartet auf die Person und setzt dieselbe Unterhaltung fort |
 | Budget überschritten | `AGENT_BUDGET_EXCEEDED` |
 | Von einem Guardrail blockiert | `AGENT_GUARDRAIL_BLOCKED` |
-| Sonst | `AGENT_RUN_FAILED` |
+| Sonst | `AGENT_RUN_FAILED` mit dem Grund, den der Run gespeichert hat |
 
 Gebundene `attachments` sind Bilder aus den Dateien des Runs - ein Download, eine
 gerenderte PDF-Seite, ein umgewandeltes Foto -, die dem Agenten als Bilder gezeigt

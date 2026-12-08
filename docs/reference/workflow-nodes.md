@@ -809,8 +809,16 @@ An agent with an answer format of its own hands its object on as `structured`.
 with that schema, and an answer that breaks it is sent back to the model to be
 fixed. The object is checked once more before anything downstream runs. An
 agent that never produces one that fits fails the step with `AGENT_RUN_FAILED`,
-and an answer with no object where one was asked for fails it with
-`STRUCTURED_OUTPUT_MISMATCH`.
+and the error message names the rule the last answer broke, or says the model
+kept answering in another form. It never quotes the answer. An answer with no
+object where one was asked for fails the step with `STRUCTURED_OUTPUT_MISMATCH`.
+
+A model that cannot be forced to call a tool while it thinks, such as Claude,
+which thinks by default from the 5 family, gets the schema through its
+provider's own JSON schema output instead of an `answer` tool. A schema that a
+strict grammar cannot express, such as one with a free JSON value or numeric
+bounds, is always sent as a non-strict tool. Such a model can answer it in text
+and be sent back to try again.
 
 | Agent run ended | Step result |
 |---|---|
@@ -819,7 +827,7 @@ and an answer with no object where one was asked for fails it with
 | Awaiting answer | Waits for the person, then resumes the same conversation |
 | Budget exceeded | `AGENT_BUDGET_EXCEEDED` |
 | Guardrail blocked | `AGENT_GUARDRAIL_BLOCKED` |
-| Otherwise | `AGENT_RUN_FAILED` |
+| Otherwise | `AGENT_RUN_FAILED`, with the reason the run stored |
 
 Bound `attachments` are images from the run's files - a download, a rendered PDF
 page, a transformed photo - shown to the agent as pictures rather than as a link it

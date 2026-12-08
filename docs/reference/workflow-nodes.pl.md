@@ -1,5 +1,5 @@
 ---
-source_sha: "2072e15f3de9"
+source_sha: "2ec01340279a"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -832,8 +832,17 @@ Agent z własnym formatem odpowiedzi przekazuje swój obiekt jako `structured`.
 `structured_output_schema` prosi w zamian o inny kształt: agent jest uruchamiany
 z tym schematem, a odpowiedź, która go łamie, wraca do modelu do poprawki. Obiekt
 jest sprawdzany jeszcze raz, zanim cokolwiek dalej się wykona. Agent, który nigdy
-nie da pasującego obiektu, kończy krok błędem `AGENT_RUN_FAILED`, a odpowiedź bez
-obiektu tam, gdzie o niego proszono, błędem `STRUCTURED_OUTPUT_MISMATCH`.
+nie da pasującego obiektu, kończy krok błędem `AGENT_RUN_FAILED`, a komunikat błędu
+wskazuje regułę złamaną przez ostatnią odpowiedź albo mówi, że model wciąż odpowiadał
+w innej formie. Nigdy nie cytuje odpowiedzi. Odpowiedź bez obiektu tam, gdzie o niego
+proszono, kończy krok błędem `STRUCTURED_OUTPUT_MISMATCH`.
+
+Model, któremu nie da się wymusić wywołania narzędzia, gdy myśli - na przykład
+Claude, który od rodziny 5 myśli domyślnie - dostaje schemat przez natywne wyjście
+JSON schema swojego dostawcy zamiast przez narzędzie `answer`. Schemat, którego
+ścisła gramatyka nie wyrazi, na przykład z dowolną wartością JSON albo granicami
+liczbowymi, zawsze idzie jako narzędzie nieścisłe. Taki model może na niego
+odpowiedzieć tekstem i zostać odesłany do ponownej próby.
 
 | Jak zakończył się run agenta | Wynik kroku |
 |---|---|
@@ -842,7 +851,7 @@ obiektu tam, gdzie o niego proszono, błędem `STRUCTURED_OUTPUT_MISMATCH`.
 | Czeka na odpowiedź | Czeka na osobę, potem wznawia tę samą rozmowę |
 | Przekroczony budżet | `AGENT_BUDGET_EXCEEDED` |
 | Zablokowany przez guardrail | `AGENT_GUARDRAIL_BLOCKED` |
-| Inaczej | `AGENT_RUN_FAILED` |
+| Inaczej | `AGENT_RUN_FAILED` z przyczyną zapisaną przez run |
 
 Powiązane `attachments` to obrazy z plików runa - pobrany plik, wyrenderowana strona
 PDF, przekształcone zdjęcie - pokazywane agentowi jako obrazy, a nie jako link,

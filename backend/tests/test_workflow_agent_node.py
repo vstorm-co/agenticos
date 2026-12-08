@@ -15,7 +15,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic import ValidationError
+from pydantic_ai.exceptions import UnexpectedModelBehavior
 
+from app.agents.failures import OUTPUT_RETRIES
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus
@@ -205,6 +207,22 @@ async def test_an_unexpected_error_says_nothing_of_the_provider(runner):
 
     assert isinstance(result, Failed) and result.error.code == "AGENT_RUN_FAILED"
     assert "sk-live" not in result.error.model_dump_json()
+    assert "(RuntimeError)" in result.error.message
+
+
+async def test_an_answer_that_never_took_its_shape_says_so(runner):
+    """`AGENT_RUN_FAILED: The agent run stopped with an error` said nothing a person could act on."""
+    runner.execute.side_effect = UnexpectedModelBehavior(
+        f"Exceeded maximum output retries ({OUTPUT_RETRIES})"
+    )
+
+    result, _scope = await _call()
+
+    assert isinstance(result, Failed) and result.error.code == "AGENT_RUN_FAILED"
+    assert result.error.message == (
+        f"The model did not give its answer in the form asked for after {OUTPUT_RETRIES} "
+        "retries. The run stopped without an answer."
+    )
 
 
 async def test_without_an_agent_or_a_prompt_the_node_fails():

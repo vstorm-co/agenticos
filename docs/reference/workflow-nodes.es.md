@@ -1,5 +1,5 @@
 ---
-source_sha: "2072e15f3de9"
+source_sha: "2ec01340279a"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -850,8 +850,18 @@ Un agent con un formato de respuesta propio pasa su objeto como `structured`.
 `structured_output_schema` pide otra forma en su lugar: el agent se ejecuta con
 ese esquema, y una respuesta que lo incumple vuelve al modelo para corregirla. El
 objeto se comprueba una vez más antes de que se ejecute nada después. Un agent que
-nunca produce uno que encaje hace fallar el paso con `AGENT_RUN_FAILED`, y una
-respuesta sin objeto donde se pidió uno, con `STRUCTURED_OUTPUT_MISMATCH`.
+nunca produce uno que encaje hace fallar el paso con `AGENT_RUN_FAILED`, y el
+mensaje de error nombra la regla que incumplió la última respuesta, o dice que el
+modelo siguió respondiendo de otra forma. Nunca cita la respuesta. Una respuesta
+sin objeto donde se pidió uno hace fallar el paso con `STRUCTURED_OUTPUT_MISMATCH`.
+
+Un modelo al que no se le puede forzar una llamada a una herramienta mientras
+piensa, como Claude, que piensa por defecto desde la familia 5, recibe el esquema
+por la salida nativa de JSON schema de su proveedor en lugar de por una
+herramienta `answer`. Un esquema que una gramática estricta no puede expresar, por
+ejemplo con un valor JSON libre o límites numéricos, se envía siempre como
+herramienta no estricta. Ese modelo puede responderlo con texto y recibir otro
+intento.
 
 | Cómo terminó el run del agent | Resultado del paso |
 |---|---|
@@ -860,7 +870,7 @@ respuesta sin objeto donde se pidió uno, con `STRUCTURED_OUTPUT_MISMATCH`.
 | Esperando respuesta | Espera a la persona y reanuda la misma conversación |
 | Presupuesto superado | `AGENT_BUDGET_EXCEEDED` |
 | Bloqueado por un guardrail | `AGENT_GUARDRAIL_BLOCKED` |
-| En otro caso | `AGENT_RUN_FAILED` |
+| En otro caso | `AGENT_RUN_FAILED`, con el motivo que guardó el run |
 
 Los `attachments` vinculados son imágenes de los archivos del run - una descarga,
 una página de PDF renderizada, una foto transformada - que se muestran al agent como
