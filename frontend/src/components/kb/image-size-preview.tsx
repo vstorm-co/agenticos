@@ -58,7 +58,7 @@ export function ImageSizePreview({ percent }: { percent: number }) {
   const drawnWidth = PAGE_WIDTH_PT * SCALE;
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-start gap-3">
       <svg
         role="img"
         aria-labelledby={titleId}
@@ -83,7 +83,7 @@ export function ImageSizePreview({ percent }: { percent: number }) {
         <p className="text-muted-foreground">
           {everything ? t("imageSizeEveryKept") : t("imageSizeAbout", { cm, pt: side.toFixed(1) })}
         </p>
-        <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+        <ul className="space-y-1">
           {REFERENCE_ITEMS.map((item) => (
             <li
               key={item.key}

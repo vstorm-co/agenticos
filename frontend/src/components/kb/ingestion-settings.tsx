@@ -901,48 +901,46 @@ export function ModelReadingSettings({
                 />
               </OptionalSetting>
 
-              <div className="grid gap-6 sm:grid-cols-2">
-                <OptionalSlider
-                  id={id("temperature")}
-                  label={t("temperature")}
-                  description={t("howVariedEachDescription")}
-                  max={INGESTION_LIMITS.temperature.max}
-                  value={value.image_description.temperature ?? undefined}
-                  resting={1}
-                  disabled={disabled}
-                  onChange={(next) => setImage("temperature", next ?? null)}
-                />
+              <OptionalSlider
+                id={id("temperature")}
+                label={t("temperature")}
+                description={t("howVariedEachDescription")}
+                max={INGESTION_LIMITS.temperature.max}
+                value={value.image_description.temperature ?? undefined}
+                resting={1}
+                disabled={disabled}
+                onChange={(next) => setImage("temperature", next ?? null)}
+              />
 
-                <OptionalSetting
-                  htmlFor={id("thinking")}
-                  label={t("reasoning")}
-                  description={t("howHardModelThinks")}
+              <OptionalSetting
+                htmlFor={id("thinking")}
+                label={t("reasoning")}
+                description={t("howHardModelThinks")}
+                disabled={disabled}
+              >
+                {/* Not a switch, and not a slider: the resting state is "no
+                    reasoning was asked for", which is a third answer rather
+                    than the bottom of the ladder - `minimal` still requests it. */}
+                <Select
+                  value={value.image_description.thinking ?? NOT_REQUESTED}
                   disabled={disabled}
+                  onValueChange={(next) =>
+                    setImage("thinking", next === NOT_REQUESTED ? null : (next as ThinkingEffort))
+                  }
                 >
-                  {/* Not a switch, and not a slider: the resting state is "no
-                      reasoning was asked for", which is a third answer rather
-                      than the bottom of the ladder - `minimal` still requests it. */}
-                  <Select
-                    value={value.image_description.thinking ?? NOT_REQUESTED}
-                    disabled={disabled}
-                    onValueChange={(next) =>
-                      setImage("thinking", next === NOT_REQUESTED ? null : (next as ThinkingEffort))
-                    }
-                  >
-                    <SelectTrigger id={id("thinking")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NOT_REQUESTED}>{t("notRequested")}</SelectItem>
-                      {THINKING_EFFORTS.map((effort) => (
-                        <SelectItem key={effort} value={effort}>
-                          {effort}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </OptionalSetting>
-              </div>
+                  <SelectTrigger id={id("thinking")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NOT_REQUESTED}>{t("notRequested")}</SelectItem>
+                    {THINKING_EFFORTS.map((effort) => (
+                      <SelectItem key={effort} value={effort}>
+                        {effort}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </OptionalSetting>
 
               {measured && (
                 <OptionalSetting
