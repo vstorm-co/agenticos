@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **An approved web chat run continues on the server, not inside the browser's request.** Deciding the last pending approval of a web chat run made the browser call `POST /runs/{id}/resume`, and the rest of the run - every later model call, tool and delegation - ran inside that one request. Behind a proxy that ends slow requests the chat was cut off and offered to continue again while the run went on with nothing able to stop it, its delegations unreadable until it ended, and new messages refused because the conversation's workspace was still taken. A person's decision now queues a `continue-web-chat` job in the decision's transaction and answers `continues_in_chat: true`, so the browser does not resume the run as well; the chat follows the continuation as a live turn. The job has a second attempt, which goes ahead only while the run still waits on that decision, and the person who asked is told in their inbox and on their channels when the continued run ends. A key's decision, a call an MCP app asked for and a run in no conversation are unchanged.
+- **A web chat run whose continuation could not move it is ended.** The approvals sweep, which ended only channel runs, now also ends a web chat run still parked 15 minutes after its last decision once its `continue-web-chat` job has finished, and the conversation says why. A job still queued behind other runs, and a web run decided through the API with no job queued, are left alone. The sweep runs every five minutes instead of hourly, so the 15 minutes are not stretched to 75; it also denies expired approvals on that tick.
+- Model provider classes are imported when the API starts rather than inside the first run that builds one. Importing a provider SDK could take tens of seconds on a loaded host and blocked the event loop, long enough for the watchdog to end the process in the middle of a run.
+
 ## [1.113.0] - 2026-12-08
 
 ### Changed

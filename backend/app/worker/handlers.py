@@ -127,6 +127,7 @@ def production() -> Handlers:
                 _each_tick(conversation_environment_tasks.sweep_environments),
             ),
             Handler(jobs.RUN_AGENT, run_tasks.run_agent),
+            Handler(jobs.CONTINUE_WEB_CHAT, run_tasks.continue_web_chat),
             Handler(jobs.REVERT_CODING_TASK, coding_tasks.revert_coding_task),
             Handler(jobs.RUN_EVAL, eval_tasks.run_eval),
             Handler(jobs.RUN_AUTHORING, authoring_tasks.run_authoring),

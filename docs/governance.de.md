@@ -1,5 +1,5 @@
 ---
-source_sha: "69bf3152e46f"
+source_sha: "998551417908"
 ---
 
 # Governance { #governance }
@@ -1860,19 +1860,31 @@ Fünf Eigenschaften, die man kennen sollte:
   weggefallen, eine MCP-Verbindung nicht mehr geteilt. Der Spec wird
   zusammengesetzt, bevor der Run die Freigabe-Queue verlässt, sodass eine
   Ablehnung dort den _Versuch_ ablehnt: Die Entscheidung steht, und das Fortsetzen
-  funktioniert wieder, sobald der Spec es tut. Ein im Chat gestellter Run, den
-  niemand fortgesetzt hat, wird vom Sicherheitsnetz etwa eine Stunde nach seiner
-  letzten Entscheidung beendet.
+  funktioniert wieder, sobald der Spec es tut. Ein in einem Kanal gestellter Run,
+  den niemand fortgesetzt hat, wird vom Sicherheitsnetz etwa eine Stunde nach seiner
+  letzten Entscheidung beendet, ein Web-Chat-Run 15 Minuten danach.
 - **Wer einen im Chat gestellten Run fortsetzt.** Die Entscheidung einer Person in
   der Konsole, im Web-Chat oder über die API setzt den Run in seinem Chat fort,
   als sie, und die Antwort wird dort gepostet; die Entscheidung eines Schlüssels
   wird festgehalten und setzt nichts fort. Eine Fortsetzung kann verloren gehen
   oder abgelehnt werden, dann wartet der Run in `awaiting_approval` ohne etwas
-  Offenes. Das stündliche Sicherheitsnetz beendet einen solchen Kanal-Run
+  Offenes. Das Sicherheitsnetz beendet alle fünf Minuten einen solchen Kanal-Run
   `STRANDED_AFTER` (eine Stunde) nach seiner letzten Entscheidung und sagt es dem
   Chat einmal - nicht, wenn die Entscheidung mehr als 7 Tage alt ist, und nicht,
-  wenn der Chat es schon erfahren hat. Es betrachtet nur Kanal-Runs. Siehe
+  wenn der Chat es schon erfahren hat. Siehe
   [Außerhalb des Chats entschieden](channels.md#decided-outside-the-chat).
+- **Ein Web-Chat-Run wird von einem Job in der Warteschlange fortgesetzt.** Die
+  Entscheidung reiht einen `continue-web-chat`-Job in ihrer eigenen Transaktion ein,
+  mit einem zweiten Versuch für einen Worker, der unter dem ersten anhält, etwa bei
+  einem Deployment. Der zweite Versuch läuft nur, wenn der Run noch auf diese
+  Entscheidung wartet. Ein Web-Chat-Run, der `STRANDED_WEB_AFTER` (15 Minuten) nach
+  seiner letzten Entscheidung noch wartet, nachdem dieser Job beendet ist und ihn
+  geparkt gelassen hat, wird beendet, und die Unterhaltung erhält
+  "A decision was recorded, but the run could not continue." als Antwort des Runs.
+  Endet ein fortgesetzter Run, erfährt es die Person, die gefragt hat, in ihrem
+  Posteingang und auf den Kanälen, die sie für abgeschlossene und fehlgeschlagene
+  Runs eingeschaltet hat, denn der Tab, in dem sie entschieden hat, ist dann oft
+  geschlossen.
 - **Eine entschiedene Freigabe kann nicht zweimal entschieden werden.** Die zweite
   Entscheidung wird abgelehnt — einschließlich einer Entscheidung, die eine
   Sekunde nach dem Ablauf-Sweep ankommt, der den Aufruf genommen hat.
@@ -2051,7 +2063,7 @@ Entscheidung erreicht den Audit-Trail wie jede andere.
 Eine Freigabe wartet auf eine Person, und manche warten ewig: Die prüfende Person
 ist gegangen, das Tool wurde an einem Freitag angefragt, niemand wusste, dass die
 Entscheidung ihm zufiel. Nichts in einem Anfragepfad kann eine beenden — die ganze
-Prämisse ist, dass keine Anfrage kommt —, also verweigert ein stündlicher Sweep
+Prämisse ist, dass keine Anfrage kommt —, also verweigert ein Sweep alle fünf Minuten
 durch Zeitablauf alles, was jenseits von `APPROVAL_EXPIRY_HOURS` noch aussteht
 (drei Tage voreingestellt, was ein Wochenende überspannt).
 

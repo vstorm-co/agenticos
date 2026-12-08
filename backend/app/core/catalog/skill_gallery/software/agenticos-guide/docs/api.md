@@ -353,11 +353,18 @@ the run as them and posts the answer to the chat. A key's decision continues
 nothing: a person has to resume that run from the console within about an hour of
 the last decision, or it is ended.
 
+A run asked in the console's web chat is continued by the server too, when a
+person decides its last pending approval, and its progress reaches the chat as
+a live turn. The rest of the run never waits inside one HTTP request, so a proxy
+that ends slow requests cannot cut the chat off from a run it can no longer stop.
+A call an MCP app asked for is still left to the app.
+
 `continues_in_chat` says so: it is on `ApprovalRead`, on `AgentRunRead` (the single
 read) and on the result of a resume and of an answer. It is always false on
-`POST /agents/{id}/run`, and for an API key. When it is true, do not call
-`/resume`. A `/resume` that arrives second gets the existing `400`, with the run's
-`status`. See [Decided outside the chat](https://vstorm-co.github.io/agenticos/channels/#decided-outside-the-chat).
+`POST /agents/{id}/run`, and for an API key. On a person's decision about a web
+chat run it is true, while that run's own `AgentRunRead` keeps it false: there is
+no other chat to post to. When it is true, do not call `/resume`. A `/resume`
+that arrives second gets the existing `400`, with the run's `status`. See [Decided outside the chat](https://vstorm-co.github.io/agenticos/channels/#decided-outside-the-chat).
 
 `GET /api/v1/conversations/{id}/transcript` reads one of the issuer's
 conversations turn by turn, with the tools each turn called and what it cost,

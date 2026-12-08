@@ -319,6 +319,17 @@ class ConversationTaskJob(Payload):
     organization_id: UUID
 
 
+class ContinueWebChat(Payload):
+    """A web chat run whose last parked call a person decided: continue it as them."""
+
+    organization_id: UUID
+    run_id: UUID
+    decider_user_id: UUID
+    impersonator_id: UUID | None
+    approval_id: UUID
+    """The decision that queued this, so a run that moved on since is left alone."""
+
+
 class RunAgent(Payload):
     """An asynchronous `POST /agents/{id}/run`: who asked, and what they sent."""
 
@@ -784,6 +795,21 @@ RETURN_CONVERSATION_TASK = Task(
 # One attempt: a run a worker died under has already spent, and a second would
 # run the agent again - its model calls and its tools' side effects with it. The
 # caller reads `failed` and decides; that is what idempotency keys are for.
+# Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run
+# the agent twice: the continuation claims the parked run and goes ahead only
+# while it still waits on this decision. A worker that died before the run moved
+# on leaves it waiting, and the second attempt continues it; one that died after
+# leaves it `running`, for the stale-run sweep, and the second attempt does nothing.
+# An attempt that fails before the run moved on rolls back, so the same holds.
+CONTINUE_WEB_CHAT = Task(
+    kind="continue-web-chat",
+    payload_type=ContinueWebChat,
+    pool=Pool.AGENT,
+    max_attempts=2,
+    timeout=timedelta(hours=3),
+    priority=Priority.INTERACTIVE,
+)
+
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -1316,6 +1342,7 @@ TASKS: dict[str, TaskKind] = {
         DIAL_PHONE,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
+        CONTINUE_WEB_CHAT,
         RUN_AGENT,
         RUN_EVAL,
         RUN_AUTHORING,

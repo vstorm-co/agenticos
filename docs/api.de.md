@@ -1,5 +1,5 @@
 ---
-source_sha: "3540a91e5c3c"
+source_sha: "870a74acb5af"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -398,9 +398,18 @@ Server den Run als sie fort und postet die Antwort in den Chat. Die Entscheidung
 Schlüssels setzt nichts fort: Eine Person muss diesen Run innerhalb von etwa einer Stunde
 nach der letzten Entscheidung in der Konsole fortsetzen, sonst wird er beendet.
 
+Einen im Web-Chat der Konsole gestellten Run setzt ebenfalls der Server fort, wenn eine
+Person seine letzte offene Freigabe entscheidet, und sein Fortschritt erreicht den Chat
+als laufender Turn. Der Rest des Runs wartet nie in einer einzigen HTTP-Anfrage, sodass
+ein Proxy, der langsame Anfragen beendet, den Chat nicht von einem Run abschneiden kann,
+den nichts mehr stoppen kann. Einen Aufruf, den eine MCP-App angefordert hat, setzt
+weiterhin die App fort.
+
 `continues_in_chat` sagt das: Es steht auf `ApprovalRead`, auf `AgentRunRead` (Einzelabruf) und im
 Ergebnis eines Fortsetzens und einer Antwort. Auf `POST /agents/{id}/run` ist es
-immer false, ebenso für einen API-Schlüssel. Ist es true, rufe `/resume` nicht auf.
+immer false, ebenso für einen API-Schlüssel. Bei der Entscheidung einer Person über einen
+Run aus dem Web-Chat ist es true, während das `AgentRunRead` dieses Runs false bleibt: Es
+gibt keinen anderen Chat, in den gepostet würde. Ist es true, rufe `/resume` nicht auf.
 Ein `/resume`, das als zweites ankommt, erhält das bestehende `400` mit dem `status`
 des Runs. Siehe [Außerhalb des Chats entschieden](channels.md#decided-outside-the-chat).
 
