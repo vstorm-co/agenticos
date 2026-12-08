@@ -4710,6 +4710,9 @@ async def build_toolsets_for_agent(
         guarded = _usable_checked(
             _guarded(toolset, spec, binding=bindings[id(spec)], taken=taken_names), spec
         )
+        if spec.connection_id is not None:
+            guarded = ToolOrigins(guarded, connection_id=spec.connection_id, seen=origins)
+        # Outermost, so a source refused on recheck lists no tools and records no use.
         if (recheck_sources or spec.recheck_source) and spec.source_connection_id is not None:
             guarded = AuthorityChecked(
                 wrapped=guarded,
@@ -4717,11 +4720,7 @@ async def build_toolsets_for_agent(
                     spec, organization_id=organization_id, user_id=sender_user_id
                 ),
             )
-        toolsets.append(
-            guarded
-            if spec.connection_id is None
-            else ToolOrigins(guarded, connection_id=spec.connection_id, seen=origins)
-        )
+        toolsets.append(guarded)
     return ResolvedMcpToolsets(
         toolsets=toolsets,
         unavailable=unavailable,
