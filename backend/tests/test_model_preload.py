@@ -7,6 +7,7 @@ after an approval died with it.
 
 import subprocess
 import sys
+from unittest.mock import patch
 
 from app.agents import model_resolver
 
@@ -29,3 +30,12 @@ def test_every_module_a_run_builds_a_model_from_is_preloaded() -> None:
 def test_the_anthropic_model_class_is_among_them() -> None:
     """The one whose import ended a worker; `_anthropic_compatible_model` builds from it."""
     assert "pydantic_ai.models.anthropic" in model_resolver._RUN_MODEL_MODULES
+
+
+def test_preloading_imports_each_module_in_this_process() -> None:
+    """The subprocess check above proves the effect; this one runs the loop here."""
+    with patch.object(model_resolver.importlib, "import_module") as imported:
+        model_resolver.preload_model_modules()
+    assert [call.args[0] for call in imported.call_args_list] == list(
+        model_resolver._RUN_MODEL_MODULES
+    )
