@@ -62,7 +62,7 @@ def test_selected_fields_keep_scalar_values_and_report_unavailable_paths() -> No
 
 def test_selected_field_values_share_a_bounded_budget_after_json_encoding() -> None:
     fields = ["/too_long", "/unicode", "/remaining", "/flag"]
-    payload = {"too_long": "x" * 2001, "unicode": "ą" * 329, "remaining": "x" * 30, "flag": False}
+    payload = {"too_long": "x" * 2001, "unicode": "ą" * 329, "remaining": '"' * 15, "flag": False}
     assert json.loads(trigger_events.render_selected_fields(payload, fields)) == {
         "fields": {"/unicode": payload["unicode"], "/flag": False},
         "unavailable": ["/too_long", "/remaining"],

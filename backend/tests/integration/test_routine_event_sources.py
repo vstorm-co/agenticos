@@ -381,6 +381,10 @@ async def test_changing_selected_fields_requires_use_of_the_bound_source(db: Asy
         owner, seed.agent_id, routine.id, TriggerUpdate(event_payload_fields=["/status"])
     )
     assert TriggerRead.model_validate(routine).event_payload_fields == ["/status"]
+    unchanged = await service.update(
+        editor, seed.agent_id, routine.id, TriggerUpdate(event_payload_fields=["/status"])
+    )
+    assert unchanged.event_payload_fields == ["/status"]
     await service.update(owner, seed.agent_id, routine.id, TriggerUpdate(source_id=replacement.id))
     assert routine.source_id == replacement.id
     assert routine.event_payload_fields == []
