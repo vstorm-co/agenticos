@@ -298,7 +298,7 @@ async def test_a_repeated_footer_is_still_dropped(tmp_path: Path) -> None:
     with pymupdf.open() as doc:
         for index in range(3):
             page = doc.new_page()
-            page.insert_text((50, 60), f"Body {index}", fontsize=10)
+            page.insert_text((50, 300), f"Body {index}", fontsize=10)
             page.insert_text((50, 800), "Confidential footer", fontsize=10)
         doc.save(path)
 

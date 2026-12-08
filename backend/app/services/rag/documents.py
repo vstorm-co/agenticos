@@ -418,13 +418,139 @@ def _clipped_box(page: PDFPage, box: tuple[float, ...]) -> tuple[float, float, f
     return max(x0, 0.0), max(y0, 0.0), min(x1, width), min(y1, height)
 
 
+# A figure drawn out of vector paths (a wiring diagram, a flow chart) has no image
+# to extract: PyMuPDF's `cluster_drawings` groups the paths, and the group is
+# rendered. Narrower or flatter than this, a group is a rule, an underline or a box.
+_FIGURE_MIN_SIDE = 36.0
+# A label printed just outside the drawing ("Node 1", "PBC Connector") belongs to
+# it: a text block this short and this close is cut out with the figure.
+_LABEL_REACH = 14.0
+_LABEL_MAX_CHARS = 40
+# A group that one table or one raster picture covers this far is that table's
+# ruling or that picture's frame, not a figure of its own.
+_COVERED_SHARE = 0.8
+_FIGURE_PADDING = 4.0
+_FIGURE_DPI = 150
+
+
+# Running headers and footers start in the top or bottom share of a page this size.
+_MARGIN_SHARE = 0.15
+_DIGITS = re.compile(r"\d+")
+
+
+def _in_margin(top: float, height: float) -> bool:
+    """Whether a block starting at `top` starts where running headers and footers sit."""
+    share = top / height if height else 0.0
+    return share < _MARGIN_SHARE or share > 1 - _MARGIN_SHARE
+
+
+def _running_key(text: str) -> str:
+    """A margin block's text with its numbers blanked, so "Page 3" and "Page 4" are one."""
+    return _DIGITS.sub("#", text.strip())
+
+
+def _page_furniture(blocks: Sequence[Any], height: float, repeated: set[str]) -> set[int]:
+    """Indexes of the running headers and footers among a page's `blocks`.
+
+    A margin block whose text repeats (`repeated`, by `_running_key`) is furniture
+    only while no other text sits between it and the page's edge: a section line
+    repeated under a heading that changes per page ("Day 2", then "Hall B") is
+    content, while a footer below the last paragraph is not.
+    """
+    texts = [(i, b) for i, b in enumerate(blocks) if b[6] == 0 and b[4].strip()]
+    running = {i for i, b in texts if _in_margin(b[1], height) and _running_key(b[4]) in repeated}
+    body = [b for i, b in texts if i not in running]
+    furniture: set[int] = set()
+    for i in running:
+        top, bottom = blocks[i][1], blocks[i][3]
+        if top < height / 2:
+            beyond = any(other[3] <= top for other in body)
+        else:
+            beyond = any(other[1] >= bottom for other in body)
+        if not beyond:
+            furniture.add(i)
+    return furniture
+
+
+def _reading_slot(blocks: Sequence[Any], box: _Box, height: float) -> int | None:
+    """Where in `blocks` a picture at `box` reads, or None when its column has no text.
+
+    A PDF's blocks come in content-stream order, which can put a picture after its
+    caption and a running footer first, so the slot is found by geometry among the
+    text blocks sharing the picture's column: before the nearest one starting below
+    its top (a caption may start inside a figure's padding), a header or footer
+    aside; with none, after the nearest one ending above it.
+    """
+    column = [i for i, b in enumerate(blocks) if b[6] == 0 and b[0] < box[2] and b[2] > box[0]]
+    below = [i for i in column if blocks[i][1] > box[1] and not _in_margin(blocks[i][1], height)]
+    if below:
+        return min(below, key=lambda i: blocks[i][1])
+    above = [i for i in column if blocks[i][3] <= box[1] + _FIGURE_PADDING]
+    if above:
+        return max(above, key=lambda i: blocks[i][3]) + 1
+    return None
+
+
+def _overlap_area(a: _Box, b: _Box) -> float:
+    return _box_area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
+
+
+def _drawn_figures(page: PDFPage, blocks: Sequence[Any], covered: Sequence[_Box]) -> list[_Box]:
+    """Where `page` draws a figure out of vector paths, with its labels, padded.
+
+    `blocks` are the page's text blocks; `covered` the boxes of its tables and
+    raster pictures, which a figure is not. A rotated page is not read: the
+    drawings and the rendered clip would disagree about where a figure sits.
+    """
+    if page.rotation:
+        return []
+    width, height = _unrotated_size(page)
+    figures: list[_Box] = []
+    for rect in page.cluster_drawings():
+        box = _box(tuple(rect))
+        if box[2] - box[0] < _FIGURE_MIN_SIDE or box[3] - box[1] < _FIGURE_MIN_SIDE:
+            continue
+        area = _box_area(box)
+        if any(_overlap_area(box, other) >= _COVERED_SHARE * area for other in covered):
+            continue
+        reach = (
+            box[0] - _LABEL_REACH,
+            box[1] - _LABEL_REACH,
+            box[2] + _LABEL_REACH,
+            box[3] + _LABEL_REACH,
+        )
+        for block in blocks:
+            label = _box(block[:4])
+            if (
+                block[6] == 0
+                and len(block[4].strip()) <= _LABEL_MAX_CHARS
+                and _overlap_area(reach, label) > 0
+            ):
+                box = (
+                    min(box[0], label[0]),
+                    min(box[1], label[1]),
+                    max(box[2], label[2]),
+                    max(box[3], label[3]),
+                )
+        figures.append(
+            (
+                max(box[0] - _FIGURE_PADDING, 0.0),
+                max(box[1] - _FIGURE_PADDING, 0.0),
+                min(box[2] + _FIGURE_PADDING, width),
+                min(box[3] + _FIGURE_PADDING, height),
+            )
+        )
+    return figures
+
+
 class PyMuPDFParser(BaseDocumentParser):
     """Smart PDF parser using PyMuPDF.
 
     Features:
     - Text extraction with layout preservation (blocks)
     - Table detection -> markdown tables where they sit on the page (`markdown` output)
-    - Header/footer detection and removal
+    - Running header and footer removal (`remove_headers_footers`)
+    - Figures drawn out of vector paths, rendered as pictures
     - OCR fallback for scanned pages (optional, requires tesseract)
     - Image extraction for LLM-based description
     - Document metadata (author, title, TOC)
@@ -442,62 +568,106 @@ class PyMuPDFParser(BaseDocumentParser):
         enable_ocr: bool = False,
         image_describer: BaseImageDescriber | None = None,
         output_format: str = "markdown",
+        remove_headers_footers: bool = True,
     ):
         self.output_format = output_format
         self.enable_ocr = enable_ocr
+        self.remove_headers_footers = remove_headers_footers
         self._image_describer = image_describer
 
     def _detect_repeated_content(self, doc: Any) -> set[str]:
-        """Detect headers/footers -- text appearing on >70% of pages."""
-        if len(doc) < 3:
+        """Running headers and footers: margin text on at least 70% of the pages.
+
+        Returned as `_running_key`s, so a footer carrying the page number counts as
+        one text on every page; `_page_furniture` decides which of them a page drops.
+        Off (`remove_headers_footers`), nothing is running.
+        """
+        if not self.remove_headers_footers or len(doc) < 3:
             return set()
-        text_counts: dict[str, int] = {}
+        counts: dict[str, int] = {}
         for page in doc:
+            seen: set[str] = set()
             for b in page.get_text("blocks"):
-                if b[6] != 0:  # skip image blocks
-                    continue
-                y_ratio = b[1] / page.rect.height if page.rect.height else 0
-                if y_ratio < 0.15 or y_ratio > 0.85:
-                    text = b[4].strip()
-                    if text and len(text) < 200:
-                        text_counts[text] = text_counts.get(text, 0) + 1
+                text = b[4].strip()
+                if b[6] == 0 and text and len(text) < 200 and _in_margin(b[1], page.rect.height):
+                    seen.add(_running_key(text))
+            for key in seen:
+                counts[key] = counts.get(key, 0) + 1
         threshold = len(doc) * 0.7
-        return {t for t, c in text_counts.items() if c >= threshold}
+        return {key for key, count in counts.items() if count >= threshold}
 
     def _extract_text(
-        self, page: PDFPage, repeated: set[str], pictures: Mapping[int, str] | None = None
+        self,
+        page: PDFPage,
+        repeated: set[str],
+        pictures: Mapping[int, str] | None = None,
+        figures: Mapping[int, _Box] | None = None,
+        tables: list[tuple[PDFTable, str]] | None = None,
     ) -> str:
         """The page's text in the configured output format.
 
         `pictures` maps a placement's number on the page to the token written where
-        the page's own reading order puts it.
+        the page's own reading order puts it. `figures` are the drawn figures among
+        them, by the same number, with their boxes: the text inside one is the
+        figure's and leaves the page. `tables` are the page's tables when the caller
+        has already detected them.
         """
         if self.output_format == "text":
-            return self._extract_plain(page, repeated, pictures)
-        return self._extract_markdown(page, repeated, pictures)
+            return self._extract_plain(page, repeated, pictures, figures)
+        return self._extract_markdown(page, repeated, pictures, figures, tables)
 
     @staticmethod
-    def _page_blocks(page: PDFPage, pictures: Mapping[int, str] | None) -> list[Any]:
+    def _page_blocks(
+        page: PDFPage,
+        pictures: Mapping[int, str] | None,
+        figures: Mapping[int, _Box] | None = None,
+    ) -> list[Any]:
         """The page's blocks; with pictures to place, image blocks come in reading order.
 
         The flag adds image blocks. Beside a picture it can also split a text block
         in two (the lines on either side of the picture's column); the words and
         their order stay the same.
+
+        Each picture is then moved to where it reads on the page (`_reading_slot`),
+        top to bottom; one whose column holds no text keeps its place. A drawn
+        figure has no block of its own, so one is made for it, typed as an image,
+        and goes last when its column holds no text; the text blocks whose centre
+        it holds are its labels and are dropped.
         """
         if not pictures:
             return list(page.get_text("blocks"))
         import pymupdf
 
         flags = pymupdf.TEXTFLAGS_BLOCKS | pymupdf.TEXT_PRESERVE_IMAGES
-        return list(page.get_text("blocks", flags=flags))
+        held = list((figures or {}).values())
+        kept = [
+            b
+            for b in page.get_text("blocks", flags=flags)
+            if b[6] != 0 or not any(_holds_centre(box, _box(b[:4])) for box in held)
+        ]
+        drawn = [(*box, "", number, 1) for number, box in (figures or {}).items()]
+        placed = [b for b in kept if b[6] != 0] + drawn
+        for block in sorted(placed, key=lambda b: (b[1], b[0])):
+            index = next((i for i, b in enumerate(kept) if b is block), len(kept))
+            if index < len(kept):
+                del kept[index]
+            slot = _reading_slot(kept, _box(block[:4]), page.rect.height)
+            kept.insert(index if slot is None else slot, block)
+        return kept
 
     def _extract_plain(
-        self, page: PDFPage, repeated: set[str], pictures: Mapping[int, str] | None = None
+        self,
+        page: PDFPage,
+        repeated: set[str],
+        pictures: Mapping[int, str] | None = None,
+        figures: Mapping[int, _Box] | None = None,
     ) -> str:
         """Text blocks joined, headers and footers filtered; no tables, no escaping."""
         texts: list[str] = []
         placed: set[int] = set()
-        for b in self._page_blocks(page, pictures):
+        blocks = self._page_blocks(page, pictures, figures)
+        furniture = _page_furniture(blocks, page.rect.height, repeated)
+        for index, b in enumerate(blocks):
             if b[6] != 0:
                 token = (pictures or {}).get(int(b[5]))
                 if token is not None:
@@ -505,7 +675,7 @@ class PyMuPDFParser(BaseDocumentParser):
                     placed.add(int(b[5]))
                 continue
             text = b[4].strip()
-            if text and text not in repeated:
+            if text and index not in furniture:
                 texts.append(text)
         texts += [token for number, token in (pictures or {}).items() if number not in placed]
         return str("\n\n".join(texts))
@@ -542,7 +712,12 @@ class PyMuPDFParser(BaseDocumentParser):
         return tables
 
     def _extract_markdown(
-        self, page: PDFPage, repeated: set[str], pictures: Mapping[int, str] | None = None
+        self,
+        page: PDFPage,
+        repeated: set[str],
+        pictures: Mapping[int, str] | None = None,
+        figures: Mapping[int, _Box] | None = None,
+        tables: list[tuple[PDFTable, str]] | None = None,
     ) -> str:
         """The page as markdown: each table where its text sat, plain text escaped.
 
@@ -556,14 +731,17 @@ class PyMuPDFParser(BaseDocumentParser):
         whose centre is inside a table goes right after that table, and one with no
         block goes after everything.
         """
-        tables = self._detect_tables(page)
+        if tables is None:
+            tables = self._detect_tables(page)
         boxes = [_box(table.bbox) for table, _ in tables]
         flow: list[str | int] = []  # text, or the index of the table that sits there
         captions: dict[int, list[tuple[float, str]]] = {}
         trailing: dict[int, list[tuple[float, str]]] = {}
         after: dict[int, list[str]] = {}
         placed: set[int] = set()
-        for b in self._page_blocks(page, pictures):
+        blocks = self._page_blocks(page, pictures, figures)
+        furniture = _page_furniture(blocks, page.rect.height, repeated)
+        for index, b in enumerate(blocks):
             if b[6] != 0:
                 token = (pictures or {}).get(int(b[5]))
                 if token is None:
@@ -578,7 +756,7 @@ class PyMuPDFParser(BaseDocumentParser):
                     after.setdefault(holder, []).append(token)
                 continue
             text = b[4].strip()
-            if not text or text in repeated:
+            if not text or index in furniture:
                 continue
             box = _box(b[:4])
             inside = next((i for i, other in enumerate(boxes) if _holds_centre(other, box)), None)
@@ -694,6 +872,57 @@ class PyMuPDFParser(BaseDocumentParser):
                 )
         return images
 
+    def _extract_figures(
+        self,
+        page: PDFPage,
+        tables: Sequence[tuple[PDFTable, str]] | None,
+        pictures: Sequence[tuple[int, DocumentImage]],
+    ) -> list[tuple[int, DocumentImage]]:
+        """The figures `page` draws out of vector paths, each rendered as a picture.
+
+        `tables` are the page's tables, or None where the output detects none; then
+        they are detected only on a page that draws something, since a table's
+        ruling is drawn too and is not a figure.
+
+        Numbered from -1 down, so they never collide with the placement numbers of
+        the page's raster pictures. A figure that cannot be rendered is skipped and
+        logged by page number only; the rest of the page is unaffected.
+        """
+        import pymupdf
+
+        assert page.number is not None  # Pages are attached to the open PDF throughout extraction.
+        blocks = page.get_text("blocks")
+        rasters = [image.bbox for _, image in pictures if image.bbox is not None]
+        if tables is None:
+            if not _drawn_figures(page, blocks, rasters):
+                return []
+            tables = self._detect_tables(page)
+        covered = [_box(table.bbox) for table, _ in tables] + rasters
+        figures: list[tuple[int, DocumentImage]] = []
+        for box in _drawn_figures(page, blocks, covered):
+            try:
+                pixmap = page.get_pixmap(clip=pymupdf.Rect(box), dpi=_FIGURE_DPI)
+                data = pixmap.tobytes("png")
+            except Exception as exc:
+                logger.warning(
+                    "Rendering a drawn figure on page %d failed (%s); it is skipped",
+                    page.number + 1,
+                    type(exc).__name__,
+                )
+                continue
+            figures.append(
+                (
+                    -(len(figures) + 1),
+                    DocumentImage(
+                        page_num=page.number + 1,
+                        image_bytes=data,
+                        mime_type="image/png",
+                        bbox=box,
+                    ),
+                )
+            )
+        return figures
+
     async def _parse_pdf_file(self, filepath: Path) -> Document:
         """Parse PDF with smart extraction pipeline."""
         # Imported where a PDF is parsed: every API worker and background worker loads
@@ -718,9 +947,29 @@ class PyMuPDFParser(BaseDocumentParser):
                     if self._image_describer is not None
                     else []
                 )
+                tables: list[tuple[PDFTable, str]] | None = None
+                drawn: list[tuple[int, DocumentImage]] = []
+                if self._image_describer is not None:
+                    if self.output_format != "text":
+                        tables = self._detect_tables(page)
+                    drawn = self._extract_figures(page, tables, numbered)
+                    if drawn and tables:
+                        # Lines a figure is drawn with can read as a table's ruling;
+                        # a table the figure holds is the figure's labels.
+                        tables = [
+                            (table, rendered)
+                            for table, rendered in tables
+                            if not any(
+                                image.bbox is not None
+                                and _holds_centre(image.bbox, _box(table.bbox))
+                                for _, image in drawn
+                            )
+                        ]
+                figures = {number: image.bbox for number, image in drawn if image.bbox is not None}
+                numbered = [*numbered, *drawn]
                 images = [image for _, image in numbered]
                 tokens = {number: picture_token(image.image_id) for number, image in numbered}
-                text = self._extract_text(page, repeated, tokens)
+                text = self._extract_text(page, repeated, tokens, figures, tables)
 
                 bare = without_tokens(text).strip()
                 if self.enable_ocr and len(bare) < self.MIN_TEXT_LENGTH:
@@ -1159,12 +1408,12 @@ class PdfParserFactory:
                 task_store=task_store,
             )
         if parser_name == "pymupdf":
+            pdf = settings.pdf_parser if settings else PdfParser()
             return PyMuPDFParser(
                 enable_ocr=settings.enable_ocr if settings else False,
                 image_describer=image_describer,
-                output_format=(
-                    settings.pdf_parser if settings else PdfParser()
-                ).pymupdf_output_format,
+                output_format=pdf.pymupdf_output_format,
+                remove_headers_footers=pdf.pymupdf_remove_headers_footers,
             )
         raise ValueError(f"Unknown parser {parser_name!r}")
 

@@ -253,6 +253,7 @@ class PdfParser(BaseModel):
     liteparse_timeout_seconds: float = 600.0
     liteparse_auto_ocr: bool = True
     pymupdf_output_format: str = "markdown"
+    pymupdf_remove_headers_footers: bool = True
     liteparse_output_format: str = "markdown"
     liteparse_dpi: float = 150.0
     liteparse_max_pages: int = 1000
