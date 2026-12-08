@@ -140,18 +140,23 @@ fn action_of(identifier: &str) -> &str {
     }
 }
 
-pub fn show<R: Runtime>(app: &AppHandle<R>, notice: Notice) -> Result<(), String> {
+pub async fn show<R: Runtime>(app: &AppHandle<R>, notice: Notice) -> Result<(), String> {
     if !is_console_path(notice.path()) {
         return Err(format!("{} is not a page of the console.", notice.path()));
     }
-    let delivered = app.state::<Delivered>();
     #[cfg(target_os = "macos")]
     {
-        mac::show(&delivered, &notice)
+        // The centre accepts or refuses the request in its completion handler,
+        // after `show` has returned: wait for it, so a refusal such as denied
+        // permission reaches the console as an error.
+        let added = mac::show(&app.state::<Delivered>(), &notice)?;
+        added
+            .await
+            .map_err(|_| "The notification was not delivered.".to_string())?
     }
     #[cfg(not(target_os = "macos"))]
     {
-        plugin_show(app, &delivered, notice)
+        plugin_show(app, &app.state::<Delivered>(), notice)
     }
 }
 
@@ -231,12 +236,14 @@ pub fn install(app: &AppHandle) {
 #[cfg(target_os = "macos")]
 mod mac {
     use std::ffi::{c_char, CStr, CString};
+    use std::sync::Mutex;
 
     use block2::{Block, RcBlock};
     use objc2::rc::{autoreleasepool, Retained};
     use objc2::runtime::{AnyObject, NSObject};
     use objc2::{class, define_class, msg_send, AnyThread, DefinedClass};
     use tauri::{AppHandle, Manager};
+    use tokio::sync::oneshot;
 
     use super::{action_of, bounded, route, Delivered, Notice, Target, APPROVAL_TYPE, APPROVE, REJECT};
 
@@ -332,7 +339,11 @@ mod mac {
         let _ = Retained::into_raw(delegate);
     }
 
-    pub(super) fn show(delivered: &Delivered, notice: &Notice) -> Result<(), String> {
+    /// Submits the notification; the receiver yields the centre's answer.
+    pub(super) fn show(
+        delivered: &Delivered,
+        notice: &Notice,
+    ) -> Result<oneshot::Receiver<Result<(), String>>, String> {
         let (title, body, id, category) = match notice {
             Notice::Inbox { title, body, path } => (title, body, delivered.remember(Target::Open(path.clone())), None),
             Notice::Approval {
@@ -352,15 +363,25 @@ mod mac {
                 Some((approve_label, reject_label)),
             ),
         };
+        let (answer, answered) = oneshot::channel();
+        // The block is Fn; the centre calls it once.
+        let answer = Mutex::new(Some(answer));
         autoreleasepool(|_| {
-            let added = RcBlock::new(|error: *mut AnyObject| {
-                if !error.is_null() {
+            let added = RcBlock::new(move |error: *mut AnyObject| {
+                let result = if error.is_null() {
+                    Ok(())
+                } else {
                     // SAFETY: a non-nil error is a valid NSError.
                     let message = unsafe {
                         let description: *mut AnyObject = msg_send![error, localizedDescription];
                         rust_string(description)
                     };
-                    eprintln!("notification: {}", message.unwrap_or_default());
+                    let message = message.unwrap_or_else(|| "The notification was refused.".to_string());
+                    eprintln!("notification: {message}");
+                    Err(message)
+                };
+                if let Some(answer) = answer.lock().ok().and_then(|mut answer| answer.take()) {
+                    let _ = answer.send(result);
                 }
             });
             // SAFETY: every object is created here and used inside this pool;
@@ -410,7 +431,7 @@ mod mac {
                 let _: () = msg_send![content, release];
                 let _: () = msg_send![center, addNotificationRequest: request, withCompletionHandler: &*added];
             }
-            Ok(())
+            Ok(answered)
         })
     }
 }
