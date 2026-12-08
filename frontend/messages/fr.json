@@ -8459,6 +8459,7 @@
       "stepApprovalsCounted": "{count, plural, one {# en attente} other {# en attente}}",
       "stepApprovalExpires": "expire {at}",
       "stepApprovalNamed": "{count, plural, one {# approbateur désigné} other {# approbateurs désignés}}",
+      "stepApprovalReview": "Examiner la proposition",
       "stepApprovalProposal": "Proposition",
       "stepApprovalRestore": "Restaurer l’original",
       "stepApprovalShowChanges": "Afficher les modifications",

@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Workflow proposals open in a dedicated review dialog from Inbox and Activity approvals. Long documents stay out of the queue, and the decision controls stay visible while you read.
+
 ## [1.113.0] - 2026-12-08
 
 ### Changed

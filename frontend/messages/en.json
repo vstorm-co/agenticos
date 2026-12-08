@@ -8909,6 +8909,7 @@
       "stepApprovalsCounted": "{count, plural, one {# waiting} other {# waiting}}",
       "stepApprovalExpires": "expires {at}",
       "stepApprovalNamed": "{count, plural, one {# named approver} other {# named approvers}}",
+      "stepApprovalReview": "Review proposal",
       "stepApprovalProposal": "Proposal",
       "stepApprovalRestore": "Restore original",
       "stepApprovalShowChanges": "Show changes",

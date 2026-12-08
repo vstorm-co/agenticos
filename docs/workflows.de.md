@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bc842d043b"
+source_sha: "344b8467c0d9"
 ---
 
 # Workflows { #workflows }
@@ -993,11 +993,13 @@ run** stoppt ihn. Seine **Files** listen, was seine Schritte gespeichert haben -
 gerenderte Seite, die Ausgabe eines Skripts -, jeweils zum Herunterladen.
 
 Ein Run, der auf einen Schritt [**Ask for approval**](reference/workflow-nodes.md#human-approval)
-wartet, erscheint im Tab **Freigaben (Approvals)** unter Activity. Ist beim Schritt **Let the
-approver edit** gesetzt und ein Vorschlag gebunden, etwa eine vorbereitete Antwort,
-ändert die freigebende Person ihn dort in einem Editor, mit **Original
-wiederherstellen (Restore original)** und **Änderungen anzeigen (Show changes)**,
-und gibt ihre Fassung frei. Der Schritt gibt dann `final`, `original` und `edited`
+wartet, erscheint im Posteingang der freigebenden Person und im Tab
+**Freigaben (Approvals)** unter Activity. Wählen Sie **Vorschlag prüfen**, um
+das Dokument zu öffnen und im Dialog zu entscheiden. Markdown erscheint als
+formatierter Text. Wenn der Schritt Änderungen zulässt, wählen Sie **Bearbeiten**
+für Markdown oder bearbeiten Sie einen Vorschlag im Klartext direkt. Verwenden
+Sie **Original wiederherstellen (Restore original)** oder **Änderungen anzeigen
+(Show changes)**, bevor Sie Ihre Fassung freigeben. Der Schritt gibt dann `final`, `original` und `edited`
 weiter, sodass ein späterer Schritt sendet, was die Person freigegeben hat. Wer entscheiden darf, vom
 Schritt aber nicht genannt wird, sieht den Vorschlag schreibgeschützt, und eine mit
 einer geänderten Fassung entschiedene Anfrage trägt unter **Entschieden (Decided)** das Zeichen

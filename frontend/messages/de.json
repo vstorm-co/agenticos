@@ -8106,6 +8106,7 @@
       "stepApprovalsCounted": "{count, plural, one {# wartet} other {# warten}}",
       "stepApprovalExpires": "läuft ab {at}",
       "stepApprovalNamed": "{count, plural, one {# benannte Freigabe} other {# benannte Freigaben}}",
+      "stepApprovalReview": "Vorschlag prüfen",
       "stepApprovalProposal": "Vorschlag",
       "stepApprovalRestore": "Original wiederherstellen",
       "stepApprovalShowChanges": "Änderungen anzeigen",

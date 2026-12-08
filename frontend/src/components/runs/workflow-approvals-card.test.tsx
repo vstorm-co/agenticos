@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -214,6 +214,11 @@ describe("WorkflowApprovalsCard", () => {
   });
 });
 
+async function openProposal() {
+  await userEvent.click(await screen.findByRole("button", { name: "Review proposal" }));
+  return screen.getByRole("dialog", { name: "Send the refund?" });
+}
+
 describe("WorkflowApprovalsCard editing", () => {
   function queue(item: WorkflowApprovalRead) {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [item], total: 1 });
@@ -221,11 +226,46 @@ describe("WorkflowApprovalsCard editing", () => {
   }
 
   async function replaceDraft(text: string) {
-    const editor = await screen.findByRole("textbox", { name: "Reply to the customer" });
+    await openProposal();
+    const editor = screen.getByRole("textbox", { name: "Reply to the customer" });
     await userEvent.clear(editor);
     await userEvent.type(editor, text);
     return editor;
   }
+
+  it("keeps proposal documents out of the queue and returns to the same row on close", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      items: [
+        { ...EDITABLE, proposal_format: "markdown", proposal: "# Long change plan" },
+        { ...ASKING, id: "wa-2", title: "Roll back the change?" },
+      ],
+      total: 2,
+    });
+    render(<WorkflowApprovalsCard />, { wrapper });
+
+    const review = await screen.findByRole("button", { name: "Review proposal" });
+    expect(screen.getByText("Roll back the change?")).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
+    expect(screen.queryByText("Long change plan")).toBeNull();
+
+    const dialog = await openProposal();
+    expect(await within(dialog).findByRole("heading", { name: "Long change plan" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(review).toHaveFocus();
+  });
+
+  it("keeps a draft when closing and reopening its proposal", async () => {
+    queue(EDITABLE);
+    render(<WorkflowApprovalsCard />, { wrapper });
+
+    await replaceDraft("Saved while the queue is open");
+    await userEvent.keyboard("{Escape}");
+    const dialog = await openProposal();
+    expect(within(dialog).getByRole("textbox", { name: "Reply to the customer" })).toHaveValue(
+      "Saved while the queue is open",
+    );
+  });
 
   it("approves the edited version", async () => {
     queue(EDITABLE);
@@ -246,7 +286,7 @@ describe("WorkflowApprovalsCard editing", () => {
     queue(EDITABLE);
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    await screen.findByRole("textbox", { name: "Reply to the customer" });
+    await openProposal();
     await userEvent.click(screen.getByRole("button", { name: /Approve/ }));
 
     await waitFor(() =>
@@ -259,7 +299,8 @@ describe("WorkflowApprovalsCard editing", () => {
     render(<WorkflowApprovalsCard />, { wrapper });
 
     expect(screen.queryByText("Write the proposal before approving it.")).toBeNull();
-    const editor = await screen.findByRole("textbox", { name: "Reply to the customer" });
+    await openProposal();
+    const editor = screen.getByRole("textbox", { name: "Reply to the customer" });
     await userEvent.clear(editor);
 
     expect(screen.getByText("Write the proposal before approving it.")).toBeTruthy();
@@ -270,9 +311,12 @@ describe("WorkflowApprovalsCard editing", () => {
     queue(EDITABLE);
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    const restore = await screen.findByRole("button", { name: "Restore original" });
+    await openProposal();
+    const restore = screen.getByRole("button", { name: "Restore original" });
     expect(restore).toBeDisabled();
-    const editor = await replaceDraft("Something else");
+    const editor = screen.getByRole("textbox", { name: "Reply to the customer" });
+    await userEvent.clear(editor);
+    await userEvent.type(editor, "Something else");
     await userEvent.click(restore);
 
     expect(editor).toHaveValue(EDITABLE.proposal);
@@ -336,7 +380,8 @@ describe("WorkflowApprovalsCard editing", () => {
     queue({ ...ASKING, proposal: "Refund 40 EUR", proposal_label: "The refund" });
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    expect(await screen.findByText("The refund")).toBeTruthy();
+    await openProposal();
+    expect(screen.getByText("The refund")).toBeTruthy();
     expect(screen.getByText("Refund 40 EUR")).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /Approve/ }));
@@ -351,7 +396,8 @@ describe("WorkflowApprovalsCard editing", () => {
     queue(EDITABLE);
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    expect(await screen.findByRole("textbox", { name: "Reply to the customer" })).toBeDisabled();
+    await openProposal();
+    expect(screen.getByRole("textbox", { name: "Reply to the customer" })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Approve/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Reject with feedback" })).not.toBeInTheDocument();
@@ -363,7 +409,8 @@ describe("WorkflowApprovalsCard editing", () => {
     queue({ ...EDITABLE, proposal: null });
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    expect(await screen.findByRole("textbox", { name: "Reply to the customer" })).toBeDisabled();
+    await openProposal();
+    expect(screen.getByRole("textbox", { name: "Reply to the customer" })).toBeDisabled();
     expect(screen.queryByText("Write the proposal before approving it.")).toBeNull();
   });
 
@@ -371,7 +418,8 @@ describe("WorkflowApprovalsCard editing", () => {
     queue({ ...EDITABLE, proposal: "x".repeat(MAX_PROPOSAL_CHARS) });
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    const editor = await screen.findByRole("textbox", { name: "Reply to the customer" });
+    await openProposal();
+    const editor = screen.getByRole("textbox", { name: "Reply to the customer" });
     const approve = screen.getByRole("button", { name: /Approve/ });
     expect(approve).toBeEnabled();
     expect(screen.getByText("100,000 of 100,000 characters")).toBeTruthy();
@@ -412,8 +460,11 @@ describe("WorkflowApprovalsCard editing", () => {
     queue({ ...EDITABLE, proposal_format: "markdown", proposal: "**Hi** Ann" });
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    expect(await screen.findByRole("textbox", { name: "Reply to the customer" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Preview" })).toBeTruthy();
+    const dialog = await openProposal();
+    expect(await within(dialog).findByText("Hi", { selector: "strong" })).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit" }));
+    expect(within(dialog).getByRole("textbox", { name: "Reply to the customer" })).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Preview" })).toBeVisible();
   });
 
   it("keeps the draft and says why when someone else decided first", async () => {
@@ -437,11 +488,11 @@ describe("WorkflowApprovalsCard editing", () => {
   it("shows markup in a proposal as text, not as a page element", async () => {
     const markup = "<b>bold</b><iframe src=x></iframe>";
     queue({ ...ASKING, proposal_format: "markdown", proposal: markup });
-    const { container } = render(<WorkflowApprovalsCard />, { wrapper });
+    render(<WorkflowApprovalsCard />, { wrapper });
 
-    await screen.findByText("Proposal");
-    await waitFor(() => expect(container.textContent).toContain("<b>"));
-    expect(container.querySelector("b, iframe")).toBeNull();
+    const dialog = await openProposal();
+    await waitFor(() => expect(dialog.textContent).toContain("<b>"));
+    expect(dialog.querySelector("b, iframe")).toBeNull();
   });
 
   it("shows markup in an editable proposal's preview as text", async () => {
@@ -450,14 +501,12 @@ describe("WorkflowApprovalsCard editing", () => {
       proposal_format: "markdown",
       proposal: "<b>bold</b><iframe src=x></iframe>",
     });
-    const { container } = render(<WorkflowApprovalsCard />, { wrapper });
+    render(<WorkflowApprovalsCard />, { wrapper });
 
-    await screen.findByRole("textbox", { name: "Reply to the customer" });
-    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
-
-    const preview = await screen.findByRole("region", { name: /Reply to the customer/ });
+    const dialog = await openProposal();
+    const preview = within(dialog).getByRole("region", { name: /Reply to the customer/ });
     await waitFor(() => expect(preview.textContent).toContain("<b>"));
-    expect(container.querySelector("b, iframe")).toBeNull();
+    expect(preview.querySelector("b, iframe")).toBeNull();
   });
 
   it("does not load an image from an editable proposal's preview", async () => {
@@ -466,14 +515,12 @@ describe("WorkflowApprovalsCard editing", () => {
       proposal_format: "markdown",
       proposal: "![x](https://example.test/p.png)",
     });
-    const { container } = render(<WorkflowApprovalsCard />, { wrapper });
+    render(<WorkflowApprovalsCard />, { wrapper });
 
-    await screen.findByRole("textbox", { name: "Reply to the customer" });
-    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
-
-    const preview = await screen.findByRole("region", { name: /Reply to the customer/ });
+    const dialog = await openProposal();
+    const preview = within(dialog).getByRole("region", { name: /Reply to the customer/ });
     await waitFor(() => expect(preview.querySelector("a")).not.toBeNull());
-    expect(container.querySelector("img")).toBeNull();
+    expect(preview.querySelector("img")).toBeNull();
   });
 });
 
@@ -538,7 +585,8 @@ describe("a step that offers choices", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ ...CHOOSING, status: "approved" });
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    expect(await screen.findByRole("button", { name: /Keep a draft/ })).toBeTruthy();
+    await openProposal();
+    expect(screen.getByRole("button", { name: /Keep a draft/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Send now/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Approve/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
@@ -557,7 +605,8 @@ describe("a step that offers choices", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ ...CHOOSING, status: "approved" });
     render(<WorkflowApprovalsCard />, { wrapper });
 
-    const editor = await screen.findByRole("textbox");
+    await openProposal();
+    const editor = screen.getByRole("textbox");
     await userEvent.type(editor, "!");
     await userEvent.click(screen.getByRole("button", { name: /Keep a draft/ }));
     await waitFor(() =>
@@ -580,9 +629,10 @@ describe("a step that offers choices", () => {
     useAuthStore.setState({ user: { id: "u-2" } as User });
     vi.mocked(apiClient.get).mockResolvedValue({ items: [CHOOSING], total: 1 });
     render(<WorkflowApprovalsCard />, { wrapper });
-    expect(
-      (await screen.findByRole("button", { name: /Keep a draft/ })).hasAttribute("disabled"),
-    ).toBe(true);
+    await openProposal();
+    expect(screen.getByRole("button", { name: /Keep a draft/ }).hasAttribute("disabled")).toBe(
+      true,
+    );
     expect(screen.getByRole("button", { name: /Send now/ }).hasAttribute("disabled")).toBe(true);
   });
 

@@ -8793,6 +8793,7 @@
       "stepApprovalsCounted": "{count, plural, one {# wacht} other {# wachten}}",
       "stepApprovalExpires": "verloopt {at}",
       "stepApprovalNamed": "{count, plural, one {# genoemde goedkeurder} other {# genoemde goedkeurders}}",
+      "stepApprovalReview": "Voorstel beoordelen",
       "stepApprovalProposal": "Voorstel",
       "stepApprovalRestore": "Origineel herstellen",
       "stepApprovalShowChanges": "Wijzigingen tonen",

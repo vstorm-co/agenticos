@@ -5229,6 +5229,7 @@
       "stepApprovalsCounted": "{count, plural, one {# bekliyor} other {# bekliyor}}",
       "stepApprovalExpires": "son kullanma: {at}",
       "stepApprovalNamed": "{count, plural, one {# belirlenmiş onaylayıcı} other {# belirlenmiş onaylayıcı}}",
+      "stepApprovalReview": "Öneriyi incele",
       "stepApprovalProposal": "Öneri",
       "stepApprovalRestore": "Özgün hâle döndür",
       "stepApprovalShowChanges": "Değişiklikleri göster",

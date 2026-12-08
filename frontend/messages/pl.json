@@ -3871,6 +3871,7 @@
       "stepApprovalsCounted": "{count, plural, one {# czeka} few {# czekają} many {# czeka} other {# czeka}}",
       "stepApprovalExpires": "wygasa {at}",
       "stepApprovalNamed": "{count, plural, one {# wskazany zatwierdzający} few {# wskazanych zatwierdzających} many {# wskazanych zatwierdzających} other {# wskazanych zatwierdzających}}",
+      "stepApprovalReview": "Sprawdź propozycję",
       "stepApprovalProposal": "Propozycja",
       "stepApprovalRestore": "Przywróć oryginał",
       "stepApprovalShowChanges": "Pokaż zmiany",
