@@ -3487,9 +3487,8 @@ class _PersonalMcpDelegation:
     ) -> None:
         """Retain the credential when a level binds personal MCP or git.
 
-        git speaks through the same person's own GitHub connection, so it needs
-        the delegation as much as a personal binding does: unretained, a git call
-        parked for approval resumed with nobody to speak as (Codex on #3791).
+        git speaks through the same person's own GitHub connection, so a git call
+        parked for approval needs the delegation to resume as that person.
         """
         from app.agents.capabilities.github_git import GITHUB_GIT_CAPABILITY_ID
 
@@ -5957,9 +5956,11 @@ class AgentRunnerService:
                 project_id=project.id if project is not None else None,
             )
 
-        if personal_mcp_user_id is not None:
+        if personal_mcp_user_id is not None and routine is None:
             # git speaks as the same person a personal MCP binding speaks as, through
             # the GitHub connection they made for themselves; nobody else's is used.
+            # A routine firing as its creator gets none: its review admitted
+            # particular connections, and the token lookup takes whichever is default.
             from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
             from app.services.github_git import PersonalGithubToken
 
@@ -7483,14 +7484,17 @@ class AgentRunnerService:
 
             if PERSONAL_EXECUTOR in parent_resources:
                 resources[PERSONAL_EXECUTOR] = parent_resources[PERSONAL_EXECUTOR]
-            from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
-
-            if GITHUB_CREDENTIALS in parent_resources:
-                resources[GITHUB_CREDENTIALS] = parent_resources[GITHUB_CREDENTIALS]
             # And the spill log with it: a delegate spilling to the shared
             # filesystem must record its handles where the workspace's close can
             # delete them (#803).
             resources[SPILL_LOG_RESOURCE] = parent_resources.get(SPILL_LOG_RESOURCE)
+        from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+
+        # A delegate acts for the same person as its parent, as its personal MCP
+        # bindings do, in the parent's sandbox or its own; a workspace other
+        # people's runs share still refuses it (`WORKSPACE_SHARED_RESOURCE`).
+        if GITHUB_CREDENTIALS in parent_resources:
+            resources[GITHUB_CREDENTIALS] = parent_resources[GITHUB_CREDENTIALS]
         await self._add_mirage_terminal(
             resources, ctx, spec, person_id=person_id, authorities=authorities, restoring=restoring
         )

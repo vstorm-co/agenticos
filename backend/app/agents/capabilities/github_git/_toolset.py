@@ -37,9 +37,10 @@ SHARED = (
     "works in a conversation's own sandbox."
 )
 NOBODY = (
-    "There is no signed-in person behind this run whose GitHub account git could "
-    "use - a schedule, an API key or a channel sender who has not linked an account. "
-    "Say so, and use the GitHub tools or ask a person to run it from the chat."
+    "This run has no person's GitHub account to use: routines (scheduled or "
+    "triggered runs, even one that runs as its creator), API keys without personal "
+    "MCP delegation and channel senders who have not linked an account are never "
+    "lent one. Say so, and use the GitHub tools or ask a person to run it from the chat."
 )
 NOT_CONNECTED = (
     "The person has no working GitHub connection of their own. Tell them to connect "

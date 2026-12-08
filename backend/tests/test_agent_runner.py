@@ -1002,8 +1002,8 @@ class TestPrepare:
     @pytest.mark.anyio
     @pytest.mark.security
     async def test_a_key_delegating_git_alone_keeps_its_key_and_rechecks_each_token_read(self):
-        """Codex on #3791: `github_git` without a personal MCP binding stored no key,
-        so a git call parked for approval resumed with nobody to speak as."""
+        """`github_git` alone stores the key, so a git call parked for approval
+        resumes as the same person."""
         from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
 
         ctx = replace(_ctx(), api_key_id=uuid.uuid4(), key_scopes=frozenset(Perm))
@@ -5519,8 +5519,8 @@ class TestResume:
     @pytest.mark.anyio
     @pytest.mark.security
     async def test_a_parked_git_call_resumes_with_the_owners_github_credential(self):
-        """Codex on #3791: the resumed run lends git the run owner's connection,
-        rechecked through the original key, never the approver's."""
+        """A resumed run lends git the run owner's connection, rechecked through
+        the original key, never the approver's."""
         from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
 
         key_id = uuid.uuid4()
@@ -12853,6 +12853,36 @@ async def test_shared_workspace_lends_its_personal_executor_to_the_delegate():
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("shared", [[], [CapabilityBindingSpec(id="sandbox")]])
+async def test_a_delegate_is_lent_the_persons_github_connection_in_any_sandbox(shared):
+    """A delegate acts for the same person whether it shares the parent's sandbox or not."""
+    from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+    from app.agents.capabilities.sandbox import WORKSPACE_SHARED_RESOURCE
+
+    service = AgentRunnerService(_db())
+    credentials = object()
+    with (
+        patch.object(
+            service, "_bound_collections", new=AsyncMock(return_value={"kb_vector_scopes": {}})
+        ),
+        patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+        patch.object(service.context, "resolve_for_agent", new=AsyncMock(return_value=[])),
+    ):
+        resources = await service._delegate_resources(
+            _ctx(),
+            AgentSpec(name="Pusher", capabilities=[CapabilityBindingSpec(id="github_git")]),
+            agent_id=None,
+            shared=shared,
+            parent_resources={GITHUB_CREDENTIALS: credentials, WORKSPACE_SHARED_RESOURCE: True},
+            person_id=None,
+        )
+    assert resources[GITHUB_CREDENTIALS] is credentials
+    # A workspace other people's runs share travels only with the sandbox itself,
+    # and it still refuses the credential there.
+    assert (WORKSPACE_SHARED_RESOURCE in resources) is bool(shared)
+
+
+@pytest.mark.anyio
 async def test_a_run_for_the_sender_lends_git_their_own_github_connection():
     from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
     from app.services.github_git import PersonalGithubToken
@@ -12884,6 +12914,48 @@ async def test_a_run_for_the_sender_lends_git_their_own_github_connection():
     assert build.call_args.kwargs["resources"][GITHUB_CREDENTIALS] == PersonalGithubToken(
         user_id=ctx.user_id
     )
+
+
+@pytest.mark.anyio
+async def test_a_routine_firing_as_its_creator_is_not_lent_their_github_connection():
+    """Its review admitted particular connections; the token lookup takes the default one."""
+    from app.agents.capabilities.github_git import GITHUB_CREDENTIALS
+    from app.services.routine_authority import RoutineAuthority
+
+    service, ctx = AgentRunnerService(_db()), _ctx()
+    agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
+    spec = AgentSpec(name="Coder", capabilities=[CapabilityBindingSpec(id="github_git")])
+    routine = MagicMock(
+        routine_kind="schedule",
+        acts_as_creator=True,
+        sources=None,
+        source_policy=None,
+        mcp_sources=None,
+        check=AsyncMock(),
+    )
+    with (
+        patch.object(RoutineAuthority, "capture", new=AsyncMock(return_value=routine)),
+        patch.object(
+            service.registry,
+            "get_runnable_spec",
+            new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+        ),
+        patch.object(
+            service.models, "resolve", new=AsyncMock(return_value=_resolved_model("Model"))
+        ),
+        patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.agent_runner.agent_run_repo.create_run",
+            new=AsyncMock(
+                return_value=MagicMock(
+                    id=uuid.uuid4(), parent_run_id=None, conversation_id=uuid.uuid4()
+                )
+            ),
+        ),
+        patch("app.services.agent_runner.build_agent") as build,
+    ):
+        await service.prepare(ctx, agent.id, surface=RunSurface.SCHEDULE, acts_for_sender=True)
+    assert GITHUB_CREDENTIALS not in build.call_args.kwargs["resources"]
 
 
 @pytest.mark.anyio

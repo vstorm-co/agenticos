@@ -7,9 +7,12 @@ from pydantic import SecretStr
 GITHUB_CREDENTIALS = "github_git.credentials"
 """Where the runner leaves the :class:`GithubCredentials` for the person this run acts for.
 
-Absent when nobody is talking - a schedule, an API key, a channel sender who has
-not linked an account - which is the same rule a personal MCP binding follows:
-there is no one whose GitHub this could be.
+Present only when a person is behind the run - the same `personal_mcp_user_id` a
+personal MCP binding speaks as - and the run is not a routine. Absent for a
+scheduled or triggered routine, even one that fires as its creator, an API key
+without `mcp:personal:use` and a channel sender who has not linked an account.
+A delegate is lent its parent's, whichever sandbox it runs in; a workspace other
+people's runs share never uses it.
 """
 
 

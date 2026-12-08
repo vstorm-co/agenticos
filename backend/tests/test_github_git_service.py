@@ -94,7 +94,7 @@ async def test_a_delegated_key_is_rechecked_before_every_token_read(owned: dict[
 async def test_a_revoked_delegation_is_refused_before_any_connection_is_read(
     owned: dict[str, Any],
 ) -> None:
-    """Codex on #3791: an unparked git call read the token without the per-use check."""
+    """An unparked git call rechecks the delegation before it reads the token."""
     owned["rows"] = [connection("works")]
     owned["headers"] = {"works": {"Authorization": "Bearer works-token"}}
 
