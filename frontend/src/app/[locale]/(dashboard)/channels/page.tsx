@@ -122,7 +122,7 @@ export default function ChannelsPage() {
   const [unbinding, setUnbinding] = useState<{ bot: ChannelBot; agent: BotAgent } | null>(null);
   const [purging, setPurging] = useState<ChannelBot | null>(null);
   const [shownParam, setShownParam] = useUrlState("show");
-  const reviewing = shownParam === "review";
+  const reviewing = canManage && shownParam === "review";
   const setShown = (next: Shown) => setShownParam(next === "all" ? null : next);
   const suggestions = useHousekeepingFindings(canManage ? BOT_TYPES : NO_TYPES);
   const findingOf = (bot: ChannelBot) => {
@@ -204,15 +204,20 @@ export default function ChannelsPage() {
       <BotsCard
         count={listError || permissionsError ? null : bots.length}
         controls={
-          <Select value={reviewing ? "review" : "all"} onValueChange={(v) => setShown(v as Shown)}>
-            <SelectTrigger size="sm" className="w-36" aria-label={t("showLabel")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("showAll")}</SelectItem>
-              <SelectItem value="review">{t("showReview")}</SelectItem>
-            </SelectContent>
-          </Select>
+          canManage && (
+            <Select
+              value={reviewing ? "review" : "all"}
+              onValueChange={(v) => setShown(v as Shown)}
+            >
+              <SelectTrigger size="sm" className="w-36" aria-label={t("showLabel")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("showAll")}</SelectItem>
+                <SelectItem value="review">{t("showReview")}</SelectItem>
+              </SelectContent>
+            </Select>
+          )
         }
       >
         {listLoading || permissionsLoading ? (

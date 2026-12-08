@@ -251,11 +251,13 @@ describe("the channels page", () => {
     expect(screen.queryByText(/channels:manage/)).toBeNull();
     expect(screen.queryByText("No channel registered yet")).toBeNull();
     expect(view.container.querySelector(".animate-pulse")).not.toBeNull();
+    expect(screen.queryByLabelText("Show")).toBeNull();
     expect(gated()).toEqual([]);
     permissions.isLoading = false;
     permissions.can.mockReturnValue(true);
     view.rerender(<ChannelsPage />);
     expect(await screen.findByText("No channel registered yet")).toBeVisible();
+    expect(screen.getByLabelText("Show")).toBeInTheDocument();
   });
 
   it("names each bot and the server it lives on", async () => {
