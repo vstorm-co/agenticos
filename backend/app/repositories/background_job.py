@@ -249,12 +249,20 @@ async def extend_leases(
     return len(rows.all())
 
 
-def _finished_reply_payload(terminal: ColumnElement[bool]) -> ColumnElement[dict[str, JsonValue]]:
-    """Keep delivery identity/fences, not duplicate answer bodies after settlement."""
+def _finished_payload(terminal: ColumnElement[bool]) -> ColumnElement[dict[str, JsonValue]]:
+    """Drop what a finished job must not keep.
+
+    A reply keeps its delivery identity and fences but not the duplicate answer
+    bodies; a Dropbox grant retirement keeps its ids but not the sealed grant.
+    """
     return case(
         (
             (BackgroundJob.kind == "deliver-channel-reply") & terminal,
             BackgroundJob.payload.op("||")({"output": "", "tool_calls": [], "generated_files": []}),
+        ),
+        (
+            (BackgroundJob.kind == "retire-dropbox-grant") & terminal,
+            BackgroundJob.payload.op("||")({"sealed": ""}),
         ),
         else_=BackgroundJob.payload,
     )
@@ -272,7 +280,7 @@ async def complete(
             BackgroundJob.attempts == fence,
         )
         .values(
-            payload=_finished_reply_payload(true()),
+            payload=_finished_payload(true()),
             status="succeeded",
             finished_at=func.now(),
             lease_until=None,
@@ -297,7 +305,7 @@ async def fail(
                 BackgroundJob.attempts == fence,
             )
             .values(
-                payload=_finished_reply_payload(_after_attempt() != "queued"),
+                payload=_finished_payload(_after_attempt() != "queued"),
                 status=_after_attempt(),
                 run_after=func.now() + retry_in,
                 finished_at=_finished_unless_queued(),
@@ -329,7 +337,7 @@ async def bury(db: AsyncSession, job_id: UUID, *, fence: int, error: str) -> boo
             BackgroundJob.attempts == fence,
         )
         .values(
-            payload=_finished_reply_payload(true()),
+            payload=_finished_payload(true()),
             status="dead",
             finished_at=func.now(),
             lease_until=None,
@@ -384,7 +392,7 @@ async def release(db: AsyncSession, job_id: UUID, *, fence: int) -> JobStatus | 
             BackgroundJob.attempts == fence,
         )
         .values(
-            payload=_finished_reply_payload(_after_attempt() != "queued"),
+            payload=_finished_payload(_after_attempt() != "queued"),
             status=_after_attempt(),
             finished_at=_finished_unless_queued(),
             last_error=(
@@ -437,6 +445,8 @@ _RESCUE = text(
                   AND newer.status = 'queued' AND newer.id <> background_jobs.id
             )
         ) THEN payload || '{"output":"","tool_calls":[],"generated_files":[]}'::jsonb
+        WHEN kind = 'retire-dropbox-grant' AND attempts >= max_attempts
+            THEN payload || '{"sealed":""}'::jsonb
         ELSE payload END
     WHERE id IN (
         SELECT id FROM background_jobs
@@ -555,6 +565,27 @@ async def has_active_for_schedule(db: AsyncSession, schedule_name: str) -> bool:
         .limit(1)
     )
     return result.scalar_one_or_none() is not None
+
+
+async def payload_job_active(
+    db: AsyncSession, *, kind: str, organization_id: UUID, payload_key: str, payload_value: UUID
+) -> bool | None:
+    """Whether `organization_id`'s job of `kind` naming `payload_value` is still queued or running.
+
+    `None` when no such job was ever enqueued (or retention removed it), `False`
+    when every one of them has finished, however it ended.
+    """
+    result = await db.execute(
+        select(BackgroundJob.status).where(
+            BackgroundJob.kind == kind,
+            BackgroundJob.organization_id == organization_id,
+            BackgroundJob.payload[payload_key].astext == str(payload_value),
+        )
+    )
+    statuses = set(result.scalars().all())
+    if not statuses:
+        return None
+    return not statuses.isdisjoint(ACTIVE_STATUSES)
 
 
 async def get(db: AsyncSession, job_id: UUID) -> BackgroundJob | None:
@@ -787,7 +818,7 @@ async def cancel_queued(db: AsyncSession, job_id: UUID) -> bool:
     result = await db.execute(
         update(BackgroundJob)
         .where(BackgroundJob.id == job_id, BackgroundJob.status == "queued")
-        .values(payload=_finished_reply_payload(true()), status="cancelled", finished_at=func.now())
+        .values(payload=_finished_payload(true()), status="cancelled", finished_at=func.now())
         .returning(BackgroundJob.id)
     )
     return result.scalar_one_or_none() is not None
@@ -812,7 +843,7 @@ async def cancel_queued_for_payload(
             BackgroundJob.payload[payload_key].astext == str(payload_value),
         )
         .values(
-            payload=_finished_reply_payload(true()),
+            payload=_finished_payload(true()),
             status="cancelled",
             finished_at=func.now(),
             settled_at=func.now(),
@@ -1113,7 +1144,7 @@ async def settle_channel_reply(db: AsyncSession, *, job_id: UUID, delivered: boo
             BackgroundJob.payload["submission_started"].astext == "true",
         )
         .values(
-            payload=_finished_reply_payload(true()),
+            payload=_finished_payload(true()),
             status="succeeded" if delivered else "dead",
             finished_at=func.now(),
             result={"delivery": "delivered" if delivered else "unconfirmed"},

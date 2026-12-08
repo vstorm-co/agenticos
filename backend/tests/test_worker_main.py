@@ -140,6 +140,12 @@ async def test_serve_connects_what_a_fired_run_publishes_on_and_declares_the_sch
         patch("app.services.browse_plans.connect_in_worker", connected["browse_plans"]),
         patch.object(worker_main, "claim_pooled_engines") as claimed,
         patch.object(worker_main, "get_db_context", lambda: _Session()),
+        # The platform's MCP server reads the deployment's name as it starts.
+        patch("app.services.platform_mcp.get_db_context", lambda: _Session()),
+        patch(
+            "app.services.deployment_settings.deployment_settings_repo.get",
+            new=AsyncMock(return_value=None),
+        ),
         patch.object(worker_main.schedules, "declare", declared),
         patch.object(worker_main, "Worker", return_value=worker) as built,
         patch.object(worker_main, "close_db", new=AsyncMock()) as closed,

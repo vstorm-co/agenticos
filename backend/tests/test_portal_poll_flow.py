@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.services.agent_trigger import EventFireDecision, PolledFireBatch
 from app.services.portals import PolledEvent, PolledEvents, PortalUnreachable
 
 pytestmark = pytest.mark.anyio
@@ -85,12 +86,18 @@ def _service(
     triggers.polled_source_admissions = AsyncMock(return_value={uuid.uuid4(): uuid.uuid4()})
 
     async def prepare(
-        *, organization_id, event_source, events, announced=None, source_admissions=None
+        *,
+        organization_id,
+        event_source,
+        events,
+        announced=None,
+        source_admissions=None,
+        seen_deliveries=None,
     ):
         recorder.steps.append(f"match:{event_source}:{len(events)}")
-        return decisions
+        return PolledFireBatch(decisions=decisions)
 
-    async def disable(*, organization_id, event_source, reason, places=None):
+    async def disable(*, organization_id, event_source, reason, places=None, connection_id=None):
         recorder.steps.append(f"disable:{reason}:{sorted(places) if places else 'all'}")
         return 1
 
@@ -127,14 +134,12 @@ def _workflows(
 def _queueing(triggers: MagicMock, recorder: _Recorder, dispatch=None) -> None:
     """Record each fire the trigger service queues, as the poll asks for it."""
 
-    async def queue_fire(
-        trigger_id, *, organization_id, event_context=None, claimed_at=None, source_policy_id=None
-    ):
-        recorder.steps.append(f"fire:{trigger_id}")
+    async def queue_matched_event(decision: EventFireDecision):
+        recorder.steps.append(f"fire:{decision.trigger_id}")
         if dispatch is not None:
             await dispatch()
 
-    triggers.queue_fire = queue_fire
+    triggers.queue_matched_event = queue_matched_event
 
 
 async def _run(
@@ -186,6 +191,50 @@ async def _run(
 
 
 class TestTheOrderOfWork:
+    async def test_throttled_portal_poll_keeps_its_position_and_commits_the_receipts(self) -> None:
+        from app.worker.tasks.trigger_tasks import _poll_one_grant
+
+        recorder = _Recorder()
+        decision = SimpleNamespace(
+            source_policy_id=uuid.uuid4(), trigger_id=uuid.uuid4(), event_context="First message"
+        )
+        connections, triggers = _service(
+            recorder,
+            read=PolledEvents(events=(_event(), _event("gmail:m2")), cursor={"history_id": "604"}),
+            decisions=[decision],
+        )
+        _queueing(triggers, recorder)
+        store = AsyncMock()
+        connections.store_poll_cursor = store
+        grant = connections.claim_grant_to_poll.return_value
+        grant.poll_cursor = {"history_id": "603", "trigger_delivery_receipts": ["earlier"]}
+
+        async def prepare(*, seen_deliveries: set[str], **_unused: object) -> PolledFireBatch:
+            assert seen_deliveries == {"earlier"}
+            seen_deliveries.add("first")
+            return PolledFireBatch(decisions=[decision], throttled=True)
+
+        triggers.prepare_polled_fires = prepare
+        with (
+            patch("app.services.mcp_connection.McpConnectionService", return_value=connections),
+            patch("app.services.agent_trigger.AgentTriggerService", return_value=triggers),
+            patch(
+                "app.services.workflow_exposure.WorkflowExposureService",
+                return_value=_workflows(recorder),
+            ),
+        ):
+            assert await _poll_one_grant(MagicMock(), grant, "gmail") == 1
+
+        assert f"fire:{decision.trigger_id}" in recorder.steps
+        store.assert_awaited_once_with(
+            grant,
+            cursor={
+                "history_id": "603",
+                "trigger_announced": {},
+                "trigger_delivery_receipts": ["earlier", "first"],
+            },
+        )
+
     async def test_the_cursor_advances_after_the_fires_are_queued(self):
         """Fires and cursor are one transaction, and the cursor is written last.
 
@@ -456,7 +505,7 @@ class TestOneMailboxIsOneTenant:
         connections.store_poll_cursor = store_cursor
         triggers = MagicMock()
         triggers.polled_source_admissions = AsyncMock(return_value={uuid.uuid4(): uuid.uuid4()})
-        triggers.prepare_polled_fires = AsyncMock(return_value=[])
+        triggers.prepare_polled_fires = AsyncMock(return_value=PolledFireBatch(decisions=[]))
         triggers.polled_places = AsyncMock(return_value={})
 
         session = MagicMock()
@@ -527,6 +576,16 @@ class TestWhichGrantsAreRead:
             "microsoft_files",
             "google_calendar",
             "outlook_calendar",
+            "slack",
+            "teams",
+            "google_sheets",
+            "imap",
+            "odoo_contacts",
+            "odoo_crm",
+            "odoo_sales",
+            "odoo_accounting",
+            "odoo_inventory",
+            "odoo_projects",
         ]
 
 
@@ -542,9 +601,10 @@ class TestMatchingAPollAgainstTriggers:
         ):
             repo.list_active_for_event_source = AsyncMock(return_value=triggers)
             dedupe.claim_event_delivery = AsyncMock(return_value=True)
-            return await service.prepare_polled_fires(
+            batch = await service.prepare_polled_fires(
                 organization_id=uuid.uuid4(), event_source="gmail", events=events
             )
+            return batch.decisions
 
     def _trigger(self, config):
         from app.schemas.routine_sources import RoutineSourcePolicy
@@ -558,7 +618,11 @@ class TestMatchingAPollAgainstTriggers:
             spec_hash="b" * 64,
         )
         return MagicMock(
-            id=uuid.uuid4(), event_config=config, approved_sources=policy.model_dump(mode="json")
+            id=uuid.uuid4(),
+            event_source="gmail",
+            event_config=config,
+            event_prompt_template=False,
+            approved_sources=policy.model_dump(mode="json"),
         )
 
     async def test_one_message_can_fire_several_triggers(self):
@@ -865,7 +929,7 @@ class TestTheRefusalsAroundIt:
                 organization_id=uuid.uuid4(), event_source="gmail", events=[_event()]
             )
 
-        assert decisions == []
+        assert decisions.decisions == []
 
     async def test_the_base_adapter_has_no_poll_at_all(self):
         """A portal is correct as manual the day it is added: the base raises rather
@@ -993,7 +1057,7 @@ async def test_file_debounce_history_is_pruned_before_matching() -> None:
     triggers = MagicMock(
         polled_source_admissions=AsyncMock(return_value={uuid.uuid4(): uuid.uuid4()}),
         polled_places=AsyncMock(return_value={}),
-        prepare_polled_fires=AsyncMock(return_value=[]),
+        prepare_polled_fires=AsyncMock(return_value=PolledFireBatch(decisions=[])),
     )
     read = PolledEvents(events=(), cursor={})
     connections = MagicMock(poll_grant=AsyncMock(return_value=read), store_poll_cursor=AsyncMock())
@@ -1049,3 +1113,51 @@ async def test_a_claimed_candidate_without_a_pollable_source_is_skipped(monkeypa
     with patch("app.services.mcp_connection.McpConnectionService", return_value=connections):
         await trigger_tasks.poll_portal_grants()
     assert connections.record_poll_processing_failure.await_count == (0 if missing else 1)
+
+
+async def test_revoking_one_account_never_stops_another_accounts_triggers(monkeypatch):
+    from app.db.models.agent_trigger import AgentTrigger
+    from app.services.agent_trigger import AgentTriggerService
+
+    first, second = uuid.uuid4(), uuid.uuid4()
+    rows = [
+        AgentTrigger(id=uuid.uuid4(), connection_id=identifier) for identifier in [first, second]
+    ]
+    monkeypatch.setattr(
+        "app.services.agent_trigger.agent_trigger_repo.list_active_for_event_source",
+        AsyncMock(return_value=rows),
+    )
+    service = AgentTriggerService(MagicMock())
+    stopped = AsyncMock()
+    monkeypatch.setattr(service, "_disable", stopped)
+    assert (
+        await service.disable_polled(
+            organization_id=uuid.uuid4(),
+            event_source="outlook",
+            connection_id=first,
+            reason="revoked",
+        )
+        == 1
+    )
+    assert stopped.await_args.args[0] is rows[0]
+
+
+async def test_worker_polling_configures_dedupe_and_delivery_limits_with_one_redis_client(
+    monkeypatch,
+):
+    from app.services import rate_limit, trigger_dedupe
+    from app.worker.tasks import trigger_tasks
+
+    client = SimpleNamespace(connect=AsyncMock())
+    factory = MagicMock(return_value=client)
+    monkeypatch.setattr("app.clients.redis.RedisClient", factory)
+    monkeypatch.setattr(trigger_dedupe, "is_configured", MagicMock(side_effect=[False, True]))
+    dedupe, limits = MagicMock(), MagicMock()
+    monkeypatch.setattr(trigger_dedupe, "configure", dedupe)
+    monkeypatch.setattr(rate_limit, "configure", limits)
+    await trigger_tasks._ensure_trigger_dedupe()
+    await trigger_tasks._ensure_trigger_dedupe()
+    factory.assert_called_once_with()
+    client.connect.assert_awaited_once()
+    dedupe.assert_called_once_with(client)
+    limits.assert_called_once_with(client)

@@ -48,6 +48,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import refuse_system_agent
+from app.core import event_prompt
 from app.core.audit import current_impersonator, record_audit, set_acting_trigger
 from app.core.background import spawn_after_commit, spawn_after_rollback
 from app.core.cron import cron_has_next
@@ -110,17 +111,18 @@ from app.schemas.agent_trigger import (
     TriggerCreate,
     TriggerFilteredEventRead,
     TriggerFireResult,
+    TriggerPromptPreview,
+    TriggerPromptPreviewRequest,
     TriggerRead,
     TriggerUpdate,
     webhook_url,
 )
 from app.schemas.change_event import ChangeEvent
+from app.schemas.connected_account import ConnectedAccountRead
 from app.schemas.local_target import LocalTarget
 from app.schemas.portal import PortalPresetRead, PortalRead
-from app.schemas.routine_actions import RoutineActionOptions, RoutineActions
+from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
 from app.schemas.routine_readiness import TriggerReadiness
-from app.schemas.routine_sources import RoutineSourceConsent, RoutineSourceReview
-from app.schemas.routine_tools import RoutineToolOptions, RoutineToolSettings
 from app.services import (
     change_feed,
     device_hub,
@@ -145,7 +147,7 @@ from app.services.portal_catalog import DeliveryMode
 from app.services.portals.github_app import GitHubAppPortalAdapter
 from app.services.primary_conversation import PrimaryConversationService
 from app.services.project import ProjectService
-from app.services.routine_actions import RoutineActionService, activation_intent
+from app.services.routine_access import RoutineAccessService, pending_review
 from app.services.routine_devices import (
     RoutineActivationObsolete,
     RoutineDeviceOffline,
@@ -158,11 +160,13 @@ from app.services.routine_sources import (
     PlatformRoutineIdentityRequired,
     RoutineSourceService,
     RoutineSourcesRequired,
+    activation_intent,
     read_policy,
 )
-from app.services.routine_tools import RoutineToolService
 from app.services.spend import month_start
+from app.services.trigger_dedupe import poll_receipt
 from app.worker.jobs import FIRE_TRIGGER, ROUTINE_CHAT_ANSWER, FireTrigger, RoutineChatAnswer
+from app.workflows.graph.model import MAX_PINNED_BYTES, pinned_output_fits
 
 logger = logging.getLogger(__name__)
 
@@ -247,10 +251,36 @@ class EventFireDecision:
     trigger_id: UUID
     source_policy_id: UUID
     event_context: str
+    """Standard event context, or the complete rendered prompt for inline mode."""
     organization_id: UUID
     """The trigger's own organization, which the queued job carries: a job without
     one is deployment-wide, so a fire that kept killing its worker would pause
     `fire-trigger` for every tenant rather than for this one."""
+    event_prompt_key: str | None = None
+
+    @classmethod
+    def from_payload(
+        cls, trigger: AgentTrigger, *, payload: Mapping[str, object], source_policy_id: UUID
+    ) -> EventFireDecision:
+        assert trigger.event_source is not None
+        template = trigger.event_prompt_template
+        return cls(
+            trigger_id=trigger.id,
+            source_policy_id=source_policy_id,
+            event_context=(
+                event_prompt.render(trigger.prompt, payload)
+                if template
+                else trigger_events.render_context(trigger.event_source, payload=payload)
+            ),
+            organization_id=trigger.organization_id,
+            event_prompt_key=event_prompt.fingerprint(trigger.prompt, enabled=template),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PolledFireBatch:
+    decisions: list[EventFireDecision]
+    throttled: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -353,6 +383,7 @@ def _acts_as_themselves(ctx: AuthContext, person: UUID | None) -> bool:
 
 _WHAT_IT_DOES = (
     "prompt",
+    "event_prompt_template",
     "source_id",
     "environment_id",
     "pinned_version_id",
@@ -361,7 +392,6 @@ _WHAT_IT_DOES = (
     "answer_to",
     "chat_mode",
     "result_mode",
-    "action_mode",
     "delivery_conversation_id",
 )
 """The edits that change what a fire does or who reads its answer, and so end its acting as the creator."""
@@ -835,8 +865,33 @@ class AgentTriggerService:
                 if portal.mcp_catalog_key is not None
                 else None
             )
+            usable: list[McpConnection] = []
+            if portal.native_provider is not None:
+                native_org = await self.connections.list_accounts(
+                    ctx, for_organization=True, provider=portal.native_provider
+                )
+                native_personal = await self.connections.list_accounts(
+                    ctx, for_organization=False, provider=portal.native_provider
+                )
+                usable = []
+                for account in [*native_personal, *native_org]:
+                    if not account.is_enabled or not account.account_authorized:
+                        continue
+                    try:
+                        await self.connections.get_polled_connection(
+                            ctx, account.id, portal_key=portal.key
+                        )
+                    except AuthorizationError, BadRequestError, NotFoundError:
+                        continue
+                    usable.append(account)
+                if connection is None and usable:
+                    connection = usable[0]
             items.append(
                 PortalRead(
+                    native_provider=portal.native_provider,
+                    connection_choices=[
+                        ConnectedAccountRead.from_model(account) for account in usable
+                    ],
                     key=portal.key,
                     name=portal.name,
                     description=portal.description,
@@ -852,6 +907,7 @@ class AgentTriggerService:
                         (
                             "needs_authorization"
                             if portal.delivery is DeliveryMode.POLLING
+                            and connection.purpose != "account"
                             and not _covers_read_scopes(
                                 portal.read_scopes, connection.granted_scopes or ()
                             )
@@ -866,7 +922,9 @@ class AgentTriggerService:
                         and portal.key in portal_catalog.MAILBOX_PORTAL_KEYS
                         else None
                     ),
-                    connect_blocked_by=_connect_blocked_by(
+                    connect_blocked_by=None
+                    if connection is not None and connection.purpose == "account"
+                    else _connect_blocked_by(
                         portal, oauth_apps=stored.get(portal.oauth_app_kind or "", 0)
                     ),
                     oauth_app_kind=portal.oauth_app_kind,
@@ -931,6 +989,26 @@ class AgentTriggerService:
         if token is None:
             return []
         return await adapter.list_preset_targets(access_token=token)
+
+    async def preview_event_prompt(
+        self, ctx: AuthContext, agent_id: UUID, data: TriggerPromptPreviewRequest
+    ) -> TriggerPromptPreview:
+        """Render a supplied sample without reading a source or starting an activation."""
+        await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+        try:
+            pinned_output_fits(data.sample)
+        except (ValueError, RecursionError) as exc:
+            message = f"Provide a valid event sample of at most {MAX_PINNED_BYTES} bytes"
+            raise ValidationError(
+                message=message, details=field_details("sample", message)
+            ) from exc
+        try:
+            rendered = event_prompt.render(data.prompt, data.sample)
+        except ValueError as exc:
+            raise ValidationError(
+                message=str(exc), details=field_details("prompt", str(exc))
+            ) from exc
+        return TriggerPromptPreview(rendered_prompt=rendered)
 
     async def create(
         self,
@@ -1069,22 +1147,34 @@ class AgentTriggerService:
                 # is the same unprobeable 404 every org-scoped connection lookup
                 # gives.
                 polled = portal.delivery is portal_catalog.DeliveryMode.POLLING
+                if portal.native_provider is not None and data.connection_id is None:
+                    raise refused_field(
+                        "connection_id", "Choose a connected account for this integration"
+                    )
                 if data.connection_id is not None:
                     # Whichever mechanism connected the portal, since the two live
                     # in the same table under different purposes: a polled grant is
                     # invisible to every MCP-facing read, so proving it through the
                     # MCP lookup refused the caller's own mailbox as not found.
                     if polled or portal.delivery is DeliveryMode.APP_WEBHOOK:
-                        grant = await self.connections.get_org_portal_connection(
-                            ctx, data.connection_id
-                        )
-                        # A grant reads one service: a Gmail grant stored on an
-                        # Outlook trigger would record the wrong relationship and
-                        # never be the account it is polled through (Codex on #2195).
-                        if grant.portal_key != portal.key:
-                            raise refused_field(
-                                "connection_id", "This connection is for another service"
+                        if polled:
+                            source_account = await self.connections.get_polled_connection(
+                                ctx,
+                                data.connection_id,
+                                portal_key=portal.key,
+                                channels=tuple(event_config.get("channels") or ()),
                             )
+                            self._require_native_conversations(
+                                event_source, source_account, event_config
+                            )
+                        else:
+                            grant = await self.connections.get_org_portal_connection(
+                                ctx, data.connection_id
+                            )
+                            if grant.portal_key != portal.key:
+                                raise refused_field(
+                                    "connection_id", "This connection is for another service"
+                                )
                     else:
                         await self.connections.get_org_connection(ctx, data.connection_id)
                 connection_id = data.connection_id
@@ -1136,6 +1226,7 @@ class AgentTriggerService:
             project_id=data.project_id,
             created_by_user_id=ctx.subject_id,
             prompt=data.prompt,
+            event_prompt_template=data.event_prompt_template,
             source_id=data.source_id,
             name=data.name,
             trigger_type=data.trigger_type,
@@ -1162,7 +1253,6 @@ class AgentTriggerService:
             teams_conversation_id=data.teams_conversation_id,
             result_mode=data.result_mode,
             chat_mode=data.chat_mode,
-            action_mode=data.action_mode,
             answer_to=data.answer_to,
             delivery_conversation_id=data.delivery_conversation_id,
             ends_at=data.ends_at,
@@ -1183,7 +1273,7 @@ class AgentTriggerService:
 
             await EventSourceService(self.db).bind_routine(ctx, data.source_id, trigger.id)
         try:
-            policy = await self.sources.initial(ctx, trigger, mode=data.source_mode)
+            policy = await RoutineAccessService(self.db).initial(ctx, trigger)
         except RoutineSourcesRequired as refusal:
             # Preserve the requested responsibility without granting incomplete
             # sources or queueing a fire. Source review is still required before
@@ -1193,7 +1283,6 @@ class AgentTriggerService:
             unavailable = details.get("unavailable_sources", [])
             trigger.approved_sources = {
                 "pending_review": True,
-                "mode": data.source_mode,
                 "unavailable_sources": [name for name in unavailable if isinstance(name, str)]
                 if isinstance(unavailable, list)
                 else [],
@@ -1202,11 +1291,7 @@ class AgentTriggerService:
         else:
             if data.review_before_activation:
                 trigger.is_active = False
-                trigger.approved_sources = {
-                    "pending_review": True,
-                    "mode": data.source_mode,
-                    "unavailable_sources": [],
-                }
+                trigger.approved_sources = {"pending_review": True, "unavailable_sources": []}
             else:
                 trigger.approved_sources = policy.model_dump(mode="json")
         await self.db.flush()
@@ -1385,6 +1470,20 @@ class AgentTriggerService:
                 extra={"trigger_id": str(trigger.id)},
             )
 
+    async def release_polled_connection(
+        self, *, organization_id: UUID, connection_id: UUID
+    ) -> None:
+        """Stop routines before an explicitly disconnected native account loses its FK.
+
+        The account service has already proved ownership. A person's source
+        organization may differ from their currently selected organization.
+        """
+        for trigger in await agent_trigger_repo.list_for_connection(
+            self.db, organization_id=organization_id, connection_id=connection_id
+        ):
+            if trigger.is_active:
+                await self._disable(trigger, reason="source_account_disconnected")
+
     async def release_connection(self, ctx: AuthContext, connection_id: UUID) -> None:
         """Shed every hook this connected account registered, ahead of its delete.
 
@@ -1450,6 +1549,29 @@ class AgentTriggerService:
         """
         trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
         changes = writable(data, over=AgentTrigger)
+        template = changes.get("event_prompt_template", trigger.event_prompt_template)
+        if changes.get("event_prompt_template") == trigger.event_prompt_template:
+            changes.pop("event_prompt_template", None)
+        if template and trigger.trigger_type != TriggerType.EVENT.value:
+            raise refused_field(
+                "event_prompt_template", "Use inline event fields with an event routine"
+            )
+        selection_changed = "event_prompt_template" in changes
+        if template and (selection_changed or "prompt" in changes):
+            try:
+                references = event_prompt.parse_references(changes.get("prompt", trigger.prompt))
+            except ValueError as exc:
+                raise ValidationError(
+                    message=str(exc), details=field_details("prompt", str(exc))
+                ) from exc
+            selection_changed = selection_changed or (
+                {ref.path for ref in references}
+                != {ref.path for ref in event_prompt.parse_references(trigger.prompt)}
+            )
+        if selection_changed and "source_id" not in changes and trigger.source_id is not None:
+            from app.services.event_sources import EventSourceService
+
+            await EventSourceService(self.db).require_use(ctx, trigger.source_id, lock=True)
         if "monthly_budget_usd" in data.model_fields_set or data.monetary_inputs:
             terms = await MonetaryService(self.db).terms(
                 ctx.organization_id,
@@ -1463,14 +1585,6 @@ class AgentTriggerService:
         if "answer_to" in changes and "chat_mode" not in changes:
             changes["chat_mode"] = "shared" if changes["answer_to"] == "run_log" else "per_run"
 
-        if "action_mode" in changes and not _acts_as_themselves(ctx, trigger.created_by_user_id):
-            raise AuthorizationError(
-                message="Only the routine's creator may change its tool approval policy"
-            )
-        if "action_mode" in changes and (
-            changes["action_mode"] == "manual" or changes["action_mode"] != trigger.action_mode
-        ):
-            changes["action_consents"] = []
         if changes.get("is_active", trigger.is_active):
             await require_organization_agent(
                 self.db,
@@ -1505,11 +1619,8 @@ class AgentTriggerService:
                 # Moving back to a former source must not revive its earlier consent.
                 changes["is_active"] = False
                 if not trigger.setup_required:
-                    changes["approved_sources"] = {
-                        "pending_review": True,
-                        "mode": (trigger.approved_sources or {}).get("mode", "restricted"),
-                        "unavailable_sources": [],
-                    }
+                    # The creator's `off` and `ask` survive the move; only `allow` is consent.
+                    changes["approved_sources"] = pending_review(trigger.approved_sources)
             changes["event_source"] = source.provider
             changes["event_config"] = self._merged_source_config(
                 source.provider, changes.get("event_config", trigger.event_config)
@@ -1524,6 +1635,27 @@ class AgentTriggerService:
             _guard_shared_mailbox(
                 ctx, trigger.event_source, changes["event_config"], before=trigger.event_config
             )
+
+        if "event_config" in changes and trigger.portal_key is not None:
+            portal = portal_catalog.get_portal(trigger.portal_key)
+            if portal is not None and portal.native_provider is not None:
+                connection_id = trigger.connection_id
+                if connection_id is None:
+                    legacy = await self.connections.get_org_portal_grant(ctx, portal.key)
+                    if legacy is None:
+                        raise refused_field(
+                            "connection_id", "Choose a connected account for this integration"
+                        )
+                    connection_id = legacy.id
+                source_account = await self.connections.get_polled_connection(
+                    ctx,
+                    connection_id,
+                    portal_key=portal.key,
+                    channels=tuple(changes["event_config"].get("channels") or ()),
+                )
+                self._require_native_conversations(
+                    portal.event_source, source_account, changes["event_config"]
+                )
 
         # Cadence edits: a schedule may be retimed in place - a new interval, a new
         # cron, or a switch between the two - rather than deleted and recreated. An
@@ -1625,8 +1757,13 @@ class AgentTriggerService:
                     update_data={"title": updated.name or f"{agent.name} - {suffix}"},
                 )
         if changes.get("is_active") is True:
+            # Admitted as the routine fires, as its creator: whoever resumes it
+            # neither lends it their own trust nor narrows it to what they can see.
+            creator = await self._creator_context(updated)
+            if creator is None:
+                raise RoutineSourcesRequired()
             await self.sources.require_current(
-                ctx, updated, expected_id=read_policy(updated.approved_sources).id
+                creator, updated, expected_id=read_policy(updated.approved_sources).id
             )
         await record_audit(
             self.db,
@@ -1747,39 +1884,29 @@ class AgentTriggerService:
         if not acting and trigger.local_target is not None:
             changes["local_target"] = None
 
-    async def source_options(
+    @staticmethod
+    def _require_native_conversations(
+        event_source: str, account: McpConnection, config: Mapping[str, object]
+    ) -> None:
+        if (
+            event_source == "slack"
+            or (event_source == "teams" and account.auth_type != "application")
+        ) and not config.get("channels"):
+            raise refused_field(
+                "event_config.channels", "Choose the conversations this trigger may read"
+            )
+
+    async def access(
         self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID
-    ) -> RoutineSourceReview:
-        return await self.sources.options(ctx, await self._owned(ctx, agent_id, trigger_id))
-
-    async def set_source_consents(
-        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RoutineSourceConsent
-    ) -> RoutineSourceReview:
-        return await self.sources.replace(ctx, await self._owned(ctx, agent_id, trigger_id), data)
-
-    async def action_options(
-        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID
-    ) -> RoutineActionOptions:
+    ) -> RoutineAccessReview:
         trigger = await self._owned(ctx, agent_id, trigger_id)
-        return await RoutineActionService(self.db).options(ctx, trigger)
+        return await RoutineAccessService(self.db).review(ctx, trigger)
 
-    async def set_action_consents(
-        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RoutineActions
-    ) -> RoutineActionOptions:
+    async def set_access(
+        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RoutineAccessUpdate
+    ) -> RoutineAccessReview:
         trigger = await self._owned(ctx, agent_id, trigger_id)
-        return await RoutineActionService(self.db).replace(ctx, trigger, data)
-
-    async def tool_options(
-        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID
-    ) -> RoutineToolOptions:
-        trigger = await self._owned(ctx, agent_id, trigger_id)
-        return await RoutineToolService(self.db).tool_options(ctx, trigger)
-
-    async def set_tool_settings(
-        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, data: RoutineToolSettings
-    ) -> RoutineToolOptions:
-        trigger = await self._owned(ctx, agent_id, trigger_id)
-        return await RoutineToolService(self.db).replace_settings(ctx, trigger, data)
+        return await RoutineAccessService(self.db).replace(ctx, trigger, data)
 
     async def delete(self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID) -> None:
         """Remove a schedule entirely - the agent stops running itself."""
@@ -1852,6 +1979,15 @@ class AgentTriggerService:
         override is the same 422 a hand-typed config gives, not a 500 from the raw
         pydantic error nor a filter stored to match nothing.
         """
+        if (
+            event_source == "odoo"
+            and override is not None
+            and override.get("product_id", preset.event_config["product_id"])
+            != preset.event_config["product_id"]
+        ):
+            raise refused_field(
+                "event_config.product_id", "The business area is fixed by the selected Odoo portal"
+            )
         try:
             return (
                 _EVENT_CONFIG_MODELS[event_source]
@@ -1893,6 +2029,10 @@ class AgentTriggerService:
             raise BadRequestError(
                 message="only an event trigger has an event_config to change",
                 details={"trigger_id": str(trigger.id)},
+            )
+        if trigger.event_source == "odoo" and config.get("product_id") != trigger.portal_key:
+            raise refused_field(
+                "event_config.product_id", "The business area is fixed by the selected Odoo portal"
             )
         model = _EVENT_CONFIG_MODELS[cast(str, trigger.event_source)]
         try:
@@ -2245,12 +2385,10 @@ class AgentTriggerService:
                 message="This trigger has fired too often this minute",
                 details={"retry_after_seconds": allowance.retry_after_seconds},
             )
-        context = trigger_events.render_context(source, payload=payload)
-        return EventFireDecision(
-            trigger_id=trigger.id,
+        return EventFireDecision.from_payload(
+            trigger,
             source_policy_id=read_policy(trigger.approved_sources).id,
-            event_context=context,
-            organization_id=trigger.organization_id,
+            payload=payload,
         )
 
     async def prepare_app_fires(
@@ -2352,13 +2490,10 @@ class AgentTriggerService:
                 )
                 continue
             decisions.append(
-                EventFireDecision(
-                    trigger_id=trigger.id,
+                EventFireDecision.from_payload(
+                    trigger,
                     source_policy_id=read_policy(trigger.approved_sources).id,
-                    event_context=trigger_events.render_context(
-                        EventSource.GITHUB.value, payload=payload
-                    ),
-                    organization_id=trigger.organization_id,
+                    payload=payload,
                 )
             )
         return decisions
@@ -2462,7 +2597,8 @@ class AgentTriggerService:
         events: Sequence[portals.PolledEvent],
         announced: dict[str, str] | None = None,
         source_admissions: Mapping[UUID, UUID] | None = None,
-    ) -> list[EventFireDecision]:
+        seen_deliveries: set[str] | None = None,
+    ) -> PolledFireBatch:
         """Which triggers one poll's events should fire, in the order they arrived.
 
         The polled counterpart of :meth:`prepare_event_fire`, and deliberately the
@@ -2481,13 +2617,18 @@ class AgentTriggerService:
         exactly one: "any message" and "marked important" on the same mailbox is
         the shape the presets invite. Each gets its own claim, so one trigger
         already having seen a message does not stop another firing on it.
+        A throttled match keeps the provider cursor behind this batch so a
+        later poll can deliver it. The caller commits seen_deliveries with the
+        queued fires if it needs to keep reading the same window.
         """
         triggers = await agent_trigger_repo.list_active_for_event_source(
             self.db, organization_id=organization_id, event_source=event_source
         )
         if not triggers:
-            return []
+            return PolledFireBatch(decisions=[])
         decisions: list[EventFireDecision] = []
+        seen = seen_deliveries if seen_deliveries is not None else set()
+        throttled = False
         triggers = [trigger for trigger in triggers if await self._polled_source_current(trigger)]
         for event in events:
             for trigger in triggers:
@@ -2519,21 +2660,33 @@ class AgentTriggerService:
                             and datetime.now(UTC) - recent < timedelta(minutes=30)
                         ):
                             continue
-                if not await self._claim(trigger.id, event.delivery_id):
+                receipt = poll_receipt(trigger.id, event.delivery_id)
+                if receipt in seen or not await self._claim(trigger.id, event.delivery_id):
+                    continue
+                if not (await rate_limit.trigger_delivery_allowed(trigger.id)).allowed:
+                    throttled = True
+                    spawn_after_commit(
+                        self.db,
+                        trigger_dedupe.release_event_delivery(
+                            trigger_id=trigger.id, delivery_id=event.delivery_id
+                        ),
+                        name="release a throttled trigger delivery claim",
+                    )
+                    logger.warning(
+                        "trigger_delivery_rate_limited", extra={"trigger_id": str(trigger.id)}
+                    )
                     continue
                 if file_key is not None and announced is not None:
                     announced[file_key] = datetime.now(UTC).isoformat()
                 decisions.append(
-                    EventFireDecision(
-                        trigger_id=trigger.id,
+                    EventFireDecision.from_payload(
+                        trigger,
                         source_policy_id=read_policy(trigger.approved_sources).id,
-                        event_context=trigger_events.render_context(
-                            event_source, payload=event.payload
-                        ),
-                        organization_id=trigger.organization_id,
+                        payload=event.payload,
                     )
                 )
-        return decisions
+                seen.add(receipt)
+        return PolledFireBatch(decisions=decisions, throttled=throttled)
 
     async def polled_places(
         self,
@@ -2575,6 +2728,7 @@ class AgentTriggerService:
         event_source: str,
         reason: str,
         places: frozenset[str] | None = None,
+        connection_id: UUID | None = None,
     ) -> int:
         """Turn off the live triggers reading an account that can no longer be read.
 
@@ -2589,6 +2743,8 @@ class AgentTriggerService:
         )
         stopped = 0
         for trigger in triggers:
+            if connection_id is not None and trigger.connection_id != connection_id:
+                continue
             if (
                 places is not None
                 and trigger_events.polled_place(event_source, trigger.event_config) not in places
@@ -2716,6 +2872,7 @@ class AgentTriggerService:
         organization_id: UUID | None,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
+        event_prompt_key: str | None = None,
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
@@ -2768,6 +2925,14 @@ class AgentTriggerService:
                     self.db, trigger_id=trigger_id, claimed_at=claimed_at
                 )
             return None
+        if event_context is not None and (
+            event_prompt_key
+            != event_prompt.fingerprint(trigger.prompt, enabled=trigger.event_prompt_template)
+        ):
+            await self._record_attempt(
+                trigger, activation_id, stage="source_review", reason="source_review_required"
+            )
+            return None
         native: LocalTarget | None = None
         if trigger is not None and trigger.local_target is not None:
             try:
@@ -2810,6 +2975,7 @@ class AgentTriggerService:
             dedupe_key = f"routine-device:{activation_id}"
             event_context = None  # The owner-bound wait, not a second job copy, holds it.
             event_source_id = None
+            event_prompt_key = None
         job_id = await enqueue(
             self.db,
             FIRE_TRIGGER,
@@ -2819,6 +2985,7 @@ class AgentTriggerService:
                 activation_id=activation_id,
                 event_context=event_context,
                 event_source_id=event_source_id,
+                event_prompt_key=event_prompt_key,
                 claimed_at=claimed_at,
             ),
             organization_id=organization_id,
@@ -2834,6 +3001,24 @@ class AgentTriggerService:
                 await device_wait_repo.record_job(self.db, wait=wait, job_id=job_id)
         return job_id
 
+    async def queue_matched_event(
+        self,
+        decision: EventFireDecision,
+        *,
+        event_source_id: UUID | None = None,
+        activation_id: UUID | None = None,
+    ) -> UUID | None:
+        """Queue already matched event data using its receipt's authority and field selection."""
+        return await self.queue_fire(
+            decision.trigger_id,
+            organization_id=decision.organization_id,
+            event_context=decision.event_context,
+            event_source_id=event_source_id,
+            event_prompt_key=decision.event_prompt_key,
+            activation_id=activation_id,
+            source_policy_id=decision.source_policy_id,
+        )
+
     async def queue_event_fire(
         self, source: str, trigger_id: UUID, *, body: bytes, headers: Mapping[str, str]
     ) -> bool:
@@ -2846,12 +3031,7 @@ class AgentTriggerService:
         decision = await self.prepare_event_fire(source, trigger_id, body=body, headers=headers)
         if decision is None:
             return False
-        await self.queue_fire(
-            decision.trigger_id,
-            organization_id=decision.organization_id,
-            event_context=decision.event_context,
-            source_policy_id=decision.source_policy_id,
-        )
+        await self.queue_matched_event(decision)
         return True
 
     async def fire_source_delivery(
@@ -2905,25 +3085,19 @@ class AgentTriggerService:
                 message="This trigger has fired too often this minute",
                 details={"retry_after_seconds": allowance.retry_after_seconds},
             )
-        return await self.queue_fire(
-            trigger.id,
-            organization_id=organization_id,
-            event_context=trigger_events.render_context(trigger.event_source, payload=body),
+        return await self.queue_matched_event(
+            EventFireDecision.from_payload(
+                trigger, payload=body, source_policy_id=source_policy_id
+            ),
             event_source_id=source_id,
             activation_id=activation_id,
-            source_policy_id=source_policy_id,
         )
 
     async def queue_app_fires(self, *, body: bytes, headers: Mapping[str, str]) -> int:
         """Authenticate a GitHub App delivery and queue a fire for every trigger it matches."""
         decisions = await self.prepare_app_fires(body=body, headers=headers)
         for decision in decisions:
-            await self.queue_fire(
-                decision.trigger_id,
-                organization_id=decision.organization_id,
-                event_context=decision.event_context,
-                source_policy_id=decision.source_policy_id,
-            )
+            await self.queue_matched_event(decision)
         return len(decisions)
 
     async def claim_and_advance(self, *, now: datetime, limit: int = 100) -> list[AgentTrigger]:
@@ -3034,6 +3208,7 @@ class AgentTriggerService:
             payload.trigger_id,
             event_context=payload.event_context,
             event_source_id=payload.event_source_id,
+            event_prompt_key=payload.event_prompt_key,
             claimed_at=payload.claimed_at,
             activation_id=activation_id,
             source_policy_id=payload.source_policy_id,
@@ -3056,6 +3231,7 @@ class AgentTriggerService:
         *,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
+        event_prompt_key: str | None = None,
         claimed_at: datetime | None = None,
         activation_id: UUID | None = None,
         source_policy_id: UUID | None = None,
@@ -3138,6 +3314,7 @@ class AgentTriggerService:
                 trigger,
                 event_context=event_context,
                 event_source_id=event_source_id,
+                event_prompt_key=event_prompt_key,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
             )
@@ -3155,6 +3332,7 @@ class AgentTriggerService:
                 trigger,
                 event_context=event_context,
                 event_source_id=event_source_id,
+                event_prompt_key=event_prompt_key,
                 activation_id=activation_id or uuid4(),
                 source_policy_id=expected_source_policy,
             )
@@ -3238,6 +3416,7 @@ class AgentTriggerService:
         activation_id: UUID,
         event_context: str | None = None,
         event_source_id: UUID | None = None,
+        event_prompt_key: str | None = None,
         source_policy_id: UUID | None = None,
     ) -> None:
         """The fire itself, once the row is loaded - split out so `fire` can clear the
@@ -3249,6 +3428,14 @@ class AgentTriggerService:
             # "Until Friday" was said when it was set up: the first fire after it stops
             # the routine, the way a creator who left does, with the reason on record.
             await self._disable(trigger, reason="ended")
+            return
+        if event_context is not None and (
+            event_prompt_key
+            != event_prompt.fingerprint(trigger.prompt, enabled=trigger.event_prompt_template)
+        ):
+            await self._record_attempt(
+                trigger, activation_id, stage="source_review", reason="source_review_required"
+            )
             return
         if await self._stop_for_monthly_budget(trigger):
             logger.info("trigger_fire_skipped_budget", extra={"trigger_id": str(trigger.id)})
@@ -3355,6 +3542,7 @@ class AgentTriggerService:
                         organization_id=trigger.organization_id,
                         event_context=event_context,
                         event_source_id=event_source_id,
+                        event_prompt_key=event_prompt_key,
                     )
                     return
                 await local_device_ready(self.db, ctx, local)
@@ -3425,9 +3613,13 @@ class AgentTriggerService:
 
         from app.services.agent_runner import AgentRunnerService
 
-        message = (
-            trigger.prompt if event_context is None else _with_event(trigger.prompt, event_context)
-        )
+        message = trigger.prompt
+        if event_context is not None:
+            message = (
+                event_context
+                if trigger.event_prompt_template
+                else _with_event(trigger.prompt, event_context)
+            )
         # This trigger's tail before the fire opens a run of its own. Every fire ends
         # by stamping `last_run_id` against the run it created, so the run named here
         # is exactly the newest row in the trigger's run-log conversation. It is how

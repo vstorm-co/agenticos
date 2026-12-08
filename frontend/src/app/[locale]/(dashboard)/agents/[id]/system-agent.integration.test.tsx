@@ -178,6 +178,7 @@ vi.mock("@/hooks", async () => {
     useCapabilityCatalog: () => ({ capabilities: page.catalog }),
     usePromptVariables: () => ({ variables: [] }),
     useDelegationTree: () => ({ tree: null, isLoading: false, error: null }),
+    useAgentCallers: () => ({ callers: { items: [], hidden: 0 }, failed: false }),
     useExposures: () => ({ exposures: [] }),
     useEmbeds: () => ({ embeds: [] }),
     useKnowledgeBases: () => ({
@@ -330,6 +331,7 @@ describe("a regular agent's tabs", () => {
       "MCP servers",
       "Limits",
       "Availability",
+      "Background",
       "Evals",
       "Knowledge gaps",
       "History",

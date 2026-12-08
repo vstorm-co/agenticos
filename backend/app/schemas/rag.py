@@ -319,6 +319,9 @@ class RAGSyncLogItem(BaseSchema):
     error_message: str | None = None
     started_at: str | None = None
     completed_at: str | None = None
+    # Whether this is a run still under way, so worth reading again: `running`,
+    # and not older than any run could last (`sync_run_live`).
+    live: bool = False
 
     @field_validator("started_at", "completed_at", mode="before")
     @classmethod

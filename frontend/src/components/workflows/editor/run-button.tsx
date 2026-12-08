@@ -95,9 +95,19 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
   const empty = graph === null || graph.nodes.length === 0;
   const blocked = empty || problems.length > 0 || isDirty || start.isPending;
 
-  const begin = (input: Record<string, unknown>, entry_node_id?: string) =>
+  const begin = (
+    input: Record<string, unknown>,
+    entry_node_id?: string,
+    files?: Record<string, File[]>,
+  ) =>
     start.mutate(
-      { workflow_id: workflowId, mode: "test", input, ...(entry_node_id ? { entry_node_id } : {}) },
+      {
+        workflow_id: workflowId,
+        mode: "test",
+        input,
+        files,
+        ...(entry_node_id ? { entry_node_id } : {}),
+      },
       {
         onSuccess: (run) => {
           setAsking(false);
@@ -203,7 +213,8 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
           testInputSchema={inputSchema}
           sampleInput={sampleRunInput(graph)}
           entries={entries.length > 1 ? entries : []}
-          onStart={({ input, entry_node_id }) => begin(input, entry_node_id)}
+          uploads
+          onStart={({ input, entry_node_id, files }) => begin(input, entry_node_id, files)}
         />
       )}
     </>

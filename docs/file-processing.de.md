@@ -1,5 +1,5 @@
 ---
-source_sha: "5d1d99d2f8b4"
+source_sha: "401241effa29"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -570,13 +570,14 @@ Dasselbe gilt für einen Sync: die `SyncLog`-Zeile existiert vor ihrem Flow. Sie
 **Jeder Flow baut seine eigene Engine für den Vektorspeicher und verwirft sie mit
 der Arbeit des Flows.**
 
-**Ein Loop besitzt die Pools des Prozesses, und alles andere baut seine eigene
-Engine.** Die Lifespan der API beansprucht sie beim Start: sie bedient jede
+**Ein Loop besitzt die Pools des Prozesses, und alles andere verbindet sich ohne
+Pool.** Die Lifespan der API beansprucht sie beim Start: sie bedient jede
 Anfrage und verwirft sie beim Herunterfahren, sie ist also der eine Loop, dessen
 Verbindungen sie zwischenspeichern dürfen. Der Worker beansprucht sie ebenso für
 seinen einen Loop, und jeder Ingestion-Kindprozess für seinen eigenen. Außerhalb
 des besitzenden Loops verhält sich `get_db_context` wie `get_worker_db_context` —
-eine `NullPool`-Engine für den Aufruf, am Ende verworfen — denn es wird aus den
+die poollose `worker_engine` des Prozesses, eine eigene Verbindung je Session,
+am Ende geschlossen — denn es wird aus den
 Kanal-Loops und aus dem Embedding-Resolver eines Agents erreicht, jeweils auf
 einem eigenen Loop
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
@@ -1887,7 +1888,11 @@ entfernten Datei kosten etwas beim Holen. `update_only` braucht keine Bytes, um
 eine Datei zu überspringen, die es nie gesehen hat, diese Antwort wird also vor
 dem Download gegeben; ein Hash braucht sie, eine unveränderte Datei wird also nach
 einem Download und vor dem Embedding erkannt, das die teure Hälfte ist. Ein
-gespeichertes Dokument ohne `content_hash` wird neu eingelesen, statt als aktuell
+Connector, der eine Revision meldet, die dem Inhalt folgt, wie es der Content-Hash
+von Dropbox tut, lässt einen späteren Lauf eine unveränderte Datei auch schon vor
+dem Download überspringen.
+
+Ein gespeichertes Dokument ohne `content_hash` wird neu eingelesen, statt als aktuell
 angenommen zu werden: eine Datei zu überspringen, die sich geändert haben könnte,
 ist die Antwort, die nichts später korrigiert. Eine ersetzte Datei wird als
 **Aktualisierung** gezählt statt als Ingestion, abgelesen an
@@ -2079,8 +2084,8 @@ werden, damit sie nicht erneut als offensichtlicher Gewinn vorgeschlagen wird:
 Die Regel für diejenigen, die eine Source anlegen, und das, was ein Schritt im
 Assistenten sagen muss, lautet also: **begrenzen Sie die Zugangsdaten, nicht nur
 die Konfiguration.** Ein Service-Account, der in einen Ordner geteilt wurde, eine
-Entra-App, die für eine Site statt für einen Tenant freigegeben ist, ein
-Confluence-Token, das auf einen Space begrenzt ist — das ist die Hälfte der
+Entra-App, die für eine Site statt für einen Tenant freigegeben ist, eine
+Dropbox-App mit App-folder-Zugriff, ein Confluence-Token, das auf einen Space begrenzt ist — das ist die Hälfte der
 Reichweite, die eine Bearbeitung der Source nicht weiten kann. Weit reichende
 Zugangsdaten auf eine `personal`-Collection zu richten verengt die Lesenden, aber
 nicht das Eingelesene; enge Zugangsdaten auf einer `org`-Collection sind die Form,
@@ -2207,7 +2212,9 @@ eines Git-Repositories
 und GCS, deren Bedingung erfüllt ist: `S3Connector` ist eine Unterklasse von
 `ObjectStoreConnector`, jeder davon ist also ein Client und ein `CONNECTOR_TYPE`
 statt einer zweiten Kopie der Auflistungsschleife
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, außerhalb
+dieser Liste, wurde als der `dropbox`-Connector ausgeliefert - siehe [Dropbox
+einrichten](howto/configure-sync-sources.md#dropbox-setup).
 
 Gegen Notion, Slack und E-Mail-Archive ist vorerst **entschieden**, jeweils aus einem dort
 festgehaltenen Grund — die letzten beiden, weil eine Unterhaltung sich schlecht

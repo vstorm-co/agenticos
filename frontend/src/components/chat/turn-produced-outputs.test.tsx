@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { MediaSurfaceContext } from "@/lib/generated-media";
+import { useOrgStore } from "@/stores/org-store";
 import type { ToolCall } from "@/types";
 import { TurnProducedOutputs } from "./turn-produced-outputs";
 vi.mock("./tool-results/workspace", () => ({
@@ -16,6 +17,10 @@ vi.mock("./tool-results/coding-agent", async () => {
     ...original,
     CodingAgentResult: ({ resultText }: { resultText: string }) => <span>{resultText}</span>,
   };
+});
+
+beforeEach(() => {
+  useOrgStore.setState({ activeOrgId: null, refusedOrgIds: [] });
 });
 
 const call = (name: string, result: unknown, extra: Partial<ToolCall> = {}): ToolCall => ({
@@ -127,7 +132,31 @@ it("retains the immutable file source and the registered identity of renamed wri
   );
   expect(screen.getByText("renamed.md")).toBeVisible();
 });
+it("plays generated speech in the selected organization and follows a switch", () => {
+  useOrgStore.setState({ activeOrgId: "org-a" });
+  const view = render(
+    <TurnProducedOutputs
+      calls={[
+        call(
+          "generate_speech",
+          JSON.stringify({
+            kind: "generated_speech",
+            filename: "voice.mp3",
+            voice: "marin",
+          }),
+        ),
+      ]}
+    />,
+  );
+  const audio = () => view.container.querySelector("audio");
+  expect(audio()).toHaveAttribute("src", "/api/generated/voice.mp3?organization_id=org-a");
+
+  act(() => useOrgStore.setState({ activeOrgId: "org-b" }));
+  expect(audio()).toHaveAttribute("src", "/api/generated/voice.mp3?organization_id=org-b");
+});
+
 it("uses the hosted surface token for media instead of a private console address", () => {
+  useOrgStore.setState({ activeOrgId: "org-a" });
   render(
     <MediaSurfaceContext value={{ kind: "hosted", publicKey: "page" }}>
       <TurnProducedOutputs
@@ -237,4 +266,30 @@ it("routes registered renamed Computer screenshots to Desktop without guessing f
   expect(screen.getByLabelText("Produced workspace")).not.toHaveTextContent("desktop");
   await userEvent.click(screen.getByRole("button", { name: "Desktop proof" }));
   expect(screen.getByLabelText("Produced workspace")).toHaveTextContent("desktop:desktop");
+});
+
+vi.mock("@/components/files", () => ({
+  PresentedFileCard: ({ file }: { file: { path: string } }) => <span>presented:{file.path}</span>,
+}));
+
+it("draws a presented file once, and no card for a refusal", () => {
+  const presented = JSON.stringify({
+    presented_file: {
+      origin: { kind: "project", project_id: "p-1" },
+      path: "Quotes/proposal.xlsx",
+      name: "proposal.xlsx",
+      size: 10,
+    },
+    note: "shown",
+  });
+  render(
+    <TurnProducedOutputs
+      calls={[
+        call("present_file", presented, { id: "a" }),
+        call("present_project_file", presented, { id: "b" }),
+        call("present_file", "No file exists at that path.", { id: "c" }),
+      ]}
+    />,
+  );
+  expect(screen.getAllByText("presented:Quotes/proposal.xlsx")).toHaveLength(1);
 });

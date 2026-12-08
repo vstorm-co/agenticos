@@ -58,6 +58,7 @@ from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.sandbox_operation import SandboxOperation
 from app.db.models.agent_exposure import AgentExposure, ExposureSurface
+from app.db.models.agent_pin import AgentPin
 from app.db.models.channel_observation import ChannelObservation, ChannelObservationReceipt
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerAttempt
@@ -163,6 +164,7 @@ from app.db.models.project import Project
 from app.db.models.project_filesystem import ProjectFilesystemBinding, ProjectFilesystemLease
 from app.db.models.suggestion import RoutineFindingRevision, Suggestion
 from app.db.models.watch import Watch
+from app.db.models.whatsapp_customer import WhatsAppCustomer, WhatsAppHeldRun
 from app.db.models.teams_conversation import TeamsConversation
 from app.db.models.oauth import (
     OAuthAuthorizationCode,
@@ -221,6 +223,7 @@ from app.db.models.workflow_exposure import (
 from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalStatus
 from app.db.models.workflow_eval import WorkflowEvalRun, WorkflowStepEval
 from app.db.models.workflow_file import WorkflowFile
+from app.db.models.app_task import AppTask, AppTaskEvent, AppTaskFile
 from app.db.models.workflow_log_alert import WorkflowLogAlertFiring, WorkflowLogAlertRule
 from app.db.models.workflow_log_entry import WorkflowLogEntry
 from app.db.models.virtual_table_trigger import (
@@ -231,6 +234,7 @@ from app.db.models.virtual_table_trigger import (
     VirtualTableTriggerRevision,
 )
 from app.db.models.artifact_share_request import ArtifactShareRequest
+from app.db.models.channel_binding_request import ChannelBindingRequest
 
 __all__ = [
     "ConversationEnvironment",
@@ -265,6 +269,8 @@ __all__ = [
     "RoutineFindingRevision",
     "Suggestion",
     "Watch",
+    "WhatsAppCustomer",
+    "WhatsAppHeldRun",
     "TeamsConversation",
     "OAuthAuthorizationCode",
     "OAuthAuthorizationRequest",
@@ -275,6 +281,7 @@ __all__ = [
     "ArtifactFollower",
     "ArtifactMediaType",
     "ArtifactShareRequest",
+    "ChannelBindingRequest",
     "ArtifactVersion",
     "CaseGeneration",
     "CaseKeyDraft",
@@ -305,6 +312,7 @@ __all__ = [
     "RAGImageDescription",
     "SyncLog",
     "SyncSource",
+    "AgentPin",
     "ConversationFavourite",
     "ConversationLastRead",
     "ConversationShare",
@@ -482,6 +490,9 @@ __all__ = [
     "WorkflowStepEval",
     "WorkflowApprovalStatus",
     "WorkflowFile",
+    "AppTask",
+    "AppTaskEvent",
+    "AppTaskFile",
     "WorkflowLogAlertFiring",
     "WorkflowLogAlertRule",
     "WorkflowLogEntry",

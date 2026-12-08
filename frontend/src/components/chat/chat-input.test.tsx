@@ -952,7 +952,7 @@ describe("a run waiting for its person", () => {
         idleSlot={<button>Call</button>}
       />,
     );
-    const button = screen.getByRole("button", { name: "Stop generating" });
+    const button = screen.getByRole("button", { name: "Stopping…" });
     expect(button).toBeDisabled();
     await userEvent.click(button);
     expect(stop).not.toHaveBeenCalled();
@@ -977,7 +977,7 @@ describe("a run waiting for its person", () => {
   });
 });
 
-it("keeps composing while focus moves to Send, and exits without losing an unsent draft", async () => {
+it("keeps the composer's layout when it is focused, and an unsent draft when focus leaves", async () => {
   const onSend = vi.fn();
   render(
     <>
@@ -988,16 +988,11 @@ it("keeps composing while focus moves to Send, and exits without losing an unsen
   const editor = screen.getByRole("textbox");
   const form = editor.closest("form");
   await userEvent.type(editor, "Phone draft");
-  expect(form).toHaveAttribute("data-editing", "true");
-  await userEvent.click(screen.getByRole("button", { name: "Outside" }));
+  // Focus marks nothing a stylesheet could rearrange the composer by.
   expect(form).not.toHaveAttribute("data-editing");
+  await userEvent.click(screen.getByRole("button", { name: "Outside" }));
   expect(messageOf(editor)).toBe("Phone draft");
-  await userEvent.click(editor);
-  const send = screen.getByRole("button", { name: "Send message" });
-  fireEvent.blur(editor, { relatedTarget: send });
-  fireEvent.focus(send, { relatedTarget: editor });
-  expect(form).toHaveAttribute("data-editing", "true");
-  await userEvent.click(send);
+  await userEvent.click(screen.getByRole("button", { name: "Send message" }));
   expect(onSend).toHaveBeenCalledWith("Phone draft", undefined, undefined, undefined);
 });
 
@@ -1146,7 +1141,6 @@ it("distinguishes an empty focus from writing", async () => {
   const editor = screen.getByRole("textbox");
   const form = editor.closest("form");
   await userEvent.click(editor);
-  expect(form).toHaveAttribute("data-editing", "true");
   expect(form).not.toHaveAttribute("data-drafting");
   await userEvent.type(editor, "Draft");
   expect(form).toHaveAttribute("data-drafting", "true");

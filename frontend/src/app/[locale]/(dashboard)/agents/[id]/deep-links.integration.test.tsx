@@ -130,6 +130,7 @@ vi.mock("@/hooks", async () => {
     useCapabilityCatalog: () => ({ capabilities: [] }),
     usePromptVariables: () => ({ variables: [] }),
     useDelegationTree: () => ({ tree: null, isLoading: false, error: null }),
+    useAgentCallers: () => ({ callers: { items: [], hidden: 0 }, failed: false }),
     useExposures: () => ({ exposures: [] }),
     useEmbeds: () => ({ embeds: [] }),
     useKnowledgeBases: () => ({ kbs: [] }),
@@ -215,6 +216,9 @@ vi.mock("@/components/ui/markdown-editor", () => ({
 vi.mock("@/components/agents/exposures-panel", () => ({ ExposuresPanel: () => null }));
 vi.mock("@/components/agents/embeds-panel", () => ({ EmbedsPanel: () => null }));
 vi.mock("@/components/triggers/triggers-panel", () => ({ TriggersPanel: () => null }));
+vi.mock("@/components/agents/background-work", () => ({
+  BackgroundWork: () => <div data-testid="background-work" />,
+}));
 
 async function mount() {
   await mountAndReturn();
@@ -294,6 +298,7 @@ describe("the detail page's tabs", () => {
       "agent-tab-mcp",
       "agent-tab-limits",
       "agent-tab-availability",
+      "agent-tab-background",
       "agent-tab-evals",
       "agent-tab-gaps",
       "agent-tab-history",
@@ -338,6 +343,19 @@ describe("the detail page's Knowledge gaps tab", () => {
       "aria-selected",
       "true",
     );
+  });
+});
+
+describe("the detail page's Background tab", () => {
+  it("opens when a link names it", async () => {
+    page.params = "tab=background";
+    await mount();
+
+    expect(await screen.findByRole("tab", { name: "Background" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByTestId("background-work")).toBeInTheDocument();
   });
 });
 

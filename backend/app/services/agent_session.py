@@ -36,6 +36,7 @@ from app.agents.computer_on_use import ComputerAccessRequest
 from app.agents.connect_on_use import ConnectionRequest
 from app.agents.failures import run_failure_summary
 from app.agents.loop_guard import ToolLoopStopped
+from app.agents.pass_turn import MAX_HANDOVERS, Handover, Participant, PassTurn
 from app.agents.runtime_questions import (
     RuntimeAnswer,
     RuntimeQuestionRequest,
@@ -45,7 +46,7 @@ from app.agents.runtime_questions import (
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEvent
 from app.agents.visual_reports import VisualReports
-from app.core.config import settings
+from app.core.config import PRODUCT_NAME, settings
 from app.core.exceptions import (
     AlreadyExistsError,
     AppException,
@@ -57,6 +58,7 @@ from app.core.exceptions import (
 )
 from app.core.permissions import AuthContext, Perm
 from app.core.redaction import scrubbed
+from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
@@ -70,9 +72,10 @@ from app.schemas.conversation import (
     LocalMessageFileSource,
     MessagePart,
 )
-from app.schemas.mention import MentionRequest
+from app.schemas.mention import Mentionable, MentionRequest
 from app.services import chat_room, live_turn, redis_view
 from app.services.agent import (
+    PersistedPrompt,
     persist_assistant_turn,
     persist_user_turn,
     send_event,
@@ -96,10 +99,13 @@ from app.services.agent_runner import AgentRunnerService, LiveRunSurface, Person
 from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
 from app.services.attachments import load_turn_attachments
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
+from app.services.chat_participants import ChatParticipantService
 from app.services.chat_timeline import TurnTimeline
 from app.services.conversation import ConversationService
 from app.services.conversation_mentions import ConversationMentionService
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.notifications import NotificationService
+from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
@@ -260,6 +266,70 @@ _UNSAVED_REPLY_NOTICE = (
 )
 
 
+class _Answered(NamedTuple):
+    """How one agent's answer ended, for the session deciding whether another follows."""
+
+    finished: bool
+    """It ended with an answer: not refused, failed, stopped or waiting on the person."""
+    passed: Handover | None
+    """Who it passed the turn to, if it did."""
+
+
+def _participant_id(ref: MentionRequest) -> UUID:
+    """A participant mention's agent id, refusing one that is not an id."""
+    try:
+        return UUID(ref.id)
+    except ValueError as exc:
+        raise BadRequestError(
+            message="That agent could not be found", details={"mentions": ref.id}
+        ) from exc
+
+
+def _participant(agent: Agent) -> Participant:
+    return Participant(
+        agent_id=agent.id, name=agent.name, slug=agent.slug, description=agent.description
+    )
+
+
+def _participant_chip(agent: Agent) -> Mentionable:
+    """An agent brought into the chat, as the person's message shows it."""
+    return Mentionable(
+        kind="participant",
+        id=str(agent.id),
+        name=agent.name,
+        detail=agent.description,
+        slug=agent.slug,
+        has_avatar=agent.has_avatar,
+        avatar_color=agent.avatar_color,
+    )
+
+
+def _handover_frame(conversation_id: str | None, handover: Handover) -> dict[str, Any]:
+    """`turn_passed`: another agent answers the same message next."""
+    return {
+        "conversation_id": conversation_id,
+        "agent_id": str(handover.to.agent_id),
+        "from_agent_id": None if handover.from_agent_id is None else str(handover.from_agent_id),
+        "note": handover.note,
+    }
+
+
+def _handover_prompt(handover: Handover) -> str:
+    """What an agent handed the turn reads in place of the person's message."""
+    lines = [
+        f"[{handover.from_name} passed the turn to you.]"
+        if handover.from_name
+        else "[The person's last message names you too.]"
+    ]
+    if handover.note:
+        lines.append(handover.note)
+    lines.append(
+        "Answer the person's last message from your side, building on what was said "
+        "above rather than repeating it."
+    )
+    return "\n".join(lines)
+
+
 class _Outcome(NamedTuple):
     """How a turn ended, for telling somebody who was not there to see it."""
 
@@ -283,6 +353,19 @@ def _cleared_answers(answers: list[Any]) -> list[Any]:
         else answer
         for answer in answers
     ]
+
+
+async def _runtime_label(runtime_name: str) -> str:
+    """Who is asking, as the person reads it: the platform under the deployment's own name.
+
+    A coding runtime names itself (Claude Code, Codex); the platform's own tools ask
+    as the product, which an operator may have renamed. Read in a session of its own,
+    since a live socket holds none between turns.
+    """
+    if runtime_name != PRODUCT_NAME:
+        return runtime_name
+    async with get_db_context() as db:
+        return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
 class AgentSession:
@@ -350,6 +433,7 @@ class AgentSession:
         # `shutdown` to tell a person who left before the answer came (#2108).
         self._turn_agent_id: UUID | None = None
         self._turn_runs: list[OpenedRun] = []
+        self._cancelled_turn: tuple[bool, str | None] | None = None
         self._outcome: _Outcome | None = None
         # The conversation whose running turn this socket is writing, and that
         # turn's handle, which every frame is also kept under for a person who
@@ -419,6 +503,9 @@ class AgentSession:
             return
 
         if msg_type == "stop":
+            if "turn_id" in data:
+                await self._stop_attached_turn(data)
+                return
             if self._turn_task is None or self._turn_task.done():
                 return
             if not await self._reauthorize():
@@ -533,8 +620,7 @@ class AgentSession:
             return
 
         if msg_type == "unfollow":
-            # Stop on a turn this socket only follows: it is somebody else's to
-            # stop, so this tab stops drawing it and stays in the room.
+            # Stop drawing a followed turn and stay in the room.
             await self._stop_following()
             return
 
@@ -649,6 +735,8 @@ class AgentSession:
 
     async def _run_turn(self, data: dict[str, Any]) -> None:
         """Run one turn, emitting a terminal `complete` even when stopped."""
+        self._turn_runs = []
+        self._cancelled_turn = None
         try:
             async with AsyncExitStack() as admission:
                 self._admission_stack = admission
@@ -675,11 +763,13 @@ class AgentSession:
                         )
                 await self.process_message(data)
         except asyncio.CancelledError:
+            stopped, run_id = self._cancelled_turn or (not self._turn_runs, None)
             await self._emit(
                 "complete",
                 {
                     "conversation_id": self.current_conversation_id,
-                    "stopped": True,
+                    "stopped": stopped,
+                    **({"run_id": run_id} if run_id is not None else {}),
                 },
             )
             raise
@@ -691,10 +781,50 @@ class AgentSession:
             # inviting another prompt, so receiving this frame is an admission guarantee.
             self._turn_task = None
             await self._emit("session_ready", {"conversation_id": self.current_conversation_id})
+            if self._room is not None and self._room == self.current_conversation_id:
+                await self._follow_if_running(self._room)
 
     async def _cancel_turn(self) -> None:
         """Cancel the in-flight turn task and wait for it to unwind."""
         await _cancelled(self._turn_task)
+
+    def _turn_owner(self) -> live_turn.TurnOwner:
+        return live_turn.TurnOwner(self.organization_id, self.user.id)
+
+    async def _cancelled_turn_outcome(self, opened: list[OpenedRun]) -> tuple[bool, str | None]:
+        """Confirm cancellation from the run row after the runner's terminal commit."""
+        if not opened:
+            return True, None
+        run_id = opened[0].run_id
+        try:
+            async with get_db_context() as db:
+                run = await agent_run_repo.get_run(db, run_id, organization_id=self.organization_id)
+        except Exception:
+            logger.exception("Could not confirm cancellation of chat run %s", run_id)
+            return False, None
+        if run is not None and run.status == RunStatus.CANCELLED.value:
+            return True, str(run_id)
+        if run is not None and run.status == RunStatus.COMPLETED.value:
+            return False, str(run_id)
+        return False, None
+
+    async def _stop_attached_turn(self, data: dict[str, Any]) -> None:
+        """Stop exactly the requested turn under the room's current access and owner."""
+        conversation_id = _conversation_id(data.get("conversation_id"))
+        token = data["turn_id"]
+        if conversation_id is None or not isinstance(token, str) or len(token) != 32:
+            return
+        if (
+            conversation_id == self._room
+            and await self._still_reads(conversation_id)
+            and await live_turn.request_stop(conversation_id, token, self._turn_owner())
+        ):
+            return
+        await send_event(
+            self.websocket,
+            "turn_stop_failed",
+            {"conversation_id": conversation_id, "turn_id": token},
+        )
 
     async def _answer_failed(self, request_id: str, error: AppException) -> None:
         """A safe, correlated refusal; a terminal run status stays in its details."""
@@ -879,8 +1009,8 @@ class AgentSession:
         socket, so the reader who comes back finds a finished turn rather than a
         half-written one marked *stopped*. See `_detached_grace_s`.
 
-        `stop` is untouched. `handle_frame` still cancels immediately there,
-        because somebody asked.
+        An explicit Stop, through this socket or from the owner after reload,
+        cancels the writer and waits for its terminal cleanup.
         """
         self._closed = True
         # Read before leaving the room, which waits on its tasks and on Redis: a
@@ -927,6 +1057,10 @@ class AgentSession:
                 )
             return
         except asyncio.CancelledError:
+            closing = asyncio.current_task()
+            if task.cancelled() and closing is not None and not closing.cancelling():
+                # An owner stopped the detached writer from a different socket.
+                return
             # This session's own task tree is being torn down - a redeploy, or
             # uvicorn draining. Stop the turn, then let the cancellation carry on
             # unwinding rather than swallowing it here.
@@ -1041,6 +1175,11 @@ class AgentSession:
         except AppException:
             return False
 
+    async def _answering_redacts(self, agent_id: UUID, data: dict[str, Any]) -> bool:
+        """Whether an agent handed the turn clears secrets from the person's answers."""
+        async with get_db_context() as db:
+            return await self._redacts_question_secrets(ChatAgentRunner(db), agent_id, data)
+
     async def process_message(self, data: dict[str, Any]) -> None:
         """Process one user turn: persist input, run the agent, stream events, persist output."""
         self._outcome = None
@@ -1068,6 +1207,9 @@ class AgentSession:
                 async with get_db_context() as db:
                     ctx = await self._chat_context(db)
                     setup_agent = await ShippedAgentService(db).setup_candidate(ctx, agent_id)
+                    if setup_agent is not None:
+                        default = await OnboardingService(db).member_chat_model(ctx, setup_agent)
+                        model_profile_id = default or model_profile_id
                     if setup_agent is not None and model_profile_id is not None:
                         agent_id = setup_agent.id
                         if await AgentRegistryService(db).publish_starter_for_model(
@@ -1085,15 +1227,41 @@ class AgentSession:
             await self._refuse_without_an_agent(ctx)
             return
         # What the person pointed at with `@`, resolved as them against what the
-        # agent can reach (#2189). It never changes which agent answers. The
-        # teammates named among them are a note for those people (#3746): shown
-        # in the transcript and told about once the turn is written, never put
-        # in front of the model.
+        # agent can reach (#2189). The teammates named among them are a note for
+        # those people (#3746): shown in the transcript and told about once the
+        # turn is written, never put in front of the model. An agent named as a
+        # participant is who answers: the first one now, the rest after it.
         try:
             mention_refs = requested_mentions(data)
             people_refs = [ref for ref in mention_refs if ref.kind == "member"]
-            agent_refs = [ref for ref in mention_refs if ref.kind != "member"]
-            mentioned, mention_note = [], None
+            named_ids = list(
+                dict.fromkeys(
+                    _participant_id(ref) for ref in mention_refs if ref.kind == "participant"
+                )
+            )
+            agent_refs = [ref for ref in mention_refs if ref.kind not in ("member", "participant")]
+            mentioned: list[Mentionable] = []
+            mention_note: str | None = None
+            also_named: list[Participant] = []
+            participant_agent_ids: list[UUID] = []
+            if named_ids and (setup_agent is not None or requested_testing(data).test):
+                raise BadRequestError(
+                    message="Other agents can be brought into a chat, not into a test run",
+                    details={"mentions": "participant"},
+                )
+            if setup_agent is None and not requested_testing(data).test:
+                if named_ids:
+                    agent_id = named_ids[0]
+                async with get_db_context() as db:
+                    admitted = await ChatParticipantService(db).admit(
+                        user_id=self.user.id,
+                        organization_id=self.organization_id,
+                        agent_ids=[agent_id, *named_ids],
+                    )
+                by_id = {agent.id: agent for agent in admitted}
+                participant_agent_ids = list(by_id)
+                mentioned = [_participant_chip(by_id[named]) for named in named_ids]
+                also_named = [_participant(by_id[named]) for named in named_ids[1:]]
             if agent_refs and setup_agent is None:
                 async with get_db_context() as db:
                     resolved = await ChatAgentRunner(db).mentions(
@@ -1105,7 +1273,8 @@ class AgentSession:
                         # what that run reaches rather than the published version.
                         draft=requested_testing(data).draft,
                     )
-                mentioned, mention_note = resolved.mentions, resolved.note
+                mentioned.extend(resolved.mentions)
+                mention_note = resolved.note
             if people_refs:
                 async with get_db_context() as db:
                     mentioned = [
@@ -1157,6 +1326,7 @@ class AgentSession:
                 # The message this turn answers, where the person replied to one.
                 reply_to=_wire_text(data.get("reply_to")),
                 mentions=mentioned,
+                participant_agent_ids=participant_agent_ids,
             )
         except AppException as e:
             # Every refusal the write can raise, not only the cross-org one:
@@ -1199,6 +1369,72 @@ class AgentSession:
             )
             await self._reply_with_model_setup(agent_id, setup_agent.name, connects=setup_connects)
             return
+        model_input = prompt.for_model or user_message
+        if mention_note is not None:
+            model_input = f"{model_input}\n\n{mention_note}"
+        answered = await self._answer(
+            data,
+            agent_id=agent_id,
+            prompt=prompt,
+            user_message=user_message,
+            model_input=model_input,
+            file_ids=file_ids,
+            model_profile_id=model_profile_id,
+            handover=None,
+            handovers_left=MAX_HANDOVERS,
+        )
+        # The other agents the message names answer after the first, in order,
+        # and any of them may pass the turn on - a few times per message at most.
+        named = [Handover(to=participant) for participant in also_named]
+        handovers_left = MAX_HANDOVERS
+        while answered.finished:
+            handover = answered.passed
+            if handover is not None:
+                # A named agent the turn was passed to has had its say: it is
+                # not run a second time for the same message.
+                named = [n for n in named if n.to.agent_id != handover.to.agent_id]
+                handovers_left -= 1
+            elif named:
+                handover = named.pop(0)
+            else:
+                break
+            # Each agent clears secrets from the answers it is given by its own
+            # guardrail, not by the one that answered first.
+            self._turn_redacts = await self._answering_redacts(handover.to.agent_id, data)
+            answered = await self._answer(
+                data,
+                agent_id=handover.to.agent_id,
+                prompt=prompt,
+                user_message=user_message,
+                model_input=_handover_prompt(handover),
+                file_ids=file_ids,
+                model_profile_id=model_profile_id,
+                handover=handover,
+                handovers_left=handovers_left,
+            )
+
+    async def _answer(
+        self,
+        data: dict[str, Any],
+        *,
+        agent_id: UUID,
+        prompt: PersistedPrompt,
+        user_message: str,
+        model_input: str,
+        file_ids: list[Any],
+        model_profile_id: UUID | None,
+        handover: Handover | None,
+        handovers_left: int,
+    ) -> _Answered:
+        """Run one agent's answer to the thread, streamed and written down.
+
+        The person's message has its first answer from the agent they chose. A
+        `handover` is a further answer to the same message - an agent another
+        passed the turn to, or another the person named - which reads the thread
+        as it stands and is announced with `turn_passed` instead of the prompt.
+        `handovers_left` is how many more the message may still have; at none the
+        agent is not offered `pass_turn`.
+        """
         collected_tool_calls: list[dict[str, Any]] = []
         # Everything the model produces, in the order it produces it - the text,
         # the reasoning and where the tool calls sat between them. It is what gets
@@ -1233,6 +1469,7 @@ class AgentSession:
         # which exists for the paths where `turn` was never assigned and so
         # cannot be consulted.
         answered = False
+        finished_run_id: str | None = None
 
         # Declared above the `try` because the `finally` reads all five, and a
         # failure inside it - the history, the attachment lookup - must not turn
@@ -1252,9 +1489,13 @@ class AgentSession:
             )
             if self.current_conversation_id is not None:
                 self._live = self.current_conversation_id
-                self._live_turn = await live_turn.begin(self._live)
+                self._live_turn = await live_turn.begin(self._live, owner=self._turn_owner())
                 await self._enter_room(self._live)
-                if self._live_turn is not None:
+                if self._live_turn is not None and handover is not None:
+                    await live_turn.publish(
+                        self._live_turn, "turn_passed", _handover_frame(self._live, handover)
+                    )
+                elif self._live_turn is not None:
                     # Who asked, and what: the others in the room follow this turn
                     # from its trace, and have no other way to see the question.
                     await live_turn.publish(
@@ -1280,14 +1521,19 @@ class AgentSession:
                         },
                     )
                 await chat_room.turn_begun(self._live, self.user.id)
-            await self._emit(
-                "user_prompt",
-                {
-                    "content": user_message,
-                    "file_source": source_wire,
-                    "message_id": None if prompt.message_id is None else str(prompt.message_id),
-                },
-            )
+            if handover is not None:
+                await self._emit(
+                    "turn_passed", _handover_frame(self.current_conversation_id, handover)
+                )
+            else:
+                await self._emit(
+                    "user_prompt",
+                    {
+                        "content": user_message,
+                        "file_source": source_wire,
+                        "message_id": None if prompt.message_id is None else str(prompt.message_id),
+                    },
+                )
 
             # One session for the whole turn: the history and the files it is
             # given, the run row, the approvals it parks and the cost it books.
@@ -1295,7 +1541,11 @@ class AgentSession:
             # token for nothing (#2248). `finish` writes back to the row
             # `prepare` opened.
             async with get_db_context() as db:
-                model_history = await self._history(db, prompt.message_id)
+                # A hand-over answers the thread as it stands, the person's
+                # message included: it is not the turn's prompt any more.
+                model_history = await self._history(
+                    db, prompt.message_id if handover is None else None, agent_id
+                )
                 # The files, not a prompt built from them. Where an attachment
                 # goes depends on whether the agent has a workspace, and only
                 # `prepare` knows that - so the routing happens one layer down.
@@ -1304,16 +1554,19 @@ class AgentSession:
                 # The load path keeps the caller's still-unlinked uploads in that
                 # case (a None message matches unlinked rows), so a lost prompt row
                 # does not silently drop the files the user submitted and paid for
-                # (#1654 review).
+                # (#1654 review). An agent handed the turn gets them too: it
+                # reads the thread as text, which only names a picture, and the
+                # person asked every agent they named about the same file.
                 attachments = (
                     await self._attached_files(db, prompt.message_id, file_ids) if file_ids else []
                 )
+                passing = await self._passing(db, agent_id, data, handovers_left)
 
                 frames = RunFrames(
                     emit=self._frame,
                     timeline=timeline,
                     tool_calls=collected_tool_calls,
-                    prompt=user_message,
+                    prompt=user_message if handover is None else model_input,
                     draft_tools=lambda: opened[0].draft_tools if opened else (),
                 )
 
@@ -1321,18 +1574,14 @@ class AgentSession:
                     user=self.user,
                     organization_id=self.organization_id,
                     agent_id=agent_id,
-                    user_input=(
-                        prompt.for_model or user_message
-                        if mention_note is None
-                        else f"{prompt.for_model or user_message}\n\n{mention_note}"
-                    ),
+                    user_input=model_input,
                     message_history=model_history,
                     attachments=attachments,
                     conversation_id=(
                         UUID(self.current_conversation_id) if self.current_conversation_id else None
                     ),
-                    prompt_message_id=prompt.message_id,
-                    said=user_message,
+                    prompt_message_id=prompt.message_id if handover is None else None,
+                    said=user_message if handover is None else None,
                     ask_user=self._ask_one,
                     ask_questions=self._ask_questions,
                     runtime_questions=self._runtime_questions,
@@ -1348,7 +1597,9 @@ class AgentSession:
                     # The chat may run a published agent on another of the
                     # organization's models. Only the model changes; the run
                     # records which one, and the budget is the agent's.
-                    model_profile_id=model_profile_id,
+                    # The model the person chose is for the agent they chose; one
+                    # handed the turn answers on its own.
+                    model_profile_id=model_profile_id if handover is None else None,
                     environment_id=requested_environment_id(data),
                     # How much this session wants to be asked. Validated inside
                     # `prepare` against the caller's `approvals:decide` and the
@@ -1363,6 +1614,7 @@ class AgentSession:
                     testing=requested_testing(data),
                     steering=steering,
                     visual_reports=visual_reports,
+                    pass_turn=passing,
                 )
             # `turn.output` is what the run *ended* with; a turn that parked ended
             # with nothing, so its words are on the timeline (#509).
@@ -1507,16 +1759,30 @@ class AgentSession:
                     "error", {"message": _UNSAVED_REPLY_NOTICE, "code": "message_save_failed"}
                 )
 
+            if turn.run_id is not None and not (turn.parked or turn.questions):
+                finished_run_id = str(turn.run_id)
             await self._emit(
                 "complete",
                 {
                     "conversation_id": self.current_conversation_id,
+                    "run_id": finished_run_id,
                     # What the turn cost, on the frame that says it is over.
                     # Its own event would be one the client could receive after
                     # `complete` and draw against the next turn.
                     "usage": usage_frame(turn.usage),
                 },
             )
+            # Only a turn that ended with an answer goes on to another agent: one
+            # waiting on the person is theirs to continue.
+            finished = assistant_msg_id is not None and not turn.parked and not turn.questions
+            return _Answered(
+                finished=finished,
+                passed=None if passing is None or not finished else passing.passed,
+            )
+        except asyncio.CancelledError:
+            self._cancelled_turn = await self._cancelled_turn_outcome(opened)
+            _stopped, finished_run_id = self._cancelled_turn
+            raise
         except WebSocketDisconnect:
             raise
         except (AppException, BudgetExceeded, GuardrailBlocked, ToolLoopStopped) as exc:
@@ -1547,13 +1813,21 @@ class AgentSession:
                         parts=timeline.stored(),
                     )
             finally:
-                await self._end_live_turn(steering)
+                stopped = self._cancelled_turn is not None and self._cancelled_turn[0]
+                await self._end_live_turn(steering, finished_run_id, stopped=stopped)
 
-    async def _end_live_turn(self, steering: SteeringInbox) -> None:
+        return _Answered(finished=False, passed=None)
+
+    async def _end_live_turn(
+        self, steering: SteeringInbox, finished_run_id: str | None, *, stopped: bool
+    ) -> None:
         """Close the turn this socket was writing: its trace, and what it held for it."""
         if self._live_turn is not None:
-            await live_turn.end(self._live_turn)
-        finished, self._live = self._live, None
+            if stopped:
+                await live_turn.end(self._live_turn, run_id=finished_run_id, stopped=True)
+            else:
+                await live_turn.end(self._live_turn, run_id=finished_run_id)
+        self._live = None
         self._live_turn = None
         self._current_timeline = None
         self._steering = None
@@ -1565,10 +1839,6 @@ class AgentSession:
             # next message.
             with contextlib.suppress(Exception):
                 await self._emit("steer_unapplied", {"texts": late})
-        if finished is not None and finished == self._room:
-            # A teammate's turn begun while this socket wrote its own was
-            # not followed then; it is now, from its start.
-            await self._follow_if_running(finished)
 
     async def _tell_the_absent(self, outcome: _Outcome | None) -> None:
         """Notify the person a turn ended without, in the inbox and by email (#2108).
@@ -1695,7 +1965,7 @@ class AgentSession:
         """Answer a native process live; parking would strand its pending RPC."""
         async with self._ask_lock:
             self._pending_questions = [question.question for question in request.questions]
-            self._pending_asked_by = request.runtime_name
+            self._pending_asked_by = await _runtime_label(request.runtime_name)
             runtime_id = uuid4().hex
             self._runtime_question_id = runtime_id
             self._runtime_request = request
@@ -1943,8 +2213,33 @@ class AgentSession:
             if turn.overhead_tokens is not None:
                 await conversations.keep_overhead(conversation_id, turn.overhead_tokens)
 
+    async def _passing(
+        self, db: AsyncSession, agent_id: UUID, data: dict[str, Any], handovers_left: int
+    ) -> PassTurn | None:
+        """`pass_turn` for this answer, where other agents take part in the chat."""
+        if (
+            handovers_left <= 0
+            or self.current_conversation_id is None
+            or requested_testing(data).test
+        ):
+            return None
+        others = await ChatParticipantService(db).others(
+            user_id=self.user.id,
+            organization_id=self.organization_id,
+            conversation_id=UUID(self.current_conversation_id),
+            answering=agent_id,
+        )
+        if not others:
+            return None
+        agent = await agent_repo.get(db, agent_id, organization_id=self.organization_id)
+        return PassTurn(
+            participants=others,
+            speaker_id=agent_id,
+            speaker_name="" if agent is None else agent.name,
+        )
+
     async def _history(
-        self, db: AsyncSession, prompt_message_id: UUID | None
+        self, db: AsyncSession, prompt_message_id: UUID | None, agent_id: UUID | None = None
     ) -> list[ModelMessage]:
         """What has already been said in this thread, without the turn being run.
 
@@ -1985,6 +2280,7 @@ class AgentSession:
             UUID(self.current_conversation_id),
             limit=HISTORY_MESSAGES,
             exclude_message_id=prompt_message_id,
+            answering_agent_id=agent_id,
         )
 
     async def _attached_files(
@@ -2083,13 +2379,24 @@ class AgentSession:
         One follower at a time: a turn somebody begins while another is followed
         is taken up when that one ends, by `_follow` itself.
         """
-        if self._closed or conversation_id == self._live or self._following():
+        if (
+            self._closed
+            or conversation_id == self._live
+            or (conversation_id == self.current_conversation_id and self._turn_task is not None)
+            or self._following()
+        ):
             return
         token = await live_turn.live_token(conversation_id)
         # Asked again past the await: the socket may have closed, this socket
         # begun its own turn there, or another path started a follower meanwhile -
         # two followers would draw the same turn twice.
-        if token is None or self._closed or conversation_id == self._live or self._following():
+        if (
+            token is None
+            or self._closed
+            or conversation_id == self._live
+            or (conversation_id == self.current_conversation_id and self._turn_task is not None)
+            or self._following()
+        ):
             return
         if conversation_id != self._room:
             # Left for another conversation, or for none, while asking.
@@ -2307,7 +2614,11 @@ class AgentSession:
         Whether to go on following the conversation: not when the socket closed
         or the person may no longer read it.
         """
-        await send_event(self.websocket, "turn_attached", {"conversation_id": conversation_id})
+        attached = {"conversation_id": conversation_id}
+        owns_turn = await live_turn.may_stop(conversation_id, token, self._turn_owner())
+        if owns_turn:
+            attached["turn_id"] = token
+        await send_event(self.websocket, "turn_attached", attached)
         ended = False
         recheck = time.monotonic() + RECHECK_SECONDS
         async for frame in live_turn.follow(conversation_id, token):
@@ -2321,7 +2632,10 @@ class AgentSession:
                     )
                     return False
                 recheck = time.monotonic() + RECHECK_SECONDS
-            if not await self._send_chat_frame(frame["type"], frame["data"]):
+            data = frame["data"]
+            if ended and owns_turn and data.get("stopped") is True:
+                data = {**data, "turn_id": token}
+            if not await self._send_chat_frame(frame["type"], data):
                 return False
         if not ended:
             # The turn ended between the check and the subscription: the
@@ -2352,11 +2666,12 @@ class AgentSession:
         await self._emit(kind, payload)
 
 
-async def _cancelled(task: asyncio.Task[None] | None) -> None:
+async def _cancelled(task: asyncio.Future[None] | None) -> None:
     """Cancel a task and wait for it to unwind, so its cleanup runs before what follows."""
     if task is None or task.done():
         return
-    task.cancel()
+    if not isinstance(task, asyncio.Task) or not task.cancelling():
+        task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await task
 

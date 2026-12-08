@@ -79,6 +79,7 @@ use tauri::webview::PageLoadEvent;
 use tauri::window::Color;
 use tauri::{AppHandle, Emitter, Manager, Theme, Url, WebviewUrl, WebviewWindow, WindowEvent, Wry};
 use tauri_plugin_deep_link::DeepLinkExt;
+#[cfg(not(target_os = "macos"))]
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -1868,9 +1869,16 @@ pub fn run() {
             device::start(handle);
             open_window(handle, start)?;
             shortcuts::register_all(handle, &settings.shortcuts);
-            let actions = handle.clone();
-            app.notification()
-                .on_action(move |performed| notify::on_action(&actions, performed))?;
+            // macOS delivers and answers notifications through
+            // UserNotifications itself; the plugin's legacy path is refused there.
+            #[cfg(target_os = "macos")]
+            notify::install(handle);
+            #[cfg(not(target_os = "macos"))]
+            {
+                let actions = handle.clone();
+                app.notification()
+                    .on_action(move |performed| notify::on_action(&actions, performed))?;
+            }
             // The return leg. A deep link is something any process on this
             // machine can fire, so all it is allowed to do is send the console
             // to one path on the server the user already chose.

@@ -262,6 +262,8 @@ class TestMembers:
             patch(f"{PATH}.resource_grant_repo.delete_for_resource", new=AsyncMock()),
             patch(f"{PATH}.artifact_repo.lock_for_delete", new=AsyncMock()),
             patch(f"{PATH}.artifact_repo.delete_artifact", new=AsyncMock()),
+            patch(f"{PATH}.app_task_repo.task_ids_of", new=AsyncMock(return_value=[])),
+            patch(f"{PATH}.app_task_repo.storage_paths", new=AsyncMock(return_value=[])),
             patch(f"{PATH}.record_audit", new=AsyncMock()),
             patch(f"{PATH}.spawn_after_commit") as after_commit,
         ):
@@ -269,7 +271,8 @@ class TestMembers:
                 read = await http.get(_url(f"/{row.id}"))
                 retitled = await http.patch(_url(f"/{row.id}"), json={"title": "New"})
                 deleted = await http.delete(_url(f"/{row.id}"))
-        after_commit.call_args.args[1].close()
+        for call in after_commit.call_args_list:
+            call.args[1].close()
         assert read.status_code == 200
         assert read.json()["name"] == "weekly-report"
         assert retitled.status_code == 200
@@ -394,6 +397,11 @@ class TestActions:
             "output_text",
             "output_structured",
             "error_message",
+            # A run in an App task also says what it delivered, by name and id only.
+            "task_id",
+            "files",
+            "delivering",
+            "delivery_error",
         }
 
     async def test_a_start_without_a_body_object_is_refused_at_the_edge(
@@ -1752,7 +1760,13 @@ class TestTheOldPaths:
     def test_the_old_paths_are_marked_deprecated_and_the_new_ones_are_not(self) -> None:
         paths = app.openapi()["paths"]
         old = [p for p in paths if p.startswith(f"{settings.API_V1_STR}/artifacts")]
-        new = [p for p in paths if p.startswith(f"{settings.API_V1_STR}/apps")]
+        # Born after the rename, so there is no old path to keep: an App's tasks (#3712).
+        born_as_apps = {f"{settings.API_V1_STR}/apps/{{artifact_id}}/tasks"}
+        new = [
+            p
+            for p in paths
+            if p.startswith(f"{settings.API_V1_STR}/apps") and p not in born_as_apps
+        ]
 
         assert old and len(old) == len(new)
         assert all(op.get("deprecated") for p in old for op in paths[p].values())
@@ -1777,6 +1791,23 @@ class TestTheVisualFrame:
         assert response.headers["cache-control"] == "no-cache"
         assert response.headers["x-content-type-options"] == "nosniff"
         assert "__agenticosVisualDocument" in response.text
+
+    @pytest.mark.security
+    async def test_diagram_frame_has_no_network_images_even_when_tiles_are_configured(
+        self, client: OpenClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(settings, "VISUAL_MAP_TILES", "openstreetmap")
+        app.dependency_overrides.pop(deps.get_auth_context)
+        async with client() as http:
+            response = await http.get(
+                f"{settings.API_V1_STR}/artifact-content/visual-frame?diagram=true"
+            )
+        assert response.status_code == 200
+        directives = response.headers["content-security-policy"].split("; ")
+        assert "sandbox allow-scripts" in directives
+        assert "img-src data: blob:" in directives
+        assert "connect-src 'none'" in directives
+        assert "frame-src 'none'" in directives
 
     async def test_a_module_library_answers_cors_for_an_opaque_origin(
         self, client: OpenClient

@@ -17,7 +17,6 @@ import {
   FormField,
   Input,
   Label,
-  MarkdownEditor,
   Select,
   SelectContent,
   SelectItem,
@@ -26,6 +25,7 @@ import {
   WizardNav,
 } from "@/components/ui";
 import { EventOptions, eventOptionsValid } from "./event-options";
+import { RoutinePromptField } from "./routine-prompt-field";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useAgentEnvironments, useAgents } from "@/hooks";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -117,11 +117,12 @@ interface PortalTriggerDialogProps {
  */
 export function PortalTriggerDialog({
   portal,
-  connectionId,
+  connectionId: initialConnectionId,
   open,
   onOpenChange,
 }: PortalTriggerDialogProps) {
   const t = useTranslations("portals");
+  const [connectionId, setConnectionId] = useState(initialConnectionId);
   const tt = useTranslations("triggers");
   const impersonating = useAuthStore((state) => Boolean(state.user?.impersonation));
 
@@ -146,6 +147,7 @@ export function PortalTriggerDialog({
   const [step, setStep] = useState<"preset" | "configure" | "message">("preset");
   const [presetKey, setPresetKey] = useState<string>("");
   const [prompt, setPrompt] = useState("");
+  const [eventPromptTemplate, setEventPromptTemplate] = useState(false);
   const [name, setName] = useState("");
   const [environmentId, setEnvironmentId] = useState(DEFAULT_ENV);
   const [target, setTarget] = useState("");
@@ -186,6 +188,7 @@ export function PortalTriggerDialog({
       trigger_type: "event",
       portal_key: portal.key,
       preset_key: preset.key,
+      ...(eventPromptTemplate ? { event_prompt_template: true } : {}),
       environment_id: environmentId === DEFAULT_ENV ? null : environmentId,
       ...(impersonating ? { runs_as_creator: false } : {}),
       ...(connectionId ? { connection_id: connectionId } : {}),
@@ -203,11 +206,12 @@ export function PortalTriggerDialog({
 
   const canSubmit =
     preset !== null &&
+    (!portal.native_provider || connectionId !== null) &&
     effectiveAgentId !== "" &&
     prompt.trim().length > 0 &&
     (!needsTarget || target.trim().length > 0) &&
     !create.isPending &&
-    eventOptionsValid(extraConfig);
+    eventOptionsValid(extraConfig, eventSource);
 
   if (created !== null) {
     // Three outcomes, not two. `manual` is the only one with anything to hand
@@ -297,7 +301,9 @@ export function PortalTriggerDialog({
               step === "preset"
                 ? preset === null
                 : step === "configure"
-                  ? effectiveAgentId === "" || (needsTarget && target.trim().length === 0)
+                  ? effectiveAgentId === "" ||
+                    (needsTarget && target.trim().length === 0) ||
+                    !eventOptionsValid(extraConfig, eventSource)
                   : !canSubmit
             }
             isLast={step === "message"}
@@ -336,6 +342,13 @@ export function PortalTriggerDialog({
 
         {step === "configure" && (
           <div className="space-y-4">
+            {portal.native_provider && (
+              <NativeTriggerAccount
+                portal={portal}
+                value={connectionId}
+                onChange={setConnectionId}
+              />
+            )}
             <FormField label={tt("agent")} htmlFor="portal-agent">
               <Select
                 value={effectiveAgentId}
@@ -469,21 +482,18 @@ export function PortalTriggerDialog({
                 setPrompt("");
               }}
             />
-            <div className="space-y-1.5">
-              <MarkdownEditor
-                id="portal-prompt"
-                toolbar={<Label htmlFor="portal-prompt">{tt("prompt")}</Label>}
-                label={tt("prompt")}
-                value={prompt}
-                onChange={setPrompt}
-                placeholder={tt("promptPlaceholder")}
-                rows={8}
-                describedBy="portal-prompt-desc"
-              />
-              <p id="portal-prompt-desc" className="text-muted-foreground text-xs leading-relaxed">
-                {tt("promptHelp")}
-              </p>
-            </div>
+            <RoutinePromptField
+              value={prompt}
+              onChange={setPrompt}
+              rows={8}
+              disabled={create.isPending}
+              event={{
+                agentId: effectiveAgentId || null,
+                sampleKey: `${presetKey}/${connectionId}`,
+                enabled: eventPromptTemplate,
+                onEnabledChange: setEventPromptTemplate,
+              }}
+            />
           </div>
         )}
       </RoutineDialogFrame>
@@ -517,5 +527,37 @@ function WebhookField({ url }: { url: string }) {
       </div>
       <p className="text-muted-foreground text-xs">{t("webhookHelp")}</p>
     </div>
+  );
+}
+
+function NativeTriggerAccount({
+  portal,
+  value,
+  onChange,
+}: {
+  portal: PortalCatalogEntry;
+  value: string | null;
+  onChange: (value: string) => void;
+}) {
+  const t = useTranslations("portals");
+  const accounts = (portal.connection_choices ?? []).filter((account) => !account.needs_reconnect);
+  return (
+    <FormField label={t("integrationAccount")} htmlFor="trigger-native-account">
+      <Select value={value ?? ""} onValueChange={onChange}>
+        <SelectTrigger id="trigger-native-account">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {value && !accounts.some((account) => account.id === value) && (
+            <SelectItem value={value}>{portal.name}</SelectItem>
+          )}
+          {accounts.map((account) => (
+            <SelectItem key={account.id} value={account.id}>
+              {account.email}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FormField>
   );
 }

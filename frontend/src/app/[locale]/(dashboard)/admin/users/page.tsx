@@ -119,10 +119,16 @@ export default function AdminUsersPage() {
                     row carries. There is no `users.role` since `0066` -
                     authority inside an organization is a membership row plus
                     the permission catalog, and neither is on this screen. */}
+                {/* The shield alone on a phone: spelled out, the badge ran past
+                    its cell into the 2FA column and cut the address short. */}
                 {u.is_app_admin && (
-                  <Badge variant="outline" className="shrink-0 gap-0.5 font-normal">
-                    <Shield className="h-2.5 w-2.5" />
-                    {t("app")}
+                  <Badge
+                    variant="outline"
+                    title={t("app")}
+                    className="shrink-0 gap-0.5 font-normal max-sm:px-1"
+                  >
+                    <Shield className="h-2.5 w-2.5" aria-hidden />
+                    <span className="max-sm:sr-only">{t("app")}</span>
                   </Badge>
                 )}
                 {u.email_verified_at === null && (

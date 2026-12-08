@@ -509,12 +509,13 @@ The same applies to a sync: the `SyncLog` row exists before its flow does. See
 **Each flow builds its own engine for the vector store, and disposes it with the
 flow's work.**
 
-**One loop owns the process's pools, and everything else builds its own
-engine.** The API's lifespan claims them at startup: it serves every request and
+**One loop owns the process's pools, and everything else connects without a
+pool.** The API's lifespan claims them at startup: it serves every request and
 disposes them at shutdown, so it is the one loop whose connections they may
 cache. The worker claims them the same way for its one loop, and so does each
 ingestion child for its own. Off the owning loop `get_db_context` behaves like
-`get_worker_db_context` — a `NullPool` engine for the call, disposed at the end —
+`get_worker_db_context` — the process's pool-less `worker_engine`, a connection
+of its own per session, closed at the end —
 because it is reached from the channel loops and from an agent's embedding
 resolver, each on a loop of its own
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
@@ -1664,7 +1665,11 @@ Where the decision is taken differs between them, because a remote file's bytes
 cost something to fetch. `update_only` needs no bytes to skip a file it has never
 seen, so that answer is given before the download; a hash needs them, so an
 unchanged file is recognised after one and before the embedding, which is the
-expensive half. A stored document carrying no `content_hash` is re-ingested
+expensive half. A connector that reports a revision which follows content, as
+Dropbox's content hash does, lets a later run skip an unchanged file before the
+download as well.
+
+A stored document carrying no `content_hash` is re-ingested
 rather than assumed current: skipping a file that may have changed is the answer
 nothing later corrects. A file that was replaced is counted as an **update**
 rather than an ingestion, read off `replaced_document_id` rather than off the
@@ -1832,8 +1837,8 @@ reasons are worth stating so it is not proposed again as an obvious win:
 
 So the rule for whoever creates a source, and the thing a wizard step has to
 say: **scope the credential, not just the config.** A service account shared into
-one folder, an Entra app consented to one site rather than a tenant, a
-Confluence token limited to a space — that is the half of the reach an edit to
+one folder, an Entra app consented to one site rather than a tenant, a Dropbox
+app with App folder access, a Confluence token limited to a space — that is the half of the reach an edit to
 the source cannot widen. Pointing a broad credential at a `personal` collection
 narrows the readers but not what was ingested; a narrow credential on an `org`
 collection is the shape to aim for.
@@ -1948,7 +1953,9 @@ documentation ([#987](https://github.com/vstorm-co/agenticos/issues/987)), and
 then Azure Blob and GCS, whose condition is met: `S3Connector` is an
 `ObjectStoreConnector` subclass, so each of those is a client and a
 `CONNECTOR_TYPE` rather than a second copy of the listing loop
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, outside
+that list, shipped as the `dropbox` connector - see [Dropbox
+setup](howto/configure-sync-sources.md#dropbox-setup).
 
 Notion, Slack and email archives are decided **against** for now, each for a reason recorded
 there — the last two because a conversation retrieves badly and the channel

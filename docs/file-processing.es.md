@@ -1,5 +1,5 @@
 ---
-source_sha: "5d1d99d2f8b4"
+source_sha: "401241effa29"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -548,13 +548,13 @@ flow. Consulta
 **Cada flow construye su propio engine para el almacén de vectores, y lo
 descarta junto con el trabajo del flow.**
 
-**Un solo bucle es dueño de los pools del proceso, y todo lo demás construye su
-propio engine.** El lifespan de la API los reclama al arrancar: atiende cada
+**Un solo bucle es dueño de los pools del proceso, y todo lo demás se conecta
+sin pool.** El lifespan de la API los reclama al arrancar: atiende cada
 petición y los descarta al apagarse, así que es el único bucle cuyas conexiones
 pueden cachear. El worker los reclama igual para su único bucle, y cada proceso
 hijo de ingesta para el suyo. Fuera del bucle dueño `get_db_context` se comporta
-como `get_worker_db_context` — un engine con `NullPool` para la llamada,
-descartado al final — porque se llega a él desde los bucles de canal y desde el
+como `get_worker_db_context` — el `worker_engine` sin pool del proceso, una
+conexión propia por sesión, cerrada al final — porque se llega a él desde los bucles de canal y desde el
 resolvedor de embeddings de un agent, cada uno en un bucle propio
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
 
@@ -1805,7 +1805,11 @@ Dónde se decide difiere entre ambos, porque los bytes de un archivo remoto
 cuestan traerlos. `update_only` no necesita bytes para omitir un archivo que
 nunca ha visto, así que esa respuesta se da antes de la descarga; un hash sí, así
 que un archivo sin cambios se reconoce después de una descarga y antes del
-embedding, que es la mitad cara. Un documento guardado que no lleva
+embedding, que es la mitad cara. Un conector que indica una revisión que sigue al
+contenido, como el hash de contenido de Dropbox, permite que una ejecución
+posterior omita un archivo sin cambios también antes de la descarga.
+
+Un documento guardado que no lleva
 `content_hash` se reingiere en vez de darse por actual: omitir un archivo que
 puede haber cambiado es la respuesta que nada corrige después. Un archivo
 sustituido se cuenta como **actualización** y no como ingesta, leído de
@@ -1990,7 +1994,8 @@ victoria obvia:
 Así que la regla para quien crea una fuente, y lo que un paso del asistente tiene
 que decir: **acota la credencial, no solo la configuración.** Una cuenta de
 servicio compartida en una sola carpeta, una app de Entra consentida para un sitio
-y no para un tenant, un token de Confluence limitado a un espacio — esa es la mitad
+y no para un tenant, una app de Dropbox con acceso App folder, un token de
+Confluence limitado a un espacio — esa es la mitad
 del alcance que una edición de la fuente no puede ampliar. Apuntar una credencial
 amplia a una colección `personal` estrecha los lectores pero no lo que se ingirió;
 una credencial estrecha en una colección `org` es la forma a la que hay que
@@ -2114,7 +2119,9 @@ repositorio de git
 GCS, cuya condición está cumplida: `S3Connector` es una subclase de
 `ObjectStoreConnector`, así que cada uno de esos es un cliente y un
 `CONNECTOR_TYPE` en vez de una segunda copia del bucle de listado
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, fuera de
+esa lista, se publicó como el conector `dropbox` - véase la [configuración de
+Dropbox](howto/configure-sync-sources.md#dropbox-setup).
 
 Notion, Slack y los archivos de correo se han decidido **en contra** por ahora, cada uno por un motivo
 registrado ahí — los dos últimos porque una conversación se recupera mal y las

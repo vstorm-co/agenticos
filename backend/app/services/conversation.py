@@ -11,7 +11,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from itertools import groupby
 from typing import Any, Literal
@@ -28,10 +28,14 @@ from pydantic_ai_harness.media import externalize_media, restore_media
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.ask_user import parked_status
+from app.agents.ask_user import native_question_exchanges, parked_status, replayed_exchange
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.capabilities.media import prefix_for, restore_stored_media
-from app.agents.capabilities.media._store import BoundedOrganizationMediaStore, MediaReadLimitError
+from app.agents.capabilities.media._store import (
+    BoundedOrganizationMediaStore,
+    MalformedMediaMarkerError,
+    MediaReadLimitError,
+)
 from app.agents.ephemeral_media import dump_messages
 from app.agents.failures import stored_failure_summary
 from app.agents.model_context import ModelContextCheck
@@ -211,8 +215,29 @@ _HISTORY_TOOL_STATUSES = frozenset(
 )
 
 
-def _tool_history_note(row: Message) -> str:
-    """Record the visible call timeline without replaying any caller's data."""
+def _answered_questions(row: Message) -> dict[str, list[str]]:
+    """The person's answers to this turn's native questions, by tool call id (#3694).
+
+    Replayed as the person's own words, like a legacy `ask_user` part: they are
+    what a human typed or picked, visible on the card to everyone in the chat,
+    so a shared or project history carries them where it carries no other tool's
+    result. Without them the next turn asked the same questionnaire again.
+    """
+    if row.role != "assistant" or row.guardrail_refused or not row.tool_calls:
+        return {}
+    answered: dict[str, list[str]] = {}
+    for call in sorted(row.tool_calls, key=lambda call: (call.started_at, call.tool_call_id)):
+        exchanges = native_question_exchanges(call)
+        if exchanges:
+            answered[call.tool_call_id] = [replayed_exchange(exchange) for exchange in exchanges]
+    return answered
+
+
+def _tool_history_note(row: Message, replayed: Collection[str] = ()) -> str:
+    """Record the visible call timeline without replaying any caller's data.
+
+    `replayed` names calls whose human exchange the history already carries.
+    """
     if row.role != "assistant" or row.guardrail_refused or not row.tool_calls:
         return ""
     parts = row.parts or []
@@ -232,7 +257,7 @@ def _tool_history_note(row: Message) -> str:
     calls = (
         (call.tool_name, call.status if call.status in _HISTORY_TOOL_STATUSES else "unknown")
         for call in ordered
-        if _HISTORY_TOOL_NAME.fullmatch(call.tool_name)
+        if _HISTORY_TOOL_NAME.fullmatch(call.tool_name) and call.tool_call_id not in replayed
     )
     runs = []
     for (name, status), group in groupby(calls):
@@ -246,10 +271,38 @@ def _tool_history_note(row: Message) -> str:
     )
 
 
+def _human_inputs(row: Message) -> list[str]:
+    """What the person said inside an assistant turn - steers and answers - in order."""
+    if row.guardrail_refused:
+        return []
+    answered = _answered_questions(row)
+    said: list[str] = []
+    for part in row.parts or []:
+        kind = part.get("type")
+        if kind == "steer" and isinstance(text := part.get("text"), str):
+            said.append(f"{STEER_PREFIX}\n\n{text}")
+        elif (
+            kind == "ask_user"
+            and isinstance(question := part.get("question"), str)
+            and isinstance(answer := part.get("answer"), str)
+            and answer.strip()
+        ):
+            said.append(f"Question: {question}\nAnswer: {answer}")
+        elif (
+            kind == "tool"
+            and isinstance(call_id := part.get("tool_call_id"), str)
+            and call_id in answered
+        ):
+            said.extend(answered.pop(call_id))
+    said.extend(text for lines in answered.values() for text in lines)
+    return said
+
+
 def _as_history(
     rows: Sequence[Message],
     exclude_message_id: UUID | None,
     spoken: dict[UUID, str] | None = None,
+    voices: dict[UUID, str] | None = None,
 ) -> list[HistoryMessage]:
     """Transcript rows as the replayer wants them, minus the turn being answered.
 
@@ -258,17 +311,27 @@ def _as_history(
     person's turn reads as `spoken` says where it says anything - who said it
     and what it answers - see `ConversationService._spoken`. A prompt of a turn
     a guardrail stopped reads as `REFUSED_TURN`, with nothing its files added
-    (#2578).
+    (#2578). Another agent's answer reads as `voices` gives it - see
+    `ConversationService._voices` - and never with its tool calls.
     """
     spoken = spoken or {}
+    voices = voices or {}
     history: list[HistoryMessage] = []
     for row in rows:
         if row.id == exclude_message_id:
+            continue
+        if (voice := voices.get(row.id)) is not None:
+            # What the person told that agent - a steer, an answer - is theirs and
+            # stays in the thread; only the agent's own calls are left out.
+            history.extend({"role": "user", "content": text} for text in _human_inputs(row))
+            history.append({"role": "user", "content": voice})
             continue
         # Rebuild the assistant's spoken sequence around human answers, instead
         # of moving every answer before the text that originally asked for it.
         ordered: list[HistoryMessage] = []
         texts: list[str] = []
+        answered = _answered_questions(row)
+        replayed = set(answered)
         if not row.guardrail_refused:
             for part in row.parts or []:
                 kind = part.get("type")
@@ -291,10 +354,24 @@ def _as_history(
                     ordered.append(
                         {"role": "user", "content": f"Question: {question}\nAnswer: {answer}"}
                     )
+                elif (
+                    kind == "tool"
+                    and isinstance(call_id := part.get("tool_call_id"), str)
+                    and call_id in answered
+                ):
+                    ordered.extend(
+                        {"role": "user", "content": text} for text in answered.pop(call_id)
+                    )
         ordered = _preserve_blank_text(ordered)
-        evidence = _tool_history_note(row)
+        evidence = _tool_history_note(row, replayed)
+        # A row with no timeline - written by a channel or the API - puts its
+        # answers after what the agent said, which is where it asked them.
+        unplaced: list[HistoryMessage] = [
+            {"role": "user", "content": text} for lines in answered.values() for text in lines
+        ]
         if _replays_content(texts, row.content):
             _anchor_replayed_answer(ordered, row.context_used_tokens)
+            ordered.extend(unplaced)
             if evidence:
                 ordered.append({"role": "assistant", "content": evidence})
             history.extend(ordered)
@@ -322,6 +399,7 @@ def _as_history(
             }
         )
         _anchor_replayed_answer(ordered, row.context_used_tokens)
+        ordered.extend(unplaced)
         if evidence:
             ordered.append({"role": "assistant", "content": evidence})
         history.extend(ordered)
@@ -375,6 +453,66 @@ MAX_ORGANIZATION_FORK_BYTES = 1024 * 1024 * 1024
 MAX_FORK_MEDIA_READS = 100
 FORK_MEDIA_TIMEOUT = 10
 _STORED_MESSAGES = TypeAdapter(list[dict[str, JsonValue]])
+# The stored marker format `pydantic_ai_harness.media.externalize_media` writes.
+# Spelled out here because these keys are data at rest, not the library's API.
+_MEDIA_MARKER = "__harness_external_media__"
+_TEXT_MARKER = "__harness_external_text__"
+_MEDIA_REFERENCE = "__harness_external_uri__"
+_LITERAL_PAYLOAD = "__harness_external_literal__"
+_MARKER_FORMAT = "__harness_external_marker_format__"
+_LITERAL_FORMAT_PREFIX = "literal-v"
+_TEXT_CONTENT_KINDS = ("text-content", "structured-content")
+
+
+def _is_restorable_media_marker(node: dict[str, object]) -> bool:
+    if node[_MEDIA_MARKER] is not True:
+        return False
+    # Markers older than `_MEDIA_REFERENCE` hold the blob reference in `uri`.
+    reference = node[_MEDIA_REFERENCE] if _MEDIA_REFERENCE in node else node.get("uri")
+    if not isinstance(reference, str):
+        return False
+    if node.get("kind") == "binary":
+        return "data" not in node
+    has_text_discriminator = (
+        isinstance(node.get("part_kind"), str) or node.get("kind") in _TEXT_CONTENT_KINDS
+    )
+    return node.get(_TEXT_MARKER) is True and has_text_discriminator and "content" not in node
+
+
+def _require_restorable_media_markers(node: object) -> None:
+    """Refuse a history carrying a media marker `restore_media` would not re-inline.
+
+    Since Harness 0.77, `restore_media` reads a dict as a marker only when it has
+    a marker's shape and passes anything else through as caller data, so a
+    damaged marker no longer raises. A fork must not copy an unresolved
+    reference into a conversation that looks complete, so the shape is checked
+    here instead of relying on the library to refuse it. Caller data the writer
+    escaped into a literal wrapper may carry the marker key; only what is nested
+    inside it is checked.
+
+    Raises:
+        MalformedMediaMarkerError: a dict carries the marker key but is not a
+            marker the library restores. The message names no stored content.
+    """
+    if isinstance(node, list):
+        for item in node:
+            _require_restorable_media_markers(item)
+        return
+    if not isinstance(node, dict):
+        return
+    payload = node.get(_LITERAL_PAYLOAD)
+    stamp = node.get(_MARKER_FORMAT)
+    if (
+        node.keys() == {_LITERAL_PAYLOAD, _MARKER_FORMAT}
+        and isinstance(payload, dict)
+        and isinstance(stamp, str)
+        and stamp.startswith(_LITERAL_FORMAT_PREFIX)
+    ):
+        _require_restorable_media_markers(list(payload.values()))
+        return
+    if _MEDIA_MARKER in node and not _is_restorable_media_marker(node):
+        raise MalformedMediaMarkerError("Media marker cannot be restored")
+    _require_restorable_media_markers(list(node.values()))
 
 
 class ConversationService:
@@ -388,6 +526,7 @@ class ConversationService:
         limit: int,
         exclude_message_id: UUID | None = None,
         public_transcript_only: bool = False,
+        answering_agent_id: UUID | None = None,
     ) -> ModelHistory:
         """The thread as the model should read it, summary included.
 
@@ -402,6 +541,10 @@ class ConversationService:
         `exclude_message_id` is the turn being answered. The prompt is written
         before the run so a refusal cannot lose it, so it is a row by the time
         this reads - and left in, the model is asked the same question twice.
+
+        `answering_agent_id` is the agent about to answer. In a chat several
+        agents take part in, what the others said reads as theirs, by name, rather
+        than as this agent's own earlier answers - see `_voices`.
         """
         conversation = await conversation_repo.get_conversation_by_id(
             self.db, conversation_id, include_summary=True, fresh=True
@@ -417,7 +560,7 @@ class ConversationService:
             or await self._has_shared_history(conversation)
         ):
             return await self._from_transcript(
-                conversation_id, limit, exclude_message_id, conversation
+                conversation_id, limit, exclude_message_id, conversation, answering_agent_id
             )
         try:
             checkpoint = HistoryCheckpoint.model_validate(summary)
@@ -426,9 +569,10 @@ class ConversationService:
                 self.db, conversation_id, ordinal=conversation.summary_ordinal, limit=limit
             )
             spoken = await self._spoken(since, conversation)
+            voices = await self._voices(since, conversation, answering_agent_id)
             tail = await self._restore_capability_loads(
-                build_message_history(_as_history(since, exclude_message_id, spoken)),
-                since,
+                build_message_history(_as_history(since, exclude_message_id, spoken, voices)),
+                [row for row in since if row.id not in voices],
                 exclude_message_id,
             )
             # Bound stored references, not their expanded bytes. Restoring a valid
@@ -456,14 +600,17 @@ class ConversationService:
                 "conversation_summary_unreadable", extra={"conversation_id": str(conversation_id)}
             )
             return await self._from_transcript(
-                conversation_id, limit, exclude_message_id, conversation
+                conversation_id, limit, exclude_message_id, conversation, answering_agent_id
             )
         return ModelHistory(
             replayed,
             revision=revision,
             provenance=checkpoint.provenance,
             source=HistorySource(
-                conversation_id=conversation_id, limit=limit, exclude_message_id=exclude_message_id
+                conversation_id=conversation_id,
+                limit=limit,
+                exclude_message_id=exclude_message_id,
+                answering_agent_id=answering_agent_id,
             ),
             frontier=HistoryCheckpointFrontier(
                 summary_ordinal=conversation.summary_ordinal,
@@ -490,6 +637,7 @@ class ConversationService:
             limit=history.source.limit,
             exclude_message_id=history.source.exclude_message_id,
             public_transcript_only=True,
+            answering_agent_id=history.source.answering_agent_id,
         )
         visible.extend_public_context(history.public_context)
         return visible
@@ -514,14 +662,18 @@ class ConversationService:
         limit: int,
         exclude_message_id: UUID | None,
         conversation: Conversation | None,
+        answering_agent_id: UUID | None = None,
     ) -> ModelHistory:
         """The recent window, which is what every surface read before #49."""
         rows = await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
         spoken = await self._spoken(rows, conversation)
-        history = build_message_history(_as_history(rows, exclude_message_id, spoken))
+        voices = await self._voices(rows, conversation, answering_agent_id)
+        history = build_message_history(_as_history(rows, exclude_message_id, spoken, voices))
         return ModelHistory(
             bounded_model_history(
-                await self._restore_capability_loads(history, rows, exclude_message_id)
+                await self._restore_capability_loads(
+                    history, [row for row in rows if row.id not in voices], exclude_message_id
+                )
             ),
             revision=None if conversation is None else conversation.guardrail_revision,
             frontier=None
@@ -583,6 +735,48 @@ class ConversationService:
     async def model_text(self, message: Message, conversation: Conversation) -> str:
         """How one person's turn reads to the model - see :meth:`_spoken`."""
         return (await self._spoken([message], conversation)).get(message.id, message.content)
+
+    async def _voices(
+        self,
+        rows: Sequence[Message],
+        conversation: Conversation | None,
+        answering_agent_id: UUID | None,
+    ) -> dict[UUID, str]:
+        """Other agents' answers, as the agent about to answer reads them.
+
+        Several agents may take part in one chat. Replayed as the model's own
+        turns, another agent's answer is something this agent believes it said,
+        and it answers for the wrong one. So each reads as a turn in the room
+        labelled with its author's name - the words only: its tool calls and
+        their results are that agent's, and stay out of this one's history.
+        """
+        if answering_agent_id is None or conversation is None:
+            return {}
+        others = [
+            row
+            for row in rows
+            if row.role == "assistant"
+            and row.agent_id is not None
+            and row.agent_id != answering_agent_id
+        ]
+        if not others:
+            return {}
+        agents = await agent_repo.get_many(
+            self.db,
+            list({row.agent_id for row in others if row.agent_id is not None}),
+            organization_id=conversation.organization_id,
+        )
+        voices: dict[UUID, str] = {}
+        for row in others:
+            agent = agents.get(row.agent_id) if row.agent_id is not None else None
+            name = agent.name if agent is not None else "Another agent"
+            said = _said(row)
+            # Kept as a blank when it said nothing, so its tool calls are still
+            # left out rather than replayed as this agent's.
+            voices[row.id] = (
+                f"[{name}, another agent in this chat, said:]\n{said}" if said.strip() else ""
+            )
+        return voices
 
     async def _spoken(
         self, rows: Sequence[Message], conversation: Conversation | None
@@ -1990,6 +2184,7 @@ class ConversationService:
         except ValidationError:
             return None, payload_bytes - summary.stored_bytes, False
         try:
+            _require_restorable_media_markers(checkpoint.messages)
             store = BoundedOrganizationMediaStore(
                 source.organization_id,
                 source.id,

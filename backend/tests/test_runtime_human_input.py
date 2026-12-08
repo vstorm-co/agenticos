@@ -1,5 +1,7 @@
 """Native questions use the initiating live socket and preserve vendor reply shapes."""
 
+from collections.abc import AsyncIterator
+
 import pytest
 from pydantic import ValidationError
 
@@ -817,3 +819,41 @@ async def test_runtime_choices_and_short_text_are_recorded_as_answered(
     assert not result.cancelled and result.answers[0].selected == ["A"]
     stored = session._current_timeline.stored()
     assert stored is not None and [entry.asked_by for entry in stored[-2:]] == ["Muse", "Muse"]
+
+
+@pytest.mark.parametrize(("app_name", "shown_as"), [(None, "AgenticOS"), ("Acme AI", "Acme AI")])
+async def test_the_platform_asks_under_the_deployments_own_name(
+    app_name: str | None, shown_as: str
+) -> None:
+    """A coding runtime names itself; the platform's own tools ask as the deployment."""
+    import asyncio
+    from contextlib import asynccontextmanager
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from tests.test_agent_session import _next_frame, _session, _wait
+
+    @asynccontextmanager
+    async def no_database() -> AsyncIterator[MagicMock]:
+        yield MagicMock()
+
+    session = _session()
+    shown = _next_frame(session)
+    request = RuntimeQuestionRequest(
+        runtime_name="AgenticOS", questions=[RuntimeQuestion(id="q", question="Q")]
+    )
+    row = MagicMock(app_name=app_name) if app_name is not None else None
+    with (
+        patch("app.services.agent_session.get_db_context", no_database),
+        patch(
+            "app.services.deployment_settings.deployment_settings_repo.get",
+            new=AsyncMock(return_value=row),
+        ),
+    ):
+        task = asyncio.create_task(session._runtime_questions(request))
+        await _wait(shown)
+        asked_by = session._pending_asked_by
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    assert asked_by == shown_as

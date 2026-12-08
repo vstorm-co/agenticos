@@ -123,6 +123,7 @@ class RunSurface(enum.StrEnum):
     EMAIL = "email"
     IMESSAGE = "imessage"
 
+    WHATSAPP = "whatsapp"
     DISCORD = "discord"
     MATRIX = "matrix"
     GOOGLE_CHAT = "google_chat"
@@ -157,6 +158,7 @@ CHANNEL_SURFACES = frozenset(
         RunSurface.SMS,
         RunSurface.EMAIL,
         RunSurface.IMESSAGE,
+        RunSurface.WHATSAPP,
     }
 )
 
@@ -285,6 +287,10 @@ class AgentRun(Base, TimestampMixin):
     # which is how #1598's run-finished notifications ended up emailing a
     # public embed's publisher after every anonymous visitor's run.
     initiated_by_publisher_fallback: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
+    # The run acted as its agent with only its spec's grants; `user_id` is NULL.
+    runs_as_agent: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("false"), nullable=False
     )
     # The scopes of the API key that started the run, null for a session. A run
@@ -514,6 +520,20 @@ class AgentRun(Base, TimestampMixin):
     # from a slow one in minutes rather than hours. A raw UPDATE, not the ORM,
     # so it leaves `updated_at` - the run's last transition - alone.
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The tool the run is executing right now, and since when, written by the
+    # same beat as `heartbeat_at` (`app.core.run_progress`). Null while the
+    # model itself is working; meaningless once the run leaves `running`, which
+    # is the only status the beat writes in. A view for whoever is watching the
+    # agent from elsewhere, never a record: the transcript is that.
+    current_step: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    current_step_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # Why a run's answer has not reached its chat, when the platform refused it
+    # for a reason the run page can explain (WhatsApp's 24-hour window:
+    # `window_no_template`, `window_template_failed`). Set only while nothing of
+    # the answer was delivered, together with a held run; cleared when it is. A
+    # raw UPDATE (`agent_run_repo.mark_undelivered`), so `updated_at` is left alone.
+    undelivered_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     # Set when the chat was told this park could not continue, so the safety net
     # does not tell it a second time; cleared when the run leaves the queue. A
@@ -529,14 +549,28 @@ class AgentRun(Base, TimestampMixin):
     )
 
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_agent_runs_conversation_id",
+            "conversation_id",
+            postgresql_where=text("conversation_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "routine_kind IN ('trigger', 'watch') AND "
             "(routine_kind != 'watch' OR (routine_origin_id IS NOT NULL AND routine_policy IS NOT NULL))",
             name="ck_agent_runs_routine_policy",
         ),
         # Monthly spend, per organization. Read before *every* model request to
-        # check the budget, so it is the most frequently served query here.
-        Index("ix_agent_runs_org_started", "organization_id", "started_at"),
+        # check the budget, so it is the most frequently served query here. The
+        # included columns are what the budget sums and filters on, so the check
+        # reads the index alone instead of fetching every run of the month. `id`
+        # is among them because the guard leaves the asking run out by it.
+        Index(
+            "ix_agent_runs_org_started",
+            "organization_id",
+            "started_at",
+            postgresql_include=["cost_usd", "agent_id", "parent_run_id", "id"],
+        ),
         Index(
             "ix_agent_runs_routine_activation",
             "organization_id",
@@ -759,6 +793,12 @@ class ToolApproval(Base, TimestampMixin):
     )
 
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_tool_approvals_mcp_app_tool_call_id",
+            "mcp_app_tool_call_id",
+            postgresql_where=text("mcp_app_tool_call_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "status IN ('pending', 'approved', 'rejected', 'expired')",
             name="ck_tool_approval_status",

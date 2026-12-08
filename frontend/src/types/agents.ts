@@ -626,6 +626,8 @@ export interface Agent {
    * only.
    */
   context_window_tokens?: number | null;
+  /** Explicit window from the published compaction binding. Listing only. */
+  compaction_window_override?: number | null;
   /**
    * The model the published version runs on, so the chat's model picker can open
    * showing what the conversation is on and offer a way back after an override.
@@ -815,6 +817,36 @@ export interface AgentVersion {
   overrides?: PromotionOverride[];
 }
 
+/** An agent whose published version pins this one as a delegate. */
+export interface AgentCaller {
+  agent_id: string;
+  name: string;
+  /** The pinned version's number; null when that version no longer exists. */
+  pinned_version: number | null;
+  /** The pin is behind this agent's current version. */
+  stale: boolean;
+  /** Whether you may republish it - which moving its pin takes. */
+  can_publish: boolean;
+}
+
+export interface AgentCallerList {
+  items: AgentCaller[];
+  /** Callers you may not see. A publish never moves them. */
+  hidden: number;
+}
+
+/** A caller republished with its pin moved onto the version just published. */
+export interface CallerUpdated {
+  agent_id: string;
+  name: string;
+  version: number;
+}
+
+/** What publishing answers: the new version, and the callers moved onto it. */
+export interface AgentPublished extends AgentVersion {
+  callers_updated: CallerUpdated[];
+}
+
 /** One version with the spec it froze - what a diff is read from. */
 export interface AgentVersionDetail extends AgentVersion {
   spec: AgentSpec;
@@ -924,6 +956,7 @@ export interface ToolParameterSchema {
 
 /** The subset of JSON Schema the generated forms understand. */
 export interface JsonSchema {
+  "x-integration-provider"?: "google" | "microsoft" | "slack" | "imap" | "odoo";
   type?: string;
   title?: string;
   description?: string;

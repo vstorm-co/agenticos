@@ -47,8 +47,284 @@ Two things are versioned separately from this file and worth knowing about:
 - Ingest a PyMuPDF, LiteParse or Docling document again to get its picture descriptions in place. A Docling collection that describes pictures transfers more data from Docling Serve, because the pictures now come with each result.
 - Knowledge bases on the markdown chunking strategy get different chunk text on their next ingest wherever a line had tabs, leading or trailing spaces, no-break spaces or private-use characters, because lines are no longer stripped or filtered.
 - Docling results are now read up to `DOCLING_MAX_RESULT_MB` (default 256, at least 1); a larger result refuses the document and names the setting. With image description on, pictures come inside the result, so a long, picture-heavy document needs a larger value and a worker with the memory for it (the result is parsed in memory, about twice its size).
-- The migration `0418_rag_picture_warn_cache` adds the `rag_documents.ingestion_warnings` column and the `rag_image_descriptions` table. It runs with the usual upgrade and changes no existing row.
-- The migration `0419_rag_document_parse_state` adds the nullable `rag_documents.parse_state` column. It runs with the usual upgrade and changes no existing row.
+- The migration `0422_rag_picture_warn_cache` adds the `rag_documents.ingestion_warnings` column and the `rag_image_descriptions` table. It runs with the usual upgrade and changes no existing row.
+- The migration `0423_rag_document_parse_state` adds the nullable `rag_documents.parse_state` column. It runs with the usual upgrade and changes no existing row.
+
+## [1.114.0] - 2026-12-08
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0418_retention_fk_indexes.py` builds 13 partial indexes on `agent_runs`, `workflow_runs` and eight other tables and rebuilds `ix_agent_runs_org_started` with included columns, in the upgrade's transaction. Writes to each table wait while its index builds; the build is proportional to the table's rows. An index that already exists under the same name and is valid is kept, so a deployment can build them beforehand with `CREATE INDEX CONCURRENTLY` (the definitions are in the migration). Let those builds finish first: while one is still running on a table the migration changes, the upgrade stops with the table named instead of dropping the unfinished index, and can be run again once it completes.
+
+- Upgrade the API and workers before using inline event prompt templates. Before downgrading, pause affected routines, finish or cancel their queued activations, and disable their templates.
+
+- Migration `0420_agent_presence` adds `agent_runs.current_step` and `current_step_at`, which the run heartbeat writes while a tool runs, and the `agent_pins` table.
+
+- Migration `0421_max_agents_per_chat` adds `organizations.max_agents_per_chat`, 6 for every existing organization, and records the agent seats reserved by console prompts.
+
+### Added
+
+- **The name set under Admin → Settings → Identity now reaches the agents and the platform's own surfaces.** It names the starter agent new organizations get and its template catalog entry, channel approval prompts for platform tools ("create routine in …"), questions the platform's own tools ask through a coding runtime, and the platform MCP server as Claude or Cursor lists it. A new system variable, `{{platform_name}}`, carries it into agent instructions (an agent that already defined its own `platform_name` keeps that value); the general assistant and the Architect use it, and `{{channel}}` names the web console with it. A deployment that sets no name still reads "AgenticOS". The starter keeps its `@agenticos` handle, an agent already installed keeps its name, and the MCP server picks up a rename on the next restart.
+
+- Event routine prompts can use inline references such as `{{ issue.title }}`. Choose fields from a live or pasted JSON sample, insert them at the cursor, and preview the prompt before saving.
+
+- Inbox shows questions from workflow runs waiting for your input. **Answer** opens the form for that specific step. The question contributes to the Inbox and Dashboard waiting counts until you answer, the question expires or the run ends.
+
+- **The chat sidebar has an Agents section: who is working for you, and who is waiting on you.** It lists your pinned agents, the ones you used recently, and any agent running on your behalf, with the most demanding first. A ring round each face shows its state: a turning green arc while it thinks or runs a tool, amber when it waits for your approval or answer, red when it stopped, and a dot while a finished answer is unopened. The line under the name says the current step and how long it has run. Resting on a row lists every run behind it (chats, routines, channels, work another agent delegated), and clicking opens the conversation or the run, or starts a new chat with an idle agent. Every row also starts a new chat with that agent, busy or not, and a routine's run opens its own chat, whether the routine writes a new chat each run or one shared chat. Only your own runs light it up. Pins are per person. The line under the name says what a run asks of you, the action to approve or its question, or the first line of a finished answer or of why it stopped; from its runs you can approve or reject the parked call and answer a plain question without opening the chat. A run with its browser or desktop open shows a monitor mark and **Watch the screen**, which opens the live view to watch or take over, and a run in a project chat names the project. Presence runs now carry `approvals`, `questions`, `headline`, `live_view`, `project_id` and `project_name`.
+
+- **An agent's page has a Background tab: the work it does with nobody at the keyboard.** Its routines and watches moved there from Availability, under a Needs attention list (a routine that stopped itself, needs setting up, spent its monthly budget or failed its last run, a stopped or failing watch, and routine runs that ended on a problem this week) and above its latest unattended runs, each naming the routine that fired it. Runs listed in run history now carry `trigger_id`.
+
+- **The built-in AgenticOS agent works as a chief of staff.** It hands routine work to the specialist or agent that fits it without asking first, says in its reply who did what, and asks you only for decisions that are yours and for approvals. A new Delegation setting, **Delegate routine work without asking** (`delegate_without_asking`), switches this per agent; AgenticOS ships with it on, and turning it off brings back asking before every hand-off. Routines and watches keep their reviewed delegates. Its instructions now say how to brief a specialist, run independent pieces at once, check a specialist's findings before relying on them and report the result in one voice; in a routine's run it keeps to the routine's scope and ends with a stated assumption rather than a blocking question; and it reports an action that a page, email or file asks for instead of taking it.
+
+- **Several agents can answer in one console chat.** Type `@` and pick an agent under **Bring into this chat**: it answers your message and takes part from then on, so naming it, or another agent taking part, chooses who answers next, and a message naming several gets an answer from each in turn. Each answers with its own instructions, model, tools and memory and reads the others' answers as theirs. An agent can pass the turn to another one in the chat with a visible `pass_turn` hand-over, up to three times per message, in addition to the replies you explicitly request. Organizations cap how many agents take part in one chat with **Agents in one chat** under Budget and approvals (`max_agents_per_chat`, 6 by default, up to 20). Channels keep one agent per conversation.
+
+- **Answers in chat draw more than text.** A `mermaid` block becomes a diagram, `$$ ... $$` becomes display math, a `diff` block becomes a redline, tables sort by the header you click, and hovering a citation previews its source. See [What an answer can show](docs/console.md#answer-rendering).
+
+### Changed
+
+- Listing runs no longer reads a parked run's saved history (`paused_state`, up to megabytes) or a test run's spec, which no listing shows. The desktop and phone apps poll the listing while they are open. An idle worker pool now looks for due jobs every 15 seconds instead of 5, so a job with a `run_after`, such as a workflow timer or a retry, may start up to 15 seconds late; enqueued jobs still start at once.
+
+- **Retention sweeps, budget checks and background sessions do less work.** Thirteen foreign keys the retention sweeps delete through are now indexed, so a sweep no longer reads a whole child table for every deleted conversation, run or workflow run; the one on `agent_runs.conversation_id` also serves every read of a conversation's runs. The budget check before each model request reads the month's spend from the index alone instead of fetching every run of the month. A parked run's state and a conversation's summary are stored with lz4 from now on, where Postgres supports it. Background sessions share one pool-less engine instead of building and initializing one per session; each session still has a connection of its own.
+
+- Workflow proposals open in a dedicated review dialog from Inbox and Activity approvals. Long documents stay out of the queue, and the decision controls stay visible while you read.
+
+- **An opened tool step reads its result instead of printing it.** A web search shows the sites it found and a knowledge search its passages again, and every other tool, an MCP server's included, shows its input and output as fields, a table for a list of records, links, dates and Markdown rather than raw JSON. **Show raw** beside the step shows the exact arguments and output.
+
+- On a phone: diagrams fit the screen, a tool step's details use the full width without a frame round them, notification settings keep the channel names pinned above the switches, a routine's agent stays on one line with its schedule, the knowledge-base tabs size to their labels, and the admin user list no longer runs its badges into the 2FA column. A run working for over an hour says `4h 44m` rather than `284m 56s`.
+
+### Fixed
+
+- **Stop generating** can cancel your active chat run after a reload. The composer waits for confirmation and reports failed or unconfirmed requests. When you watch another person's reply, **Stop following** closes the live stream while their run continues (#3843, #3844).
+
+- The chat sidebar clears a completed run as soon as the chat hears it ended, including after reconnecting. Other active runs in the same chat still show as working (#3845).
+
+- macOS notifications from the desktop app were all refused by macOS, because the app mixed the modern and legacy notification APIs: it asked for permission through UserNotifications and delivered through the legacy `NSUserNotificationCenter`. They now go through the modern one, with the same click, Approve and Reject behaviour.
+
+- The desktop app notifies a new approval and a new inbox item while its window is closed to the tray. The hidden console stopped checking the approval queue and the unread count until the window was shown again, so nothing was notified until the person had already opened the app.
+
+- A hosted browser address that still carries its key in the query is refused at publish, so a key pasted with the provider's full URL no longer ends up in the agent's spec and YAML export. The capability reference shows how to split such an address between `hosted_url`, `hosted_key_param` and the vault.
+
+- **An approved web chat run continues on the server, not inside the browser's request.** Deciding the last pending approval of a web chat run made the browser call `POST /runs/{id}/resume`, and the rest of the run - every later model call, tool and delegation - ran inside that one request. Behind a proxy that ends slow requests the chat was cut off and offered to continue again while the run went on with nothing able to stop it, its delegations unreadable until it ended, and new messages refused because the conversation's workspace was still taken. A person's decision now queues a `continue-web-chat` job in the decision's transaction and answers `continues_in_chat: true`, so the browser does not resume the run as well; the chat follows the continuation as a live turn. The job has a second attempt, which goes ahead only while the run still waits on that decision, and an away chat starter receives the outcome through their inbox and enabled channels. A key's decision, a call an MCP app asked for and a run in no conversation are unchanged.
+- **A web chat run whose continuation could not move it is ended.** The approvals sweep, which ended only channel runs, now also ends a web chat run still parked 15 minutes after its last decision once its `continue-web-chat` job has finished, and the conversation says why. A job still queued behind other runs, and a web run decided through the API with no job queued, are left alone. The sweep runs every five minutes instead of hourly, so the 15 minutes are not stretched to 75; it also denies expired approvals on that tick.
+- Model provider classes are imported when the API starts rather than inside the first run that builds one. Importing a provider SDK could take tens of seconds on a loaded host and blocked the event loop, long enough for the watchdog to end the process in the middle of a run.
+
+- With a picked model, the chat usage ring uses that profile's window and
+  applies any smaller window set explicitly in Long conversations (#3847).
+
+- A link to a chat conversation no longer opens an empty chat when the conversation loads slowly or the request fails: the address keeps its `?id=` and the error is shown. Only a conversation that is gone or not yours is closed.
+
+## [1.113.0] - 2026-12-08
+
+### Changed
+
+- The bundled agent framework moves to Pydantic AI 2.77, harness 0.77 and pydantic-ai-skills 2.1.3. Forking a conversation still refuses a stored summary with a damaged media reference: AgenticOS now checks the reference itself, because harness 0.77 no longer rejects one.
+
+- Stav's billed cost is read from `usage.cost` and `usage.cost_currency` in its answers and streams through Pydantic AI's own model hooks, without a patched OpenAI client. The `x-stav-cost` header, which Stav documents as a copy of the same amount on non-streamed answers, is no longer read on its own.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution that is waiting for an approval was saved by harness 0.76 and is rejected after the upgrade: the approved call does not run, completed calls are not repeated, and the agent is told that the execution cannot continue.
+
+### Added
+
+- Organization administrators can hide Models and First task for invited members, choose their starting agent, and set a default model for the model-independent AgenticOS starter (#3835). Web chat uses an agent’s published model for members without permission to manage connections, including when a browser sends a model it saved during setup (#3836).
+
+- Video generation can bill to a Giky API account. It is opt-in: choose the `giky` provider and its Wan 3.0 model (`wan-3-0`), from text or a starting image, in the capability, and store the key under the new **Giky API** vault purpose. A starting image is first uploaded to Giky's temporary storage, which keeps it for 24 hours by default. Each clip is one task submitted once with its own idempotency key. A task under review is held, not retried. The budget is asked with the catalog's per-second price, and Giky's settled `billed_usd` is booked in its place when the task reports one. A queued task Giky confirms cancelling books nothing.
+
+### Fixed
+
+- CSV import picks comma or semicolon from the first record, counting only separators outside quotes. A quote opens a field only at the start of a cell. A quoted header cell with semicolons and a line break no longer makes a comma-separated file split on semicolons, and a quote inside an unquoted header cell no longer hides the separators after it.
+
+- Importing a cURL command keeps a short option whose value is attached to it, such as `-XPUT`, `-d'{...}'` or `-HAccept:...`. Before, these were skipped, so the imported request became a GET with no body or headers.
+
+- Signed-in playback of generated speech, images and video names the selected organization, so a member of several organizations can play the file instead of being refused with 400 (#3823).
+
+- A video job the call lost track of after the provider accepted it - a status read refused (a rotated key, a task the key can no longer see) or failed in a way not worth retrying (a proxy refusing) - is booked at its estimate and answered, instead of being steered into a second, billed attempt.
+
+- A video provider's answer holding an address or a job id no URL can carry - a lone surrogate, which JSON can escape, a host that cannot be decoded, a `/`, `?` or `#` in an id, or an id too long for any address - is refused as unusable instead of failing the tool with an unhandled error or sending the key to another path. A job named that way, or one whose answer redirects to such an address or to one that grows past httpx's length limit once resolved, is booked as one whose answer was lost. An answer nested too deep to parse, or a refusal in a charset that cannot decode it, is read like any other, rather than failing the tool, and a key no HTTP header can carry - spaces included - is refused as a credentials problem before anything is sent, rather than booked as a request that left. So is a prompt holding a lone surrogate, which the tool asks the model to write again. A clip length past a float's range is read as no length, rather than failing a call whose clip was made and paid for. A proxy that refuses the tunnel is a request that never left, and a provider's cookie is no longer sent back, where one no header can carry failed the next request as it was built. A job status that is missing or not a string, or a finished xAI job whose video is missing or not an object, leaves the job unknown, booked at its estimate and answered, instead of failing the tool or being taken for a failure.
+
+## [1.112.0] - 2026-12-07
+
+### Added
+
+- **Publishing a delegate can move the agents that pin it.** Before, a lead agent stayed on the delegate version it pinned until somebody republished the lead. Now the publish dialog lists the agents that delegate to this one, and republishes the ones you select in the same transaction with the pin moved to the new version. Their drafts take the same change. If one of them cannot be republished, nothing is published. Through the API, `GET /api/v1/agents/{agent_id}/callers` lists the callers, and `update_callers` on `POST /api/v1/agents/{agent_id}/publish` names the ones to move. The publish response adds `callers_updated`. See [Delegate vs inline specialist](docs/concepts.md#delegate-vs-inline-specialist).
+
+- A channel bot's own words follow the language its sender chose for the console: the rating card and its comment form on Teams, Slack, Discord and Mattermost, `/help` and the other commands, the link invitation, and the replies to an empty answer. French is translated; any other language falls back to English phrase by phrase. A sender nobody has linked gets English, except on Discord, where the rating form follows the language of the presser's Discord client.
+
+- Agents can show an existing file as a card with **Open** and **Download** under their answer: `present_file` (Sandbox) and `present_project_file` (Projects). A workbook, PDF or document a script saved is shown where it is kept, without copying or rewriting it; the card opens it with the reader's own access, keeps pointing at the same project or workspace after a reload, and says when the file was deleted or can no longer be opened (#3686).
+- Work done through an App is kept as an **App task**: its answers, the files given to it, its runs and what they delivered, so a person can close the page and come back. A task is started from the bar above the page and kept either in a Project folder, where its members see and continue it, or as a personal task only its creator sees. Pages work with it through `agenticos.onTask`, `saveTask`, `chooseFiles`, `removeFile` and `openFile` (`AO.*` in page kit 3), and a workflow takes files through new **file** and **files** input fields on its Manual or API trigger, which **Start a run**, **Test draft** and `POST /workflow-runs/with-files` also take as uploads that live as the run's own files. Delivered files are saved to `<folder>/results` in the Project instead of disappearing with run retention, and the Project's new **Workflow runs** tab lists its tasks with their runs, errors, inputs and results, filtered by status, workflow and date. A delivery that failed says why, and **Save again** saves it as whoever may continue the task; a delivery repeated after a crash writes no second copy. The task picker shows each task's status, and an HTML result of a personal task loads the stylesheets and images its run delivered beside it. A task's runs, their retries, the workflows they call and their Quick Log lines are read as agent runs are, by anyone holding `runs:view`, and otherwise as the task is: by whoever may view its Project, or by the person who started them for a personal task. Viewing the workflow alone does not show them (#3712).
+
+- Inspect BlueBubbles authentication and bot callback configuration from the
+  terminal without sending messages, exposing passwords or reading conversations.
+
+- GitHub console sign-in with PKCE, verified primary email addresses and the
+  existing invitation and session policies.
+
+- Prepare native change-trigger routines from the terminal, inspect accessible
+  accounts and explicitly create paused routines with source review required.
+
+- Set up an email bot and protected HMAC relay configuration from the terminal,
+  validate incoming receiver JSON without sending, and opt in to signed delivery.
+
+- Register an existing Twilio SMS number with hidden credentials; prepare its
+  webhook offline, inspect settings or explicitly apply the verified URL/method
+  without purchasing a number or sending a message.
+
+- Register a private GitHub App from a read-only manifest with a terminal wizard;
+  its one-time localhost callback sends generated credentials directly to the
+  chosen organization Vault.
+
+- Choose manual bot registration or the standalone
+  [Mattermost plugin](https://github.com/vstorm-co/agenticos-mattermost) when adding
+  a Mattermost channel. The plugin pairs a local bot with your own AgenticOS
+  instance, invites selected channels and revokes its access on disconnect.
+
+- Connect IMAP and Odoo without the console using documented API requests and
+  credential-free payload templates for personal or organization accounts.
+
+- Register channel bots from a terminal with a hidden token prompt, a protected
+  token file or stdin; existing `--token` arguments remain supported.
+
+- **WhatsApp as a channel** (#2076). A published agent answers on a WhatsApp Business
+  number through Meta's Cloud API, in direct chats. It reads images, documents and
+  voice notes (transcribed like voice on the other platforms) and sends charts and
+  files back; videos, stickers and contacts are refused by name. Linked members
+  answer approvals, questions and suggested next steps by tapping WhatsApp buttons
+  or a list. Register the bot from **Channels** or
+  `channel-add-bot --platform whatsapp`, then paste the callback URL it shows into
+  the Meta app. Every webhook POST is checked against Meta's signature with the app
+  secret before it is read. An unlinked sender confirms the link in the browser and
+  sends the 6-digit code it shows from the chat within 5 minutes. Answers are split
+  at 4096 characters and converted to WhatsApp formatting, with a read receipt and a
+  typing indicator. A bot whose access token Meta refuses is shown as down. The
+  `whitelist` policy is impractical on WhatsApp, because a sender is identified by a
+  business-scoped id an operator cannot see: use linking. Outbound traffic goes to
+  `graph.facebook.com`, and media is fetched only from `lookaside.fbsbx.com`.
+  An answer that comes more than 24 hours after the customer's last message (an
+  approval decided later, say) goes out inside an approved utility template chosen
+  on the bot. One that does not fit goes as a short preview, and the full answer
+  follows when the customer writes again. Without a template nothing is sent, and
+  the run page says why. Meta may charge for a delivered late-answer template
+  on a real number. A late-answer template may carry at most one quick-reply button, so
+  templates with more are no longer offered. A notice that a run expired, was
+  stopped or could not continue waits the same way. When a customer's run is still
+  waiting for an approval 20 hours after their last message, the bot sends one
+  "Keep me posted" message whose tap reopens the window. Several numbers on one Meta
+  app can share its callback URL: each message reaches the bot registered for its
+  number, and only when that bot's own app secret verifies the delivery.
+  A WhatsApp bot can answer anyone who messages it, with the new **Answer people who
+  are not linked** switch (a public line). A stranger's run acts as the agent, with
+  only its published grants, and needs a monthly budget on the bound agent or an
+  organization cap. **Accept files from customers** (`accept_customer_files`, off by
+  default) lets a stranger send files; voice notes need an organization cap. A
+  customer view lists who has written, with the phone number shown to
+  `channels:manage`, and **Forget this customer** (`channel-forget-customer`)
+  erases one across the organization's WhatsApp bots. `channel-public-line` shows
+  the switch's warning and toggles it. Switching the line off leaves a parked
+  stranger's run without a message.
+
+- WhatsApp webhook messages and window-refusal statuses use durable worker jobs, committed with customer timestamps. The worker rechecks current bot authority, serializes each customer's batches and retains failed work for inspection. Customer erasure also removes non-running inbound payloads. Public-line warnings list connected organization accounts; personal accounts and platform MCP table tools remain unavailable to anonymous customers.
+
+- **Binding requests.** A member who may edit a binding but not manage channels can
+  ask for an agent to be bound to, moved to another environment on, or resumed on a
+  public-line WhatsApp bot, with a note of up to 500 characters. Holders of
+  `channels:manage` are notified (`channel_binding_requested`), and the requester
+  hears the decision (`channel_binding_decided`).
+
+- Native account consent can use an API-only AgenticOS Bridge or the organization's own OAuth app. Managed tokens stay in the deployment's Vault, with PKCE handoff and token-bound refresh receipts. Disabled and hidden by default; reviewed deployments configure `OAUTH_BRIDGE_URL` and a console-issued `OAUTH_BRIDGE_ACCESS_KEY` requested from dev@vstorm.co. Provider app readiness is checked before consent.
+
+- A sync source whose credential the service refused now says so: its row in the knowledge base shows "The credential was refused on <date>. Fix it in the Vault." until a sync authenticates again (SharePoint and Dropbox).
+
+- Test a sync source's connection from the wizard before saving it (SharePoint and Dropbox).
+
+- Sync a knowledge base from Dropbox folders, from the account's personal space or its team's space: choose folders, include and exclude patterns, and a schedule; unchanged runs stop after one request per folder, unchanged files are not downloaded again, and Dropbox Paper documents are read as Markdown.
+
+- Replacing or deleting a Dropbox credential in the Vault revokes its earlier authorization at Dropbox. A background job does it after the change is saved, retries, and tells the organization's admins if it fails.
+
+- A Dropbox authorization that was completed but never saved is revoked about 5 minutes after its 15-minute hold expires.
+
+- Authorize a Dropbox app from the Vault instead of pasting a refresh token (it asks to read files, their metadata and the account's info): name the credential and save it after Dropbox approves, and authorize it again in place when Dropbox stops accepting it.
+
+### Changed
+
+- New chats show a short Inbox journal below the welcome greeting, with the next approval and up to three topics with their source and time. Selecting a topic fills the chat draft.
+
+- Otari models now run on Pydantic AI's built-in Otari provider. Saved vault credentials, endpoints, model identifiers and pricing are carried over.
+
+- The sidebar's version and update notice are visible to deployment administrators. Members still receive the installed version's product announcements according to their console settings.
+
+- **Breaking:** review a routine's access in one place. **Routine access**, opened from the shield on a routine's row, replaces the source review (**Follow agent** / **Reviewed snapshot**), **Action consent**, the per-tool restrictions added in 1.94.0 and the routine form's **Tool approvals**. Its **Tools** tab sets each tool to **Run freely**, **Ask first** or **Off**, with one row for delegate agents; its **Sources** tab lists what the routine may reach. A routine never releases an approval its agent, a connection or the platform requires. **Run freely** on a tool that changes something needs `approvals:decide` and the organization's standing consent setting, checked at each call; without them the call asks. Growth beyond the reviewed sources, a capability or MCP binding changed in anything but its approval settings, a reconnect as a different account, or a changed scope or prompt blocks the routine until its creator reviews it; removals, approval-setting, instruction and model changes, and a reconnect as the same account do not. A tool without a setting of its own takes its mode's default (in a reviewed routine a read runs and a tool that changes something asks; in a trusting one the agent decides), only a setting that differs from that default is stored, along with **Ask first** chosen on a tool the agent lets run (so it holds if the tool is later reported as a read), and each tool shows what a call does now - so **Ask first** saved while the agent itself asked ends when the agent stops asking, and saving the dialog unchanged changes nothing. **Off** and **Ask first** on an MCP connection's tool or a platform tool also apply when a delegate calls it. A routine moved to another event source, or whose creator left the organization, waits for its creator's review again and keeps its **Off** and **Ask first** for it, never its **Run freely**. Resuming a routine admits it as its creator, not as whoever resumes it. A saved setting for a tool not offered at the time of the save, such as one on an account whose tool list is unknown, is kept. `GET` and `PUT /api/v1/agents/{agent_id}/triggers/{trigger_id}/access` read and save the review, and `access_mode` on a routine reports it.
+- Let a schedule trust its agent: **Trust the agent**, in the dialog's danger zone, follows the agent's organization sources without a new review, audits and reports their growth to the creator (`routine.access_expanded`, notification `routine_access_expanded`) and still reviews the creator's personal accounts, terminal accounts and platform identity. It needs `approvals:decide`, a console session, a schedule rather than an event routine, and the new organization switch **Routines may trust their agent** (`routines_may_trust_agent`, off by default, changed by someone with both `org:settings` and `approvals:decide`). An organization MCP connection reconnected as a different account counts as growth, and the audit entry and notification name the connection. A routine that no longer meets them is blocked with readiness code `trust_not_allowed`.
+
+- The **Integrations** catalog at `/mcp-servers` lists built-in services first in the same grid as MCP servers, with a Built-in badge and filter. Connect multiple personal accounts, repair or disconnect them from the service card, or open setup from an agent’s **Toolbox** with a service already selected. **Continue with AgenticOS** shows how to request a bridge access code when the deployment cannot use shared credentials yet.
+
+- A renamed file in a synced folder shows its new name in the knowledge base.
+
+- The sync modes are renamed to say what they do: **New and changed** (the new default in the source wizard) adds new files and re-indexes changed ones, **Changed only** re-indexes changed files already in the knowledge base, and **Full** still re-indexes everything every run.
+
+### Fixed
+
+- The chat transcript uses the same content width as the composer. Inbox and Runs put approval decisions together below the request. Channel message cards start with the request header and decision controls. Open Details to read the formatted message and its destination.
+- Owners can open the organization’s **Account activity** tab. Administrators with audit access can select a member to see their sign-ins, password changes and revocations since they joined.
+
+- Command search follows the role’s **Search → Settings** choice. The **Simple assistant** preset keeps personal settings pages out of search, and the account menu still opens them. Browser search omits desktop-only settings (#3783).
+
+- An agent no longer asks again for what someone already answered on a question card. Answers to `ask_user_question` are replayed in later turns of project, shared and channel conversations, and they are saved the moment they are accepted, so a continuation that fails or reaches its step limit keeps them (#3694).
+- An approved tool call is no longer left waiting for approval when the run ends before it runs. A continuation that fails, is cancelled or finishes without the call now records it as not run, so the run's steps and the Approvals tab stop showing it as pending.
+
+- A WhatsApp test send reports Meta's acceptance separately from delivery. The
+  `channel-whatsapp-health` command reports which Meta entity is blocking sends
+  and its numeric error codes without sending a message.
+
+- Show the destination, message preview and optional thread when approving a
+  native Slack message, rather than its internal account identifier. Include
+  the acknowledgement reaction permission in the manual Slack setup manifest.
+
+- Align integration connection choices with the console control styles and retain
+  actual disconnected/unknown channel states alongside public WhatsApp line labels.
+
+- Keep personal-service setup tools out of runs acting as a public-line agent.
+
+- Prevent email reply loops from trusted automation/bounce metadata and the bot's
+  own sender address, and mark outbound bot replies as automatic responses.
+
+- Invalid channel-bot CLI configuration returns a credential-free validation
+  error, with token lengths checked against the bot API limits before registration.
+
+- A sync - connector, local directory, `rag-ingest` or `rag-sync-*` - no longer deletes a file's document when another file in the same collection has the same contents; each file replaces only a document at its own address.
+
+- Cancelling a connector sync now stops it before its next file and keeps it Cancelled: what it ingested stays, it removes nothing, and its source keeps its last finished result.
+
+- A knowledge base's sync source shows its newest run: Running while a sync is under way and then how it ended, and its sync history updates without reloading the page.
+
+- A synced file whose name the database cannot store, such as one with a NUL byte, no longer fails or strands the whole sync: a rename of an unchanged file is skipped, and a new one fails on its own.
+
+- A synced file that fails before it is read, for example one over the size limit, now names its reason on the sync log.
+
+- A synced file is indexed and searched under its own name, not its id, and follows a rename at the source; files indexed earlier take their name the next time a sync skips them as unchanged.
+
+- An organization invitation opened by a signed-in user shows the organization, role and accept action in a table styled like the Members page.
+
+### Upgrading
+
+- Otari routing aliases and selectors that only identify a multi-vendor host use Chat Completions defaults. If a saved profile relies on native JSON schema output or reasoning support, check the selection and use an explicit model-family selector supported by the gateway when needed.
+
+- **Breaking:** apply the migration chain through `backend/alembic/versions/0416_routine_access_review.py` before starting the updated API and workers, and drain old workers first. It converts every routine's source review, `action_mode`, `action_consents` and `tool_settings` into one review in `agent_triggers.approved_sources`, drops those columns and adds `organizations.routines_may_trust_agent`, off. Parked runs are converted so they can resume.
+- **Breaking:** the routine endpoints `/sources`, `/action-consents` and `/tools` under `/api/v1/agents/{agent_id}/triggers/{trigger_id}` are removed; use `/access`. `source_mode` and `action_mode` are no longer accepted when creating or updating a routine, and `action_mode` is gone from its response. A routine created through an API key or by an agent starts with its tools that change something set to **Ask first**.
+- No routine gains authority. A routine that ran tools as its agent allows (`action_mode = agent`, or no mode under **Follow agent**) keeps doing so, delegates included, until its creator next saves the review; from then on the permission rules apply. Legacy per-tool consent keys become **Ask first**, because the migration cannot verify their live actor, intent and instruction fingerprints. Review them again to permit unattended effects. A tool set to **Off** or **Ask first** in 1.94.0 keeps that setting, including on a routine still waiting for its sources review and on one without a review, such as a departed creator's, which becomes a pending review carrying them. A routine whose `tool_settings` the previous version refused to read is left paused and waiting for its creator's review, with its readable settings kept. Parked runs stop before their next tool if their captured decisions no longer match the current review.
+- A routine created by a Builder or anyone else without `approvals:decide` keeps its migrated behaviour until its creator next saves the review; after that, its tools that change something ask. A migrated review does not detect a prompt change until it is saved again, and a migrated following review still blocks on an instructions-only change until it is saved again. A local routine waiting for device approval may need confirming on the desktop again.
+- Downgrading restores the old columns: grandfathered and trusting routines return to `action_mode = agent`, every other routine, a pending one included, to per-tool approval without consents, so it asks before its tools that change something. `tool_settings` restores **Off** and **Ask first**, so downgrading does not release those restrictions.
+
+- Migration `backend/alembic/versions/0415_app_tasks.py` adds the App task tables (`app_tasks`, `app_task_files`, `app_task_events`) and `project_id` and `app_task_id` on `workflow_runs`. It changes no existing row. A new setting, `APP_TASK_SCRATCH_DAYS`, removes an untouched App task's own copies of its input files after that many days; the default, `0`, keeps them until the task is deleted.
+
+- Migration `backend/alembic/versions/0393_sync_source_cred_refused.py` adds
+  `sync_sources.credential_refused_at`.
+
+- Run the Alembic upgrade to apply native integrations and WhatsApp. The merge revision
+  `backend/alembic/versions/0414_merge_native_channel_histories.py` joins the native
+  integrations and released migration chains and preserves existing Google Chat and
+  WhatsApp exposures and notification preferences. Databases from early drafts of
+  #2805 with different migration IDs may require a backup from a released version.
 
 ## [1.111.0] - 2026-12-06
 
@@ -24037,7 +24313,10 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.111.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...HEAD
+[1.114.0]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...v1.114.0
+[1.113.0]: https://github.com/vstorm-co/agenticos/compare/v1.112.0...v1.113.0
+[1.112.0]: https://github.com/vstorm-co/agenticos/compare/v1.111.0...v1.112.0
 [1.111.0]: https://github.com/vstorm-co/agenticos/compare/v1.110.0...v1.111.0
 [1.110.0]: https://github.com/vstorm-co/agenticos/compare/v1.109.1...v1.110.0
 [1.109.1]: https://github.com/vstorm-co/agenticos/compare/v1.109.0...v1.109.1

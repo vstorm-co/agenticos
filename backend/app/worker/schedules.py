@@ -67,6 +67,7 @@ class Schedule:
 SCHEDULES: tuple[Schedule, ...] = (
     Schedule("sweep-conversation-environments", jobs.SWEEP_CONVERSATION_ENVIRONMENTS, _MINUTE),
     Schedule("sweep-portable-transfers", jobs.SWEEP_PORTABLE_TRANSFERS, _HOUR),
+    Schedule("expire-app-task-scratch", jobs.EXPIRE_APP_TASK_SCRATCH, _HOUR),
     Schedule(
         "reconcile-conversation-tasks", jobs.RECONCILE_CONVERSATION_TASKS, timedelta(seconds=15)
     ),
@@ -113,6 +114,9 @@ SCHEDULES: tuple[Schedule, ...] = (
     # Queue a look for each watch that has come due (#2301). Each watch keeps its
     # own cadence, the most often fifteen minutes; this only finds whose turn it is.
     Schedule("watch-sweep", jobs.WATCH_SWEEP, _MINUTE),
+    # A customer is nudged 20 hours into a 24-hour window: every five minutes keeps
+    # the nudge well inside the four hours left, and a missed tick costs one more.
+    Schedule("whatsapp-nudges", jobs.WHATSAPP_NUDGES, timedelta(minutes=5)),
     # Renew OAuth tokens near expiry and dial every organization server: often
     # enough that a dead grant is noticed within a coffee break.
     Schedule("sweep-mcp-connections", jobs.SWEEP_MCP_CONNECTIONS, timedelta(minutes=15)),
@@ -125,14 +129,18 @@ SCHEDULES: tuple[Schedule, ...] = (
     # Take back what a Discord role gave somebody who lost it or left the server
     # (#2569). Their next turn would, but somebody who left stops taking turns.
     Schedule("sync-discord-roles", jobs.SYNC_DISCORD_ROLES, timedelta(minutes=15)),
-    # Hourly, against thresholds measured in hours or days: an approval or an
-    # invitation expiring forty minutes late has cost nobody anything.
+    # Every five minutes, because it also ends a web chat run whose continuation
+    # was lost: STRANDED_WEB_AFTER is fifteen minutes, and an hourly sweep made
+    # that up to seventy-five while the person watched a spinner. The queries
+    # are indexed and find nothing on most passes.
+    Schedule("expire-approvals", jobs.EXPIRE_APPROVALS, timedelta(minutes=5)),
+    # Hourly, against thresholds measured in hours or days: an invitation
+    # expiring forty minutes late has cost nobody anything.
     # The platform's look at each person's week (#2301): hourly, because who is
     # due depends on their own clock - each is thought about once a night, early
     # in their morning, so what it proposes is waiting when they start.
     Schedule("send-diagnostics", jobs.SEND_DIAGNOSTICS, _HOUR),
     Schedule("proactive-sweep", jobs.PROACTIVE_SWEEP, _HOUR),
-    Schedule("expire-approvals", jobs.EXPIRE_APPROVALS, _HOUR),
     Schedule("expire-invitations", jobs.EXPIRE_INVITATIONS, _HOUR),
     # Spent refresh tokens are kept only as long as a session may live.
     Schedule("sweep-refresh-history", jobs.SWEEP_REFRESH_HISTORY, _HOUR),

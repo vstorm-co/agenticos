@@ -240,6 +240,15 @@ async def update(
     return org
 
 
+async def set_member_setup(
+    db: AsyncSession, org: Organization, *, policy: dict[str, JsonValue] | None
+) -> Organization:
+    org.member_setup = policy
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_required_mfa(db: AsyncSession, org: Organization, *, required: bool) -> Organization:
     org.require_mfa = required
     await db.flush()
@@ -317,6 +326,16 @@ async def stop_proactivity_on(
     )
 
 
+async def set_max_agents_per_chat(
+    db: AsyncSession, org: Organization, *, limit: int
+) -> Organization:
+    """Write how many agents may take part in one console chat."""
+    org.max_agents_per_chat = limit
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_welcome_dm(
     db: AsyncSession, org: Organization, *, enabled: bool, text: str | None
 ) -> Organization:
@@ -367,6 +386,14 @@ async def set_chat_approval_waiver(
     argument and so cannot express a boolean somebody deliberately set to false.
     """
     org.chat_may_waive_approvals = allowed
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
+async def set_routine_trust(db: AsyncSession, org: Organization, *, allowed: bool) -> Organization:
+    """Allow or forbid routines here trusting their agent, for the reason above."""
+    org.routines_may_trust_agent = allowed
     await db.flush()
     await db.refresh(org)
     return org

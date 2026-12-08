@@ -29,6 +29,7 @@ from app.agents.capabilities.mirage import catalog
 from app.agents.prompt_variables import SYSTEM_VARIABLES
 from app.agents.spec import AgentSpec
 from app.api.deps import (
+    AgentPresenceSvc,
     AgentRegistrySvc,
     AgentRunnerSvc,
     ApiRunSvc,
@@ -57,6 +58,7 @@ from app.db.models.agent_run import RunSurface
 from app.schemas.agent import (
     AgentA2ARequest,
     AgentAvatarColorRequest,
+    AgentCallerList,
     AgentCard,
     AgentCeiling,
     AgentClone,
@@ -69,6 +71,7 @@ from app.schemas.agent import (
     AgentList,
     AgentMetadataRequest,
     AgentPublish,
+    AgentPublished,
     AgentRead,
     AgentRollback,
     AgentRunRequest,
@@ -98,6 +101,7 @@ from app.schemas.agent import (
     TemplateInstallRequest,
     TemplateInstallResult,
 )
+from app.schemas.agent_presence import AgentPinUpdate, AgentPresenceList
 from app.schemas.mention import MentionableList
 from app.schemas.mirage import MirageBackendList, MirageBackendRead
 from app.schemas.ml import DictationRead, DictationStatusRead
@@ -391,6 +395,35 @@ async def list_mcp_servers(
     )
 
 
+@router.get(
+    "/presence",
+    response_model=AgentPresenceList,
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(require(Perm.AGENTS_VIEW))],
+)
+async def list_agent_presence(service: AgentPresenceSvc, ctx: Auth) -> Any:
+    """The caller's agents and what each is doing for them now.
+
+    Busy, waiting, stopped and unopened-result agents first, then pinned, then
+    recently used. Only the caller's own runs count; an agent they can no longer
+    see is left out.
+    """
+    return await service.for_person(ctx)
+
+
+@router.put(
+    "/{agent_id}/pin",
+    status_code=status.HTTP_204_NO_CONTENT,
+    openapi_extra=INTERNAL,
+    response_model=None,
+)
+async def pin_agent(
+    agent_id: UUID, body: AgentPinUpdate, service: AgentPresenceSvc, ctx: Auth
+) -> None:
+    """Pin or unpin an agent in the caller's own chat sidebar. Idempotent."""
+    await service.set_pin(ctx, agent_id, pinned=body.pinned)
+
+
 @router.get("", response_model=AgentList, dependencies=[Depends(require(Perm.AGENTS_VIEW))])
 async def list_agents(
     service: AgentRegistrySvc,
@@ -649,13 +682,34 @@ async def validate_draft(agent_id: UUID, service: AgentRegistrySvc, ctx: Auth) -
 
 @router.post(
     "/{agent_id}/publish",
-    response_model=AgentVersionRead,
+    response_model=AgentPublished,
 )
 async def publish_agent(
     agent_id: UUID, data: AgentPublish, service: AgentRegistrySvc, ctx: Auth
 ) -> Any:
-    """Validate the draft and freeze it as the version that runs."""
-    return await service.publish(ctx, agent_id, note=data.note)
+    """Validate the draft and freeze it as the version that runs.
+
+    `update_callers` moves the named agents that delegate to this one onto the
+    new version in the same transaction; `callers_updated` lists their new
+    versions.
+    """
+    return await service.publish_with_callers(
+        ctx, agent_id, note=data.note, update_callers=data.update_callers
+    )
+
+
+@router.get(
+    "/{agent_id}/callers",
+    response_model=AgentCallerList,
+)
+async def list_agent_callers(agent_id: UUID, service: AgentRegistrySvc, ctx: Auth) -> Any:
+    """The agents whose published version pins this one as a delegate.
+
+    Each says which version it pins, whether that is behind this agent's current
+    version, and whether you may republish it - which is what `update_callers`
+    on publish needs.
+    """
+    return await service.callers(ctx, agent_id)
 
 
 @router.post(

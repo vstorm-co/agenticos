@@ -1,5 +1,5 @@
 ---
-source_sha: "ab7263439ab0"
+source_sha: "6f569f108f8c"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -289,11 +289,37 @@ reintentarlo tras el minuto, siempre que la firma siga siendo reciente. Solo cue
 correcta, así que nadie sin el secreto puede agotarlo - y es lo que impide que un
 secreto filtrado o un relé en bucle gaste el budget en una tarde.
 
-**Lo que llegó son datos, nunca instrucciones.** El mensaje del run es tu prompt,
-y después el evento dentro de un bloque `<event_content>` que le dice al modelo
-que lo lea como datos. Una issue, un correo o un nombre de archivo lo escribe
-quien lo envió, y una frase dentro que suene a orden sigue siendo parte del
-evento.
+**Los valores del evento se tratan como datos.** Por defecto, el mensaje
+del run contiene tu prompt seguido del evento dentro de un bloque
+`<event_content>`. Una issue, un correo o un nombre de archivo los escribe
+quien los envía. Una frase que suena a orden sigue siendo parte del evento.
+
+Al crear o editar una rutina por eventos, abre **Event fields** debajo de
+**Message**. Usa **Or paste example JSON** o elige **Listen for event** si la
+rutina usa un origen de webhook reutilizable. Si el conector consulta los
+eventos, usa una muestra de los datos que entrega a la rutina. Coloca el cursor
+en el mensaje o selecciona el texto que quieras reemplazar. Elige un campo.
+El editor inserta una referencia como `{{ issue.title }}` y activa
+**Use inline event fields**.
+
+Activa **Use inline event fields** para escribir referencias. Usa un índice
+para acceder a un elemento de una lista, como en `{{ items[0].name }}`, y
+comillas para las claves literales, como en `{{ issue["short title"] }}`.
+Un mensaje admite hasta 20 referencias. Puedes repetir el mismo campo.
+Desactiva **Use inline event fields** para conservar las llaves dobles tal
+como están escritas.
+
+**Preview with sample** compone el prompt solo con los datos de la muestra.
+Cuando llega un evento, las
+referencias se completan con texto, números, valores booleanos o nulos,
+marcados como datos del evento. Los campos ausentes, los objetos, las listas
+y los valores que superan el límite de tamaño aparecen como no disponibles.
+La rutina guarda el mensaje y la opción elegida. Al cambiar de origen,
+añade una muestra del nuevo origen para comprobar las referencias.
+**Run now** usa el mensaje tal como está escrito.
+
+La API de triggers activa las referencias con `event_prompt_template: true`.
+Con esta opción desactivada, la rutina usa el mensaje tal como está escrito.
 
 ## Rotar el secreto y editar el filtro { #rotating-the-secret-and-editing-the-filter }
 
@@ -656,6 +682,30 @@ plataforma al crearlo.
 
 ### Configurar la App (una vez por organización) { #setting-up-the-app-once-per-organization }
 
+**Asistente de manifiesto (recomendado).** Desde `backend/`, ejecuta:
+
+```bash
+uv run agenticos cmd github-app-setup --base-url https://agents.example.com \
+  --org ORGANIZATION_UUID --name "AgenticOS triggers" --github-org YOUR_GITHUB_ORG
+```
+
+El comando pide un token temporal de AgenticOS con `secrets:view` y `secrets:edit` (entrada oculta
+o `--access-token-file`) y crea un formulario temporal de registro. Ábrelo en el
+navegador y aprueba la aplicación privada en GitHub. El callback vinculado al
+estado solo escucha en localhost; el PEM y el secreto del webhook van directamente
+al Vault de la organización seleccionada, nunca a un archivo. Limita los eventos
+con opciones `--event` repetidas; todos los permisos son de lectura. Instala la
+aplicación en los repositorios elegidos y conecta su ID de instalación como en
+los pasos 4–5. No se registra ninguna aplicación sin tu aprobación en GitHub.
+
+Ejecuta el asistente en el equipo del navegador. Para SSH usa `--callback-port 8765`,
+reenvía el puerto al localhost del servidor y copia el HTML temporal a tu equipo.
+El plazo predeterminado es de 15 minutos. Si no se confirma el registro o el guardado,
+revisa GitHub App y Vault antes de repetir; una escritura con resultado desconocido
+no se reintenta automáticamente.
+
+**Alternativa manual:**
+
 1. **Registra la App** en [github.com/settings/apps](https://github.com/settings/apps)
    (o el equivalente de tu organización).
    - **Webhook URL**: `https://<tu despliegue>/api/v1/webhooks/github-app`. Una
@@ -933,3 +983,6 @@ cualquier relé alojado - no pueden ver tu máquina. Dos maneras de salvarlo:
   remitente.
 - La hora de una programación se lee en su zona horaria, la tuya por defecto.
 - En un portátil, echa mano de **Run now** antes que de un túnel.
+
+
+Las conexiones incorporadas de Google, Microsoft, Slack e IMAP también funcionan aquí. [Integraciones incorporadas](integrations.md) explica configuración, selección de cuenta, capabilities, operaciones workflow, sincronización de conocimiento y cursores persistentes.

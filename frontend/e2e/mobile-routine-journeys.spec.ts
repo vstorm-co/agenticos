@@ -109,11 +109,26 @@ test("phone schedule search, refusal, edit, reload and deletion keep the action 
     await expect(dialog.getByLabel(/^Name/)).toBeEnabled();
     await held.remove();
     await expect(dialog.getByLabel(/^Name/)).toHaveValue(`${name} updated`);
+    const edited = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === path &&
+        response.request().method() === "PATCH" &&
+        response.ok(),
+    );
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await edited;
+    // A new prompt is a change to what the routine does, so its access is
+    // reviewed again before it runs, in the dialog that replaces the form.
+    const review = page.getByRole("dialog", {
+      name: `Routine access: ${name} updated`,
+      exact: true,
+    });
+    await expect(review).toBeVisible();
     await submitDialog(page, {
-      dialog,
-      submit: dialog.getByRole("button", { name: "Save", exact: true }),
-      path,
-      method: "PATCH",
+      dialog: review,
+      submit: review.getByRole("button", { name: "Save changes", exact: true }),
+      path: `${path}/access`,
+      method: "PUT",
     });
     const saved = await nowMatching(
       page.request,
@@ -203,13 +218,13 @@ test("phone event wizard preserves back navigation and a refused draft before cr
     );
     await dialog.getByRole("button", { name: "Create", exact: true }).click();
     id = await createdId(await accepted);
-    const review = page.getByRole("dialog", { name: "Review routine access", exact: true });
+    const review = page.getByRole("dialog", { name: `Routine access: ${name}`, exact: true });
     await expect(review).toBeVisible();
     const paused = await nowMatching(page.request, path, (entry) => entry.id === id, name);
     expect(paused.is_active).toBe(false);
     await submitDialog(page, {
       dialog: review,
-      submit: review.getByRole("button", { name: "Enable routine", exact: true }),
+      submit: review.getByRole("button", { name: "Save and enable", exact: true }),
       path: `${path}/${id}`,
       method: "PATCH",
     });

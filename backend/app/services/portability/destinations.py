@@ -142,6 +142,18 @@ class BundleDestinations:
             return _page(
                 [BundleDestinationOption(id=row.id, name=row.label) for row in models], query
             )
+        if kind == BundleResourceKind.CONNECTED_ACCOUNT:
+            self._require(ctx, Perm.CONNECTIONS_VIEW)
+            accounts = await McpConnectionService(self.db).list_accounts(
+                ctx, for_organization=True, provider=None
+            )
+            return _page(
+                [
+                    BundleDestinationOption(id=row.id, name=row.label or row.name)
+                    for row in accounts
+                ],
+                query,
+            )
         if kind == BundleResourceKind.MCP_CONNECTION:
             self._require(ctx, Perm.MCP_MANAGE)
             connections, _ = await McpConnectionService(self.db).list_for_org(ctx)

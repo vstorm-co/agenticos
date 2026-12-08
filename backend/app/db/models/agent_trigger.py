@@ -72,9 +72,7 @@ MIN_INTERVAL_SECONDS = 60
 
 # The event sources read from a connected account rather than posted to: no
 # inbound door, so no per-trigger secret (`ck_trigger_shape`).
-_POLLED = (
-    "'gmail', 'google_calendar', 'google_drive', 'microsoft_files', 'outlook', 'outlook_calendar'"
-)
+_POLLED = "'gmail', 'google_calendar', 'google_drive', 'microsoft_files', 'outlook', 'outlook_calendar', 'slack', 'teams', 'google_sheets', 'imap_mail', 'odoo'"
 
 
 class TriggerDeliveryStatus(enum.StrEnum):
@@ -172,6 +170,11 @@ class EventSource(enum.StrEnum):
 
     GITHUB = "github"
     GMAIL = "gmail"
+    SLACK = "slack"
+    TEAMS = "teams"
+    GOOGLE_SHEETS = "google_sheets"
+    IMAP_MAIL = "imap_mail"
+    ODOO = "odoo"
     GOOGLE_CALENDAR = "google_calendar"
     GOOGLE_DRIVE = "google_drive"
     HUBSPOT = "hubspot"
@@ -252,12 +255,20 @@ class AgentTrigger(Base, TimestampMixin):
     # sandbox. Only with `runs_as_creator` - a fire nobody is behind reaches
     # nobody's computer - and cleared with it.
     local_target: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    # The routine's access review (`RoutineSourcePolicy`): the sources it may reach
+    # and a setting for each of its agent's tools (`docs/design/routine-access.md`).
     approved_sources: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
 
     @property
     def setup_required(self) -> bool:
         """A saved schedule whose source review has not been admitted."""
         return (self.approved_sources or {}).get("pending_review") is True
+
+    @property
+    def access_mode(self) -> str | None:
+        """How the access review treats the agent's changes; null before it is set up."""
+        mode = (self.approved_sources or {}).get("mode")
+        return None if self.setup_required or not isinstance(mode, str) else mode
 
     @property
     def setup_issues(self) -> list[str]:
@@ -267,19 +278,6 @@ class AgentTrigger(Base, TimestampMixin):
 
     chat_mode: Mapped[str] = mapped_column(
         String(16), nullable=False, default="shared", server_default="shared"
-    )
-
-    action_mode: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    """Null retains the historical source-mode policy; new routines choose explicitly."""
-
-    action_consents: Mapped[list[dict[str, object]]] = mapped_column(
-        JSONB, nullable=False, default=list, server_default="[]"
-    )
-
-    # The owner's narrowing of the agent's own tool settings for this routine:
-    # `ask` or `off` per tool, never a release (`app/services/routine_tools.py`).
-    tool_settings: Mapped[list[dict[str, object]]] = mapped_column(
-        JSONB, nullable=False, default=list, server_default="[]"
     )
 
     # A human label for this trigger, shown where it is listed away from a form.
@@ -353,6 +351,9 @@ class AgentTrigger(Base, TimestampMixin):
     )
 
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    event_prompt_template: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     source_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
 
     # When a *schedule* is next due. The heartbeat's claim query is
@@ -473,6 +474,7 @@ class AgentTrigger(Base, TimestampMixin):
         PG_UUID(as_uuid=True),
         ForeignKey("mcp_connections.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,
     )
     delivery_mode: Mapped[str | None] = mapped_column(String(16), nullable=True)
     provider_webhook_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -492,10 +494,6 @@ class AgentTrigger(Base, TimestampMixin):
             ["event_sources.id", "event_sources.organization_id"],
             name="fk_agent_trigger_source_tenant",
             ondelete="RESTRICT",
-        ),
-        CheckConstraint(
-            "action_mode IS NULL OR action_mode IN ('agent', 'manual', 'per_tool')",
-            name="ck_trigger_action_mode",
         ),
         CheckConstraint("result_mode IN ('report', 'inbox')", name="ck_trigger_result_mode"),
         CheckConstraint(
@@ -531,8 +529,12 @@ class AgentTrigger(Base, TimestampMixin):
         CheckConstraint(
             "event_source IS NULL OR event_source IN "
             "('github', 'gmail', 'google_calendar', 'google_drive', 'hubspot', "
-            "'linear', 'microsoft_files', 'outlook', 'outlook_calendar', 'webhook', 'zendesk')",
+            "'linear', 'microsoft_files', 'outlook', 'outlook_calendar', 'webhook', 'zendesk', 'slack', 'teams', 'google_sheets', 'imap_mail', 'odoo')",
             name="ck_trigger_event_source",
+        ),
+        CheckConstraint(
+            "NOT event_prompt_template OR trigger_type = 'event'",
+            name="ck_trigger_event_prompt_template",
         ),
         # The discriminator across both concepts, in one constraint so a row can
         # never be a half-schedule-half-event. A schedule carries a next fire, one

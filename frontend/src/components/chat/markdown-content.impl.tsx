@@ -1,10 +1,13 @@
 "use client";
 
 import { Children, isValidElement, memo, useLayoutEffect, useMemo, useRef } from "react";
-import type { Components } from "react-markdown";
+import type { Components, Options } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import rehypeHighlight from "rehype-highlight";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import { ExternalLink, ImageOff } from "lucide-react";
 import { AppIcon as PanelsTopLeft } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
@@ -15,17 +18,24 @@ import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
 
+import { useAnswerInfo } from "./answer-context";
 import { CollapsibleBlock } from "./collapsible-block";
+import { CitationMark, DiffFence, MarkdownStreaming, MermaidDiagram } from "./markdown-extras";
 import { LinkFavicon } from "./link-favicon";
 import { MarkdownQuote } from "./markdown-quote";
 import { MarkdownTable } from "./markdown-table";
 import { TurnFileLink } from "./turn-file-links";
 import type { MarkdownContentProps } from "./markdown-content";
 
-const REMARK_PLUGINS = [remarkGfm];
-const REHYPE_PLUGINS = [rehypeHighlight];
+// Math only between double dollars: an answer about money writes "$48,000 ...
+// $5,760" on one line, and single-dollar math read that as a formula.
+const REMARK_PLUGINS: Options["remarkPlugins"] = [
+  remarkGfm,
+  [remarkMath, { singleDollarTextMath: false }],
+];
+const REHYPE_PLUGINS = [rehypeKatex, rehypeHighlight];
 const PROMPT_PLUGINS = [rehypeHighlight, rehypePromptVariables];
-const STREAM_PLUGINS = [rehypeHighlight, rehypeStreamWords];
+const STREAM_PLUGINS = [rehypeKatex, rehypeHighlight, rehypeStreamWords];
 
 /** Parse `language-xyz` from a `<code>` className that rehype-highlight emits. */
 function languageLabel(className: string | undefined): string | null {
@@ -71,15 +81,38 @@ function orderedIndent(children: React.ReactNode, start: unknown): string {
  * The label check is `(?!\d{1,3}\])` so that consecutive citations - `[1][2]`,
  * which an agent writes when two sources agree - are still both marked.
  *
- * Code spans and blocks are left as-is because the regex does not enter them; in
- * practice agent responses never cite inside code.
+ * Fenced blocks are left as they were written: a `[3]` in code is code.
  */
 const CITATION = /(\[(?!\d{1,3}\])[^\]]*\]\[\d{1,3}\])|\[(\d{1,3})\](?![\(:])/g;
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})/;
 
 function preprocessCitations(content: string): string {
-  return content.replace(CITATION, (_, referenceLink: string | undefined, n: string) =>
-    referenceLink === undefined ? `[[${n}]](#cite-${n})` : referenceLink,
-  );
+  let fence: string | null = null;
+  return content
+    .split("\n")
+    .map((line) => {
+      const marker = FENCE_LINE.exec(line)?.[1];
+      if (fence === null) {
+        if (marker !== undefined) {
+          fence = marker;
+          return line;
+        }
+        return line.replace(CITATION, (_, referenceLink: string | undefined, n: string) =>
+          referenceLink === undefined ? `[[${n}]](#cite-${n})` : referenceLink,
+        );
+      }
+      // A fence closes on a bare run of its own character, at least as long.
+      if (
+        marker !== undefined &&
+        marker[0] === fence[0] &&
+        marker.length >= fence.length &&
+        line.trim() === marker
+      ) {
+        fence = null;
+      }
+      return line;
+    })
+    .join("\n");
 }
 
 /**
@@ -128,16 +161,40 @@ function textOf(node: React.ReactNode): string {
   return "";
 }
 
+function InertReference({ label, address }: { label: React.ReactNode; address?: string }) {
+  return (
+    <span>
+      {label}
+      {address && textOf(label) !== address && (
+        <>
+          {" ("}
+          <bdi>{address}</bdi>
+          {")"}
+        </>
+      )}
+    </span>
+  );
+}
+
 export const MarkdownContent = memo(function MarkdownContent({
   content,
   onCiteClick,
   bareCode,
   inertImages,
+  inertLinks,
   documentMedia,
   streaming,
   highlightVariables,
 }: MarkdownContentProps) {
   const t = useTranslations("chat");
+  const answer = useAnswerInfo();
+  // Read through a ref for the same reason as `cite`: a new value must not hand
+  // ReactMarkdown new components and remount the answer. It is read when a
+  // citation renders, which every new frame of the text does.
+  const sources = useRef(answer?.sources ?? []);
+  useLayoutEffect(() => {
+    sources.current = answer?.sources ?? [];
+  }, [answer]);
   const processed = onCiteClick ? preprocessCitations(content) : content;
   const citable = onCiteClick !== undefined;
   // Read through a ref so a caller passing a fresh handler each render does not
@@ -169,6 +226,10 @@ export const MarkdownContent = memo(function MarkdownContent({
         }>;
         const codeContent = textOf(codeElement?.props?.children);
         const lang = languageLabel(codeElement?.props?.className);
+        if (lang === "mermaid") {
+          return <MermaidDiagram source={codeContent} />;
+        }
+        if (lang === "diff") return <DiffFence source={codeContent} label={lang} />;
 
         return (
           <CollapsibleBlock
@@ -213,6 +274,9 @@ export const MarkdownContent = memo(function MarkdownContent({
         // fact that this run was read. Drawn as a link instead: the reader
         // decides, and nothing loads until they do.
         const address = typeof src === "string" ? src : "";
+        if (inertLinks) {
+          return <InertReference label={alt || t("imageNotLoaded")} address={address} />;
+        }
         if (!inertImages) {
           // eslint-disable-next-line @next/next/no-img-element
           return <img src={address} alt={alt ?? ""} className="my-2 max-w-full rounded-lg" />;
@@ -230,6 +294,7 @@ export const MarkdownContent = memo(function MarkdownContent({
         );
       },
       a({ href, children, node: _node, ...props }) {
+        if (inertLinks) return <InertReference label={children} address={href} />;
         if (
           documentMedia &&
           href &&
@@ -253,17 +318,14 @@ export const MarkdownContent = memo(function MarkdownContent({
           const n = parseInt(href.slice(6), 10);
           if (!Number.isNaN(n)) {
             return (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  cite.current?.(n);
-                }}
-                className="bg-foreground/10 text-foreground/70 hover:bg-foreground/20 mx-0.5 inline-flex h-[1.1em] cursor-pointer items-center rounded px-1 align-middle font-mono text-[0.72em] font-semibold tabular-nums transition-colors"
+              <CitationMark
+                n={n}
+                source={sources.current.find((source) => source.index === n)}
+                onOpen={() => cite.current?.(n)}
                 title={t("sourceNumber", { marker: `[${n}]` })}
               >
                 {n}
-              </button>
+              </CitationMark>
             );
           }
         }
@@ -442,18 +504,20 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, documentMedia, citable],
+    [t, bareCode, inertImages, inertLinks, documentMedia, citable],
   );
 
   return (
-    <ReactMarkdown
-      remarkPlugins={REMARK_PLUGINS}
-      rehypePlugins={
-        streaming ? STREAM_PLUGINS : highlightVariables ? PROMPT_PLUGINS : REHYPE_PLUGINS
-      }
-      components={components}
-    >
-      {processed}
-    </ReactMarkdown>
+    <MarkdownStreaming value={streaming === true}>
+      <ReactMarkdown
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={
+          streaming ? STREAM_PLUGINS : highlightVariables ? PROMPT_PLUGINS : REHYPE_PLUGINS
+        }
+        components={components}
+      >
+        {processed}
+      </ReactMarkdown>
+    </MarkdownStreaming>
   );
 });

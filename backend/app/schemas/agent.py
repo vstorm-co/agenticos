@@ -246,7 +246,7 @@ class AgentRead(BaseSchema):
     channels: list[str] = Field(
         default_factory=list,
         description=(
-            "Surfaces with an active binding - 'slack', 'telegram', 'mattermost'. "
+            "Surfaces with an active binding - 'slack', 'telegram', 'mattermost', 'teams', 'discord', 'whatsapp'. "
             "Filled by the listing, same bargain as shared_user_count."
         ),
     )
@@ -263,13 +263,20 @@ class AgentRead(BaseSchema):
     context_window_tokens: int | None = Field(
         default=None,
         description=(
-            "How many tokens the model this agent publishes on accepts. What a chat "
+            "The published compaction window override or the published model window. What a chat "
             "draws its context gauge against - the share is resolved where the model is "
             "known, because the window belongs to the model answering next and that can "
             "be switched between turns. Read off the profile the frozen spec names, "
             "falling back to the pricing registry; null when neither can say, and a "
             "surface then draws no share rather than one against a guess. Filled by the "
             "listing, same bargain as shared_user_count."
+        ),
+    )
+    compaction_window_override: int | None = Field(
+        default=None,
+        description=(
+            "The explicit context window in tokens, set in the published compaction binding. "
+            "Null when the binding leaves the window to the model. Filled by the listing."
         ),
     )
     can_view_configuration: bool = False
@@ -594,11 +601,26 @@ class CapabilityRequest(BaseSchema):
     reason: str = Field(min_length=1, max_length=300, description="What it was needed for")
 
 
+MAX_UPDATE_CALLERS = 50
+"""How many callers one publish may move. The publish dialog ticks at most this many."""
+
+
 class AgentPublish(BaseSchema):
     note: str | None = Field(
         default=None,
         max_length=500,
         description="Why this version exists - a commit message for agents",
+    )
+    update_callers: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_UPDATE_CALLERS,
+        description=(
+            "Agents that delegate to this one to move onto the new version in the "
+            "same publish: each is republished with its pin moved, and its draft "
+            "takes the same change. Every id must be a caller listed by "
+            "`GET /agents/{agent_id}/callers` that you may publish; otherwise "
+            "nothing is published."
+        ),
     )
 
 
@@ -661,6 +683,42 @@ class AgentVersionRead(BaseSchema):
             "Each time this version was promoted onto an environment past eval suites "
             "that had not passed on it - who, why, and each suite's state then"
         ),
+    )
+
+
+class CallerUpdated(BaseSchema):
+    """A caller republished because the delegate it pins was published."""
+
+    agent_id: UUID
+    name: str
+    version: int = Field(description="The caller's new version number.")
+
+
+class AgentPublished(AgentVersionRead):
+    """The version just published, and the callers moved onto it."""
+
+    callers_updated: list[CallerUpdated] = Field(default_factory=list)
+
+
+class AgentCaller(BaseSchema):
+    """An agent whose published version pins this one as a delegate."""
+
+    agent_id: UUID
+    name: str
+    pinned_version: int | None = Field(
+        default=None, description="The pinned version's number, when it still exists."
+    )
+    stale: bool = Field(description="The pin is behind this agent's current version.")
+    can_publish: bool = Field(description="Whether you may republish the caller.")
+
+
+class AgentCallerList(BaseSchema):
+    """The callers a publish can move along with it."""
+
+    items: list[AgentCaller]
+    hidden: int = Field(
+        default=0,
+        description="Callers you may not see; a publish never moves them.",
     )
 
 

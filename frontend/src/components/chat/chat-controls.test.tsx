@@ -69,11 +69,11 @@ vi.mock("@/hooks", () => ({
   useSecretPurposes: () => ({ purposes: [], isLoading: false }),
   useSecrets: () => ({ secrets: [] }),
   usePermissions: () => ({ can: () => state.mayDecide, isLoading: state.permissionsLoading }),
-  useOrganizationList: () => ({
-    data: state.orgLoaded
-      ? [{ id: "org-1", chat_may_waive_approvals: state.orgAllowsWaiving }]
-      : [],
-  }),
+  useOrganizationList: () => organizationList(),
+}));
+vi.mock("@/hooks/use-organizations", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-organizations")>()),
+  useOrganizationList: () => organizationList(),
 }));
 vi.mock("@/stores", () => ({
   useConversationStore: (pick: (state: unknown) => unknown) =>
@@ -127,6 +127,14 @@ vi.mock("./chat-model-picker", () => ({
     </button>
   ),
 }));
+
+function organizationList() {
+  return {
+    data: state.orgLoaded
+      ? [{ id: "org-1", chat_may_waive_approvals: state.orgAllowsWaiving }]
+      : [],
+  };
+}
 
 function open(props: Partial<Parameters<typeof ChatControls>[0]> = {}) {
   const handlers = { onModelProfileChange: vi.fn(), ...props };

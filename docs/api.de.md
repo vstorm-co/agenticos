@@ -1,5 +1,5 @@
 ---
-source_sha: "79421772f2f7"
+source_sha: "57b7ce7f4204"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -85,13 +85,13 @@ Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Sc
 Schlüssel ein.** Ein Schlüssel, den Sie erstellt haben, oder das Token eines
 MCP-Clients, den Sie autorisiert haben, darf Ihre eigenen [Routinen](triggers.md),
 die als Sie handeln (`runs_as_creator`), und Ihre [Watches](console.md) anlegen und
-ändern, die Quellen einer Routine prüfen und einen Agenten veröffentlichen, ohne
+ändern, den Zugriff einer Routine prüfen und einen Agenten veröffentlichen, ohne
 die Zustimmung Ihrer als Sie handelnden Routinen zu entziehen. Der Lauf einer
-solchen Routine bleibt an ihre gewählte Quellenrichtlinie, aktuelle Berechtigungen und ihr Budget gebunden. Die
+solchen Routine bleibt an ihre Zugriffsprüfung, aktuelle Berechtigungen und ihr Budget gebunden. Die
 Laufberechtigung eines Agenten außerhalb Ihres privaten Chats kann das nicht,
 ebenso wenig ein Administrator, der Sie imitiert.
 
-Bei Routinen automatisiert `source_mode=follow_agent` die Ersteinrichtung innerhalb der Erstellerbefugnisse; spätere Quellen- oder Verhaltenserweiterungen werden dadurch nicht genehmigt. Der Eigentümer kann die aktuelle Konfiguration ausdrücklich über den durch Prüftoken geschützten Quellenendpunkt bestätigen. Die Metadaten trennen `required_unavailable_sources` von optionalen MCP-Lücken in `unavailable_sources`. Eine ältere folgende Richtlinie ohne Verhaltensnachweis erfordert eine Prüfung; bestehende eingeschränkte Richtlinien behalten ihre Regeln.
+Das Erstellen einer Routine prüft ihren Zugriff innerhalb der Befugnisse des Erstellers; spätere Quellenerweiterungen genehmigt es nicht. `GET /agents/{agent_id}/triggers/{trigger_id}/access` liefert die [Zugriffsprüfung](governance.md#routine-access) der Routine: ihre Quellen, die Einstellung jedes Tools und ein `review_token`. `PUT` auf denselben Pfad mit diesem Token speichert eine neue und wird mit 409 abgelehnt, wenn sich Quellen, Tools oder die Routine seitdem geändert haben. Ein von Ihnen mit `personal:consent` ausgestellter Schlüssel darf `ask`, `off` und `allow` für lesende Tools setzen. `allow` für ein Tool, das etwas ändert, `delegates: allow` und `mode: trust_agent` brauchen eine Konsolensitzung; eine über einen Schlüssel erstellte Routine beginnt daher mit diesen Tools auf Fragen. Die Prüfung trennt `required_unavailable_sources` von optionalen MCP-Lücken in `unavailable_sources`.
 
 Auch Unterhaltungen sind öffentlich: `GET /api/v1/conversations` listet die Chats
 des Ausstellers (`runs:view`), `POST /api/v1/conversations` mit `title` und
@@ -398,9 +398,17 @@ Server den Run als sie fort und postet die Antwort in den Chat. Die Entscheidung
 Schlüssels setzt nichts fort: Eine Person muss diesen Run innerhalb von etwa einer Stunde
 nach der letzten Entscheidung in der Konsole fortsetzen, sonst wird er beendet.
 
+Einen im Web-Chat der Konsole gestellten Run setzt ebenfalls der Server fort, wenn eine
+Person seine letzte offene Freigabe entscheidet, und sein Fortschritt erreicht den Chat
+als laufender Turn. Sobald die Freigabe gespeichert ist, läuft der Worker
+bei einem Proxy-Timeout weiter. Wer den Chatlauf gestartet hat, kann ihn während der Fortsetzung stoppen. Andere Leser können ihre Live-Ansicht schließen. Einen Aufruf, den eine MCP-App angefordert hat, setzt
+weiterhin die App fort.
+
 `continues_in_chat` sagt das: Es steht auf `ApprovalRead`, auf `AgentRunRead` (Einzelabruf) und im
 Ergebnis eines Fortsetzens und einer Antwort. Auf `POST /agents/{id}/run` ist es
-immer false, ebenso für einen API-Schlüssel. Ist es true, rufe `/resume` nicht auf.
+immer false, ebenso für einen API-Schlüssel. Bei der Entscheidung einer Person über einen
+Run aus dem Web-Chat ist es true, während das `AgentRunRead` dieses Runs false bleibt: Es
+gibt keinen anderen Chat, in den gepostet würde. Ist es true, rufe `/resume` nicht auf.
 Ein `/resume`, das als zweites ankommt, erhält das bestehende `400` mit dem `status`
 des Runs. Siehe [Außerhalb des Chats entschieden](channels.md#decided-outside-the-chat).
 
@@ -573,6 +581,27 @@ und `type` mit Pfaden relativ zum Eingabeobjekt. Der Vertrag stammt aus der
 aktuellen veröffentlichten Version oder bei `"mode": "test"` aus dem Draft.
 Er gilt ebenso über WebSocket und MCP sowie beim Aufruf durch einen anderen
 Workflow.
+
+Die Felder **file** und **files** eines Triggers nehmen Dateien an, die mit dem Start
+hochgeladen werden. `POST /api/v1/workflow-runs/with-files` ist multipart: `start` ist
+der JSON-Body von oben als Zeichenfolge, und zu jedem `files`-Teil nennt ein
+`fields`-Teil sein Feld, in derselben Reihenfolge.
+
+Ein `file`-Feld nimmt eine Datei, ein
+`files`-Feld bis zu 20. Jede Datei ist ein Dokument, eine Tabelle, Text oder ein Bild bis
+`MAX_UPLOAD_SIZE_MB`, zusammen höchstens `WORKFLOW_RUN_MAX_FILE_BYTES`
+(`413 FILE_QUOTA_EXCEEDED`), und wird eine der eigenen Dateien des Runs, die die
+Run-Aufbewahrung mit ihnen entfernt. Eine Datei für ein Feld, das keine nimmt, oder eine
+zu viel ergibt `422 WORKFLOW_RUN_INPUT_INVALID`; ein in `input` geschriebener Verweis für
+ein Dateifeld wird mit `file_not_supplied` abgewiesen.
+
+```bash
+curl -X POST "$BASE/api/v1/workflow-runs/with-files" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-Organization-Id: $ORG_ID" \
+  -F "start={\"workflow_id\": \"$WORKFLOW_ID\", \"input\": {\"brief\": \"Quote it\"}}" \
+  -F "fields=contract" -F "files=@contract.pdf"
+```
 
 `deadline_seconds` (bis zu dreißig Tage) setzt eine Deadline, die jedes Mal
 geprüft wird, bevor ein Knoten ausgeführt wird: Der erste nach Ablauf fällige

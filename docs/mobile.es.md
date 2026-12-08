@@ -1,5 +1,5 @@
 ---
-source_sha: "8459f94d64cb"
+source_sha: "665543487a42"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -219,8 +219,9 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
 - **Menú deslizando.** Desliza desde el borde izquierdo para abrir la
-  navegación y de vuelta para cerrarla. El lienzo de workflows y todo lo que está
-  desplazado hacia un lado conservan su propio arrastre.
+  navegación y de vuelta para cerrarla. El menú sigue al dedo; suéltalo pasada
+  la mitad, o deslízalo rápido, y termina el movimiento. El lienzo de workflows
+  y todo lo que está desplazado hacia un lado conservan su propio arrastre.
 - **Botones redondos y hojas.** Los botones de la barra superior son redondos y
   flotan sobre la página, y su borde aparece solo cuando la página pasa por
   debajo. Una hoja tiene el botón de cerrar a la izquierda y el título centrado.

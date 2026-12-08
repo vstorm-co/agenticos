@@ -87,6 +87,37 @@ describe("parseCurl", () => {
     ).toMatchObject({ headers: {} });
   });
 
+  it("reads a short option whose value is glued to the flag", () => {
+    expect(parseCurl("curl -XPUT https://api.example.com/x")).toMatchObject({
+      method: "PUT",
+      url: "https://api.example.com/x",
+    });
+    expect(parseCurl(`curl -d'{"a":1}' https://api.example.com/x`)).toMatchObject({
+      method: "POST",
+      url: "https://api.example.com/x",
+      body: { a: 1 },
+      droppedBody: false,
+    });
+    expect(parseCurl("curl -HAccept:application/json https://api.example.com/x")).toMatchObject({
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
+    expect(parseCurl("curl -uada:pw https://api.example.com/x")).toMatchObject({
+      credential: { kind: "basic", username: "ada", token: "pw" },
+    });
+  });
+
+  it("ignores clustered boolean flags without consuming the next word", () => {
+    expect(parseCurl("curl -sS https://api.example.com/x")).toMatchObject({
+      method: "GET",
+      url: "https://api.example.com/x",
+    });
+    expect(parseCurl("curl -sL -X PUT https://api.example.com/x")).toMatchObject({
+      method: "PUT",
+      url: "https://api.example.com/x",
+    });
+  });
+
   it("says why it cannot read a command", () => {
     expect(parseCurl("wget https://x")).toBe("notCurl");
     expect(parseCurl("curl -s")).toBe("noUrl");

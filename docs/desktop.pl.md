@@ -1,5 +1,5 @@
 ---
-source_sha: "21cccb918213"
+source_sha: "dce8dce8df60"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -293,6 +293,7 @@ zasobniku robi to samo na Windows i Linuksie.
 
 Natywne powiadomienia mają Approve i
 Reject dla czekającej akceptacji, a Dock lub pasek zadań pokazuje, ile czeka.
+Na macOS obie akcje wymagają odblokowania komputera, jeśli jest zablokowany.
 **Ustawienia → Aplikacja desktopowa** uruchamia aplikację przy logowaniu, trzyma
 ją przy zamkniętym oknie i włącza lub wyłącza licznik.
 

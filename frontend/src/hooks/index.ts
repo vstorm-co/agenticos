@@ -72,6 +72,7 @@ export {
   VERSIONS_PAGE_SIZE,
   useCapabilityCatalog,
   useAddToAgent,
+  useAgentCallers,
   useDelegationTree,
   usePromptVariables,
 } from "./use-agents";
@@ -163,6 +164,8 @@ export {
 export { useSharing } from "./use-sharing";
 export { useEmbeds } from "./use-embeds";
 export { useChannelBots } from "./use-channel-bots";
+export { useBindingRequests, useChannelBindingRequests } from "./use-binding-requests";
+export { useWhatsAppCustomers } from "./use-whatsapp-customers";
 export { useAgentEnvironments } from "./use-agent-environments";
 export { useBotBindings, useExposures } from "./use-exposures";
 export { usePollWhileIngesting, type IngestingDocument } from "./use-poll-while-ingesting";
@@ -179,6 +182,7 @@ export { useWorkflowActions } from "./use-workflow-actions";
 export { useWorkflowTables, useWorkflowTable } from "./use-workflow-tables";
 export { useWorkflowTableDrift } from "./use-workflow-table-drift";
 export { useCausingRun, useRunHistory, useWorkflowRun, useWorkflowRuns } from "./use-workflow-runs";
+export { useWaitingWorkflowQuestions } from "./use-waiting-workflow-questions";
 export { useWorkflowChatRun, useWorkflowRunQuestions } from "./use-workflow-questions";
 export { useWorkflowApprovalHistory, useWorkflowApprovals } from "./use-workflow-approvals";
 export { useWorkflowExposure } from "./use-workflow-exposure";
@@ -206,7 +210,7 @@ export { useReleaseUpdate } from "./use-release-update";
 
 export { useCurrentRelease } from "./use-current-release";
 
-export { useRoutineActions } from "./use-routine-actions";
+export { useRoutineAccess } from "./use-routine-access";
 
 export { useNotificationRoutes } from "./use-notification-routes";
 

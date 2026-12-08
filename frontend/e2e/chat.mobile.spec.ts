@@ -27,19 +27,16 @@ test.describe("Chat on a phone", () => {
     await expect(
       page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
     ).toBeVisible();
-    // The Inbox preview settles before the composer is measured. On a phone an
-    // empty one holds no space, so it is there without being visible.
-    const briefing = page.locator(".chat-home-inbox");
-    await expect(briefing).toBeAttached();
-    await expect(briefing).not.toHaveAttribute("aria-busy", "true");
+    const hints = page.locator("[data-chat-welcome-hints]");
+    await expect(hints).toBeVisible();
     await input.tap();
-    await expect(page.locator("[data-chat-welcome-hints]")).toBeHidden();
-    await expect(briefing).toBeHidden();
+    await expect(input).toBeFocused();
+    await expect(hints).toBeVisible();
     const composer = page.locator(".composer-box");
     const before = await composer.boundingBox();
     if (!before) throw new Error("Expected the live composer on screen");
     await input.pressSequentially("one");
-    await expect(page.locator("[data-chat-welcome-hints]")).toBeHidden();
+    await expect(hints).toBeHidden();
     expect((await composer.boundingBox())?.y).toBeCloseTo(before.y, 0);
     await input.press("Enter");
     await input.pressSequentially("two");

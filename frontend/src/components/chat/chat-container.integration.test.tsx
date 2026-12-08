@@ -22,6 +22,8 @@ import { ArchitectChatContext, MainChatContext } from "./main-chat-context";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { initialCall } from "@/lib/voice/call-reducer";
+import { useChatListPreferencesStore } from "@/stores/chat-sidebar-store";
+import { useWorkOnStore } from "@/stores/work-on-store";
 import {
   useAgentSelectionStore,
   useAuthStore,
@@ -40,6 +42,16 @@ import {
  * whatever it was handed under whichever transcript was on screen. A hook test
  * asserting on `delegations` proves the state; this proves what the reader gets.
  */
+
+// Off for every test but the one that runs in the desktop app.
+const shell = vi.hoisted(() => ({ desktop: false, local: vi.fn() }));
+vi.mock("@/hooks/use-shell", () => ({
+  useShell: () => (shell.desktop ? { platform: "macos", window: "main" } : null),
+}));
+vi.mock("@/lib/desktop/commands", async (original) => ({
+  ...(await original<typeof import("@/lib/desktop/commands")>()),
+  getLocalState: shell.local,
+}));
 
 const { get, upload } = vi.hoisted(() => ({
   get: vi.fn(),
@@ -275,6 +287,7 @@ beforeAll(() => configure({ asyncUtilTimeout: SETTLE.timeout }));
 beforeEach(() => {
   socket.isConnected = true;
   vi.clearAllMocks();
+  socket.send.mockReturnValue(true);
   // jsdom keeps the address between the tests of a file, and the container opens
   // whatever `?id=` names: a test that created a conversation left `?id=c-new`,
   // and the next one's thread was switched to it before its listing arrived -
@@ -330,6 +343,8 @@ beforeEach(() => {
   useComposerIntentStore.setState({ intent: null, shared: null });
   useConversationStore.getState().reset();
   useChatStore.getState().clearMessages();
+  useChatListPreferencesStore.setState({ expandedByUser: {} });
+  useWorkingStore.getState().reset();
   voiceCall.call = initialCall;
 });
 
@@ -352,6 +367,7 @@ it.each(composerLayouts)(
     expect(screen.getByRole("button", { name: "Stop generating" })).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(socket.send).toHaveBeenCalledWith({ type: "stop" });
+    expect(screen.getByRole("button", { name: "Stopping…" })).toBeDisabled();
   },
 );
 
@@ -1416,11 +1432,13 @@ describe("the chat container - an answer still being written after its person le
   // while the server was still answering it.
   const LEFT = "c-left";
   let running: string | null;
+  let runningRunIds: string[] | undefined;
   // How many reads of the transcript still find only the question.
   let unsaved: number;
 
   beforeEach(() => {
     running = new Date(Date.now() - 30_000).toISOString();
+    runningRunIds = undefined;
     unsaved = Number.POSITIVE_INFINITY;
     window.history.replaceState(null, "", `/chat?id=${LEFT}`);
     const answered = vi.fn();
@@ -1443,6 +1461,7 @@ describe("the chat container - an answer still being written after its person le
               updated_at: null,
               is_archived: false,
               running_since: running,
+              running_run_ids: runningRunIds,
             },
           ],
           total: 1,
@@ -1490,6 +1509,76 @@ describe("the chat container - an answer still being written after its person le
     receive("tool_call", { tool_name: "get_project", args: {}, tool_call_id: "read-1" });
     await waitFor(() => expect(useWorkingStore.getState().since[LEFT]).toBe(started));
   });
+
+  it.each([
+    [undefined, "Stop following", { type: "unfollow" }],
+    [
+      "owned-turn",
+      "Stop generating",
+      { type: "stop", conversation_id: LEFT, turn_id: "owned-turn" },
+    ],
+  ])(
+    "labels and sends the available action for a followed turn (%s)",
+    async (turnId, label, frame) => {
+      useConversationStore.getState().setCurrentConversationId(LEFT);
+      useConversationStore.getState().setCurrentMessages([
+        {
+          id: "m-1",
+          conversation_id: LEFT,
+          role: "user",
+          content: "Write me a rollout plan",
+          created_at: new Date().toISOString(),
+        },
+      ]);
+      mount();
+      await screen.findByText("Write me a rollout plan");
+      receive("turn_attached", { conversation_id: LEFT, turn_id: turnId });
+
+      await userEvent.click(screen.getByRole("button", { name: label }));
+
+      expect(socket.send).toHaveBeenCalledWith(frame);
+    },
+  );
+
+  it.each([false, true])(
+    "settles a followed run before the sidebar listing refreshes (overlapping work: %s)",
+    async (overlapping) => {
+      runningRunIds = overlapping ? ["finished-run", "other-run"] : ["finished-run"];
+      const originalGet = get.getMockImplementation()!;
+      let holdList = false;
+      const pendingList = Promise.withResolvers<{ items: unknown[]; total: number }>();
+      const refreshList = vi.fn(() => pendingList.promise);
+      get.mockImplementation((url: string) =>
+        holdList && url.startsWith("/conversations?") ? refreshList() : originalGet(url),
+      );
+      useConversationStore.getState().setCurrentConversationId(LEFT);
+      useChatListPreferencesStore.getState().setExpanded(SIGNED_IN.id, true);
+      mount(undefined, false, <ConversationSidebar />);
+      const sidebar = within(screen.getByRole("complementary"));
+      await sidebar.findByRole("button", { name: "A rollout plan" });
+      expect(await sidebar.findByText(/Working for /)).toBeVisible();
+      holdList = true;
+      unsaved = 0;
+
+      receive("turn_attached", { conversation_id: LEFT });
+      receive("model_request_start", {});
+      receive("text_delta", { index: 0, content: "Here is the rollout plan" });
+      receive("message_saved", { message_id: "m-2" });
+      receive("complete", { conversation_id: LEFT, run_id: "finished-run" });
+
+      expect(await screen.findByText("Here is the rollout plan")).toBeVisible();
+      await waitFor(() => expect(refreshList).toHaveBeenCalled());
+      expect(sidebar.queryByText(/Working for /)).not.toBeInTheDocument();
+      if (overlapping) expect(sidebar.getByText("Working…")).toBeVisible();
+      else expect(sidebar.queryByText("Working…")).not.toBeInTheDocument();
+
+      receive("turn_followed_to_end", { conversation_id: LEFT, run_id: "finished-run" });
+      running = overlapping ? new Date().toISOString() : null;
+      runningRunIds = overlapping ? ["other-run"] : [];
+      await act(async () => pendingList.resolve(await originalGet("/conversations?")));
+      if (overlapping) expect(await sidebar.findByText(/Working for /)).toBeVisible();
+    },
+  );
 
   it("says the agent is still answering, and fetches the answer when its run ends", async () => {
     // The thread as a reload finds it: the question, and nothing after it.
@@ -2316,7 +2405,7 @@ describe("starting a new chat", () => {
     expect(openers).toHaveLength(2);
     const opener = openers[1]!;
     const editor = screen.getByRole("textbox");
-    const briefing = await screen.findByRole("region", { name: "Daily briefing" });
+    const briefing = await screen.findByRole("region", { name: "Inbox" });
     expect(await screen.findByText("Review the weekly summary")).toBeVisible();
     expect(
       briefing.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -2368,7 +2457,7 @@ describe("starting a new chat", () => {
     await screen.findByText("Quiet agent", { selector: ".chat-empty-state p span" });
     expect(screen.queryByRole("button", { name: "Hidden suggested prompt" })).toBeNull();
     expect(document.querySelector("[data-chat-welcome-hints]")).toBeNull();
-    expect(await screen.findByRole("region", { name: "Daily briefing" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Inbox" })).toBeVisible();
     expect(await screen.findByText("Review the weekly summary")).toBeVisible();
   });
 });
@@ -2721,4 +2810,57 @@ describe("main-chat floating workspace entry", () => {
     expect(button.closest(".composer-box")).not.toBeNull();
     expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
   });
+});
+
+it("sends a message naming another agent as that agent, past this computer's check", async () => {
+  // The agent picked works on this computer with a folder it was given; the
+  // check for it is still awaiting the app when the named agent takes over.
+  shell.desktop = true;
+  shell.local.mockReturnValue(new Promise(() => {}));
+  const base = get.getMockImplementation()!;
+  get.mockImplementation((url: string) =>
+    url === "/agents"
+      ? Promise.resolve({
+          items: [
+            {
+              id: "a-1",
+              name: "AgenticOS",
+              slug: "agenticos",
+              status: "published",
+              local_workspace: true,
+            },
+            { id: "a-2", name: "Writer", slug: "writer", status: "published" },
+          ],
+          total: 2,
+        })
+      : base(url),
+  );
+  useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+  useWorkOnStore.getState().rememberForAgent("a-1", {
+    folder: "/Users/person",
+    mode: "full_access",
+    computer_grant: "consent",
+    computer_grant_agent: "a-1",
+  });
+  const user = userEvent.setup();
+  try {
+    mount();
+    const editor = await screen.findByRole("textbox", { name: /^Message / });
+    await user.type(editor, "@");
+    await user.click(await screen.findByRole("option", { name: /Writer/ }));
+    await user.type(editor, " draft the reply{Enter}");
+
+    await waitFor(() =>
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          agent_id: "a-2",
+          message: expect.stringContaining("draft the reply"),
+        }),
+      ),
+    );
+    expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-2");
+  } finally {
+    shell.desktop = false;
+    useWorkOnStore.getState().rememberForAgent("a-1", null);
+  }
 });

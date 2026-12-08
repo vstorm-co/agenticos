@@ -29,6 +29,7 @@ from app.agents.connect_on_use import (
 from app.agents.factory import build_agent
 from app.agents.hand_off import CallWorker
 from app.agents.mcp import TOOL_NAME_LIMIT, LeftOutOnClash, McpServerSpec, _make_toolset
+from app.agents.pass_turn import Participant, PassTurn
 from app.agents.setup_briefing import SetupBriefing
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.tool_names import PLATFORM_TOOL_NAMES, taken_tool_names
@@ -120,7 +121,8 @@ class TestThePlatformsOwnToolsAreAllListed:
     A capability's tools are declared in the registry and read from there. The
     platform's own are not declared anywhere: each is added by its own module,
     on the surfaces that need it - the setup briefing, connecting an account,
-    asking for the computer, a voice call's hand-off, tool search's own search.
+    asking for the computer, a voice call's hand-off, passing a chat's turn, tool
+    search's own search.
     One missing from the list is a name an MCP server can take and abort the
     turn with (#2890). So an agent is built with every one of them switched on,
     and whatever the model is offered that no capability declares must be on
@@ -155,6 +157,11 @@ class TestThePlatformsOwnToolsAreAllListed:
             extra_toolsets=[
                 server,
                 CallWorker(MagicMock(), workspace=None, capability_names=[]).toolset(),
+                PassTurn(
+                    participants=[Participant(agent_id=uuid4(), name="Legal", slug="legal")],
+                    speaker_id=uuid4(),
+                    speaker_name="Lead",
+                ).toolset(),
             ],
             extra_capabilities=[
                 ConnectOnUse(

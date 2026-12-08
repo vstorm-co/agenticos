@@ -22,11 +22,14 @@ logger = logging.getLogger(__name__)
 
 # setup_logging owns DB_ECHO. Engine echo would add an unredacted stdout
 # handler alongside the application's redacted stderr handler.
+# A statement's values can be personal data (a chat id, an email, message text), so
+# every engine hides them from the errors it raises and error logs never carry them.
 engine = create_async_engine(
     settings.DATABASE_URL,
     pool_size=settings.DB_POOL_SIZE,
     max_overflow=settings.DB_MAX_OVERFLOW,
     pool_timeout=settings.DB_POOL_TIMEOUT,
+    hide_parameters=True,
 )
 
 # The vector store's pool, deliberately not the one above. A vector query runs
@@ -43,6 +46,7 @@ vector_engine = create_async_engine(
     pool_size=settings.DB_POOL_SIZE,
     max_overflow=settings.DB_MAX_OVERFLOW,
     pool_timeout=settings.DB_POOL_TIMEOUT,
+    hide_parameters=True,
 )
 
 # The knowledge capability's store, and pool-less on purpose. A pooled asyncpg
@@ -59,10 +63,27 @@ vector_engine = create_async_engine(
 agent_vector_engine = create_async_engine(
     settings.DATABASE_URL,
     poolclass=NullPool,
+    hide_parameters=True,
 )
 
 async_session_maker = async_sessionmaker(
     engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+)
+
+# The background engine, pool-less for the reasons the agents' engine above is:
+# every session gets a connection of its own, closed when it ends, so it can be
+# used from any loop and can never wait on a pool its caller is holding. One
+# engine for the process rather than one per call: a new engine repeats its
+# dialect's first-connect queries, and a workflow step opens several sessions.
+worker_engine = create_async_engine(
+    settings.DATABASE_URL,
+    poolclass=NullPool,
+    hide_parameters=True,
+)
+worker_session_maker = async_sessionmaker(
+    worker_engine,
     class_=AsyncSession,
     expire_on_commit=False,
 )
@@ -199,32 +220,19 @@ async def get_db_context() -> AsyncGenerator[AsyncSession]:
 
 @asynccontextmanager
 async def get_worker_db_context() -> AsyncGenerator[AsyncSession]:
-    """Get a short-lived async session for background workers (Celery/ARQ).
+    """A short-lived session on a connection of its own, for background work.
 
-    Creates a fresh engine with NullPool on every call so there are no
-    cross-fork / cross-event-loop connection issues.  The engine is disposed
-    automatically when the context manager exits.
+    The connection is opened for the session and closed when it ends
+    (`NullPool`), so there are no cross-fork or cross-event-loop connection
+    issues and no wait on a pool the caller may already hold.
 
     It is `_managed_session` and not a second copy of it: the copy it used to be
     committed and rolled back identically, but would have been the one session
     lifecycle in the codebase where `spawn_after_commit` queued work that
     nothing ever started - which is worse than not offering it at all.
     """
-    worker_engine = create_async_engine(
-        settings.DATABASE_URL,
-        echo=False,
-        poolclass=NullPool,
-    )
-    factory = async_sessionmaker(
-        worker_engine,
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
-    try:
-        async with _managed_session(factory) as session:
-            yield session
-    finally:
-        await worker_engine.dispose()
+    async with _managed_session(worker_session_maker) as session:
+        yield session
 
 
 @asynccontextmanager
@@ -250,17 +258,14 @@ async def get_worker_connection() -> AsyncGenerator[AsyncConnection]:
     for the caller, and nothing rolls back; the connection closes when the block
     exits, whatever it was doing.
     """
-    worker_engine = create_async_engine(settings.DATABASE_URL, echo=False, poolclass=NullPool)
-    try:
-        async with worker_engine.connect() as connection:
-            yield connection
-    finally:
-        await worker_engine.dispose()
+    async with worker_engine.connect() as connection:
+        yield connection
 
 
 async def close_db() -> None:
-    """Close database connections - both process pools and the agents' engine."""
+    """Close database connections - both process pools and the pool-less engines."""
     await engine.dispose()
     await vector_engine.dispose()
     await agent_vector_engine.dispose()
+    await worker_engine.dispose()
     release_pooled_engines()

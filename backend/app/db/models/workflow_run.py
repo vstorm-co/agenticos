@@ -397,12 +397,52 @@ class WorkflowRun(Base, TimestampMixin):
         index=True,
     )
     source_version_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # The Project a run was submitted for, named when it was started (an App task in
+    # it) - never inferred from its workflow or its member - and the task it is part of.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    app_task_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("app_tasks.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    # Work done for an App task - the task's own runs, their retries and the workflows
+    # they call - is read as the task is: by whoever may view `project_id`, or for a
+    # personal task by its principal alone. Kept apart from the two links above, which
+    # deleting the task or the Project clears, so a run never falls back to its
+    # workflow's audience with the task's files staged on it.
+    for_app_task: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     visited_trigger_ids: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     depth: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     started_at: Mapped[datetime | None] = mapped_column(SADateTime(timezone=True), nullable=True)
     ended_at: Mapped[datetime | None] = mapped_column(SADateTime(timezone=True), nullable=True)
 
     __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_workflow_runs_causation_run_id",
+            "causation_run_id",
+            postgresql_where=text("causation_run_id IS NOT NULL"),
+        ),
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_workflow_runs_retry_of_run_id",
+            "retry_of_run_id",
+            postgresql_where=text("retry_of_run_id IS NOT NULL"),
+        ),
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_workflow_runs_reply_conversation_id",
+            "reply_conversation_id",
+            postgresql_where=text("reply_conversation_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "(workflow_version_id IS NULL) != (draft_graph_snapshot IS NULL)",
             name="ck_workflow_run_graph_source_xor",

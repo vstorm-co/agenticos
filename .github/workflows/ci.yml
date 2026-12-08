@@ -269,8 +269,9 @@ jobs:
           POSTGRES_INITDB_ARGS: "-c max_locks_per_transaction=256"
         ports:
           - 5432:5432
+        # Parallel migration histories and their WAL can exceed 1 GiB.
         options: >-
-          --tmpfs /var/lib/postgresql/data:rw,size=1g
+          --tmpfs /var/lib/postgresql/data:rw,size=2g
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -294,6 +295,9 @@ jobs:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: test_db
+      # This job's PostgreSQL service is plaintext on loopback. Skip asyncpg's
+      # advisory TLS probe, which can report a late connection_lost after cancellation.
+      PGSSLMODE: disable
       REDIS_HOST: localhost
       REDIS_PORT: 6379
 

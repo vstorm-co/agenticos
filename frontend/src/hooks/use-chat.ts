@@ -262,10 +262,10 @@ export function useChat(options: UseChatOptions = {}) {
   // re-render based on this id, so state isn't needed.
   const currentMessageIdRef = useRef<string | null>(null);
   const attachedRef = useRef<string | null>(null);
-  // Stop ends streaming immediately, but its partial reply is saved afterwards.
-  // Keep a target for that write's failure until session_ready ends cleanup.
+  // A partial reply may be saved after cancellation. Keep its target until
+  // session_ready ends cleanup.
   const stoppedMessageIdRef = useRef<string | null>(null);
-  const stopRequestedRef = useRef(false);
+  const stopConfirmedRef = useRef(false);
   const currentUserMessageIdRef = useRef<string | null>(null);
   const createdConversationIdRef = useRef<string | null>(null);
   const setCurrentMessageId = useCallback((id: string | null) => {
@@ -359,7 +359,29 @@ export function useChat(options: UseChatOptions = {}) {
   }, [messages, activeConversationId, updateMessage]);
 
   const [isStopping, setIsStopping] = useState(false);
-  const stoppingRef = useRef<object | null>(null);
+  const stoppingRef = useRef<
+    | { kind: "parked" }
+    | { kind: "socket"; conversationId: string | null; answerRequestId: string | null }
+    | { kind: "attached"; conversationId: string; turnId: string }
+    | null
+  >(null);
+  const settleSocketStop = useCallback(
+    (confirmed: boolean) => {
+      if (stoppingRef.current?.kind !== "socket") return;
+      stoppingRef.current = null;
+      setIsStopping(false);
+      if (!confirmed) toast.error(t("stopUnconfirmed"));
+    },
+    [t],
+  );
+  const settleAttachedStop = useCallback((turnId?: string) => {
+    const pending = stoppingRef.current;
+    if (pending?.kind !== "attached" || (turnId !== undefined && pending.turnId !== turnId))
+      return false;
+    stoppingRef.current = null;
+    setIsStopping(false);
+    return true;
+  }, []);
   useEffect(
     () => () => {
       stoppingRef.current = null;
@@ -562,6 +584,13 @@ export function useChat(options: UseChatOptions = {}) {
   // The conversation whose turn this tab is following from another socket's
   // frames (`turn_attached`), or null. Its end is a re-read, not a `complete`.
   const followingRef = useRef<string | null>(null);
+  const followedTurnIdRef = useRef<string | undefined>(undefined);
+  const [followingOtherFor, setFollowingOtherFor] = useState<string | null>(null);
+  const setFollowing = useCallback((conversation: string | null, turnId?: string) => {
+    followingRef.current = conversation;
+    followedTurnIdRef.current = turnId;
+    setFollowingOtherFor(turnId === undefined ? conversation : null);
+  }, []);
   const streamedResumesRef = useRef(new Set<string>());
   const resumedRunIdRef = useRef<string | undefined>(undefined);
   // A turn announced for a conversation other than the one on screen, whose
@@ -736,10 +765,10 @@ export function useChat(options: UseChatOptions = {}) {
         return;
       }
 
-      // Buffered model frames may arrive after Stop; only persistence and the
+      // Buffered model frames may arrive after confirmation; only persistence and the
       // terminal frame may still settle the stopped turn.
       if (
-        stopRequestedRef.current &&
+        stopConfirmedRef.current &&
         !processingRef.current &&
         TURN_FRAMES.has(wsEvent.type) &&
         wsEvent.type !== "complete"
@@ -807,13 +836,21 @@ export function useChat(options: UseChatOptions = {}) {
         // page reloaded. The server sends the turn so far and then the rest as it
         // comes, and every frame after this one is drawn exactly as a live turn's.
         case "turn_attached": {
-          const { conversation_id } = wsEvent.data as { conversation_id: string };
+          const { conversation_id, turn_id } = wsEvent.data as {
+            conversation_id: string;
+            turn_id?: string;
+          };
           if (conversation_id !== activeConversationId) {
             declinedRef.current = conversation_id;
             break;
           }
+          if (
+            stoppingRef.current?.kind === "socket" &&
+            stoppingRef.current.answerRequestId === null
+          )
+            settleSocketStop(false);
           declinedRef.current = null;
-          followingRef.current = conversation_id;
+          setFollowing(conversation_id, turn_id);
           // Attachment replays the turn from its beginning. A local bubble left
           // by the previous socket is that same unsaved stream, not another answer
           // - still streaming when another chat was opened, or ended on screen by
@@ -838,7 +875,7 @@ export function useChat(options: UseChatOptions = {}) {
           }
           resumedRunIdRef.current = undefined;
           stoppedMessageIdRef.current = null;
-          stopRequestedRef.current = false;
+          stopConfirmedRef.current = false;
           setCurrentMessageId(null);
           setLeftRunning((threads) => withoutThread(threads, conversation_id));
           setIsProcessing(true);
@@ -864,7 +901,7 @@ export function useChat(options: UseChatOptions = {}) {
             // server marker is where our own admitted continuation begins.
             pendingAnswer.stream.started = true;
             pendingAnswer.accepted();
-            followingRef.current = null;
+            setFollowing(null);
             if (currentMessageIdRef.current !== null) {
               updateMessage(currentMessageIdRef.current, (message) => ({
                 ...message,
@@ -952,6 +989,32 @@ export function useChat(options: UseChatOptions = {}) {
           break;
         }
 
+        // Another agent answers the same message next: one the person named too, or
+        // one the agent before passed the turn to. Its answer is a bubble of its
+        // own, under that agent's face, in the turn this tab writes or follows.
+        case "turn_passed": {
+          const data = wsEvent.data as { conversation_id: string | null; agent_id: string };
+          const writing =
+            followingRef.current === null &&
+            (data.conversation_id === null ||
+              data.conversation_id ===
+                (conversationApi.getState().currentConversationId ?? activeConversationId));
+          if (!writing && followingRef.current !== data.conversation_id) break;
+          turnAgentIdRef.current = data.agent_id;
+          resumedRunIdRef.current = undefined;
+          if (currentMessageIdRef.current !== null) {
+            updateMessage(currentMessageIdRef.current, (message) => ({
+              ...message,
+              isStreaming: false,
+            }));
+            abandonOpenCalls(currentMessageIdRef.current);
+          }
+          setCurrentMessageId(null);
+          processingRef.current = true;
+          setIsProcessing(true);
+          break;
+        }
+
         // Who has this conversation open now: its room says so whenever somebody
         // comes or goes.
         case "presence": {
@@ -983,17 +1046,53 @@ export function useChat(options: UseChatOptions = {}) {
         // stored answer - its id, its cost, its rating - replaces the one drawn
         // from the frames.
         case "turn_followed_to_end": {
+          const { conversation_id, parked, run_id, stopped, turn_id } = wsEvent.data as {
+            conversation_id: string;
+            parked?: boolean;
+            run_id?: string;
+            stopped?: boolean;
+            turn_id?: string;
+          };
           declinedRef.current = null;
-          if (followingRef.current === null) break;
-          useWorkingStore.getState().finish(followingRef.current, resumedRunIdRef.current);
-          followingRef.current = null;
+          if (
+            followingRef.current !== conversation_id ||
+            (turn_id !== undefined && turn_id !== followedTurnIdRef.current)
+          )
+            break;
+          if (run_id) useWorkingStore.getState().finish(conversation_id, run_id);
+          else if (parked) useWorkingStore.getState().settle(conversation_id);
+          const pending = stoppingRef.current;
+          const confirmed =
+            stopped === true && turn_id !== undefined && turn_id === followedTurnIdRef.current;
+          if (pending?.kind === "attached" && pending.conversationId === conversation_id) {
+            settleAttachedStop();
+            if (!confirmed) toast.error(t("stopUnconfirmed"));
+          }
+          setFollowing(null);
           resumedRunIdRef.current = undefined;
           if (currentMessageIdRef.current) {
-            updateMessage(currentMessageIdRef.current, (msg) => ({ ...msg, isStreaming: false }));
+            updateMessage(currentMessageIdRef.current, (msg) => ({
+              ...msg,
+              isStreaming: false,
+              ...(confirmed ? { wasStopped: true } : {}),
+            }));
+            abandonOpenCalls(currentMessageIdRef.current);
           }
+          if (confirmed) setDelegations(closeOpenDelegations);
           setCurrentMessageId(null);
           setIsProcessing(false);
           onTurnInterrupted?.();
+          break;
+        }
+
+        case "turn_stop_failed": {
+          const { conversation_id, turn_id } = wsEvent.data as {
+            conversation_id: string;
+            turn_id: string;
+          };
+          if (conversation_id === activeConversationId && settleAttachedStop(turn_id)) {
+            toast.error(t("failedStopTurn"));
+          }
           break;
         }
 
@@ -1452,6 +1551,13 @@ export function useChat(options: UseChatOptions = {}) {
 
         case "error": {
           const { message, code } = wsEvent.data as { message: string; code?: string };
+          if (
+            code !== "message_save_failed" &&
+            followingRef.current === null &&
+            stoppingRef.current?.kind === "socket" &&
+            stoppingRef.current.answerRequestId === null
+          )
+            settleSocketStop(false);
           // This error may belong to a different followed turn. Only a terminal
           // marker for its own run can invalidate an already committed question.
           if (parkedQuestionRunRef.current === null) {
@@ -1605,6 +1711,35 @@ export function useChat(options: UseChatOptions = {}) {
           const pending = pendingRunAnswerRef.current;
           if (pending === null || pending.requestId !== result.request_id) break;
           pendingRunAnswerRef.current = null;
+          if (
+            stoppingRef.current?.kind === "socket" &&
+            stoppingRef.current.answerRequestId === result.request_id
+          ) {
+            const confirmed =
+              "error" in result &&
+              result.error.details?.run_id === pending.runId &&
+              result.error.details.status === "cancelled";
+            settleSocketStop(confirmed);
+            if (confirmed) {
+              terminalRunIdsRef.current.add(pending.runId);
+              const reply = chatApi
+                .getState()
+                .messages.findLast(
+                  (message) => message.role === "assistant" && message.runId === pending.runId,
+                );
+              if (reply) {
+                updateMessage(reply.id, (message) => ({
+                  ...message,
+                  isStreaming: false,
+                  wasStopped: true,
+                }));
+                abandonOpenCalls(reply.id);
+              }
+              pending.reject(new RunAnswerInterrupted());
+              onTurnInterrupted?.();
+              break;
+            }
+          }
           if ("result" in result) pending.resolve(result.result);
           else {
             const body = { error: result.error };
@@ -1620,7 +1755,7 @@ export function useChat(options: UseChatOptions = {}) {
           };
           if (
             terminalRunIdsRef.current.has(run_id) ||
-            stopRequestedRef.current ||
+            stopConfirmedRef.current ||
             answeringQuestionRef.current !== null ||
             questions.length === 0
           )
@@ -1778,19 +1913,57 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "session_ready": {
+          settleSocketStop(false);
           stoppedMessageIdRef.current = null;
-          stopRequestedRef.current = false;
+          stopConfirmedRef.current = false;
           sessionReadyRef.current = true;
           setSessionReady(true);
           break;
         }
 
         case "complete": {
-          if ((wsEvent.data as { stopped?: boolean }).stopped) pauseQueued();
+          const { conversation_id, run_id, stopped, usage } = wsEvent.data as {
+            conversation_id?: string | null;
+            run_id?: string | null;
+            stopped?: boolean;
+            usage?: TurnUsage | null;
+          };
+          const pending = stoppingRef.current;
+          if (pending?.kind === "socket" && pending.answerRequestId === null) {
+            // The socket serializes its own turns. A frame from a different
+            // conversation cannot settle this request.
+            const conversation = pending.conversationId ?? activeConversationId;
+            if (
+              followingRef.current !== null ||
+              (conversation_id && conversation !== null && conversation_id !== conversation)
+            )
+              break;
+            settleSocketStop(stopped === true);
+          }
+          if (stopped) {
+            pauseQueued();
+            if (
+              followingRef.current === null &&
+              (pending === null || (pending.kind === "socket" && pending.answerRequestId === null))
+            ) {
+              stopConfirmedRef.current = true;
+              stoppedMessageIdRef.current = currentMessageIdRef.current;
+              if (stoppedMessageIdRef.current)
+                updateMessage(stoppedMessageIdRef.current, (message) => ({
+                  ...message,
+                  wasStopped: true,
+                }));
+              if (liveQuestionRef.current) {
+                liveQuestionRef.current = false;
+                runtimeQuestionIdRef.current = null;
+                setPendingQuestions(null);
+              }
+            }
+          }
           if (
             continueAfterComputerRef.current &&
-            !(wsEvent.data as { stopped?: boolean }).stopped &&
-            !stopRequestedRef.current &&
+            !stopped &&
+            !stopConfirmedRef.current &&
             followingRef.current === null
           ) {
             setQueue([
@@ -1804,7 +1977,9 @@ export function useChat(options: UseChatOptions = {}) {
           }
           if (followingRef.current === null) {
             const finished =
-              conversationApi.getState().currentConversationId ?? activeConversationId;
+              conversation_id ??
+              conversationApi.getState().currentConversationId ??
+              activeConversationId;
             const completedMessage = chatApi
               .getState()
               .messages.find(
@@ -1814,10 +1989,18 @@ export function useChat(options: UseChatOptions = {}) {
             const parked = completedMessage?.toolCalls?.some(
               (call) => call.status === "awaiting_approval" || call.status === "awaiting_answer",
             );
-            if (finished && completedMessage && !parked)
-              useWorkingStore.getState().finish(finished, completedMessage.runId);
+            if (
+              finished &&
+              (run_id ||
+                stopConfirmedRef.current ||
+                (run_id === undefined && completedMessage && !parked))
+            )
+              useWorkingStore.getState().finish(finished, run_id ?? completedMessage?.runId);
+            processingRef.current = false;
             setIsProcessing(false);
             refreshPersonalStart(queryClient);
+          } else if (run_id && conversation_id === followingRef.current) {
+            useWorkingStore.getState().finish(conversation_id, run_id);
           }
           // A connection prompt belongs to the live turn. Durable approval and
           // question cards outlive this socket's turn and resume their own runs.
@@ -1827,17 +2010,9 @@ export function useChat(options: UseChatOptions = {}) {
           computerRequestRef.current = null;
           awaitingConnectionRef.current = false;
           awaitingComputerRef.current = false;
-          // `wsEvent.data`, not `event.data`: the latter is the raw JSON string
-          // this handler parsed, and reading a field off it silently yields
-          // `undefined` - which looked exactly like a turn nobody measured.
-          //
           // Absent is left absent, rather than clearing a number the previous
           // turn legitimately reported: the strip would flicker to nothing.
           {
-            const { usage, stopped } = wsEvent.data as {
-              usage?: TurnUsage | null;
-              stopped?: boolean;
-            };
             // **`complete` is not the cue to tear a delegation down.** It says the
             // *parent* is finished, and a background delegation reports after that -
             // so the panels are left exactly as they are and each closes on its own
@@ -1915,10 +2090,13 @@ export function useChat(options: UseChatOptions = {}) {
       onConversationCreated,
       onTurnSaved,
       onTurnInterrupted,
+      settleAttachedStop,
+      setFollowing,
       activeConversationId,
       refreshConversationCost,
       setQueue,
       pauseQueued,
+      settleSocketStop,
       queryClient,
       t,
     ],
@@ -1954,7 +2132,7 @@ export function useChat(options: UseChatOptions = {}) {
   useLayoutEffect(() => {
     pendingNextSteps.current.clear();
     stoppedMessageIdRef.current = null;
-    stopRequestedRef.current = false;
+    stopConfirmedRef.current = false;
   }, [queueAccountId, tenantId, activeOrgId]);
   const { wsUrl: wsOrigin } = usePublicConfig();
   const wsUrl = useMemo(() => {
@@ -1995,6 +2173,7 @@ export function useChat(options: UseChatOptions = {}) {
     // this read can spend the refresh cookie too, and several tabs' sockets
     // dropping together would otherwise rotate it more than once.
     onClose: () => {
+      settleSocketStop(false);
       if (refreshingRef.current) return;
       refreshingRef.current = true;
       void (async () => {
@@ -2041,7 +2220,7 @@ export function useChat(options: UseChatOptions = {}) {
     ): string => {
       stoppedMessageIdRef.current = null;
       resumedRunIdRef.current = undefined;
-      stopRequestedRef.current = false;
+      stopConfirmedRef.current = false;
       unconfirmedRef.current = null;
       sessionReadyRef.current = false;
       setSessionReady(false);
@@ -2385,6 +2564,7 @@ export function useChat(options: UseChatOptions = {}) {
     terminalRunIdsRef.current = new Set();
     stoppingRef.current = null;
     setIsStopping(false);
+    setFollowing(null);
     clearQueued();
     setPendingApproval(null);
     setPendingQuestions(null);
@@ -2416,7 +2596,7 @@ export function useChat(options: UseChatOptions = {}) {
     setWorkspaceActivity(null);
     seenWorkspaceCalls.current.clear();
     closeBrowserPanel();
-  }, [tenantId, queueAccountId, clearQueued, closeBrowserPanel, abandonRunAnswer]);
+  }, [tenantId, queueAccountId, clearQueued, closeBrowserPanel, abandonRunAnswer, setFollowing]);
 
   const queuedConversation = useRef(activeConversationId);
   useLayoutEffect(() => {
@@ -2470,7 +2650,7 @@ export function useChat(options: UseChatOptions = {}) {
     // approval is exactly that turn.
     if (previous === activeConversationId || previous === null) return;
     stoppedMessageIdRef.current = null;
-    stopRequestedRef.current = false;
+    stopConfirmedRef.current = false;
     stoppingRef.current = null;
     setIsStopping(false);
     setDelegations([]);
@@ -3473,15 +3653,8 @@ export function useChat(options: UseChatOptions = {}) {
     [isConnected, sendMessage, pendingComputerAccess],
   );
 
-  /** Take the turn off screen without telling the server anything.
-   *
-   *  What `stopGeneration` does after it has sent its frame, and what a
-   *  reconnect needs on its own - so it is one function rather than two answers
-   *  to "what does the end of a turn look like on this client". Optimistic, and
-   *  it has to be: the server's own `complete` carries `stopped`, but nothing
-   *  guarantees it arrives, because the socket may be what went away. Closing
-   *  here closes its transient panels. A committed question survives a socket
-   *  drop because it is restored from the parked run before another submission.
+  /** Clear a stream this tab no longer follows. Committed questions can be
+   *  restored from the saved run after a transport drop.
    */
   const endTurnLocally = useCallback(
     (preserveQuestion = false) => {
@@ -3525,24 +3698,47 @@ export function useChat(options: UseChatOptions = {}) {
     continueAfterComputerRef.current = null;
     computerRequestRef.current = null;
     const submittedAnswer = pendingRunAnswerRef.current;
-    if (submittedAnswer !== null && !submittedAnswer.stream.started) {
-      // Stop our submitted task before its stream takes over; the message on
-      // screen can still belong to a different turn this socket was following.
-      answeringQuestionRef.current = null;
-      abandonRunAnswer();
-      sendMessage({ type: "stop" });
-      const following = followingRef.current !== null;
-      processingRef.current = following;
-      setIsProcessing(following);
-      for (const message of chatApi.getState().messages) {
-        if (message.runId === submittedAnswer.runId) abandonOpenCalls(message.id);
+    const requestSocketStop = () => {
+      if (!sendMessage({ type: "stop" })) {
+        toast.error(t("stopNotSent"));
+        return;
       }
+      if (
+        submittedAnswer === null &&
+        !processingRef.current &&
+        currentMessageIdRef.current === null
+      )
+        return;
+      stoppingRef.current = {
+        kind: "socket",
+        conversationId: conversationApi.getState().currentConversationId ?? activeConversationId,
+        answerRequestId: submittedAnswer?.requestId ?? null,
+      };
+      setIsStopping(true);
+    };
+    if (submittedAnswer !== null) {
+      requestSocketStop();
       return;
     }
-    // A turn this tab only follows is not this socket's to stop: stop following.
-    if (followingRef.current !== null && answeringQuestionRef.current === null) {
-      followingRef.current = null;
-      sendMessage({ type: "unfollow" });
+    const followedConversation = followingRef.current;
+    if (followedConversation !== null && answeringQuestionRef.current === null) {
+      const turnId = followedTurnIdRef.current;
+      if (turnId !== undefined) {
+        if (
+          !sendMessage({ type: "stop", conversation_id: followedConversation, turn_id: turnId })
+        ) {
+          toast.error(t("stopNotSent"));
+          return;
+        }
+        stoppingRef.current = { kind: "attached", conversationId: followedConversation, turnId };
+        setIsStopping(true);
+        return;
+      }
+      if (!sendMessage({ type: "unfollow" })) {
+        toast.error(t("stopFollowingNotSent"));
+        return;
+      }
+      setFollowing(null);
       endTurnLocally();
       return;
     }
@@ -3551,7 +3747,7 @@ export function useChat(options: UseChatOptions = {}) {
       const conversation = activeConversationId;
       const tenant = queueBelongsTo.current;
       const account = useAuthStore.getState().user?.id;
-      const ticket = {};
+      const ticket = { kind: "parked" } as const;
       stoppingRef.current = ticket;
       setIsStopping(true);
       const stillHere = () =>
@@ -3628,25 +3824,11 @@ export function useChat(options: UseChatOptions = {}) {
       })();
       return;
     }
-    stopRequestedRef.current = true;
-    stoppedMessageIdRef.current ??= currentMessageIdRef.current;
-    if (stoppedMessageIdRef.current) {
-      updateMessage(stoppedMessageIdRef.current, (message) => ({ ...message, wasStopped: true }));
-    }
-    const stoppingConversation =
-      conversationApi.getState().currentConversationId ?? activeConversationId;
-    if (stoppingConversation) {
-      useWorkingStore.getState().finish(stoppingConversation);
-      useWorkingStore.getState().setWaiting(stoppingConversation, null);
-    }
-    sendMessage({ type: "stop" });
-    endTurnLocally();
+    requestSocketStop();
   }, [
     conversationApi,
     sendMessage,
     endTurnLocally,
-    abandonRunAnswer,
-    abandonOpenCalls,
     parkedQuestion,
     cancellableParked,
     queryClient,
@@ -3657,9 +3839,11 @@ export function useChat(options: UseChatOptions = {}) {
     chatApi,
     updateToolCallPart,
     updateMessage,
+    t,
     tErrors,
     onTurnInterrupted,
     pauseQueued,
+    setFollowing,
   ]);
 
   const acknowledgeDetachedTurn = useCallback(() => {
@@ -3688,7 +3872,8 @@ export function useChat(options: UseChatOptions = {}) {
     const previous = turnBelongsTo.current;
     turnBelongsTo.current = activeConversationId;
     if (previous === null || previous === activeConversationId || !isProcessing) return;
-    followingRef.current = null;
+    settleAttachedStop();
+    setFollowing(null);
     if (isConnected && attachedRef.current === previous) {
       sendMessage({ type: "attach", conversation_id: null });
       attachedRef.current = null;
@@ -3709,6 +3894,8 @@ export function useChat(options: UseChatOptions = {}) {
     endTurnLocally,
     reopen,
     handOffWorking,
+    settleAttachedStop,
+    setFollowing,
   ]);
 
   // The answer that was left behind has landed - the transcript, re-read on
@@ -3735,8 +3922,8 @@ export function useChat(options: UseChatOptions = {}) {
   // The notice is drawn on the way *down*, not on the way back up. Acting only
   // on the return left a reader whose connectivity never comes back with the
   // screen this was written to remove - no notice, no ending, a composer that
-  // spins - and the notice's own copy is as true offline as it is online: the
-  // agent finishes the turn and saves it to the conversation either way.
+  // spins. The server can finish the turn offline, or have received a Stop
+  // request just before the connection dropped.
   //
   // The re-read is the half that needs the socket, and it is the only thing the
   // return still does - for the conversation the drop happened in, which is not
@@ -3748,12 +3935,17 @@ export function useChat(options: UseChatOptions = {}) {
     wasConnected.current = isConnected;
     if (returned) {
       stoppedMessageIdRef.current = null;
-      stopRequestedRef.current = false;
+      stopConfirmedRef.current = false;
       sessionReadyRef.current = true;
       setSessionReady(true);
     }
     const answerWasPending = pendingRunAnswerRef.current !== null;
-    if (dropped) abandonRunAnswer();
+    if (dropped) {
+      settleSocketStop(false);
+      if (settleAttachedStop()) toast.error(t("stopUnconfirmed"));
+      abandonRunAnswer();
+      setFollowing(null);
+    }
     if (dropped && (isProcessing || !sessionReadyRef.current || answerWasPending)) {
       const thread = { id: activeConversationId };
       interruptedRef.current = thread;
@@ -3795,6 +3987,10 @@ export function useChat(options: UseChatOptions = {}) {
     onTurnInterrupted,
     chatApi,
     abandonRunAnswer,
+    settleAttachedStop,
+    settleSocketStop,
+    setFollowing,
+    t,
     updateMessage,
   ]);
 
@@ -4029,6 +4225,11 @@ export function useChat(options: UseChatOptions = {}) {
     isConnected,
     isProcessing,
     isStopping,
+    isFollowingOtherTurn:
+      isProcessing &&
+      followingOtherFor === activeConversationId &&
+      followingOtherFor !== null &&
+      !submittingQuestions,
     canStopParked: cancellableParked !== null,
     compacting,
     compactionImpossible,

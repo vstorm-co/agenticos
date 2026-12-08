@@ -96,6 +96,7 @@ def _run_row(**overrides: object):
     run.created_at = datetime.now(UTC)
     run.updated_at = None
     run.organization_id = _ORGANIZATION_ID
+    run.for_app_task = False
     for field, value in overrides.items():
         setattr(run, field, value)
     return run
@@ -145,6 +146,34 @@ def _no_dispatch_trigger():
 
 
 class TestQuestionRoutes:
+    async def test_waiting_question_listing_routes_to_private_paginated_metadata(self):
+        workflow_id, run_id, node_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        metadata = {
+            "workflow_id": workflow_id,
+            "workflow_run_id": run_id,
+            "node_run_id": node_id,
+            "workflow_name": "Gather feedback",
+            "node_name": "Pick reviewers",
+            "asked_at": datetime.now(UTC),
+        }
+        with patch.object(
+            WorkflowExecutionService,
+            "list_waiting_questions",
+            AsyncMock(return_value={"items": [metadata], "total": 3}),
+        ) as read:
+            for open_client in _client_for(OrgRoleName.VIEWER):
+                async with open_client() as http:
+                    response = await http.get(_url("/waiting-questions?skip=2&limit=1"))
+        assert response.status_code == 200
+        assert response.json()["total"] == 3
+        [item] = response.json()["items"]
+        assert item["workflow_id"] == str(workflow_id)
+        assert item["workflow_run_id"] == str(run_id)
+        assert item["node_run_id"] == str(node_id)
+        assert item["node_name"] == "Pick reviewers"
+        assert read.await_args is not None
+        assert read.await_args.kwargs == {"skip": 2, "limit": 1}
+
     async def test_questions_identify_the_saved_step_and_tool_call(self, owner_client: OpenClient):
         run_id, step_id, agent_run_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         questions = [
@@ -469,6 +498,7 @@ class TestListRoute:
         run = _run_row()
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([run], 1))
             ),
@@ -509,6 +539,7 @@ class TestListRoute:
         listed = AsyncMock(return_value=([], 0))
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(f"{FACADE_PATH}.workflow_run_repo.list_runs", new=listed),
         ):
             async with owner_client() as http:
@@ -527,6 +558,80 @@ class TestListRoute:
         assert [item.value for item in filters.statuses] == ["failed", "cancelled"]
         assert (filters.mode.value, filters.triggered_by.value) == ("test", "webhook")
         assert filters.created_after.year == 2026 and filters.created_before is None
+
+
+class TestStartWithFilesRoute:
+    async def test_each_file_is_handed_on_for_its_field(self, owner_client: OpenClient):
+        run = _run_row()
+        start = AsyncMock(return_value=_read(run))
+        workflow_id = uuid.uuid4()
+        with patch.object(WorkflowExecutionService, "start", new=start):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={
+                        "start": f'{{"workflow_id": "{workflow_id}", "mode": "test", '
+                        '"input": {"note": "urgent"}}',
+                        "fields": ["contract", "annexes"],
+                    },
+                    files=[
+                        ("files", ("c.pdf", b"%PDF", "application/pdf")),
+                        ("files", ("a.txt", b"annex", "text/plain")),
+                    ],
+                )
+        assert response.status_code == 201
+        assert response.json()["id"] == str(run.id)
+        call = start.await_args
+        assert call.args[1] == workflow_id
+        assert call.kwargs["mode"] == WorkflowRunMode.TEST
+        assert call.kwargs["run_input"] == {"note": "urgent"}
+        assert [(u.field, u.filename, u.data) for u in call.kwargs["uploads"]] == [
+            ("contract", "c.pdf", b"%PDF"),
+            ("annexes", "a.txt", b"annex"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("start", "fields"),
+        [
+            ("not json", ["contract"]),
+            ('{"mode": "real"}', ["contract"]),
+            ('{"workflow_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7"}', ["contract", "annexes"]),
+            ('{"workflow_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7"}', ["Not A Field"]),
+        ],
+        ids=["not-json", "no-workflow", "more-fields-than-files", "a-field-name-it-refuses"],
+    )
+    async def test_a_start_that_does_not_parse_or_match_its_files_is_refused(
+        self, owner_client: OpenClient, start: str, fields: list[str]
+    ):
+        begun = AsyncMock()
+        with patch.object(WorkflowExecutionService, "start", new=begun):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={"start": start, "fields": fields},
+                    files=[("files", ("c.pdf", b"%PDF", "application/pdf"))],
+                )
+        assert response.status_code == 422
+        begun.assert_not_awaited()
+
+    async def test_files_over_the_runs_ceiling_are_refused_before_the_run(
+        self, owner_client: OpenClient, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(settings, "WORKFLOW_RUN_MAX_FILE_BYTES", 5)
+        begun = AsyncMock()
+        with patch.object(WorkflowExecutionService, "start", new=begun):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={"start": f'{{"workflow_id": "{uuid.uuid4()}"}}', "fields": ["a", "b"]},
+                    files=[
+                        ("files", ("a.txt", b"abc", "text/plain")),
+                        ("files", ("b.txt", b"def", "text/plain")),
+                    ],
+                )
+        assert response.status_code == 413
+        assert response.json()["error"]["code"] == "FILE_QUOTA_EXCEEDED"
+        begun.assert_not_awaited()
 
 
 class TestRetryRoute:
@@ -998,7 +1103,11 @@ class TestFileRoute:
         run = _run_row()
         workflow = _workflow(id=run.workflow_id)
         row = MagicMock(
-            id=uuid.uuid4(), storage_path="p", content_type="application/pdf", filename="a.pdf"
+            id=uuid.uuid4(),
+            workflow_run_id=run.id,
+            storage_path="p",
+            content_type="application/pdf",
+            filename="a.pdf",
         )
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
@@ -1022,7 +1131,13 @@ class TestFileRoute:
     ):
         run = _run_row()
         workflow = _workflow(id=run.workflow_id)
-        row = MagicMock(id=uuid.uuid4(), storage_path="p", content_type="text/plain", filename=None)
+        row = MagicMock(
+            id=uuid.uuid4(),
+            workflow_run_id=run.id,
+            storage_path="p",
+            content_type="text/plain",
+            filename=None,
+        )
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
@@ -1397,6 +1512,7 @@ class TestRecentLogsRoute:
         counted = AsyncMock(return_value={"out": 4, "error": 1})
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_recent", new=listed),
             patch(f"{FACADE_PATH}.workflow_log_repo.count_recent_by_outcome", new=counted),
         ):

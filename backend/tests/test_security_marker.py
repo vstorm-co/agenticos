@@ -41,6 +41,7 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # honest by `TestNoStaleExemptions`, which fails if an entry no longer exists or
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
+    "tests/test_parked_runs.py::TestDecidingInTheWebChat::test_a_run_no_longer_parked_at_the_claim_is_left_to_the_approval_service": "routing a decision on a run that moved on, not a refusal - the keyword is coincidental",
     "tests/test_completion_check.py::TestWhatTheJudgeReads::test_an_answer_within_the_budget_is_read_whole": "a judge's input size limit, not spend enforcement",
     "tests/test_budget_cutoff.py::test_a_provider_error_books_nothing": "spend booking after a cut-off request, not spend enforcement",
     "tests/test_budget_cutoff.py::test_a_normal_request_books_as_before": "spend booking after a cut-off request, not spend enforcement",
@@ -147,6 +148,7 @@ EXEMPT: dict[str, str] = {
     "tests/test_channel_prompts.py::TestOffering::test_each_approval_and_each_question_is_its_own_message": "what a chat is offered, display, no refusal",
     "tests/test_discord_adapter.py::TestPrompts::test_an_approval_is_buttons_and_a_press_takes_them_off": "how a prompt is drawn and cleared on Discord, display, no refusal",
     "tests/test_agent_runner.py::TestParkedQuestions::test_a_question_parked_beside_an_approval_is_declined_when_it_resumes": "a question's resume answer beside an approval, no refusal",
+    "tests/test_agent_runner.py::TestParkedQuestions::test_a_question_declined_beside_an_approval_is_recorded_as_declined": "a declined question recorded beside an approval, no refusal",
     "tests/api/test_platform_routes.py::TestEveryPlatformRouteIsGuarded::test_every_gated_route_is_named_in_the_permission_table": "meta test that the CALLS gate fixture is complete, no runtime refusal",
     "tests/integration/test_virtual_table_retention.py::test_a_smaller_table_sweep_budget_leaves_the_remainder_for_the_next_pass": "retention sweep batch budget, not a security refusal, keyword coincidental",
     "tests/integration/test_virtual_table_retention.py::test_the_table_sweep_budget_scales_with_the_write_rate_and_member_count": "retention sweep batch budget, not a security refusal, keyword coincidental",
@@ -230,6 +232,7 @@ EXEMPT: dict[str, str] = {
     "tests/test_services_organizations.py::TestOrganizationService::test_a_new_team_org_starts_with_the_default_monthly_budget": "a new team org gets the default monthly budget, default config, no refusal",
     "tests/test_services_organizations.py::TestOrganizationService::test_a_personal_org_starts_with_the_default_monthly_budget": "a personal org gets the default monthly budget, default config, no refusal",
     "tests/test_services_organizations.py::TestOrganizationService::test_the_default_budget_can_be_disabled": "the default budget can be disabled, config, no refusal",
+    "tests/test_services_organizations.py::TestOrganizationService::test_whoever_decides_approvals_lets_routines_trust_their_agent_and_it_is_audited": "the permitted side of the routine trust switch; its refusal is marked separately",
     "tests/test_stats.py::TestTheComposedAnswer::test_org_scope_carries_active_users_and_no_approvals_count": "org-scope stats carry active users, not the approvals count, reporting, no refusal",
     "tests/test_stats.py::TestTheComposedAnswer::test_own_scope_carries_the_approvals_count_and_no_member_table": "own-scope stats carry the approvals count, reporting, no refusal",
     "tests/test_subagent_nested_resume.py::TestWhatADelegateSpentBeforeItParked::test_an_unpriced_segment_before_the_approval_still_marks_the_row": "cost accounting marks a partial floor when a delegate parked at an approval, accounting precision, no refusal",

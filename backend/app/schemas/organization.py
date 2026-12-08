@@ -17,7 +17,11 @@ from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, RoleConsoleChanges, StoredRoleConsole
 from app.schemas.currency import MonetaryInputSchema
+from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.user import UserRead
+
+MAX_AGENTS_PER_CHAT = 20
+"""The most agents an organization may let take part in one console chat."""
 
 _ID = UUID
 
@@ -74,6 +78,7 @@ class OrganizationUpdate(MonetaryInputSchema):
     )
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
+    member_setup: MemberSetupPolicy | None = None
     name: str | None = Field(default=None, min_length=2, max_length=128)
     avatar_url: str | None = Field(default=None, max_length=500)
     avatar_color: int | None = Field(
@@ -184,6 +189,14 @@ class OrganizationUpdate(MonetaryInputSchema):
             "name."
         ),
     )
+    routines_may_trust_agent: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a routine's creator may let it trust its agent: follow the "
+            "agent's future access without a new review. Omit to leave it alone. "
+            "Changing it needs 'approvals:decide'."
+        ),
+    )
     public_agenticos_attribution: bool | None = Field(
         default=None,
         description="Show the AgenticOS GitHub footer on public pages and shared chats. Needs org:settings.",
@@ -222,6 +235,15 @@ class OrganizationUpdate(MonetaryInputSchema):
     dictation_max_seconds: int | None = Field(
         default=None, ge=10, le=600, description="Longest dictation, in seconds (10-600)."
     )
+    max_agents_per_chat: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_AGENTS_PER_CHAT,
+        description=(
+            "How many agents may take part in one console chat (1-20). Omit to leave "
+            "it alone; 1 keeps every chat to the agent it started with."
+        ),
+    )
 
 
 class OrganizationRead(BaseSchema, TimestampSchema):
@@ -234,6 +256,7 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     currency: CurrencyCode | None = None
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
+    member_setup: MemberSetupPolicy | None = None
     id: _ID
     name: str
     slug: str
@@ -271,6 +294,13 @@ class OrganizationRead(BaseSchema, TimestampSchema):
             "all; who may then use it is `approvals:decide`."
         ),
     )
+    routines_may_trust_agent: bool = Field(
+        default=False,
+        description=(
+            "Whether a routine's creator may let it trust its agent. Who may then "
+            "choose it is `approvals:decide`, and only for a schedule."
+        ),
+    )
     public_agenticos_attribution: bool = Field(
         default=True,
         description="Show the AgenticOS GitHub footer on public pages and shared chats",
@@ -294,6 +324,13 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     )
     speech_to_text_language: str | None = None
     dictation_max_seconds: int = 300
+    max_agents_per_chat: int = Field(
+        default=6,
+        description=(
+            "How many agents may take part in one console chat: the one it started "
+            "with and those brought in with `@`."
+        ),
+    )
 
 
 class OrganizationList(BaseSchema):

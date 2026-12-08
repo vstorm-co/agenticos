@@ -73,6 +73,10 @@ class NotificationEventType(enum.StrEnum):
     WORKFLOW_LOG_ALERT = "workflow_log_alert"
     # Somebody named the recipient with `@` in a chat they can open (#3746).
     MENTIONED = "mentioned"
+    # Somebody asked to put an agent behind a bot that answers people with no account:
+    # told to those who hold `channels:manage`, and the answer to the one who asked.
+    CHANNEL_BINDING_REQUESTED = "channel_binding_requested"
+    CHANNEL_BINDING_DECIDED = "channel_binding_decided"
 
 
 class NotificationChannel(enum.StrEnum):
@@ -201,7 +205,7 @@ class Notification(Base, TimestampMixin):
             "'artifact_owner_changed', 'artifact_share_requested', "
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
-            "'workflow_log_alert', 'mentioned')",
+            "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

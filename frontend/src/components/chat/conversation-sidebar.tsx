@@ -18,8 +18,9 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useAgents, useConversations } from "@/hooks";
+import { useConversations } from "@/hooks";
 import { ConversationSearchDialog } from "@/components/chat/conversation-search-dialog";
+import { AgentPresenceRail, AgentPresenceSection } from "@/components/chat/agent-presence-section";
 import {
   Button,
   Dialog,
@@ -216,28 +217,9 @@ function ConversationItem({
 
   const displayTitle = conversation.title || t("newConversation");
   const unread = conversation.unread === true && !isActive;
-  // Who the thread is with. The listing names the agents its runs went to; the
-  // open thread whose first run has not been listed yet is with the agent the
-  // composer addressed, which the console already knows - so no row falls back
-  // to a generic mark.
-  const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-  const { agents: catalog } = useAgents({ includeArchived: true });
-  const addressed =
-    isActive && !conversation.agents?.length
-      ? catalog.find((agent) => agent.id === selectedAgentId)
-      : undefined;
-  const agents =
-    conversation.agents?.length || !addressed
-      ? (conversation.agents ?? [])
-      : [
-          {
-            id: addressed.id,
-            slug: addressed.slug,
-            name: addressed.name,
-            has_avatar: addressed.has_avatar ?? false,
-            avatar_color: addressed.avatar_color,
-          },
-        ];
+  // The composer selection addresses the next message and does not identify
+  // agents who already took part in this conversation.
+  const agents = conversation.agents ?? [];
   // The server's word, or this tab's own when it is the one waiting: a short turn
   // can begin and end between two listings, and the thread asked in must not
   // look idle for it.
@@ -247,14 +229,15 @@ function ConversationItem({
   const finishedAt = useWorkingStore((state) => state.finishedAt[conversation.id]);
   const finishedRuns = useWorkingStore((state) => state.finishedRuns[conversation.id]);
   const serverSince = conversation.running_since;
-  const listedSince =
-    serverSince &&
-    (conversation.running_run_ids !== undefined
+  const listedWorking =
+    !!serverSince &&
+    (conversation.running_run_ids
       ? conversation.running_run_ids.some((id) => !finishedRuns?.[id])
-      : !finishedAt || Date.parse(serverSince) > Date.parse(finishedAt))
-      ? serverSince
-      : null;
-  const runningSince = workingHere ?? listedSince;
+      : !finishedAt || Date.parse(serverSince) > Date.parse(finishedAt));
+  const hasFinishedRun = conversation.running_run_ids?.some((id) => finishedRuns?.[id]);
+  // The listed start may belong to a finished run in a mixed, stale response.
+  const runningSince = workingHere ?? (hasFinishedRun ? undefined : (serverSince ?? undefined));
+  const running = !!workingHere || listedWorking;
   // A thread this tab left mid-answer keeps its own mark until the listing has
   // the run - then the listing speaks for it, and polls it to its end - or until
   // long enough that a turn the listing never saw has surely finished.
@@ -316,7 +299,7 @@ function ConversationItem({
       className={cn(
         // The open row is a fill, as the main sidebar's is - a hairline border
         // and a bar at its edge read as two thin lines around one choice.
-        "group relative flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors",
+        "group relative flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 transition-colors",
         isActive ? "bg-accent" : "hover:bg-foreground/5",
         layout === "compact" && "gap-2 rounded-lg py-2",
         layout === "comfortable" && "my-1 gap-3 rounded-xl py-3",
@@ -334,24 +317,17 @@ function ConversationItem({
       <span className="relative shrink-0">
         {layout === "compact" && !inSheet ? (
           <MessageSquare className="text-muted-foreground size-4" aria-hidden />
+        ) : agents.length > 0 || conversation.coding_agents?.length ? (
+          <ConversationAgents
+            agents={agents}
+            codingAgents={conversation.coding_agents}
+            showName={false}
+            size={inSheet ? "md" : "row"}
+            compact={inSheet}
+            unframed
+          />
         ) : (
-          <>
-            {agents.length > 0 || conversation.coding_agents?.length ? (
-              <ConversationAgents
-                agents={agents}
-                codingAgents={conversation.coding_agents}
-                showName={false}
-                size="md"
-                compact={inSheet}
-                unframed
-              />
-            ) : inSheet ? (
-              <BrandMark size={36} />
-            ) : (
-              // A box the size of a face, so every title starts at the same x.
-              <span className="block size-9" aria-hidden />
-            )}
-          </>
+          <BrandMark size={inSheet ? 36 : 28} />
         )}
         {/* An answer arrived while the reader was elsewhere: a badge on the face,
             as a count sits on an app icon - part of the row's own mark rather
@@ -365,8 +341,17 @@ function ConversationItem({
           />
         )}
       </span>
-      {/* Titles lead scanning; identity and activity share the quieter second line. */}
-      <div className="pointer-events-none relative min-w-0 flex-1">
+      {/* Titles lead scanning; identity and activity share the quieter second line.
+          The actions take no width of their own: they show over the row's end,
+          and the text fades out beneath them while they do. */}
+      <div
+        className={cn(
+          "pointer-events-none relative min-w-0 flex-1",
+          inSheet
+            ? "pr-11"
+            : "touch:row-actions-fade group-focus-within:row-actions-fade group-hover:row-actions-fade group-has-data-[state=open]:row-actions-fade",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-1.5">
           {/* A fork keeps its source's title and agent, so without this the
                 two rows differ only in their time. */}
@@ -420,7 +405,7 @@ function ConversationItem({
         <p
           className={cn(
             "text-muted-foreground mt-0.5 truncate text-xs leading-4",
-            layout === "compact" && !waiting && !runningSince && "hidden",
+            layout === "compact" && !waiting && !running && "hidden",
           )}
         >
           {/* At work, the line says so and for how long, in place of who and
@@ -428,7 +413,7 @@ function ConversationItem({
                 still says who. */}
           {waiting ? (
             tTools("toolState", { status: waiting })
-          ) : runningSince ? (
+          ) : running ? (
             <RunningFor key={runningSince} since={runningSince} />
           ) : (
             <>
@@ -448,9 +433,10 @@ function ConversationItem({
             data-conversation-actions={conversation.id}
             aria-label={t("conversationActions")}
             className={cn(
-              // Reserve the action slot so revealing it never reflows the title,
-              // and stack it over the row's own button.
-              "text-muted-foreground hover:text-foreground relative h-7 w-7 shrink-0 p-0 opacity-0 transition-opacity duration-[var(--duration-fast)]",
+              // Over the row's end rather than in a slot of its own, so the
+              // title has the width whenever the actions are not wanted, and
+              // stacked over the row's own button.
+              "text-muted-foreground hover:text-foreground absolute top-1/2 right-1.5 h-7 w-7 -translate-y-1/2 p-0 opacity-0 transition-opacity duration-[var(--duration-fast)]",
               "touch:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100",
               "data-[state=open]:opacity-100",
               inSheet && "size-11",
@@ -588,15 +574,17 @@ interface ConversationListProps {
   /** Other people's threads shared with the reader. */
   shared?: Conversation[];
   onLeaveShared?: (id: string) => void;
+  /** A new chat with this agent answering, from the Agents section above the list. */
+  onStartWith?: (agentId: string) => void;
 }
 
 /**
  * A thread at work, in place of when it last moved: a spinner and how long the
  * run has been going, counted here between the listing's reads.
  */
-export function RunningFor({ since }: { since: string }) {
+export function RunningFor({ since }: { since: string | undefined }) {
   const t = useTranslations("chat.steps");
-  const started = useMemo(() => new Date(since), [since]);
+  const started = useMemo(() => (since === undefined ? undefined : new Date(since)), [since]);
   const elapsed = useTurnElapsed(started, true);
   return (
     <span className="text-foreground/80 inline-flex items-center gap-1">
@@ -889,6 +877,7 @@ function ConversationList({
   datedOrder,
   shared,
   onLeaveShared,
+  onStartWith,
   flat = false,
 }: ConversationListProps) {
   const t = useTranslations("chat");
@@ -1004,6 +993,20 @@ function ConversationList({
           }
         }}
       >
+        {/* Who works for the reader, above what they talked about: the active,
+            grouped list only - an agent waiting on you is not archive or a
+            filter match, and a reader who wants one plain list of chats asked
+            for no sections above it. */}
+        {onStartWith && !isArchivedView && !isFiltered && !flat && (
+          <AgentPresenceSection
+            currentConversationId={currentConversationId}
+            onOpenConversation={handleSelect}
+            onStartWith={(agentId) => {
+              onStartWith(agentId);
+              onNavigate?.();
+            }}
+          />
+        )}
         {isLoading && conversations.length === 0 ? (
           <div className="space-y-2 py-2">
             {[1, 2, 3, 4].map((i) => (
@@ -1089,27 +1092,38 @@ function ConversationList({
                     />
                   </button>
                 )}
-                {!(heading !== null && isFolded(key)) &&
-                  rows.map((conversation) => (
-                    <ConversationItem
-                      layout={layout}
-                      key={conversation.id}
-                      conversation={conversation}
-                      isActive={conversation.id === currentConversationId}
-                      onSelect={() => handleSelect(conversation.id)}
-                      onDelete={() => onDelete(conversation.id)}
-                      onArchive={() => onArchive(conversation.id)}
-                      onUnarchive={() => onUnarchive(conversation.id)}
-                      onFavourite={(favourite) => onFavourite(conversation.id, favourite)}
-                      onRename={(title) => onRename(conversation.id, title)}
-                      onShare={() => {
-                        sharedFrom.current = conversation.id;
-                        setShareConversationId(conversation.id);
-                      }}
-                      shared={shared?.some((entry) => entry.id === conversation.id) === true}
-                      onLeave={() => onLeaveShared?.(conversation.id)}
-                    />
-                  ))}
+                {/* Kept in the page while folded, as the navigation's groups are,
+                    so folding and opening slide rather than jump; inert and
+                    hidden from assistive technology the moment it folds. */}
+                <div
+                  className="sidebar-group-content"
+                  data-open={!(heading !== null && isFolded(key)) || undefined}
+                  inert={heading !== null && isFolded(key)}
+                  aria-hidden={(heading !== null && isFolded(key)) || undefined}
+                >
+                  <div className="sidebar-group-links min-h-0 space-y-0.5">
+                    {rows.map((conversation) => (
+                      <ConversationItem
+                        layout={layout}
+                        key={conversation.id}
+                        conversation={conversation}
+                        isActive={conversation.id === currentConversationId}
+                        onSelect={() => handleSelect(conversation.id)}
+                        onDelete={() => onDelete(conversation.id)}
+                        onArchive={() => onArchive(conversation.id)}
+                        onUnarchive={() => onUnarchive(conversation.id)}
+                        onFavourite={(favourite) => onFavourite(conversation.id, favourite)}
+                        onRename={(title) => onRename(conversation.id, title)}
+                        onShare={() => {
+                          sharedFrom.current = conversation.id;
+                          setShareConversationId(conversation.id);
+                        }}
+                        shared={shared?.some((entry) => entry.id === conversation.id) === true}
+                        onLeave={() => onLeaveShared?.(conversation.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
@@ -1149,9 +1163,19 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const setExpanded = useChatListPreferencesStore((state) => state.setExpanded);
   const [searchOpen, setSearchOpen] = useState(false);
   const mobileSearch = useRef<HTMLButtonElement>(null);
-  const collapse = () => setExpanded(reader, false);
-  const expand = () => setExpanded(reader, true);
+  // Which way the column last moved by somebody's hand. Only that animates: a
+  // list restored folded or open on load arrives as it was left.
+  const [moved, setMoved] = useState<"folded" | "opened" | null>(null);
+  const collapse = () => {
+    setMoved("folded");
+    setExpanded(reader, false);
+  };
+  const expand = () => {
+    setMoved("opened");
+    setExpanded(reader, true);
+  };
   const { isOpen, close } = useChatSidebarStore();
+  const selectionApi = useAgentSelectionStore.useApi();
   // Seeded from the URL and written back to it, so a reload lands on the list
   // somebody was reading rather than on the default one. Written with
   // `setUrlParam` - a `replaceState`, like `?id=` beside it - because a router
@@ -1310,6 +1334,9 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
     flat: !grouped,
     shared,
     onLeaveShared: (id: string) => void leave(id),
+    onStartWith: (agentId: string) => {
+      void startNewChat().then(() => selectionApi.getState().select(agentId));
+    },
   };
 
   const filters = (onBoardNavigate?: () => void) => (
@@ -1369,17 +1396,6 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           <SquareKanban />
         </Link>
       </IconButton>
-      {column && sharedState.failed && (
-        <IconButton
-          size="icon"
-          aria-label={ts("retryShared")}
-          title={ts("sharedFailed")}
-          onClick={sharedState.retry}
-          className={HEADER_ICON}
-        >
-          <RefreshCw />
-        </IconButton>
-      )}
       {!column && (
         <IconButton
           size="icon"
@@ -1390,6 +1406,17 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           className={HEADER_ICON}
         >
           <SquarePen />
+        </IconButton>
+      )}
+      {column && sharedState.failed && (
+        <IconButton
+          size="icon"
+          aria-label={ts("retryShared")}
+          title={ts("sharedFailed")}
+          onClick={sharedState.retry}
+          className={HEADER_ICON}
+        >
+          <RefreshCw />
         </IconButton>
       )}
     </div>
@@ -1420,7 +1447,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           {...listProps}
           toolbar={toolbar(true)}
           onExpand={() => (automatic ? useChatSidebarStore.getState().open() : expand())}
-          className={className}
+          className={cn(moved === "folded" && !automatic && "chat-list-fold", className)}
         />
       )}
       {!isCollapsed && (
@@ -1434,6 +1461,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
             layout === "compact" && "xl:w-64",
             layout === "comfortable" && "w-72 xl:w-80",
             layout === "workspace" && "w-72",
+            moved === "opened" && "chat-list-open",
             className,
           )}
         >
@@ -1522,7 +1550,10 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   );
 }
 
-/** The narrow rail keeps the loaded chats and reveals each title on focus or hover. */
+/**
+ * The narrow rail: the agents in their presence rings, then the loaded chats,
+ * each revealing its name on focus or hover.
+ */
 function CollapsedSidebar({
   conversations,
   shared = [],
@@ -1530,12 +1561,25 @@ function CollapsedSidebar({
   isLoading,
   onLoadMore,
   onSelect,
+  onStartWith,
+  view,
+  isFiltered,
+  flat = false,
   toolbar,
   onExpand,
   className,
 }: Pick<
   ConversationListProps,
-  "conversations" | "shared" | "currentConversationId" | "isLoading" | "onLoadMore" | "onSelect"
+  | "conversations"
+  | "shared"
+  | "currentConversationId"
+  | "isLoading"
+  | "onLoadMore"
+  | "onSelect"
+  | "onStartWith"
+  | "view"
+  | "isFiltered"
+  | "flat"
 > & {
   toolbar: ReactNode;
   onExpand: () => void;
@@ -1573,6 +1617,14 @@ function CollapsedSidebar({
           if (!isLoading && scrollHeight - scrollTop - clientHeight < 100) onLoadMore?.();
         }}
       >
+        {/* The same Agents section the open list leads with, as faces. */}
+        {onStartWith && view !== "archived" && !isFiltered && !flat && (
+          <AgentPresenceRail
+            currentConversationId={currentConversationId}
+            onOpenConversation={onSelect}
+            onStartWith={onStartWith}
+          />
+        )}
         {rows.map((conversation) => (
           <RailFace
             key={conversation.id}

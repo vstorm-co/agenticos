@@ -1,5 +1,5 @@
 ---
-source_sha: "5d1d99d2f8b4"
+source_sha: "401241effa29"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -533,13 +533,13 @@ flow. Zobacz
 **Każdy flow buduje własny engine do magazynu wektorów i likwiduje go razem
 z pracą tego flow.**
 
-**Jedna pętla jest właścicielem pul procesu, a wszystko inne buduje własny
-engine.** Lifespan API zajmuje je przy starcie: obsługuje każdy request i
+**Jedna pętla jest właścicielem pul procesu, a wszystko inne łączy się bez
+puli.** Lifespan API zajmuje je przy starcie: obsługuje każdy request i
 likwiduje je przy zamknięciu, więc to jedyna pętla, której połączenia mogą
 cache'ować. Worker zajmuje je tak samo dla swojej jednej pętli, a każdy proces
 potomny ingestii dla własnej. Poza pętlą-właścicielem `get_db_context` zachowuje
-się jak `get_worker_db_context` — engine z `NullPool` na czas wywołania,
-likwidowany na końcu — bo sięga się po niego z pętli kanałów oraz z resolvera
+się jak `get_worker_db_context` — bezpulowy `worker_engine` procesu, osobne
+połączenie na każdą sesję, zamykane na końcu — bo sięga się po niego z pętli kanałów oraz z resolvera
 embeddingów agenta, każdy na własnej pętli
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
 
@@ -1766,7 +1766,11 @@ To, gdzie zapada decyzja, różni się między nimi, bo pobranie bajtów zdalneg
 coś kosztuje. `update_only` nie potrzebuje bajtów, żeby pominąć plik, którego
 nigdy nie widział, więc ta odpowiedź pada przed pobraniem; hash ich potrzebuje,
 więc niezmieniony plik rozpoznawany jest po pobraniu, a przed embedowaniem, czyli
-przed tą drogą połową. Zapisany dokument bez `content_hash` jest wciągany
+przed tą drogą połową.
+
+Konektor, który podaje rewizję zmieniającą się razem z
+treścią, tak jak hash treści Dropboxa, pozwala kolejnej synchronizacji pominąć
+niezmieniony plik jeszcze przed pobraniem. Zapisany dokument bez `content_hash` jest wciągany
 ponownie, a nie uznawany za aktualny: pominięcie pliku, który mógł się zmienić,
 jest odpowiedzią, której nic potem nie koryguje. Plik, który został zastąpiony,
 liczony jest jako **aktualizacja**, a nie ingestia, odczytywana z
@@ -1948,7 +1952,7 @@ oczywistej wygranej:
 Stąd reguła dla tego, kto tworzy source, i rzecz, którą musi powiedzieć krok
 kreatora: **zawęź poświadczenie, a nie tylko konfigurację.** Konto serwisowe
 udostępnione do jednego folderu, aplikacja Entra z zatwierdzeniem na jedną witrynę
-zamiast na tenanta, token Confluence ograniczony do jednej przestrzeni — to jest
+zamiast na tenanta, aplikacja Dropbox z dostępem App folder, token Confluence ograniczony do jednej przestrzeni — to jest
 ta połowa zasięgu, której edycja source'a nie poszerzy. Wycelowanie szerokiego
 poświadczenia w kolekcję `personal` zawęża grono czytających, ale nie to, co
 wciągnięto; wąskie poświadczenie na kolekcji `org` to kształt, do którego warto
@@ -2069,7 +2073,9 @@ dokumentacja repozytorium gita
 i GCS, których warunek jest spełniony: `S3Connector` jest podklasą
 `ObjectStoreConnector`, więc każdy z nich to klient i `CONNECTOR_TYPE`, a nie
 druga kopia pętli listowania
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, spoza tej
+listy, trafił do produktu jako konektor `dropbox` — zobacz [konfigurację
+Dropboxa](howto/configure-sync-sources.md#dropbox-setup).
 
 Notion, Slack i archiwa poczty rozstrzygnięto na razie **przeciw**, każde z powodem zapisanym
 tam — dwa ostatnie dlatego, że rozmowa źle się wyszukuje, a integracje kanałów

@@ -198,7 +198,7 @@ async def test_a_sync_asked_for_while_one_is_queued_answers_with_that_one(
 ) -> None:
     """No log for a sync no job will ever run: it would read `running` for good."""
     source = _source()
-    queued_log = SimpleNamespace(id=uuid4())
+    queued_log = SimpleNamespace(id=uuid4(), status="running")
     savepoint = _dropping(
         monkeypatch,
         session,

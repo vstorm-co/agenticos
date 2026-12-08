@@ -201,6 +201,18 @@ class Organization(Base, TimestampMixin):
     chat_may_waive_approvals: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
+    # How many agents may take part in one console chat: the one it started with
+    # and every one brought in with `@` since.
+    max_agents_per_chat: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=6, server_default="6"
+    )
+
+    # Whether a routine's creator may let it follow its agent's future access
+    # without a new review (`docs/design/routine-access.md`). Off by default:
+    # it accepts changes nobody has seen yet, unlike a waiver of a named tool.
+    routines_may_trust_agent: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     # Off is enforced by the service that would start each model-backed run, not
     # by the client; deterministic checks and people's verdicts stay available.
@@ -262,6 +274,10 @@ class Organization(Base, TimestampMixin):
     # is `app/core/retention.py`'s resolution of it against the deployment's
     # defaults, its ceiling and the audit floor, and no other place resolves it.
     onboarding_reminders: Mapped[dict[str, bool | int | None] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+
+    member_setup: Mapped[dict[str, JsonValue] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
 

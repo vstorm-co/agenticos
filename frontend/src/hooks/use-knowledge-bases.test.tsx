@@ -20,6 +20,11 @@ vi.mock("@/lib/api-client", async () => {
     apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   };
 });
+// Short, so a test watches a poll go round rather than waiting out three seconds.
+vi.mock("@/lib/rag-status", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/rag-status")>("@/lib/rag-status")),
+  SYNC_POLL_MS: 20,
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 /** What the caller holds; a test that takes one away puts it back in `beforeEach`. */
@@ -61,7 +66,7 @@ function serveDetail({
 }: {
   documents?: unknown[];
   documentsTotal?: number;
-  sources?: unknown[] | Error;
+  sources?: unknown[] | Error | (() => unknown[]);
   integrations?: unknown[] | Error;
   connectors?: unknown[] | Error;
   ingestion?: () => unknown;
@@ -71,7 +76,8 @@ function serveDetail({
     if (path.endsWith("/ingestion")) return ingestion();
     if (path.endsWith("/sync-sources")) {
       if (sources instanceof Error) throw sources;
-      return { items: sources, total: sources.length };
+      const items = typeof sources === "function" ? sources() : sources;
+      return { items, total: items.length };
     }
     if (path.endsWith("/org-integrations")) {
       if (integrations instanceof Error) throw integrations;
@@ -511,6 +517,7 @@ describe("one collection's page", () => {
       if (path.includes("skip=0")) return { items: [document("d-0")], total: 300 };
       if (path.includes("skip=1")) return { items: [document("d-1")], total: 300 };
       if (path.includes("/documents")) return { items: [], total: 300 };
+      if (path.endsWith("/sync-sources")) return { items: [], total: 0 };
       return { id: "kb-1", name: "Handbook", ingestion_config: DEFAULT_INGESTION_CONFIG };
     });
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
@@ -1002,6 +1009,18 @@ describe("the sync sources feeding a collection", () => {
     await waitFor(() => expect(result.current.syncSources[0]).toMatchObject({ id: "s-new" }));
   });
 
+  it("tests a connection through this base without saving it", async () => {
+    serveDetail();
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources).toHaveLength(1));
+    vi.mocked(apiClient.post).mockResolvedValue({ ok: true });
+    const data = { connector_type: "dropbox", config: { folders: ["/Handbook"] } };
+
+    await expect(result.current.checkSyncSource(data as never)).resolves.toEqual({ ok: true });
+
+    expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-1/sync-sources/check", data);
+  });
+
   it("raises a refused connection without announcing it", async () => {
     // The refusal names a config field, and the wizard marks the input rather
     // than showing the sentence over it (#897). It needs the throw to do that.
@@ -1117,24 +1136,39 @@ describe("the sync sources feeding a collection", () => {
     expect(toast.error).toHaveBeenCalledWith("Failed to clone integration");
   });
 
-  it("triggers a sync and comes back for what it pulled in", async () => {
-    // The worker ingests asynchronously, so the page re-reads shortly after
-    // rather than showing an unchanged list.
-    vi.useFakeTimers();
+  it("triggers a sync and reads the sources again at once", async () => {
+    // The trigger opens the run's log, so the sources read next report it
+    // running and their poll follows it to the end.
     serveDetail();
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources).toHaveLength(1));
+    vi.mocked(apiClient.get).mockClear();
+
     await act(async () => {
       await result.current.triggerSyncSource("s-1");
     });
+
     expect(apiClient.post).toHaveBeenCalledWith("/kb/kb-1/sync-sources/s-1/trigger");
-    const before = vi.mocked(apiClient.get).mock.calls.length;
+    expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-1/sync-sources");
+  });
+
+  it("reads the documents again after a trigger, even when the run was never seen running", async () => {
+    // A run that ends before the sources are read again reports a finished status
+    // on the first read, so nothing is ever seen to stop and the documents it
+    // brought in would stay out of the list.
+    serveDetail();
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources).toHaveLength(1));
+    vi.mocked(apiClient.get).mockClear();
 
     await act(async () => {
-      vi.advanceTimersByTime(2000);
-      await Promise.resolve();
+      await result.current.triggerSyncSource("s-1");
     });
 
-    expect(vi.mocked(apiClient.get).mock.calls.length).toBeGreaterThan(before);
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining("/kb/kb-1/documents?")),
+    );
+    expect(apiClient.get).toHaveBeenCalledWith("/kb/kb-1/ingestion");
   });
 
   it("reports a refused trigger", async () => {
@@ -1504,4 +1538,125 @@ it("retries with pending upload changes while invalidating the imported parsed s
   });
   expect(client.getQueryData(qk.kb.documentParsed("kb-1", "d-1"))).toBeUndefined();
   expect(toast.success).toHaveBeenCalledWith("Document indexing queued");
+});
+
+describe("a sync source's run, followed until it ends", () => {
+  function sourcesRead() {
+    return vi.mocked(apiClient.get).mock.calls.filter(([path]) => path === "/kb/kb-1/sync-sources")
+      .length;
+  }
+
+  it("polls the sources while a run is under way and stops once it ends", async () => {
+    let status = "running";
+    serveDetail({ sources: () => [{ id: "s-1", name: "Drive", last_run_status: status }] });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources[0]).toBeDefined());
+    const documentsBefore = vi
+      .mocked(apiClient.get)
+      .mock.calls.filter(([path]) => path.includes("/documents")).length;
+
+    await waitFor(() => expect(sourcesRead()).toBeGreaterThan(2));
+    status = "done";
+    await waitFor(() =>
+      expect(result.current.syncSources[0]).toMatchObject({ last_run_status: "done" }),
+    );
+    // The run's documents are read once it ends.
+    await waitFor(() =>
+      expect(
+        vi.mocked(apiClient.get).mock.calls.filter(([path]) => path.includes("/documents")).length,
+      ).toBeGreaterThan(documentsBefore),
+    );
+    const settled = sourcesRead();
+    await new Promise((resolve) => setTimeout(resolve, 120));
+
+    expect(sourcesRead()).toBe(settled);
+  });
+
+  it("does not poll when no run is under way", async () => {
+    serveDetail({ sources: [{ id: "s-1", name: "Drive", last_run_status: "error" }] });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources[0]).toBeDefined());
+
+    await new Promise((resolve) => setTimeout(resolve, 120));
+
+    expect(sourcesRead()).toBe(1);
+  });
+
+  it("starts following a run as soon as it is triggered", async () => {
+    let status: string | null = null;
+    serveDetail({ sources: () => [{ id: "s-1", name: "Drive", last_run_status: status }] });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources[0]).toBeDefined());
+    vi.mocked(apiClient.post).mockImplementation(async () => {
+      status = "running";
+      return { id: "log-1" };
+    });
+
+    await act(() => result.current.triggerSyncSource("s-1"));
+
+    await waitFor(() =>
+      expect(result.current.syncSources[0]).toMatchObject({ last_run_status: "running" }),
+    );
+    await waitFor(() => expect(sourcesRead()).toBeGreaterThan(3));
+    status = "done";
+    await waitFor(() =>
+      expect(result.current.syncSources[0]).toMatchObject({ last_run_status: "done" }),
+    );
+    const settled = sourcesRead();
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(sourcesRead()).toBe(settled);
+  });
+
+  it("keeps a run under way running, and polled, through an edit", async () => {
+    // The PATCH answers the row as `as_list` builds it, with no newest run.
+    let status = "running";
+    let name = "Drive";
+    serveDetail({
+      sources: () => [{ id: "s-1", name, last_run_status: status, last_run_error: null }],
+    });
+    vi.mocked(apiClient.patch).mockImplementation(async () => {
+      name = "Drive v2";
+      return { id: "s-1", name, last_sync_status: "done", last_run_status: null };
+    });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.syncSources[0]).toBeDefined());
+
+    await act(async () => {
+      await result.current.updateSyncSource("s-1", { name: "Drive v2" });
+    });
+
+    await waitFor(() =>
+      expect(result.current.syncSources[0]).toMatchObject({
+        name: "Drive v2",
+        last_run_status: "running",
+      }),
+    );
+    const before = sourcesRead();
+    await waitFor(() => expect(sourcesRead()).toBeGreaterThan(before));
+    status = "done";
+    await waitFor(() =>
+      expect(result.current.syncSources[0]).toMatchObject({ last_run_status: "done" }),
+    );
+  });
+
+  it("stops polling the sources once their read fails", async () => {
+    let fail = false;
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path.endsWith("/sync-sources")) {
+        if (fail) throw new Error("502");
+        return { items: [{ id: "s-1", name: "Drive", last_run_status: "running" }], total: 1 };
+      }
+      if (path.includes("/documents")) return { items: [], total: 0 };
+      return { id: "kb-1", name: "Handbook", ingestion_config: DEFAULT_INGESTION_CONFIG };
+    });
+    renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(sourcesRead()).toBeGreaterThan(1));
+
+    fail = true;
+    const failedAt = sourcesRead() + 1;
+    await waitFor(() => expect(sourcesRead()).toBeGreaterThanOrEqual(failedAt));
+    await new Promise((resolve) => setTimeout(resolve, 120));
+
+    expect(sourcesRead()).toBe(failedAt);
+  });
 });

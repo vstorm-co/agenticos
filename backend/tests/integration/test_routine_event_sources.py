@@ -8,30 +8,42 @@ from uuid import UUID, uuid5
 
 import pytest
 from pydantic import SecretStr
+from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.exceptions import ConflictError
-from app.db.models.agent_run import AgentRun
+from app.agents.model_resolver import ModelRequestSpec
+from app.agents.spec import AgentSpec
+from app.core import event_prompt
+from app.core.exceptions import NotFoundError
+from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import AgentTrigger, TriggerAttempt
 from app.db.models.background_job import BackgroundJob
 from app.db.models.event_source import EventDelivery, EventDispatch, EventSubscription
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import ResourceGrant
 from app.repositories import event_source as source_repo
-from app.schemas.agent_trigger import TriggerCreate, TriggerUpdate
+from app.schemas.agent_trigger import (
+    TriggerCreate,
+    TriggerPromptPreviewRequest,
+    TriggerRead,
+    TriggerUpdate,
+)
 from app.schemas.event_source import EventSourceCreate, SourceAuth, SourceCredentials
-from app.schemas.routine_sources import RoutineSourceConsent, RoutineSourceItem, RoutineSourceMode
+from app.schemas.routine_access import RoutineAccessUpdate
+from app.schemas.routine_sources import RoutineSourceItem
 from app.services import rate_limit
 from app.services.agent_trigger import AgentTriggerService
 from app.services.event_sources import EventSourceService
+from app.services.routine_access import RoutineAccessService
 from app.services.routine_sources import (
-    RoutineSourceService,
     RoutineSourcesRequired,
     compatible_spec_fingerprints,
     read_policy,
 )
 from app.worker.jobs import FireTrigger
+from tests.integration.test_platform_flows import _keyed_model_profile, _published_agent, _tenant
 from tests.integration.test_routine_sources import world
 from tests.integration.test_workflow_exposures import _ctx, _member, _user
 
@@ -123,12 +135,10 @@ async def test_rebinding_during_delivery_preserves_the_other_subscriber_and_reti
     )
 
     await triggers.update(ctx, seed.agent_id, moving.id, TriggerUpdate(source_id=source.id))
-    review_service = RoutineSourceService(db)
-    review = await review_service.options(ctx, moving)
+    review_service = RoutineAccessService(db)
+    review = await review_service.review(ctx, moving)
     assert not review.current
-    await review_service.replace(
-        ctx, moving, RoutineSourceConsent(review_token=review.review_token)
-    )
+    await review_service.replace(ctx, moving, RoutineAccessUpdate(review_token=review.review_token))
     await triggers.update(ctx, seed.agent_id, moving.id, TriggerUpdate(is_active=True))
     assert moving.is_active and not moving.setup_required
     dispatches = list(await db.scalars(select(EventDispatch)))
@@ -140,8 +150,9 @@ async def test_rebinding_during_delivery_preserves_the_other_subscriber_and_reti
     assert [FireTrigger.model_validate(job.payload).trigger_id for job in jobs] == [sibling.id]
 
 
+@pytest.mark.parametrize("template", [False, True])
 async def test_shared_github_push_admits_one_routine_job_with_event_context_across_restart(
-    db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+    db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, template: bool
 ) -> None:
     ctx, existing, _, _ = await world(db)
     source = await EventSourceService(db).create(
@@ -160,7 +171,8 @@ async def test_shared_github_push_admits_one_routine_job_with_event_context_acro
             trigger_type="event",
             source_id=source.id,
             event_config={"event": "push", "branches": ["main"]},
-            prompt="Review the pushed commits",
+            prompt="Review {{ commits[0].message }} on {{ ref }} ({{ missing }}).",
+            event_prompt_template=template,
             runs_as_creator=True,
         ),
     )
@@ -169,6 +181,7 @@ async def test_shared_github_push_admits_one_routine_job_with_event_context_acro
     assert routine.source_id == source.id
     assert routine.event_source == "github" and routine.event_config["actions"] == []
     assert routine.event_secret_encrypted is None and routine.secret_key_version is None
+    assert TriggerRead.model_validate(routine).event_prompt_template is template
     policy_id = read_policy(routine.approved_sources).id
     subscription = await db.scalar(
         select(EventSubscription).where(EventSubscription.trigger_id == routine.id)
@@ -241,8 +254,17 @@ async def test_shared_github_push_admits_one_routine_job_with_event_context_acro
     payload = FireTrigger.model_validate(queued[0].payload)
     assert payload.trigger_id == routine_id
     assert payload.event_context is not None
-    assert "1 commit(s) pushed to main" in payload.event_context
-    assert "abcdef0 Update release notes" in payload.event_context
+    if template:
+        assert payload.event_context.endswith(
+            'Review <event_content>"Update release notes"</event_content> on '
+            '<event_content>"refs/heads/main"</event_content> (<event_content>[unavailable]</event_content>).'
+        )
+        assert payload.event_prompt_key == event_prompt.fingerprint(routine.prompt, enabled=True)
+        assert "abcdef0" not in payload.event_context
+    else:
+        assert "1 commit(s) pushed to main" in payload.event_context
+        assert "abcdef0 Update release notes" in payload.event_context
+        assert "event_prompt_key" not in queued[0].payload
     assert "event_body" not in queued[0].payload
     assert payload.event_source_id == source_id
     assert payload.source_policy_id == policy_id
@@ -261,6 +283,183 @@ async def test_shared_github_push_admits_one_routine_job_with_event_context_acro
     )
     assert await db.scalar(select(func.count()).select_from(EventDispatch)) == 1
     assert await db.scalar(select(func.count()).select_from(AgentRun)) == 0
+
+
+async def test_inline_preview_matches_the_authenticated_run_after_a_source_change(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    prompts: list[str] = []
+
+    async def respond(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        prompts.extend(
+            part.content
+            for message in messages
+            if isinstance(message, ModelRequest)
+            for part in message.parts
+            if isinstance(part, UserPromptPart) and isinstance(part.content, str)
+        )
+        return ModelResponse(parts=[TextPart("Reviewed the change")])
+
+    monkeypatch.setattr(ModelRequestSpec, "build", lambda self: FunctionModel(respond))
+    tenant = await _tenant(db, name="Routine payload")
+    model = await _keyed_model_profile(db, tenant)
+    agent = await _published_agent(
+        db, tenant, spec=AgentSpec(name="Reviewer", model_profile_id=model.id)
+    )
+    sources = EventSourceService(db)
+    source_config = EventSourceCreate(
+        name="Original changes",
+        auth=SourceAuth(method="api_key", header_name="x-api-key", signature_prefix=""),
+        credentials=SourceCredentials(secret=SecretStr("test-key")),
+    )
+    original = await sources.create(tenant.ctx, source_config)
+    source = await sources.create(
+        tenant.ctx, source_config.model_copy(update={"name": "Replacement changes"})
+    )
+    service = AgentTriggerService(db)
+    prompt = 'Review {{ change["title "] }} for {{ assignee.name }}.'
+    routine = await service.create(
+        tenant.ctx,
+        agent.id,
+        TriggerCreate(
+            trigger_type="event",
+            source_id=original.id,
+            prompt=prompt,
+            event_prompt_template=True,
+        ),
+    )
+    await service.update(
+        tenant.ctx,
+        agent.id,
+        routine.id,
+        TriggerUpdate(source_id=source.id),
+    )
+    await db.refresh(routine)
+    assert routine.source_id == source.id and routine.event_prompt_template
+    assert routine.prompt == prompt
+    assert not routine.is_active
+    reviews = RoutineAccessService(db)
+    review = await reviews.review(tenant.ctx, routine)
+    assert not review.current
+    await reviews.replace(
+        tenant.ctx, routine, RoutineAccessUpdate(review_token=review.review_token)
+    )
+    await service.update(tenant.ctx, agent.id, routine.id, TriggerUpdate(is_active=True))
+
+    sample = {
+        "change": {"title ": "Rotate public certificate", "title": "Omit this sibling"},
+        "assignee": {"name": "Nina"},
+    }
+    preview = await service.preview_event_prompt(
+        tenant.ctx, agent.id, TriggerPromptPreviewRequest(prompt=prompt, sample=sample)
+    )
+    assert await db.scalar(select(func.count()).select_from(EventDelivery)) == 0
+    assert await db.scalar(select(func.count()).select_from(AgentRun)) == 0
+    assert (
+        await db.scalar(select(BackgroundJob).where(BackgroundJob.kind == "fire-trigger")) is None
+    )
+
+    _, receipt, accepted = await sources.receive(
+        source.id,
+        body=json.dumps(sample).encode(),
+        headers={"x-api-key": "test-key"},
+    )
+    assert accepted
+    dispatch = await db.scalar(select(EventDispatch).where(EventDispatch.delivery_id == receipt.id))
+    assert dispatch is not None
+    await sources.dispatch(tenant.ctx.organization_id, dispatch.id)
+    job = await db.scalar(select(BackgroundJob).where(BackgroundJob.kind == "fire-trigger"))
+    assert job is not None
+    await db.commit()
+
+    result = await service.fire_job(FireTrigger.model_validate(job.payload))
+
+    assert result.outcome == "processed"
+    run = await db.scalar(select(AgentRun).where(AgentRun.trigger_id == routine.id))
+    assert run is not None and run.status == RunStatus.COMPLETED.value
+    assert preview.rendered_prompt in prompts
+    assert preview.rendered_prompt.endswith(
+        'Review <event_content>"Rotate public certificate"</event_content> '
+        'for <event_content>"Nina"</event_content>.'
+    )
+    assert "Omit this sibling" not in "\n".join(prompts)
+
+
+@pytest.mark.security
+async def test_changing_inline_fields_requires_use_of_the_bound_source(db: AsyncSession) -> None:
+    owner, seed, _, _ = await world(db)
+    org = await db.get(Organization, owner.organization_id)
+    assert org is not None
+    member = await _user(db)
+    await _member(db, org=org, user=member, role="member")
+    editor = _ctx(member, org, "member")
+    db.add(
+        ResourceGrant(
+            organization_id=org.id,
+            resource_type="agent",
+            resource_id=seed.agent_id,
+            subject_user_id=member.id,
+            level="edit",
+            created_by_user_id=owner.subject_id,
+        )
+    )
+    await db.flush()
+    sources = EventSourceService(db)
+    private = await sources.create(owner, EventSourceCreate(name="Private source"))
+    replacement = await sources.create(owner, EventSourceCreate(name="Replacement"))
+    service = AgentTriggerService(db)
+    routine = await service.create(
+        owner,
+        seed.agent_id,
+        TriggerCreate(trigger_type="event", source_id=private.id, prompt="Summarize"),
+    )
+    with pytest.raises(NotFoundError, match="Event source not found"):
+        await service.update(
+            editor,
+            seed.agent_id,
+            routine.id,
+            TriggerUpdate(event_prompt_template=True, prompt="Summarize {{ status }}"),
+        )
+    assert not routine.event_prompt_template
+    prompt = 'Summarize {{ ["status "] }}'
+    await service.update(
+        owner, seed.agent_id, routine.id, TriggerUpdate(event_prompt_template=True, prompt=prompt)
+    )
+    await db.refresh(routine)
+    read = TriggerRead.model_validate(routine)
+    assert read.event_prompt_template and read.prompt == prompt
+    reviews = RoutineAccessService(db)
+    review = await reviews.review(owner, routine)
+    await reviews.replace(owner, routine, RoutineAccessUpdate(review_token=review.review_token))
+    await service.update(owner, seed.agent_id, routine.id, TriggerUpdate(is_active=True))
+
+    policy_id = read_policy(routine.approved_sources).id
+    unchanged = await service.update(
+        editor, seed.agent_id, routine.id, TriggerUpdate(event_prompt_template=True)
+    )
+    assert unchanged.event_prompt_template and unchanged.is_active and unchanged.prompt == prompt
+    assert read_policy(unchanged.approved_sources).id == policy_id
+    assert (await reviews.review(owner, unchanged)).current
+
+    reworded = 'Review {{ ["status "] }}'
+    await service.update(editor, seed.agent_id, routine.id, TriggerUpdate(prompt=reworded))
+    assert routine.prompt == reworded
+    with pytest.raises(NotFoundError, match="Event source not found"):
+        await service.update(
+            editor, seed.agent_id, routine.id, TriggerUpdate(prompt="Review {{ status }}")
+        )
+    with pytest.raises(NotFoundError, match="Event source not found"):
+        await service.update(
+            editor,
+            seed.agent_id,
+            routine.id,
+            TriggerUpdate(source_id=replacement.id),
+        )
+    assert routine.source_id == private.id and routine.event_prompt_template
+    assert routine.prompt == reworded
+    await service.update(owner, seed.agent_id, routine.id, TriggerUpdate(source_id=replacement.id))
+    assert routine.source_id == replacement.id
+    assert routine.event_prompt_template and routine.prompt == reworded
 
 
 @pytest.mark.security
@@ -294,14 +493,14 @@ async def test_creator_must_be_able_to_use_the_replacement_source_to_review_and_
         TriggerCreate(trigger_type="event", source_id=shared.id, prompt="Notify"),
     )
     await routines.update(editor, seed.agent_id, routine.id, TriggerUpdate(source_id=private.id))
-    reviews = RoutineSourceService(db)
-    blocked = await reviews.options(creator, routine)
+    reviews = RoutineAccessService(db)
+    blocked = await reviews.review(creator, routine)
     assert not blocked.current and blocked.required_unavailable_sources == ["event source"]
-    assert blocked.mode == "follow_agent"
+    assert blocked.mode == "reviewed"
     assert private.name not in blocked.model_dump_json()
-    with pytest.raises(ConflictError):
+    with pytest.raises(RoutineSourcesRequired):
         await reviews.replace(
-            creator, routine, RoutineSourceConsent(review_token=blocked.review_token)
+            creator, routine, RoutineAccessUpdate(review_token=blocked.review_token)
         )
     assert not routine.is_active and routine.setup_required
 
@@ -315,12 +514,12 @@ async def test_creator_must_be_able_to_use_the_replacement_source_to_review_and_
     )
     db.add(access)
     await db.flush()
-    allowed = await reviews.options(creator, routine)
+    allowed = await reviews.review(creator, routine)
     assert (
         RoutineSourceItem(kind="event_source", id=str(private.id), name=private.name)
-        in allowed.items
+        in allowed.sources
     )
-    await reviews.replace(creator, routine, RoutineSourceConsent(review_token=allowed.review_token))
+    await reviews.replace(creator, routine, RoutineAccessUpdate(review_token=allowed.review_token))
     await db.delete(access)
     await db.flush()
     with pytest.raises(RoutineSourcesRequired):
@@ -331,9 +530,8 @@ async def test_creator_must_be_able_to_use_the_replacement_source_to_review_and_
 
 
 @pytest.mark.security
-@pytest.mark.parametrize("mode", ["follow_agent", "restricted"])
 async def test_receipt_cannot_write_a_superseded_review_back_during_validation(
-    db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, mode: RoutineSourceMode
+    db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ctx, seed, spec, _ = await world(db)
     sources = EventSourceService(db)
@@ -348,10 +546,10 @@ async def test_receipt_cannot_write_a_superseded_review_back_during_validation(
     routine = await AgentTriggerService(db).create(
         ctx,
         seed.agent_id,
-        TriggerCreate(trigger_type="event", source_id=source.id, prompt="Check", source_mode=mode),
+        TriggerCreate(trigger_type="event", source_id=source.id, prompt="Check"),
     )
     before = read_policy(routine.approved_sources)
-    # A valid historical hash permits a refresh in either mode at execution.
+    # A valid historical hash permits a refresh at execution.
     historical = next(
         value for value in compatible_spec_fingerprints(spec) if value != before.spec_hash
     )
@@ -369,10 +567,10 @@ async def test_receipt_cannot_write_a_superseded_review_back_during_validation(
         async with session.begin() as editor:
             current = await editor.get(AgentTrigger, routine.id)
             assert current is not None
-            reviews = RoutineSourceService(editor)
-            review = await reviews.options(ctx, current)
+            reviews = RoutineAccessService(editor)
+            review = await reviews.review(ctx, current)
             await reviews.replace(
-                ctx, current, RoutineSourceConsent(review_token=review.review_token, mode=mode)
+                ctx, current, RoutineAccessUpdate(review_token=review.review_token)
             )
         return await snapshot(service, trigger)
 
@@ -400,11 +598,11 @@ async def test_receipt_cannot_write_a_superseded_review_back_during_validation(
 
 
 @pytest.mark.security
-@pytest.mark.parametrize("initial_review", ["present", "missing", "unavailable"])
+@pytest.mark.parametrize("initial_review", ["present", "missing"])
 async def test_source_delivery_requires_the_same_valid_review_at_receipt_and_dispatch(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch, initial_review: str
 ) -> None:
-    ctx, existing, _, account = await world(db, mcp=initial_review == "unavailable")
+    ctx, existing, _, _ = await world(db)
     sources = EventSourceService(db)
     source_config = EventSourceCreate(
         name="First",
@@ -416,20 +614,14 @@ async def test_source_delivery_requires_the_same_valid_review_at_receipt_and_dis
     routine = await triggers.create(
         ctx,
         existing.agent_id,
-        TriggerCreate(
-            trigger_type="event", source_id=source.id, prompt="Review", source_mode="restricted"
-        ),
+        TriggerCreate(trigger_type="event", source_id=source.id, prompt="Review"),
     )
     policy_id = read_policy(routine.approved_sources).id
-    reviews = RoutineSourceService(db)
+    reviews = RoutineAccessService(db)
     if initial_review == "missing":
         routine.approved_sources = None
         await db.flush()
-    elif initial_review == "unavailable":
-        assert account is not None
-        account.is_enabled = False
-        await db.flush()
-    review = await reviews.options(ctx, routine)
+    review = await reviews.review(ctx, routine)
     assert review.current == (initial_review == "present")
 
     _, _, accepted = await sources.receive(
@@ -439,14 +631,8 @@ async def test_source_delivery_requires_the_same_valid_review_at_receipt_and_dis
     dispatch = await db.scalar(select(EventDispatch))
     assert dispatch is not None
     assert dispatch.routine_source_policy_id == (policy_id if initial_review == "present" else None)
-    if initial_review == "unavailable":
-        assert account is not None
-        account.is_enabled = True
-        await db.flush()
-        assert (await reviews.options(ctx, routine)).current
-    else:
-        await reviews.replace(ctx, routine, RoutineSourceConsent(review_token=review.review_token))
-        assert read_policy(routine.approved_sources).id != policy_id
+    await reviews.replace(ctx, routine, RoutineAccessUpdate(review_token=review.review_token))
+    assert read_policy(routine.approved_sources).id != policy_id
     await db.commit()
     monkeypatch.setattr(
         rate_limit,
@@ -536,9 +722,9 @@ async def test_shared_github_filter_keeps_only_the_current_reviews_diagnostic(
     _, receipt, accepted = await sources.receive(source.id, body=body, headers=headers)
     assert accepted
     if approval == "replaced":
-        reviews = RoutineSourceService(db)
-        review = await reviews.options(ctx, routine)
-        await reviews.replace(ctx, routine, RoutineSourceConsent(review_token=review.review_token))
+        reviews = RoutineAccessService(db)
+        review = await reviews.review(ctx, routine)
+        await reviews.replace(ctx, routine, RoutineAccessUpdate(review_token=review.review_token))
     received_at = await db.scalar(
         select(EventDelivery.created_at).where(EventDelivery.id == receipt.id)
     )

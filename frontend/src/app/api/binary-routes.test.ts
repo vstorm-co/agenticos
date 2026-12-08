@@ -358,6 +358,51 @@ describe("reading a generated image back", () => {
     expect(response.headers.get("content-range")).toBe("bytes */4");
   });
 
+  it("copies the selected organization onto the backend request and keeps the range", async () => {
+    // A player cannot set X-Organization-Id. The address carries the selection,
+    // and a member of several organizations is refused without that header (#3823).
+    serve("0123", {
+      status: 206,
+      headers: {
+        "content-type": "audio/mpeg",
+        "content-range": "bytes 0-3/9",
+        "content-length": "4",
+      },
+    });
+    const ranged = new NextRequest(
+      "http://localhost:3000/api/generated/clip.mp3?organization_id=org-a&download=true",
+      { headers: { cookie: "agenticos_access_token=at", range: "bytes=0-3" } },
+    );
+
+    const response = await readGeneratedImage(ranged, {
+      params: Promise.resolve({ filename: "clip.mp3" }),
+    });
+
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      "http://localhost:8000/api/v1/generated/clip.mp3?organization_id=org-a&download=true",
+    );
+    const sent = fetchMock.mock.calls[0]![1] as RequestInit;
+    const headers = sent.headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer at");
+    expect(headers["X-Organization-Id"]).toBe("org-a");
+    expect(headers.Range).toBe("bytes=0-3");
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-range")).toBe("bytes 0-3/9");
+    expect(response.headers.get("accept-ranges")).toBe("bytes");
+  });
+
+  it("does not invent an organization header when the address names none", async () => {
+    serve("bytes", { headers: { "content-type": "audio/mpeg" } });
+
+    await readGeneratedImage(
+      request("http://localhost:3000/api/generated/abc123_image.png"),
+      params,
+    );
+
+    const sent = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect((sent.headers as Record<string, string>)["X-Organization-Id"]).toBeUndefined();
+  });
+
   it("asks for the whole file when the browser asked for no range", async () => {
     serve("bytes", { headers: { "content-type": "image/png" } });
 

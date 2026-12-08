@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 from app.db.session import get_worker_db_context
 from app.schemas.agent_trigger import TriggerFireResult
+from app.services import trigger_dedupe
 from app.worker.jobs import DeliverRoutineAnswer, FireTrigger
 
 if TYPE_CHECKING:  # pragma: no cover - imported for typing only
@@ -93,6 +94,7 @@ async def _poll_one_grant(db: AsyncSession, grant: McpConnection, source: str) -
             organization_id=grant.organization_id,
             event_source=source,
             reason="mailbox_access_revoked",
+            connection_id=grant.id,
         )
         return 0
     if read is None:
@@ -102,6 +104,7 @@ async def _poll_one_grant(db: AsyncSession, grant: McpConnection, source: str) -
             organization_id=grant.organization_id,
             event_source=source,
             reason="mailbox_folder_unreadable",
+            connection_id=grant.id,
             places=read.unreadable,
         )
         if source == "outlook":
@@ -120,21 +123,19 @@ async def _poll_one_grant(db: AsyncSession, grant: McpConnection, source: str) -
                     continue
                 if stamp.tzinfo is not None and stamp >= cutoff:
                     announced[key] = value
-    decisions = await triggers.prepare_polled_fires(
+    previous_cursor = grant.poll_cursor or {}
+    seen = trigger_dedupe.read_poll_receipts(previous_cursor.get("trigger_delivery_receipts"))
+    batch = await triggers.prepare_polled_fires(
         organization_id=grant.organization_id,
         event_source=source,
         events=read.events,
         announced=announced,
         source_admissions=source_admissions,
+        seen_deliveries=seen,
     )
     read.cursor["trigger_announced"] = announced
-    for decision in decisions:
-        await triggers.queue_fire(
-            decision.trigger_id,
-            organization_id=grant.organization_id,
-            event_context=decision.event_context,
-            source_policy_id=decision.source_policy_id,
-        )
+    for decision in batch.decisions:
+        await triggers.queue_matched_event(decision)
     # The workflows listening to this mailbox, in the same transaction as the fires
     # and the cursor: a run is admitted and its message recorded, or neither, and a
     # run the organization had no room for keeps the cursor where it was.
@@ -148,11 +149,21 @@ async def _poll_one_grant(db: AsyncSession, grant: McpConnection, source: str) -
     # delivery-id claim then dedups - rather than dropping a polled message that,
     # unlike a webhook, no provider will ever resend. A poll some workflow had no
     # room to admit a run for keeps its place and reads the same window again.
-    if admitted_every_run:
+    if admitted_every_run and not batch.throttled:
+        read.cursor.pop("trigger_delivery_receipts", None)
         await McpConnectionService(db).store_poll_cursor(grant, cursor=read.cursor)
     else:
+        if batch.throttled or previous_cursor.get("trigger_delivery_receipts"):
+            await McpConnectionService(db).store_poll_cursor(
+                grant,
+                cursor={
+                    **previous_cursor,
+                    "trigger_announced": announced,
+                    "trigger_delivery_receipts": sorted(seen),
+                },
+            )
         logger.warning("portal_poll_cursor_retained", extra={"grant_id": str(grant.id)})
-    return len(decisions)
+    return len(batch.decisions)
 
 
 async def poll_portal_grants() -> None:
@@ -197,6 +208,18 @@ async def poll_portal_grants() -> None:
             )
             if grant is None:
                 continue
+            if grant.purpose == "account":
+                from app.services.integrations import poll_account
+
+                try:
+                    async with db.begin_nested():
+                        queued += await poll_account(db, grant)
+                except Exception:
+                    logger.exception(
+                        "native_account_poll_failed", extra={"connection_id": str(connection_id)}
+                    )
+                    await connections.record_poll_processing_failure(connection_id)
+                continue
             portal_key = grant.portal_key
             source = _polled_source(portal_key)
             if source is None:
@@ -224,13 +247,14 @@ async def _ensure_trigger_dedupe() -> None:
     worker process.
     """
     from app.clients.redis import RedisClient
-    from app.services import trigger_dedupe
+    from app.services import rate_limit, trigger_dedupe
 
     if trigger_dedupe.is_configured():
         return
     client = RedisClient()
     await client.connect()
     trigger_dedupe.configure(client)
+    rate_limit.configure(client)
 
 
 async def sweep_sandbox_operations() -> None:

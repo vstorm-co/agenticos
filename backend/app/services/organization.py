@@ -20,9 +20,12 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
 from app.db.locks import LockScope, hold_name, hold_subject, try_hold_name
+from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember, OrgRole
+from app.db.models.resource_grant import Visibility
 from app.repositories import (
+    agent_repo,
     credential_repo,
     invitation_repo,
     knowledge_base_repo,
@@ -33,6 +36,7 @@ from app.repositories.monetary import set_terms as set_monetary_terms
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, stored_role_defaults
 from app.schemas.currency import CurrencyContext
+from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationList,
@@ -46,6 +50,7 @@ from app.services.file_storage import avatar_filename, get_file_storage
 from app.services.invitation_admission import admits
 from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
+from app.services.model_profile import choosable_for_others
 from app.services.monetary import MonetaryService
 from app.services.proactive import ProactiveService
 from app.services.signup_policy import admitted_by_policy
@@ -100,6 +105,9 @@ def _org_read(
         onboarding_reminders=OnboardingReminderOverrides.model_validate(org.onboarding_reminders)
         if org.onboarding_reminders is not None
         else None,
+        member_setup=MemberSetupPolicy.model_validate(org.member_setup)
+        if org.member_setup is not None
+        else None,
         console_role_defaults=stored_role_defaults(org.console_role_defaults),
         console_notices=ConsoleNotices.model_validate(org.console_notices or {}),
         chat_cost_visibility=chat_cost_policy(org.chat_cost_visibility),
@@ -129,6 +137,7 @@ def _org_read(
         welcome_dm_enabled=org.welcome_dm_enabled,
         welcome_dm_text=org.welcome_dm_text,
         chat_may_waive_approvals=org.chat_may_waive_approvals,
+        routines_may_trust_agent=org.routines_may_trust_agent,
         public_agenticos_attribution=org.public_agenticos_attribution,
         public_live_data=org.public_live_data,
         text_to_speech=org.text_to_speech,
@@ -137,6 +146,7 @@ def _org_read(
         speech_to_text_secret_id=org.speech_to_text_secret_id,
         speech_to_text_language=org.speech_to_text_language,
         dictation_max_seconds=org.dictation_max_seconds,
+        max_agents_per_chat=org.max_agents_per_chat,
         created_at=org.created_at,
         updated_at=org.updated_at,
     )
@@ -579,6 +589,7 @@ class OrganizationService:
         )
         wants_color = "avatar_color" in data.model_fields_set
         wants_waiver = "chat_may_waive_approvals" in data.model_fields_set
+        wants_trust = "routines_may_trust_agent" in data.model_fields_set
         wants_public_data = "public_live_data" in data.model_fields_set
         wants_metadata = bool(
             data.model_fields_set
@@ -587,6 +598,7 @@ class OrganizationService:
                 "proactive_limit_usd",
                 "monetary_inputs",
                 "chat_may_waive_approvals",
+                "routines_may_trust_agent",
                 "public_live_data",
             }
             - _PROACTIVE_FIELDS
@@ -598,6 +610,10 @@ class OrganizationService:
         if wants_waiver and not holds(Perm.APPROVALS_DECIDE):
             raise AuthorizationError(
                 message="Changing whether chats may waive approvals requires 'approvals:decide'"
+            )
+        if wants_trust and not holds(Perm.APPROVALS_DECIDE):
+            raise AuthorizationError(
+                message="Changing whether routines may trust their agent requires 'approvals:decide'"
             )
 
         if wants_public_data and not holds(Perm.ORG_SETTINGS):
@@ -673,6 +689,9 @@ class OrganizationService:
                     mode="json"
                 ),
             )
+
+        if "member_setup" in data.model_fields_set:
+            org = await self._set_member_setup(org, data.member_setup)
 
         if "onboarding_reminders" in data.model_fields_set:
             org = await organization_repo.set_onboarding_reminders(
@@ -754,6 +773,11 @@ class OrganizationService:
                 ),
             )
 
+        if data.max_agents_per_chat is not None:
+            org = await organization_repo.set_max_agents_per_chat(
+                self.db, org, limit=data.max_agents_per_chat
+            )
+
         if wants_color:
             # Same field-named-not-valued rule: `null` resets the colour to auto.
             org = await organization_repo.set_avatar_color(self.db, org, color=data.avatar_color)
@@ -761,6 +785,25 @@ class OrganizationService:
         if wants_waiver and data.chat_may_waive_approvals is not None:
             org = await organization_repo.set_chat_approval_waiver(
                 self.db, org, allowed=data.chat_may_waive_approvals
+            )
+
+        if (
+            wants_trust
+            and data.routines_may_trust_agent is not None
+            and data.routines_may_trust_agent != org.routines_may_trust_agent
+        ):
+            before = org.routines_may_trust_agent
+            org = await organization_repo.set_routine_trust(
+                self.db, org, allowed=data.routines_may_trust_agent
+            )
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.routine_trust_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={"from": before, "to": org.routines_may_trust_agent},
             )
 
         if (
@@ -805,6 +848,36 @@ class OrganizationService:
             org,
             name=data.name,
             avatar_url=data.avatar_url,
+        )
+
+    async def _set_member_setup(
+        self, org: Organization, policy: MemberSetupPolicy | None
+    ) -> Organization:
+        if policy is not None and policy.start_agent_id is not None:
+            agent = await agent_repo.get(self.db, policy.start_agent_id, organization_id=org.id)
+            if (
+                agent is None
+                or agent.status != AgentStatus.PUBLISHED
+                or agent.visibility not in (Visibility.ORG, Visibility.TEAM)
+                or agent.kind != AgentKind.AGENT
+                or agent.system_key is not None
+            ):
+                raise refused_field(
+                    "member_setup.start_agent_id", "Choose a published shared agent"
+                )
+        if policy is not None and policy.default_model_profile_id is not None:
+            profiles = {
+                profile.id: profile
+                for profile in await credential_repo.list_profiles(self.db, organization_id=org.id)
+            }
+            profile = profiles.get(policy.default_model_profile_id)
+            if profile is None or not choosable_for_others(profile, profiles):
+                raise refused_field(
+                    "member_setup.default_model_profile_id",
+                    "Choose a chat model the organization can use",
+                )
+        return await organization_repo.set_member_setup(
+            self.db, org, policy=policy.model_dump(mode="json") if policy is not None else None
         )
 
     async def _apply_proactivity(self, org: Organization, data: OrganizationUpdate) -> Organization:

@@ -6,7 +6,20 @@ from decimal import Decimal
 from typing import Any, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, DateTime, and_, cast, false, func, literal, or_, select, true
+from sqlalchemy import (
+    ColumnElement,
+    DateTime,
+    and_,
+    case,
+    cast,
+    column,
+    false,
+    func,
+    literal,
+    or_,
+    select,
+    true,
+)
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -385,7 +398,6 @@ async def create(
     time_zone: str | None = None,
     result_mode: str = "report",
     chat_mode: str = "shared",
-    action_mode: str | None = None,
     answer_to: str = "run_log",
     delivery_conversation_id: UUID | None = None,
     ends_at: datetime | None = None,
@@ -397,6 +409,7 @@ async def create(
     is_active: bool = True,
     project_id: UUID | None = None,
     source_id: UUID | None = None,
+    event_prompt_template: bool = False,
 ) -> AgentTrigger:
     trigger = AgentTrigger(
         project_id=project_id,
@@ -407,6 +420,7 @@ async def create(
         agent_id=agent_id,
         created_by_user_id=created_by_user_id,
         prompt=prompt,
+        event_prompt_template=event_prompt_template,
         source_id=source_id,
         name=name,
         trigger_type=trigger_type,
@@ -430,7 +444,6 @@ async def create(
         time_zone=time_zone,
         result_mode=result_mode,
         chat_mode=chat_mode,
-        action_mode=action_mode,
         answer_to=answer_to,
         delivery_conversation_id=delivery_conversation_id,
         ends_at=ends_at,
@@ -459,6 +472,37 @@ async def update(
     await db.flush()
     await db.refresh(trigger)
     return trigger
+
+
+async def refresh_sources_if_current(
+    db: AsyncSession,
+    *,
+    trigger: AgentTrigger,
+    expected: dict[str, object] | None,
+    refreshed: dict[str, object],
+) -> bool:
+    """Refresh admission metadata without restoring a concurrently replaced review.
+
+    Compare the complete JSON snapshot: another admission can refresh identities
+    without changing the review id. No source-row lock is acquired, preserving
+    the source receipt's lock order.
+    """
+    updated_id: UUID | None = await db.scalar(
+        sql_update(AgentTrigger)
+        .where(
+            AgentTrigger.id == trigger.id,
+            AgentTrigger.organization_id == trigger.organization_id,
+            AgentTrigger.approved_sources == expected,
+        )
+        .values(approved_sources=refreshed)
+        .returning(AgentTrigger.id)
+        .execution_options(synchronize_session=False)
+    )
+    if updated_id is None:
+        return False
+    await db.flush()
+    await db.refresh(trigger)
+    return True
 
 
 async def delete(db: AsyncSession, trigger: AgentTrigger) -> None:
@@ -668,14 +712,36 @@ async def claim_ended(db: AsyncSession, *, now: datetime, limit: int) -> list[Ag
 async def revoke_member_authority(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID
 ) -> None:
-    """A later invitation must not revive this membership's unattended consents."""
+    """A later invitation must not revive this membership's unattended consents.
+
+    The review goes back to waiting for its creator, keeping only the `off` and
+    `ask` they chose, so a rejoined creator is not offered **Run freely** there.
+    """
+    tools = AgentTrigger.approved_sources["tools"]
+    tool = (
+        func.jsonb_array_elements(
+            case((func.jsonb_typeof(tools) == "array", tools), else_=literal([], JSONB))
+        )
+        .table_valued(column("value", JSONB))
+        .alias("tool")
+    )
+    kept = (
+        select(func.coalesce(func.jsonb_agg(tool.c.value), literal([], JSONB)))
+        .where(tool.c.value["setting"].astext.in_(("ask", "off")))
+        .scalar_subquery()
+    )
     await db.execute(
         sql_update(AgentTrigger)
         .where(
             AgentTrigger.organization_id == organization_id,
             AgentTrigger.created_by_user_id == user_id,
         )
-        .values(is_active=False, approved_sources=None, action_consents=[])
+        .values(
+            is_active=False,
+            approved_sources=func.jsonb_build_object(
+                "pending_review", true(), "unavailable_sources", literal([], JSONB), "tools", kept
+            ),
+        )
     )
     await db.flush()
 
