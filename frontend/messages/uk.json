@@ -8665,6 +8665,7 @@
       "stepApprovalsCounted": "{count, plural, one {# очікування} other {Очікування на #} few {# очікування} many {# очікування}}",
       "stepApprovalExpires": "застаріє {at}",
       "stepApprovalNamed": "{count, plural, one {# схвалитель} other {# схвалерів} few {# схвалення} many {# схвалювачі}}",
+      "stepApprovalReview": "Переглянути пропозицію",
       "stepApprovalProposal": "Пропосаль",
       "stepApprovalRestore": "Відновити початкове",
       "stepApprovalShowChanges": "Показати зміни",

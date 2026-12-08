@@ -39,6 +39,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - **Retention sweeps, budget checks and background sessions do less work.** Thirteen foreign keys the retention sweeps delete through are now indexed, so a sweep no longer reads a whole child table for every deleted conversation, run or workflow run; the one on `agent_runs.conversation_id` also serves every read of a conversation's runs. The budget check before each model request reads the month's spend from the index alone instead of fetching every run of the month. A parked run's state and a conversation's summary are stored with lz4 from now on, where Postgres supports it. Background sessions share one pool-less engine instead of building and initializing one per session; each session still has a connection of its own.
 
+- Workflow proposals open in a dedicated review dialog from Inbox and Activity approvals. Long documents stay out of the queue, and the decision controls stay visible while you read.
+
 ### Fixed
 
 - **Stop generating** can cancel your active chat run after a reload. The composer waits for confirmation and reports failed or unconfirmed requests. When you watch another person's reply, **Stop following** closes the live stream while their run continues (#3843, #3844).

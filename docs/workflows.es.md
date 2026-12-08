@@ -1,5 +1,5 @@
 ---
-source_sha: "964485f6b17b"
+source_sha: "eefe45ff0d26"
 ---
 
 # Workflows { #workflows }
@@ -947,10 +947,14 @@ enlace abre el run y pone el foco en el formulario del paso que espera. Si
 varios pasos esperan una respuesta, cada uno tiene su propia fila.
 
 Un run que espera un paso [**Ask for approval**](reference/workflow-nodes.md#human-approval)
-aparece en la pestaña **Approvals** de Activity. Cuando el paso tiene activado
-**Let the approver edit** y una propuesta vinculada, como una respuesta redactada,
-quien aprueba la cambia allí en un editor, con **Restore original** y **Show changes**, y aprueba su versión. El paso
-pasa entonces `final`, `original` y `edited`, de modo que un paso posterior envía
+aparece en la bandeja de entrada de quien aprueba y en la pestaña **Approvals**
+de Activity. Selecciona **Review proposal** para abrir el documento y decidir
+desde el cuadro de revisión. Markdown se abre como texto con formato. Si el paso
+permite editar, selecciona **Edit** para modificar el Markdown o cambia directamente
+una propuesta de texto sin formato. Usa **Restore original** o **Show changes**
+antes de aprobar tu versión.
+
+El paso pasa entonces `final`, `original` y `edited`, de modo que un paso posterior envía
 lo que la persona aprobó. Quien puede decidir pero no está nombrado en el paso ve la propuesta de solo
 lectura, y una solicitud decidida con una versión cambiada lleva la insignia
 **Edited** en **Decided**.

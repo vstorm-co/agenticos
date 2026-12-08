@@ -892,10 +892,13 @@ and focuses the waiting step's answer form. If several steps are waiting, each
 has its own entry.
 
 A run waiting on an [**Ask for approval**](https://vstorm-co.github.io/agenticos/reference/workflow-nodes/#human-approval)
-step shows in the **Approvals** tab of Activity. When the step is set to **Let the
-approver edit** and has a proposal bound, such as a drafted reply, the approver
-changes it in an editor there, with **Restore original** and **Show changes**, and
-approves their version. The step then hands on `final`, `original` and `edited`, so
+step shows in **Inbox** for its approver and in the **Approvals** tab of Activity.
+Select **Review proposal** to open the document and decide from the review dialog.
+Markdown opens as formatted text. When the step allows editing, select **Edit**
+to change the Markdown, or edit a plain-text proposal directly. Use
+**Restore original** or **Show changes** before approving your version.
+
+The step then hands on `final`, `original` and `edited`, so
 a later step sends what the person approved. A decider the step does not name sees
 the proposal read-only, and a request decided with a changed version
 shows an **Edited** badge under **Decided**.

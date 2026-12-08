@@ -1,5 +1,5 @@
 ---
-source_sha: "964485f6b17b"
+source_sha: "eefe45ff0d26"
 ---
 
 # Workflows { #workflows }
@@ -919,10 +919,14 @@ run i przenosi fokus do formularza odpowiedzi dla oczekującego kroku. Jeśli
 czeka kilka kroków, każdy ma osobny wpis.
 
 Run czekający na krok [**Ask for approval**](reference/workflow-nodes.md#human-approval)
-widać w zakładce **Zatwierdzenia (Approvals)** w Activity. Gdy krok ma ustawione **Let the approver
-edit** i powiązaną propozycję, na przykład przygotowaną odpowiedź, zatwierdzający
-zmienia ją tam w edytorze, z przyciskami **Przywróć oryginał (Restore original)** i
-**Pokaż zmiany (Show changes)**, i zatwierdza swoją wersję. Krok przekazuje wtedy
+widać w skrzynce odbiorczej osoby zatwierdzającej oraz w zakładce **Zatwierdzenia (Approvals)**
+w Activity. Wybierz **Sprawdź propozycję**, aby otworzyć dokument i podjąć decyzję
+w oknie przeglądu. Markdown otwiera się jako sformatowany tekst. Jeśli krok
+zezwala na edycję, wybierz **Edytuj**, aby zmienić Markdown, lub edytuj propozycję
+w zwykłym tekście bezpośrednio. Przed zatwierdzeniem swojej wersji możesz użyć
+**Przywróć oryginał (Restore original)** lub **Pokaż zmiany (Show changes)**.
+
+Krok przekazuje wtedy
 dalej `final`, `original` i `edited`, więc kolejny krok wysyła to, co osoba
 zatwierdziła. Decydujący, którego krok nie wskazuje, widzi propozycję tylko do odczytu, a
 prośba rozstrzygnięta ze zmienioną wersją ma pod **Zdecydowane (Decided)** znacznik

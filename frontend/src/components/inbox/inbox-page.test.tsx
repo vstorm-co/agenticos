@@ -7,7 +7,7 @@ import { InboxPage } from "./inbox-page";
 import type { ToolApproval } from "@/types/runs";
 import type { Suggestion } from "@/lib/suggestions-api";
 import type { WaitingChatQuestion } from "@/lib/chat-questions-api";
-import type { WaitingWorkflowQuestion } from "@/lib/workflows/types";
+import type { WaitingWorkflowQuestion, WorkflowApprovalRead } from "@/lib/workflows/types";
 
 /**
  * The inbox (#2301): what waits, narrowed by where it came from, and what was
@@ -56,7 +56,8 @@ const pending = vi.hoisted(() => ({
     | "context"
     | "content_hidden"
   >[],
-  steps: [] as { id: string; title: string; workflow_name: string }[],
+  steps: [] as (Pick<WorkflowApprovalRead, "id" | "title" | "workflow_name"> &
+    Partial<WorkflowApprovalRead>)[],
   count: 0,
   decidesAll: true,
   isLoading: false,
@@ -610,6 +611,34 @@ describe("approvals waiting on the reader", () => {
     });
     expect(decideTool).toHaveBeenCalledWith({ id: "t1", approved: false });
     expect(state.push).toHaveBeenCalledWith("/runs?tab=approvals&run=run-1");
+  });
+
+  it("opens a workflow proposal from the inbox without putting the document in the list", async () => {
+    pending.steps = [
+      {
+        id: "s1",
+        title: "Send the refund?",
+        workflow_name: "Refunds",
+        proposal: "# Refund policy",
+        proposal_format: "markdown",
+      },
+    ];
+    render(<InboxPage />);
+
+    const section = screen.getByRole("region", { name: "Approval requests" });
+    expect(section).toHaveTextContent("Confirm the delivery date");
+    expect(section).not.toHaveTextContent("Refund policy");
+    await userEvent.click(within(section).getByRole("button", { name: "Review proposal" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Send the refund?" });
+    expect(await within(dialog).findByRole("heading", { name: "Refund policy" })).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+    expect(decideStep).toHaveBeenCalledWith({
+      id: "s1",
+      approved: true,
+      final: undefined,
+      choice: undefined,
+    });
   });
 
   it("leads approvals with the action and keeps request JSON behind Details", () => {

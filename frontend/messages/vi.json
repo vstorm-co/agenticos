@@ -8876,6 +8876,7 @@
       "stepApprovalsCounted": "{count, plural, other {# đang chờ}}",
       "stepApprovalExpires": "hết hạn {at}",
       "stepApprovalNamed": "{count, plural, other {# người phê duyệt được chỉ định}}",
+      "stepApprovalReview": "Xem đề xuất",
       "stepApprovalProposal": "Đề xuất",
       "stepApprovalRestore": "Khôi phục bản gốc",
       "stepApprovalShowChanges": "Hiện thay đổi",
