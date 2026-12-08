@@ -12893,7 +12893,7 @@
       },
       "protected_branches": {
         "title": "Chronione gałęzie",
-        "description": "Nazwy gałęzi, których wypchnięcia zawsze pytają, gdy pytają tylko chronione gałęzie."
+        "description": "Dokładne nazwy gałęzi, których wypchnięcia zawsze pytają, gdy pytają tylko chronione gałęzie. Domyślna gałąź repozytorium nie jest wykrywana, więc wpisz ją, jeśli nie nazywa się main ani master."
       }
     }
   },

@@ -6952,7 +6952,7 @@
       },
       "protected_branches": {
         "title": "Korumalı dallar",
-        "description": "Yalnızca korumalı dallar sorduğunda gönderimleri her zaman soran dal adları."
+        "description": "Yalnızca korumalı dallar sorduğunda gönderimleri her zaman soran dalların tam adları. Deponun varsayılan dalı algılanmaz; adı main ya da master değilse onu da listeleyin."
       }
     }
   },

@@ -16317,7 +16317,7 @@
       },
       "protected_branches": {
         "title": "Geschützte Branches",
-        "description": "Branch-Namen, deren Pushes immer fragen, wenn nur geschützte Branches fragen."
+        "description": "Exakte Branch-Namen, deren Pushes immer fragen, wenn nur geschützte Branches fragen. Der Standard-Branch des Repositorys wird nicht erkannt; tragen Sie ihn ein, wenn er nicht main oder master heißt."
       }
     }
   },

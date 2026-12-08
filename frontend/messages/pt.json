@@ -16601,7 +16601,7 @@
       },
       "protected_branches": {
         "title": "Ramos protegidos",
-        "description": "Nomes de ramos cujos envios perguntam sempre quando só os ramos protegidos perguntam."
+        "description": "Nomes exatos de ramos cujos envios perguntam sempre quando só os ramos protegidos perguntam. O ramo predefinido do repositório não é detetado, por isso indique-o se não for main nem master."
       }
     }
   },

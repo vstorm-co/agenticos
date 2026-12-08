@@ -16601,7 +16601,7 @@
       },
       "protected_branches": {
         "title": "Beschermde branches",
-        "description": "Branchnamen waarvan pushes altijd vragen wanneer alleen beschermde branches vragen."
+        "description": "Exacte branchnamen waarvan pushes altijd vragen wanneer alleen beschermde branches vragen. De standaardbranch van de repository wordt niet herkend, dus vermeld die als hij niet main of master heet."
       }
     }
   },

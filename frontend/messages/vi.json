@@ -16678,7 +16678,7 @@
       },
       "protected_branches": {
         "title": "Nhánh được bảo vệ",
-        "description": "Tên các nhánh mà push lên luôn phải hỏi khi chỉ nhánh được bảo vệ cần hỏi."
+        "description": "Tên chính xác của các nhánh mà push lên luôn phải hỏi khi chỉ nhánh được bảo vệ cần hỏi. Nhánh mặc định của kho không được tự nhận diện, vì vậy hãy thêm nó nếu tên không phải main hoặc master."
       }
     }
   },

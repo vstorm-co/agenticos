@@ -48,7 +48,11 @@ class GithubGitConfig(BaseModel):
         default_factory=lambda: ["main", "master"],
         max_length=20,
         title="Protected branches",
-        description="Branch names whose pushes always ask when only protected branches ask.",
+        description=(
+            "Exact branch names whose pushes always ask when only protected branches ask. "
+            "The repository's default branch is not detected, so list it if it is not "
+            "main or master."
+        ),
     )
 
 

@@ -15260,7 +15260,7 @@
       },
       "protected_branches": {
         "title": "Branches protégées",
-        "description": "Noms des branches dont les poussées demandent toujours lorsque seules les branches protégées demandent."
+        "description": "Noms exacts des branches dont les poussées demandent toujours lorsque seules les branches protégées demandent. La branche par défaut du dépôt n'est pas détectée : ajoutez-la si elle ne s'appelle pas main ou master."
       }
     }
   },
