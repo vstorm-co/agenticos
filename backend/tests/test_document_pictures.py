@@ -99,13 +99,11 @@ class TestKeepingAPicture:
 
 class TestTheConsoleOpeningAPicture:
     async def test_a_picture_of_this_document_is_served(self) -> None:
-        with (
-            patch(f"{SERVICE}.document_picture_repo.get", AsyncMock(return_value=_picture())),
-            patch(f"{SERVICE}.get_file_storage", return_value=_storage(b"bytes")),
-        ):
+        picture = _picture()
+        with patch(f"{SERVICE}.document_picture_repo.get", AsyncMock(return_value=picture)):
             found = await RAGDocumentService(MagicMock()).document_picture(str(DOC), PICTURE)
 
-        assert found == (b"bytes", "image/png")
+        assert found == (picture.storage_path, "image/png")
 
     @pytest.mark.security
     @pytest.mark.parametrize("picture", [None, _picture(rag_document_id=uuid.uuid4())])

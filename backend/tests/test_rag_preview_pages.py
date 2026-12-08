@@ -14,6 +14,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
+from app.api.routes.v1 import _stored_bytes as stored_bytes
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
@@ -335,11 +336,19 @@ async def test_a_page_or_width_out_of_bounds_is_refused(
     documents.render_original_page.assert_not_awaited()
 
 
+@pytest.fixture
+def picture_store(monkeypatch: pytest.MonkeyPatch) -> _Storage:
+    """An object store holding the picture: streamed in chunks, never loaded whole."""
+    store = _Storage(path=None, data=b"png-bytes")
+    monkeypatch.setattr(stored_bytes, "get_file_storage", lambda: store)
+    return store
+
+
 async def test_a_kept_picture_is_served_by_its_id(
-    client: AsyncClient, documents: MagicMock
+    client: AsyncClient, documents: MagicMock, picture_store: _Storage
 ) -> None:
     picture = uuid.uuid4()
-    documents.document_picture = AsyncMock(return_value=(b"png-bytes", "image/png"))
+    documents.document_picture = AsyncMock(return_value=("rag/pictures/p", "image/png"))
 
     response = await client.get(
         f"{settings.API_V1_STR}/kb/{_KB.id}/documents/{_DOC}/pictures/{picture}"
@@ -353,19 +362,36 @@ async def test_a_kept_picture_is_served_by_its_id(
 
 
 async def test_a_picture_is_served_by_its_id_alone(
-    client: AsyncClient, documents: MagicMock
+    client: AsyncClient, documents: MagicMock, picture_store: _Storage
 ) -> None:
     """The address a `![caption](picture:<id>)` reference is drawn from."""
     picture = uuid.uuid4()
-    documents.readable_picture = AsyncMock(return_value=(b"png-bytes", "image/png"))
+    documents.readable_picture_file = AsyncMock(return_value=("rag/pictures/p", "image/png"))
 
     response = await client.get(f"{settings.API_V1_STR}/rag/pictures/{picture}")
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     assert response.content == b"png-bytes"
-    (_, asked), _ = documents.readable_picture.await_args
+    (_, asked), _ = documents.readable_picture_file.await_args
     assert asked == picture
+
+
+async def test_a_picture_the_store_lost_is_not_found(
+    client: AsyncClient, documents: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = _Storage(path=None)
+
+    async def missing(storage_path: str) -> AsyncGenerator[bytes]:
+        raise FileNotFoundError(storage_path)
+
+    monkeypatch.setattr(store, "open_stream", missing)
+    monkeypatch.setattr(stored_bytes, "get_file_storage", lambda: store)
+    documents.readable_picture_file = AsyncMock(return_value=("rag/pictures/p", "image/png"))
+
+    response = await client.get(f"{settings.API_V1_STR}/rag/pictures/{uuid.uuid4()}")
+
+    assert response.status_code == 404
 
 
 class TestAReadablePicture:

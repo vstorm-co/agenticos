@@ -54,7 +54,7 @@ from app.api.deps import (
     require,
 )
 from app.api.public_api import INTERNAL, PUBLIC
-from app.api.routes.v1._stored_bytes import stored_file_response
+from app.api.routes.v1._stored_bytes import picture_response, stored_file_response
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import Perm
@@ -182,11 +182,8 @@ async def get_document_picture(
     must be able to read the knowledge base the document is in; a picture out of
     reach is not found.
     """
-    data, mime_type = await rag_doc_svc.readable_picture(ctx, picture_id)
-    # Stored once per picture's bytes, so its id always names the same picture.
-    return Response(
-        content=data, media_type=mime_type, headers={"Cache-Control": "private, max-age=86400"}
-    )
+    storage_path, mime_type = await rag_doc_svc.readable_picture_file(ctx, picture_id)
+    return await picture_response(storage_path, mime_type)
 
 
 @router.get(

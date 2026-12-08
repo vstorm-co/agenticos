@@ -22,7 +22,7 @@ from app.api.deps import (
     require,
 )
 from app.api.public_api import PUBLIC
-from app.api.routes.v1._stored_bytes import stored_file_response
+from app.api.routes.v1._stored_bytes import picture_response, stored_file_response
 from app.core.exceptions import NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import Perm
@@ -415,11 +415,8 @@ async def get_kb_document_picture(
     """
     kb = await service.get(kb_id, ctx=ctx)
     await access.kb_document(kb, str(doc_id))
-    data, mime_type = await rag_doc_svc.document_picture(str(doc_id), picture_id)
-    # Stored once per picture's bytes, so its id always names the same picture.
-    return Response(
-        content=data, media_type=mime_type, headers={"Cache-Control": "private, max-age=86400"}
-    )
+    storage_path, mime_type = await rag_doc_svc.document_picture(str(doc_id), picture_id)
+    return await picture_response(storage_path, mime_type)
 
 
 @router.get("/{kb_id}/documents/{doc_id}/parsed", response_model=RAGParsedContent)

@@ -762,8 +762,11 @@ class RAGDocumentService:
             self.db, rag_document_id=UUID(doc_id), digests=digests
         )
 
-    async def document_picture(self, doc_id: str, picture_id: UUID) -> tuple[bytes, str]:
-        """One stored picture of this document, and its media type.
+    async def document_picture(self, doc_id: str, picture_id: UUID) -> tuple[str, str]:
+        """Where one stored picture of this document is kept, and its media type.
+
+        The storage path rather than the bytes: a route streams it, since a
+        picture can be several megabytes and nothing meters these reads.
 
         Raises:
             NotFoundError: The document holds no picture with this id.
@@ -773,10 +776,22 @@ class RAGDocumentService:
             raise NotFoundError(
                 message="Picture not found", details={"picture_id": str(picture_id)}
             )
-        return await get_file_storage().load(picture.storage_path), picture.mime_type
+        return picture.storage_path, picture.mime_type
 
     async def readable_picture(self, ctx: AuthContext, picture_id: UUID) -> tuple[bytes, str]:
-        """A stored document picture this caller may read, and its media type.
+        """A stored document picture this caller may read, read whole, and its media type.
+
+        For a caller that copies it somewhere bounded; a route streams it from
+        :meth:`readable_picture_file` instead.
+
+        Raises:
+            NotFoundError: No picture with this id is within the caller's reach.
+        """
+        storage_path, mime_type = await self.readable_picture_file(ctx, picture_id)
+        return await get_file_storage().load(storage_path), mime_type
+
+    async def readable_picture_file(self, ctx: AuthContext, picture_id: UUID) -> tuple[str, str]:
+        """Where a stored document picture this caller may read is kept, and its media type.
 
         Found by the id its description tag names, and held to the rule the
         knowledge base's own picture route applies: the caller must be able to
@@ -810,7 +825,7 @@ class RAGDocumentService:
             raise NotFoundError(
                 message="Picture not found", details={"picture_id": str(picture_id)}
             )
-        return await get_file_storage().load(picture.storage_path), picture.mime_type
+        return picture.storage_path, picture.mime_type
 
     async def picture_for_agent(
         self,

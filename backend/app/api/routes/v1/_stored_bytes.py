@@ -29,6 +29,7 @@ from fastapi import Response
 from fastapi.responses import FileResponse, StreamingResponse
 
 from app.api.responses import content_disposition
+from app.core.exceptions import NotFoundError
 from app.services.file_storage import (
     IMAGE_MIME_TYPES,
     get_file_storage,
@@ -118,3 +119,20 @@ async def _load(storage_path: str) -> bytes | None:
         return await get_file_storage().load(storage_path)
     except FileNotFoundError, ValueError:
         return None
+
+
+async def picture_response(storage_path: str, media_type: str) -> Response:
+    """A knowledge base document's stored picture, streamed rather than read whole.
+
+    Raises:
+        NotFoundError: The storage backend no longer holds it.
+    """
+    response = await stored_file_response(
+        storage_path,
+        media_type=media_type,
+        # Stored once per picture's bytes, so its id always names the same picture.
+        headers={"Cache-Control": "private, max-age=86400"},
+    )
+    if response is None:
+        raise NotFoundError(message="Picture not found")
+    return response
