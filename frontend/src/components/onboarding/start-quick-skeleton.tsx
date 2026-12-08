@@ -99,7 +99,12 @@ export function StartQuickSkeleton({ conversation }: { conversation: "quick" | "
             <Skeleton className="h-3.5 w-24" />
             <span className={styles.segments}>
               {Array.from({ length: member.total }, (_, position) => (
-                <span key={position} data-state={position < index ? "done" : undefined} />
+                <span
+                  key={position}
+                  data-state={
+                    position < index ? "done" : position === index ? "current" : undefined
+                  }
+                />
               ))}
             </span>
           </div>

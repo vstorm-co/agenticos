@@ -11,7 +11,14 @@ import { getErrorMessage } from "@/lib/api-error";
 import { checkPersonName, PERSON_NAME_MAX } from "@/lib/onboarding/quick-start";
 import { useAuthStore } from "@/stores";
 import type { WorkingHours } from "@/types/auth";
-import { AgentTurn, Answers, Choices, Replies, type ChoiceOption } from "./start-quick-chat";
+import {
+  AgentTurn,
+  Answers,
+  Choices,
+  Replies,
+  type ChoiceOption,
+  type Sent,
+} from "./start-quick-chat";
 import { TypedAnswer } from "./start-quick-steps";
 import styles from "./start-quick-setup.module.css";
 
@@ -83,7 +90,7 @@ export function useAboutAnswer(step: "name" | "job" | "work" | "hours"): string 
 }
 
 /** The name teammates and agents see, kept on the account. */
-export function NameStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) {
+export function NameStep({ onSent, onDone }: { onSent: Sent; onDone: () => void }) {
   const t = useTranslations("start.quick.name");
   const saveName = useSaveAccountName();
   return (
@@ -127,7 +134,7 @@ export function ProfileTextStep({
   onDone,
 }: {
   field: "job" | "work";
-  onSent: () => void;
+  onSent: Sent;
   onDone: () => void;
 }) {
   const quick = useTranslations("start.quick");

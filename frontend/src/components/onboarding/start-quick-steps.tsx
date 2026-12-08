@@ -26,6 +26,7 @@ import {
   ThinkingTurn,
   useNumberKeys,
   type ChoiceOption,
+  type Sent,
 } from "./start-quick-chat";
 import styles from "./start-quick-setup.module.css";
 
@@ -94,7 +95,7 @@ export function TypedAnswer({
   check: (text: string) => TypedCheck;
   /** Keeps the answer; whatever it throws becomes the agent's reply. */
   save: (value: string) => Promise<void>;
-  onSent: () => void;
+  onSent: Sent;
   onDone: () => void;
   /** A few sentences rather than a name: Enter sends, Shift+Enter starts a new line. */
   multiline?: boolean;
@@ -132,7 +133,7 @@ export function TypedAnswer({
       return;
     }
     setPending(checked.value);
-    onSent();
+    onSent(true);
     try {
       await save(checked.value);
       onDone();

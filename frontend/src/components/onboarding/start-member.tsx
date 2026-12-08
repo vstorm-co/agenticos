@@ -122,7 +122,14 @@ export function StartMember({ data, notice }: { data: Onboarding; notice?: React
     <ConversationFrame
       title={t("title", { workspace: data.organization_name })}
       progress={
-        step && <StepProgress steps={plan} step={step} name={(item) => t(`steps.${item}`)} />
+        step && (
+          <StepProgress
+            steps={plan}
+            step={step}
+            name={(item) => t(`steps.${item}`)}
+            ahead={conversation.ahead}
+          />
+        )
       }
       conversation={conversation}
       notice={notice}

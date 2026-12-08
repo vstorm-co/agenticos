@@ -55,12 +55,16 @@ export function useConversation(resumed: boolean) {
   const [thinking, setThinking] = useState(resumed && !restored);
   const [turn, setTurn] = useState(0);
   const [leaving, setLeaving] = useState<string | null>(null);
+  const [ahead, setAhead] = useState(false);
   useEffect(() => {
     if (!thinking) return;
     const timer = window.setTimeout(() => setThinking(false), reducedMotion ? 0 : THINKING_MS);
     return () => window.clearTimeout(timer);
   }, [thinking, reducedMotion]);
-  const sent = useCallback(() => setTurn((count) => count + 1), []);
+  const sent = useCallback<Sent>((advancing = false) => {
+    setAhead(advancing);
+    setTurn((count) => count + 1);
+  }, []);
   return {
     turn,
     thinking,
@@ -68,6 +72,11 @@ export function useConversation(resumed: boolean) {
     reducedMotion,
     /** The page was reloaded: its question is shown as it was, not typed again. */
     restored,
+    /**
+     * An accepted answer is on its way: the progress moves on with the scroll,
+     * rather than once it is saved.
+     */
+    ahead,
     /** The person's message is in the thread; the scroll anchors on it. */
     sent,
     /** The question is answered and the agent types the next one. */
@@ -78,11 +87,18 @@ export function useConversation(resumed: boolean) {
     /** The answer leaves with the page, which reloads to apply it. */
     leave: (answer: string) => {
       setLeaving(answer);
-      sent();
+      sent(true);
     },
   };
 }
 export type Conversation = ReturnType<typeof useConversation>;
+
+/**
+ * The person's message is in the thread. `advancing` marks an answer that was
+ * accepted and is being saved; a refused one, or an aside within the question,
+ * leaves the progress where it is.
+ */
+export type Sent = (advancing?: boolean) => void;
 
 /** Whether this document's first conversation has already read the reload. */
 let reloadTaken = false;
@@ -218,14 +234,18 @@ export function StepProgress<T extends string>({
   step,
   name,
   chapter,
+  ahead = false,
 }: {
   steps: readonly T[];
   step: T;
   name: (step: T) => string;
   chapter?: (step: T) => string;
+  /** The answer to `step` is accepted and saving: show the next one already. */
+  ahead?: boolean;
 }) {
   const t = useTranslations("start.quick");
-  const index = steps.indexOf(step);
+  const index = Math.min(steps.indexOf(step) + (ahead ? 1 : 0), steps.length - 1);
+  const shown = steps[index]!;
   return (
     <div
       className={styles.progress}
@@ -237,11 +257,11 @@ export function StepProgress<T extends string>({
       aria-valuetext={t("progressValue", {
         step: index + 1,
         total: steps.length,
-        name: chapter ? `${chapter(step)} · ${name(step)}` : name(step),
+        name: chapter ? `${chapter(shown)} · ${name(shown)}` : name(shown),
       })}
     >
       <span className={styles.progressLabel} aria-hidden>
-        {chapter ? `${chapter(step)} · ${name(step)}` : name(step)}
+        {chapter ? `${chapter(shown)} · ${name(shown)}` : name(shown)}
         <span>
           {index + 1}/{steps.length}
         </span>
@@ -370,8 +390,8 @@ export const AgentTurn = forwardRef<HTMLDivElement, { children: ReactNode; conti
 );
 
 /**
- * The person's turn. It bounds the scroll: following the conversation's end, the
- * view never moves past the latest answer, so a long reply opens at its start.
+ * The person's turn. The latest one is where the scroll lifts the view to,
+ * when the reply under it is short enough to leave it in sight.
  *
  * `answer` is `undefined` while what it says is still loading and `null` for a
  * question that was skipped.
@@ -543,9 +563,13 @@ const FOLLOW_SLACK_PX = 24;
 /**
  * How long the view glides to the next answer. The browser's own smooth scroll
  * is over in a blink and cannot be timed, which read as a jump rather than a
- * scroll.
+ * scroll. The progress segments move over the same time on the same curve
+ * (`.segments` in the stylesheet), so the two travel together.
  */
 const GLIDE_MS = 700;
+
+/** Closer than this the view keeps up at once: a letter typed, a line added. */
+const GLIDE_FROM_PX = 48;
 
 /** Slow out of the start and into the end, so the glide reads as one movement. */
 function easeInOut(progress: number): number {
@@ -556,22 +580,31 @@ function easeInOut(progress: number): number {
  * One exchange at a time, as the chat does.
  *
  * Before anything is sent the thread grows from the top and nothing moves. Once
- * the person answers, their latest answer (`[data-anchor]`) rises to the top of
- * the view, gliding there over `GLIDE_MS`, and the turns before it scroll away
- * above: the thread gets room at
- * its foot (`--follow-room`) so the answer can reach the top even when the
- * reply under it is short, and the whole screen is left to the question and
- * what answers it. A reply taller than the screen, such as the model catalog,
- * opens at its start. Each `turn` moves the view once (gliding after the
- * first, and at once with `smooth` off); after that it holds as the reply is
- * typed and its options arrive, until the reader scrolls away, and again once
- * they come back. A change of size during the glide moves where it ends.
+ * the person answers, the view glides over `GLIDE_MS` to the end of the
+ * thread, so the latest question and what answers it are in sight. The thread
+ * gets room at its foot (`--follow-room`) so that, under a short reply, the
+ * person's latest answer (`[data-anchor]`) rises to the top and the turns
+ * before it scroll away above; a reply taller than the screen, such as the
+ * subscriptions or the model catalog, is shown down to its end, where its
+ * buttons are. Each `turn` moves the view once (gliding after the first, and
+ * at once with `smooth` off); after that it holds the end as the reply is typed
+ * and its options arrive or change, gliding when they move it far, until the
+ * reader scrolls away, and again once they come back. A change of size during
+ * the glide moves where it ends.
  * Returns the refs for the scrolling element and the thread.
  */
 export function useFollowingScroll(turn: number, smooth: boolean) {
   const scroller = useRef<HTMLDivElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+  // Outlives a turn: the answer sent and then saved are two turns a moment
+  // apart, and the glide the first one started carries on through the second
+  // rather than starting its curve again halfway.
+  const motion = useRef({ frame: 0, target: 0 });
+  useEffect(() => {
+    const current = motion.current;
+    return () => cancelAnimationFrame(current.frame);
+  }, []);
   useLayoutEffect(() => {
     const scrolling = scroller.current;
     const content = thread.current;
@@ -591,41 +624,45 @@ export function useFollowingScroll(turn: number, smooth: boolean) {
         room = needed;
         content.style.setProperty("--follow-room", `${room}px`);
       }
+      // The thread's end at the view's foot: with the room under a short reply
+      // that puts the answer at the top, and a taller reply is shown to its end.
       const top =
-        anchor.getBoundingClientRect().top -
-        scrolling.getBoundingClientRect().top +
-        scrolling.scrollTop -
-        ANCHOR_GAP_PX;
+        content.getBoundingClientRect().bottom -
+        scrolling.getBoundingClientRect().bottom +
+        scrolling.scrollTop;
       return Math.min(
         Math.max(0, scrolling.scrollHeight - scrolling.clientHeight),
         Math.max(0, top),
       );
     };
-    let frame = 0;
-    let target = 0;
+    const current = motion.current;
     const glide = (top: number) => {
-      target = top;
+      current.target = top;
       const from = scrolling.scrollTop;
       const start = performance.now();
       const step = (now: number) => {
         const progress = Math.min(1, (now - start) / GLIDE_MS);
-        scrolling.scrollTop = from + (target - from) * easeInOut(progress);
-        frame = progress < 1 ? requestAnimationFrame(step) : 0;
+        scrolling.scrollTop = from + (current.target - from) * easeInOut(progress);
+        current.frame = progress < 1 ? requestAnimationFrame(step) : 0;
       };
-      frame = requestAnimationFrame(step);
+      current.frame = requestAnimationFrame(step);
     };
     const stop = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
+      cancelAnimationFrame(current.frame);
+      current.frame = 0;
     };
     const settle = (animate: boolean) => {
       const top = rest();
-      if (frame) target = top;
-      else if (Math.abs(scrolling.scrollTop - top) <= 1) return;
-      else if (animate) glide(top);
+      const distance = Math.abs(scrolling.scrollTop - top);
+      if (current.frame) current.target = top;
+      else if (distance <= 1) return;
+      else if (animate && distance > GLIDE_FROM_PX) glide(top);
       else scrolling.scrollTo({ top, behavior: "auto" });
     };
-    settle(smooth && !first.current);
+    // Before the first answer - and on a page opened mid-way - the view
+    // settles at once; after it, it glides.
+    const lively = smooth && !first.current;
+    settle(lively);
     first.current = false;
     let following = true;
     // Only the reader's own wheel or swipe stops the following, and the glide
@@ -644,12 +681,11 @@ export function useFollowingScroll(turn: number, smooth: boolean) {
       typeof ResizeObserver === "undefined"
         ? null
         : new ResizeObserver(() => {
-            if (following) settle(false);
+            if (following) settle(lively);
           });
     observer?.observe(content);
     observer?.observe(scrolling);
     return () => {
-      stop();
       observer?.disconnect();
       scrolling.removeEventListener("wheel", leave);
       scrolling.removeEventListener("touchmove", leave);

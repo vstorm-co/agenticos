@@ -103,31 +103,27 @@
   inline-size: 1.75rem;
   block-size: 0.25rem;
   border-radius: 999px;
-  background: var(--color-muted);
-  transition: background-color 300ms ease;
+  /* One strip, three segments wide - filled, half-filled, empty - that each
+     segment shows a third of: moving from one state to the next slides the
+     fill in from the left. Same time and curve as the thread's glide to the
+     answer (GLIDE_MS), so the bar and the conversation move together. */
+  background: linear-gradient(
+      to right,
+      var(--color-foreground) 33.333%,
+      color-mix(in oklab, var(--color-foreground) 30%, var(--color-muted)) 33.333% 66.667%,
+      var(--color-muted) 66.667%
+    )
+    100% 0 / 300% 100%;
+  transition: background-position 700ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 .segments > span[data-chapter-start] {
   margin-inline-start: 0.5rem;
 }
 .segments > span[data-state="done"] {
-  background: var(--color-foreground);
+  background-position: 0 0;
 }
 .segments > span[data-state="current"] {
-  background: linear-gradient(
-    to right,
-    var(--color-foreground) 50%,
-    color-mix(in oklab, var(--color-foreground) 30%, var(--color-muted)) 50%
-  );
-  background-size: 200% 100%;
-  animation: segment-fill 700ms ease-out both;
-}
-@keyframes segment-fill {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 50% 0;
-  }
+  background-position: 25% 0;
 }
 @media (max-width: 560px) {
   .segments > span {
@@ -680,9 +676,11 @@
 @media (prefers-reduced-motion: reduce) {
   .agent,
   .person,
-  .answers,
-  .segments > span[data-state="current"] {
+  .answers {
     animation: none;
+  }
+  .segments > span {
+    transition: none;
   }
   .spin {
     animation-duration: 2.4s;

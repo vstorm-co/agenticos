@@ -195,8 +195,11 @@ describe("the anchored scroll", () => {
       </div>
     );
   }
-  /** A 600px view whose thread holds the answer at 900px and `reply` under it. */
-  function lay() {
+  /**
+   * A 600px view whose thread holds the answer at 900px and `reply` under it,
+   * scrolled by `scrolled()`, which moves everything inside the view up.
+   */
+  function lay(scrolled: () => number = () => 0) {
     const scrollTo = vi.fn();
     Element.prototype.scrollTo = scrollTo;
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (
@@ -213,9 +216,12 @@ describe("the anchored scroll", () => {
       this: HTMLElement,
     ) {
       const room = Number.parseFloat(this.style.getPropertyValue("--follow-room")) || 0;
-      const top = "anchor" in this.dataset ? 900 : 0;
+      if (this.dataset.testid === "scroller") return { top: 0, bottom: 600 } as DOMRect;
+      const top = ("anchor" in this.dataset ? 900 : 0) - scrolled();
       const bottom =
-        this.dataset.testid === "thread" ? 900 + Number(this.dataset.reply) + room : top;
+        this.dataset.testid === "thread"
+          ? 900 + Number(this.dataset.reply) + room - scrolled()
+          : top;
       return { top, bottom } as DOMRect;
     });
     return scrollTo;
@@ -230,11 +236,13 @@ describe("the anchored scroll", () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 884, behavior: "auto" });
   });
 
-  it("adds no room under a reply taller than the view, and opens it at its start", () => {
+  it("adds no room under a reply taller than the view, and shows it down to its end", () => {
+    // The subscriptions opened at their start, with the way on below the fold.
     const scrollTo = lay();
     render(<Thread reply={1200} />);
     expect(screen.getByTestId("thread").style.getPropertyValue("--follow-room")).toBe("");
-    expect(scrollTo).toHaveBeenCalledWith({ top: 884, behavior: "auto" });
+    // 900 + 1200 of thread, its end at the foot of the 600px view.
+    expect(scrollTo).toHaveBeenCalledWith({ top: 1500, behavior: "auto" });
   });
 
   describe("after an answer", () => {
@@ -247,7 +255,7 @@ describe("the anchored scroll", () => {
       act(() => waiting.forEach((frame) => frame(now)));
     }
     function glide() {
-      lay();
+      lay(() => position);
       position = 0;
       frames = new Map();
       let next = 0;
@@ -266,6 +274,7 @@ describe("the anchored scroll", () => {
       // to watch the next one travel.
       position = 0;
       view.rerender(<Thread reply={100} turn={2} smooth />);
+      return view;
     }
     afterEach(() => vi.unstubAllGlobals());
 
@@ -281,6 +290,20 @@ describe("the anchored scroll", () => {
       frameAt(700);
       expect(position).toBe(884);
       expect(frames.size).toBe(0);
+    });
+
+    it("carries on through the next turn instead of starting its curve again", () => {
+      // An answer is sent, then saved a moment later: two turns. Restarting
+      // the glide at the second slowed it down and sped it up again halfway.
+      const view = glide();
+      frameAt(350);
+      expect(position).toBe(442);
+      view.rerender(<Thread reply={100} turn={3} smooth />);
+      frameAt(500);
+      // Still on the first curve: 884 * ease(500 / 700).
+      expect(position).toBeCloseTo(801.5, 0);
+      frameAt(700);
+      expect(position).toBe(884);
     });
 
     it("stops gliding the moment the reader scrolls", () => {

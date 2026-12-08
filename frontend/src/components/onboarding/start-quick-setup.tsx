@@ -58,6 +58,7 @@ import {
   Replies,
   StepProgress,
   useConversation,
+  type Sent,
 } from "./start-quick-chat";
 import { LanguageStep, RoleStep, TypedAnswer } from "./start-quick-steps";
 import { HoursStep, NameStep, ProfileTextStep, useAboutAnswer } from "./start-about-you";
@@ -180,7 +181,13 @@ export function StartQuickSetup({
         change ? (
           <ChangeProgress label={`${chapter(step)} · ${name(step)}`} onBack={change.onDone} />
         ) : (
-          <StepProgress steps={steps} step={step} name={name} chapter={chapter} />
+          <StepProgress
+            steps={steps}
+            step={step}
+            name={name}
+            chapter={chapter}
+            ahead={conversation.ahead}
+          />
         )
       }
       conversation={conversation}
@@ -397,7 +404,7 @@ function CompanyStep({
 }: {
   rename?: Organization | null;
   next: QuickStep;
-  onSent: () => void;
+  onSent: Sent;
   onDone: () => void;
 }) {
   const t = useTranslations("start.quick.company");
@@ -447,7 +454,7 @@ function CompanyStep({
  * model connected there moves the conversation on by itself. Skipping is
  * allowed and the last question says what it costs.
  */
-function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) {
+function AiStep({ onSent, onDone }: { onSent: Sent; onDone: () => void }) {
   const t = useTranslations("start.quick.ai");
   const { profiles, loaded } = useModelProfiles();
   const [way, setWay] = useState<AiWay | null>(null);
@@ -466,7 +473,7 @@ function AiStep({ onSent, onDone }: { onSent: () => void; onDone: () => void }) 
   }, [connected]);
   const choose = (next: AiWay | null) => {
     setWay(next);
-    if (next !== null) onSent();
+    onSent();
   };
   return (
     <>

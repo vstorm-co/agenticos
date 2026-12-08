@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Onboarding } from "@/lib/onboarding-api";
@@ -241,6 +241,29 @@ it("keeps asking until the answer can name a company, then creates it", async ()
   expect(env.createOrg).toHaveBeenCalledWith({ name: "Northwind Labs" }, { announce: false });
   expect(env.switchOrg).toHaveBeenCalledWith("created");
   expect(await question("Thanks. Who should be able to create an account here?")).toBeVisible();
+});
+
+it("moves the progress on as an accepted answer is sent, and back if the server refuses it", async () => {
+  // The bar used to wait for the save while the thread already glided to the
+  // answer, so the two moved apart.
+  let refuse: (failure: Error) => void = () => {};
+  env.createOrg.mockImplementation(
+    () =>
+      new Promise((_, reject) => {
+        refuse = reject;
+      }),
+  );
+  const user = userEvent.setup();
+  render(<StartQuickSetup data={data} />, { wrapper });
+  const progress = () => screen.getByRole("progressbar", { name: "Setup progress" });
+  await user.type(box(), "ada@northwind.com{Enter}");
+  expect(progress()).toHaveAttribute("aria-valuenow", "1");
+
+  await user.type(box(), "Northwind{Enter}");
+  expect(progress()).toHaveAttribute("aria-valuetext", "Step 2 of 13: Deployment · Sign-up");
+
+  await act(async () => refuse(new Error("An organization with this name already exists")));
+  expect(progress()).toHaveAttribute("aria-valuenow", "1");
 });
 
 it("passes on the server's refusal as the agent's reply and stays on the question", async () => {
