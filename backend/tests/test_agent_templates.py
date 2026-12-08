@@ -742,3 +742,10 @@ def test_the_shipped_agents_do_not_answer_as_the_serving_tool():
         # Scoped to self-description: research and model recommendations still
         # name vendors, so the rule must say it reaches no further than that.
         assert "This limits how you describe yourself, nothing else" in instructions
+
+
+def test_the_shipped_agents_call_the_platform_by_the_deployments_name():
+    """Tool and skill text says AgenticOS; a renamed deployment's agents must not repeat it."""
+    for key in (agent_templates.STARTER_TEMPLATE, agent_templates.ARCHITECT_KEY):
+        instructions = agent_templates.get(key).instructions
+        assert "Call this platform {{platform_name}}" in instructions

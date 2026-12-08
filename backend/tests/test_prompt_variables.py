@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.permissions import AuthContext
 from app.main import app
 from app.services.agent_registry import _variable_problems
+from app.services.agent_runner import platform_name as _real_platform_name
 
 pytestmark = pytest.mark.anyio
 
@@ -197,6 +198,15 @@ async def test_the_builder_is_offered_every_system_variable() -> None:
 class TestTheRunnersFacts:
     """Whose name a run's instructions may carry."""
 
+    @pytest.fixture(autouse=True)
+    def _renamed_deployment(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.services import agent_runner
+
+        async def renamed(_db: object) -> str:
+            return "Acme AI"
+
+        monkeypatch.setattr(agent_runner, "platform_name", renamed)
+
     async def test_a_signed_in_person_is_named_with_their_address(self) -> None:
         from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -233,7 +243,7 @@ class TestTheRunnersFacts:
 
         template = _spec("{{user_name}} {{user_email}} {{channel}} {{groups}}", time_zone="user")
         assert rendering.for_the_run(template).instructions == (
-            "ada@example.com ada@example.com the AgenticOS console Finance, Sales\n\n"
+            "ada@example.com ada@example.com the Acme AI console Finance, Sales\n\n"
             "# The person you are talking to\n\n"
             "- Their account language is English, a fallback for an ambiguous message with no "
             "established conversation language.\n"
@@ -246,7 +256,7 @@ class TestTheRunnersFacts:
         )
         # A delegate reads the same variables and is not told it talks to the person.
         assert rendering.variables(template).instructions == (
-            "ada@example.com ada@example.com the AgenticOS console Finance, Sales"
+            "ada@example.com ada@example.com the Acme AI console Finance, Sales"
         )
 
     async def test_a_person_is_described_from_their_account(self) -> None:
@@ -479,3 +489,40 @@ class TestChannelMembersInAPrivateTelegramChat:
 
         bot.get_chat_administrators.assert_awaited_once_with(chat_id="-1001234567890")
         assert "Ada Lovelace" in filled
+
+
+def test_the_platform_is_named_as_the_deployment_names_itself():
+    facts = RunFacts(
+        now=FACTS.now,
+        user_name=None,
+        user_email=None,
+        organization_name=None,
+        surface="web",
+        platform_name="Acme AI",
+    )
+
+    rendered = render(_spec("{{platform_name}}|{{channel}}"), facts)
+
+    assert rendered.instructions == "Acme AI|the Acme AI console"
+
+
+def test_the_platform_name_defaults_to_the_products():
+    facts = RunFacts(
+        now=FACTS.now, user_name=None, user_email=None, organization_name=None, surface="web"
+    )
+
+    assert render(_spec("{{platform_name}}|{{channel}}"), facts).instructions == (
+        "AgenticOS|the AgenticOS console"
+    )
+
+
+async def test_the_platform_name_is_the_one_the_operator_gave():
+    """Imported before the suite's fixture swaps it out, so this is the real lookup."""
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    with patch(
+        "app.services.deployment_settings.deployment_settings_repo.get",
+        new=AsyncMock(side_effect=[MagicMock(app_name="Acme AI"), None]),
+    ):
+        assert await _real_platform_name(MagicMock()) == "Acme AI"
+        assert await _real_platform_name(MagicMock()) == "AgenticOS"
