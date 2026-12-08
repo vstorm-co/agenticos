@@ -702,8 +702,9 @@ async def test_agent_runs_hide_a_private_agents_routines_and_stop_at_the_layer_c
         ),
     )
 
+    member = await _member(db, org.id)
     monkeypatch.setattr(calendar_module, "MAX_LAYER_ITEMS", 5)
-    read = await views.read_calendar(ctx, table.id, view.id, start=_MONTH, end=_NEXT)
+    read = await views.read_calendar(member, table.id, view.id, start=_MONTH, end=_NEXT)
     assert len(read.layers[0].items) == 5
     assert read.layers[0].capped is True
     assert {item.run.agent_id for item in read.layers[0].items if item.run} == {agent.id}
