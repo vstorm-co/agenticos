@@ -1,5 +1,5 @@
 ---
-source_sha: "3ee389594b61"
+source_sha: "8fb7843122ef"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1022,13 +1022,22 @@ Konten neben den übrigen; der Zustand **Archiviert** im Filter der Seite der
 MCP-Server listet sie zum Wiederherstellen oder Löschen.
 
 Aufräumen schlägt vor, einen Server der Organisation zu archivieren, den lange
-kein Agent aufgerufen hat, und einen lange archivierten zu löschen; siehe
-[Aufräumen](governance.md#housekeeping). Für Mitglieder mit `mcp:manage` listet
-der Zustand **Zu prüfen** im Filter diese Server. Die Seite hält den
-Zustandsfilter in ihrer Adresse, als `?show=review` oder `?show=archived`. Im
-Verbindungsdialog des Servers sagt ein Konto der Organisation, wann ein Agent
+kein Agent aufgerufen hat, und einen lange archivierten zu löschen. Dasselbe
+schlägt es einem Mitglied für seine eigenen Verbindungen vor, nur ihm; siehe
+[Aufräumen](governance.md#housekeeping). Der Zustand **Zu prüfen** im Filter
+listet die Server der Organisation für Mitglieder mit `mcp:manage` und die
+eigenen Verbindungen eines Mitglieds, als **Ihre** markiert, für dieses
+Mitglied. Die Seite hält den Zustandsfilter in ihrer Adresse, als
+`?show=review` oder `?show=archived`.
+
+Im Verbindungsdialog des Servers sagt ein Konto der Organisation, wann ein Agent
 es zuletzt aufgerufen hat, wie oft die Prüfung es erreicht und wie viele
-Ausfallalarme es in 30 Tagen auslöste.
+Ausfallalarme es in 30 Tagen auslöste. Das eigene Konto des Lesers sagt, wann
+er es zuletzt aufgerufen hat, und zeigt seinen Vorschlag. Ein Aufruf einer
+eigenen Verbindung eines Mitglieds erfasst diese Verbindung, in der
+Organisation, in der der Aufruf erfolgte; Aufrufe von vor dieser Erfassung
+zählen als keine, sodass eine eigene Verbindung, die seitdem niemand aufgerufen
+hat, ab dem Upgrade zählt, das mit der Erfassung begann.
 
 ## Der Katalog { #the-catalog }
 

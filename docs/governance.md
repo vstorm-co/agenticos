@@ -2684,10 +2684,22 @@ These suggestions are raised today:
   neither is one an active routine, an active watch or a published workflow's
   **MCP call** step uses: those uses make no tool call. While an agent that binds
   the server is itself suggested, the server waits behind it. There is no
-  amount; the suggestion says how often, at most, the health check reaches the
-  server and how many outage alerts it raised in 30 days, which archiving stops. A
-  member's own connections and the mailbox accounts routines and watches read
-  are not suggested.
+  amount; the suggestion says how often, at most, the health check reaches the server
+  and how many outage alerts it raised in 30 days, which archiving stops. The
+  mailbox accounts routines and watches read are not suggested.
+- **Archive** a member's own MCP connection its owner has not called for the MCP
+  connection threshold, shown to that member alone. A call in any organization
+  counts, from when calls on a member's own connections began to be recorded:
+  the upgrade that records them starts the count, so no connection of a member's
+  own is suggested before the threshold has passed after it. A connection an active
+  routine or watch reads, in any organization, is never suggested, nor is one
+  whose service an agent binds to each member's own account when its owner ran
+  that agent within the threshold. One organization raises the suggestion: the
+  one where its owner last called it, while they still belong to it; otherwise
+  the deployment's default organization when they belong to it, then their own
+  personal organization, then the one they joined first. Once it has been
+  archived longer than the last threshold, the same organization suggests
+  deleting it, to its owner alone. There is no amount.
 - **Deactivate** a switched-on channel bot nobody has messaged for the channel
   bot threshold. A message in any of its chats counts, and a bot never
   messaged counts from when it was created. While the agent the bot answers as
@@ -2734,8 +2746,10 @@ suggestion, and a skill's page says when a run last loaded it.
 
 On the **MCP
 servers** page, **To review** lists the organization's servers with a
-suggestion, and a server's connections dialog says when an agent last called
-it. On the **Channels** page, **To review** narrows the bot list to the bots
+suggestion to whoever manages them, and a member's own connections, marked
+**Yours**, to that member whatever their role. A server's connections dialog
+says when each account was last called, and marks the reader's own account
+that has a suggestion. On the **Channels** page, **To review** narrows the bot list to the bots
 with a suggestion, and a bot's settings say when it last had a message and in
 how many chats in 30 days.
 
@@ -2827,7 +2841,11 @@ skill: `skills:edit` or an edit grant.
 
 For an organization MCP server it is
 whoever holds `mcp:manage` and may manage that server, as the MCP servers page
-allows. For a channel bot it is whoever holds `channels:manage`. For a model profile it
+allows. For a member's own MCP connection it is that member alone, signed in
+themselves: not an API key, nor an administrator acting as them, nor anybody
+else in any organization, whatever their role.
+
+For a channel bot it is whoever holds `channels:manage`. For a model profile it
 is whoever holds `connections:manage`. For an eval
 suite it is whoever may change the suite: a person signed in, not an API key
 nor an administrator acting as them, with `runs:view` and both `agents:edit`

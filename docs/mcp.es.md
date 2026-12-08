@@ -1,5 +1,5 @@
 ---
-source_sha: "3ee389594b61"
+source_sha: "8fb7843122ef"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1007,13 +1007,22 @@ junto al resto; el estado **Archivadas** del filtro de la página de servidores 
 las lista para restaurarlas o borrarlas.
 
 La limpieza sugiere archivar un servidor de la organización que ningún agent
-ha llamado en un tiempo, y borrar uno archivado hace mucho; consulte
-[Limpieza](governance.md#housekeeping). Para los miembros con `mcp:manage`,
-el estado **To review** del filtro lista esos servidores. La página guarda el
-filtro de estado en su dirección, como `?show=review` o `?show=archived`. En el
-diálogo de conexiones del servidor, una cuenta de la organización dice cuándo
-la llamó un agent por última vez, con qué frecuencia la alcanza la comprobación
-de estado y cuántas alertas de caída generó en 30 días.
+ha llamado en un tiempo, y borrar uno archivado hace mucho. Sugiere lo mismo a
+un miembro sobre sus propias conexiones, solo a él; consulte
+[Limpieza](governance.md#housekeeping). El estado **To review** del filtro lista
+los servidores de la organización a los miembros con `mcp:manage`, y las
+conexiones propias de un miembro, marcadas como **Yours**, a ese miembro. La
+página guarda el filtro de estado en su dirección, como `?show=review` o
+`?show=archived`.
+
+En el diálogo de conexiones del servidor, una cuenta de la organización dice
+cuándo la llamó un agent por última vez, con qué frecuencia la alcanza la
+comprobación de estado y cuántas alertas de caída generó en 30 días. La cuenta
+propia del lector dice cuándo la llamó por última vez y muestra su sugerencia.
+Una llamada a una conexión propia de un miembro registra esa conexión, en la
+organización donde se hizo la llamada; las llamadas anteriores a ese registro
+cuentan como ninguna, así que una conexión propia que nadie ha llamado desde
+entonces cuenta desde la actualización que empezó a registrarlas.
 
 ## El catálogo { #the-catalog }
 

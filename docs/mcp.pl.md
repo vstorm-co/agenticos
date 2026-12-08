@@ -1,5 +1,5 @@
 ---
-source_sha: "3ee389594b61"
+source_sha: "8fb7843122ef"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -972,12 +972,20 @@ pozostałych; stan **Zarchiwizowane** w filtrze strony serwerów MCP pokazuje je
 przywrócenia albo usunięcia.
 
 Porządki podpowiadają archiwizację serwera organizacji, którego żaden agent
-dawno nie wywołał, i usunięcie serwera długo leżącego w archiwum; zobacz
-[Porządki](governance.md#housekeeping). Członkom z `mcp:manage` stan **Do
-przejrzenia** w filtrze pokazuje te serwery. Strona trzyma filtr stanu w swoim
-adresie, jako `?show=review` albo `?show=archived`. W oknie połączeń serwera
-konto organizacji mówi, kiedy agent ostatnio go wywołał, jak często sprawdza go
-kontrola stanu i ile alertów o awarii zgłosił w 30 dni.
+dawno nie wywołał, i usunięcie serwera długo leżącego w archiwum. To samo
+podpowiadają członkowi o jego własnych połączeniach, tylko jemu; zobacz
+[Porządki](governance.md#housekeeping). Stan **Do przejrzenia** w filtrze
+pokazuje serwery organizacji członkom z `mcp:manage`, a własne połączenia
+członka, oznaczone jako **Twoje**, temu członkowi. Strona trzyma filtr stanu w
+swoim adresie, jako `?show=review` albo `?show=archived`.
+
+W oknie połączeń serwera konto organizacji mówi, kiedy agent ostatnio go
+wywołał, jak często sprawdza go kontrola stanu i ile alertów o awarii zgłosił w
+30 dni. Własne konto czytającego mówi, kiedy ostatnio je wywołał, i pokazuje
+swoją podpowiedź. Wywołanie własnego połączenia członka zapisuje to połączenie,
+w organizacji, w której wywołanie padło; wywołania sprzed tego zapisu liczą się
+jako żadne, więc własne połączenie, którego od tego czasu nikt nie wywołał,
+liczy się od aktualizacji, która zaczęła je zapisywać.
 
 ## Katalog { #the-catalog }
 
