@@ -484,7 +484,9 @@ class TestGit:
         )
         tracking = [argv for argv, env in shell.calls if "update-ref" in argv]
         assert tracking == [
-            git_command("-C", "site", "update-ref", "refs/remotes/origin/feat/x", "refs/heads/feat/x")
+            git_command(
+                "-C", "site", "update-ref", "refs/remotes/origin/feat/x", "refs/heads/feat/x"
+            )
         ]
         assert answer.endswith("https://github.com/octo/site/compare/feat/x?expand=1")
 

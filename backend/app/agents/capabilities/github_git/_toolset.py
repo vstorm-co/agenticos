@@ -107,9 +107,7 @@ def build_toolset(credentials: GithubCredentials | None, *, shared: bool) -> Fun
         # with it, and none of the person's or the system's.
         listing = ["-C", path, "config", "--list", "--name-only"]
         settings = await _run(ctx, listing, hardened_environment())
-        counted = await _run(
-            ctx, ["-C", path, "count-objects", "-v"], hardened_environment()
-        )
+        counted = await _run(ctx, ["-C", path, "count-objects", "-v"], hardened_environment())
         if settings.exit_code != 0 or counted.exit_code != 0:
             return f"git could not inspect `{path}`, so the credential is not used in it."
         unsafe = unsafe_settings(settings.stdout.splitlines())
