@@ -1,5 +1,5 @@
 ---
-source_sha: "d6bc842d043b"
+source_sha: "964485f6b17b"
 ---
 
 # Workflows { #workflows }
@@ -991,6 +991,12 @@ Andere Schritte, die noch nicht begonnen haben, erscheinen nur auf der Canvas;
 Schleifenschritts zeigt seine Eingabe und Ausgabe in dieser Iteration. Ein laufender Run aktualisiert sich alle paar Sekunden, und **Cancel
 run** stoppt ihn. Seine **Files** listen, was seine Schritte gespeichert haben - einen Download, eine
 gerenderte Seite, die Ausgabe eines Skripts -, jeweils zum Herunterladen.
+
+Wenn ein Agent in einem Workflow Ihnen eine Frage stellt, wählen Sie unter
+**Alle** oder **Dringend** im [Posteingang](console.md#the-inbox) **Antworten**.
+Der Link öffnet den Run und setzt den Fokus auf das Antwortformular des
+wartenden Schritts. Wenn mehrere Schritte warten, hat jeder einen eigenen
+Eintrag.
 
 Ein Run, der auf einen Schritt [**Ask for approval**](reference/workflow-nodes.md#human-approval)
 wartet, erscheint im Tab **Freigaben (Approvals)** unter Activity. Ist beim Schritt **Let the

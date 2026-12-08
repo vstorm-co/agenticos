@@ -429,7 +429,7 @@ export default function WorkflowRunPage({ params }: PageProps) {
       )}
 
       {live && nodes.some((node) => node.status === "waiting") && (
-        <WorkflowRunQuestions runId={run.id} />
+        <WorkflowRunQuestions runId={run.id} linkable />
       )}
 
       <div className={WORKFLOW_RUN_PANELS}>

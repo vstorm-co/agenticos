@@ -39,6 +39,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Inbox shows questions from workflow runs waiting for your input. **Answer** opens the form for that specific step. The question contributes to the Inbox and Dashboard waiting counts until you answer, the question expires or the run ends.
+
 - Organization administrators can hide Models and First task for invited members, choose their starting agent, and set a default model for the model-independent AgenticOS starter (#3835). Web chat uses an agent’s published model for members without permission to manage connections, including when a browser sends a model it saved during setup (#3836).
 
 - Video generation can bill to a Giky API account. It is opt-in: choose the `giky` provider and its Wan 3.0 model (`wan-3-0`), from text or a starting image, in the capability, and store the key under the new **Giky API** vault purpose. A starting image is first uploaded to Giky's temporary storage, which keeps it for 24 hours by default. Each clip is one task submitted once with its own idempotency key. A task under review is held, not retried. The budget is asked with the catalog's per-second price, and Giky's settled `billed_usd` is booked in its place when the task reports one. A queued task Giky confirms cancelling books nothing.

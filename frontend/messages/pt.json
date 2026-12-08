@@ -6393,6 +6393,10 @@
         "title": "Perguntas aguardando você",
         "body": "Encontre as perguntas às quais um agente está aguardando sua resposta. Abra o chat para responder."
       },
+      "inbox-workflow-questions": {
+        "title": "Perguntas de workflows",
+        "body": "Escolha Responder para abrir o formulário da etapa pendente na página do run."
+      },
       "inbox-filters": {
         "title": "O que chegou para você por conta própria",
         "body": "Descobertas dos seus monitores e das sugestões noturnas, as urgentes primeiro. Filtre pela origem ou abra Concluídos para recuperar uma que você recusou."
@@ -17259,6 +17263,14 @@
     "openWorkingChat": "Abrir conversa",
     "preferences": "Preferências da caixa de entrada",
     "preferencesDescription": "Escolha quais sugestões automáticas chegam à sua Caixa de entrada.",
+    "workflowQuestions": {
+      "title": "Perguntas de workflow que aguardam sua resposta",
+      "failed": "Não foi possível carregar as perguntas de workflow.",
+      "open": "Responder a uma pergunta em {workflow}. {source}",
+      "source": "{step} · Run {run} · {asked}",
+      "agentStep": "Etapa do agente",
+      "answer": "Responder"
+    },
     "questions": {
       "title": "Perguntas aguardando você",
       "open": "Abrir chat: {conversation}, pergunta de {agent}",

@@ -436,6 +436,11 @@ watches. Shorter rows head your dashboard as **Briefing**. The new-chat Inbox jo
 
 **Questions waiting for you** appears under **All** and **Urgent** when a web-chat agent is waiting for your answer. The row shows the chat, agent and expiry time. Open it to answer in the original chat; opening it alone does not clear it. The item counts as waiting until the run continues, is cancelled or the question expires. Only the person the agent asked sees it in Inbox, independently of approval permissions.
 
+**Workflow questions waiting for you** appears under **All** and **Urgent** when
+a workflow agent needs your answer. Each entry names the workflow and the step.
+Choose **Answer** to open that step's form on the run page. The item stays in
+Inbox and in the waiting counts until you answer, the question expires or the run ends.
+
 What a watch finds that need not be heard at once waits for your morning: at
 the hour your organization's proactivity keeps, one notification and one direct
 message from each of its Slack, Teams and Mattermost bots that knows you list

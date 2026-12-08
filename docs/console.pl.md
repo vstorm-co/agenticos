@@ -1,5 +1,5 @@
 ---
-source_sha: "91a8dc485eab"
+source_sha: "cb54583ecc45"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -441,6 +441,12 @@ zawężonego do obserwacji. Krótsze wiersze otwierają twój dashboard jako
 **Briefing**. Dziennik Inboxa w nowym czacie prowadzi do pełnej listy.
 
 **Pytania czekające na odpowiedź** pojawiają się w widokach **Wszystkie** i **Pilne**, gdy agent w czacie internetowym czeka na Twoją odpowiedź. Wiersz pokazuje czat, agenta i termin wygaśnięcia. Otwórz go, aby odpowiedzieć w pierwotnym czacie; samo otwarcie nie usuwa wpisu. Pytanie liczy się jako oczekujące, dopóki wykonanie nie zostanie wznowione lub anulowane albo pytanie nie wygaśnie. Wpis w Inbox widzi tylko osoba, do której skierowano pytanie, niezależnie od uprawnień do zatwierdzania.
+
+**Pytania z workflow czekające na odpowiedź** pojawiają się w widokach
+**Wszystkie** i **Pilne**, gdy agent w workflow potrzebuje Twojej odpowiedzi.
+Każdy wpis podaje nazwę workflow i krok. Wybierz **Odpowiedz**, aby otworzyć
+formularz tego kroku na stronie runu. Wpis pozostaje w Inbox i w licznikach do
+czasu udzielenia odpowiedzi, wygaśnięcia pytania lub zakończenia runu.
 
 To, co obserwacja znajdzie, a co nie musi trafić do ciebie od razu, czeka na
 twój poranek: o godzinie, którą trzyma proaktywność organizacji, jedno
