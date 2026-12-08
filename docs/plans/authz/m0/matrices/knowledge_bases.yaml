@@ -645,26 +645,26 @@ entries:
     resource: org KB owned by P-OWNER, visibility private, P-VIEWER holds an edit grant
     action: delete a document by collection name (DELETE /rag/collections/{name}/documents/{id})
     entry_point: DELETE /api/v1/rag/collections/{name}/documents/{document_id}
-    expected: authorization_error
+    expected: allowed
     source:
       - R-201
       - plan §4.1 writable_kb row 4
       - plan §5 default policy max(role scope, grant)
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-942
     test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-027]
-    note: The service allows this (M-KB-026, and PATCH/upload under /kb through get_for_write); the role gate on the per-resource /rag route refuses it first.
+    note: F-942 fixed. The per-resource /rag route no longer carries a role gate, so the service's answer stands (M-KB-026), as it does under /kb through get_for_write.
     filled_by: agent:knowledge_bases-matrix-filler
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/rag.py:383
-        shows: DELETE /rag/collections/{name}/documents/{id} is gated by require(collections:edit) before its handler runs.
-      - ref: backend/app/api/deps.py:1618
-        shows: require raises AuthorizationError when the role does not hold the permission at any scope; it cannot see a grant on the row.
-      - ref: backend/app/core/permissions.py:461
-        shows: Viewer holds collections:view at SHARED and no collections:edit.
+      - ref: backend/app/api/routes/v1/rag.py:385
+        shows: DELETE /rag/collections/{name}/documents/{id} carries no role gate.
+      - ref: backend/app/api/routes/v1/rag.py:393
+        shows: The handler asks CollectionAccessService.writable, which reads the grant.
+      - ref: backend/app/services/collection_access.py:97
+        shows: writable_kb decides an org base with resolve_access, so an edit grant reaches it.
   - id: M-KB-028
     principal: P-APP-ADMIN-MEMBER
     resource: org KB owned by P-OWNER, visibility private
