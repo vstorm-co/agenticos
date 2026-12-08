@@ -23,6 +23,7 @@ from app.core.exceptions import AppException, AuthorizationError
 from app.core.permissions import AuthContext, Perm
 from app.db.session import get_db_context
 from app.schemas.base import BaseSchema
+from app.schemas.resource_usage import AgentUsage
 from app.services.access import acting_member
 
 type PlatformDescriber = Callable[
@@ -137,12 +138,138 @@ async def _start_eval_run(
     }
 
 
+async def _named(db: AsyncSession, ctx: AuthContext, resource_type: str, resource_id: UUID) -> str:
+    """The name of a resource this person may act on, as housekeeping shows it."""
+    from app.repositories import housekeeping as housekeeping_repo
+    from app.services.housekeeping.visibility import actionable_ids
+
+    if resource_id not in await actionable_ids(db, ctx, resource_type, [resource_id]):
+        raise KeyError(resource_type)
+    [row] = await housekeeping_repo.resources(
+        db, organization_id=ctx.organization_id, resource_type=resource_type, ids=[resource_id]
+    )
+    return housekeeping_repo.resource_name(row)
+
+
+def _bound(agents: list[AgentUsage], hidden: int) -> dict[str, str]:
+    """The live agents that would skip an archived resource, by name where they may be read."""
+    if agents:
+        return {"bound": "named", "agents": ", ".join(agent.name for agent in agents)}
+    return {"bound": "hidden" if hidden else "none", "agents": ""}
+
+
+async def _archive_agent(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.services.agent_archive import AgentArchiveService
+    from app.services.agent_registry import AgentRegistryService
+
+    agent = await AgentRegistryService(db).get(ctx, _id(args["agent_id"]))
+    impact = await AgentArchiveService(db).impact(ctx, agent.id)
+    # The sentence names the agent; the counts stay with the approval it was asked under.
+    return {"agent": agent.name} | {kind: str(count) for kind, count in impact.counts.items()}
+
+
+async def _archive_routine(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.services.agent_registry import AgentRegistryService
+    from app.services.agent_trigger import AgentTriggerService
+
+    agent = await AgentRegistryService(db).get(ctx, _id(args["agent_id"]))
+    routine_id = _id(args["routine_id"])
+    routines = await AgentTriggerService(db).list_for_agent(ctx, agent.id)
+    routine = next((item for item in routines if item.id == routine_id), None)
+    if routine is None:
+        raise KeyError("routine_id")
+    named = "yes" if routine.name else "no"
+    return {"routine": routine.name or "", "named": named, "agent": agent.name}
+
+
+async def _archive_knowledge_base(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.services.knowledge_base import KnowledgeBaseService
+
+    kb_id = _id(args["kb_id"])
+    impact = await KnowledgeBaseService(db).archive_impact(kb_id, ctx=ctx)
+    return {"name": await _named(db, ctx, "knowledge_base", kb_id)} | _bound(
+        impact.agents, impact.hidden_agents
+    )
+
+
+async def _archive_skill(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.services.skills import SkillService
+
+    skill_id = _id(args["skill_id"])
+    impact = await SkillService(db).archive_impact(ctx, skill_id)
+    return {"name": await _named(db, ctx, "skill", skill_id)} | _bound(
+        impact.agents, impact.hidden_agents
+    )
+
+
+async def _archive_mcp_connection(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.services.mcp_connection import McpConnectionService
+
+    connection_id = _id(args["connection_id"])
+    service = McpConnectionService(db)
+    if args.get("personal") is True:
+        if ctx.user_id is None:
+            raise KeyError("user_id")
+        impact = await service.archive_impact(user_id=ctx.user_id, connection_id=connection_id)
+    else:
+        impact = await service.archive_impact_for_org(ctx, connection_id=connection_id)
+    return {"name": await _named(db, ctx, "mcp_connection", connection_id)} | _bound(
+        impact.agents, impact.hidden_agents
+    )
+
+
+async def _archive_workflow(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.services.workflow_registry import WorkflowRegistryService
+
+    workflow = await WorkflowRegistryService(db).get(ctx, _id(args["workflow_id"]))
+    return {"workflow": workflow.name}
+
+
+async def _update_knowledge_source(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.services.collection_access import CollectionAccessService
+    from app.services.knowledge_base import KnowledgeBaseService
+
+    kb = await KnowledgeBaseService(db).get_for_write(_id(args["kb_id"]), ctx=ctx)
+    source = await CollectionAccessService(db).kb_sync_source(ctx, kb, str(_id(args["source_id"])))
+    return {"source": source.name, "base": kb.name}
+
+
+async def _keep_resource(
+    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    resource_type = str(args["resource_type"])
+    name = await _named(db, ctx, resource_type, _id(args["resource_id"]))
+    return {"name": name, "duration": str(args["duration"])}
+
+
 _READS: dict[str, _Read] = {
     "accept_improvement": _accept_improvement,
     "publish_agent": _publish_agent,
     "change_skill_version": _change_skill_version,
     "accept_skill_improvement": _accept_skill_improvement,
     "start_eval_run": _start_eval_run,
+    "archive_agent": _archive_agent,
+    "archive_routine": _archive_routine,
+    "archive_knowledge_base": _archive_knowledge_base,
+    "archive_skill": _archive_skill,
+    "archive_mcp_connection": _archive_mcp_connection,
+    "archive_workflow": _archive_workflow,
+    "update_knowledge_source": _update_knowledge_source,
+    "keep_resource": _keep_resource,
 }
 
 

@@ -135,6 +135,69 @@ describe("approvalSummary for the platform's own tools", () => {
     ).toBe("Fork Tone for Support, Billing");
   });
 
+  it("names what an archive, a sync change and a Keep put away", () => {
+    expect(approvalSummary(null, { agent: "Support" }, t, "agenticos_archive_agent")).toBe(
+      "Archive agent Support",
+    );
+    expect(
+      approvalSummary(
+        null,
+        { routine: "Weekly report", named: "yes", agent: "Support" },
+        t,
+        "agenticos_archive_routine",
+      ),
+    ).toBe("Archive routine Weekly report of Support");
+    expect(
+      approvalSummary(
+        null,
+        { routine: "", named: "no", agent: "Support" },
+        t,
+        "agenticos_archive_routine",
+      ),
+    ).toBe("Archive a routine of Support");
+    expect(approvalSummary(null, { workflow: "Invoices" }, t, "agenticos_archive_workflow")).toBe(
+      "Archive workflow Invoices",
+    );
+    expect(
+      approvalSummary(
+        null,
+        { source: "Drive folder", base: "Handbook" },
+        t,
+        "agenticos_update_knowledge_source",
+      ),
+    ).toBe("Change sync source Drive folder of Handbook");
+    expect(
+      approvalSummary(null, { name: "Old docs", duration: "6m" }, t, "agenticos_keep_resource"),
+    ).toBe("Keep Old docs for 6 months");
+    expect(
+      approvalSummary(null, { name: "Old docs", duration: "never" }, t, "agenticos_keep_resource"),
+    ).toBe("Keep Old docs until someone stops it");
+  });
+
+  it("warns which agents will skip an archived knowledge base, skill or MCP server", () => {
+    const named = { name: "Old docs", bound: "named", agents: "Support, Billing" };
+    expect(approvalSummary(null, named, t, "agenticos_archive_knowledge_base")).toBe(
+      "Archive knowledge base Old docs. Agents that use it will skip it: Support, Billing",
+    );
+    expect(
+      approvalSummary(
+        null,
+        { ...named, bound: "hidden", agents: "" },
+        t,
+        "agenticos_archive_skill",
+      ),
+    ).toBe("Archive skill Old docs. Agents that use it will skip it");
+    expect(
+      approvalSummary(
+        null,
+        { ...named, bound: "none", agents: "" },
+        t,
+        "agenticos_archive_mcp_connection",
+      ),
+    ).toBe("Archive MCP server Old docs");
+    expect(approvalSummary(null, { name: "Old docs" }, t, "agenticos_archive_skill")).toBeNull();
+  });
+
   it("falls back to the arguments without a description or for another tool", () => {
     expect(approvalSummary(null, null, t, "agenticos_publish_agent")).toBeNull();
     expect(approvalSummary(null, { attempt: "2" }, t, "agenticos_publish_agent")).toBeNull();

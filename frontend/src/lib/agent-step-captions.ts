@@ -59,6 +59,23 @@ const PLATFORM_APPROVAL_SUMMARIES: Partial<Record<string, ApprovalSummary>> = {
     needs: ["agent", "attempt", "publish"],
   },
   agenticos_publish_agent: { key: "approvePublishAgent", needs: ["agent"] },
+  agenticos_archive_agent: { key: "approveArchiveAgent", needs: ["agent"] },
+  agenticos_archive_routine: { key: "approveArchiveRoutine", needs: ["agent", "named"] },
+  agenticos_archive_knowledge_base: {
+    key: "approveArchiveKnowledgeBase",
+    needs: ["name", "bound"],
+  },
+  agenticos_archive_skill: { key: "approveArchiveSkill", needs: ["name", "bound"] },
+  agenticos_archive_mcp_connection: {
+    key: "approveArchiveMcpConnection",
+    needs: ["name", "bound"],
+  },
+  agenticos_archive_workflow: { key: "approveArchiveWorkflow", needs: ["workflow"] },
+  agenticos_update_knowledge_source: {
+    key: "approveUpdateKnowledgeSource",
+    needs: ["source", "base"],
+  },
+  agenticos_keep_resource: { key: "approveKeepResource", needs: ["name", "duration"] },
   agenticos_change_skill_version: {
     key: "approveChangeSkillVersion",
     needs: ["skill", "agent", "state"],
