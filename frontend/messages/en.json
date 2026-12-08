@@ -21534,6 +21534,10 @@
         "name": "JSON to CSV",
         "description": "Convert a JSON list of flat objects into a CSV file."
       },
+      "convert_markdown_to_email": {
+        "name": "Markdown to email",
+        "description": "Turn Markdown into an email body, its table and document images attached inline."
+      },
       "convert_pdf_to_png": {
         "name": "PDF pages to images",
         "description": "Render chosen pages of a PDF as PNG images, within the image pixel limit."
@@ -22747,6 +22751,13 @@
           },
           "file__byte_size": {
             "title": "Byte Size"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },

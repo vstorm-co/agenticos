@@ -21450,6 +21450,10 @@
         "name": "JSON sang CSV",
         "description": "Chuyển một danh sách JSON gồm các đối tượng phẳng thành tệp CSV."
       },
+      "convert_markdown_to_email": {
+        "name": "Markdown sang email",
+        "description": "Chuyển Markdown thành nội dung email, kèm ảnh từ bảng và tài liệu ngay trong thư."
+      },
       "convert_pdf_to_png": {
         "name": "Trang PDF sang ảnh",
         "description": "Kết xuất các trang đã chọn của một PDF thành ảnh PNG, trong giới hạn điểm ảnh."
@@ -22644,6 +22648,13 @@
           },
           "file__byte_size": {
             "title": "Kích thước byte"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },

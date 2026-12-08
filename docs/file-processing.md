@@ -2132,6 +2132,8 @@ the id its tag carries. The knowledge capability's `view_picture` tool opens a
 picture by that id: the model sees the picture and the chat shows it with its
 document and page. An agent opens only pictures of documents its own search can
 reach. The document viewer shows the stored picture beside its description.
+An answer can show a picture in its text as `![caption](picture:<id>)`; it is
+served at `/api/v1/rag/pictures/<id>` to anyone who can read its knowledge base.
 
 Descriptions and pictures belong to their document and are deleted with it, its
 knowledge base or its organization. A sync opens a new document on every run, so

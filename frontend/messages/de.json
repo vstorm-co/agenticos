@@ -20852,6 +20852,10 @@
         "name": "JSON zu CSV",
         "description": "Eine JSON-Liste flacher Objekte in eine CSV-Datei umwandeln."
       },
+      "convert_markdown_to_email": {
+        "name": "Markdown zu E-Mail",
+        "description": "Markdown in einen E-Mail-Text umwandeln, Bilder aus Tabellen und Dokumenten inline angehängt."
+      },
       "convert_pdf_to_png": {
         "name": "PDF-Seiten als Bilder",
         "description": "Ausgewählte Seiten eines PDFs als PNG-Bilder rendern, innerhalb des Pixellimits für Bilder."
@@ -22065,6 +22069,13 @@
           },
           "file__byte_size": {
             "title": "Größe in Bytes"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },

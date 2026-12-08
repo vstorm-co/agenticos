@@ -1,5 +1,5 @@
 ---
-source_sha: "2ec01340279a"
+source_sha: "84e8932f92bd"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1442,8 +1442,21 @@ Herunterladen bereit.
 | `convert.csv_to_json` | Eine CSV-Datei als JSON-Datei mit Zeilen | write |
 | `convert.json_to_csv` | Eine JSON-Liste flacher Objekte als CSV-Datei | write |
 | `convert.text_to_file` | Text als TXT-Datei | write |
+| `convert.markdown_to_email` | Markdown als E-Mail-Text, Bilder aus Tabellen und Dokumenten inline angehängt | read |
 | `convert.pdf_to_png` | Ausgewählte PDF-Seiten als PNG-Bilder | write |
 | `image.transform` | Schneidet ein Bild zu, skaliert, dreht oder konvertiert es | write |
+
+`convert.markdown_to_email` macht aus einer Rich-Text-Zelle oder der Antwort eines
+Agenten einen E-Mail-Text. Jedes Bild, das der Text aus einer Tabelle oder als
+`picture:<id>` aus einem Dokument einer Wissensdatenbank zeigt, wird als Principal
+des Runs gelesen und inline angehängt, im HTML über `cid:` benannt; ein öffentliches
+`https://`-Bild bleibt, wie es steht.
+
+`body` und `attachments` haben die Form, in
+der Microsoft Graph eine Nachricht annimmt, und lassen sich direkt an `message` des
+Outlook-Schritts *Send mail* oder *Create draft* binden. Ein Bild, das der Run nicht
+lesen kann, ergibt `EMAIL_IMAGE_NOT_FOUND`, Bilder über 3 MiB insgesamt ergeben
+`EMAIL_IMAGES_TOO_LARGE`, unter den 4 MB, die Graph in einer Anfrage annimmt.
 
 Ein Download folgt denselben SSRF- und Credential-Regeln wie `http.request`, bis zu
 fünf Weiterleitungen. Sein Body wird beim Eintreffen gezählt und über `max_bytes`

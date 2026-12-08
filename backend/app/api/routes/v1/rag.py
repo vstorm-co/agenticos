@@ -36,8 +36,9 @@ listing, which is why the stream was not worth rebuilding.
 """
 
 from typing import Any
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 
 from app.api.deps import (
     Auth,
@@ -168,6 +169,24 @@ async def get_supported_formats_endpoint(
     collection set to LlamaParse advertised only what PyMuPDF reads.
     """
     return {"parser": parser.value, "formats": sorted(get_supported_formats(parser.value))}
+
+
+@router.get("/pictures/{picture_id}", response_model=None)
+async def get_document_picture(
+    picture_id: UUID, rag_doc_svc: RAGDocumentSvc, ctx: Auth
+) -> Response:
+    """A picture from a knowledge base document, by the id its description tag names.
+
+    The id is the one the indexed text names it by, `<image_description id="...">`,
+    and the one an answer shows it with, `![caption](picture:<id>)`. The caller
+    must be able to read the knowledge base the document is in; a picture out of
+    reach is not found.
+    """
+    data, mime_type = await rag_doc_svc.readable_picture(ctx, picture_id)
+    # Stored once per picture's bytes, so its id always names the same picture.
+    return Response(
+        content=data, media_type=mime_type, headers={"Cache-Control": "private, max-age=86400"}
+    )
 
 
 @router.get(

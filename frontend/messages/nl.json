@@ -21414,6 +21414,10 @@
         "name": "JSON naar CSV",
         "description": "Zet een JSON-lijst van platte objecten om naar een CSV-bestand."
       },
+      "convert_markdown_to_email": {
+        "name": "Markdown naar e-mail",
+        "description": "Zet Markdown om in de tekst van een e-mail, met afbeeldingen uit tabellen en documenten inline bijgevoegd."
+      },
       "convert_pdf_to_png": {
         "name": "PDF-pagina's naar afbeeldingen",
         "description": "Render gekozen pagina's van een pdf als PNG-afbeeldingen, binnen de pixellimiet voor afbeeldingen."
@@ -22608,6 +22612,13 @@
           },
           "file__byte_size": {
             "title": "Grootte in bytes"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },

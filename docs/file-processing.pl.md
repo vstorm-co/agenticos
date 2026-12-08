@@ -1,5 +1,5 @@
 ---
-source_sha: "f8cc6d7b2ea0"
+source_sha: "3d189d643fad"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2259,6 +2259,8 @@ niesie jego znacznik. Narzędzie `view_picture` capability Knowledge otwiera obr
 tym id: model widzi obraz, a czat pokazuje go z nazwą dokumentu i numerem strony.
 Agent otwiera tylko obrazy dokumentów, do których sięga jego własne wyszukiwanie.
 Podgląd dokumentu pokazuje zapisany obraz obok jego opisu.
+Odpowiedź może pokazać obraz w tekście jako `![podpis](picture:<id>)`; jest on
+serwowany pod `/api/v1/rag/pictures/<id>` każdemu, kto może czytać jego bazę wiedzy.
 
 Opisy i obrazy należą do swojego dokumentu i są usuwane razem z nim, jego bazą
 wiedzy lub organizacją. Synchronizacja przy każdym uruchomieniu tworzy nowy

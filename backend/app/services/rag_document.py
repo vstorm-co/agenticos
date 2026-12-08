@@ -59,6 +59,7 @@ from app.schemas.rag import (
 from app.schemas.sync_source import blank_is_absent
 from app.services.file_storage import get_file_storage
 from app.services.background_jobs import enqueue
+from app.services.collection_access import readable_kb
 from app.services import rag_scratch
 from app.services.notifications import NotificationService
 from app.services.spend import assert_organization_within_budget
@@ -749,6 +750,43 @@ class RAGDocumentService:
         """
         picture = await document_picture_repo.get(self.db, picture_id)
         if picture is None or str(picture.rag_document_id) != doc_id:
+            raise NotFoundError(
+                message="Picture not found", details={"picture_id": str(picture_id)}
+            )
+        return await get_file_storage().load(picture.storage_path), picture.mime_type
+
+    async def readable_picture(self, ctx: AuthContext, picture_id: UUID) -> tuple[bytes, str]:
+        """A stored document picture this caller may read, and its media type.
+
+        Found by the id its description tag names, and held to the rule the
+        knowledge base's own picture route applies: the caller must be able to
+        read the base the document is in. A picture out of reach is not found,
+        never refused, so an id says nothing about what lies outside it.
+
+        Raises:
+            NotFoundError: No picture with this id is within the caller's reach.
+        """
+        picture = await document_picture_repo.get(self.db, picture_id)
+        doc = (
+            await rag_document_repo.get_by_id(self.db, picture.rag_document_id)
+            if picture is not None
+            else None
+        )
+        kb = (
+            await knowledge_base_repo.get_by_id(self.db, doc.knowledge_base_id)
+            if doc is not None and doc.knowledge_base_id is not None
+            else None
+        )
+        if (
+            picture is None
+            or doc is None
+            or kb is None
+            or not await readable_kb(self.db, ctx, kb)
+            # The rule the base's listing uses, so the two cannot disagree.
+            or not await rag_document_repo.is_in_collection_scope(
+                self.db, doc.id, scope=CollectionScope.of(kb)
+            )
+        ):
             raise NotFoundError(
                 message="Picture not found", details={"picture_id": str(picture_id)}
             )

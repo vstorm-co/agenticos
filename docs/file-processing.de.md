@@ -1,5 +1,5 @@
 ---
-source_sha: "f8cc6d7b2ea0"
+source_sha: "3d189d643fad"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2413,6 +2413,9 @@ Knowledge öffnet ein Bild über diese ID: Das Modell sieht das Bild, und der Ch
 zeigt es mit Dokument und Seite. Ein Agent öffnet nur Bilder aus Dokumenten, die
 seine eigene Suche erreicht. Die Dokumentansicht zeigt das gespeicherte Bild neben
 seiner Beschreibung.
+Eine Antwort kann ein Bild im Text als `![Bildunterschrift](picture:<id>)` zeigen;
+es wird unter `/api/v1/rag/pictures/<id>` jedem ausgeliefert, der seine
+Wissensdatenbank lesen darf.
 
 Beschreibungen und Bilder gehören zu ihrem Dokument und werden mit ihm, seiner
 Wissensbasis oder seiner Organisation gelöscht. Eine Synchronisierung legt bei

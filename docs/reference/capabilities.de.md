@@ -1,5 +1,5 @@
 ---
-source_sha: "ee946ed3a758"
+source_sha: "d02643373378"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -381,6 +381,13 @@ Es gilt derselbe Bereich wie bei der Suche - ein Bild aus einer Sammlung, an die
 der Agent nicht gebunden ist, wird als nicht gefunden gemeldet. Ein Bild, das
 nicht PNG, JPEG, GIF oder WebP ist, wird abgelehnt, und das Dateikontingent des
 Runs gilt.
+
+Um ein Bild in einen Text einzufügen, den es schreibt - eine Antwort, eine
+Tabellenzelle, eine E-Mail -, schreibt das Modell `![Bildunterschrift](picture:<id>)`
+mit derselben ID, ohne das Bild zu öffnen. Die Konsole zeigt es Lesern, die die
+Wissensdatenbank lesen dürfen. In eine Rich-Text-Spalte einer Tabelle geschrieben,
+wird das Bild in die Tabelle kopiert, sodass ihre Leser es unter den Rechten der
+Tabelle sehen.
 
 `default_top_k` greift nur, wenn das Modell nicht selbst eine Anzahl verlangt.
 

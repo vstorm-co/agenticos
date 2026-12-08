@@ -322,6 +322,10 @@ def build_knowledge_toolset(
         the picture itself, when its description does not answer the question or
         the user asks to see it. The picture is also shown in the chat.
 
+        To put a picture into text you write - an answer, an email, a table cell -
+        write `![caption](picture:<id>)` with the same id; it needs no call to this
+        tool. Its reader sees the picture where they can read its document.
+
         Args:
             picture_id: The `id` of an `image_description` in a search result.
 

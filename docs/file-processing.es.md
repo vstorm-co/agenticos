@@ -1,5 +1,5 @@
 ---
-source_sha: "f8cc6d7b2ea0"
+source_sha: "3d189d643fad"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2311,6 +2311,8 @@ capability Knowledge abre una imagen por ese id: el modelo ve la imagen y el cha
 la muestra con su documento y su página. Un agente solo abre imágenes de
 documentos que su propia búsqueda alcanza. El visor del documento muestra la
 imagen guardada junto a su descripción.
+Una respuesta puede mostrar una imagen en su texto como `![pie](picture:<id>)`; se
+sirve en `/api/v1/rag/pictures/<id>` a quien pueda leer su base de conocimiento.
 
 Las descripciones y las imágenes pertenecen a su documento y se borran con él, su
 base de conocimiento o su organización. Una sincronización abre un documento nuevo

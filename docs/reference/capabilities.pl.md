@@ -1,5 +1,5 @@
 ---
-source_sha: "ee946ed3a758"
+source_sha: "d02643373378"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -369,6 +369,12 @@ obraz i pokazuje się w czacie z nazwą dokumentu i stroną. Obowiązuje ten sam
 zakres co przy wyszukiwaniu - obraz z kolekcji, do której agent nie jest
 podłączony, jest zgłaszany jako nieznaleziony. Obraz w formacie innym niż PNG,
 JPEG, GIF lub WebP jest odrzucany, a limit plików runu obowiązuje.
+
+Aby wstawić obraz do tekstu, który pisze - odpowiedzi, komórki tabeli, e-maila -
+model pisze `![podpis](picture:<id>)` z tym samym id, bez otwierania obrazu.
+Konsola rysuje go czytelnikowi, który może czytać bazę wiedzy. Zapisany w kolumnie
+rich text tabeli obraz jest kopiowany do tabeli, więc jej czytelnicy widzą go na
+podstawie uprawnień tabeli.
 
 `default_top_k` obowiązuje tylko wtedy, gdy model sam nie poda liczby.
 

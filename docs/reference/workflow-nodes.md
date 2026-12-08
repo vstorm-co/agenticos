@@ -1330,8 +1330,20 @@ grants nothing. A run's files are listed and downloaded from its page.
 | `convert.csv_to_json` | A CSV file as a JSON file of rows | write |
 | `convert.json_to_csv` | A JSON list of flat objects as a CSV file | write |
 | `convert.text_to_file` | Text as a TXT file | write |
+| `convert.markdown_to_email` | Markdown as an email body, its table and document images attached inline | read |
 | `convert.pdf_to_png` | Chosen PDF pages as PNG images | write |
 | `image.transform` | Crops, resizes, rotates or converts an image | write |
+
+`convert.markdown_to_email` turns a rich text cell or an agent's answer into an
+email body. Each image the text shows from a table, or from a knowledge base
+document as `picture:<id>`, is read as the run's principal and attached inline,
+named in the HTML by `cid:`; a public `https://` image is left as written.
+
+Its
+`body` and `attachments` are in the shape Microsoft Graph takes, so they bind
+straight into the `message` of the Outlook *Send mail* or *Create draft* step. An
+image the run cannot read is `EMAIL_IMAGE_NOT_FOUND`, and images past 3 MiB in all
+are `EMAIL_IMAGES_TOO_LARGE`, under the 4 MB Graph accepts in one request.
 
 A download follows the same SSRF and credential rules as `http.request`, up to five
 redirects. Its body is counted as it arrives and refused past `max_bytes`, and its

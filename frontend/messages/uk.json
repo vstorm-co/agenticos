@@ -21276,6 +21276,10 @@
         "name": "JSON to CSV",
         "description": "Конвертуйте список JSON плоських об’єктів в файл CSV."
       },
+      "convert_markdown_to_email": {
+        "name": "Markdown в електронний лист",
+        "description": "Перетворити Markdown на текст листа, вклавши зображення з таблиць і документів у сам лист."
+      },
       "convert_pdf_to_png": {
         "name": "PDF сторінок до зображень",
         "description": "Відтворює вибрані сторінки з PDF як зображення PNG у межах обмеження на піксель зображення."
@@ -22489,6 +22493,13 @@
           },
           "file__byte_size": {
             "title": "Розмір байтів"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },

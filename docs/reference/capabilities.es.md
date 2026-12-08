@@ -1,5 +1,5 @@
 ---
-source_sha: "ee946ed3a758"
+source_sha: "d02643373378"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -380,6 +380,12 @@ documento y la página. Se aplica el mismo alcance que en la búsqueda: una imag
 de una colección a la que el agent no está vinculado se informa como no
 encontrada. Una imagen que no sea PNG, JPEG, GIF o WebP se rechaza, y se aplica
 la cuota de archivos de la ejecución.
+
+Para poner una imagen en un texto que escribe - una respuesta, una celda de tabla,
+un correo -, el modelo escribe `![pie](picture:<id>)` con el mismo id, sin abrirla.
+La consola la dibuja para quien puede leer la base de conocimiento. Escrita en una
+columna de texto enriquecido de una tabla, la imagen se copia a la tabla, así que
+sus lectores la ven con los permisos de la tabla.
 
 `default_top_k` se aplica solo cuando el modelo no pide un número por su cuenta.
 

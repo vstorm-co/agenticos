@@ -349,3 +349,80 @@ async def test_a_kept_picture_is_served_by_its_id(
     assert response.headers["cache-control"] == "private, max-age=86400"
     assert response.content == b"png-bytes"
     documents.document_picture.assert_awaited_once_with(str(_DOC), picture)
+
+
+async def test_a_picture_is_served_by_its_id_alone(
+    client: AsyncClient, documents: MagicMock
+) -> None:
+    """The address a `![caption](picture:<id>)` reference is drawn from."""
+    picture = uuid.uuid4()
+    documents.readable_picture = AsyncMock(return_value=(b"png-bytes", "image/png"))
+
+    response = await client.get(f"{settings.API_V1_STR}/rag/pictures/{picture}")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content == b"png-bytes"
+    (_, asked), _ = documents.readable_picture.await_args
+    assert asked == picture
+
+
+class TestAReadablePicture:
+    """A picture by its id alone is held to the base's read rule and its scope."""
+
+    @pytest.fixture
+    def found(self, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+        kb = SimpleNamespace(id=uuid.uuid4())
+        doc = SimpleNamespace(id=uuid.uuid4(), knowledge_base_id=kb.id)
+        picture = SimpleNamespace(
+            rag_document_id=doc.id, storage_path="rag/pictures/p", mime_type="image/png"
+        )
+        state = SimpleNamespace(
+            picture=AsyncMock(return_value=picture),
+            doc=AsyncMock(return_value=doc),
+            kb=AsyncMock(return_value=kb),
+            readable=AsyncMock(return_value=True),
+            in_scope=AsyncMock(return_value=True),
+            storage=MagicMock(load=AsyncMock(return_value=b"png")),
+        )
+        monkeypatch.setattr(rag_document_module.document_picture_repo, "get", state.picture)
+        monkeypatch.setattr(rag_document_repo, "get_by_id", state.doc)
+        monkeypatch.setattr(rag_document_module.knowledge_base_repo, "get_by_id", state.kb)
+        monkeypatch.setattr(rag_document_module, "readable_kb", state.readable)
+        monkeypatch.setattr(rag_document_repo, "is_in_collection_scope", state.in_scope)
+        monkeypatch.setattr(rag_document_module.CollectionScope, "of", MagicMock())
+        monkeypatch.setattr(rag_document_module, "get_file_storage", lambda: state.storage)
+        return state
+
+    @staticmethod
+    def _service() -> RAGDocumentService:
+        return RAGDocumentService(cast(AsyncSession, MagicMock()))
+
+    @staticmethod
+    def _ctx() -> AuthContext:
+        return AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER.value
+        )
+
+    async def test_a_reader_of_the_base_gets_the_picture(self, found: SimpleNamespace) -> None:
+        assert await self._service().readable_picture(self._ctx(), uuid.uuid4()) == (
+            b"png",
+            "image/png",
+        )
+        found.storage.load.assert_awaited_once_with("rag/pictures/p")
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("missing", ["picture", "doc", "kb", "no_base", "readable", "in_scope"])
+    async def test_anything_out_of_reach_is_not_found(
+        self, found: SimpleNamespace, missing: str
+    ) -> None:
+        if missing == "no_base":
+            found.doc.return_value = SimpleNamespace(id=uuid.uuid4(), knowledge_base_id=None)
+        elif missing in {"readable", "in_scope"}:
+            getattr(found, missing).return_value = False
+        else:
+            getattr(found, missing).return_value = None
+
+        with pytest.raises(NotFoundError):
+            await self._service().readable_picture(self._ctx(), uuid.uuid4())
+        found.storage.load.assert_not_awaited()

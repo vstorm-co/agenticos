@@ -1,5 +1,5 @@
 ---
-source_sha: "2ec01340279a"
+source_sha: "84e8932f92bd"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1374,8 +1374,20 @@ znajomość id niczego nie daje. Pliki runa są wymienione i do pobrania na jego
 | `convert.csv_to_json` | Plik CSV jako plik JSON z wierszami | write |
 | `convert.json_to_csv` | Lista płaskich obiektów JSON jako plik CSV | write |
 | `convert.text_to_file` | Tekst jako plik TXT | write |
+| `convert.markdown_to_email` | Markdown jako treść e-maila, z obrazami z tabel i dokumentów dołączonymi w treści | read |
 | `convert.pdf_to_png` | Wybrane strony PDF jako obrazy PNG | write |
 | `image.transform` | Przycina, skaluje, obraca albo konwertuje obraz | write |
+
+`convert.markdown_to_email` zamienia komórkę rich text albo odpowiedź agenta na
+treść e-maila. Każdy obraz, który tekst pokazuje z tabeli albo z dokumentu bazy
+wiedzy jako `picture:<id>`, jest czytany jako principal runu i dołączany w treści,
+a HTML wskazuje go przez `cid:`; publiczny obraz `https://` zostaje bez zmian.
+
+`body` i `attachments` mają kształt, w jakim przyjmuje je Microsoft Graph, więc
+podpina się je wprost pod `message` kroku Outlook *Send mail* lub *Create draft*.
+Obraz, którego run nie może odczytać, daje `EMAIL_IMAGE_NOT_FOUND`, a obrazy
+łącznie powyżej 3 MiB dają `EMAIL_IMAGES_TOO_LARGE`, poniżej 4 MB, które Graph
+przyjmuje w jednym żądaniu.
 
 Pobieranie stosuje te same reguły SSRF i poświadczeń co `http.request`, do pięciu
 przekierowań. Jego treść jest liczona w trakcie napływu i odrzucana powyżej

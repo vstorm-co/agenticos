@@ -90,6 +90,7 @@ from app.services.virtual_tables.exceptions import (
     RevisionConflictError,
     RevisionRequiredError,
 )
+from app.services.virtual_tables.media import place_pictures
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.receipts import DeleteOutcome, WriteOutcome, run_once
 from app.services.virtual_tables.record_sources import source_for
@@ -1521,6 +1522,7 @@ class RecordOperations(Operations):
     ) -> VirtualTableRecord | None:
         """Insert a record with its history and created event, or `None` if the id is taken."""
         columns = await self._columns(table)
+        values = await place_pictures(self.db, ctx, table, columns, values)
         merged = await normalize_task_cells(
             self.db, ctx.organization_id, table.id, _merge(columns, values, None)
         )
@@ -1624,6 +1626,7 @@ class RecordOperations(Operations):
         self._check_revision(record, expected_revision)
         before = dict(record.values)
         columns = await self._columns(table)
+        values = await place_pictures(self.db, ctx, table, columns, values)
         merged = await normalize_task_cells(
             self.db, ctx.organization_id, table.id, _merge(columns, values, before)
         )

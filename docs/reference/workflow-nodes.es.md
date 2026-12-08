@@ -1,5 +1,5 @@
 ---
-source_sha: "2ec01340279a"
+source_sha: "84e8932f92bd"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1398,8 +1398,22 @@ concede nada. Los archivos de un run se listan y se descargan desde su página.
 | `convert.csv_to_json` | Un archivo CSV como archivo JSON de filas | write |
 | `convert.json_to_csv` | Una lista JSON de objetos planos como archivo CSV | write |
 | `convert.text_to_file` | Texto como archivo TXT | write |
+| `convert.markdown_to_email` | Markdown como cuerpo de un correo, con las imágenes de tablas y documentos adjuntas en línea | read |
 | `convert.pdf_to_png` | Páginas elegidas de un PDF como imágenes PNG | write |
 | `image.transform` | Recorta, redimensiona, gira o convierte una imagen | write |
+
+`convert.markdown_to_email` convierte una celda de texto enriquecido o la respuesta
+de un agente en el cuerpo de un correo. Cada imagen que el texto muestra desde una
+tabla, o desde un documento de una base de conocimiento como `picture:<id>`, se lee
+como el principal de la ejecución y se adjunta en línea, nombrada en el HTML con
+`cid:`; una imagen pública `https://` se deja como está.
+
+`body` y `attachments`
+tienen la forma en que Microsoft Graph acepta un mensaje, así que se vinculan
+directamente al `message` del paso de Outlook *Send mail* o *Create draft*. Una
+imagen que la ejecución no puede leer da `EMAIL_IMAGE_NOT_FOUND`, y unas imágenes
+que suman más de 3 MiB dan `EMAIL_IMAGES_TOO_LARGE`, por debajo de los 4 MB que
+Graph acepta en una petición.
 
 Una descarga sigue las mismas reglas de SSRF y credenciales que `http.request`, hasta
 cinco redirecciones. Su cuerpo se cuenta a medida que llega y se rechaza por encima de

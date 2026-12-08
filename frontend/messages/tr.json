@@ -16295,6 +16295,10 @@
         "name": "JSON’dan CSV’ye",
         "description": "Düz nesnelerden oluşan bir JSON listesini CSV dosyasına dönüştürün."
       },
+      "convert_markdown_to_email": {
+        "name": "Markdown'dan e-postaya",
+        "description": "Markdown'ı e-posta gövdesine dönüştürür; tablo ve belge görselleri satır içi eklenir."
+      },
       "convert_pdf_to_png": {
         "name": "PDF sayfalarından görsel",
         "description": "Bir PDF’in seçilen sayfalarını, görsel piksel sınırı içinde PNG görsellerine dönüştürün."
@@ -17508,6 +17512,13 @@
           },
           "file__byte_size": {
             "title": "Bayt cinsinden boyut"
+          }
+        }
+      },
+      "convert_markdown_to_email": {
+        "input": {
+          "markdown": {
+            "title": "Markdown"
           }
         }
       },

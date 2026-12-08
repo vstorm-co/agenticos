@@ -357,6 +357,12 @@ and page. The same scope as the search applies - a picture from a collection the
 agent is not bound to is reported as not found. A picture that is not PNG, JPEG,
 GIF or WebP is refused, and the run's file quota applies.
 
+To put a picture into text it writes - an answer, a table cell, an email - the
+model writes `![caption](picture:<id>)` with the same id, without opening it. The
+console draws it for a reader who can read the knowledge base. Written into a
+table's rich text column, the picture is copied into the table, so the table's
+readers see it under the table's grants.
+
 `default_top_k` applies only when the model does not ask for a number itself.
 
 `parent_context` turns on small-to-big retrieval. Matching and ranking always run

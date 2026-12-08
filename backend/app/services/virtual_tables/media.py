@@ -1,17 +1,113 @@
-"""Pasted images use table access and the table storage quota."""
+"""Pasted images use table access and the table storage quota.
 
+A document picture an answer shows as `![caption](picture:<id>)` becomes one of
+these when it is written into a Markdown column: copied under the writer's own
+access to the knowledge base, so the table's readers see it under the table's
+grants rather than the knowledge base's.
+"""
+
+import re
+from collections.abc import Mapping, Sequence
 from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
-from app.db.models.virtual_table import VirtualTableMedia
+from app.db.models.virtual_table import VirtualTable, VirtualTableMedia
 from app.repositories import virtual_table_repo
+from app.schemas.virtual_table import CellValue, ColumnDef
 from app.services.file_storage import sniff_image_header
+from app.services.rag_document import RAGDocumentService
 from app.services.virtual_tables._base import Operations
+from app.services.virtual_tables.exceptions import InvalidRecordError
 from app.services.virtual_tables.quotas import enforce_storage, lock_storage
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
+
+# `![caption](picture:<id>)`: the id a picture's `<image_description>` tag names.
+PICTURE_REFERENCE = re.compile(
+    r"!\[(?P<alt>[^\]\n]*)\]\(picture:(?P<id>[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})\)"
+)
+
+
+def _shown_from(text: str, urls: Mapping[str, str]) -> str:
+    """`text` with each picture reference pointing at the table's copy."""
+    return PICTURE_REFERENCE.sub(
+        lambda found: f"![{found['alt']}]({urls[found['id'].lower()]})", text
+    )
+
+
+def media_url(*, organization_id: UUID, table_id: UUID, media_id: UUID) -> str:
+    """Where the console reads a table image; an image element cannot send headers."""
+    return f"/api/tables/{table_id}/media/{media_id}?organization_id={organization_id}"
+
+
+async def place_pictures(
+    db: AsyncSession,
+    ctx: AuthContext,
+    table: VirtualTable,
+    columns: Sequence[ColumnDef],
+    values: Mapping[str, CellValue],
+) -> dict[str, CellValue]:
+    """`values` with each document picture a Markdown cell shows copied into the table.
+
+    The caller holds the organization's storage lock and enforces the storage
+    quota after the write, as for a pasted image. A picture already copied into
+    this table, by its bytes, is shown from that copy rather than copied again,
+    so writing the same answer twice changes nothing.
+
+    Raises:
+        InvalidRecordError: A picture is not within the writer's reach, or is not
+            an image a table holds.
+    """
+    placed = dict(values)
+    documents = RAGDocumentService(db)
+    for column in columns:
+        key = str(column.id)
+        text = values.get(key)
+        if column.type != "rich_text" or not isinstance(text, str):
+            continue
+        references = list(PICTURE_REFERENCE.finditer(text))
+        if not references:
+            continue
+        urls: dict[str, str] = {}
+        for reference in references:
+            picture_id = reference["id"].lower()
+            if picture_id in urls:
+                continue
+            try:
+                data, mime = await documents.readable_picture(ctx, UUID(picture_id))
+            except NotFoundError:
+                raise InvalidRecordError(
+                    [
+                        (
+                            f"values.{key}",
+                            f"No picture {picture_id} is in a knowledge base you can read",
+                        )
+                    ],
+                    names={f"values.{key}": column.label},
+                ) from None
+            if mime not in IMAGE_TYPES or len(data) > MAX_IMAGE_BYTES:
+                raise InvalidRecordError(
+                    [(f"values.{key}", f"Picture {picture_id} is not an image a table can hold")],
+                    names={f"values.{key}": column.label},
+                )
+            media = await virtual_table_repo.find_media(
+                db, organization_id=ctx.organization_id, table_id=table.id, data=data
+            ) or await virtual_table_repo.create_media(
+                db,
+                organization_id=ctx.organization_id,
+                table_id=table.id,
+                mime_type=mime,
+                data=data,
+            )
+            urls[picture_id] = media_url(
+                organization_id=ctx.organization_id, table_id=table.id, media_id=media.id
+            )
+        placed[key] = _shown_from(text, urls)
+    return placed
 
 
 class MediaOperations(Operations):
