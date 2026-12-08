@@ -18,6 +18,8 @@ from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerType
 from app.db.models.api_key import ApiKey
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_session import ChannelSession
+from app.db.models.eval_run import EvalRun, EvalRunCase
+from app.db.models.eval_suite import EvalSuite, EvalSuiteResult, EvalSuiteTrigger
 from app.db.models.housekeeping import (
     READ_DAY_TYPES,
     READ_DAYS_STARTED,
@@ -40,6 +42,7 @@ from app.db.models.sync_source import SyncSource
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
+from app.repositories.eval_run import judge_costs
 
 type HousekeepingResource = (
     Agent
@@ -53,6 +56,7 @@ type HousekeepingResource = (
     | ChannelBot
     | ApiKey
     | OrganizationSecret
+    | EvalSuite
 )
 
 RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
@@ -67,6 +71,7 @@ RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "channel_bot": ChannelBot,
     "api_key": ApiKey,
     "secret": OrganizationSecret,
+    "eval_suite": EvalSuite,
 }
 
 
@@ -400,7 +405,8 @@ async def resources(
 
 
 def put_away(row: HousekeepingResource) -> bool:
-    """Whether the resource is archived, a channel bot switched off, or an API key revoked.
+    """Whether the resource is archived, a channel bot switched off, an API key revoked, or
+    an eval suite paused or no longer on a schedule.
 
     A vault key has no such state: it is only ever deleted.
     """
@@ -408,6 +414,8 @@ def put_away(row: HousekeepingResource) -> bool:
         return not row.is_active
     if isinstance(row, ApiKey):
         return row.revoked_at is not None
+    if isinstance(row, EvalSuite):
+        return not row.is_active or row.schedule_cron is None
     return not isinstance(row, OrganizationSecret) and row.archived_at is not None
 
 
@@ -1151,3 +1159,109 @@ async def syncs_since(
         )
     )
     return count or 0
+
+
+@dataclass(frozen=True)
+class ScheduledChecks:
+    """One scheduled eval suite's scheduled runs over a window that can be compared."""
+
+    agent_id: UUID
+    runs: int
+    changed: int
+    """Runs that followed a change to what the suite checks."""
+    unchanged_run_ids: tuple[UUID, ...]
+
+
+async def scheduled_checks_since(
+    db: AsyncSession, *, organization_id: UUID, since: datetime
+) -> dict[UUID, ScheduledChecks]:
+    """Per running, scheduled suite: its scheduled runs since `since` that know whether
+    they followed a change."""
+    rows = await db.execute(
+        select(
+            EvalSuite.id,
+            EvalSuite.agent_id,
+            EvalSuiteResult.eval_run_id,
+            EvalSuiteResult.after_change,
+        )
+        .join(EvalSuiteResult, EvalSuiteResult.suite_id == EvalSuite.id)
+        .where(
+            EvalSuite.organization_id == organization_id,
+            EvalSuite.is_active.is_(True),
+            EvalSuite.schedule_cron.is_not(None),
+            EvalSuiteResult.organization_id == organization_id,
+            EvalSuiteResult.trigger == EvalSuiteTrigger.SCHEDULE.value,
+            EvalSuiteResult.eval_run_id.is_not(None),
+            EvalSuiteResult.after_change.is_not(None),
+            EvalSuiteResult.due_at >= since,
+        )
+    )
+    found: dict[UUID, ScheduledChecks] = {}
+    for suite_id, agent_id, run_id, after_change in rows:
+        assert run_id is not None and after_change is not None, "both are filtered above"
+        seen = found.get(
+            suite_id, ScheduledChecks(agent_id=agent_id, runs=0, changed=0, unchanged_run_ids=())
+        )
+        found[suite_id] = replace(
+            seen,
+            runs=seen.runs + 1,
+            changed=seen.changed + int(after_change),
+            unchanged_run_ids=seen.unchanged_run_ids + (() if after_change else (run_id,)),
+        )
+    return found
+
+
+async def eval_runs_cost(
+    db: AsyncSession, *, organization_id: UUID, eval_run_ids: Sequence[UUID]
+) -> Decimal:
+    """What these eval runs spent: their answers and the judge runs that graded them."""
+    if not eval_run_ids:
+        return Decimal(0)
+    answers = await db.scalar(
+        select(func.coalesce(func.sum(EvalRunCase.cost_usd), 0)).where(
+            EvalRunCase.organization_id == organization_id,
+            EvalRunCase.eval_run_id.in_(list(eval_run_ids)),
+        )
+    )
+    judged, _ = await judge_costs(
+        db,
+        select(EvalRun.id).where(
+            EvalRun.organization_id == organization_id, EvalRun.id.in_(list(eval_run_ids))
+        ),
+        organization_id=organization_id,
+    )
+    return Decimal(answers or 0) + judged
+
+
+@dataclass(frozen=True)
+class SuiteActivity:
+    """What one eval suite ran over a window, for its Usage card."""
+
+    run_ids: tuple[UUID, ...]
+    scheduled: int
+    after_change: int
+
+
+async def suite_activity(
+    db: AsyncSession, *, organization_id: UUID, suite_id: UUID, since: datetime
+) -> SuiteActivity:
+    """The runs the suite started since `since`."""
+    rows = await db.execute(
+        select(
+            EvalSuiteResult.eval_run_id, EvalSuiteResult.trigger, EvalSuiteResult.after_change
+        ).where(
+            EvalSuiteResult.organization_id == organization_id,
+            EvalSuiteResult.suite_id == suite_id,
+            EvalSuiteResult.eval_run_id.is_not(None),
+            EvalSuiteResult.due_at >= since,
+        )
+    )
+    run_ids: list[UUID] = []
+    scheduled = after_change = 0
+    for run_id, trigger, changed in rows:
+        assert run_id is not None, "filtered above"
+        run_ids.append(run_id)
+        if trigger == EvalSuiteTrigger.SCHEDULE.value:
+            scheduled += 1
+            after_change += int(bool(changed))
+    return SuiteActivity(run_ids=tuple(run_ids), scheduled=scheduled, after_change=after_change)
