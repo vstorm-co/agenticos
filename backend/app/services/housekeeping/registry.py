@@ -20,11 +20,14 @@ from app.services.housekeeping.routine_rules import (
 )
 from app.services.housekeeping.rules import ArchivedLong, Rule, UnpublishedAgentDraft
 from app.services.housekeeping.skill_rules import ForkUnused, SkillUnused
+from app.services.housekeeping.workflow_rules import UnpublishedWorkflowDraft, WorkflowUnused
 
 RULES: Sequence[Rule] = (
     ArchivedLong(),
     UnpublishedAgentDraft(),
     AgentUnused(),
+    UnpublishedWorkflowDraft(),
+    WorkflowUnused(),
     RoutineUnread(),
     RoutinePaused(),
     RoutineCadence(),

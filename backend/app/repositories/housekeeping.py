@@ -7,7 +7,19 @@ from decimal import Decimal
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import ColumnElement, and_, cast, delete, exists, func, or_, select, true, tuple_
+from sqlalchemy import (
+    ColumnElement,
+    and_,
+    cast,
+    delete,
+    exists,
+    func,
+    or_,
+    select,
+    true,
+    tuple_,
+    union_all,
+)
 from sqlalchemy.dialects.postgresql import JSONPATH, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,9 +51,10 @@ from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillFork
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
+from app.db.models.virtual_table import VirtualTable
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
-from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun
+from app.db.models.workflow_run import WorkflowRetainedSpend, WorkflowRun, WorkflowRunMode
 from app.repositories.eval_run import judge_costs
 
 type HousekeepingResource = (
@@ -518,27 +531,182 @@ async def fires_since(
     return count or 0
 
 
-async def last_workflow_run(
-    db: AsyncSession, *, organization_id: UUID, workflow_id: UUID
-) -> datetime | None:
-    """When the workflow last started a run on record, or one retention kept the cost of."""
+@dataclass(frozen=True)
+class LiveWorkflow:
+    """A published workflow: when it was first published, and how long its runs are kept."""
+
+    first_published: datetime
+    retention_days: int | None
+    keeps_succeeded_runs: bool
+
+    def keeps_runs_for(self, days: int) -> bool:
+        """Whether no run that ended in the last `days` days can have been removed.
+
+        Retention keeps the cost of a removed run but not a free one, so a free
+        run it removed leaves no trace.
+        """
+        return self.keeps_succeeded_runs and (
+            self.retention_days is None or self.retention_days >= days
+        )
+
+
+async def live_workflows(db: AsyncSession, *, organization_id: UUID) -> dict[UUID, LiveWorkflow]:
+    """The organization's published workflows, by id."""
+    first_published = (
+        select(func.min(WorkflowVersion.created_at))
+        .where(WorkflowVersion.workflow_id == Workflow.id)
+        .scalar_subquery()
+    )
+    rows = await db.execute(
+        select(
+            Workflow.id,
+            first_published,
+            Workflow.settings["run_retention_days"].as_integer(),
+            Workflow.settings["keep_succeeded_runs"].as_boolean(),
+        ).where(
+            Workflow.organization_id == organization_id,
+            Workflow.status == WorkflowStatus.PUBLISHED.value,
+            Workflow.current_version_id.is_not(None),
+        )
+    )
+    return {
+        workflow_id: LiveWorkflow(
+            first_published=published,
+            retention_days=days,
+            keeps_succeeded_runs=keeps is not False,
+        )
+        for workflow_id, published, days, keeps in rows.all()
+    }
+
+
+async def last_workflow_runs(
+    db: AsyncSession, *, organization_id: UUID, workflow_ids: Sequence[UUID]
+) -> dict[UUID, datetime]:
+    """When each workflow last started a run on record, or one retention kept the cost of.
+
+    An editor's test run is not a use and is left out; a removed run's mode is not
+    kept, so a test run retention kept the cost of still counts. A workflow with
+    neither is absent.
+    """
+    if not workflow_ids:
+        return {}
+    ids = list(workflow_ids)
+    starts = union_all(
+        select(WorkflowRun.workflow_id, WorkflowRun.started_at.label("at")).where(
+            WorkflowRun.organization_id == organization_id,
+            WorkflowRun.workflow_id.in_(ids),
+            WorkflowRun.mode != WorkflowRunMode.TEST.value,
+            WorkflowRun.started_at.is_not(None),
+        ),
+        select(WorkflowRetainedSpend.workflow_id, WorkflowRetainedSpend.admitted_at).where(
+            WorkflowRetainedSpend.organization_id == organization_id,
+            WorkflowRetainedSpend.workflow_id.in_(ids),
+        ),
+    ).subquery()
+    rows = await db.execute(
+        select(starts.c.workflow_id, func.max(starts.c.at)).group_by(starts.c.workflow_id)
+    )
+    return dict(rows.all())
+
+
+async def unpublished_workflow_drafts(
+    db: AsyncSession, *, organization_id: UUID, cutoff: datetime
+) -> list[tuple[UUID, datetime]]:
+    """Workflows never published and never run, test runs included, created at or before
+    `cutoff`.
+
+    One whose settings let retention remove runs is left out: a removed free test
+    run leaves no trace, so whether it ever ran is not known.
+    """
+    rows = await db.execute(
+        select(Workflow.id, Workflow.created_at).where(
+            Workflow.organization_id == organization_id,
+            Workflow.status == WorkflowStatus.DRAFT.value,
+            Workflow.current_version_id.is_(None),
+            Workflow.created_at <= cutoff,
+            Workflow.settings["run_retention_days"].as_integer().is_(None),
+            func.coalesce(Workflow.settings["keep_succeeded_runs"].as_boolean(), true()),
+            ~exists().where(WorkflowVersion.workflow_id == Workflow.id),
+            ~exists().where(WorkflowRun.workflow_id == Workflow.id),
+            ~exists().where(WorkflowRetainedSpend.workflow_id == Workflow.id),
+        )
+    )
+    return [(row[0], row[1]) for row in rows.all()]
+
+
+@dataclass(frozen=True)
+class WorkflowActivity:
+    """A workflow's runs since a moment, test runs left out, and what started its last one."""
+
+    runs: int
+    last_trigger: str | None
+
+
+async def workflow_activity(
+    db: AsyncSession, *, organization_id: UUID, workflow_id: UUID, since: datetime
+) -> WorkflowActivity:
+    """Runs on record since `since` plus those retention kept the cost of, and the
+    trigger of the newest run still on record."""
     live = (
-        select(func.max(WorkflowRun.started_at))
+        select(func.count())
         .where(
             WorkflowRun.organization_id == organization_id,
             WorkflowRun.workflow_id == workflow_id,
+            WorkflowRun.mode != WorkflowRunMode.TEST.value,
+            WorkflowRun.created_at >= since,
         )
         .scalar_subquery()
     )
     retained = (
-        select(func.max(WorkflowRetainedSpend.admitted_at))
+        select(func.count())
         .where(
             WorkflowRetainedSpend.organization_id == organization_id,
             WorkflowRetainedSpend.workflow_id == workflow_id,
+            WorkflowRetainedSpend.admitted_at >= since,
         )
         .scalar_subquery()
     )
-    return await db.scalar(select(func.greatest(live, retained)))
+    last_trigger = (
+        select(WorkflowRun.triggered_by)
+        .where(
+            WorkflowRun.organization_id == organization_id,
+            WorkflowRun.workflow_id == workflow_id,
+            WorkflowRun.mode != WorkflowRunMode.TEST.value,
+        )
+        .order_by(WorkflowRun.created_at.desc(), WorkflowRun.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    runs, trigger = (await db.execute(select(live + retained, last_trigger))).one()
+    return WorkflowActivity(runs=runs, last_trigger=trigger)
+
+
+async def served_graph(
+    db: AsyncSession, *, organization_id: UUID, workflow_id: UUID
+) -> dict[str, object] | None:
+    """The graph of the version a workflow serves; none for a workflow never published."""
+    return await db.scalar(
+        select(WorkflowVersion.graph)
+        .join(Workflow, Workflow.current_version_id == WorkflowVersion.id)
+        .where(Workflow.organization_id == organization_id, Workflow.id == workflow_id)
+    )
+
+
+async def virtual_tables(
+    db: AsyncSession, *, organization_id: UUID, table_ids: Sequence[UUID]
+) -> list[VirtualTable]:
+    """These virtual tables of the organization, by name."""
+    if not table_ids:
+        return []
+    rows = await db.execute(
+        select(VirtualTable)
+        .where(
+            VirtualTable.organization_id == organization_id,
+            VirtualTable.id.in_(list(table_ids)),
+        )
+        .order_by(VirtualTable.name)
+    )
+    return list(rows.scalars().all())
 
 
 async def routines_of_agent(

@@ -49,9 +49,10 @@ from app.schemas.housekeeping import (
     McpServerUsage,
     ResourceUsageRead,
     SnoozeDuration,
+    WorkflowUsage,
     resolve_settings,
 )
-from app.services.access import AGENT, WORKFLOW, accessible_ids
+from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.registry import RULES, RULES_BY_KEY
@@ -442,9 +443,11 @@ class HousekeepingService:
         last_used_by: UUID | None = None
         unused_since: datetime | None = None
         if resource_type == "workflow":
-            last_used_at = await housekeeping_repo.last_workflow_run(
-                self.db, organization_id=ctx.organization_id, workflow_id=resource_id
-            )
+            last_used_at = (
+                await housekeeping_repo.last_workflow_runs(
+                    self.db, organization_id=ctx.organization_id, workflow_ids=[resource_id]
+                )
+            ).get(resource_id)
             unused_since = last_used_at or await self._workflow_baseline(ctx, resource_id)
         elif resource_type == "eval_suite":
             last_used_at = await eval_suite_repo.last_started_at(
@@ -546,6 +549,17 @@ class HousekeepingService:
             cost = await housekeeping_repo.eval_runs_cost(
                 self.db, organization_id=ctx.organization_id, eval_run_ids=activity.run_ids
             )
+        workflow_usage: WorkflowUsage | None = None
+        if resource_type == "workflow":
+            activity = await housekeeping_repo.workflow_activity(
+                self.db,
+                organization_id=ctx.organization_id,
+                workflow_id=resource_id,
+                since=now - COST_WINDOW,
+            )
+            workflow_usage = WorkflowUsage(
+                runs_30d=activity.runs, last_trigger=activity.last_trigger
+            )
         dependants, hidden = await self._dependants(ctx, resource_type, resource_id)
         return ResourceUsageRead(
             resource_type=resource_type,
@@ -562,6 +576,7 @@ class HousekeepingService:
             mcp=mcp,
             chats_30d=chats,
             eval_suite=suite_usage,
+            workflow=workflow_usage,
             dependants=dependants,
             hidden_dependants=hidden,
         )
@@ -615,6 +630,34 @@ class HousekeepingService:
         )
         return await self._named_agents(ctx, [row for row in agents if isinstance(row, Agent)])
 
+    async def _workflow_uses(
+        self, ctx: AuthContext, workflow_id: UUID
+    ) -> tuple[list[HousekeepingDependant], int]:
+        """The agents its served version runs and the tables it reads or writes, named
+        where the caller may view each and otherwise only counted."""
+        graph = await housekeeping_repo.served_graph(
+            self.db, organization_id=ctx.organization_id, workflow_id=workflow_id
+        )
+        agent_ids, table_ids = _graph_uses(graph)
+        rows = await housekeeping_repo.resources(
+            self.db, organization_id=ctx.organization_id, resource_type="agent", ids=agent_ids
+        )
+        agents, hidden = await self._named_agents(
+            ctx, sorted((row for row in rows if isinstance(row, Agent)), key=lambda a: a.name)
+        )
+        tables = await housekeeping_repo.virtual_tables(
+            self.db, organization_id=ctx.organization_id, table_ids=table_ids
+        )
+        viewable = await accessible_ids(self.db, ctx, tables, Perm.TABLES_VIEW, resource_type=TABLE)
+        return [
+            *agents,
+            *(
+                HousekeepingDependant(resource_type="table", resource_id=table.id, name=table.name)
+                for table in tables
+                if table.id in viewable
+            ),
+        ], hidden + sum(table.id not in viewable for table in tables)
+
     async def _named_agents(
         self, ctx: AuthContext, agents: list[Agent]
     ) -> tuple[list[HousekeepingDependant], int]:
@@ -654,12 +697,16 @@ class HousekeepingService:
         An agent's are its routines, whatever else its archive stops and the workflows with a
         step on it; other members' watches and workflows the caller may not view are only
         counted. A knowledge base's, a skill's and an MCP connection's are the live
-        agents binding it, and a channel bot's the live agent it answers as.
+        agents binding it, and a channel bot's the live agent it answers as. A
+        workflow's are what it uses rather than what uses it: the agents and tables
+        its served version's steps name.
         """
         if resource_type == "channel_bot":
             return await self._bot_agent(ctx, resource_id)
         if resource_type == "eval_suite":
             return await self._suite_agent(ctx, resource_id)
+        if resource_type == "workflow":
+            return await self._workflow_uses(ctx, resource_id)
         if resource_type == "mcp_connection":
             using, hidden = await agents_binding_mcp(self.db, ctx, connection_id=resource_id)
             return [
@@ -827,6 +874,35 @@ class HousekeepingService:
             first_seen_at=finding.first_seen_at,
             snoozed_until=snoozed.get(finding.id),
         )
+
+
+def _graph_uses(graph: dict[str, object] | None) -> tuple[list[UUID], list[UUID]]:
+    """The agents a graph's `agent.run` steps run and the tables its steps name, in order."""
+    agent_ids: list[UUID] = []
+    table_ids: list[UUID] = []
+    nodes = graph.get("nodes") if graph is not None else None
+    for node in nodes if isinstance(nodes, list) else []:
+        config = node.get("config") if isinstance(node, dict) else None
+        if not isinstance(config, dict):
+            continue
+        agent = config.get("agent")
+        if node.get("definition_id") == "agent.run" and isinstance(agent, dict):
+            _append_id(agent_ids, agent.get("agent_id"))
+        table = config.get("table")
+        if isinstance(table, dict) and table.get("kind") == "table":
+            _append_id(table_ids, table.get("table_id"))
+    return agent_ids, table_ids
+
+
+def _append_id(ids: list[UUID], value: object) -> None:
+    if not isinstance(value, str):
+        return
+    try:
+        identifier = UUID(value)
+    except ValueError:
+        return
+    if identifier not in ids:
+        ids.append(identifier)
 
 
 __all__ = ["ComputeResult", "HousekeepingService"]
