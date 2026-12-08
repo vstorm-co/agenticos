@@ -1251,9 +1251,17 @@ class DiscordAdapter(ChannelAdapter):
                 name=f"discord-feedback:{bot_id}",
             )
 
-    async def _language(self, data: dict[str, Any], bot_id: str) -> str:
-        """The interacting account's linked member's language, else its Discord client's."""
-        reported = locale_or_default(data.get("locale"))
+    async def _language(
+        self, data: dict[str, Any], bot_id: str, *, fallback: str | None = None
+    ) -> str:
+        """The interacting account's linked member's language, else `fallback`.
+
+        `fallback` defaults to the Discord client's language. A reply the router
+        continues in the language it settled - which never sees the client's,
+        since `ingress` does not carry it - passes English instead, so the person
+        does not read one language and then another.
+        """
+        reported = fallback or locale_or_default(data.get("locale"))
         try:
             # A modal must be the initial response, within Discord's three-second deadline.
             async with asyncio.timeout(_FEEDBACK_LOCALE_TIMEOUT):
@@ -1318,6 +1326,10 @@ class DiscordAdapter(ChannelAdapter):
         user = interaction_user(data)
         attachments: list[IncomingAttachment] = []
         checked_for: tuple[str, str, str] | None = None
+        # The acknowledgement is the first thing the person reads: in the language
+        # the router will use for the statuses after it, looked up within the
+        # deadline Discord gives an initial response.
+        language = DEFAULT_LOCALE
         if command.get("type") == 3 and name == ASK_ABOUT:
             target = (
                 (command.get("resolved") or {})
@@ -1328,10 +1340,11 @@ class DiscordAdapter(ChannelAdapter):
             quoted = "\n".join(f"> {line}" for line in (target.get("content") or "").splitlines())
             if guild and key.endswith(f":{command.get('target_id')}"):
                 self._thread_names.put(key, thread_name(target.get("content") or ""))
+            language = await self._language(data, bot_id, fallback=DEFAULT_LOCALE)
             await self._answer_interaction(
                 interaction_id,
                 token,
-                {"type": 4, "data": {"content": "On it.", "flags": 64}},
+                {"type": 4, "data": {"content": phrase("status.on_it", language), "flags": 64}},
             )
             # Until the answer begins, a reply - a refusal - replaces "On it."
             # rather than opening a thread on somebody else's message.
@@ -1343,9 +1356,16 @@ class DiscordAdapter(ChannelAdapter):
                 interaction_id, token, {"type": 5, "data": {"flags": 64}}
             )
             app_id = self._app_id(data, bot_id)
+            # Already deferred, so no deadline: the statuses after this read the
+            # same member's language without one.
+            language = await sender_language(
+                bot_id, self.platform, str(user.get("id") or ""), DEFAULT_LOCALE
+            )
             bot_token = self._tokens.get(bot_id)
             if bot_token is None:
-                await self._complete_ask_response(app_id, token, "This bot is not available.")
+                await self._complete_ask_response(
+                    app_id, token, phrase("bot.unavailable", language)
+                )
                 return
             options = command.get("options") or []
             question = str(options[0].get("value") or "") if options else ""
@@ -1353,7 +1373,7 @@ class DiscordAdapter(ChannelAdapter):
             channel_id = str(data.get("channel_id") or (data.get("channel") or {}).get("id") or "")
             if guild and not await self._learn_channel(bot_token, channel_id):
                 await self._complete_ask_response(
-                    app_id, token, "Could not read this channel. Try again."
+                    app_id, token, phrase("ask.channel_unreadable", language)
                 )
                 return
             key, guild = self._interaction_key(data, message_id=None)
@@ -1381,9 +1401,7 @@ class DiscordAdapter(ChannelAdapter):
                 posted = await self._post(bot_token, channel_id, question)
             except httpx.HTTPError:
                 logger.warning("discord_ask_publish_failed", exc_info=True)
-                await self._complete_ask_response(
-                    app_id, token, "Could not post your question. Try again."
-                )
+                await self._complete_ask_response(app_id, token, phrase("ask.not_posted", language))
                 return
             key, guild = self._interaction_key(data, message_id=posted)
             if guild and key.endswith(f":{posted}"):
@@ -1430,7 +1448,9 @@ class DiscordAdapter(ChannelAdapter):
         )
 
         if name == ASK:
-            await self._complete_ask_response(self._app_id(data, bot_id), token, "On it.")
+            await self._complete_ask_response(
+                self._app_id(data, bot_id), token, phrase("status.on_it", language)
+            )
 
     @contextlib.contextmanager
     def restored_interaction(self, incoming: IncomingMessage) -> Generator[None]:

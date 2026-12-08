@@ -1,5 +1,5 @@
 ---
-source_sha: "52c1394aaf4f"
+source_sha: "4fee99752fbc"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -2620,7 +2620,9 @@ więc różnica między konsolą a Mattermost pozostaje widoczna.
 **Własne słowa bota są w języku osoby, która pisze.** Agent odpowiada w języku
 pytania. To, co bot dodaje wokół odpowiedzi - karta oceny i jej formularz
 komentarza, `/help` i pozostałe polecenia, zaproszenie do połączenia konta,
-komunikat przy pustej odpowiedzi - jest w języku, który połączony członek wybrał
+komunikat przy pustej odpowiedzi oraz to, co wiadomość mówi, gdy agent pracuje
+("Searching the web…", "Preparing the answer…", "is thinking…" Slacka, "On it."
+Discorda) - jest w języku, który połączony członek wybrał
 dla konsoli. Francuski jest przetłumaczony; zdanie jeszcze nieprzetłumaczone
 zostaje po angielsku. Osoba bez połączonego konta dostaje angielski, z wyjątkiem
 Discorda, gdzie formularz oceny jest w języku jej klienta Discorda. Menu poleceń

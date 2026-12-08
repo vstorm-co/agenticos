@@ -1,5 +1,5 @@
 ---
-source_sha: "52c1394aaf4f"
+source_sha: "4fee99752fbc"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -2813,8 +2813,10 @@ Oberfläche, damit Unterschiede zwischen Konsole und Mattermost sichtbar bleiben
 antwortet in der Sprache, in der er gefragt wird. Was der Bot um diese Antwort
 herum ergänzt - die Bewertungskarte und ihr Kommentarformular, `/help` und die
 anderen Befehle, die Einladung zum Verknüpfen, die Antwort auf eine leere
-Antwort - folgt der Sprache, die das verknüpfte Mitglied für die Konsole gewählt
-hat. Französisch ist übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
+Antwort und was die Nachricht anzeigt, während der Agent arbeitet ("Searching
+the web…", "Preparing the answer…", Slacks "is thinking…", Discords "On it.") -
+folgt der Sprache, die das verknüpfte Mitglied für die Konsole gewählt hat.
+Französisch ist übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
 Wer nicht verknüpft ist, erhält Englisch, außer auf Discord, wo das
 Bewertungsformular der Sprache des Discord-Clients folgt. Das Befehlsmenü von
 Telegram und das Teams-App-Paket werden einmal pro Bot festgelegt und bleiben

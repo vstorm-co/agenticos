@@ -933,7 +933,7 @@ class ChannelMessageRouter:
                 turn=session.turn_count,
                 attachments=files,
                 message_history=history,
-                stream=None if live is None else channel_stream(live),
+                stream=None if live is None else channel_stream(live, incoming.locale),
             ),
             handle=lambda: handle,
             files=files,
@@ -1106,7 +1106,7 @@ class ChannelMessageRouter:
                 channel_directory=directory,
                 turn=session.turn_count,
                 attachments=files,
-                stream=channel_stream(live),
+                stream=channel_stream(live, incoming.locale),
                 message_history=message_history or None,
             ),
             handle=handle_of,
@@ -1384,7 +1384,7 @@ class ChannelMessageRouter:
                 return
             await adapter.update_reply(token, self._message(bot, incoming, text), state["handle"])
 
-        return LiveReply(push), lambda: state["handle"]
+        return LiveReply(push, locale=incoming.locale), lambda: state["handle"]
 
     @staticmethod
     def _message(
@@ -2532,7 +2532,7 @@ class ChannelMessageRouter:
         async def push(text: str) -> None:
             await adapter.update_reply(token, self._message(bot, incoming, text), handle)
 
-        return LiveReply(push), handle
+        return LiveReply(push, locale=incoming.locale), handle
 
     async def _open_streamed(
         self, bot: ChannelBot, incoming: IncomingMessage

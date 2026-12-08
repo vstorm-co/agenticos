@@ -293,6 +293,133 @@ PHRASES: dict[str, dict[str, str]] = {
             "encore relié, lancez /link et réessayez."
         ),
     },
+    # What the message being written says while the agent works and there is
+    # nothing to read yet (`live_reply`). A tool's line is `status.tool.<tool id>`;
+    # a tool without one says `status.working`.
+    "status.thinking": {
+        "en": "is thinking…",
+        "fr": "réfléchit…",
+    },
+    "status.on_it": {
+        "en": "On it.",
+        "fr": "Je m'en charge.",
+    },
+    "ask.channel_unreadable": {
+        "en": "Could not read this channel. Try again.",
+        "fr": "Impossible de lire ce salon. Réessayez.",
+    },
+    "ask.not_posted": {
+        "en": "Could not post your question. Try again.",
+        "fr": "Impossible de publier votre question. Réessayez.",
+    },
+    "status.working": {
+        "en": "Working on it…",
+        "fr": "Je m'en occupe…",
+    },
+    "status.preparing_answer": {
+        "en": "Preparing the answer…",
+        "fr": "Je prépare la réponse…",
+    },
+    "status.elapsed": {
+        "en": "{minutes}m {seconds}s · {steps} steps finished",
+        "fr": "{minutes} min {seconds} s · {steps} étapes terminées",
+    },
+    "status.live_view": {
+        "en": "Watch or take over",
+        "fr": "Suivre ou prendre la main",
+    },
+    "status.needs_you": {
+        "en": "Needs you: {detail}",
+        "fr": "Action requise : {detail}",
+    },
+    "status.browser_held": {
+        "en": "{who} has the browser",
+        "fr": "{who} a la main sur le navigateur",
+    },
+    "status.someone": {
+        "en": "Someone",
+        "fr": "Quelqu'un",
+    },
+    "status.tool.search_knowledge": {
+        "en": "Looking through the knowledge base…",
+        "fr": "Je consulte la base de connaissances…",
+    },
+    "status.tool.web_search": {
+        "en": "Searching the web…",
+        "fr": "Je cherche sur le web…",
+    },
+    "status.tool.create_chart": {
+        "en": "Drawing a chart…",
+        "fr": "Je trace un graphique…",
+    },
+    "status.tool.run_python": {
+        "en": "Running some code…",
+        "fr": "J'exécute du code…",
+    },
+    "status.tool.run_shell": {
+        "en": "Running a command…",
+        "fr": "J'exécute une commande…",
+    },
+    "status.tool.search_documents": {
+        "en": "Looking through the documents…",
+        "fr": "Je consulte les documents…",
+    },
+    "status.tool.web_fetch": {
+        "en": "Reading a web page…",
+        "fr": "Je lis une page web…",
+    },
+    "status.tool.browse_web": {
+        "en": "Browsing the web…",
+        "fr": "Je navigue sur le web…",
+    },
+    "status.tool.generate_image": {
+        "en": "Drawing an image…",
+        "fr": "Je crée une image…",
+    },
+    "status.tool.generate_speech": {
+        "en": "Recording the audio…",
+        "fr": "J'enregistre l'audio…",
+    },
+    "status.tool.generate_video": {
+        "en": "Making the video…",
+        "fr": "Je réalise la vidéo…",
+    },
+    "status.tool.publish_artifact": {
+        "en": "Building a page…",
+        "fr": "Je construis une page…",
+    },
+    "status.tool.search_conversations": {
+        "en": "Looking through earlier conversations…",
+        "fr": "Je consulte les conversations précédentes…",
+    },
+    "status.tool.read_context": {
+        "en": "Reading the background notes…",
+        "fr": "Je lis les notes de contexte…",
+    },
+    "status.tool.execute": {
+        "en": "Running a command…",
+        "fr": "J'exécute une commande…",
+    },
+    "status.tool.read_file": {
+        "en": "Reading a file…",
+        "fr": "Je lis un fichier…",
+    },
+    "status.tool.write_file": {
+        "en": "Writing a file…",
+        "fr": "J'écris un fichier…",
+    },
+    "status.tool.edit_file": {
+        "en": "Editing a file…",
+        "fr": "Je modifie un fichier…",
+    },
+    "status.tool.task": {
+        "en": "Asking a specialist…",
+        "fr": "Je consulte un spécialiste…",
+    },
+    "status.tool.ask_user_question": {
+        "en": "Preparing a question…",
+        "fr": "Je prépare une question…",
+    },
 }
 
 
