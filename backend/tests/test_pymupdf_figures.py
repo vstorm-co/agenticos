@@ -14,10 +14,12 @@ from unittest.mock import patch
 import pymupdf
 import pytest
 
+from app.services.rag import documents
 from app.services.rag._pictures import picture_token
 from app.services.rag.documents import PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document
+from app.services.rag.page_render import MAX_PIXELS, MAX_SIDE
 
 pytestmark = pytest.mark.anyio
 
@@ -273,3 +275,20 @@ async def test_a_figure_whose_column_has_no_text_goes_last(tmp_path: Path) -> No
     assert document.pages[0].content == (
         f"Text only on the left.\n\n{picture_token(figure.image_id)}"
     )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("box", [(0.0, 0.0, 14_400.0, 14_400.0), (0.0, 0.0, 200_000.0, 10.0)])
+def test_a_huge_figure_is_drawn_within_the_page_previews_pixel_limits(
+    box: tuple[float, float, float, float],
+) -> None:
+    """A page as large as its uploader likes must not render past the ingest child's memory."""
+    zoom = documents._figure_zoom(box)
+    width, height = (box[2] - box[0]) * zoom, (box[3] - box[1]) * zoom
+
+    assert width * height <= MAX_PIXELS * 1.0001
+    assert max(width, height) <= MAX_SIDE * 1.0001
+
+
+def test_an_ordinary_figure_is_drawn_at_full_resolution() -> None:
+    assert documents._figure_zoom((0.0, 0.0, 200.0, 100.0)) == documents._FIGURE_DPI / 72

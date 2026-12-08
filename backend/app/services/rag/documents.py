@@ -3,6 +3,7 @@ import bisect
 import copy
 import hashlib
 import logging
+import math
 import re
 import tempfile
 from abc import ABC, abstractmethod
@@ -63,6 +64,7 @@ from app.services.rag.models import (
     PictureOutcome,
     PictureRecord,
 )
+from app.services.rag.page_render import MAX_PIXELS, MAX_SIDE
 
 if TYPE_CHECKING:
     from pymupdf import Document as PDFDocument
@@ -496,6 +498,21 @@ _LABEL_MAX_CHARS = 40
 _COVERED_SHARE = 0.8
 _FIGURE_PADDING = 4.0
 _FIGURE_DPI = 150
+
+
+def _figure_zoom(box: tuple[float, float, float, float]) -> float:
+    """The scale a drawn figure is rendered at: `_FIGURE_DPI`, unless that is too many pixels.
+
+    A page's size is the uploader's to choose, so a figure can be thousands of
+    points across; drawn at a fixed resolution it would take more memory than
+    the ingest child has. It is held to the limits a page preview is.
+    """
+    width, height = max(box[2] - box[0], 1.0), max(box[3] - box[1], 1.0)
+    return min(
+        _FIGURE_DPI / 72,
+        math.sqrt(MAX_PIXELS / (width * height)),
+        MAX_SIDE / max(width, height),
+    )
 
 
 # Running headers and footers start in the top or bottom share of a page this size.
@@ -978,7 +995,8 @@ class PyMuPDFParser(BaseDocumentParser):
             if _box_area(box) < smallest:
                 continue
             try:
-                pixmap = page.get_pixmap(clip=pymupdf.Rect(box), dpi=_FIGURE_DPI)
+                zoom = _figure_zoom(box)
+                pixmap = page.get_pixmap(clip=pymupdf.Rect(box), matrix=pymupdf.Matrix(zoom, zoom))
                 data = pixmap.tobytes("png")
             except Exception as exc:
                 logger.warning(
