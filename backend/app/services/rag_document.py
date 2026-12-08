@@ -7,6 +7,7 @@ import logging
 import os
 import tempfile
 import weakref
+from dataclasses import dataclass
 from collections.abc import AsyncGenerator, Collection, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -96,6 +97,17 @@ def _drawable(data: bytes) -> bool:
     except Image.DecompressionBombError, UnidentifiedImageError, OSError:
         return False
     return 0 < width * height <= settings.CHAT_IMAGE_MAX_PIXELS
+
+
+@dataclass(frozen=True, slots=True)
+class AgentPicture:
+    """A stored picture an agent may open: where it is and what it is, not its bytes."""
+
+    storage_path: str
+    size: int
+    mime_type: str
+    document: RAGDocument
+    page: int
 
 
 _ORIGINAL_COPIES = 4
@@ -878,16 +890,17 @@ class RAGDocumentService:
         organization_id: UUID,
         collection_names: Collection[str],
         vector_scopes: Mapping[str, VectorScope],
-    ) -> tuple[bytes, str, RAGDocument, int]:
-        """A stored picture an agent bound to these collections may open.
+    ) -> AgentPicture:
+        """A stored picture an agent bound to these collections may open, not yet read.
 
         Held to the same scope as the agent's search: a document of a collection
         the agent is not bound to, of another knowledge base on the same name, or
         of another organization is not found, never refused, so an id says
-        nothing about what lies outside the agent's reach.
+        nothing about what lies outside the agent's reach. Its size comes from
+        storage, so the caller can hold it against a limit before reading it.
 
         Returns:
-            The bytes, their media type, the document and the page the picture is on.
+            Where it is stored, its size, media type, document and page.
 
         Raises:
             NotFoundError: No picture with this id is in the agent's scope.
@@ -905,8 +918,13 @@ class RAGDocumentService:
             raise missing
         if not _picture_in_scope(doc, vector_scopes.get(doc.collection_name), organization_id):
             raise missing
-        data = await get_file_storage().load(picture.storage_path)
-        return data, picture.mime_type, doc, picture.page_num
+        return AgentPicture(
+            storage_path=picture.storage_path,
+            size=await get_file_storage().size(picture.storage_path),
+            mime_type=picture.mime_type,
+            document=doc,
+            page=picture.page_num,
+        )
 
     async def discard_untracked(
         self, collection_name: str, vector_document_id: str, *, scope: VectorScope

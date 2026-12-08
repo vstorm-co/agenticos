@@ -355,7 +355,8 @@ When the tag carries an `id`, the model can pass it to `view_picture`: the pictu
 comes back to the model as an image and shows in the chat under its document name
 and page. The same scope as the search applies - a picture from a collection the
 agent is not bound to is reported as not found. A picture that is not PNG, JPEG,
-GIF or WebP is refused, and the run's file quota applies.
+GIF or WebP is refused, and the run's file quota applies, reserved before the
+picture is read. One run opens at most 8 pictures, and none larger than 10 MiB.
 
 To put a picture into text it writes - an answer, a table cell, an email - the
 model writes `![caption](picture:<id>)` with the same id, without opening it. The

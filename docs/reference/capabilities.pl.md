@@ -1,5 +1,5 @@
 ---
-source_sha: "d02643373378"
+source_sha: "b2d143bd163c"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -368,7 +368,9 @@ tag ma `id`, model może przekazać je do `view_picture`: obraz wraca do modelu 
 obraz i pokazuje się w czacie z nazwą dokumentu i stroną. Obowiązuje ten sam
 zakres co przy wyszukiwaniu - obraz z kolekcji, do której agent nie jest
 podłączony, jest zgłaszany jako nieznaleziony. Obraz w formacie innym niż PNG,
-JPEG, GIF lub WebP jest odrzucany, a limit plików runu obowiązuje.
+JPEG, GIF lub WebP jest odrzucany, a limit plików runu obowiązuje i jest
+rezerwowany przed odczytem obrazu. Jeden run otwiera najwyżej 8 obrazów, żadnego
+większego niż 10 MiB.
 
 Aby wstawić obraz do tekstu, który pisze - odpowiedzi, komórki tabeli, e-maila -
 model pisze `![podpis](picture:<id>)` z tym samym id, bez otwierania obrazu.

@@ -1,5 +1,5 @@
 ---
-source_sha: "d02643373378"
+source_sha: "b2d143bd163c"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -379,7 +379,8 @@ imagen vuelve al modelo como imagen y aparece en el chat con el nombre del
 documento y la página. Se aplica el mismo alcance que en la búsqueda: una imagen
 de una colección a la que el agent no está vinculado se informa como no
 encontrada. Una imagen que no sea PNG, JPEG, GIF o WebP se rechaza, y se aplica
-la cuota de archivos de la ejecución.
+la cuota de archivos de la ejecución, reservada antes de leer la imagen. Una
+ejecución abre como máximo 8 imágenes, ninguna de más de 10 MiB.
 
 Para poner una imagen en un texto que escribe - una respuesta, una celda de tabla,
 un correo -, el modelo escribe `![pie](picture:<id>)` con el mismo id, sin abrirla.

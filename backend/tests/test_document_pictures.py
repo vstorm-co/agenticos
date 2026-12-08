@@ -9,19 +9,25 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from PIL import Image
-from pydantic_ai import BinaryContent, ModelRetry, RunContext, ToolReturn
+from pydantic_ai import Agent, BinaryContent, ModelRetry, RunContext, ToolReturn
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 from sqlalchemy.exc import IntegrityError
 
 from app.agents.capabilities._generated import MediaSlot, StoredMedia
-from app.agents.capabilities.knowledge._toolset import build_knowledge_toolset
+from app.agents.capabilities.knowledge._toolset import (
+    MAX_PICTURE_BYTES,
+    PICTURES_PER_RUN,
+    build_knowledge_toolset,
+)
 from app.agents.deps import AgentDeps
 from app.core.exceptions import NotFoundError
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_picture import RAGDocumentPicture
 from app.db.vector_tables import VectorScope, VectorWriterKind
-from app.services.rag_document import RAGDocumentService
+from app.services.rag_document import AgentPicture, RAGDocumentService
 from app.worker.tasks import rag_tasks
 
 pytestmark = pytest.mark.anyio
@@ -73,7 +79,11 @@ def _picture(**overrides: Any) -> RAGDocumentPicture:
 
 
 def _storage(data: bytes = b"png") -> MagicMock:
-    return MagicMock(load=AsyncMock(return_value=data), save_at=AsyncMock())
+    return MagicMock(
+        load=AsyncMock(return_value=data),
+        save_at=AsyncMock(),
+        size=AsyncMock(return_value=len(data)),
+    )
 
 
 class TestKeepingAPicture:
@@ -165,7 +175,7 @@ async def _for_agent(
     scopes: dict[str, VectorScope] | None = None,
     collections: tuple[str, ...] = ("handbook",),
     picture_id: str = str(PICTURE),
-) -> tuple[bytes, str, RAGDocument, int]:
+) -> AgentPicture:
     with (
         patch(f"{SERVICE}.document_picture_repo.get", AsyncMock(return_value=_picture())),
         patch(f"{SERVICE}.rag_document_repo.get_by_id", AsyncMock(return_value=doc)),
@@ -183,9 +193,15 @@ async def _for_agent(
 
 class TestWhatAnAgentMayOpen:
     async def test_a_picture_of_its_bound_base_opens(self) -> None:
-        data, mime_type, doc, page = await _for_agent(_doc())
+        picture = await _for_agent(_doc())
 
-        assert (data, mime_type, doc.filename, page) == (b"png", "image/png", "manual.pdf", 4)
+        assert picture.storage_path == f"rag/pictures/{DOC}/{SHA}"
+        assert (picture.size, picture.mime_type, picture.document.filename, picture.page) == (
+            3,
+            "image/png",
+            "manual.pdf",
+            4,
+        )
 
     async def test_a_picture_of_an_additional_bound_base_opens(self) -> None:
         other = uuid.uuid4()
@@ -387,6 +403,16 @@ def _ctx(
     )
 
 
+def _found(mime_type: str, *, page: int = 1, size: int = 3) -> AgentPicture:
+    return AgentPicture(
+        storage_path="rag/pictures/doc/sha",
+        size=size,
+        mime_type=mime_type,
+        document=_doc(),
+        page=page,
+    )
+
+
 def _view_picture() -> Any:
     return build_knowledge_toolset(default_top_k=5).tools["view_picture"].function
 
@@ -401,7 +427,7 @@ class _Db:
 
 class TestTheViewPictureTool:
     async def test_the_model_sees_the_picture_and_the_chat_gets_its_link(self) -> None:
-        found = AsyncMock(return_value=(b"png", "image/png", _doc(), 4))
+        found = AsyncMock(return_value=_found("image/png", page=4))
         stored = AsyncMock(
             return_value=StoredMedia(
                 filename="x_picture.png", url="/api/v1/generated/x_picture.png", workspace_path=None
@@ -412,6 +438,7 @@ class TestTheViewPictureTool:
             patch(f"{TOOLSET}.RAGDocumentService", return_value=MagicMock(picture_for_agent=found)),
             patch(f"{TOOLSET}.admit", AsyncMock(return_value=MediaSlot(None, None))),
             patch(f"{TOOLSET}.store_generated", stored),
+            patch(f"{TOOLSET}.get_file_storage", return_value=_storage()),
         ):
             answer = await _view_picture()(_ctx(), f" {PICTURE} ")
 
@@ -450,7 +477,7 @@ class TestTheViewPictureTool:
         assert answer == "No organization context is available, so no picture can be opened."
 
     async def test_a_format_the_chat_cannot_draw_is_said_not_shown(self) -> None:
-        found = AsyncMock(return_value=(b"tiff", "image/tiff", _doc(), 1))
+        found = AsyncMock(return_value=_found("image/tiff"))
         with (
             patch(f"{TOOLSET}.get_db_context", _Db),
             patch(f"{TOOLSET}.RAGDocumentService", return_value=MagicMock(picture_for_agent=found)),
@@ -460,10 +487,93 @@ class TestTheViewPictureTool:
         assert answer == "The picture is stored as image/tiff, which cannot be shown."
 
     async def test_a_full_media_quota_is_the_answer(self) -> None:
-        found = AsyncMock(return_value=(b"png", "image/png", _doc(), 1))
+        found = AsyncMock(return_value=_found("image/png"))
         with (
             patch(f"{TOOLSET}.get_db_context", _Db),
             patch(f"{TOOLSET}.RAGDocumentService", return_value=MagicMock(picture_for_agent=found)),
             patch(f"{TOOLSET}.admit", AsyncMock(return_value="Not shown: quota")),
         ):
             assert await _view_picture()(_ctx(), str(PICTURE)) == "Not shown: quota"
+
+    async def test_a_picture_too_large_to_open_is_not_read(self) -> None:
+        found = AsyncMock(return_value=_found("image/png", size=MAX_PICTURE_BYTES + 1))
+        storage = _storage()
+        with (
+            patch(f"{TOOLSET}.get_db_context", _Db),
+            patch(f"{TOOLSET}.RAGDocumentService", return_value=MagicMock(picture_for_agent=found)),
+            patch(f"{TOOLSET}.get_file_storage", return_value=storage),
+        ):
+            answer = await _view_picture()(_ctx(), str(PICTURE))
+
+        assert answer.startswith("Not shown: the picture is 10 MiB")
+        storage.load.assert_not_awaited()
+
+    async def test_a_picture_is_reserved_against_the_quota_before_it_is_read(self) -> None:
+        found = AsyncMock(return_value=_found("image/png", size=1234))
+        storage = _storage()
+        admitted = AsyncMock(return_value="Not shown: quota")
+        with (
+            patch(f"{TOOLSET}.get_db_context", _Db),
+            patch(f"{TOOLSET}.RAGDocumentService", return_value=MagicMock(picture_for_agent=found)),
+            patch(f"{TOOLSET}.admit", admitted),
+            patch(f"{TOOLSET}.get_file_storage", return_value=storage),
+        ):
+            assert await _view_picture()(_ctx(), str(PICTURE)) == "Not shown: quota"
+
+        assert admitted.await_args.kwargs["estimate_bytes"] == 1234
+        storage.load.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_one_answer_opens_at_most_its_share_of_pictures_however_many_it_asks_for() -> None:
+    """Calls across responses and within one count in the model's order, whichever runs first."""
+    asked = PICTURES_PER_RUN + 3
+
+    batches = [range(6), range(6, asked)]
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        turn = sum(isinstance(message, ModelResponse) for message in messages)
+        if turn == len(batches):
+            return ModelResponse(parts=[TextPart("done")])
+        return ModelResponse(
+            parts=[
+                TextPart("Opening them."),
+                *(
+                    ToolCallPart("view_picture", {"picture_id": str(PICTURE)}, tool_call_id=f"c{n}")
+                    for n in batches[turn]
+                ),
+            ]
+        )
+
+    stored = AsyncMock(
+        return_value=StoredMedia(
+            filename="p.png", url="/api/v1/generated/p.png", workspace_path=None
+        )
+    )
+    storage = _storage()
+    agent = Agent(
+        FunctionModel(respond),
+        deps_type=AgentDeps,
+        toolsets=[build_knowledge_toolset(default_top_k=5)],
+    )
+    with (
+        patch(f"{TOOLSET}.get_db_context", _Db),
+        patch(
+            f"{TOOLSET}.RAGDocumentService",
+            return_value=MagicMock(picture_for_agent=AsyncMock(return_value=_found("image/png"))),
+        ),
+        patch(f"{TOOLSET}.admit", AsyncMock(return_value=MediaSlot(None, None))),
+        patch(f"{TOOLSET}.store_generated", stored),
+        patch(f"{TOOLSET}.get_file_storage", return_value=storage),
+    ):
+        result = await agent.run("show me", deps=_ctx().deps)
+
+    returns = {
+        part.tool_call_id: part.content
+        for message in result.all_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+    }
+    refused = [call for call, content in returns.items() if str(content).startswith("Not shown")]
+    assert refused == [f"c{n}" for n in range(PICTURES_PER_RUN, asked)]
+    assert storage.load.await_count == PICTURES_PER_RUN

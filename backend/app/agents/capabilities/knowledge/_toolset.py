@@ -12,6 +12,7 @@ from pydantic_ai.exceptions import (
     UnexpectedModelBehavior,
     UsageLimitExceeded,
 )
+from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models import Model
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import UsageLimits
@@ -35,6 +36,7 @@ from app.agents.deps import AgentDeps
 from app.agents.observability import inherited_instrumentation
 from app.core.exceptions import NotFoundError
 from app.db.session import get_db_context
+from app.services.file_storage import get_file_storage
 from app.services.rag.filters import DocumentType, RetrievalFilters, Source
 from app.services.rag.models import ParentContextMode
 from app.services.rag.query_analysis import GenerateText, QueryAnalysisMode, QueryExpansionFailed
@@ -136,6 +138,35 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
         return result.output
 
     return generate
+
+
+PICTURES_PER_RUN = 8
+"""Pictures one agent run may open with `view_picture`.
+
+Each opened picture stays in the run's messages, and one model response can
+ask for many at once, so the count is what bounds a run's memory.
+"""
+
+MAX_PICTURE_BYTES = 10 * 2**20
+"""The largest stored picture `view_picture` reads; a model takes none larger."""
+
+
+def _pictures_before(ctx: RunContext[AgentDeps]) -> int:
+    """How many `view_picture` calls this run made before this one, in the model's order.
+
+    Read from the run's own responses, so calls the model makes together in one
+    response are counted in the order it made them, whichever runs first.
+    """
+    seen = 0
+    for message in ctx.messages:
+        if not isinstance(message, ModelResponse) or message.run_id != ctx.run_id:
+            continue
+        for part in message.parts:
+            if isinstance(part, ToolCallPart) and part.tool_name == ctx.tool_name:
+                if part.tool_call_id == ctx.tool_call_id:
+                    return seen
+                seen += 1
+    return seen
 
 
 def _normalize(value: list[str] | None) -> list[str] | None:
@@ -335,9 +366,14 @@ def build_knowledge_toolset(
         organization_id = ctx.deps.organization_id
         if organization_id is None or not ctx.deps.kb_collection_names:
             return "No organization context is available, so no picture can be opened."
+        if _pictures_before(ctx) >= PICTURES_PER_RUN:
+            return (
+                f"Not shown: this answer has already opened {PICTURES_PER_RUN} pictures, the "
+                "most one answer may. Use the pictures already opened, or their descriptions."
+            )
         try:
             async with get_db_context() as db:
-                data, mime_type, doc, page = await RAGDocumentService(db).picture_for_agent(
+                picture = await RAGDocumentService(db).picture_for_agent(
                     picture_id.strip(),
                     organization_id=organization_id,
                     collection_names=ctx.deps.kb_collection_names,
@@ -349,24 +385,32 @@ def build_knowledge_toolset(
                 f"No picture {picture_id!r} is in the documents this agent can read. Use "
                 "the id of an image_description from a search result, exactly as written.",
             )
-        extension = _SHOWN_FORMATS.get(mime_type)
+        extension = _SHOWN_FORMATS.get(picture.mime_type)
         if extension is None:
-            return f"The picture is stored as {mime_type}, which cannot be shown."
-        slot = await admit(ctx, estimate_bytes=len(data), verdict="Not shown")
+            return f"The picture is stored as {picture.mime_type}, which cannot be shown."
+        if picture.size > MAX_PICTURE_BYTES:
+            return (
+                f"Not shown: the picture is {picture.size // 2**20} MiB, larger than the "
+                f"{MAX_PICTURE_BYTES // 2**20} MiB a picture may be to open. Use its description."
+            )
+        # Reserved before it is read, so a burst of calls is held to the quota
+        # rather than to the memory of whichever process runs it.
+        slot = await admit(ctx, estimate_bytes=picture.size, verdict="Not shown")
         if isinstance(slot, str):
             return slot
         async with slot:
+            data = await get_file_storage().load(picture.storage_path)
             stored = await store_generated(ctx, data, filename=f"picture.{extension}", slot=slot)
         answer = DocumentPicture(
             picture_id=picture_id.strip(),
-            document=doc.filename,
-            page=page,
+            document=picture.document.filename,
+            page=picture.page,
             filename=stored.filename,
             url=stored.url,
         )
         return ToolReturn(
             return_value=answer.model_dump_json(),
-            content=[BinaryContent(data=data, media_type=mime_type)],
+            content=[BinaryContent(data=data, media_type=picture.mime_type)],
         )
 
     toolset: FunctionToolset[AgentDeps] = FunctionToolset()

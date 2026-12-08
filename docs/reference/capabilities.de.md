@@ -1,5 +1,5 @@
 ---
-source_sha: "d02643373378"
+source_sha: "b2d143bd163c"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -380,7 +380,8 @@ kommt als Bild zum Modell zurück und erscheint im Chat mit Dokumentname und Sei
 Es gilt derselbe Bereich wie bei der Suche - ein Bild aus einer Sammlung, an die
 der Agent nicht gebunden ist, wird als nicht gefunden gemeldet. Ein Bild, das
 nicht PNG, JPEG, GIF oder WebP ist, wird abgelehnt, und das Dateikontingent des
-Runs gilt.
+Runs gilt; es wird reserviert, bevor das Bild gelesen wird. Ein Run öffnet höchstens
+8 Bilder, keines größer als 10 MiB.
 
 Um ein Bild in einen Text einzufügen, den es schreibt - eine Antwort, eine
 Tabellenzelle, eine E-Mail -, schreibt das Modell `![Bildunterschrift](picture:<id>)`
