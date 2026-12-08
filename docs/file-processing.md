@@ -566,7 +566,7 @@ variable. Stored on `knowledge_bases.ingestion_config`.
 
 | Parser | Best For |
 |--------|----------|
-| PyMuPDF (default) | Fast local processing, text-heavy documents; the only one that extracts embedded images for description |
+| PyMuPDF (default) | Fast local processing, text-heavy documents |
 | LiteParse | Local, no key, layout-aware; reads office formats and images; markdown output |
 | LlamaParse | Complex layouts and scanned PDFs; cloud, billed per page |
 | Docling | Layout, tables and pages kept faithfully, with OCR, on a Docling Serve you run yourself; reads Word, Excel, PowerPoint, HTML and images too |
@@ -1964,21 +1964,88 @@ dead end. What it does not offer is deleting a profile: that belongs where an
 organization's models are managed, and a profile that agents use cannot be
 deleted at all.
 
-PyMuPDF skips embedded image extraction when image description is off. When it
-is on, a page's pictures are the ones the page actually draws, inline images
-included, not every picture its resources list - some exports list every picture
-of the document on every page. Each picture is extracted once per document and
-identical image bytes are described once. A page gets one description line per
-picture it draws, even when it draws one picture twice, and chunks carry that
-text without copying the page's embedded images.
+A parser extracts pictures only while image description is on. PyMuPDF takes the
+pictures a page actually draws, inline images included, not every picture its
+resources list - some exports list every picture of the document on every page.
+LiteParse and Docling hand over the pictures they found with their own result.
+Identical picture bytes are described once per document.
+
+#### Where a description goes
+
+Each description is written **where its picture sits**, as a paragraph of its own:
+
+```text
+Getting there
+
+[Image: Timetable of bus 12 - departures 07:15, 07:45, 08:15 from the station]
+
+Prices
+```
+
+The line is one line, never more: the model's answer is collapsed, characters that
+would read as markdown inside it (`\`, `[`, `]`, `|`) are escaped, invisible
+format characters are dropped, and it is shortened with `…` to fit in one chunk.
+The **By document structure** strategy never cuts it; the other strategies keep it
+whole whenever it fits. A picture drawn twice is described in both places for one
+model call. A chunk's `image_count` is the number of descriptions in that chunk.
+
+| Parser | How the place is found |
+|--------|------------------------|
+| PyMuPDF | From PyMuPDF's own reading order, in both output formats. A picture inside a table goes right after the table. |
+| LiteParse, `markdown` | From LiteParse's picture references (`![](img_p1_1.png)`). A reference inside a paragraph, a table row or a code block puts the description after that block. No reference reaches a chunk, with description on or off. |
+| LiteParse, `text` | From LiteParse's figure blocks mapped onto the lines it wrote. On a page with several columns the description goes after the column band, and a page that cannot be mapped gets its descriptions at the end. |
+| Docling | From the pictures that come inline with Docling's result. |
+
+Known limits, each from the engine's own output: LiteParse breaks a paragraph
+where a figure's top edge falls, in both formats, so a description can land
+between two halves of a sentence; LiteParse does not extract pictures nested in a
+form object; its picture bytes are resampled to the size the page draws them.
+Docling crops pictures at 144 dpi, can merge pictures that touch, and gives a
+picture in a Word document no page position (it is placed on page 1). Docling did
+not detect pictures that a PDF only places as plain images in our tests.
+
+Docling sends pictures inside its result, so a collection that describes pictures
+transfers and holds more: about 90 MB for a 40-page document with 30 pictures. The
+worker refuses a result larger than `DOCLING_MAX_RESULT_MB` (default 256) and
+names the setting; see [Configuration](configuration.md).
+
+#### When a picture cannot be described
+
+| What went wrong | What happens |
+|-----------------|--------------|
+| The model rejected this picture, or answered with nothing usable, or the provider was briefly unavailable (after its own retries) | That picture gets no description; the others are still described |
+| The model cannot be used at all: a rejected key, a model that does not exist, a used-up quota | The document fails with that reason and is **not** retried. A sync stops at the first such document and its log names the cause |
+| A budget refusal or an error of the platform's own | The document fails, as any other failure |
+
+A finished document whose pictures were not all described shows **Pictures not
+described: 2 of 6** under its status on the knowledge base page, and the documents
+API returns `ingestion_warnings.image_description` with `failed` and `total`. A
+retry clears it. A picture a parser names but could not extract counts as not
+described.
+
+#### Minimum picture size
 
 `image_description.min_image_area_percent` (default `0.5`, from `0` to `100`)
 skips pictures drawn smaller than that share of their page before they are
 described: bullets, icons and rules. `0` describes everything. A large picture is
 described even when it is nearly empty, such as a background, which costs a model
-call. The setting applies to PyMuPDF, the only parser that reports where a
+call. It applies to PyMuPDF, LiteParse and Docling, which all report where a
 picture sits; the console shows a page with familiar pictures marked described or
 skipped at the chosen value.
+
+#### Remember picture descriptions
+
+`image_description.cache_descriptions` (off by default) keeps what the model said
+about each picture of a document, so a retry or a reindex of **the same document**
+reuses it instead of paying for the same pictures again. An answer is filed under
+the picture's bytes, the model and the prompt and model settings, so changing any
+of them describes the pictures afresh. Failed and empty answers are never kept.
+
+A sync opens a new document on every run, so synced documents do not benefit.
+The kept descriptions belong to their document and are deleted with it, its
+knowledge base or its organization; they hold the same text the document's chunks
+already carry. Anyone who may edit the knowledge base can turn it on, for the base
+or for one upload.
 
 ## From a channel
 
