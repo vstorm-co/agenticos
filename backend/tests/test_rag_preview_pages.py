@@ -357,6 +357,7 @@ async def test_a_kept_picture_is_served_by_its_id(
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     assert response.headers["cache-control"] == "private, max-age=86400"
+    assert response.headers["x-content-type-options"] == "nosniff"
     assert response.content == b"png-bytes"
     documents.document_picture.assert_awaited_once_with(str(_DOC), picture)
 
@@ -388,6 +389,18 @@ async def test_a_picture_the_store_lost_is_not_found(
     monkeypatch.setattr(store, "open_stream", missing)
     monkeypatch.setattr(stored_bytes, "get_file_storage", lambda: store)
     documents.readable_picture_file = AsyncMock(return_value=("rag/pictures/p", "image/png"))
+
+    response = await client.get(f"{settings.API_V1_STR}/rag/pictures/{uuid.uuid4()}")
+
+    assert response.status_code == 404
+
+
+@pytest.mark.security
+async def test_a_picture_kept_as_another_type_is_not_served(
+    client: AsyncClient, documents: MagicMock, picture_store: _Storage
+) -> None:
+    """Served from the console's origin, an HTML "picture" would run with the reader's session."""
+    documents.readable_picture_file = AsyncMock(return_value=("rag/pictures/p", "text/html"))
 
     response = await client.get(f"{settings.API_V1_STR}/rag/pictures/{uuid.uuid4()}")
 

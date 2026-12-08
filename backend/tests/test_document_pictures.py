@@ -24,6 +24,8 @@ from app.worker.tasks import rag_tasks
 
 pytestmark = pytest.mark.anyio
 
+PNG = b"\x89PNG\r\n\x1a\nimage"
+
 ORG = uuid.uuid4()
 OTHER_ORG = uuid.uuid4()
 KB = uuid.uuid4()
@@ -73,12 +75,13 @@ class TestKeepingAPicture:
             patch(f"{SERVICE}.get_file_storage", return_value=storage),
             patch(f"{SERVICE}.document_picture_repo.keep", keep),
         ):
+            # Declared as something else, kept as what its bytes say.
             picture_id = await RAGDocumentService(db).keep_picture(
-                str(DOC), SHA, b"png", mime_type="image/png", page_num=4
+                str(DOC), SHA, PNG, mime_type="image/jpeg", page_num=4
             )
 
         assert picture_id == str(PICTURE)
-        storage.save_at.assert_awaited_once_with(f"rag/pictures/{DOC}/{SHA}", b"png")
+        storage.save_at.assert_awaited_once_with(f"rag/pictures/{DOC}/{SHA}", PNG)
         keep.assert_awaited_once_with(
             db,
             rag_document_id=DOC,
@@ -87,6 +90,24 @@ class TestKeepingAPicture:
             page_num=4,
             storage_path=f"rag/pictures/{DOC}/{SHA}",
         )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("data", [b"<html><script>alert(1)</script>", b"%PDF-1.7", b""])
+    async def test_bytes_that_are_not_an_image_are_not_kept(self, data: bytes) -> None:
+        """A parser service can label anything an image; the console would serve it inline."""
+        storage = _storage()
+        keep = AsyncMock(return_value=PICTURE)
+        with (
+            patch(f"{SERVICE}.get_file_storage", return_value=storage),
+            patch(f"{SERVICE}.document_picture_repo.keep", keep),
+        ):
+            picture_id = await RAGDocumentService(MagicMock()).keep_picture(
+                str(DOC), SHA, data, mime_type="image/png", page_num=1
+            )
+
+        assert picture_id is None
+        keep.assert_not_awaited()
+        storage.save_at.assert_not_awaited()
 
     async def test_retaining_hands_back_the_files_to_unlink(self) -> None:
         retain = AsyncMock(return_value=["rag/pictures/x/b"])

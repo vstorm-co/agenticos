@@ -59,7 +59,7 @@ from app.schemas.rag import (
     RAGTrackedDocumentList,
 )
 from app.schemas.sync_source import blank_is_absent
-from app.services.file_storage import get_file_storage
+from app.services.file_storage import get_file_storage, sniff_image_header
 from app.services.background_jobs import enqueue
 from app.services.collection_access import readable_kb
 from app.services import rag_scratch
@@ -732,16 +732,27 @@ class RAGDocumentService:
 
     async def keep_picture(
         self, doc_id: str, digest: str, data: bytes, *, mime_type: str, page_num: int
-    ) -> str:
+    ) -> str | None:
         """Store one described picture of a document and return the id its tag carries.
 
         The path is the document's own and the picture's digest, so storing the
         same picture again, on a retry or a reindex, overwrites the same file and
         returns the row it already has.
 
+        Kept under the type its own bytes say, and only as PNG, JPEG, GIF or
+        WebP: `mime_type` is the parser's word, and a parser service can label
+        anything, HTML included, which the console would then serve from its
+        own origin. Anything else is not kept and returns `None`, so its tag
+        carries no id.
+
         Raises:
             IntegrityError: The document was deleted while it was parsed.
         """
+        sniffed = sniff_image_header(data)
+        if sniffed is None:
+            logger.info("A picture of %s declared as %s is not an image kept", doc_id, mime_type)
+            return None
+        mime_type = sniffed
         storage_path = f"rag/pictures/{doc_id}/{digest}"
         # The row first: a document deleted mid-parse refuses it before any file
         # is written, so no picture is left in storage with nothing pointing at it.
