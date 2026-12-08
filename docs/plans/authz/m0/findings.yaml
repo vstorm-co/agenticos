@@ -17,7 +17,7 @@ entries:
       opened to keys.
     source_ids: [R-002, R-234]
     severity: security
-    issue: pending
+    issue: 3892
     fix_policy: separate_pr
     filled_by: agent:proactive-filler
     status: verified
@@ -67,7 +67,7 @@ entries:
       extraction already skips key-scoped runs.
     source_ids: [R-003]
     severity: security
-    issue: pending
+    issue: 3893
     fix_policy: separate_pr
     filled_by: agent:proactive-filler
     status: verified
@@ -110,7 +110,7 @@ entries:
       intended.
     source_ids: [R-010]
     severity: consistency
-    issue: pending
+    issue: 3886
     fix_policy: separate_pr
     filled_by: agent:sandbox-filler
     status: verified
@@ -146,7 +146,7 @@ entries:
       reviewers relying on the documented grep.
     source_ids: [CS-014, CS-016, CS-017, CS-018, CS-020, CS-067, CS-068]
     severity: consistency
-    issue: pending
+    issue: 3873
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: verified
@@ -185,7 +185,7 @@ entries:
       permission without it and refuse at once. Structural fix: M2.
     source_ids: [CS-007, CS-061]
     severity: consistency
-    issue: pending
+    issue: 3874
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: verified
@@ -246,7 +246,7 @@ entries:
       sites and add its own regression test for CS-024.
     source_ids: [CS-010, CS-019, CS-023, CS-024]
     severity: security
-    issue: pending
+    issue: 3863
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: verified
@@ -281,7 +281,7 @@ entries:
       constructors.
     source_ids: [CS-007, CS-032]
     severity: consistency
-    issue: pending
+    issue: 3875
     fix_policy: separate_pr
     filled_by: agent:construction_sites-filler
     status: verified
@@ -310,7 +310,7 @@ entries:
       instead of building AuthContext.
     source_ids: [CS-025, CS-026, CS-028, CS-031, CS-044]
     severity: consistency
-    issue: pending
+    issue: 3876
     fix_policy: separate_pr
     filled_by: agent:coordinator
     status: verified
@@ -377,7 +377,7 @@ entries:
       M2, through the M1 principal service's deferred-origin methods.
     source_ids: [CS-003, CS-004, CS-008, CS-021, CS-039, CS-043, CS-049, CS-051, CS-052, CS-053, CS-062, CS-066]
     severity: consistency
-    issue: pending
+    issue: 3877
     fix_policy: separate_pr
     filled_by: agent:coordinator
     status: verified
@@ -448,7 +448,7 @@ entries:
       hand-off.
     source_ids: [B-035]
     severity: security
-    issue: pending
+    issue: 2239
     fix_policy: separate_pr
     filled_by: agent:bugs-filler
     status: verified
@@ -497,7 +497,7 @@ entries:
       (routine_actions.py:343).
     source_ids: [R-024, R-025, M-RTN-057, M-RTN-058]
     severity: consistency
-    issue: pending
+    issue: 3878
     fix_policy: separate_pr
     filled_by: agent:routines-filler
     status: verified
@@ -539,7 +539,7 @@ entries:
       only by calling the services directly.
     source_ids: [R-023, R-031, M-RTN-061, M-RTN-062, M-RTN-063, R-234]
     severity: consistency
-    issue: pending
+    issue: 3894
     fix_policy: separate_pr
     filled_by: agent:routines-filler
     status: verified
@@ -577,7 +577,7 @@ entries:
       M-CHN-045 builds the stored state through agent_exposure_repo.update.
     source_ids: [R-034, R-035]
     severity: consistency
-    issue: pending
+    issue: 3879
     fix_policy: separate_pr
     filled_by: agent:channels_voice-filler
     status: verified
@@ -627,7 +627,7 @@ entries:
       It still bypasses the permission catalog and key scopes.
     source_ids: [R-039, R-042, R-234]
     severity: consistency
-    issue: pending
+    issue: 3895
     fix_policy: separate_pr
     filled_by: agent:channels_voice-filler
     status: verified
@@ -678,7 +678,7 @@ entries:
       same check in the member and delete paths.
     source_ids: [R-064, R-065]
     severity: consistency
-    issue: pending
+    issue: 3890
     fix_policy: separate_pr
     filled_by: agent:request-filler
     status: verified
@@ -720,7 +720,7 @@ entries:
       the organization at Scope.ALL instead of the issuer's role scope.
     source_ids: [R-112, M-KEY-045]
     severity: security
-    issue: pending
+    issue: 3864
     fix_policy: separate_pr
     filled_by: agent:agents-filler
     status: verified
@@ -754,7 +754,7 @@ entries:
       "Delegation authority changed" although nothing changed.
     source_ids: [R-083, M-KEY-041]
     severity: consistency
-    issue: pending
+    issue: 3880
     fix_policy: separate_pr
     filled_by: agent:agents-filler
     status: verified
@@ -776,7 +776,7 @@ entries:
       refused.
     source_ids: [R-079]
     severity: consistency
-    issue: pending
+    issue: 3887
     fix_policy: separate_pr
     filled_by: agent:agents-filler
     status: verified
@@ -815,7 +815,7 @@ entries:
       only non-editors are affected.
     source_ids: [R-227]
     severity: consistency
-    issue: pending
+    issue: 3888
     fix_policy: separate_pr
     filled_by: agent:knowledge-filler
     status: verified
@@ -852,13 +852,13 @@ entries:
       serves the departed owner the latest version with its bound data, so data
       nobody consented to reaches a non-member through open_for_run. The code is
       inconsistent about intent: the docstring of list_for_run_with, the one on
-      list_for_agent and the comment at artifact.py:1937 describe the owner
+      list_for_agent and the comment at artifact.py:1936 describe the owner
       shortcut as deliberate, while _may's own docstring says the opposite; the fix
       has to decide which is right. The existing departed-member test covers only a
       non-owner, and M-ART-044 pins only the listing copy.
     source_ids: [R-229, M-ART-044]
     severity: security
-    issue: pending
+    issue: 3865
     fix_policy: separate_pr
     filled_by: agent:knowledge-filler
     status: verified
@@ -888,7 +888,7 @@ entries:
         shows: "Followers are filtered by _may, so a departed owner still passes."
       - ref: "backend/app/services/artifact.py:1438"
         shows: "_served_to serves the page's owner the latest version with data=True before any membership read."
-      - ref: "backend/app/services/artifact.py:1937"
+      - ref: "backend/app/services/artifact.py:1936"
         shows: "A comment calls the owner shortcut in _may deliberate: member or not."
       - ref: "backend/tests/test_artifact_pages.py:370"
         shows: "The departed-member test uses a stranger, not the owner."
@@ -904,7 +904,7 @@ entries:
       this case.
     source_ids: [CS-031]
     severity: security
-    issue: pending
+    issue: 3866
     fix_policy: separate_pr
     filled_by: agent:construction_sites-verifier
     status: verified
@@ -926,7 +926,7 @@ entries:
       contrary to the comment that promises loss at the next heartbeat.
     source_ids: [CS-049]
     severity: security
-    issue: pending
+    issue: 3867
     fix_policy: separate_pr
     filled_by: agent:construction_sites-verifier
     status: verified
@@ -955,7 +955,7 @@ entries:
       request, is F-106.
     source_ids: [CS-007, CS-027, CS-032, CS-045, CS-046, CS-056, CS-059]
     severity: consistency
-    issue: pending
+    issue: 3881
     fix_policy: separate_pr
     filled_by: agent:construction_sites-verifier
     status: verified
@@ -1004,7 +1004,7 @@ entries:
       call, different answer on two surfaces; nothing documents why.
     source_ids: [R-332, R-304]
     severity: consistency
-    issue: pending
+    issue: 3891
     fix_policy: separate_pr
     filled_by: agent:other-verifier
     status: verified
@@ -1038,7 +1038,7 @@ entries:
       organization's credential is not stated anywhere.
     source_ids: [M-KB-012, R-201, R-055]
     severity: security
-    issue: pending
+    issue: 3870
     fix_policy: separate_pr
     filled_by: agent:knowledge_bases-matrix-filler
     status: verified
@@ -1069,7 +1069,7 @@ entries:
       before the service runs.
     source_ids: [M-KB-027, M-KB-026, R-201]
     severity: consistency
-    issue: pending
+    issue: 3871
     fix_policy: separate_pr
     filled_by: agent:knowledge_bases-matrix-filler
     status: verified
@@ -1101,7 +1101,7 @@ entries:
       holds what it does not. No one gets access they should not have.
     source_ids: [M-KEY-008, M-KEY-009, M-KEY-059, R-072, CS-006]
     severity: consistency
-    issue: pending
+    issue: 3882
     fix_policy: separate_pr
     filled_by: agent:api_keys-matrix-filler
     status: verified
@@ -1131,7 +1131,7 @@ entries:
       much of what revoking all acting credentials refuses under impersonation.
     source_ids: [M-IMP-038]
     severity: consistency
-    issue: pending
+    issue: 3869
     fix_policy: separate_pr
     filled_by: agent:impersonation-matrix-filler
     status: verified
@@ -1164,7 +1164,7 @@ entries:
       group is gone with the group membership (M-CHN-017).
     source_ids: [M-CHN-016, CS-005]
     severity: security
-    issue: pending
+    issue: 3868
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
@@ -1193,7 +1193,7 @@ entries:
       linking can refuse what the room would answer.
     source_ids: [M-CHN-028, M-CHN-029, CS-045, CS-005]
     severity: consistency
-    issue: pending
+    issue: 3883
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
@@ -1226,7 +1226,7 @@ entries:
       configuration, refused at runtime.
     source_ids: [M-CHN-011, M-CHN-018, CS-005]
     severity: consistency
-    issue: pending
+    issue: 3884
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
@@ -1251,7 +1251,7 @@ entries:
       so is an Operator for any agent they do not own.
     source_ids: [M-CHN-009, M-CHN-023]
     severity: consistency
-    issue: pending
+    issue: 3889
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
@@ -1280,7 +1280,7 @@ entries:
       is lost access to the agent.
     source_ids: [M-RTN-034, M-RTN-036, M-RTN-037, CS-037]
     severity: correctness
-    issue: pending
+    issue: 3872
     fix_policy: separate_pr
     filled_by: agent:routines-matrix-filler
     status: verified
@@ -1309,7 +1309,7 @@ entries:
       have and refuse at once, as G3 proposes for other queueing requests.
     source_ids: [M-RTN-013, M-RTN-036, CS-037]
     severity: consistency
-    issue: pending
+    issue: 3885
     fix_policy: separate_pr
     filled_by: agent:routines-matrix-filler
     status: verified
@@ -1334,7 +1334,7 @@ entries:
       example is_active) is unaffected. No integration test exercised the path.
     source_ids: [R-034, M-CHN-044]
     severity: correctness
-    issue: pending
+    issue: 3862
     fix_policy: separate_pr
     filled_by: agent:channels_widgets-matrix-filler-2
     status: verified
