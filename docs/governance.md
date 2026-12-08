@@ -316,10 +316,12 @@ A 500,000-token history is half of a 1M-context model and **390%** of a 128K one
 and the second is a request the provider refuses outright. A share frozen with the
 reading would still read "50%".
 
-So the denominator is resolved where the selection is known, from the model
-profile's own recorded window and the pricing registry behind it. Where neither can
-say, **no share is drawn at all** — a percentage against an assumed window is a
-guess presented as a measurement.
+The console calculates the share from the active model's window. An explicit
+`context_window` in **Long conversations** supplies the agent's compaction
+window. When a different profile is picked, the console uses the smaller of
+that explicit setting and the picked profile's recorded window. A picked
+profile with no recorded window shows no percentage. With the published model,
+the pricing registry can fill in a missing profile window.
 
 That switch is also what compaction is for. Its trigger is a **fraction resolved
 per request** against the model the request is going to, so a history that sat

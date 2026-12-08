@@ -221,7 +221,7 @@ export function ChatContainer({
   const rereadMessages = useChatStore((state) => state.rereadMessages);
   const chatApi = useChatStore.useApi();
   // The model the picker holds (or the member-setup default). The gauge divides
-  // by the tighter of that model's window and the selected agent's listed ceiling.
+  // by the tighter of that model's window and the explicit compaction override.
   const { modelProfileId } = useSavedChatControls();
   const { can } = usePermissions();
   const { agents, isLoading: agentsLoading } = useAgents({ includeArchived: true });
@@ -235,13 +235,13 @@ export function ChatContainer({
     modelProfileId,
     profiles,
   );
-  const contextWindow = contextWindowDenominator(
-    selectedAgent?.context_window_tokens ?? null,
-    effectiveProfileId !== null,
+  const contextWindow =
     effectiveProfileId === null
-      ? null
-      : (profiles.find((profile) => profile.id === effectiveProfileId)?.context_length ?? null),
-  );
+      ? (selectedAgent?.context_window_tokens ?? null)
+      : contextWindowDenominator(
+          profiles.find((profile) => profile.id === effectiveProfileId)?.context_length ?? null,
+          selectedAgent?.compaction_window_tokens ?? null,
+        );
   const agentCapabilities = selectedAgent?.published_capabilities ?? null;
   // Deliberately unfiltered, which is what calling this with no arguments
   // means. The sidebar's copy of this list is narrowed by whatever is in its

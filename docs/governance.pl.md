@@ -1,5 +1,5 @@
 ---
-source_sha: "69bf3152e46f"
+source_sha: "22fa8c9c10c6"
 ---
 
 # Governance { #governance }
@@ -337,10 +337,12 @@ Historia o długości 500 000 tokenów to połowa modelu z kontekstem 1M i **390
 modelu ze 128K, a to drugie to żądanie, które provider odrzuca wprost. Udział
 zamrożony razem z odczytem dalej pokazywałby „50%”.
 
-Dlatego mianownik jest rozstrzygany tam, gdzie znany jest wybór modelu, z okna
-zapisanego w profilu modelu i ze stojącego za nim rejestru cen. Gdy żadne z nich
-nie potrafi tego powiedzieć, **udział nie jest rysowany w ogóle** — procent
-liczony względem założonego okna to zgadywanie podane jako pomiar.
+Konsola oblicza wykorzystanie na podstawie okna aktywnego modelu. Jawna wartość
+`context_window` w **Długich rozmowach** określa okno kompaktowania agenta.
+Po wybraniu innego profilu konsola stosuje mniejszą z dwóch wartości: tego
+ustawienia i okna zapisanego w profilu. Jeśli wybrany profil nie ma zapisanego
+okna, konsola pomija procent. Dla opublikowanego modelu brakującą wartość
+profilu może uzupełnić rejestr cen.
 
 Ta zmiana modelu jest też tym, do czego służy kompaktowanie. Jego progiem jest
 **ułamek rozstrzygany na każde żądanie** względem modelu, do którego to żądanie

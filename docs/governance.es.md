@@ -1,5 +1,5 @@
 ---
-source_sha: "69bf3152e46f"
+source_sha: "22fa8c9c10c6"
 ---
 
 # Governance { #governance }
@@ -337,10 +337,12 @@ Un historial de 500.000 tokens es la mitad de un modelo con contexto de 1M y el
 **390%** de uno de 128K, y lo segundo es una petición que el provider rechaza de
 plano. Una proporción congelada con la lectura seguiría diciendo "50%".
 
-Así que el denominador se resuelve allí donde se conoce la selección, a partir de
-la ventana registrada en el perfil del modelo y del registro de precios detrás de
-él. Donde ninguno puede decirlo, **no se dibuja proporción alguna** — un porcentaje
-contra una ventana supuesta es una conjetura presentada como una medida.
+La consola calcula la proporción con la ventana del modelo activo. El valor
+explícito de `context_window` en **Conversaciones largas** define la ventana
+de compactación del agente. Si se elige otro perfil, la consola usa el menor
+valor entre ese ajuste y la ventana registrada en el perfil. Si el perfil
+elegido carece de una ventana registrada, la consola omite el porcentaje.
+Para el modelo publicado, el registro de precios puede suplir ese dato.
 
 Ese cambio es también para lo que sirve la compactación. Su disparador es una
 **fracción resuelta por petición** contra el modelo al que va la petición, así que

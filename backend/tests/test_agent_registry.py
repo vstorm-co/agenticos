@@ -1092,7 +1092,10 @@ class TestList:
         assert rows[1].published_model is None
 
     @pytest.mark.anyio
-    async def test_the_window_a_listed_agents_model_accepts_rides_along(self):
+    @pytest.mark.parametrize("override", [None, 200_000])
+    async def test_the_window_a_listed_agents_model_accepts_rides_along(
+        self, override: int | None
+    ) -> None:
         """What a chat divides its context gauge by.
 
         The share is resolved on the surface rather than stored with the reading,
@@ -1123,7 +1126,7 @@ class TestList:
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
-                new=AsyncMock(return_value={}),
+                new=AsyncMock(return_value={version_id: override} if override is not None else {}),
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_model_profiles",
@@ -1146,7 +1149,8 @@ class TestList:
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
 
-        assert rows[0].context_window_tokens == 128_000
+        assert rows[0].context_window_tokens == (override or 128_000)
+        assert rows[0].compaction_window_tokens == override
 
     @pytest.mark.anyio
     async def test_a_profile_with_no_recorded_window_falls_back_to_the_registry(self):

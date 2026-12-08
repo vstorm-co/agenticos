@@ -263,13 +263,20 @@ class AgentRead(BaseSchema):
     context_window_tokens: int | None = Field(
         default=None,
         description=(
-            "How many tokens the model this agent publishes on accepts. What a chat "
+            "The published compaction window override or the published model window. What a chat "
             "draws its context gauge against - the share is resolved where the model is "
             "known, because the window belongs to the model answering next and that can "
             "be switched between turns. Read off the profile the frozen spec names, "
             "falling back to the pricing registry; null when neither can say, and a "
             "surface then draws no share rather than one against a guess. Filled by the "
             "listing, same bargain as shared_user_count."
+        ),
+    )
+    compaction_window_tokens: int | None = Field(
+        default=None,
+        description=(
+            "The explicit context window set in the published compaction binding. "
+            "Null when the binding leaves the window to the model. Filled by the listing."
         ),
     )
     can_view_configuration: bool = False
