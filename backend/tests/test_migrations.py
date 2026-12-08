@@ -5394,7 +5394,7 @@ def test_api_key_revocation_migration_drops_its_rows_before_narrowing_the_checks
                     {"user": user_id, "event": event_type},
                 )
 
-        result = _alembic("downgrade", "0424_watch_run_last_uses")
+        result = _alembic("downgrade", "0429_channel_bot_deactivated_at")
         assert result.returncode == 0, result.stderr
         assert "auto_revoke_warned_at" not in columns()
         assert preferences(user_id) == ["mentioned"]

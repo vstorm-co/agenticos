@@ -6,8 +6,8 @@ and the `api_key_revocation` notification joins the checks on `notifications`
 and `notification_preferences`. The downgrade deletes those rows first, since
 the narrower checks would refuse them.
 
-Revision ID: 0425_api_key_revocation_warning
-Revises: 0424_watch_run_last_uses
+Revision ID: 0430_api_key_revocation_warning
+Revises: 0429_channel_bot_deactivated_at
 Create Date: 2026-12-07
 """
 
@@ -15,8 +15,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0425_api_key_revocation_warning"
-down_revision: str = "0424_watch_run_last_uses"
+revision: str = "0430_api_key_revocation_warning"
+down_revision: str = "0429_channel_bot_deactivated_at"
 branch_labels: None = None
 depends_on: None = None
 
@@ -31,7 +31,8 @@ _BEFORE = (
     "'artifact_owner_changed', 'artifact_share_requested', "
     "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
     "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
-    "'workflow_log_alert', 'mentioned'"
+    "'workflow_log_alert', 'mentioned', 'channel_binding_requested', "
+    "'channel_binding_decided'"
 )
 _AFTER = f"{_BEFORE}, 'api_key_revocation'"
 _CHECKS = (
