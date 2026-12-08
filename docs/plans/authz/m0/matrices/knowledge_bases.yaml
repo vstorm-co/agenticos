@@ -263,29 +263,23 @@ entries:
     resource: personal KB owned by P-MEMBER, made in org B (P-MEMBER holds no membership there)
     action: write to the knowledge base, acting in org A
     entry_point: KnowledgeBaseService.get_for_write
-    expected: allowed
+    expected: authorization_error
     source:
       - R-201
       - plan §4.1 writable_kb row 1
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-941
     test: backend/tests/integration/test_authz_matrix_knowledge_bases.py::test_knowledge_bases_matrix[M-KB-012]
-    note: The base still embeds on org B's vault key and is stamped with org B's vector tenant, so a member who left org B keeps writing into it on org B's credential.
+    note: "F-941 fixed: writing to a personal base needs an active membership in the organization it was made in, whose key it embeds on; the owner still reads it (R-055)."
     filled_by: agent:knowledge_bases-matrix-filler
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:661
-        shows: get_for_write returns the base when writable_kb allows.
-      - ref: backend/app/services/collection_access.py:96
-        shows: writable_kb admits a personal base only to its owner, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
-      - ref: backend/app/services/collection_access.py:101
-        shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
-      - ref: backend/app/services/knowledge_base.py:812
-        shows: create stamps a personal base with the creator's active organization.
-      - ref: backend/app/services/embedding_resolution.py:260
-        shows: A collection's embedding target, and so whose vault key it embeds on, is resolved in the base's own organization_id.
+      - ref: backend/app/services/collection_access.py:105
+        shows: "writable_kb requires the owner's active membership in the base's organization."
+      - ref: backend/app/services/embedding_resolution.py:271
+        shows: "A personal base whose owner left resolves no embedding key."
   - id: M-KB-013
     principal: P-MEMBER
     resource: org KB owned by P-OWNER, visibility org

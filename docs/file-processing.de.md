@@ -1,5 +1,5 @@
 ---
-source_sha: "e5aae7c5c296"
+source_sha: "4731eac8aa35"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1265,7 +1265,7 @@ Drei Geltungsbereiche auf der Zeile, und keinen vierten:
 
 | Geltungsbereich | Darf lesen | Darf schreiben |
 |---|---|---|
-| `personal` | ihr Eigentümer | ihr Eigentümer |
+| `personal` | ihr Eigentümer | ihr Eigentümer, solange er Mitglied der Organisation ist, in der sie angelegt wurde |
 | `org` | `collections:view`, das die Zeile erreicht | `collections:edit`, das die Zeile erreicht |
 | `app` | jeder im Deployment | der Deployment-Superadmin (`is_app_admin`) |
 
@@ -1488,6 +1488,12 @@ Collection-Auswahl eines Agents und eines Spezialisten bietet sie nicht an. Eine
 die ein Agent schon führt, bleibt ausgewählt und gekennzeichnet, damit sie sich
 entfernen lässt. Der Workflow-Schritt Knowledge search liest jede Basis, die der
 Aufrufer lesen darf, und bietet weiterhin alle an.
+
+Eine persönliche Basis behält die Organisation, in der sie angelegt wurde, und
+bettet mit dem Schlüssel dieser Organisation ein. Verlässt ihr Eigentümer diese
+Organisation, kann er sie weiterhin lesen, aber nichts mehr hochladen oder
+löschen, und nichts wird mehr mit ihr eingebettet: ein eingereihter Upload oder
+eine Synchronisierung in sie hält ohne Schlüssel an.
 
 **`GET /rag/collections/{name}/filter-values`** antwortet mit den
 `organizational_unit`-Werten, die in der Collection tatsächlich vorkommen, unter

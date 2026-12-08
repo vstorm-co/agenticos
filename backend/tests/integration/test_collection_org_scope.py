@@ -22,7 +22,7 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.db.models.organization import Organization
+from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.rag_document import RAGDocument
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
@@ -183,6 +183,35 @@ class TestTheEmbeddingResolverUnsealsOnlyTheCallersKey:
         assert resolved_b is not None
         assert resolved_b.api_key == ""
         assert resolved_b.key_source is EmbeddingKeySource.NONE_CHOSEN
+
+    @pytest.mark.security
+    async def test_a_personal_base_stops_embedding_on_the_key_once_its_owner_leaves(
+        self, db
+    ) -> None:
+        """A queued ingestion or a sync after the owner left must not bill the
+        organization they left (F-941)."""
+        org_a, owner = await _org(db, name="Alpha")
+        membership = OrganizationMember(organization_id=org_a.id, user_id=owner.id, role="owner")
+        db.add(membership)
+        await db.flush()
+        secret = await OrganizationSecretService(db).create(
+            AuthContext(user_id=owner.id, organization_id=org_a.id, role=OrgRoleName.OWNER),
+            name="Alpha key",
+            value=ApiKeySecret(api_key=SecretStr("sk-alpha-only")),
+            purpose="openrouter",
+        )
+        personal = _kb(org_a.id, "notes", scope=KBScope.PERSONAL.value, secret_id=secret.id)
+        personal.owner_user_id = owner.id
+        db.add(personal)
+        await db.commit()
+
+        resolved = await embeddings_for_collection("notes", org_a.id)
+        assert resolved is not None and resolved.api_key == "sk-alpha-only"
+
+        await db.delete(membership)
+        await db.commit()
+
+        assert await embeddings_for_collection("notes", org_a.id) is None
 
 
 class TestTheDocumentListingStaysInsideTheOrganization:

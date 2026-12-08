@@ -325,9 +325,13 @@ class TestWhoMayReadACollection:
         assert not await readable_kb(None, _ctx(), organization_base)
 
     async def test_a_key_reaches_its_issuers_personal_collection_only_within_its_scopes(
-        self,
+        self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Codex on #2062: an `agents:view` key read and deleted personal documents."""
+        monkeypatch.setattr(
+            "app.services.collection_access.member_repo.get_active",
+            AsyncMock(return_value=MagicMock()),
+        )
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER)
 
         def key(*perms: Perm) -> AuthContext:
@@ -353,6 +357,27 @@ class TestWhoMayReadACollection:
 
 
 class TestWhoMayWriteToACollection:
+    @pytest.mark.security
+    async def test_an_owner_who_left_its_organization_reads_their_personal_base_but_not_writes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """It embeds on that organization's key, which a leaver no longer spends (F-941)."""
+        active = AsyncMock(return_value=None)
+        monkeypatch.setattr("app.services.collection_access.member_repo.get_active", active)
+        kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=OTHER_ORG)
+        elsewhere = _ctx(organization_id=HOME_ORG)
+
+        assert await readable_kb(None, elsewhere, kb)
+        assert not await writable_kb(None, elsewhere, kb)
+        assert active.await_args.kwargs == {"organization_id": OTHER_ORG, "user_id": CALLER}
+
+        active.return_value = MagicMock()
+        assert await writable_kb(None, elsewhere, kb)
+
+    async def test_a_personal_base_outside_any_organization_needs_no_membership(self) -> None:
+        kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=None)
+        assert await writable_kb(None, _ctx(), kb)
+
     async def test_an_owner_role_writes_any_org_collection(self) -> None:
         assert await writable_kb(None, _ctx(), _kb("handbook"))
 
